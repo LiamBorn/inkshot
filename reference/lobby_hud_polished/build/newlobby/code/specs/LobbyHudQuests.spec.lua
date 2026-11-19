@@ -124,6 +124,7 @@ local function bind(gui: ScreenGui): (any, Clock, { [string]: any })
 			return false
 		end,
 	}
+	box.Actions = actions -- (2026-11-19, D28) a case adds actions.OpenTask
 	local binder = HudPolished.new(gui, actions, nil, {
 		Clock = function(): number
 			return clock.T
@@ -217,6 +218,47 @@ return function(t: TestKit.Context)
 					b[i] = m.Id
 				end
 				t.expect(table.concat(a, ",")).toBe(table.concat(b, ","))
+			end
+		end)
+		t.it("D28: each quest knows its TASKS task, by TASKS' own rule (Daily / Special: the row's Slot, else its place; Weekly: its place)", function()
+			local function tasksOf(data: any): { [string]: string }
+				local out: { [string]: string } = {}
+				for _, side in { data.Daily, data.Weekly } do
+					for _, m in side do
+						out[m.Id] = tostring(m.TaskKind) .. "." .. tostring(m.TaskSlot)
+					end
+				end
+				return out
+			end
+			local got = tasksOf(HudQuests.candidates(sampleView(), sampleQuests()))
+			t.expect(got["D1:Splat"]).toBe("Daily.1")
+			t.expect(got["D6:Pad"]).toBe("Daily.6")
+			t.expect(got["S:Daily3"]).toBe("Special.1")
+			t.expect(got["W1:WinTDM"]).toBe("Weekly.1")
+			t.expect(got["W3:Assist"]).toBe("Weekly.3")
+			t.expect(got["S:Weekly3"]).toBe("Special.2")
+			-- no usable Slot: the row's place
+			local loose = copyView(sampleView())
+			loose.Daily[2].Slot = nil
+			loose.Special[2].Slot = 0
+			local seen = tasksOf(HudQuests.candidates(loose, nil))
+			t.expect(seen["D2:Turf"]).toBe("Daily.2")
+			t.expect(seen["S:Weekly3"]).toBe("Special.2")
+			-- every task is a row of the TASKS page on the same data (TasksLayout.rows), when TASKS is in the place
+			local pass = Controllers:FindFirstChild("PassController")
+			local tasks = if pass ~= nil then pass:FindFirstChild("Tasks") else nil
+			local layout = if tasks ~= nil then tasks:FindFirstChild("TasksLayout") else nil
+			if layout ~= nil and layout:IsA("ModuleScript") then
+				local TasksLayout = require(layout) :: any
+				for _, pair in { { sampleView(), sampleQuests() }, { loose, nil } } do
+					local keys: { [string]: boolean } = {}
+					for _, row in TasksLayout.rows(pair[1], pair[2]) do
+						keys[tostring(row.Kind) .. "." .. tostring(row.Slot)] = true
+					end
+					for id, key in tasksOf(HudQuests.candidates(pair[1], pair[2])) do
+						t.expect(id .. " " .. key .. " " .. tostring(keys[key] == true)).toBe(id .. " " .. key .. " true")
+					end
+				end
 			end
 		end)
 	end)
@@ -394,6 +436,33 @@ return function(t: TestKit.Context)
 			t.expect(binder:Inspect().Missions.Rows[2].Splat).toBe(true)
 			run(binder, clock, 1.5)
 			t.expect(binder:Inspect().Missions.Rows[2].Splat).toBe(false)
+			done(gui, binder)
+		end)
+		t.it("D28: a row click opens TASKS on that row's quest (actions.OpenTask kind + slot, no second open); without OpenTask, Edit opens the Pass page as before", function()
+			local gui, binder, clock, box = opened()
+			local panel = binder:GetMissions()
+			local asked: { string } = {}
+			box.Actions.OpenTask = function(kind: string, slot: number)
+				table.insert(asked, kind .. "." .. tostring(slot))
+			end
+			box.Opens = {}
+			local rows = binder:Inspect().Missions.Rows
+			t.expect(tostring(rows[1].Task) .. " " .. tostring(rows[2].Task) .. " " .. tostring(rows[3].Task)).toBe("Daily.1 Daily.3 Weekly.1")
+			for i = 1, 3 do
+				panel:Press(i)
+				run(binder, clock, 0.1)
+			end
+			-- the sample player's rows: Splat 15 enemies (Daily 1), Get 5 head-hit splats (Daily 3), Win 2 Team Deathmatch rounds (Weekly 1)
+			t.expect(table.concat(asked, " ")).toBe("Daily.1 Daily.3 Weekly.1")
+			t.expect(#box.Opens).toBe(0) -- OpenTask opens the page itself
+			local m = binder:Inspect().Missions
+			t.expect(m.Stats.Tasks).toBe(3)
+			t.expect(m.LastTask).toBe("Weekly.1")
+			t.expect(m.Rows[3].Splat).toBe(true) -- the press still splats the row's left end
+			box.Actions.OpenTask = nil
+			panel:Press(2)
+			run(binder, clock, 0.1)
+			t.expect(table.concat(box.Opens, " ")).toBe("Pass") -- Edit without the hook: never the live PassController
 			done(gui, binder)
 		end)
 		t.it("pad: ◀ from PLAY reaches the bottom row, which goes ▼ to the coins' +", function()

@@ -55,13 +55,41 @@ the display on (12:31: UIKit 145/0, LobbyDrips 2/0, LobbySpawnShine 4/0), and UI
 Nothing in Menus / Settings / SettingsSystems / Hud / Input failed. The same run served the TASKS build (its areas: no failures).
 Studio memory: 5.7 GB fresh → 6.3 GB mid-run. `.playtest_lock` released 12:39 UTC.
 
-## Playtest (2026-11-19 12:33 UTC): NOT DONE — the Mac's screen was locked
+## Playtest 1 (2026-11-19 12:33 UTC): not possible — the Mac's screen was locked
 
-Play started from Edit (lock `admin_dashboard/build/.playtest_lock` taken after the TASKS build released it). The client drew 0
-frames (screen locked, `loginwindow` in front): the loading screen never ends, so the lobby took no input (the gear's DevBridge
-Press returned true, nothing opened). Stopped after 1 min; nothing spent. The on-screen pass is owed (list below).
+The client drew 0 frames, the loading screen never ended and the lobby took no input. Stopped after 1 min; nothing spent.
 
-Owed on screen (PC, then pad / touch through `TabsBridge` Device + Viewport): open from the lobby gear and K (the wipe, M1),
-tabs (M2), hover outline, wheel scroll, every control, the dropdown upward near the bottom, the palette + the live crosshair
-preview, key capture + the D8 clash + trash, RESET TAB SURE?, LOBBY in a bot duel (LEAVE?), the X / K / Backspace close, the
-lobby HUD back + the blur lifted; the systems' live checks (`build/systems/CHANGES.md` "Live checks owed").
+## Playtest 2 — on screen (2026-11-19 12:50–13:02 UTC, the user: "Run the playtest"; Studio in front, `.playtest_lock` held)
+
+Lobby (PC, Studio test profile LiamBorn):
+- Lobby gear (LobbyController Press `Screen.TopBar.SettingsBtn`) → SPAWN wipe → open in 1.37 s; `Design = Tabs`, DisplayOrder 57; lobby HUD
+  hidden; backdrop Clear (PauseDim transparency 1, InkMenuBlur 0); Lighting `SettingsTabsBlur` 12. Capture `captures/live_01`.
+- GENERAL at the live values (82 / 1.00 / 0.11, toggles, kept rows); RESET TAB shown because the profile's CAMERA VIEW is 3RD PERSON
+  (`MatchView` Third) — correct (hide-until-usable). Real mouse hover = the white outline + the info swap (JUMP, `live_04`).
+- VISUALS: DAMAGE MARKER TYPE dropdown (STACKED / STATIC / OFF, arrow turned, `live_02`) → OFF → `DamageMarkerType = "Off"`; SHOW DEATH
+  EFFECTS off → `ShowDeathEffects = false`; RESET TAB appears (`live_03`).
+- KEYBINDS: listen on RELOAD + a REAL F key → RELOAD F, MELEE "—" (the D8 clash rule); trash on SLIDE → "—" (both keys, D24); RESET TAB
+  → SURE? in pink (`live_05`) → second press within 3 s → R / F / C + LCTRL back, RESET TAB hides. (A second press after > 3 s only
+  re-arms: the disarm works; mind MCP latency when testing.)
+- CROSSHAIR: palette of 8 (`live_06`) → green → `CrosshairR/G/B = 73, 243, 101`; RESET TAB → 255, 255, 255. The live crosshair draws in
+  the preview box; the preview module adds four small corner marks just outside the box (not in the Figma board).
+- AUDIO: 80 / 60 / 85 / 100 / 100 / 85 %, fills with the light end at the value (`live_07`).
+- Real click on the X → closed in 0.30 s; lobby HUD back, blur and backdrop gone.
+
+Bot duel (`MatchmakingController` Join "Duels1v1" + server Skip 12 s; Starter1v1):
+- Real K → open in 1.16 s with LOBBY at the foot (leavable match). **Found:** the match HUD (GameplayHUDScreen DO 8, CombatTextScreen
+  DO 9) showed through the see-through panels and around the window (two status lines, the medal behind the tabs; `live_08`).
+  **Fixed (round 3 below)** and rechecked in a second duel: HUD frames hidden while open (`live_09`), back on Backspace.
+- LOBBY first press → LEAVE? in pink (`live_10`); not confirmed (it would leave the duel).
+- SHOW DEATH EFFECTS off: a scripted splat of the bot (temp server Script, DamageService 999) → FXController trace `DeathBurstOff`, the
+  coins still drop (`CoinBurst`, `CoinDrop`, `CoinSplat`). DAMAGE MARKER TYPE off: CombatTextScreen `MarkerType = Off`.
+- Both settings set back to their defaults afterwards; RELOAD / MELEE / SLIDE and the crosshair colour were already reset.
+- Console (Client + Server): no errors from Menus / SettingsTabs / the readers (only the known asset-id warnings).
+- Note: after typing in the admin bar, its TextBox kept the keyboard focus and swallowed K (release the focus first).
+
+## Round 3 (pushed 2026-11-19 ~13:00 UTC, between the two duels)
+
+`lead/edits_r3.py`: `SettingsTabs._lobbyHud` hides each HUD screen's top-level frames (LobbyScreen.Screen in the lobby;
+GameplayHUDScreen.Screen / .Overlays + CombatTextScreen.Screen in a match) and always shows them again on close; ScreenGui.Enabled stays
+with its owners (UiScreens / the lobby flow / MatchHud). Switch `SettingsTabsMotion.HideMatchHud = false` leaves the match HUD.
+After: `Menus.Screens.SettingsTabs` 33793 / 2927394092 (read back equal, compiles). Specs: Menus/Settings 157 / 0.

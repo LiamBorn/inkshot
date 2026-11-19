@@ -46,7 +46,7 @@ Plan: `reference/tasks_plan/PLAN.md` (round 3, every ★ D1–D28). Figma: Splat
 
 | Module | Path | Bytes | Checksum | |
 |---|---|---|---|---|
-| Tasks (binder) | `Client.Controllers.PassController.Tasks` | 104,857 | 4011636844 | new |
+| Tasks (binder) | `Client.Controllers.PassController.Tasks` | 104,857 → 113,280 | 4011636844 → 466533980 | new; then the long-name fix (below) |
 | TasksLayout | `PassController.Tasks.TasksLayout` | 20,325 | 271592111 | new |
 | TasksMotion | `PassController.Tasks.TasksMotion` | 5,440 | 1792005693 | new |
 | PassController | `Client.Controllers.PassController` | 51,311 → 53,937 | 1136556118 → 4280113909 | + the Tasks branch, actions, OpenTask, Inspect Design |
@@ -69,7 +69,7 @@ their group); the binder writes their thickness from each group's drawn scale (U
 
 | Spec | Bytes / checksum | |
 |---|---|---|
-| `Tests.Lobby.TasksScreen.spec` | 16,775 / 595964696 | new (19 cases) |
+| `Tests.Lobby.TasksScreen.spec` | 16,775 / 595964696 → 17,892 / 2495743554 | new (19 cases) + the long-name case (20) |
 | `Tests.Missions.MissionsRules.spec` | 23,053 / 499996089 → 23,140 / 1235240251 | the view's CONTRACT §3 shape + `Text` |
 
 ## Checks
@@ -118,6 +118,38 @@ their group); the binder writes their thickness from each group's drawn scale (U
 (PassController binds Missions for any Version but "Tasks"). The 11-04 `missions/build/lead/rollback.lua` refuses after this
 swap (it expects Version "Missions"): run this one first.
 
+## Long quest names (2026-11-19 12:50–13:27 UTC, the user: "Yes, fix them")
+
+Asked after the live check showed "Splat 50 enemies with the Ink Sniper" shrunk to ~60 % on its card. Measured: of the 98
+names QuestCatalog can draw (every template × tier × gun), 68 shrank on the card's one line (median 65 %, worst 51 %:
+"Get 12 head-hit splats with the Ink Burst Rifle"), and the task card's title shrank for 81 (worst 39 %).
+
+- **Cards:** a name that fits at 31 px stays as the frame drew it; one that needs ≤ 13 % shrink stays one line (27–30 px);
+  longer ones take **two lines at 26 px** (all 98 fit), split where the longer line is shortest ("Splat 10 enemies / in one
+  round", never a lone last word), their ink centred between the body's top and the bar. The count then moves **beside the
+  bar** (right-aligned at the name's right edge, ink centred on the bar); the bar ends 14 px before it and is never longer
+  than the frame's bar (shortest seen: 221 of 312 px). CLAIM sits 3.5 px lower on a two-line card so it doesn't cut the
+  second line (it then reaches the body's bottom edge). Phones / consoles: the same, with their count bumps.
+- **Task card title:** one line at 58 px (down to 49), else **two lines at ≤ 46 px** (the longest: 41 px) within 495 px,
+  ink centred between the banner's visible bottom and the divider, and centred on the panel (like the divider, bar and
+  button; the frame's one-line title sits 20 px left of that, kept for one line).
+- **Code:** `PassController.Tasks` 104,857 / 4011636844 → **113,280 / 466533980** (helpers `textBounds`, `balance`,
+  `lineFit`; `_taskLayout`, `_countLayout`, `_titleLayout`; `_writeTexts`, `_fillDetail`, `_layout`, `_renderCard`
+  use them; Inspect rows gain `Lines`, `TaskSize`, `CountSize`, `BarFull`, the detail `TitleLines`, `TitleSize`;
+  Inspect texts drop the line break). `Tests.Lobby.TasksScreen.spec` 16,775 / 595964696 → **17,892 / 2495743554** (+1
+  case: the longest name on two lines, its count beside a shorter bar, the title on two lines and back to one).
+  Files: `longnames/` (before / after / diff, `binder_edits.json`), `tools/preview_tasks_long.lua`. Pushed by exact-string
+  `multi_edit`, each step checked by checksum + compile.
+- **Checks:** Lobby/TasksScreen 20/0 and Lobby/PassScreen 22/0 on the final code; Edit captures with the longest names on
+  PC and phone (`captures/long_final_pc.jpg`, `long_v3_daily.jpg`, `long_final_phone.jpg`, sheet
+  `captures/tasks_long_names_sheet.jpg`, sent). Not played live (Studio was short on memory); the Edit preview runs the same
+  binder on the live template.
+- **On the way:** at 13:09 UTC Studio's built-in Assistant MCP transport hung (log: `LuaHangedScript …
+  ModelContextProtocol.WebSocketTransport` line 204) after its local helper restarted; every MCP call timed out until the user
+  restarted Studio (13:20). The edit in flight then (the title's 495 px room) had not landed; re-applied and checked.
+- **Rollback of this fix only:** put `longnames/Tasks.before.lua` back (or reverse `longnames/binder_edits.json` + the later
+  hunks in `longnames/Tasks.diff`); the spec case can stay (it would then fail, by design).
+
 ## Not done / owed
 
 - ~~On-screen check + live playtest~~ — done 2026-11-19 12:15–12:31 UTC (Checks above).
@@ -125,8 +157,7 @@ swap (it expects Version "Missions"): run this one first.
   9,445 passed, 6 failed, 104 skipped (268 s), confirmed in Studio's log. No failure in Lobby/TasksScreen, Missions or
   Lobby/PassScreen. The 6 = UIKit/UiFx ×2, UIKit/UiFxOoze, Lobby/LobbyDrips, Lobby/LobbySpawnShine ×2: the draw-dependent
   specs, which all passed at 12:30 with the display on (above).
-- **Long quest names shrink to fit** the card's one line (e.g. "Splat 50 enemies with the Ink Sniper" draws at ~60 % size on
-  PC; smaller on phones). D5 kept one line per task; a second line or shorter quest texts would be a follow-up.
+- ~~Long quest names shrink to fit~~ — fixed 2026-11-19 (two lines; section above).
 - D28's lobby side: the new lobby's quest rows still open PASS at the top; they can call `PassController:OpenTask("Weekly", slot)`
   (the lobby HUD's code belongs to the lobby build).
 - Publish (the user's call).

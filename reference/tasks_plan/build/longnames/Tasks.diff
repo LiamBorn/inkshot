@@ -1,0 +1,279 @@
+--- longnames/Tasks.before.lua	2026-11-19 07:54:57
++++ code/Tasks.lua	2026-11-19 08:24:43
+@@ -25,6 +25,9 @@
+ 	(CLAIM until a task is done, Refresh after today's reset, SKIP TASK with no Quest Reroll left); calm at rest (only the
+ 	countdowns change); the SPAWN wipe opens it (UiScreens, Speed 3), no wipe on close; Reduce Motion ignored game-wide.
+ 	Everything moves on this binder's own clock (Step), so specs see every pose.
++	(2026-11-19, the user: "Yes, fix them") Long quest names wrap instead of shrinking: a card name that would shrink below 27 px
++	takes two lines (<= 26 px) and its count moves beside the bar (the bar ends 14 px before it); the task card's title takes two
++	lines (<= 46 px) below 49 px. Short names keep the frame's layout. (68 of the game's 98 names shrank to 51-97 % on one line.)
+ ]]
+ 
+ local ContextActionService = game:GetService("ContextActionService")
+@@ -294,6 +297,8 @@
+ 	Focus: boolean,
+ 	Shown: { [string]: any }, -- what is drawn (state, text, progress) to diff new data against
+ 	SwapAt: number?, -- a fold's middle (M6 / M7): the new task goes in
++	-- (2026-11-19) long names: the name's lines, the count's size / reference size / grow shift, a shorter bar beside the count
++	Lines: number?, CountFs: number?, CountRef: number?, CountShift: number?, Bar: { [string]: number }?,
+ }
+ type Plain = { Key: string, Kind: string, Item: Layout.Item, Frame: Frame, A: Anim, Fade: { FadeEntry }, Top: number, P: { [string]: any } }
+ 
+@@ -1171,15 +1176,186 @@
+ 	c.Shown.ClaimAnimated = true
+ end
+ 
++-- (2026-11-19, "Yes, fix them") long names: two lines instead of a deep shrink. Sizes are the frame's px (31 / 58 = the
++-- one-line sizes); the card's spots are px below its frame top (the card box starts 11.92 above it).
++local LONG = {
++	CardMinOne = 27, CardTwo = 26, CardTwoMin = 18, CardRoom = 360, CardRight = 664.56, CardInkTop = 15.2,
++	BarLeft = 301.62, BarTop = 64.83, BarH = 20.26, BarW = 312.08, BarGap = 14, BarMinW = 160, ClaimDrop = 3.5,
++	TitleMinOne = 49, TitleTwo = 46, TitleTwoMin = 32, TitleRoom = 513, TitleRoomTwo = 495, TitleInkMid = 732, BodyTop = 639.76, BodyH = 339.23,
++}
++local function textBounds(s: string, size: number, room: number): Vector2
++	local ok, b = pcall(function(): Vector2
++		return game:GetService("TextService"):GetTextSize(s, size, Enum.Font.LuckiestGuy, Vector2.new(room, 10000))
++	end)
++	return if ok then b else Vector2.zero
++end
++-- the two lines with the narrowest longer line (no lone last word): "line 1\nline 2" and that width
++local function balance(s: string, size: number): (string, number)
++	local words = string.split(s, " ")
++	if #words < 2 then
++		return s, textBounds(s, size, 100000).X
++	end
++	local best, bestW = s, math.huge
++	for i = 1, #words - 1 do
++		local a = table.concat(words, " ", 1, i)
++		local b = table.concat(words, " ", i + 1)
++		local m = math.max(textBounds(a, size, 100000).X, textBounds(b, size, 100000).X)
++		if m < bestW then
++			best, bestW = a .. "\n" .. b, m
++		end
++	end
++	return best, bestW
++end
++-- one line at `size` (shrunk down to minOne), else two balanced lines at the largest size <= two (>= twoMin) that fits;
++-- returns the lines, the size and the text to show (roomTwo: the two lines' room, default room)
++local function lineFit(s: string, size: number, room: number, minOne: number, two: number, twoMin: number, roomTwo: number?): (number, number, string)
++	local w = textBounds(s, size, 100000).X
++	if w <= room then
++		return 1, size, s
++	end
++	local one = math.floor(size * room / w)
++	if one >= minOne then
++		return 1, one, s
++	end
++	local fs = two
++	local text, m = balance(s, fs)
++	while fs > twoMin and m > (roomTwo or room) - 2 do
++		fs -= 1
++		text, m = balance(s, fs)
++	end
++	return 2, fs, text
++end
++
++-- the card's name: one line on the frame's spot, or two (long names) from the body's top; then the count's spot
++function Binder._taskLayout(self: any, c: Card)
++	local q = c.P
++	local task = q.Task :: TextLabel?
++	if task == nil then
++		c.Lines = 1
++		self:_countLayout(c)
++		return
++	end
++	if q.TaskHome == nil then
++		q.TaskHome = { Position = task.Position, Size = task.Size }
++	end
++	local lines, fs, text = lineFit(tostring(c.Row.Text or ""), 31, LONG.CardRoom, LONG.CardMinOne, LONG.CardTwo, LONG.CardTwoMin)
++	c.Lines = lines
++	setp(task, "Text", text)
++	setp(task, "TextSize", fs)
++	setp(task, "TextWrapped", lines == 2)
++	if lines == 2 then
++		local H = Layout.CardBox.H
++		local top = LONG.CardInkTop + 11.92 + 0.008 * fs -- the box top that puts the caps' ink top at CardInkTop
++		setp(task, "Size", UDim2.fromScale(q.TaskHome.Size.X.Scale, 2 * fs / H))
++		setp(task, "Position", UDim2.fromScale(q.TaskHome.Position.X.Scale, (top + fs) / H))
++	else
++		setp(task, "Size", q.TaskHome.Size)
++		setp(task, "Position", q.TaskHome.Position)
++	end
++	self:_countLayout(c)
++end
++
++-- the count: above the bar (the frame's spot; a grown count keeps its ink top) or, on a two-line card, beside the bar
++-- (right-aligned at the name's right edge, its ink centred on the bar, the bar ending BarGap before it)
++function Binder._countLayout(self: any, c: Card)
++	local q = c.P
++	local count = q.Count :: TextLabel?
++	if count == nil then
++		return
++	end
++	if q.CountHome == nil then
++		q.CountHome = { Position = q.CountBase or count.Position, Size = count.Size }
++		q.TrackHome = if q.Track ~= nil then { Position = q.Track.Position, Size = q.Track.Size } else nil
++	end
++	local base = 22 * (if self._place ~= nil then self._place.Count else 1)
++	local H, W, X = Layout.CardBox.H, Layout.CardBox.W, Layout.CardBox.X
++	if c.Lines == 2 then
++		local fs = base
++		local w = textBounds(count.Text, fs, 100000).X
++		local maxW = LONG.CardRight - LONG.BarGap - (LONG.BarLeft + LONG.BarMinW)
++		if w > maxW then
++			fs = math.max(14, math.floor(fs * maxW / w))
++			w = textBounds(count.Text, fs, 100000).X
++		end
++		c.CountFs, c.CountRef, c.CountShift = fs, fs, 0.1525 -- a pop keeps the ink centre
++		local boxW = 300
++		local mid = LONG.BarTop + LONG.BarH / 2 + 11.92 + 0.1525 * fs
++		setp(count, "TextXAlignment", Enum.TextXAlignment.Right)
++		setp(count, "Size", UDim2.fromScale(boxW / W, fs / H))
++		q.CountBase = UDim2.fromScale((LONG.CardRight - boxW / 2 - X) / W, mid / H)
++		local trackW = math.clamp(LONG.CardRight - w - LONG.BarGap - LONG.BarLeft, LONG.BarMinW, LONG.BarW) -- never longer than the frame's bar
++		local bar = Layout.CardBar
++		c.Bar = { Left = bar.Left, Full = trackW - (LONG.BarW - bar.Full), Min = bar.Min, Slant = bar.Slant, ClipLeft = bar.ClipLeft }
++		if q.Track ~= nil and q.TrackHome ~= nil then
++			setp(q.Track, "Size", UDim2.fromScale(trackW / W, q.TrackHome.Size.Y.Scale))
++			setp(q.Track, "Position", UDim2.fromScale((LONG.BarLeft + trackW / 2 - X) / W, q.TrackHome.Position.Y.Scale))
++		end
++	else
++		c.CountFs, c.CountRef, c.CountShift = base, 22, 0.508 -- a grown count keeps its ink top
++		c.Bar = nil
++		setp(count, "TextXAlignment", Enum.TextXAlignment.Left)
++		setp(count, "Size", q.CountHome.Size)
++		q.CountBase = q.CountHome.Position
++		if q.Track ~= nil and q.TrackHome ~= nil then
++			setp(q.Track, "Size", q.TrackHome.Size)
++			setp(q.Track, "Position", q.TrackHome.Position)
++		end
++	end
++	-- CLAIM pops up over the bar: on a two-line card it sits ClaimDrop lower, clear of the second line
++	local claim = q.ClaimBtn :: GuiObject?
++	if claim ~= nil then
++		if q.ClaimHome == nil then
++			q.ClaimHome = claim.Position
++		end
++		setp(claim, "Position", if c.Lines == 2 then q.ClaimHome + UDim2.fromScale(0, LONG.ClaimDrop / H) else q.ClaimHome)
++	end
++	local cs = math.floor(c.CountFs + 0.5)
++	setp(count, "TextSize", cs)
++	setp(count, "Position", q.CountBase + UDim2.fromScale(0, c.CountShift * (cs - c.CountRef) / H))
++end
++
++-- the task card's title: one line (58 px, shrunk down to 49) or two (<= 46 px), the two lines' ink centred on the zone
++-- between the banner and the divider
++function Binder._titleLayout(self: any, s: string)
++	local P = self._P
++	local lab = P.DTitle :: TextLabel?
++	if lab == nil then
++		return
++	end
++	if P.DTitleHome == nil then
++		P.DTitleHome = { Position = lab.Position, Size = lab.Size }
++		P.DTitleShadowHome = if P.DTitleShadow ~= nil then { Position = P.DTitleShadow.Position, Size = P.DTitleShadow.Size } else nil
++	end
++	local lines, fs, text = lineFit(s, 58, LONG.TitleRoom, LONG.TitleMinOne, LONG.TitleTwo, LONG.TitleTwoMin, LONG.TitleRoomTwo)
++	self._titleLines, self._titleSize = lines, fs
++	local shadow = P.DTitleShadow :: TextLabel?
++	for _, l in { lab, shadow } do
++		if l ~= nil then
++			setp(l, "Text", text)
++			setp(l, "TextSize", fs)
++			setp(l, "TextWrapped", lines == 2)
++		end
++	end
++	local size, pos = P.DTitleHome.Size, P.DTitleHome.Position
++	if lines == 2 then
++		size = UDim2.fromScale(P.DTitleHome.Size.X.Scale, 2 * fs / LONG.BodyH)
++		-- two lines centre on the panel (like the divider, bar and button); one line keeps the frame's spot (20 px left)
++		pos = UDim2.fromScale(0.5, (LONG.TitleInkMid + 0.1525 * fs - LONG.BodyTop) / LONG.BodyH)
++	end
++	setp(lab, "Size", size)
++	setp(lab, "Position", pos)
++	if shadow ~= nil and P.DTitleShadowHome ~= nil then
++		setp(shadow, "Size", size)
++		setp(shadow, "Position", pos + (P.DTitleShadowHome.Position - P.DTitleHome.Position))
++	end
++end
++
+ function Binder._writeTexts(self: any, c: Card)
+ 	local q, row = c.P, c.Row
+-	if q.Task ~= nil then
+-		setp(q.Task, "Text", row.Text)
+-		self:_fitText(q.Task, 31, 360)
+-	end
+ 	if q.Count ~= nil then
+ 		setp(q.Count, "Text", row.CountText or Layout.count(row.Progress, row.Target))
+ 	end
++	self:_taskLayout(c) -- (2026-11-19) the name on one line or two; the count above the bar or beside it
+ 	if q.DoneWord ~= nil then
+ 		setp(q.DoneWord, "Text", if row.Kind == "Weekly" then "COMPLETE" else "CLAIMED")
+ 	end
+@@ -1328,12 +1504,7 @@
+ 	for _, lab in { P.DKind, P.DKindShadow } do
+ 		setp(lab, "Text", kind)
+ 	end
+-	for _, lab in { P.DTitle, P.DTitleShadow } do
+-		if lab ~= nil then
+-			setp(lab, "Text", row.Text)
+-			self:_fitText(lab, 58, 513)
+-		end
+-	end
++	self:_titleLayout(tostring(row.Text or "")) -- (2026-11-19) the title (and its shadow) on one line or two
+ 	setp(P.DPays, "Text", if row.Section == "Track" then "+" .. row.Text else Layout.pays(row, self:_config()))
+ 	self:_fitText(P.DPays, 29, 513)
+ 	setp(P.DCount, "Text", row.CountText or Layout.count(row.Progress, row.Target))
+@@ -2281,11 +2452,7 @@
+ 			c.P.ClaimTouch.Visible = place.Touch
+ 		end
+ 		if c.P.Count ~= nil then
+-			local cs = math.floor(22 * place.Count + 0.5)
+-			c.P.Count.TextSize = cs
+-			if c.P.CountBase ~= nil then
+-				c.P.Count.Position = c.P.CountBase + UDim2.fromScale(0, 0.508 * (cs - 22) / Layout.CardBox.H)
+-			end
++			self:_countLayout(c) -- (2026-11-19) the count's size and spot (beside the bar on a two-line card)
+ 		end
+ 		for j, slot in c.P.Tiles do
+ 			if slot.Def ~= nil then
+@@ -2765,14 +2932,16 @@
+ 	if cp ~= nil and t >= cp.At and t < cp.At + cp.Dur then
+ 		countPop = bump((t - cp.At) / cp.Dur)
+ 	end
+-	local cs = math.floor(22 * (if self._place ~= nil then self._place.Count else 1) * (1 + Motion.Done.CountScale * countPop) + 0.5)
++	local countFs = c.CountFs or 22 * (if self._place ~= nil then self._place.Count else 1)
++	local cs = math.floor(countFs * (1 + Motion.Done.CountScale * countPop) + 0.5)
+ 	setp(q.Count, "TextSize", cs)
+ 	if q.CountBase ~= nil then
+-		setp(q.Count, "Position", q.CountBase + UDim2.fromScale(0, 0.508 * (cs - 22) / Layout.CardBox.H))
++		setp(q.Count, "Position", q.CountBase + UDim2.fromScale(0, (c.CountShift or 0.508) * (cs - (c.CountRef or 22)) / Layout.CardBox.H))
+ 	end
+ 	setp(q.Track, "ImageTransparency", 1 - alpha * barA)
+ 	local prog = aget(a, "Prog", 0, t)
+-	self:_bar(q.FillClip, q.Fill, q.Cap, Layout.CardBar, if barA > 0 then Layout.fillWidth(Layout.CardBar, prog) else 0, Layout.CardBox.W, Layout.CardBox.X, alpha * barA)
++	local cardBar = c.Bar or Layout.CardBar -- (2026-11-19) shorter beside a two-line card's count
++	self:_bar(q.FillClip, q.Fill, q.Cap, cardBar, if barA > 0 then Layout.fillWidth(cardBar, prog) else 0, Layout.CardBox.W, Layout.CardBox.X, alpha * barA)
+ 	-- tiles (greyed with the card: their colours toward grey)
+ 	for _, slot in q.Tiles do
+ 		if slot.Tile ~= nil and slot.Tile.Visible then
+@@ -2926,7 +3095,8 @@
+ 	for _, c in self._cardOrder do
+ 		local q = c.P
+ 		table.insert(rows, {
+-			Key = c.Key, Section = c.Row.Section, Text = q.Task and q.Task.Text, Count = q.Count and q.Count.Text,
++			Key = c.Key, Section = c.Row.Section, Text = q.Task and (string.gsub(q.Task.Text, "\n", " ")), Count = q.Count and q.Count.Text,
++			Lines = c.Lines or 1, TaskSize = q.Task and q.Task.TextSize, CountSize = c.CountFs, BarFull = (c.Bar or Layout.CardBar).Full,
+ 			State = c.Row.State, Claim = q.ClaimBtn ~= nil and q.ClaimBtn.Visible, Done = q.Done ~= nil and q.Done.Visible,
+ 			DoneWord = q.DoneWord and q.DoneWord.Text, Top = c.Top, Picked = aget(c.A, "Sel", 0, t) > 0.5,
+ 			Hover = aget(c.A, "Hover", 0, t) > 0.5, Tier = c.Row.Tier, Prog = aget(c.A, "Prog", 0, t),
+@@ -2960,7 +3130,8 @@
+ 		MaxScroll = self:_maxScroll(),
+ 		Timers = timers,
+ 		Detail = {
+-			Kind = P.DKind.Text, Title = P.DTitle.Text, Pays = P.DPays.Text, Count = P.DCount.Text, Time = P.DTime.Text,
++			Kind = P.DKind.Text, Title = (string.gsub(P.DTitle.Text, "\n", " ")), Pays = P.DPays.Text, Count = P.DCount.Text, Time = P.DTime.Text,
++			TitleLines = self._titleLines or 1, TitleSize = P.DTitle.TextSize,
+ 			Action = self._actionKind, ActionVisible = P.Action.Visible, ActionLabel = P.ActionLabel.Text,
+ 			Prog = aget(self._anim, "DProg", 0, t),
+ 		},

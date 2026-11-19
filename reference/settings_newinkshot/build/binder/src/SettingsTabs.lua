@@ -833,35 +833,46 @@ function SettingsTabs._bindBack(self: any, on: boolean)
 end
 
 -- E2: the world behind blurs while the screen is up
--- (lead, 2026-11-19) E2 / ★ D18: the lobby HUD (LobbyScreen) hides while this screen is up and comes back when it closes, if
--- the player is still in the lobby and nobody showed it meanwhile (the lobby flow owns it: a screen it shows again is left alone)
+-- (lead, 2026-11-19) E2 / ★ D18: the HUD under this screen hides while it is up: the lobby HUD (LobbyScreen) in the lobby and,
+-- since the live playtest, the match HUD (GameplayHUDScreen, CombatTextScreen) in a match, which showed through the see-through
+-- panels (switch SettingsTabsMotion.HideMatchHud = false leaves it). Only each screen's top-level frames are hidden (their owners,
+-- UiScreens / the lobby flow / MatchHud, keep ScreenGui.Enabled), and they always come back when this screen closes.
+local HUD_SCREENS = { Lobby = { "LobbyScreen" }, Match = { "GameplayHUDScreen", "CombatTextScreen" } }
 function SettingsTabs._lobbyHud(self: any, show: boolean)
 	local player = Players.LocalPlayer
 	if not show then
 		local playerGui = if player ~= nil then player:FindFirstChildOfClass("PlayerGui") else nil
-		local lobby = if playerGui ~= nil then playerGui:FindFirstChild("LobbyScreen") else nil
-		if self._lobbyHidden ~= nil or lobby == nil or not lobby:IsA("ScreenGui") or not lobby.Enabled then
+		if self._lobbyHidden ~= nil or playerGui == nil then
 			return
 		end
-		local held: any = { Gui = lobby, Ours = true }
-		lobby.Enabled = false
-		held.Conn = lobby:GetPropertyChangedSignal("Enabled"):Connect(function()
-			if lobby.Enabled then
-				held.Ours = false -- shown again by its owner: theirs now
+		local inMatch = player ~= nil and player:GetAttribute("Deployed") == true
+		if inMatch and self.M.HideMatchHud == false then
+			return
+		end
+		local hidden = {}
+		for _, name in HUD_SCREENS[if inMatch then "Match" else "Lobby"] do
+			local gui = playerGui:FindFirstChild(name)
+			if gui ~= nil and gui:IsA("ScreenGui") then
+				for _, child in gui:GetChildren() do
+					if child:IsA("GuiObject") and child.Visible then
+						child.Visible = false
+						table.insert(hidden, child)
+					end
+				end
 			end
-		end)
-		self._lobbyHidden = held
+		end
+		self._lobbyHidden = hidden
 		return
 	end
-	local held = self._lobbyHidden
+	local hidden = self._lobbyHidden
 	self._lobbyHidden = nil
-	if held == nil then
+	if hidden == nil then
 		return
 	end
-	held.Conn:Disconnect()
-	local lobby = held.Gui
-	if held.Ours and lobby.Parent ~= nil and not lobby.Enabled and (player == nil or player:GetAttribute("Deployed") ~= true) then
-		lobby.Enabled = true
+	for _, child in hidden do
+		if child.Parent ~= nil and not child.Visible then
+			child.Visible = true
+		end
 	end
 end
 

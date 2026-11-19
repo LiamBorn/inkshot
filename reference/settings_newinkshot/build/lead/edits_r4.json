@@ -1,0 +1,22 @@
+{
+ "SettingsTabs": [
+  {
+   "old_string": "SettingsTabs.HeaderPreviewDy = 206.7 -- CROSSHAIR: the info header sits under the preview box (your board)",
+   "new_string": "SettingsTabs.HeaderPreviewDy = 206.7 -- CROSSHAIR: the info header sits under the preview box (your board)\n-- (lead, 2026-11-19, the user: \"Fix the crosshair preview corner marks\") the preview draws the real match crosshair (a ring, a\n-- dot and four spread lines at +-177, +-56 of the rig's 200-px box): at match size the four lines stood past the preview box's\n-- sides. At 68 % every line fits inside the box even at the longest LINE LENGTH (30); it also draws in its own clipping frame.\nSettingsTabs.PreviewScale = 0.68"
+  },
+  {
+   "old_string": "\t\tlocal pb = Util.boxOf(self._previewBox)\n\t\tlocal ok, made = pcall(self._crosshairModule.new, self._previewBox, { Style = \"Rifle\", Settings = src, DesignHeight = pb.h })",
+   "new_string": "\t\tlocal pb = Util.boxOf(self._previewBox)\n\t\t-- (2026-11-19) its own clipping frame over the whole box: nothing stands outside the box, and the box's stroke and\n\t\t-- corners stay as they are\n\t\tlocal clip = Instance.new(\"Frame\")\n\t\tclip.Name = \"CrosshairClip\"\n\t\tclip.Archivable = false\n\t\tclip.BackgroundTransparency = 1\n\t\tclip.BorderSizePixel = 0\n\t\tclip.AnchorPoint = Vector2.new(0.5, 0.5)\n\t\tclip.Position = UDim2.fromScale(0.5, 0.5)\n\t\tclip.Size = UDim2.fromScale(1, 1)\n\t\tclip.ClipsDescendants = true\n\t\tclip.ZIndex = self._previewBox.ZIndex\n\t\tclip:SetAttribute(RUNTIME, true)\n\t\tclip.Parent = self._previewBox\n\t\tself._previewClip = clip\n\t\tlocal ok, made = pcall(self._crosshairModule.new, clip, { Style = \"Rifle\", Settings = src, DesignHeight = pb.h, Scale = SettingsTabs.PreviewScale })"
+  }
+ ],
+ "SettingsTabs.spec": [
+  {
+   "old_string": "local SettingsTabs = require(Menus.Screens.SettingsTabs)\n",
+   "new_string": "local SettingsTabs = require(Menus.Screens.SettingsTabs)\nlocal CrosshairConfig = require(ReplicatedStorage.Shared.Config.CrosshairConfig)\nlocal SettingsConfig = require(ReplicatedStorage.Shared.Config.SettingsConfig)\n"
+  },
+  {
+   "old_string": "\t\t\tbridge(world, \"Tab\", \"Crosshair\")\n\t\t\tbridge(world, \"At\", 8)\n\t\t\tt.expect(state(world).Preview).toBe(true)\n\t\t\tt.expect(state(world).Info).toBe(\"COLOR\")\n\t\t\tdestroy(world)\n\t\tend)\n",
+   "new_string": "\t\t\tbridge(world, \"Tab\", \"Crosshair\")\n\t\t\tbridge(world, \"At\", 8)\n\t\t\tt.expect(state(world).Preview).toBe(true)\n\t\t\tt.expect(state(world).Info).toBe(\"COLOR\")\n\t\t\tdestroy(world)\n\t\tend)\n\n\t\t-- (2026-11-19, the user: \"Fix the crosshair preview corner marks\") the preview draws the real match crosshair (a ring, a\n\t\t-- dot and four spread lines at +-177, +-56 of the rig's 200-px box); at match size the lines stood past the box's sides\n\t\tt.it(\"fits the crosshair preview inside its box at every LINE LENGTH, and clips it\", function()\n\t\t\tlocal world = build()\n\t\t\topenAt(world, 3)\n\t\t\tbridge(world, \"Tab\", \"Crosshair\")\n\t\t\tbridge(world, \"At\", 8)\n\t\t\tlocal screen: any = world.Screen\n\t\t\tlocal box: any = screen._previewBox\n\t\t\tt.expect(box).never.toBeNil()\n\t\t\tlocal clip: any = box:FindFirstChild(\"CrosshairClip\")\n\t\t\tt.expect(clip).never.toBeNil()\n\t\t\tt.expect(clip.ClipsDescendants).toBe(true)\n\t\t\tt.expect(clip.Size).toEqual(UDim2.fromScale(1, 1))\n\t\t\tif screen._crosshair ~= nil then\n\t\t\t\tt.expect(screen._crosshair._frame).toBe(clip)\n\t\t\t\tt.expect(screen._crosshair._scale).toBe(SettingsTabs.PreviewScale)\n\t\t\tend\n\t\t\t-- the rig's 200 px = 200 of the box's design px (DesignHeight = the box's height) x PreviewScale; a line picture's\n\t\t\t-- half box grows with LINE LENGTH (x Max / Default at the longest)\n\t\t\tlocal cfg: any = CrosshairConfig.New\n\t\t\tlocal length: any = SettingsConfig.Fields.CrosshairLength\n\t\t\tlocal half = cfg.LineBox / 2 * length.Max / length.Default\n\t\t\tlocal s = SettingsTabs.PreviewScale\n\t\t\tt.expect((cfg.Spread.X + half) * s).toBeLessThanOrEqual(box.Size.X.Offset / 2)\n\t\t\tt.expect((cfg.Spread.Y + half) * s).toBeLessThanOrEqual(box.Size.Y.Offset / 2)\n\t\t\tdestroy(world)\n\t\tend)\n"
+  }
+ ]
+}

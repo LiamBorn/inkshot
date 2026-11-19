@@ -14,10 +14,16 @@
 	    15 wins"; one line: it shrinks to fit, then "…"); the count is done / goal
 	    ("1,250/2,500", "12.5K/20K"); the bar is the % done. A longer count pushes the bar's end left (8.8 px apart, as
 	    Figma).
-	  * A row is a button (no VIEW ALL in this design): a click opens the Missions page (actions.Open("Pass") = PassScreen,
-	    Version Missions, on CHALLENGES) after the press pop and a pink splat at the row's LEFT end (the user's 11-04 rule:
+	  * A row is a button (no VIEW ALL in this design): a click opens the quests page (D28 below) after the press pop and
+	    a pink splat at the row's LEFT end (the user's 11-04 rule:
 	    left end, on click only, the button's own colour = the row's glow #FF4FA3). Hover / pad focus: up 2 px, x1.03 and
 	    one white shine pass through the row's shape; the colours stay Figma's.
+	  * (2026-11-19, TASKS D28 ★, "Yes, do it here") the quests page is TASKS (PassScreen Version Tasks) and it opens with
+	    the clicked quest selected and scrolled into view. Each quest carries its TASKS task by TasksLayout.rows' own rule
+	    (TaskKind "Daily" / "Special": the view row's Slot, else its place; "Weekly": its place in Slots). A click calls
+	    actions.OpenTask(kind, slot) when the lobby gives one (specs), else Controllers.PassController:OpenTask(kind, slot)
+	    in a running game: LobbyController:OpenScreen("Pass"), the same route and SPAWN wipe as actions.Open("Pass"). Not
+	    taken (Edit, no hook, an error): actions.Open("Pass") as before. The Missions page (TASKS' rollback) just opens.
 	  * Motion (same pace as the Missions Panel): Q1 the opening (the panel slides in, the rows drop in 35 ms apart, the
 	    gift pops, the bars fill from what you last saw), Q2 the quick pop back from a menu, Q3 the exit, Q4 progress (the
 	    bar grows, the count pops, a flash), Q5 a finish (the bar fills, the row flashes and punches, 8 cyan drops, the gift
@@ -36,6 +42,7 @@
 ]]
 
 local TextService = game:GetService("TextService")
+local RunService = game:GetService("RunService") -- (2026-11-19, D28) the live PassController only in a running game
 
 local UiFx = require(script.Parent.Parent.Parent.Parent.Parent.UI.UiFx)
 
@@ -156,7 +163,7 @@ local function pop(t: number): number -- the press pop: 0.93 -> 1.06 -> 1 in 0.2
 end
 
 -- ------------------------------------------------------------------ pure: the data
-export type Quest = { Id: string, Kind: string, Text: string, Done: number, Goal: number, Claimed: boolean, Finished: boolean, Order: number }
+export type Quest = { Id: string, Kind: string, Text: string, Done: number, Goal: number, Claimed: boolean, Finished: boolean, Order: number, TaskKind: string?, TaskSlot: number? }
 
 local function num(x: any): number
 	return if type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge then x else 0
@@ -206,6 +213,18 @@ local function quest(kind: string, id: string, text: any, progress: any, target:
 	}
 end
 
+-- (2026-11-19, TASKS D28) the quest's row on the TASKS page, by TasksLayout.rows' own rule: "Daily" / "Special" = the
+-- view row's Slot (a whole number > 0, else its place), "Weekly" = its place in Slots
+local function slotOr(x: any, fallback: number): number
+	local n = math.floor(num(x))
+	return if n > 0 then n else fallback
+end
+local function withTask(q: Quest, kind: string, slot: number): Quest
+	q.TaskKind = kind
+	q.TaskSlot = slot
+	return q
+end
+
 -- every candidate from ProfileView.Missions (MissionsView) and the weekly Quests (QuestController:GetQuests())
 function HudQuests.candidates(view: any, quests: any): { Daily: { Quest }, Weekly: { Quest }, Day: number? }
 	local daily, weekly = {}, {}
@@ -213,12 +232,12 @@ function HudQuests.candidates(view: any, quests: any): { Daily: { Quest }, Weekl
 	if type(view) == "table" and type(view.Daily) == "table" then
 		for i, r in view.Daily do
 			if type(r) == "table" then
-				table.insert(daily, quest("Daily", "D" .. tostring(r.Slot or i) .. ":" .. tostring(r.Id), r.Title, r.Progress, r.Target, r.Claimed == true, r.Done == true, i))
+				table.insert(daily, withTask(quest("Daily", "D" .. tostring(r.Slot or i) .. ":" .. tostring(r.Id), r.Title, r.Progress, r.Target, r.Claimed == true, r.Done == true, i), "Daily", slotOr(r.Slot, i)))
 			end
 		end
 		local d3 = special[1]
 		if type(d3) == "table" then
-			table.insert(daily, quest("Daily", "S:" .. tostring(d3.Id or "Daily3"), d3.Title, d3.Progress, d3.Target, d3.Claimed == true, d3.Done == true, 100))
+			table.insert(daily, withTask(quest("Daily", "S:" .. tostring(d3.Id or "Daily3"), d3.Title, d3.Progress, d3.Target, d3.Claimed == true, d3.Done == true, 100), "Special", slotOr(d3.Slot, 1)))
 		end
 	end
 	if type(quests) == "table" and type(quests.Slots) == "table" then
@@ -226,13 +245,13 @@ function HudQuests.candidates(view: any, quests: any): { Daily: { Quest }, Weekl
 			if type(s) == "table" then
 				local finished = s.Done == true or s.Paid == true
 				-- weekly quests pay on completion: a finished one is never waiting for a claim
-				table.insert(weekly, quest("Weekly", "W" .. tostring(i) .. ":" .. tostring(s.Template or s.Text), s.Text, s.Progress, s.Target, finished, finished, i))
+				table.insert(weekly, withTask(quest("Weekly", "W" .. tostring(i) .. ":" .. tostring(s.Template or s.Text), s.Text, s.Progress, s.Target, finished, finished, i), "Weekly", i))
 			end
 		end
 	end
 	local w3 = special[2]
 	if type(w3) == "table" then
-		table.insert(weekly, quest("Weekly", "S:" .. tostring(w3.Id or "Weekly3"), w3.Title, w3.Progress, w3.Target, w3.Claimed == true, w3.Done == true, 100))
+		table.insert(weekly, withTask(quest("Weekly", "S:" .. tostring(w3.Id or "Weekly3"), w3.Title, w3.Progress, w3.Target, w3.Claimed == true, w3.Done == true, 100), "Special", slotOr(w3.Slot, 2)))
 	end
 	return { Daily = daily, Weekly = weekly, Day = if type(view) == "table" and type(view.Day) == "number" then view.Day else nil }
 end
@@ -415,7 +434,9 @@ function HudQuests.new(screen: Instance, options: { [string]: any }?): any
 		Hover = { val(0), val(0), val(0) },
 		HoverAt = { -1e9, -1e9, -1e9 },
 		PressAt = { -1e9, -1e9, -1e9 },
-		Stats = { Opens = 0, Quick = 0, Exits = 0, Clicks = 0, Progress = 0, Completes = 0, Reorders = 0, Resets = 0 },
+		Stats = { Opens = 0, Quick = 0, Exits = 0, Clicks = 0, Progress = 0, Completes = 0, Reorders = 0, Resets = 0, Tasks = 0 },
+		LastTask = nil, -- (2026-11-19, D28) "Daily.3": the task the last row click opened TASKS on
+		TaskWarned = false,
 		Exit = false,
 		Focus = false,
 	}
@@ -908,13 +929,56 @@ function HudQuests.new(screen: Instance, options: { [string]: any }?): any
 	end
 
 	-- ---------------- input
-	local function openPage()
+	-- (2026-11-19, TASKS D28) TASKS opens with the clicked quest selected: actions.OpenTask(kind, slot) when the lobby
+	-- gives one (specs), else Controllers.PassController:OpenTask in a running game (its LobbyController:OpenScreen("Pass")
+	-- is the route actions.Open("Pass") takes, the SPAWN wipe included). false = not taken (Edit, no hook, an error)
+	local function openTask(q: Quest?): boolean
+		if q == nil or q.TaskKind == nil or q.TaskSlot == nil then
+			return false
+		end
+		local kind, slot = q.TaskKind :: string, q.TaskSlot :: number
+		local hook = actions.OpenTask
+		local ok, taken = pcall(function(): boolean
+			if hook ~= nil then
+				hook(kind, slot)
+				return true
+			end
+			if not RunService:IsRunning() then
+				return false -- Edit (specs, previews): never the live PassController
+			end
+			local controllers = script:FindFirstAncestor("Controllers")
+			local module = if controllers ~= nil then controllers:FindFirstChild("PassController") else nil
+			if module == nil or not module:IsA("ModuleScript") then
+				return false
+			end
+			local pass = require(module) :: any
+			if type(pass.OpenTask) ~= "function" then
+				return false
+			end
+			pass:OpenTask(kind, slot)
+			return true
+		end)
+		if ok and taken == true then
+			S.Stats.Tasks += 1
+			S.LastTask = kind .. "." .. tostring(slot)
+			return true
+		end
+		if not ok and not S.TaskWarned then
+			S.TaskWarned = true
+			warn("[LobbyScreen.HudQuests] OpenTask failed, opening the page at the top: " .. tostring(taken))
+		end
+		return false
+	end
+	local function openPage(q: Quest?)
 		local has = actions.Has
 		if has ~= nil then
 			local ok, exists = pcall(has, "Pass")
 			if ok and exists == false then
 				return
 			end
+		end
+		if openTask(q) then
+			return
 		end
 		if actions.Open ~= nil then
 			actions.Open("Pass")
@@ -949,7 +1013,7 @@ function HudQuests.new(screen: Instance, options: { [string]: any }?): any
 			if r ~= nil then
 				r.SplatAt = t
 			end
-			openPage()
+			openPage(if r ~= nil then r.Q else nil)
 		end))
 	end
 
@@ -1126,6 +1190,7 @@ function HudQuests.new(screen: Instance, options: { [string]: any }?): any
 			table.insert(list, {
 				Id = r.Q.Id,
 				Kind = r.Q.Kind,
+				Task = if r.Q.TaskKind ~= nil then r.Q.TaskKind .. "." .. tostring(r.Q.TaskSlot) else nil, -- (D28)
 				Text = r.Q.Text,
 				Tag = if r.Tag ~= nil then r.Tag.Text else nil,
 				Count = r.CountText,
@@ -1158,6 +1223,7 @@ function HudQuests.new(screen: Instance, options: { [string]: any }?): any
 			HitSize = hits[1].Size,
 			GiftShown = P.Gift ~= nil and P.Gift.Visible,
 			Stats = table.clone(S.Stats),
+			LastTask = S.LastTask, -- (D28)
 			PadLeftOfPlay = if S.Pad.Play ~= nil and (S.Pad.Play :: any).NextSelectionLeft ~= nil then ((S.Pad.Play :: any).NextSelectionLeft :: Instance).Name else nil,
 		}
 	end

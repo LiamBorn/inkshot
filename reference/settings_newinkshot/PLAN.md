@@ -1,6 +1,6 @@
 # Settings (NewInkShot, 5 tabs) in Roblox: look, motion and scaling plan
 
-**BUILT + LIVE in WIP (2026-11-19, not published)** — the user: "Build it". `StarterGui.UI.SettingsScreen` is this design
+**BUILT + LIVE in WIP (2026-11-19, not published; playtested on screen 2026-11-19 in the lobby and a bot duel)** — the user: "Build it". `StarterGui.UI.SettingsScreen` is this design
 (`Design = "Tabs"`, Menus.Screens.SettingsTabs); FinalSettings parked as `Drafts.SettingsScreen_Final` (rollback:
 `build/lead/rollback.lua`). Records: `build/lead/CHANGES.md` (+ `build/binder/`, `build/systems/`, the import
 `reference/settings_tabs_figma_export/README.md`).
