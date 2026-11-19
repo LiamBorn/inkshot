@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\t\tt.it(\"a SOON price shakes +-7 px (3 swings, 0.25 s) with the grey flick and never opens a purchase\", function()\n",
+  "new_string": "\t\tt.it(\"with ShopController bound, LobbyController's Refresh leaves the counters to the controller\", function()\n\t\t\t-- (lead, 2026-11-05 live playtest) LobbyController calls Refresh on every profile change while the Shop shows: a\n\t\t\t-- pack's gems reached the counter before the store's answer, then the landing gems counted them again\n\t\t\tlocal r = opened()\n\t\t\tlocal b = r.B\n\t\t\tt.expect(b:Inspect().Gems).toBe(\"0\")\n\t\t\tb:Refresh({ Data = { Coins = 150000, Gems = 500 } })\n\t\t\tstep(b, 1)\n\t\t\tt.expect(b:Inspect().Gems).toBe(\"0\")\n\t\t\tt.expect(b:Inspect().Coins).toBe(\"143,879\")\n\t\t\tb:SetCounters(143879, 500) -- the controller's numbers still count\n\t\t\tstep(b, 1)\n\t\t\tt.expect(b:Inspect().Gems).toBe(\"500\")\n\t\t\tdone(r)\n\t\tend)\n\n\t\tt.it(\"a SOON price shakes +-7 px (3 swings, 0.25 s) with the grey flick and never opens a purchase\", function()\n"
+ }
+]

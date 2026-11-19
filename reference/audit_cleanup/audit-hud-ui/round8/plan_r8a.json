@@ -1,0 +1,155 @@
+[
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud",
+  "Base": 28609225,
+  "After": 2728395085,
+  "Swaps": [
+   [
+    "\t_destroyed: boolean,\n}",
+    "\t_destroyed: boolean,\n\t_bindThread: thread?, -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) the screens' bind pass (Destroy cancels it)\n}",
+    1
+   ],
+   [
+    "\t\t_destroyed = false,\n\t}\n\tlocal self = setmetatable(fields, MatchHud)",
+    "\t\t_destroyed = false,\n\t\t_bindThread = nil,\n\t}\n\tlocal self = setmetatable(fields, MatchHud)",
+    1
+   ],
+   [
+    "\ttask.spawn(function()\n\t\tself:_bindScreens()\n\tend)\n",
+    "\tself._bindThread = task.spawn(function()\n\t\tself:_bindScreens()\n\tend)\n",
+    1
+   ],
+   [
+    "\tself._destroyed = true\n\tfor _, connection in self._connections do",
+    "\tself._destroyed = true\n\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) a bind pass still waiting for its screens stops here (it bound\n\t-- nothing after Destroy, but went on waiting up to 40 s per screen)\n\tlocal bindThread = self._bindThread\n\tself._bindThread = nil\n\tif bindThread ~= nil and bindThread ~= coroutine.running() and coroutine.status(bindThread) == \"suspended\" then\n\t\tpcall(task.cancel, bindThread)\n\tend\n\tfor _, connection in self._connections do",
+    1
+   ],
+   [
+    "\tif screens.EnemyBars ~= nil then\n\t\tscreens.EnemyBars:Destroy()\n\tend\nend\n\nreturn MatchHud\n",
+    "\tif screens.EnemyBars ~= nil then\n\t\tscreens.EnemyBars:Destroy()\n\tend\n\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) the combat text, the stage map and the show's 3D stage go too\n\tfor _, screen in { screens.CombatText, screens.StageMap } :: { any } do\n\t\tif screen ~= nil and type(screen.Destroy) == \"function\" then\n\t\t\tscreen:Destroy()\n\t\tend\n\tend\n\tlocal show: any = self._show\n\tself._show = nil\n\tif show ~= nil and type(show.Destroy) == \"function\" then\n\t\tshow:Destroy()\n\tend\nend\n\nreturn MatchHud\n",
+    1
+   ]
+  ]
+ },
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.MatchEndShow",
+  "Base": 1888169900,
+  "After": 1411969839,
+  "Swaps": [
+   [
+    "type Fields = {\n",
+    "type Fields = {\n\t_destroyed: boolean?, -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) Destroy ran\n",
+    1
+   ],
+   [
+    "\t\t_panels = nil,\n\t}\n\treturn setmetatable(fields, MatchEndShow)\nend",
+    "\t\t_panels = nil,\n\t\t_destroyed = false,\n\t}\n\treturn setmetatable(fields, MatchEndShow)\nend",
+    1
+   ],
+   [
+    "\nreturn MatchEndShow\n",
+    "\n-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) MatchHud's teardown: the stage comes down as Leave takes it\n-- down (the puppets, the lights and post effects, the camera given back, the probe gui) and nothing of the show\n-- outlives the HUD\nfunction MatchEndShow.Destroy(self: MatchEndShow)\n\tif self._destroyed then\n\t\treturn\n\tend\n\tself._destroyed = true\n\tlocal ok, problem = pcall(MatchEndShow.Leave, self)\n\tif not ok then\n\t\tnoteError(self, \"Destroy\", problem)\n\tend\n\ttable.clear(self._queue)\n\tself._map = nil\n\tself._screens = nil\nend\n\nreturn MatchEndShow\n",
+    1
+   ]
+  ]
+ },
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.StageMapScreen",
+  "Base": 306643393,
+  "After": 10018151,
+  "Swaps": [
+   [
+    "\t_lastNow: number,\n}",
+    "\t_lastNow: number,\n\t_connections: { RBXScriptConnection }, -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) the close well's handlers\n\t_destroyed: boolean,\n\t_titleFit: UIScale?, -- the title's fit scale, when this binder made it\n}",
+    1
+   ],
+   [
+    "\t\t_openAt = 0,\n\t\t_lastNow = 0,\n\t}",
+    "\t\t_openAt = 0,\n\t\t_lastNow = 0,\n\t\t_connections = {},\n\t\t_destroyed = false,\n\t\t_titleFit = nil,\n\t}",
+    1
+   ],
+   [
+    "\tclose.MouseEnter:Connect(function()\n\t\tself._hovered = true\n\tend)\n\tclose.MouseLeave:Connect(function()\n\t\tself._hovered = false\n\tend)\n\tclose.SelectionGained:Connect(function()\n\t\tself._hovered = true\n\tend)\n\tclose.SelectionLost:Connect(function()\n\t\tself._hovered = false\n\tend)\n\tclose.Activated:Connect(function()\n\t\tself._pressAt = os.clock()\n\tend)\n",
+    "\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) kept, so Destroy ends them\n\ttable.insert(self._connections, close.MouseEnter:Connect(function()\n\t\tself._hovered = true\n\tend))\n\ttable.insert(self._connections, close.MouseLeave:Connect(function()\n\t\tself._hovered = false\n\tend))\n\ttable.insert(self._connections, close.SelectionGained:Connect(function()\n\t\tself._hovered = true\n\tend))\n\ttable.insert(self._connections, close.SelectionLost:Connect(function()\n\t\tself._hovered = false\n\tend))\n\ttable.insert(self._connections, close.Activated:Connect(function()\n\t\tself._pressAt = os.clock()\n\tend))\n",
+    1
+   ],
+   [
+    "\t\tlocal created = Instance.new(\"UIScale\")\n\t\tcreated.Name = TITLE_SCALE_NAME\n\t\tcreated.Parent = title\n",
+    "\t\tlocal created = Instance.new(\"UIScale\")\n\t\tcreated.Name = TITLE_SCALE_NAME\n\t\tcreated.Parent = title\n\t\tself._titleFit = created -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) Destroy removes it\n",
+    1
+   ],
+   [
+    "\nreturn StageMapScreen\n",
+    "\n-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) teardown (MatchHud:Destroy): the close well's handlers end and\n-- what this binder made goes (the ink rim, its drips, the title's Pose and fit scales, the bar's segments and\n-- prototypes), so a later bind on the same ScreenGui starts from the template. It had no Destroy before.\nfunction StageMapScreen.Destroy(self: StageMapScreen)\n\tif self._destroyed then\n\t\treturn\n\tend\n\tself._destroyed = true\n\tfor _, connection in self._connections do\n\t\tconnection:Disconnect()\n\tend\n\ttable.clear(self._connections)\n\tfor _, segment in self._segments do\n\t\tsegment:Destroy()\n\tend\n\ttable.clear(self._segments)\n\tfor _, drip in self._closeDrips do\n\t\tdrip:Destroy()\n\tend\n\ttable.clear(self._closeDrips)\n\tfor _, made in { self._closeRim, self._titlePose, self._titleFit, self._keyProto, self._labelProto } :: { Instance? } do\n\t\tif made ~= nil then\n\t\t\tmade:Destroy()\n\t\tend\n\tend\n\tself._closeRim, self._titlePose, self._titleFit, self._keyProto, self._labelProto = nil, nil, nil, nil, nil\nend\n\nreturn StageMapScreen\n",
+    1
+   ]
+  ]
+ },
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.CombatTextScreen",
+  "Base": 1382609662,
+  "After": 1293118163,
+  "Swaps": [
+   [
+    "local function popTemplate(holder: GuiObject, zIndex: number): GuiObject",
+    "-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) RUNTIME marks everything this binder makes on the screen\n-- (Destroy removes them); ownScale is Ui.scaleOf that marks a scale it had to add\nlocal RUNTIME = \"CombatTextRuntime\"\nlocal function mark(instance: any): any\n\tinstance:SetAttribute(RUNTIME, true)\n\treturn instance\nend\nlocal function ownScale(object: Instance, name: string): UIScale\n\tlocal had = object:FindFirstChild(name)\n\tlocal scale = Ui.scaleOf(object, name)\n\tif had == nil then\n\t\tmark(scale)\n\tend\n\treturn scale\nend\n\nlocal function popTemplate(holder: GuiObject, zIndex: number): GuiObject",
+    1
+   ],
+   [
+    "\tframe.Parent = holder\n\treturn frame\nend",
+    "\tmark(frame)\n\tframe.Parent = holder\n\treturn frame\nend",
+    1
+   ],
+   [
+    "made.Parent = image\n\t\t\t\t\twipe = made",
+    "mark(made)\n\t\t\t\t\tmade.Parent = image\n\t\t\t\t\twipe = made",
+    1
+   ],
+   [
+    "copy.Parent = feedRoot\n",
+    "mark(copy)\n\t\t\t\tcopy.Parent = feedRoot\n",
+    1
+   ],
+   [
+    "\tframe.Parent = holder\n\tlocal label = Ui.textLabel(frame)",
+    "\tmark(frame)\n\tframe.Parent = holder\n\tlocal label = Ui.textLabel(frame)",
+    1
+   ],
+   [
+    "\timage.Parent = holder\n\tlocal shard: Shard = {",
+    "\tmark(image)\n\timage.Parent = holder\n\tlocal shard: Shard = {",
+    1
+   ],
+   [
+    "\t_popTemplate: GuiObject?, -- (2026-11-06) the Pop look's number (built in code under DamageNumbers)\n}",
+    "\t_popTemplate: GuiObject?, -- (2026-11-06) the Pop look's number (built in code under DamageNumbers)\n\t_destroyed: boolean?, -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) Destroy ran\n}",
+    1
+   ],
+   [
+    "\nreturn CombatTextScreen\n",
+    "\n-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) teardown (MatchHud:Destroy): every number, shard and pool row\n-- this binder made goes, with the PopHit template, the FeedWipe gradients, the scales it added and the feed's\n-- droplet layer, so a later bind on the same ScreenGui starts from the template (no second set of rows). It had no\n-- Destroy before.\nfunction CombatTextScreen.Destroy(self: CombatTextScreen)\n\tif self._destroyed then\n\t\treturn\n\tend\n\tself._destroyed = true\n\tpcall(CombatTextScreen.Reset, self)\n\tlocal spray: any = self._spray\n\tself._spray = nil\n\tif spray ~= nil then\n\t\tpcall(function()\n\t\t\tspray:Destroy()\n\t\tend)\n\tend\n\tlocal drops = self._root:FindFirstChild(\"FeedDrops\")\n\tif drops ~= nil and drops:GetAttribute(\"InkSplatFx\") == true then\n\t\tdrops:Destroy()\n\tend\n\tfor _, descendant in self._gui:GetDescendants() do\n\t\tif descendant.Parent ~= nil and descendant:GetAttribute(RUNTIME) == true then\n\t\t\tdescendant:Destroy()\n\t\tend\n\tend\n\ttable.clear(self._numbers)\n\ttable.clear(self._shards)\n\tself._feed = nil\n\tself._popTemplate = nil\n\tself._locate = nil\nend\n\nreturn CombatTextScreen\n",
+    1
+   ],
+   [
+    "Ui.scaleOf(killRow, \"FeedPunch\")",
+    "ownScale(killRow, \"FeedPunch\")",
+    1
+   ],
+   [
+    "Scale = Ui.scaleOf(frame, \"HudPop\"),",
+    "Scale = ownScale(frame, \"HudPop\"),",
+    1
+   ],
+   [
+    "local scale = Ui.scaleOf(inst.Points :: Instance, \"HudPop\")",
+    "local scale = ownScale(inst.Points :: Instance, \"HudPop\")",
+    1
+   ],
+   [
+    "\t\t\tUi.scaleOf(points, \"HudPop\").Scale = ",
+    "\t\t\townScale(points, \"HudPop\").Scale = ",
+    2
+   ]
+  ]
+ }
+]

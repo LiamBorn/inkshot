@@ -1,0 +1,106 @@
+--- received/HudPolish.spec.lua	2026-10-08 21:23:08
++++ new/HudPolish.spec.lua	2026-10-08 21:26:15
+@@ -16,6 +16,7 @@
+ 
+ local Controllers = StarterPlayer.StarterPlayerScripts.Client.Controllers
+ local MatchHudFolder = Controllers.UIController.MatchHud
++local DamageArcModel = require(MatchHudFolder.Models.DamageArcModel)
+ local DamageArcs = require(MatchHudFolder.Screens.DamageArcs)
+ local EnemyBars = require(MatchHudFolder.Screens.EnemyBars)
+ local GameplayScreen = require(MatchHudFolder.Screens.GameplayScreen)
+@@ -386,6 +387,95 @@
+ 			-- its design size (218.5 x 72 of the 1080 p screen) in the layer (half the shorter side)
+ 			t.expect(arrow.Size.X.Scale).toBeCloseTo(218.5 / 540, 1e-3)
+ 			overlay:Step({ Now = 30, Dt = 1 / 60, Camera = camera, Origin = Vector3.zero, Locate = nil })
++			t.expect(overlay:Inspect().Count).toBe(0)
++			overlay:Destroy()
++			host:Destroy()
++		end)
++
++		-- (user request 2026-10-08) "have the incoming damage indicator stay on your screen" and keep pointing
++		-- where the damage came from (or is coming from) wherever the camera goes
++		t.it("stays on screen after the hits and keeps pointing at the source as the camera turns", function()
++			local host = Instance.new("Folder")
++			local gui = hudCopy(host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			local root = gui:FindFirstChild("Screen") :: Instance
++			local indicator = (root:FindFirstChild("IncomingShot") :: Instance):FindFirstChild("Indicator") :: ImageLabel
++			local overlay = DamageArcs.new(root, { Indicator = indicator })
++			local camera = Instance.new("Camera")
++			camera.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1)) -- looking -Z: right is +X
++			local attacker = Vector3.new(20, 0, 0)
++			local alive = true
++			local clock = 0
++			local function run(to: number)
++				while clock < to - 1e-9 do
++					clock = math.min(clock + 1 / 60, to)
++					overlay:Step({
++						Now = clock,
++						Dt = 1 / 60,
++						Camera = camera,
++						Origin = Vector3.zero,
++						Locate = function(id: number): Vector3?
++							return if id == 4 then attacker else nil
++						end,
++						Alive = function(id: number): boolean?
++							return if id == 4 then alive else nil
++						end,
++					})
++				end
++			end
++			local function row(key: string): { [string]: any }?
++				for _, arc in overlay:Inspect().Arcs do
++					if arc.Key == key then
++						return arc
++					end
++				end
++				return nil
++			end
++			local splashKey = DamageArcModel.keyOf(nil, Vector3.new(-12, 0, 0))
++			overlay:OnDamage(4, attacker, MAGENTA, 60, 0) -- an attacker on the right
++			overlay:OnDamage(nil, Vector3.new(-12, 0, 0), MAGENTA, 30, 0) -- a splash on the left
++			run(0.2)
++			t.expect((row("c4") :: any).Angle).toBe(90)
++			-- while they keep shooting it follows them: they run in front
++			attacker = Vector3.new(0, 0, -20)
++			run(0.8)
++			t.expect(math.abs((row("c4") :: any).Angle) <= 1).toBe(true)
++			-- Track s after their latest hit it points where the shots came from (not where they hide now)
++			run(DamageArcModel.Track + 0.5)
++			attacker = Vector3.new(-20, 0, 0)
++			run(3.5)
++			local frozen = row("c4") :: any
++			t.expect(frozen.Tracking).toBe(false)
++			t.expect(math.abs(frozen.Angle) <= 1).toBe(true)
++			-- 4 s after the hits (the old arrow was gone after ~1.5 s): the camera turns right, both arrows still
++			-- show and turn with it: the attacker's spot is now on the left, the splash behind
++			camera.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(1, 0, 0))
++			run(4.5)
++			local shot, splash = row("c4"), row(splashKey)
++			t.expect(shot ~= nil and splash ~= nil).toBe(true)
++			t.expect(math.abs((shot :: any).Angle + 90) <= 1).toBe(true)
++			t.expect(math.abs(math.abs((splash :: any).Angle) - 180) <= 1).toBe(true)
++			t.expect((shot :: any).Transparency < 0.5).toBe(true) -- clearly visible
++			t.expect((splash :: any).Transparency < 0.6).toBe(true)
++			local layer = root:FindFirstChild("DamageArcs") :: Frame
++			local leftArrow: ImageLabel? = nil
++			for _, child in layer:GetChildren() do
++				if child:IsA("ImageLabel") and child.Visible and math.abs(child.Rotation + 90) < 1 then
++					leftArrow = child
++				end
++			end
++			t.expect(leftArrow ~= nil).toBe(true)
++			t.expect(math.abs((leftArrow :: ImageLabel).Position.X.Scale - (0.5 - DamageArcs.Geometry.Radius)) < 0.01).toBe(true)
++			-- the attacker splatted: no threat, their arrow fades out at once; the splash's stays
++			alive = false
++			run(4.5 + DamageArcModel.GoneFade + 0.05)
++			t.expect(row("c4")).toBeNil()
++			t.expect(row(splashKey) ~= nil).toBe(true)
++			-- the splash's goes Linger s after its hit
++			run(DamageArcModel.Linger + DamageArcModel.Fade + 0.05)
+ 			t.expect(overlay:Inspect().Count).toBe(0)
+ 			overlay:Destroy()
+ 			host:Destroy()

@@ -1,0 +1,99 @@
+--!strict
+--[[
+	RequestSchemas — strict payload validators (Schema) for the wave H client requests
+	(Documentation/WAVE_H.md §4.2; payload types in Types/Net). Each validator checks the shape and the
+	contract ranges only (closed tables, finite numbers, integer slots / indices, bounded ids); the owner
+	still checks state, ownership, rates and sequences.
+
+		Net.Server.SetValidator("RequestDeploy", RequestSchemas.Validators.RequestDeploy)
+
+	Owners (RotationService: Chat 31, WeaponService: Chat 32, InventoryService: Chat 35, StoreService: weapon
+	showroom 2026-10-08) should register these (or stricter ones) with their handlers; they all do (the temporary
+	RequestStubService is gone, Chat 39).
+	Owner: Chat 30 (wave H contracts; RequestStorePurchase: weapon showroom stream B; RequestSetPassives /
+	RequestMarkSeen: weapons screen build, helper S, 2026-10-13; RequestOpenCrate / RequestUseItem: InkShot Inventory build,
+	helper S, 2026-10-13).
+]]
+
+local CrateConfig = require(script.Parent.Parent.Config.CrateConfig) -- (Inventory build) MaxOpen
+local PassiveConfig = require(script.Parent.Parent.Config.PassiveConfig)
+local QuestConfig = require(script.Parent.Parent.Config.QuestConfig) -- (Inventory build) SlotsPerWeek
+local Schema = require(script.Parent.Schema)
+
+type Validator = Schema.Validator
+
+local MAX_ID_LENGTH = 64 -- item / skin / map / special / bundle ids
+local LOADOUT_COUNT = 4
+local SLOT_COUNT = 3 -- 1 Primary, 2 Secondary, 3 Utility
+local MAX_USER_ID = 2 ^ 53 -- gift recipients (Studio test players have negative user ids)
+-- (weapons screen) passive ids one RequestSetPassives may carry (more than PassiveConfig.Slots, so the server answers a
+-- long list with TooMany), and the longest NEW-badge key (ProfileSchema.SeenKeyLength)
+local MAX_PASSIVES_ASKED = 8
+local SEEN_KEY_LENGTH = 64
+
+local function id(): Validator
+	return Schema.string({ minLength = 1, maxLength = MAX_ID_LENGTH })
+end
+
+local sequence = Schema.number({ min = 0, integer = true })
+local clientTime = Schema.number({ min = 0 })
+local slot = Schema.number({ min = 1, max = SLOT_COUNT, integer = true })
+local loadoutIndex = Schema.number({ min = 1, max = LOADOUT_COUNT, integer = true })
+
+local RequestSchemas = {}
+
+RequestSchemas.LoadoutCount = LOADOUT_COUNT
+RequestSchemas.SlotCount = SLOT_COUNT
+RequestSchemas.SlotNames = table.freeze({ "Primary", "Secondary", "Utility" })
+
+RequestSchemas.Validators = table.freeze({
+	RequestDeploy = Schema.table({ LoadoutIndex = Schema.optional(loadoutIndex) }),
+	RequestMapVote = Schema.table({ MapId = id() }),
+	RequestSwitchSlot = Schema.table({ Seq = sequence, Slot = slot, ClientTime = clientTime }),
+	RequestReload = Schema.table({ Seq = sequence, Slot = slot, ClientTime = clientTime }),
+	RequestSaveLoadout = Schema.table({
+		Index = loadoutIndex,
+		Primary = id(),
+		Secondary = id(),
+		Utility = id(),
+		Special = id(),
+		Skins = Schema.optional(Schema.table({
+			Primary = Schema.optional(id()),
+			Secondary = Schema.optional(id()),
+			Utility = Schema.optional(id()),
+		})),
+	}),
+	RequestSelectLoadout = Schema.table({ Index = loadoutIndex }),
+	RequestPurchaseItem = Schema.table({ ItemId = id(), SkinId = Schema.optional(id()) }),
+	-- (weapon showroom) buy or gift a Robux bundle; the server checks the bundle, the recipient and ownership
+	RequestStorePurchase = Schema.table({
+		Kind = Schema.string({ oneOf = { "Buy", "Gift" } }),
+		BundleId = id(),
+		RecipientUserId = Schema.optional(Schema.number({ min = -MAX_USER_ID, max = MAX_USER_ID, integer = true })),
+	}),
+	-- (weapons screen build, 2026-10-13, helper S) the passives of one weapon (InventoryService checks the weapon, the
+	-- ids, duplicates, PassiveConfig.Slots and the unlocks) and the NEW-badge keys seen (at most
+	-- PassiveConfig.MaxSeenPerRequest; the server ignores unknown keys)
+	RequestSetPassives = Schema.table({
+		ItemId = id(),
+		Passives = Schema.array(id(), { maxLength = MAX_PASSIVES_ASKED }),
+	}),
+	RequestMarkSeen = Schema.table({
+		Keys = Schema.array(
+			Schema.string({ minLength = 1, maxLength = SEEN_KEY_LENGTH }),
+			{ maxLength = PassiveConfig.MaxSeenPerRequest }
+		),
+	}),
+	-- (InkShot Inventory build, 2026-10-13, helper S) Inventory OPEN ×N (CrateService checks the crate, the lobby, the
+	-- crates owned and the busy lock) and USE (ConsumableService checks the item, the count and the quest slot)
+	RequestOpenCrate = Schema.table({
+		CrateId = id(),
+		Count = Schema.number({ min = 1, max = CrateConfig.MaxOpen, integer = true }),
+	}),
+	RequestUseItem = Schema.table({
+		ItemId = id(),
+		Slot = Schema.optional(Schema.number({ min = 1, max = QuestConfig.SlotsPerWeek, integer = true })),
+	}),
+} :: { [string]: Validator })
+
+return RequestSchemas

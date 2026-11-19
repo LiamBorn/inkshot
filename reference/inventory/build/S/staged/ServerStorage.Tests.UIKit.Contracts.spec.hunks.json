@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "\tRequestMarkSeen = { Owner = \"InventoryService\", Payload = \"MarkSeenRequest\" },\n}\n",
+  "new_string": "\tRequestMarkSeen = { Owner = \"InventoryService\", Payload = \"MarkSeenRequest\" },\n\t-- (2026-10-13, InkShot Inventory build, helper S) the Inventory: OPEN ×N and USE\n\tRequestOpenCrate = { Owner = \"CrateService\", Payload = \"OpenCrateRequest\" },\n\tRequestUseItem = { Owner = \"ConsumableService\", Payload = \"UseItemRequest\" },\n}\n"
+ },
+ {
+  "old_string": "\t\t\tend\n\t\t\tt.expect(#names).toBe(10) -- (weapons screen build) + RequestSetPassives, RequestMarkSeen\n\t\t\tlocal services = ServerScriptService.Server.Services\n",
+  "new_string": "\t\t\tend\n\t\t\tt.expect(#names).toBe(12) -- (weapons screen build) + RequestSetPassives, RequestMarkSeen; (Inventory build) + RequestOpenCrate, RequestUseItem\n\t\t\tlocal services = ServerScriptService.Server.Services\n"
+ },
+ {
+  "old_string": "\t\t\taccepts(\"RequestMarkSeen\", { Keys = most })\n\t\tend)\n",
+  "new_string": "\t\t\taccepts(\"RequestMarkSeen\", { Keys = most })\n\t\t\t-- (Inventory build) an unknown crate / item id reaches the server (answered Unknown there)\n\t\t\taccepts(\"RequestOpenCrate\", { CrateId = \"StreetPaint\", Count = 1 })\n\t\t\taccepts(\"RequestOpenCrate\", { CrateId = \"QaNoSuchCrate\", Count = 10 })\n\t\t\taccepts(\"RequestUseItem\", { ItemId = \"XpBoost\" })\n\t\t\taccepts(\"RequestUseItem\", { ItemId = \"QuestReroll\", Slot = 3 })\n\t\tend)\n"
+ },
+ {
+  "old_string": "\t\t\trejects(\"RequestMarkSeen\", { Keys = tooMany })\n\t\tend)\n",
+  "new_string": "\t\t\trejects(\"RequestMarkSeen\", { Keys = tooMany })\n\t\t\t-- (Inventory build)\n\t\t\trejects(\"RequestOpenCrate\", { CrateId = \"StreetPaint\" })\n\t\t\trejects(\"RequestOpenCrate\", { Count = 1 })\n\t\t\trejects(\"RequestOpenCrate\", { CrateId = \"StreetPaint\", Count = 0 })\n\t\t\trejects(\"RequestOpenCrate\", { CrateId = \"StreetPaint\", Count = 11 })\n\t\t\trejects(\"RequestOpenCrate\", { CrateId = \"StreetPaint\", Count = 2.5 })\n\t\t\trejects(\"RequestOpenCrate\", { CrateId = \"\", Count = 1 })\n\t\t\trejects(\"RequestOpenCrate\", { CrateId = \"StreetPaint\", Count = 1, Lead = 0 })\n\t\t\trejects(\"RequestUseItem\", {})\n\t\t\trejects(\"RequestUseItem\", { ItemId = string.rep(\"A\", 65) })\n\t\t\trejects(\"RequestUseItem\", { ItemId = \"QuestReroll\", Slot = 0 })\n\t\t\trejects(\"RequestUseItem\", { ItemId = \"QuestReroll\", Slot = 4 })\n\t\t\trejects(\"RequestUseItem\", { ItemId = \"QuestReroll\", Slot = 1.5 })\n\t\t\trejects(\"RequestUseItem\", { ItemId = \"XpBoost\", Count = 2 })\n\t\tend)\n"
+ }
+]

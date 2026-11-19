@@ -1,0 +1,59 @@
+/* FinalWeapons preview: the user's Figma "FinalWeapons" (Splatoon UI › InkShot, GROUP 1639:2455) drawn the way Roblox
+   will draw it: the Figma vector shapes as SVG (cards, tabs, TEST, BACK, the stat panels and ribbons, the name tag), the
+   exported pictures (background, the gun renders, the Roblox top bar) and FredokaOne text (what the import turns Fredoka
+   into). Every motion is a K.val read by a render callback; nothing animates by itself (kit.css turns CSS transitions off),
+   so a recorded frame is a pure function of time. range.js draws the Test Range (three.js) the same way. */
+.fw-screen { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.fw-board { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.fw-abs { position: absolute; left: 0; top: 0; }
+.fw-img { position: absolute; display: block; pointer-events: none; user-select: none; max-width: none; }
+.fw-txt { position: absolute; font-family: "FredokaOne"; white-space: nowrap; line-height: 1; color: #fff;
+  display: flex; align-items: center; }
+.fw-txt.c { justify-content: center; }
+.fw-txt.r { justify-content: flex-end; }
+.fw-txt.o { -webkit-text-stroke: 0; text-shadow: 0 0 0 transparent, 2px 2px 0 #151515, -2px 2px 0 #151515, 2px -2px 0 #151515, -2px -2px 0 #151515, 0 3px 0 #151515; }
+.fw-clip { position: absolute; overflow: hidden; }
+.fw-shape { position: absolute; overflow: visible; }
+.fw-holder { position: absolute; background: rgba(14, 14, 14, .9); }
+.fw-tex { position: absolute; pointer-events: none; }   /* the bold halftone (art/tex, from ui-resources.com) */
+.fw-splat { position: absolute; pointer-events: none; background: #fff;   /* the Map Voting splat, tinted (white on this board) */
+  -webkit-mask: url(art/tex/splat_vote.png) center / cover no-repeat; mask: url(art/tex/splat_vote.png) center / cover no-repeat; }
+.fw-ring { position: absolute; border: 4px solid #fff; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 22px rgba(255, 255, 255, .85), inset 0 0 12px rgba(255, 255, 255, .35); }
+.fw-glyph { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-family: "Builder Sans"; font-weight: 800; color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+.fw-device { position: absolute; background: #0a0a0d; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 0 0 3px #2b2c33; }
+.fw-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #0b0d13 75%); }
+.fw-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 22px; letter-spacing: .08em; color: #8a93a8; text-transform: uppercase; }
+.fw-safe { position: absolute; border: 3px dashed rgba(255, 220, 90, .9); pointer-events: none; }
+.fw-scrollbar { position: absolute; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .55); }
+.fw-plus { position: absolute; font-family: "FredokaOne"; color: #fff; white-space: nowrap; line-height: 1;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .35); pointer-events: none; }
+.fw-chip { position: absolute; font-family: "FredokaOne"; display: flex; align-items: center; justify-content: center;
+  line-height: 1; white-space: nowrap; color: #fff; }
+.fw-toast { position: absolute; font-family: "FredokaOne"; color: #fff; white-space: nowrap; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.fw-sheen { position: absolute; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(105deg, transparent 0%, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%, transparent 100%); }
+/* ink splats (the game's InkSplat art: white splats tinted through a mask) and droplets */
+.fw-ink { position: absolute; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.fw-drop { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+.fw-cut { position: absolute; left: 0; top: 0; background: #0a0a0d; display: flex; align-items: center; justify-content: center;
+  font-family: "Builder Sans"; font-weight: 800; color: #8a93a8; letter-spacing: .06em; }
+
+/* the Test Range HUD (range.js): the FinalWeapons pieces (dark jagged panels, ribbons, the red BACK shape) over the 3-D range */
+.fw-gl { position: absolute; left: 0; top: 0; }
+.fw-hp { position: absolute; height: 12px; border-radius: 6px; background: rgba(10, 10, 12, .75); overflow: hidden; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.fw-hpfill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#8dff62, #49f365); transform-origin: 0 50%; }
+.fw-hit { position: absolute; font-family: "FredokaOne"; color: #ff2f45; white-space: nowrap; line-height: 1; pointer-events: none;
+  text-shadow: 0 0 0 transparent, 3px 3px 0 #fff, -3px 3px 0 #fff, 3px -3px 0 #fff, -3px -3px 0 #fff, 0 4px 0 #fff, 0 6px 6px rgba(0, 0, 0, .35); }
+.fw-key { position: absolute; display: flex; align-items: center; gap: 10px; font-family: "FredokaOne"; color: #fff; font-size: 24px; white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
+.fw-key b { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; box-sizing: border-box;
+  background: #151515; border: 2px solid #fff; border-radius: 6px; font-family: "Builder Sans"; font-weight: 800; font-size: 17px; }
+.fw-cross { position: absolute; width: 0; height: 0; }
+.fw-cross i { position: absolute; background: #fff; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .55); border-radius: 2px; }
+
+/* demo chrome: captions sit bottom-centre, clear of the cards (left) and the stat panels (right) */
+#caption { left: auto; right: 28px; top: 222px; bottom: auto; max-width: 540px; background: rgba(8, 10, 16, .84); }   /* the empty space above the stat panels */
+#keypop { left: auto; right: 36px; top: auto; bottom: 22px; transform: none; }
+#tag { left: auto; right: 36px; top: 108px; bottom: auto; }

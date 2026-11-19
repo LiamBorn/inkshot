@@ -1,0 +1,20 @@
+Polish fix round 2 verification (blocking issue 4): polish/fix2/sim/mid.lua (MapController's frame order with seedTurn, rule "fix2"),
+Tidewater 16:9, spot (0,4,0), gameplay 12 deg down then the flight camera (Flight.YawRate / PitchRate, rising 60 studs/s).
+24 facings x 12 landings x cursors (0,0),(1,0); 14 starts: closing k 0.2/0.35/0.5/0.65/0.8/0.9/0.97, the top, opening k 0.2/0.35/0.5/0.65/0.8/0.95.
+"seeded" = seedTurn returned the seed (kept false); extra = the heading path minus the direct turn over the close.
+live  30 fps: 8064 launches (k 0.2..1 closing + opening), worst frame 54.4 deg (closing 0.50 facing 240 landing 60 cursor 2), max past the flight camera 1047 deg/s | seeded: worst extra 65.8 deg, 3 over direct+60 | kept 576: 21 over +60 (worst extra 124)
+live  60 fps: 8064 launches (k 0.2..1 closing + opening), worst frame 28.7 deg (closing 0.50 facing 240 landing 60 cursor 2), max past the flight camera 1142 deg/s | seeded: worst extra 61.6 deg, 1 over direct+60 | kept 696: 79 over +60 (worst extra 167)
+live 144 fps: 8064 launches (k 0.2..1 closing + opening), worst frame 12.1 deg (closing 0.50 facing 240 landing 60 cursor 2), max past the flight camera 1166 deg/s | seeded: worst extra 61.5 deg, 1 over direct+60 | kept 718: 105 over +60 (worst extra 192)
+work  30 fps: 8064 launches (k 0.2..1 closing + opening), worst frame 54.4 deg (closing 0.50 facing 240 landing 60 cursor 2), max past the flight camera 1047 deg/s | seeded: worst extra 65.8 deg, 3 over direct+60 | kept 576: 21 over +60 (worst extra 124)
+work  60 fps: 8064 launches (k 0.2..1 closing + opening), worst frame 28.7 deg (closing 0.50 facing 240 landing 60 cursor 2), max past the flight camera 1143 deg/s | seeded: worst extra 61.6 deg, 1 over direct+60 | kept 696: 79 over +60 (worst extra 167)
+work 144 fps: 8064 launches (k 0.2..1 closing + opening), worst frame 12.1 deg (closing 0.50 facing 240 landing 60 cursor 2), max past the flight camera 1166 deg/s | seeded: worst extra 61.5 deg, 1 over direct+60 | kept 718: 105 over +60 (worst extra 192)
+Launches with a frame over 25 deg at 60 fps (live = work): top 0/576, closing 0.97 0, 0.90 0, 0.80 0, 0.65 3, 0.50 9, 0.35 0, 0.20 0;
+opening 0.20 0, 0.35 4, 0.50 8, 0.65 1, 0.80 0, 0.95 0 -> 25 of 8064 (0.3 %), none over 30 deg. (Round 1's seed: 322 of 2880 over 25, up to 180.)
+The seeded closes over direct + 60 (all four, 30 and 60 fps): the landing straight behind the facing (facing 120 / landing 300,
+facing 150 / landing 330), an out-and-back of about 31-34 deg each way, direct 0.1-6.7 deg:
+30 fps closing 0.80 facing 120 landing 300 cursor 2: path 66.7 direct 0.8 frames 8
+30 fps closing 0.90 facing 150 landing 330 cursor 1: path 67.1 direct 6.7 frames 9
+30 fps opening 0.65 facing 120 landing 300 cursor 2: path 66.1 direct 0.4 frames 8
+60 fps opening 0.65 facing 120 landing 300 cursor 2: path 61.7 direct 0.1 frames 14
+The 28.7 deg frame (closing 0.50, facing 240, landing 60, seeded): view 26.3 / 28.7 / 22.3 deg in the first three frames, of which the
+flight camera itself turned 10.2 / 9.6 / 9.1 deg (it starts at 3.5 x pi = 630 deg/s toward a landing straight behind).

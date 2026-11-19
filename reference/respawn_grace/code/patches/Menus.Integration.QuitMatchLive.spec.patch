@@ -1,0 +1,13 @@
+--- before/Menus.Integration.QuitMatchLive.spec.lua	2026-10-11 21:05:57
++++ after/Menus.Integration.QuitMatchLive.spec.lua	2026-10-11 21:05:57
+@@ -213,7 +213,9 @@
+ 		t.expect(MatchService:IsBenched(combatantId)).toBe(true)
+ 		t.expect(RespawnService:IsHeld(combatantId)).toBe(true)
+ 		t.expect(RespawnService:GetRespawnTime(combatantId)).toBeNil()
+-		task.wait(RespawnService:GetDelay() + 1) -- past the moment the old respawn was due
++		-- past the moment the old respawn was due ((2026-10-11) a player's comes RespawnNow.AutoGrace s after the delay)
++		local grace = (require(ReplicatedStorage.Shared.Config.PlayerConfig) :: any).Respawn.RespawnNow.AutoGrace :: number
++		task.wait(RespawnService:GetDelay() + grace + 1)
+ 		t.expect(respawns).toBe(0)
+ 		t.expect(CharacterService:GetCharacter(combatantId)).toBeNil()
+ 		checkQuitAndReturn(player, combatantId, leaves, before)

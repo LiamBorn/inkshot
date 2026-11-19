@@ -1,0 +1,92 @@
+@@@OLD
+		p:Reconcile(server, rtt): boolean                 -- adopts the server view once settled; true = changed
+@@@NEW
+		p:Reconcile(server, rtt): boolean                 -- adopts the server view once settled; true = changed
+		p:SetInfinite(fn?)                                -- (2026-10-14, admin dashboard N1) fn() = the AdminInfInk power
+		p:IsInfinite(): boolean
+		p:KeepFull(): boolean                             -- infinite: refills the magazine in hand, ends its reload
+	With the infinite power (WeaponService keeps the server's magazines full the same way) SpendRound takes no round
+	and NoteShot never schedules an automatic reload.
+@@@END
+@@@OLD
+	_lastAct: number,
+}
+@@@NEW
+	_lastAct: number,
+	_infinite: (() -> boolean)?, -- (2026-10-14, admin dashboard N1) the AdminInfInk power
+}
+@@@END
+@@@OLD
+		_lastAct = -math.huge,
+	} :: Fields, ArsenalPredictor)
+end
+@@@NEW
+		_lastAct = -math.huge,
+		_infinite = nil,
+	} :: Fields, ArsenalPredictor)
+end
+
+-- (2026-10-14, admin dashboard N1) The AdminInfInk power: `fn()` true = magazines never run dry (nil = never).
+function ArsenalPredictor.SetInfinite(self: Predictor, fn: (() -> boolean)?)
+	self._infinite = fn
+end
+
+function ArsenalPredictor.IsInfinite(self: Predictor): boolean
+	local fn = self._infinite
+	return fn ~= nil and fn() == true
+end
+
+-- (2026-10-14, admin dashboard N1) With the power: the magazine in hand is full and no reload of it runs. True when
+-- something changed (the caller drops a pending automatic reload).
+function ArsenalPredictor.KeepFull(self: Predictor): boolean
+	local arsenal = self._arsenal
+	if arsenal == nil or not self:IsInfinite() then
+		return false
+	end
+	local slot = Arsenal.GetSlot(arsenal)
+	local magazine = if slot ~= nil then slot.Magazine else nil
+	if slot == nil or magazine == nil then
+		return false
+	end
+	local changed = false
+	if slot.Ammo < (magazine :: Magazine.Params).Size then
+		slot.Ammo = (magazine :: Magazine.Params).Size
+		changed = true
+	end
+	local reload = arsenal.Reload
+	if reload ~= nil and reload.Slot == arsenal.Active then
+		arsenal.Reload = nil
+		changed = true
+	end
+	if changed then
+		self:Act()
+	end
+	return changed
+end
+@@@END
+@@@OLD
+	local slot = if arsenal ~= nil then Arsenal.GetSlot(arsenal) else nil
+	if slot == nil or slot.Magazine == nil or slot.Ammo < 1 then
+		return false
+	end
+@@@NEW
+	local slot = if arsenal ~= nil then Arsenal.GetSlot(arsenal) else nil
+	-- (2026-10-14, admin dashboard N1) the AdminInfInk power: the round is not taken (the server's comes back too)
+	if slot ~= nil and slot.Magazine ~= nil and self:IsInfinite() then
+		slot.Ammo = (slot.Magazine :: Magazine.Params).Size
+		self:Act()
+		return true
+	end
+	if slot == nil or slot.Magazine == nil or slot.Ammo < 1 then
+		return false
+	end
+@@@END
+@@@OLD
+	if slot.Magazine ~= nil and slot.Ammo <= 0 then
+		return Magazine.AutoReloadAt(time)
+	end
+@@@NEW
+	if slot.Magazine ~= nil and slot.Ammo <= 0 and not self:IsInfinite() then
+		return Magazine.AutoReloadAt(time)
+	end
+@@@END

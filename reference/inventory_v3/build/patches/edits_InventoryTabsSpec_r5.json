@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\t\t\tb.puppet = { SetEmote = function() end, Destroy = function() end }\n\t\t\tsteps(r, 1)\n\t\t\tlocal cam = b:Inspect().Stage.Camera",
+  "new_string": "\t\t\tlocal stray = Instance.new(\"Part\") -- a part mid-load, far from the body: skipped (the second playtest)\n\t\t\tstray.Size = Vector3.new(1, 1, 1)\n\t\t\tstray.CFrame = CFrame.new(0, 21, 0)\n\t\t\tstray.Parent = b.world\n\t\t\tb.puppet = { SetEmote = function() end, Destroy = function() end }\n\t\t\tsteps(r, 1)\n\t\t\tstray:Destroy()\n\t\t\tlocal cam = b:Inspect().Stage.Camera"
+ },
+ {
+  "old_string": "\t\t\t\twant(\"never closer than the plan's 12.6\", cam.Distance >= 12.6, true)",
+  "new_string": "\t\t\t\twant(\"never closer than the plan's 12.6\", cam.Distance >= 12.6, true)\n\t\t\t\twant(\"the stray part was skipped (not backed off to the 20 limit)\", cam.Distance < 19, true)"
+ }
+]

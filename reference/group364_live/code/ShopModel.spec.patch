@@ -1,0 +1,119 @@
+--- ShopModel.spec.before.lua	2026-10-05 23:16:37
++++ ShopModel.spec.lua	2026-10-05 23:26:29
+@@ -68,25 +68,27 @@
+ 
+ return function(t: TestKit.Context)
+ 	t.describe("grids and tabs", function()
+-		t.it("sorts the seven items into the four designer tabs", function()
+-			t.expect(ShopModel.categoryOf("InkPistol", WEAPONS)).toBe("Pistols")
+-			t.expect(ShopModel.categoryOf("InkAK", WEAPONS)).toBe("Automatics")
+-			t.expect(ShopModel.categoryOf("InkBurstRifle", WEAPONS)).toBe("Automatics")
++		t.it("(Group 364) sorts the seven items into the RIFLES / SHOTGUNS / SNIPERS / MISC tabs; SMGS has none yet", function()
++			for _, rifle in { "InkAK", "InkBurstRifle" } do
++				t.expect(ShopModel.categoryOf(rifle, WEAPONS)).toBe("Rifles")
++			end
+ 			t.expect(ShopModel.categoryOf("InkShotgun", WEAPONS)).toBe("Shotguns")
+-			for _, misc in { "InkSniper", "InkRPG", "InkGrenade" } do
++			t.expect(ShopModel.categoryOf("InkSniper", WEAPONS)).toBe("Snipers")
++			for _, misc in { "InkPistol", "InkRPG", "InkGrenade" } do -- (the user's choice: the pistol is MISC)
+ 				t.expect(ShopModel.categoryOf(misc, WEAPONS)).toBe("Misc")
+ 			end
+-			t.expect(ShopModel.categoryOf("InkAK", { InkAK = { ShopCategory = "Pistols" } })).toBe("Pistols")
+-			-- no tab holds more items than the designer's three slots per group
++			t.expect(ShopModel.categoryOf("InkAK", { InkAK = { ShopCategory = "SMGs" } })).toBe("SMGs")
++			t.expect(ShopModel.categoryOf("InkAK", { InkAK = { ShopCategory = "Pistols" } })).toBe("Rifles") -- no such tab
++			-- the shop leaves SMGS out (the screen shows it as "soon")
+ 			for _, category in ShopModel.Categories do
+-				local grid = ShopModel.grid(data(0, STARTER), category, ctx("Shop"))
+-				t.expect(#grid.Owned + #grid.ForSale <= ShopModel.GroupSize).toBe(true)
+-				t.expect(#grid.Premium <= ShopModel.GroupSize).toBe(true)
++				t.expect(ShopModel.offered(category, WEAPONS, nil)).toBe(category ~= "SMGs")
+ 			end
++			t.expect(ShopModel.tabs(data(0, STARTER), ctx("Shop"))).toEqual({ "Rifles", "Shotguns", "Snipers", "Misc" })
++			t.expect(ShopModel.RowSize).toBe(3)
+ 		end)
+ 
+ 		t.it("shop: owned weapons, the others for sale with prices, premium skins", function()
+-			local grid = ShopModel.grid(data(0, STARTER), "Automatics", ctx("Shop"))
++			local grid = ShopModel.grid(data(0, STARTER), "Rifles", ctx("Shop"))
+ 			t.expect(#grid.Owned).toBe(1)
+ 			t.expect(grid.Owned[1].ItemId).toBe("InkAK")
+ 			t.expect(#grid.ForSale).toBe(1)
+@@ -95,9 +97,9 @@
+ 			t.expect(#grid.Premium).toBe(2)
+ 			t.expect(grid.Premium[1].SkinId).toBe("Gold")
+ 			t.expect(grid.Premium[1].Owned).toBe(false)
+-			-- today's catalog has no premium offers: the Premium group stays empty (designer "?" slots)
++			-- today's catalog has no premium offers: the Premium group stays empty (NORMAL CHEST "soon" slots)
+ 			local plain: ShopModel.Pricing = { ItemPrice = PRICING.ItemPrice, SkinPrice = PRICING.SkinPrice }
+-			local today = ShopModel.grid(data(0, STARTER), "Automatics", { Mode = "Shop", Slot = nil, Weapons = WEAPONS, Pricing = plain, SortOrder = nil })
++			local today = ShopModel.grid(data(0, STARTER), "Rifles", { Mode = "Shop", Slot = nil, Weapons = WEAPONS, Pricing = plain, SortOrder = nil })
+ 			t.expect(#today.Premium).toBe(0)
+ 			t.expect(today.Owned[1].SkinId).toBe(LoadoutRules.DefaultSkin)
+ 			t.expect(#ShopModel.tabs(data(0, STARTER), ctx("Shop"))).toBe(4)
+@@ -108,14 +110,16 @@
+ 			table.insert(items, { ItemId = "InkSniper", SkinId = "Ivory", Serial = 2 })
+ 			local owned = data(0, items)
+ 			local primary = ShopModel.tabs(owned, ctx("Picker", "Primary"))
+-			t.expect(primary).toEqual({ "Automatics", "Misc" })
+-			local misc = ShopModel.grid(owned, "Misc", ctx("Picker", "Primary"))
+-			t.expect(#misc.Owned).toBe(1)
+-			t.expect(misc.Owned[1].ItemId).toBe("InkSniper") -- not the grenade (Utility)
+-			t.expect(#misc.ForSale + #misc.Premium).toBe(0)
+-			t.expect(ShopModel.tabs(owned, ctx("Picker", "Secondary"))).toEqual({ "Pistols" })
+-			t.expect(ShopModel.find(misc, "InkSniper", nil)).never.toBeNil()
+-			t.expect(ShopModel.find(misc, "InkAK", nil)).toBeNil()
++			t.expect(primary).toEqual({ "Rifles", "Snipers" })
++			local snipers = ShopModel.grid(owned, "Snipers", ctx("Picker", "Primary"))
++			t.expect(#snipers.Owned).toBe(1)
++			t.expect(snipers.Owned[1].ItemId).toBe("InkSniper")
++			t.expect(#snipers.ForSale + #snipers.Premium).toBe(0)
++			-- MISC holds no primary: the pistol is the Secondary, the grenade the Utility
++			t.expect(#ShopModel.grid(owned, "Misc", ctx("Picker", "Primary")).Owned).toBe(0)
++			t.expect(ShopModel.tabs(owned, ctx("Picker", "Secondary"))).toEqual({ "Misc" })
++			t.expect(ShopModel.find(snipers, "InkSniper", nil)).never.toBeNil()
++			t.expect(ShopModel.find(snipers, "InkAK", nil)).toBeNil()
+ 		end)
+ 	end)
+ 
+@@ -135,10 +139,10 @@
+ 			local items = table.clone(STARTER)
+ 			table.insert(items, { ItemId = "InkSniper", SkinId = "Ivory", Serial = 2 })
+ 			local profile = data(0, items)
+-			local grid = ShopModel.grid(profile, "Automatics", ctx("Shop"))
++			local grid = ShopModel.grid(profile, "Rifles", ctx("Shop"))
+ 			t.expect(button(profile, grid.Owned[1]).Kind).toBe("Equipped")
+-			local misc = ShopModel.grid(profile, "Misc", ctx("Shop"))
+-			local sniper = ShopModel.find(misc, "InkSniper", nil) :: ShopModel.Entry
++			local snipers = ShopModel.grid(profile, "Snipers", ctx("Shop"))
++			local sniper = ShopModel.find(snipers, "InkSniper", nil) :: ShopModel.Entry
+ 			local view = button(profile, sniper)
+ 			t.expect(view.Kind).toBe("Equip")
+ 			t.expect(view.Enabled).toBe(true)
+@@ -147,7 +151,7 @@
+ 		t.it("BUY with the price when affordable, NEED when not, SOON without a price, LEVEL when locked", function()
+ 			local rich = data(5000, STARTER)
+ 			local poor = data(100, STARTER)
+-			local rifle = ShopModel.grid(rich, "Automatics", ctx("Shop")).ForSale[1]
++			local rifle = ShopModel.grid(rich, "Rifles", ctx("Shop")).ForSale[1]
+ 			local buy = button(rich, rifle)
+ 			t.expect(buy.Kind).toBe("Buy")
+ 			t.expect(buy.Text).toBe("BUY  900")
+@@ -164,7 +168,7 @@
+ 
+ 		t.it("BUY -> CONFIRM -> BUYING: one request, then the profile decides", function()
+ 			local profile = data(5000, STARTER)
+-			local rifle = ShopModel.grid(profile, "Automatics", ctx("Shop")).ForSale[1]
++			local rifle = ShopModel.grid(profile, "Rifles", ctx("Shop")).ForSale[1]
+ 			local purchase = ShopModel.idle()
+ 			local send = false
+ 			purchase, send = ShopModel.press(purchase, rifle, 10)
+@@ -187,7 +191,7 @@
+ 
+ 		t.it("a confirm window expires, an unanswered purchase fails, a refusal ends it", function()
+ 			local profile = data(5000, STARTER)
+-			local rifle = ShopModel.grid(profile, "Automatics", ctx("Shop")).ForSale[1]
++			local rifle = ShopModel.grid(profile, "Rifles", ctx("Shop")).ForSale[1]
+ 			local purchase = ShopModel.press(ShopModel.idle(), rifle, 0)
+ 			local _, expired = ShopModel.resolve(purchase, profile, ShopModel.ConfirmWindow + 0.1)
+ 			t.expect(expired).toBe("Expired")

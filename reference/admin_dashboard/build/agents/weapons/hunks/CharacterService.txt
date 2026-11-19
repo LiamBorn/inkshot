@@ -1,0 +1,47 @@
+@@@OLD
+	Persistent (KeepStreamed): a bot rig before it is parented, a player's character one deferred step after it is in the
+	Workspace (RespawnService.ClientArea's ChildAdded listener must not take it for a new round's map).
+@@@NEW
+	Persistent (KeepStreamed): a bot rig before it is parented, a player's character one deferred step after it is in the
+	Workspace (RespawnService.ClientArea's ChildAdded listener must not take it for a new round's map).
+	(2026-10-14, admin dashboard N1; reference/admin_dashboard/PLAN.md §5.2) The store's InfiniteInk is the admin InfInk
+	power (AdminService.Powers): TryConsumeInk succeeds without spending, drains do nothing, the tank stays full.
+	Additive: :HasInfiniteInk(id).
+@@@END
+@@@OLD
+local KeepStreamed = require(script.KeepStreamed) -- (2026-10-12, live fix "streaming pop")
+@@@NEW
+local KeepStreamed = require(script.KeepStreamed) -- (2026-10-12, live fix "streaming pop")
+local Powers = require(script.Parent.AdminService.Powers) -- (2026-10-14, admin dashboard N1) pure: requires only Players
+@@@END
+@@@OLD
+		Report = function(player: Player?, category: string, severity: CombatantStore.Severity, detail: string?)
+			SecurityService:ReportViolation(player, category, severity, detail)
+		end,
+	})
+@@@NEW
+		Report = function(player: Player?, category: string, severity: CombatantStore.Severity, detail: string?)
+			SecurityService:ReportViolation(player, category, severity, detail)
+		end,
+		-- (2026-10-14, admin dashboard N1) the admin InfInk power
+		InfiniteInk = function(id: CombatantId): boolean
+			return CharacterService:HasInfiniteInk(id)
+		end,
+	})
+@@@END
+@@@OLD
+-- Restarts the refill delay without spending.
+function CharacterService:MarkInkUse(id: CombatantId)
+	store:MarkInkUse(id)
+end
+@@@NEW
+-- Restarts the refill delay without spending.
+function CharacterService:MarkInkUse(id: CombatantId)
+	store:MarkInkUse(id)
+end
+
+-- (2026-10-14, admin dashboard N1, additive) true while the combatant has the admin InfInk power (Powers.Has).
+function CharacterService:HasInfiniteInk(id: CombatantId): boolean
+	return Powers.Has(id, "InfInk")
+end
+@@@END

@@ -1,0 +1,18 @@
+[
+  {
+    "old": "\tRequestWearSkin = { Owner = \"InventoryService\", Payload = \"WearSkinRequest\" },\n}\n",
+    "new": "\tRequestWearSkin = { Owner = \"InventoryService\", Payload = \"WearSkinRequest\" },\n\t-- (2026-11-04, Missions build, ms-systems) Missions CLAIM and the daily RESET\n\tRequestClaimMission = { Owner = \"MissionsService\", Payload = \"ClaimMissionRequest\" },\n\tRequestMissionsReset = { Owner = \"MissionsService\", Payload = \"MissionsResetRequest\" },\n}\n"
+  },
+  {
+    "old": "\t\t\tt.expect(#names).toBe(14) -- (weapons screen build) + RequestSetPassives, RequestMarkSeen; (Inventory build) + RequestOpenCrate, RequestUseItem; (Equip frame v2) + RequestEquipLoadout; (2026-10-30, Lobby Minimal W3) + RequestWearSkin\n",
+    "new": "\t\t\tt.expect(#names).toBe(16) -- (weapons screen build) + RequestSetPassives, RequestMarkSeen; (Inventory build) + RequestOpenCrate, RequestUseItem; (Equip frame v2) + RequestEquipLoadout; (2026-10-30, Lobby Minimal W3) + RequestWearSkin; (2026-11-04, Missions build) + RequestClaimMission, RequestMissionsReset\n"
+  },
+  {
+    "old": "\t\t\taccepts(\"RequestUseItem\", { ItemId = \"QuestReroll\", Slot = 3 })\n\t\tend)\n",
+    "new": "\t\t\taccepts(\"RequestUseItem\", { ItemId = \"QuestReroll\", Slot = 3 })\n\t\t\t-- (2026-11-04, Missions build) each kind's whole slot range; the server checks done / claimed\n\t\t\taccepts(\"RequestClaimMission\", { Kind = \"Daily\", Slot = 1 })\n\t\t\taccepts(\"RequestClaimMission\", { Kind = \"Daily\", Slot = 6 })\n\t\t\taccepts(\"RequestClaimMission\", { Kind = \"Special\", Slot = 2 })\n\t\t\taccepts(\"RequestClaimMission\", { Kind = \"Tier\", Slot = 19 })\n\t\t\taccepts(\"RequestMissionsReset\", { Day = 20761 })\n\t\t\taccepts(\"RequestMissionsReset\", { Day = 0 })\n\t\tend)\n"
+  },
+  {
+    "old": "\t\t\trejects(\"RequestUseItem\", { ItemId = \"XpBoost\", Count = 2 })\n\t\tend)\n",
+    "new": "\t\t\trejects(\"RequestUseItem\", { ItemId = \"XpBoost\", Count = 2 })\n\t\t\t-- (2026-11-04, Missions build)\n\t\t\trejects(\"RequestClaimMission\", {})\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Daily\" })\n\t\t\trejects(\"RequestClaimMission\", { Slot = 1 })\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Weekly\", Slot = 1 })\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Daily\", Slot = 0 })\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Daily\", Slot = 7 })\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Special\", Slot = 3 })\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Tier\", Slot = 20 })\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Daily\", Slot = 1.5 })\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Daily\", Slot = 0 / 0 })\n\t\t\trejects(\"RequestClaimMission\", { Kind = \"Daily\", Slot = 1, Coins = 999 })\n\t\t\trejects(\"RequestMissionsReset\", {})\n\t\t\trejects(\"RequestMissionsReset\", { Day = -1 })\n\t\t\trejects(\"RequestMissionsReset\", { Day = 1.5 })\n\t\t\trejects(\"RequestMissionsReset\", { Day = \"20761\" })\n\t\t\trejects(\"RequestMissionsReset\", { Day = 20761, Slots = { 1 } })\n\t\tend)\n"
+  }
+]

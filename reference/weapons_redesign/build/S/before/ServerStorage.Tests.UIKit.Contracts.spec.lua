@@ -1,0 +1,282 @@
+--!strict
+-- UIKit/Contracts (Chat 30): the wave H contracts (Documentation/WAVE_H.md §4.1-§4.3): the new remotes,
+-- RequestSchemas' validators (each request has its owner: RequestStubService, the temporary refuser, was
+-- deleted by Chat 39 once every owner handled its requests; QA/Integration/RemoteFuzz checks the live
+-- handlers), RotationConfig's skeleton, the Keys additions, and UiTemplateService's relocation on
+-- detached folders.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local Remotes = require(ReplicatedStorage.Shared.Networking.Remotes)
+local RequestSchemas = require(ReplicatedStorage.Shared.Networking.RequestSchemas)
+local RotationConfig = require(ReplicatedStorage.Shared.Config.RotationConfig)
+local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+local UiTemplateService = require(ServerScriptService.Server.Services.UiTemplateService)
+
+local REQUESTS: { [string]: { Owner: string, Payload: string } } = {
+	RequestDeploy = { Owner = "RotationService", Payload = "DeployRequest" },
+	RequestMapVote = { Owner = "RotationService", Payload = "MapVoteRequest" },
+	RequestSwitchSlot = { Owner = "WeaponService", Payload = "SwitchSlotRequest" },
+	RequestReload = { Owner = "WeaponService", Payload = "ReloadRequest" },
+	RequestSaveLoadout = { Owner = "InventoryService", Payload = "SaveLoadoutRequest" },
+	RequestSelectLoadout = { Owner = "InventoryService", Payload = "SelectLoadoutRequest" },
+	RequestPurchaseItem = { Owner = "InventoryService", Payload = "PurchaseItemRequest" },
+	-- (weapon showroom, 2026-10-08) Robux bundles: buy or gift, validated and prompted by the server
+	RequestStorePurchase = { Owner = "StoreService", Payload = "StorePurchaseRequest" },
+}
+
+local function saveLoadout(): { [string]: any }
+	return { Index = 2, Primary = "InkAK", Secondary = "InkPistol", Utility = "InkGrenade", Special = "TidalSlam" }
+end
+
+return function(t: TestKit.Context)
+	t.describe("remotes", function()
+		t.it("declares every wave H request as a rate-limited reliable ClientToServer message", function()
+			for name, expected in REQUESTS do
+				local definition = Remotes[name]
+				t.expect(definition).never.toBeNil()
+				t.expect(definition.Direction).toBe("ClientToServer")
+				t.expect(definition.Reliability).toBe("Reliable")
+				t.expect(definition.Owner).toBe(expected.Owner)
+				t.expect(definition.Payload).toBe(expected.Payload)
+				local limit = definition.RateLimit :: any
+				t.expect(limit.Burst >= 1 and limit.Burst <= 12).toBe(true)
+				t.expect(limit.PerSecond > 0 and limit.PerSecond <= 10).toBe(true)
+				t.expect(RequestSchemas.Validators[name]).never.toBeNil()
+			end
+			local state = Remotes.RotationStateChanged
+			t.expect(state.Direction).toBe("ServerToClient")
+			t.expect(state.Reliability).toBe("Reliable")
+			t.expect(state.Owner).toBe("RotationService")
+			t.expect(state.Payload).toBe("RotationStateChanged")
+		end)
+
+		t.it("RequestSchemas covers exactly the wave H requests, each owned by a service that exists", function()
+			local names: { string } = {}
+			for name in RequestSchemas.Validators do
+				table.insert(names, name)
+				t.expect(REQUESTS[name]).never.toBeNil()
+			end
+			t.expect(#names).toBe(8)
+			local services = ServerScriptService.Server.Services
+			for _, entry in REQUESTS do
+				t.expect(services:FindFirstChild(entry.Owner)).never.toBeNil()
+			end
+			-- (Chat 39) the temporary refuser is gone: every owner registers its own handler
+			t.expect(services:FindFirstChild("RequestStubService")).toBeNil()
+		end)
+	end)
+
+	t.describe("RequestSchemas", function()
+		local V = RequestSchemas.Validators
+
+		local function accepts(name: string, payload: any)
+			local ok, reason = V[name](payload)
+			if ok ~= true then
+				t.fail(string.format("%s rejected a valid payload: %s", name, tostring(reason)))
+			end
+		end
+
+		local function rejects(name: string, payload: any)
+			local ok = V[name](payload)
+			if ok == true then
+				t.fail(string.format("%s accepted an invalid payload", name))
+			end
+		end
+
+		t.it("accepts the contract shapes", function()
+			accepts("RequestDeploy", {})
+			accepts("RequestDeploy", { LoadoutIndex = 4 })
+			accepts("RequestMapVote", { MapId = "TidewaterPlaza" })
+			accepts("RequestSwitchSlot", { Seq = 12, Slot = 3, ClientTime = 1234.5 })
+			accepts("RequestReload", { Seq = 0, Slot = 1, ClientTime = 0 })
+			accepts("RequestSaveLoadout", saveLoadout())
+			local skins = saveLoadout()
+			skins.Skins = { Primary = "InkAK_Dark", Utility = "InkGrenade_Ivory" }
+			accepts("RequestSaveLoadout", skins)
+			accepts("RequestSelectLoadout", { Index = 1 })
+			accepts("RequestPurchaseItem", { ItemId = "InkSniper" })
+			accepts("RequestPurchaseItem", { ItemId = "InkSniper", SkinId = "InkSniper_Dark" })
+		end)
+
+		t.it("rejects out-of-range, fractional, missing, extra and oversized fields", function()
+			rejects("RequestDeploy", { LoadoutIndex = 0 })
+			rejects("RequestDeploy", { LoadoutIndex = 5 })
+			rejects("RequestDeploy", { LoadoutIndex = 1.5 })
+			rejects("RequestDeploy", { LoadoutIndex = 0 / 0 })
+			rejects("RequestDeploy", { Team = 1 })
+			rejects("RequestMapVote", {})
+			rejects("RequestMapVote", { MapId = "" })
+			rejects("RequestMapVote", { MapId = string.rep("A", 65) })
+			rejects("RequestMapVote", { MapId = 7 })
+			rejects("RequestSwitchSlot", { Seq = 1, Slot = 4, ClientTime = 0 })
+			rejects("RequestSwitchSlot", { Seq = 1, Slot = 0, ClientTime = 0 })
+			rejects("RequestSwitchSlot", { Seq = -1, Slot = 1, ClientTime = 0 })
+			rejects("RequestSwitchSlot", { Seq = 1, Slot = 1, ClientTime = math.huge })
+			rejects("RequestReload", { Seq = 1, Slot = 1 })
+			local bad = saveLoadout()
+			bad.Index = 9
+			rejects("RequestSaveLoadout", bad)
+			local missing = saveLoadout()
+			missing.Special = nil
+			rejects("RequestSaveLoadout", missing)
+			local badSkins = saveLoadout()
+			badSkins.Skins = { Melee = "X" }
+			rejects("RequestSaveLoadout", badSkins)
+			rejects("RequestSelectLoadout", { Index = "1" })
+			rejects("RequestPurchaseItem", { ItemId = "InkAK", Price = 0 })
+			rejects("RequestPurchaseItem", { SkinId = "InkAK_Dark" })
+			rejects("RequestPurchaseItem", { ItemId = "\255\254" })
+		end)
+	end)
+
+	t.describe("RotationConfig", function()
+		t.it("has the skeleton values of WAVE_H §4.1 and is frozen", function()
+			t.expect(RotationConfig.Enabled).toBe(true)
+			t.expect(RotationConfig.VoteDuration).toBe(10)
+			t.expect(RotationConfig.VoteOptions).toBe(3)
+			t.expect(RotationConfig.VoteEarlyLock).toBe(1.5) -- (Chat 39) the reveal's read time (the early lock's delay when on)
+			t.expect(RotationConfig.VoteLockWhenAllVoted).toBe(false) -- (2026-10-11, user request) the vote always runs its full time
+			t.expect(RotationConfig.MinTeamSize).toBe(5) -- 5 v 5 bots (user decision 2026-10-04, was 8)
+			t.expect(RotationConfig.MaxPlayers >= 2 * RotationConfig.MinTeamSize).toBe(true)
+			t.expect(RotationConfig.ResultsDuration > 0).toBe(true)
+			t.expect(RotationConfig.Modes.TeamDeathmatch.Duration).toBe(600)
+			t.expect(RotationConfig.Modes.TeamDeathmatch.ScoreLimit).toBe(100) -- team splats (user decisions 2026-10-04: 500, then 250, then 100)
+			t.expect(RotationConfig.Modes.CaptureTheFlag.Duration).toBe(600)
+			t.expect(RotationConfig.Modes.CaptureTheFlag.ScoreLimit).toBe(10)
+			t.expect(#RotationConfig.Maps >= 1).toBe(true)
+			for _, map in RotationConfig.Maps do
+				t.expect(#map.MapId > 0).toBe(true)
+				for _, modeId in map.Modes do
+					t.expect(RotationConfig.Modes[modeId]).never.toBeNil()
+				end
+			end
+			t.expect(table.isfrozen(RotationConfig)).toBe(true)
+			t.expect(table.isfrozen(RotationConfig.Maps[1])).toBe(true)
+		end)
+	end)
+
+	t.describe("Keys", function()
+		t.it("adds the wave H attributes, instance names, screen names and designer attributes", function()
+			local combatant = Keys.CombatantAttributes :: any
+			for _, key in {
+				"AvatarUserId",
+				"ActiveSlot",
+				"Ammo",
+				"MagSize",
+				"Reloading",
+				"ReloadEndsAt",
+				"WeaponPrimary",
+				"WeaponSecondary",
+				"WeaponUtility",
+				"SkinPrimary",
+				"SkinSecondary",
+				"SkinUtility",
+				"HP",
+				"MaxHP",
+				"Kills",
+				"Deaths",
+				"Assists",
+			} do
+				t.expect(combatant[key]).toBe(key)
+			end
+			t.expect((Keys.PlayerAttributes :: any).Deployed).toBe("Deployed")
+			t.expect((Keys.PlayerAttributes :: any).LoadoutIndex).toBe("LoadoutIndex")
+			t.expect(Keys.Instances.StarterUi).toBe("UI")
+			t.expect(Keys.Instances.UiTemplates).toBe("UITemplates")
+			local screens = 0
+			for key, value in Keys.UiScreens :: { [string]: string } do
+				screens += 1
+				t.expect(value).toBe(key)
+			end
+			-- (weapon showroom, 2026-10-08) + MonetizationPackScreen, GunPreviewScreen; (match end build, 2026-10-09)
+			-- + MVPWinnerScreen, JudgingMeterScreen, Top5PlayersScreen; (2026-10-10) + LeaderboardQuestsScreen,
+			-- SettingsScreen; (2026-10-11) + QuestCompletedScreen
+			t.expect(screens).toBe(20)
+			t.expect(Keys.UiAttributes.BaseThickness).toBe("BaseThickness")
+		end)
+	end)
+
+	t.describe("UiTemplateService (detached folders)", function()
+		local function authoredTree(): (Folder, Folder)
+			local starter = Instance.new("Folder")
+			local ui = Instance.new("Folder")
+			ui.Name = Keys.Instances.StarterUi
+			ui.Parent = starter
+			for _, name in { "LobbyScreen", "JudgingScreen" } do
+				local gui = Instance.new("ScreenGui")
+				gui.Name = name
+				gui.Parent = ui
+				local scaler = Instance.new("LocalScript")
+				scaler.Name = "Scaler"
+				scaler.Parent = gui
+			end
+			local module = Instance.new("ModuleScript")
+			module.Name = "BigText"
+			module.Parent = ui:FindFirstChild("JudgingScreen")
+			local binder = Instance.new("Script")
+			binder.Parent = ui:FindFirstChild("JudgingScreen")
+			return starter, ui
+		end
+
+		t.it("moves StarterGui.UI to UITemplates without runnable scripts (modules kept)", function()
+			local starter, ui = authoredTree()
+			local replicated = Instance.new("Folder")
+			local report = UiTemplateService.Relocate(starter, replicated)
+			t.expect(report.Moved).toBe(true)
+			t.expect(report.Folder).toBe(ui)
+			t.expect(report.Screens).toBe(2)
+			t.expect(report.ScriptsRemoved).toBe(3)
+			t.expect(starter:FindFirstChild(Keys.Instances.StarterUi)).toBeNil()
+			t.expect(ui.Parent).toBe(replicated)
+			t.expect(ui.Name).toBe(Keys.Instances.UiTemplates)
+			local judging = ui:FindFirstChild("JudgingScreen") :: Instance
+			t.expect(judging:FindFirstChild("BigText")).never.toBeNil()
+			for _, item in ui:GetDescendants() do
+				t.expect(item:IsA("BaseScript")).toBe(false)
+			end
+			-- a second boot finds nothing to move
+			local again = UiTemplateService.Relocate(starter, replicated)
+			t.expect(again.Moved).toBe(false)
+			t.expect(again.Folder).toBe(ui)
+			t.expect(again.Screens).toBe(2)
+			starter:Destroy()
+			replicated:Destroy()
+		end)
+
+		t.it("replaces a stale UITemplates folder and reports nothing without a source", function()
+			local starter = authoredTree()
+			local replicated = Instance.new("Folder")
+			local stale = Instance.new("Folder")
+			stale.Name = Keys.Instances.UiTemplates
+			stale.Parent = replicated
+			UiTemplateService.Relocate(starter, replicated)
+			t.expect(stale.Parent).toBeNil()
+			t.expect(#replicated:GetChildren()).toBe(1)
+			local empty = UiTemplateService.Relocate(Instance.new("Folder"), Instance.new("Folder"))
+			t.expect(empty.Moved).toBe(false)
+			t.expect(empty.Folder).toBeNil()
+			t.expect(empty.Screens).toBe(0)
+			t.expect(function()
+				UiTemplateService.Relocate(nil :: any, replicated)
+			end).toThrow("must be Instances")
+			starter:Destroy()
+			replicated:Destroy()
+		end)
+
+		t.it("removes the UI folder copies a character spawn made in a PlayerGui", function()
+			local playerGui = Instance.new("Folder")
+			local copy = Instance.new("Folder")
+			copy.Name = Keys.Instances.StarterUi
+			copy.Parent = playerGui
+			local hud = Instance.new("ScreenGui")
+			hud.Name = "InkHud"
+			hud.Parent = playerGui
+			t.expect(UiTemplateService.RemoveCopies(playerGui)).toBe(1)
+			t.expect(#playerGui:GetChildren()).toBe(1)
+			playerGui:Destroy()
+		end)
+	end)
+end

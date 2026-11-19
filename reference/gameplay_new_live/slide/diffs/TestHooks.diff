@@ -1,0 +1,31 @@
+--- before/TestHooks.lua	2026-10-14 19:10:00
++++ after/TestHooks.lua	2026-10-14 19:24:46
+@@ -12,6 +12,7 @@
+ 		bridge:Invoke("Jump", count?)                             -> queues jump presses
+ 		bridge:Invoke("TraceStart")                               -> starts a transition trace
+ 		bridge:Invoke("TraceRead", { Stop = true? })              -> { Entries, Peaks, Duration }
++		bridge:Invoke("Slide")                                    -> MovementController:TrySlide() (GameplayNew slide)
+ 
+ 	Overrides replace the real input only while set (Move: world-space vector, magnitude <= 1; Squid:
+ 	the held state of the squid action). Never created outside Studio.
+@@ -42,7 +43,8 @@
+ 
+ local TestHooks = {}
+ 
+-function TestHooks.new(parent: Instance, snapshot: () -> { [string]: any }): Bridge?
++-- `commands` (GameplayNew slide 2026-10-14): extra commands by name (MovementController's "Slide").
++function TestHooks.new(parent: Instance, snapshot: () -> { [string]: any }, commands: { [string]: (args: any) -> any }?): Bridge?
+ 	if not RunService:IsStudio() then
+ 		return nil
+ 	end
+@@ -114,6 +116,10 @@
+ 			end
+ 			return { Entries = table.clone(entries), Peaks = table.clone(peaks), Duration = os.clock() - traceStart }
+ 		end
++		local extra = if commands ~= nil then commands[command] else nil
++		if extra ~= nil then
++			return extra(args)
++		end
+ 		error("MovementController.DevBridge: unknown command " .. tostring(command), 0)
+ 	end
+ 

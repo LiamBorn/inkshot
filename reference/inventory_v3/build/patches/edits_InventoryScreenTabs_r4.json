@@ -1,0 +1,26 @@
+[
+ {
+  "old_string": "InventoryScreenTabs.Camera = table.freeze({ Fov = 30, Height = 2.95, Distance = 12.6 }) -- the stage's framing (studs)",
+  "new_string": "-- the stage's framing (studs). (2026-11-17 playtest) A tall avatar (antlers, hats) was cut at the box top: the camera now\n-- fits the avatar's largest box seen (accessories load late, emotes reach out) x Margin, never closer than Distance\nInventoryScreenTabs.Camera = table.freeze({ Fov = 30, Height = 2.95, Distance = 12.6, Margin = 1.15, MaxDistance = 20, Ease = 8 })"
+ },
+ {
+  "old_string": "function Binder._dropPuppet(self: any)\n\tlocal p = self.puppet\n\tself.puppet = nil\n",
+  "new_string": "function Binder._dropPuppet(self: any)\n\tlocal p = self.puppet\n\tself.puppet = nil\n\tself.stageFit = nil\n"
+ },
+ {
+  "old_string": "function Binder._setEmote(self: any, name: string?)",
+  "new_string": "-- (2026-11-17 playtest) frame the avatar: its largest box so far (re-measured every 0.2 s), eased, at least Camera.Distance\nfunction Binder._fitStage(self: any, dt: number)\n\tlocal view, world = self.R.view, self.world\n\tlocal cam = if view ~= nil then view.CurrentCamera else nil\n\tif cam == nil or world == nil then\n\t\treturn\n\tend\n\tlocal C = InventoryScreenTabs.Camera\n\tself.fitClock = (self.fitClock or 0) + dt\n\tif self.puppet ~= nil and (self.stageFit == nil or self.fitClock >= 0.2) then\n\t\tself.fitClock = 0\n\t\tlocal fit = self.stageFit or { lo = math.huge, hi = -math.huge, w = 0 }\n\t\tfor _, p in world:GetDescendants() do\n\t\t\tif p:IsA(\"BasePart\") and p.Transparency < 0.95 then\n\t\t\t\tlocal cf, half = p.CFrame, p.Size / 2\n\t\t\t\tlocal r, u, l = cf.RightVector, cf.UpVector, cf.LookVector\n\t\t\t\tlocal ey = math.abs(r.Y) * half.X + math.abs(u.Y) * half.Y + math.abs(l.Y) * half.Z\n\t\t\t\tlocal ex = math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(l.X) * half.Z\n\t\t\t\tfit.lo = math.min(fit.lo, cf.Position.Y - ey)\n\t\t\t\tfit.hi = math.max(fit.hi, cf.Position.Y + ey)\n\t\t\t\tfit.w = math.max(fit.w, math.abs(cf.Position.X) + ex)\n\t\t\tend\n\t\tend\n\t\tself.stageFit = fit\n\tend\n\tlocal h, d = C.Height, C.Distance\n\tlocal fit = self.stageFit\n\tif fit ~= nil and fit.hi > fit.lo then\n\t\tlocal tanV = math.tan(math.rad(C.Fov / 2))\n\t\tlocal size = view.AbsoluteSize\n\t\tlocal aspect = if size.Y > 1 then size.X / size.Y else 1\n\t\tlocal needV = (fit.hi - fit.lo) / 2 * C.Margin / tanV\n\t\tlocal needH = fit.w * C.Margin / (tanV * aspect)\n\t\td = math.clamp(math.max(needV, needH), C.Distance, C.MaxDistance)\n\t\th = (fit.lo + fit.hi) / 2\n\tend\n\tlocal k = math.min(1, math.max(dt, 0) * C.Ease)\n\tself.camH = if self.camH == nil then h else self.camH + (h - self.camH) * k\n\tself.camD = if self.camD == nil then d else self.camD + (d - self.camD) * k\n\tcam.CFrame = CFrame.lookAt(Vector3.new(0, self.camH, self.camD), Vector3.new(0, self.camH, 0))\nend\n\nfunction Binder._setEmote(self: any, name: string?)"
+ },
+ {
+  "old_string": "\t\t\tpcall(function()\n\t\t\t\tself.puppet:SetEmote(st.emote)\n\t\t\tend)\n\t\tend\n",
+  "new_string": "\t\t\tpcall(function()\n\t\t\t\tself.puppet:SetEmote(st.emote)\n\t\t\tend)\n\t\tend\n\t\tif self.puppet ~= nil then\n\t\t\tself:_fitStage(dt)\n\t\tend\n"
+ },
+ {
+  "old_string": "\t\t\tPicture = if self.R.picture then self.R.picture.Image else nil,\n",
+  "new_string": "\t\t\tPicture = if self.R.picture then self.R.picture.Image else nil,\n\t\t\tCamera = if self.camD ~= nil then { Height = self.camH, Distance = self.camD } else nil,\n"
+ },
+ {
+  "old_string": "\tif old ~= nil and old ~= rec then\n\t\told.e:to(0, T.Select.Back)",
+  "new_string": "\tif old ~= nil and old ~= rec then\n\t\t-- (2026-11-17 playtest) a click right after a tab switch / the entrance: the old card's delayed grow was still\n\t\t-- waiting and landed after this shrink, so two cards looked selected. Drop its waiting tweens first.\n\t\told.e:set(old.e.v)\n\t\told.e:to(0, T.Select.Back)"
+ }
+]

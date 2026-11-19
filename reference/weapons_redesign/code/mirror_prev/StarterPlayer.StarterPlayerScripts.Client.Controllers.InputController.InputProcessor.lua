@@ -1,0 +1,702 @@
+--!strict
+--[[
+	InputProcessor — the device-independent input state machine. Pure: it never touches Roblox
+	services; raw inputs and the clock are passed in. InputController feeds it real InputObjects,
+	Tests/InputCamera/InputProcessor.spec feeds it simulated keyboard/mouse, gamepad and touch input
+	and checks that every device produces the same abstract actions.
+
+	Model
+	* Every button action tracks the set of physical sources holding it (keys, mouse buttons, pad
+	  buttons, analog triggers past their threshold, the virtual touch source). The action is logically
+	  down while any source holds it AND the action is enabled in the effective context.
+	* "Hold" actions report Pressed and Released. "Press" actions (Jump, Special, Super Jump) report
+	  Pressed on real presses only: a context change never re-presses them.
+	* Holding Map in Gameplay makes the effective context "Map" (INKWAVE: the map blocks fire, sub and
+	  look; Super Jump targets exist only there). When a context change re-enables a Hold action whose
+	  input is still held, it is pressed again (INKWAVE reads the raw state every frame).
+	* LastPress is stamped on every logical press, which is what "most recent press wins" (fire vs
+	  squid, INKWAVE actor.js:252-255) compares. ToggleSquid turns Squid into a toggle; disabling the
+	  action (menus) clears the toggle.
+	* Look deltas accumulate in radians with sensitivity/invert applied, in the camera convention:
+	  yaw is a rotation about +Y (positive turns left), pitch positive looks up.
+	* Wave H (Chat 32): an input that drives several actions sets a source on each (InputBindings
+	  .ResolveAll; only the one enabled in the context presses); HandleWheel turns mouse wheel notches into
+	  SlotPrevious / SlotNext presses.
+	* (Chat 39) IsPhysicalPress(action): whether the last logical press came from an input event (a key,
+	  button, trigger, wheel notch or virtual touch press) rather than from a context / lock change
+	  re-pressing a Hold action whose input was still held (e.g. E held in the lobby when a deploy switches
+	  Menu -> Gameplay). Consumers that must not act on a re-press (the Ink RPG utility's slot pick) check it.
+	* (2026-10-07) Toggle sources: a Hold action with InputConfig ToggleOn (Zoom) is TOGGLED by presses of its
+	  pad buttons (ToggleOn.Gamepad) and of the virtual touch source (ToggleOn.Touch): each press flips its
+	  latch, releases do nothing. Keyboard / mouse sources still hold, and a hold press clears the latch (so a
+	  right-click after a stick-click zoom holds, then releases). The action is down while held OR latched;
+	  disabling it (menus, the map, locked phases) or ReleaseAll clears the latch, and Unlatch(action) clears it
+	  on request (WeaponController: squid form, a splat, a weapon switch).
+	Owner: Chat 02 (private helper of InputController).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local InputConfig = require(ReplicatedStorage.Shared.Config.InputConfig)
+local InputBindings = require(script.Parent.InputBindings)
+local InputMath = require(script.Parent.InputMath)
+local MathUtil = require(ReplicatedStorage.Shared.Utilities.MathUtil)
+local SettingsConfig = require(ReplicatedStorage.Shared.Config.SettingsConfig)
+
+type Device = InputBindings.Device
+type Context = InputBindings.Context
+type TriggerSide = InputBindings.TriggerSide
+type ActionKind = InputBindings.ActionKind
+
+export type Callbacks = {
+	OnAction: (action: string, pressed: boolean) -> (),
+	OnDevice: (device: Device) -> (),
+	OnMove: (vector: Vector2) -> (),
+}
+
+export type ProcessorSettings = {
+	MouseSensitivity: number,
+	GamepadSensitivity: number,
+	TouchSensitivity: number,
+	InvertY: boolean,
+	ToggleSquid: boolean,
+}
+
+type ActionState = {
+	Name: string,
+	Kind: ActionKind,
+	Sources: { [string]: boolean },
+	SourceCount: number,
+	Toggled: boolean,
+	Down: boolean,
+	LastPress: number,
+	LastPressPhysical: boolean, -- (Chat 39) the last press came from an input event, not a re-press
+	Consumed: number,
+	Latched: boolean, -- (2026-10-07) toggled on by a ToggleOn source (pad / touch)
+	LatchSources: { [string]: boolean }, -- ToggleOn sources held right now (auto-repeat / duplicate guard)
+}
+
+type ProcessorFields = {
+	_callbacks: Callbacks,
+	_actions: { [string]: ActionState },
+	_context: Context,
+	_effective: Context,
+	_locked: boolean,
+	_device: Device,
+	_settings: ProcessorSettings,
+	_moveKeys: { [string]: Vector2 },
+	_leftStick: Vector2,
+	_rightStick: Vector2,
+	_triggers: { [string]: number },
+	_virtualMove: Vector2,
+	_move: Vector2,
+	_padLook: Vector2,
+	_edgeTimer: number,
+	_lookYaw: number,
+	_lookPitch: number,
+}
+
+local GAMEPAD = InputConfig.Gamepad
+local SETTINGS = SettingsConfig.Fields
+local VIRTUAL_SOURCE = "Virtual"
+local TOGGLEABLE_ACTION = "Squid"
+local MAP_ACTION = "Map"
+local MOVE_EPSILON = 1e-4
+-- Sources delivered through ContextActionService bindings (cleared when CAS cancels a binding).
+local BUTTON_SOURCE_PREFIXES = { "Key.", "Pad.", "Mouse." }
+
+local Processor = {}
+Processor.__index = Processor
+
+export type InputProcessor = typeof(setmetatable({} :: ProcessorFields, Processor))
+
+local function isFiniteNumber(value: number): boolean
+	return value == value and value ~= math.huge and value ~= -math.huge
+end
+
+local function isButtonSource(sourceId: string): boolean
+	for _, prefix in BUTTON_SOURCE_PREFIXES do
+		if string.sub(sourceId, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
+local function isToggle(self: InputProcessor, action: string): boolean
+	return action == TOGGLEABLE_ACTION and self._settings.ToggleSquid
+end
+
+-- (2026-10-07) A source whose presses toggle `state`'s action (InputConfig ToggleOn: pad buttons, the virtual
+-- touch source) instead of holding it.
+local function isLatchSource(state: ActionState, sourceId: string): boolean
+	local toggleOn = InputBindings.GetInfo(state.Name).ToggleOn
+	if toggleOn == nil then
+		return false
+	end
+	if sourceId == VIRTUAL_SOURCE then
+		return toggleOn.Touch == true
+	end
+	return toggleOn.Gamepad == true and string.sub(sourceId, 1, 4) == "Pad."
+end
+
+local function computeEffective(self: InputProcessor): Context
+	local context: Context = self._context
+	if self._locked and (context == "Gameplay" or context == "Map") then
+		return "Disabled" :: Context -- match phase locks gameplay input (menus still work)
+	end
+	if context == "Gameplay" and self._actions[MAP_ACTION].SourceCount > 0 then
+		return "Map" :: Context
+	end
+	return context
+end
+
+local function setDevice(self: InputProcessor, device: Device?)
+	if device ~= nil and device ~= self._device then
+		self._device = device
+		self._callbacks.OnDevice(device)
+	end
+end
+
+local function recomputeAction(self: InputProcessor, state: ActionState, now: number, allowPress: boolean)
+	local enabled = InputBindings.IsEnabled(self._effective, state.Name)
+	local toggle = isToggle(self, state.Name)
+	if toggle and not enabled then
+		state.Toggled = false
+	end
+	if not enabled then
+		state.Latched = false
+	end
+	local want = enabled and ((if toggle then state.Toggled else state.SourceCount > 0) or state.Latched)
+	if want and not state.Down then
+		if state.Kind == "Press" and not allowPress then
+			return
+		end
+		state.Down = true
+		state.LastPress = now
+		state.LastPressPhysical = allowPress -- false: a context / lock change re-pressed a held Hold action
+		self._callbacks.OnAction(state.Name, true)
+	elseif not want and state.Down then
+		state.Down = false
+		self._callbacks.OnAction(state.Name, false)
+	end
+end
+
+local function recomputeMove(self: InputProcessor)
+	local right, left, forward, back = false, false, false, false
+	for _, direction in self._moveKeys do
+		if direction.X > 0 then
+			right = true
+		elseif direction.X < 0 then
+			left = true
+		end
+		if direction.Y > 0 then
+			forward = true
+		elseif direction.Y < 0 then
+			back = true
+		end
+	end
+	local total = InputMath.digitalMove(right, left, forward, back)
+	local stick = InputMath.radialDeadZone(self._leftStick, GAMEPAD.MoveDeadZone, GAMEPAD.MoveOuterDeadZone)
+	total = InputMath.clampMagnitude(total + stick + self._virtualMove, 1)
+	if not InputBindings.IsEnabled(self._effective, "Move") then
+		total = Vector2.zero
+	end
+	local previous = self._move
+	if (total - previous).Magnitude > MOVE_EPSILON or (total == Vector2.zero and previous ~= Vector2.zero) then
+		self._move = total
+		self._callbacks.OnMove(total)
+	end
+end
+
+-- Re-evaluates every action after a source or context change. The action whose source changed
+-- (changedAction) is evaluated first, so causes are reported before their effects (Map pressed,
+-- then Fire released). Only a physical press (allowPress) may press a Press action.
+local function refresh(self: InputProcessor, now: number, changedAction: string?, allowPress: boolean)
+	local effective: Context = computeEffective(self)
+	local contextChanged = effective ~= self._effective
+	self._effective = effective
+	if changedAction ~= nil then
+		recomputeAction(self, self._actions[changedAction], now, allowPress)
+	end
+	for _, name in InputBindings.Actions do
+		if name ~= changedAction then
+			recomputeAction(self, self._actions[name], now, false)
+		end
+	end
+	if contextChanged then
+		recomputeMove(self)
+	end
+end
+
+local function setSource(self: InputProcessor, action: string, sourceId: string, down: boolean, now: number)
+	local state = self._actions[action]
+	if isLatchSource(state, sourceId) then
+		-- (2026-10-07) a toggle source: a press flips the latch, a release only re-arms the source
+		if not down then
+			state.LatchSources[sourceId] = nil
+			return
+		end
+		if state.LatchSources[sourceId] then
+			return -- a duplicate begin
+		end
+		state.LatchSources[sourceId] = true
+		if InputBindings.IsEnabled(self._effective, action) then
+			state.Latched = not state.Latched
+		end
+		refresh(self, now, action, true)
+		return
+	end
+	if down then
+		if state.Sources[sourceId] then
+			return -- key auto-repeat or a duplicate begin
+		end
+		state.Sources[sourceId] = true
+		state.SourceCount += 1
+		if state.SourceCount == 1 then
+			if isToggle(self, action) and InputBindings.IsEnabled(self._effective, action) then
+				state.Toggled = not state.Toggled
+			end
+			state.Latched = false -- (2026-10-07) a hold press takes over a toggled action
+			refresh(self, now, action, true)
+		end
+	else
+		if not state.Sources[sourceId] then
+			return
+		end
+		state.Sources[sourceId] = nil
+		state.SourceCount -= 1
+		if state.SourceCount == 0 then
+			refresh(self, now, action, false)
+		end
+	end
+end
+
+local function lookSign(self: InputProcessor): number
+	return if self._settings.InvertY then -1 else 1
+end
+
+--[[
+	Creates a processor in the Gameplay context. `callbacks` receive every change synchronously:
+	OnAction(action, pressed), OnDevice(device), OnMove(vector).
+]]
+function Processor.new(callbacks: Callbacks, initialDevice: Device?): InputProcessor
+	local actions: { [string]: ActionState } = {}
+	for _, name in InputBindings.Actions do
+		actions[name] = {
+			Name = name,
+			Kind = InputBindings.GetInfo(name).Kind,
+			Sources = {},
+			SourceCount = 0,
+			Toggled = false,
+			Down = false,
+			LastPress = -math.huge,
+			LastPressPhysical = false,
+			Consumed = -math.huge,
+			Latched = false,
+			LatchSources = {},
+		}
+	end
+	local fields: ProcessorFields = {
+		_callbacks = callbacks,
+		_actions = actions,
+		_context = "Gameplay",
+		_effective = "Gameplay",
+		_locked = false,
+		_device = initialDevice or "KeyboardMouse",
+		_settings = {
+			MouseSensitivity = SETTINGS.MouseSensitivity.Default,
+			GamepadSensitivity = SETTINGS.GamepadSensitivity.Default,
+			TouchSensitivity = SETTINGS.TouchSensitivity.Default,
+			InvertY = SETTINGS.InvertY.Default,
+			ToggleSquid = SETTINGS.ToggleSquid.Default,
+		},
+		_moveKeys = {},
+		_leftStick = Vector2.zero,
+		_rightStick = Vector2.zero,
+		_triggers = { Left = 0, Right = 0 },
+		_virtualMove = Vector2.zero,
+		_move = Vector2.zero,
+		_padLook = Vector2.zero,
+		_edgeTimer = 0,
+		_lookYaw = 0,
+		_lookPitch = 0,
+	}
+	return setmetatable(fields, Processor)
+end
+
+function Processor.SetSettings(self: InputProcessor, settings: ProcessorSettings, now: number)
+	local toggleChanged = settings.ToggleSquid ~= self._settings.ToggleSquid
+	self._settings = {
+		MouseSensitivity = settings.MouseSensitivity,
+		GamepadSensitivity = settings.GamepadSensitivity,
+		TouchSensitivity = settings.TouchSensitivity,
+		InvertY = settings.InvertY,
+		ToggleSquid = settings.ToggleSquid,
+	}
+	if toggleChanged then
+		-- Switching hold <-> toggle starts from "not swimming"; a held key counts again under hold.
+		self._actions[TOGGLEABLE_ACTION].Toggled = false
+		refresh(self, now, nil, false)
+	end
+end
+
+function Processor.SetContext(self: InputProcessor, context: Context, now: number)
+	if context == self._context then
+		return
+	end
+	self._context = context
+	refresh(self, now, nil, false)
+end
+
+function Processor.GetContext(self: InputProcessor): Context
+	return self._context
+end
+
+--[[
+	Match phases that lock controls (MatchPhases.ControlsLocked: loading, intro, time's up, results,
+	reset) turn Gameplay and Map into Disabled; Menu keeps working. Unlocking re-presses held Hold
+	actions like any other context change.
+]]
+function Processor.SetControlsLocked(self: InputProcessor, locked: boolean, now: number)
+	if locked == self._locked then
+		return
+	end
+	self._locked = locked
+	refresh(self, now, nil, false)
+end
+
+function Processor.IsControlsLocked(self: InputProcessor): boolean
+	return self._locked
+end
+
+-- The context actually in force: "Map" while the Map action is held in Gameplay.
+function Processor.GetEffectiveContext(self: InputProcessor): Context
+	return self._effective
+end
+
+function Processor.IsActionEnabled(self: InputProcessor, action: string): boolean
+	return InputBindings.IsEnabled(self._effective, action)
+end
+
+--[[
+	A digital input began (down = true) or ended. Returns true when the input is bound (the caller may
+	sink it). Mirrors ContextActionService Begin/End.
+]]
+function Processor.HandleButton(
+	self: InputProcessor,
+	inputType: Enum.UserInputType,
+	keyCode: Enum.KeyCode,
+	down: boolean,
+	now: number
+): boolean
+	local kind, action, direction = InputBindings.Resolve(inputType, keyCode)
+	if kind == nil then
+		return false
+	end
+	if down then
+		setDevice(self, InputBindings.DeviceOf(inputType) :: Device?)
+	end
+	local sourceId = InputBindings.SourceId(inputType, keyCode)
+	if kind == "Move" then
+		if down and direction ~= nil then
+			self._moveKeys[sourceId] = direction
+		else
+			self._moveKeys[sourceId] = nil
+		end
+		recomputeMove(self)
+	elseif action ~= nil then
+		-- Wave H: an input may drive several actions (never two in one context).
+		for _, name in InputBindings.ResolveAll(inputType, keyCode) do
+			setSource(self, name, sourceId, down, now)
+		end
+	end
+	return true
+end
+
+--[[
+	Wave H (Chat 32): one mouse wheel notch (`delta` = InputObject.Position.Z: > 0 up, < 0 down) presses
+	SlotPrevious (up) or SlotNext (down) when slots are enabled, at most one step per
+	InputConfig.Mouse.WheelInterval. Returns the action pressed, if any.
+]]
+function Processor.HandleWheel(self: InputProcessor, delta: number, now: number): string?
+	if not isFiniteNumber(delta) or delta == 0 or not InputConfig.Mouse.WheelCyclesSlots then
+		return nil
+	end
+	setDevice(self, "KeyboardMouse")
+	local action = if delta > 0 then "SlotPrevious" else "SlotNext"
+	local state = self._actions[action]
+	if state == nil or not InputBindings.IsEnabled(self._effective, action) then
+		return nil
+	end
+	if now - state.LastPress < InputConfig.Mouse.WheelInterval then
+		return nil
+	end
+	state.LastPress = now
+	state.LastPressPhysical = true
+	self._callbacks.OnAction(action, true)
+	return action
+end
+
+-- ContextActionService cancelled a binding (another binding took the input): release its sources.
+function Processor.CancelAction(self: InputProcessor, action: string, now: number)
+	local state = self._actions[action]
+	local cleared = false
+	for sourceId in table.clone(state.Sources) do
+		if isButtonSource(sourceId) then
+			state.Sources[sourceId] = nil
+			state.SourceCount -= 1
+			cleared = true
+		end
+	end
+	for sourceId in table.clone(state.LatchSources) do
+		if isButtonSource(sourceId) then
+			state.LatchSources[sourceId] = nil -- (2026-10-07) re-armed; the latch itself stays
+		end
+	end
+	if cleared then
+		refresh(self, now, nil, false)
+	end
+end
+
+function Processor.CancelMove(self: InputProcessor)
+	table.clear(self._moveKeys)
+	recomputeMove(self)
+end
+
+-- Raw thumbstick position (X right, Y up), as InputObject.Position of Thumbstick1/Thumbstick2.
+function Processor.SetStick(self: InputProcessor, side: TriggerSide, position: Vector2)
+	if not InputMath.isFiniteVector2(position) then
+		position = Vector2.zero
+	end
+	if position.Magnitude > GAMEPAD.DeviceSwitchThreshold then
+		setDevice(self, "Gamepad")
+	end
+	if side == "Left" then
+		self._leftStick = position
+		recomputeMove(self)
+	else
+		self._rightStick = position
+	end
+end
+
+-- Raw analog trigger value 0..1 (InputObject.Position.Z of ButtonL2/ButtonR2).
+function Processor.SetTrigger(self: InputProcessor, side: TriggerSide, value: number, now: number)
+	local clamped = if isFiniteNumber(value) then math.clamp(value, 0, 1) else 0
+	self._triggers[side] = clamped
+	if clamped > GAMEPAD.DeviceSwitchThreshold then
+		setDevice(self, "Gamepad")
+	end
+	local action = InputBindings.TriggerAction(side)
+	if action ~= nil then
+		setSource(self, action, InputBindings.TriggerSource(side), clamped > GAMEPAD.TriggerThreshold, now)
+	end
+end
+
+-- Any input seen by UserInputService (bound or not) keeps the active device current.
+-- `magnitude`: pixels for mouse movement, deflection for gamepad analog input, 1 for presses.
+function Processor.NoteDeviceActivity(self: InputProcessor, inputType: Enum.UserInputType, magnitude: number)
+	local device: Device? = InputBindings.DeviceOf(inputType) :: Device?
+	if device == nil then
+		return
+	end
+	if inputType == Enum.UserInputType.MouseMovement then
+		if magnitude < InputConfig.Mouse.DeviceSwitchPixels then
+			return
+		end
+	elseif device == "Gamepad" and magnitude <= GAMEPAD.DeviceSwitchThreshold then
+		return
+	end
+	setDevice(self, device)
+end
+
+-- Mouse movement in pixels since the last frame (UserInputService:GetMouseDelta while locked).
+function Processor.AddMouseDelta(self: InputProcessor, delta: Vector2)
+	if not InputMath.isFiniteVector2(delta) or delta == Vector2.zero then
+		return
+	end
+	if delta.Magnitude >= InputConfig.Mouse.DeviceSwitchPixels then
+		setDevice(self, "KeyboardMouse")
+	end
+	if not InputBindings.IsEnabled(self._effective, "Look") then
+		return
+	end
+	local scale = math.rad(InputConfig.Mouse.DegreesPerPixel) * self._settings.MouseSensitivity
+	self._lookYaw -= delta.X * scale
+	self._lookPitch -= delta.Y * scale * lookSign(self)
+end
+
+function Processor.SetVirtualAction(self: InputProcessor, action: string, down: boolean, now: number)
+	if down then
+		setDevice(self, "Touch")
+	end
+	setSource(self, action, VIRTUAL_SOURCE, down, now)
+end
+
+function Processor.SetVirtualMove(self: InputProcessor, vector: Vector2)
+	local clamped = if InputMath.isFiniteVector2(vector) then InputMath.clampMagnitude(vector, 1) else Vector2.zero
+	self._virtualMove = clamped
+	if clamped.Magnitude > 0 then
+		setDevice(self, "Touch")
+	end
+	recomputeMove(self)
+end
+
+-- Touch drag delta in pixels (x right, y down); TouchSensitivity and InvertY apply.
+function Processor.AddVirtualLook(self: InputProcessor, delta: Vector2)
+	if not InputMath.isFiniteVector2(delta) or delta == Vector2.zero then
+		return
+	end
+	setDevice(self, "Touch")
+	if not InputBindings.IsEnabled(self._effective, "Look") then
+		return
+	end
+	local scale = math.rad(InputConfig.Touch.DegreesPerPixel) * self._settings.TouchSensitivity
+	self._lookYaw -= delta.X * scale
+	self._lookPitch -= delta.Y * scale * lookSign(self)
+end
+
+-- Per frame: integrates the right stick (dead zone, response curve, low-pass, edge boost) into look.
+function Processor.Update(self: InputProcessor, dt: number)
+	if not (dt > 0) or not isFiniteNumber(dt) then
+		return
+	end
+	local stick, magnitude = InputMath.radialDeadZone(self._rightStick, GAMEPAD.LookDeadZone, GAMEPAD.LookOuterDeadZone)
+	local boost: number
+	self._edgeTimer, boost = InputMath.stepEdgeBoost(
+		self._edgeTimer,
+		magnitude,
+		dt,
+		GAMEPAD.EdgeBoostThreshold,
+		GAMEPAD.EdgeBoostDelay,
+		GAMEPAD.EdgeBoostRampTime,
+		GAMEPAD.EdgeBoostAmount,
+		GAMEPAD.EdgeBoostTimerCap,
+		GAMEPAD.EdgeBoostDecayMultiplier
+	)
+	local curved = Vector2.zero
+	if magnitude > 0 then
+		local response =
+			InputMath.lookCurve(magnitude, GAMEPAD.LookCurveKnee, GAMEPAD.LookCurveKneeOutput, GAMEPAD.LookCurveExponent)
+		curved = stick * (response / magnitude)
+	end
+	self._padLook = MathUtil.damp(self._padLook, curved, GAMEPAD.LookSmoothing, dt)
+	if not InputBindings.IsEnabled(self._effective, "Look") then
+		return
+	end
+	local sensitivity = self._settings.GamepadSensitivity
+	local yawRate = math.rad(GAMEPAD.YawRate) * sensitivity * boost
+	local pitchRate = math.rad(GAMEPAD.PitchRate) * sensitivity
+	self._lookYaw -= self._padLook.X * yawRate * dt
+	self._lookPitch += self._padLook.Y * pitchRate * dt * lookSign(self)
+end
+
+-- Look since the last call, radians (yaw, pitch), sensitivity and invert applied. Clears it.
+function Processor.ConsumeLookDelta(self: InputProcessor): Vector2
+	local delta = Vector2.new(self._lookYaw, self._lookPitch)
+	self._lookYaw = 0
+	self._lookPitch = 0
+	return delta
+end
+
+function Processor.GetMoveVector(self: InputProcessor): Vector2
+	return self._move
+end
+
+function Processor.IsDown(self: InputProcessor, action: string): boolean
+	return self._actions[action].Down
+end
+
+function Processor.GetLastPressTime(self: InputProcessor, action: string): number
+	return self._actions[action].LastPress
+end
+
+-- (Chat 39) True when the last logical press of `action` came from an input event; false when a
+-- context / lock change re-pressed a Hold action whose input was still held (or it was never pressed).
+function Processor.IsPhysicalPress(self: InputProcessor, action: string): boolean
+	return self._actions[action].LastPressPhysical
+end
+
+-- True once per press when `action` was pressed within `window` seconds of `now` (input buffering).
+function Processor.ConsumeBufferedPress(self: InputProcessor, action: string, window: number, now: number): boolean
+	local state = self._actions[action]
+	if state.LastPress > state.Consumed and now - state.LastPress <= window then
+		state.Consumed = state.LastPress
+		return true
+	end
+	return false
+end
+
+function Processor.GetDevice(self: InputProcessor): Device
+	return self._device
+end
+
+-- Forgets every held input (window focus lost, text box focused, Roblox menu opened).
+function Processor.ReleaseAll(self: InputProcessor, now: number)
+	for _, state in self._actions do
+		table.clear(state.Sources)
+		state.SourceCount = 0
+		state.Toggled = false
+		state.Latched = false
+		table.clear(state.LatchSources)
+	end
+	table.clear(self._moveKeys)
+	self._leftStick = Vector2.zero
+	self._rightStick = Vector2.zero
+	self._triggers.Left = 0
+	self._triggers.Right = 0
+	self._virtualMove = Vector2.zero
+	self._padLook = Vector2.zero
+	self._edgeTimer = 0
+	refresh(self, now, nil, false)
+	recomputeMove(self)
+end
+
+-- A gamepad disconnected: drop its sticks, triggers and buttons.
+function Processor.ResetGamepad(self: InputProcessor, now: number)
+	self._leftStick = Vector2.zero
+	self._rightStick = Vector2.zero
+	self._padLook = Vector2.zero
+	self._edgeTimer = 0
+	self:SetTrigger("Left", 0, now)
+	self:SetTrigger("Right", 0, now)
+	local cleared = false
+	for _, state in self._actions do
+		for sourceId in table.clone(state.Sources) do
+			if string.sub(sourceId, 1, 4) == "Pad." then
+				state.Sources[sourceId] = nil
+				state.SourceCount -= 1
+				cleared = true
+			end
+		end
+		for sourceId in table.clone(state.LatchSources) do
+			if string.sub(sourceId, 1, 4) == "Pad." then
+				state.LatchSources[sourceId] = nil
+			end
+		end
+	end
+	if cleared then
+		refresh(self, now, nil, false)
+	end
+	recomputeMove(self)
+end
+
+-- (2026-10-07) Clears a toggled (latched) action, e.g. a stick-click zoom that squid form ended. Held
+-- sources keep it down. Returns whether a latch was cleared.
+function Processor.Unlatch(self: InputProcessor, action: string, now: number): boolean
+	local state = self._actions[action]
+	if state == nil or not state.Latched then
+		return false
+	end
+	state.Latched = false
+	refresh(self, now, nil, false)
+	return true
+end
+
+-- (2026-10-07) Whether a ToggleOn source has `action` toggled on.
+function Processor.IsLatched(self: InputProcessor, action: string): boolean
+	local state = self._actions[action]
+	return state ~= nil and state.Latched
+end
+
+return Processor

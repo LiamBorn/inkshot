@@ -1,0 +1,36 @@
+--- received/MatchHud.lua	2026-10-06 21:42:38
++++ new/MatchHud.lua	2026-10-06 21:50:37
+@@ -690,10 +690,16 @@
+ 	local entry = store:Local()
+ 	local killerId = if event ~= nil then event.KillerId else nil
+ 	local killerName: string? = nil
++	local killerUserId: number? = nil
+ 	if killerId ~= nil and killerId ~= store.Player.CombatantId then
+ 		-- (Chat 42) the name the server put in the event first: the killer's record may already be gone
+ 		local fromEvent = if event ~= nil then event.KillerName else nil
+ 		killerName = if type(fromEvent) == "string" and fromEvent ~= "" then fromEvent else store:Name(killerId)
++		-- (2026-10-06) the killer's avatar for the death screen's headshot (bots wear an AvatarUserId)
++		local killer = store:Get(killerId)
++		if killer ~= nil then
++			killerUserId = if killer.AvatarUserId > 0 then killer.AvatarUserId elseif killer.UserId > 0 then killer.UserId else nil
++		end
+ 	end
+ 	local color: Color3
+ 	if killerId ~= nil then
+@@ -711,6 +717,7 @@
+ 		Color = color,
+ 		RespawnAt = if entry ~= nil then entry.RespawnAt else nil,
+ 		DiedAt = if event ~= nil and type(event.ServerTime) == "number" then event.ServerTime else Workspace:GetServerTimeNow(),
++		KillerUserId = killerUserId,
+ 	}
+ end
+ 
+@@ -1215,7 +1222,7 @@
+ 	if splatted ~= nil and self._keysDevice ~= device then
+ 		self._keysDevice = device
+ 		splatted:SetRespawnKey(KeyHints.text("Jump", device))
+-		splatted:SetHintKey(KeyHints.text("Map", device))
++		splatted:SetHintKey(GameplayScreen.mapKeyText(device)) -- (2026-10-06) TAB on keyboards, like the HUD's map card
+ 	end
+ 	-- (Chat 40) deaths first: a splat hides the HUD in the same frame, a respawn swap shows it at once
+ 	local serverNow = Workspace:GetServerTimeNow()

@@ -1,0 +1,205 @@
+--- received/GameplayScreen.lua	2026-10-08 23:05:30
++++ new/GameplayScreen.lua	2026-10-08 23:06:39
+@@ -55,6 +55,9 @@
+ (2026-10-07, user request) The killstreak meter is gone from the screen (the ability slots, Screens/AbilityBar, show
+ the special's charge; a screen that still has one is still driven), and the live screen's AmmoCount is false: the
+ ink bar beside the reticle is the only ammo gauge.
++(2026-10-08, user request: "Make the kill feed pills slide in smoother") The pills slide on critically damped springs
++(_stepFeed, feedSpring): in from past the screen's edge starting from rest, down a slot keeping their speed, out to
++the right; no TweenService.
+ (2026-10-08, user request, Figma GameplayPolishing2.0) KillFeed rows are the design's pills (Kill1 FeedStyle
+ "Polishing2"): killer, the gun's white sketch (as on the weapon bar) and victim centred as one group, both names
+ in full team ink. WeaponPanel = every gun listed (Slot1-3: sketch + key; user request with a reference image), the
+@@ -63,7 +66,6 @@
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-local TweenService = game:GetService("TweenService")
+ 
+ local Catalog = require(script.Parent.Parent.Parent.Catalog)
+ local Icons = require(script.Parent.Parent.Parent.UI.Icons)
+@@ -116,7 +118,14 @@
+ local PANEL_IDLE_SCALE = 0.85 -- (2026-10-08) the guns not in hand, a little smaller than the one in hand
+ local PANEL_SLIDE_TIME = 0.2 -- (2026-10-08) the plate sliding to the gun in hand
+ local MOVE_TIME = 0.35 -- kill-bar card reorder
+-local FEED_SLIDE = 0.25
++-- (2026-10-08, user request: "Make the kill feed pills slide in smoother") The pills move on critically damped
++-- springs, stepped every frame (no TweenService restarts): a new pill glides in from past the screen's edge starting
++-- from rest and settles without a bounce, the others glide down a slot keeping their speed when another kill comes
++-- in mid-move, and a pill that leaves eases out to the right, then speeds off the screen.
++local FEED_SPRING = 14 -- 1/s: the springs' rate (a new pill settles in about 0.45 s)
++local FEED_ENTER_FROM = 1.1 -- feed widths right of its place: past the screen's edge
++local FEED_EXIT_TO = 1.6 -- a leaving pill heads here (feed widths) ...
++local FEED_EXIT_HIDE = 1.1 -- ... and is hidden once past the screen's edge
+ local POINTS_HOLD = 1.1
+ local GHOST_DELAY = 0.35
+ local HEALTH_GHOST = Color3.fromRGB(236, 233, 228) -- (2026-10-07) the lost health, as on the enemies' bars
+@@ -177,6 +186,13 @@
+ 	FitKiller: string, -- (2026-10-08) the names and pixel size the pill was last fitted to
+ 	FitVictim: string,
+ 	FitSize: Vector2,
++	-- (2026-10-08) the slide springs: SlideX = feed widths right of its place, SlideY = its Position.Y.Scale
++	SlideX: number,
++	SlideVX: number,
++	SlideY: number,
++	SlideVY: number,
++	TargetY: number,
++	Leaving: boolean, -- sliding out to the right (hidden past the screen's edge)
+ }
+ 
+ -- (2026-10-08) a gun on the plate's list (WeaponPanel.Slot1-3)
+@@ -694,6 +710,12 @@
+ 		FitKiller = "",
+ 		FitVictim = "",
+ 		FitSize = Vector2.zero,
++		SlideX = 0,
++		SlideVX = 0,
++		SlideY = frame.Position.Y.Scale,
++		SlideVY = 0,
++		TargetY = frame.Position.Y.Scale,
++		Leaving = false,
+ 	}
+ end
+ 
+@@ -1583,19 +1605,44 @@
+ 	end
+ end
+ 
++-- (2026-10-08) One step of a critically damped spring toward `target`: exact for any dt (no overshoot, the velocity
++-- carries over when the target changes). Returns the new value and velocity.
++function GameplayScreen.feedSpring(x: number, v: number, target: number, rate: number, dt: number): (number, number)
++	local delta = x - target
++	local decay = math.exp(-rate * dt)
++	local push = (v + rate * delta) * dt
++	return target + (delta + push) * decay, (v - rate * push) * decay
++end
++
++-- (2026-10-08) A pill at its springs' place.
++local function placeRow(self: GameplayScreen, row: FeedRow)
++	local home = self._rowHome
++	local position = UDim2.new(home.X.Scale + row.SlideX, home.X.Offset, row.SlideY, home.Y.Offset)
++	if row.Frame.Position ~= position then
++		row.Frame.Position = position
++	end
++end
++
+ function GameplayScreen._layoutFeed(self: GameplayScreen, animate: boolean)
+ 	local items = self._feed:GetItems()
+ 	local count = #items
+ 	local used: { [FeedRow]: boolean } = {}
++	local reduced = UiFx.IsReducedMotion()
+ 	for order = count, 1, -1 do
+ 		local item = items[order]
+ 		local slot = count - order -- 0 = newest on top
+-		local target = self._rowHome + UDim2.fromScale(0, slot * self._rowStep)
++		local targetY = self._rowHome.Y.Scale + slot * self._rowStep
+ 		local row = rowFor(self, item.Id)
+ 		if row == nil then
+-			for _, candidate in self._rows do
+-				if candidate.ItemId == nil and not used[candidate] then
+-					row = candidate
++			-- a free row (2026-10-08: a hidden one first, so a pill still sliding out keeps sliding)
++			for pass = 1, 2 do
++				for _, candidate in self._rows do
++					if candidate.ItemId == nil and not used[candidate] and (pass == 2 or not candidate.Frame.Visible) then
++						row = candidate
++						break
++					end
++				end
++				if row ~= nil then
+ 					break
+ 				end
+ 			end
+@@ -1606,35 +1653,65 @@
+ 			fresh.ItemId = item.Id
+ 			drawRow(self, fresh, item)
+ 			fresh.Frame.Visible = true
+-			if animate and not UiFx.IsReducedMotion() then
+-				fresh.Frame.Position = target + UDim2.fromScale(1.1, 0)
+-				tween(fresh.Frame, FEED_SLIDE, { Position = target }, Enum.EasingStyle.Quint)
+-			else
+-				fresh.Frame.Position = target
++			-- (2026-10-08) it glides in from past the screen's edge, starting from rest, at its slot
++			fresh.Leaving = false
++			fresh.TargetY = targetY
++			fresh.SlideY, fresh.SlideVY = targetY, 0
++			fresh.SlideX = if animate and not reduced then FEED_ENTER_FROM else 0
++			fresh.SlideVX = 0
++			placeRow(self, fresh)
++		else
++			local moving = row :: FeedRow
++			moving.TargetY = targetY -- (2026-10-08) _stepFeed glides it there, keeping its speed
++			if reduced then
++				moving.SlideY, moving.SlideVY = targetY, 0
++				placeRow(self, moving)
+ 			end
+-		elseif (row :: FeedRow).Frame.Position ~= target then
+-			tween((row :: FeedRow).Frame, FEED_SLIDE, { Position = target }, Enum.EasingStyle.Quint)
+ 		end
+ 		used[row :: FeedRow] = true
+ 	end
+ 	for _, row in self._rows do
+ 		if not used[row] and row.ItemId ~= nil then
+ 			row.ItemId = nil
+-			local frame = row.Frame
+-			if UiFx.IsReducedMotion() then
+-				frame.Visible = false
++			if reduced then
++				row.Frame.Visible = false
++				row.Leaving = false
+ 			else
+-				local out = frame.Position + UDim2.fromScale(1.2, 0)
+-				local info = TweenInfo.new(FEED_SLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+-				local slide = TweenService:Create(frame, info, { Position = out })
+-				slide.Completed:Once(function()
+-					if row.ItemId == nil then
+-						frame.Visible = false
+-					end
+-				end)
+-				slide:Play()
++				row.Leaving = true -- (2026-10-08) eases out to the right; _stepFeed hides it past the edge
++			end
++		end
++	end
++end
++
++-- (2026-10-08) The pills' slide springs, every frame: in to their place (or out to the right), down to their slot.
++function GameplayScreen._stepFeed(self: GameplayScreen, frame: FrameInfo)
++	local dt = math.max(frame.Dt, 0)
++	if dt <= 0 then
++		return
++	end
++	for _, row in self._rows do
++		if not row.Frame.Visible then
++			continue
++		end
++		local targetX = if row.Leaving then FEED_EXIT_TO else 0
++		if row.SlideX ~= targetX or row.SlideVX ~= 0 then
++			row.SlideX, row.SlideVX = GameplayScreen.feedSpring(row.SlideX, row.SlideVX, targetX, FEED_SPRING, dt)
++			if math.abs(row.SlideX - targetX) < 1e-4 and math.abs(row.SlideVX) < 1e-3 then
++				row.SlideX, row.SlideVX = targetX, 0
++			end
++		end
++		if row.SlideY ~= row.TargetY or row.SlideVY ~= 0 then
++			row.SlideY, row.SlideVY = GameplayScreen.feedSpring(row.SlideY, row.SlideVY, row.TargetY, FEED_SPRING, dt)
++			if math.abs(row.SlideY - row.TargetY) < 1e-5 and math.abs(row.SlideVY) < 1e-4 then
++				row.SlideY, row.SlideVY = row.TargetY, 0
+ 			end
+ 		end
++		if row.Leaving and row.SlideX >= FEED_EXIT_HIDE then
++			row.Leaving = false
++			row.Frame.Visible = false
++			continue
++		end
++		placeRow(self, row)
+ 	end
+ end
+ 
+@@ -2505,6 +2582,7 @@
+ 		self:_layoutFeed(true)
+ 	end
+ 	self:_fitFeed()
++	self:_stepFeed(frame) -- (2026-10-08) the pills' slide springs
+ 	self:_stepCrosshair(frame, entry)
+ 	self:_stepEnemyBorder(frame, entry)
+ 	self:_stepItems(entry)

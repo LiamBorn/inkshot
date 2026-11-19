@@ -1,0 +1,21 @@
+{
+ "target": "ServerStorage.Tests.Inventory.InventoryScreenV2.spec",
+ "before": [
+  15748,
+  1414113534
+ ],
+ "after": [
+  16153,
+  2265214278
+ ],
+ "edits": [
+  {
+   "old_string": "\tlocal minimal = gui:FindFirstChild(\"Minimal\")\n\tif minimal ~= nil then\n\t\tminimal:Destroy()\n\tend\n\tgui.Parent = folder\n",
+   "new_string": "\tlocal minimal = gui:FindFirstChild(\"Minimal\")\n\tif minimal ~= nil then\n\t\tminimal:Destroy()\n\tend\n\t-- (2026-11-04, FinalInventory) nor the Final look (Look = \"Final\" + the Final frame), which the dispatcher binds\n\t-- before both (reference/final_inventory/build/specs/CHANGES.md)\n\tgui:SetAttribute(\"Look\", nil)\n\tlocal final = gui:FindFirstChild(\"Final\")\n\tif final ~= nil then\n\t\tfinal:Destroy()\n\tend\n\tgui.Parent = folder\n"
+  },
+  {
+   "old_string": "\t\t\t\tminimal:Destroy() -- (2026-10-29) without the Lobby Minimal frame, the Figma screen binds V2\n\t\t\tend\n\t\t\tt.expect(Dispatcher.designOf(v2)).toBe(\"V2\")\n",
+   "new_string": "\t\t\t\tminimal:Destroy() -- (2026-10-29) without the Lobby Minimal frame, the Figma screen binds V2\n\t\t\tend\n\t\t\tv2:SetAttribute(\"Look\", nil) -- (2026-11-04) and without Look = \"Final\" (FinalInventory binds first)\n\t\t\tt.expect(Dispatcher.designOf(v2)).toBe(\"V2\")\n"
+  }
+ ]
+}

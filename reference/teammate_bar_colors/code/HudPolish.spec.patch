@@ -1,0 +1,83 @@
+--- ../received/HudPolish.spec.lua	2026-10-11 10:39:40
++++ HudPolish.spec.lua	2026-10-11 10:43:14
+@@ -1015,7 +1015,7 @@
+ 
+ 		-- (2026-10-10, user request: "Make it so that a user can also see their teammates health as well"; answers: over
+ 		-- their heads, only when hurt, hidden behind walls)
+-		t.it("(2026-10-10) shows a hurt teammate's health in the team's ink until they heal, never behind a wall", function()
++		t.it("(2026-10-10) shows a hurt teammate's health (2026-10-11: in the player's health colours) until they heal, never behind a wall", function()
+ 			local host = Instance.new("Folder")
+ 			local gui = hudCopy(host)
+ 			if gui == nil then
+@@ -1077,7 +1077,7 @@
+ 			-- everyone at full health: no teammate bar
+ 			run(3)
+ 			t.expect(#bars:Inspect().Team).toBe(0)
+-			-- 3 and 5 get hurt: both show over their heads, in the team's ink, with their names; never as enemy bars
++			-- 3 and 5 get hurt: both show over their heads, with their names; never as enemy bars
+ 			store:ApplyAttribute(3, ATTR.HP, 60)
+ 			store:ApplyAttribute(5, ATTR.HP, 150)
+ 			run(30)
+@@ -1088,20 +1088,58 @@
+ 			t.expect(view[5].Fill).toBeCloseTo(0.75, 0.02)
+ 			t.expect(view[3].Name).toBe("P3")
+ 			t.expect(view[3].Shown).toBe(1)
+-			t.expect(view[3].Tint).toBe(store:TeamColor(1))
++			-- (2026-10-11, user request: "look the same as the players health bar on the bottom left") in the player's
++			-- health colours, not the team's ink: 5 (75 %) is the player's 75 % colour; 3 (30 %) its low-health glow,
++			-- the 30 % colour brightened at most 2 x HealthPulse toward white
++			local function near(a: Color3, b: Color3, tolerance: number)
++				t.expect(a.R).toBeCloseTo(b.R, tolerance)
++				t.expect(a.G).toBeCloseTo(b.G, tolerance)
++				t.expect(a.B).toBeCloseTo(b.B, tolerance)
++			end
++			near(view[5].Tint, GameplayScreen.healthColor(0.75), 0.01)
++			local low = GameplayScreen.healthColor(0.3)
++			local brightest = low:Lerp(Color3.new(1, 1, 1), 2 * GameplayScreen.HealthPulse)
++			for _, channel in { "R", "G", "B" } do
++				local value = (view[3].Tint :: any)[channel] :: number
++				t.expect(value).toBeGreaterThanOrEqual(math.min((low :: any)[channel], (brightest :: any)[channel]) - 0.01)
++				t.expect(value).toBeLessThanOrEqual(math.max((low :: any)[channel], (brightest :: any)[channel]) + 0.01)
++			end
++			t.expect((view[3].Tint :: Color3) ~= store:TeamColor(1)).toBe(true)
++			-- the fill wears the player's bar's shading (the HUD HealthBar.Fill's gradient), its colour underneath
++			local playerBar = gui:FindFirstChild("HealthBar", true)
++			local playerFill = if playerBar ~= nil then playerBar:FindFirstChild("Fill") else nil
++			local playerShade = if playerFill ~= nil then playerFill:FindFirstChildOfClass("UIGradient") else nil
++			t.expect(playerShade ~= nil).toBe(true)
+ 			local folder = host:FindFirstChild("EnemyHealthbars") :: Folder
+ 			local teamBars = 0
+ 			for _, billboard in folder:GetChildren() do
+ 				if billboard:IsA("BillboardGui") and billboard.Enabled and string.sub(billboard.Name, 1, 7) == "TeamBar" then
+ 					teamBars += 1
+ 					t.expect(billboard.AlwaysOnTop).toBe(true)
+-					local gradient = (billboard:FindFirstChild("Fill", true) :: Instance):FindFirstChildOfClass("UIGradient")
+-					if gradient ~= nil then
+-						t.expect(gradient.Color.Keypoints[2].Value).toBe(store:TeamColor(1)) -- the ink, not the enemy salmon
++					local fill = billboard:FindFirstChild("Fill", true) :: GuiObject
++					local gradient = fill:FindFirstChildOfClass("UIGradient")
++					if gradient ~= nil and playerShade ~= nil then
++						local mine, theirs = gradient.Color.Keypoints, playerShade.Color.Keypoints
++						t.expect(#mine).toBe(#theirs)
++						for index, keypoint in theirs do
++							t.expect(mine[index].Time).toBeCloseTo(keypoint.Time, 1e-3)
++							t.expect(mine[index].Value:ToHex()).toBe(keypoint.Value:ToHex())
++						end
+ 					end
++					local shown = if billboard.Adornee == anchors[5] then view[5].Tint else view[3].Tint
++					near(fill.BackgroundColor3, shown, 0.01)
+ 				end
+ 			end
+ 			t.expect(teamBars).toBe(2)
++			-- 5 takes another hit (75 -> 45 %): the colour sweeps with the draining fill (green-yellow -> orange), not
++			-- straight to the new colour
++			store:ApplyAttribute(5, ATTR.HP, 90)
++			run(2)
++			local sweeping = team()[5].Tint :: Color3
++			t.expect(sweeping.G).toBeLessThan(GameplayScreen.healthColor(0.75).G - 0.02)
++			t.expect(sweeping.G).toBeGreaterThan(GameplayScreen.healthColor(0.45).G + 0.02)
++			run(30)
++			near(team()[5].Tint, GameplayScreen.healthColor(0.45), 0.01)
+ 			-- 5 heals up: its bar shrinks away; 3 stays
+ 			store:ApplyAttribute(5, ATTR.HP, 200)
+ 			run(30)

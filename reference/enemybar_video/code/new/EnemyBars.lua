@@ -1,0 +1,564 @@
+--!strict
+--[[
+	EnemyBars — health bars above enemies (Figma "Gameplay Polishing", user request 2026-10-06: "above the enemies
+	avatar to show how much health a user has before dying, so the user that's targeting them can know how much
+	health is left"). One BillboardGui per shown enemy holding a copy of the GameplayHUDScreen's EnemyHealthbar
+	(the designer's dark capsule, lime fill with its gloss, outline and drop shadow: edit it there), adorned to
+	the puppet's HeadTop attachment (SquidTop in squid form) through CharacterVisualController.
+
+	An enemy's bar shows while the viewer aims at it (ReticleState.TargetHostile: the enemy nearest the screen
+	centre) or for Linger seconds after it lost HP (anyone's hit, or the viewer's CombatFeedback at once). Never
+	for a teammate, a splatted enemy, one swimming hidden in its ink (INKWAVE hides them), one farther than
+	MaxDistance or off screen; walls hide it (not AlwaysOnTop). The fill follows HP / MaxHP (eased) with a white
+	damage ghost that catches up a moment later; the bar grows in and shrinks away. The bar's outline and shadow
+	follow its size on screen (UiScale's rule, the bar's design height = its "DH" attribute). At most Max bars.
+	(2026-10-07, user request with a reference video) The look follows the video: the enemy's name above a thin
+	square bar (dark see-through track, salmon fill). A hit drains the fill fast, leaves the lost part as a
+	near-white "Ghost" that catches up a moment later, and flashes a bright line ("Flash": Core + pink Glow) at the
+	fill's edge that fades out. The template supplies PlayerName / Ghost / Flash (edit them there); without them
+	the bar still works (a runtime ghost, no name, no flash).
+
+		EnemyBars.new(options) -> EnemyBars
+		  options = { Store, Template: GuiObject?, Parent: Instance?, Attachment: ((id, name) -> Attachment?)? }
+		:OnHit(victimId, now)    :Step(frame)    frame = { Now, Dt, Camera: Camera?, Aiming: boolean? }
+		:Hide()    :Inspect()    :Destroy()
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+local Store = require(script.Parent.Parent.Store)
+
+type Store = Store.Store
+
+export type Options = {
+	Store: Store,
+	Template: GuiObject?, -- the screen's EnemyHealthbar (its Bar > Fill)
+	Parent: Instance?, -- where the bars' folder goes (PlayerGui)
+	Attachment: ((combatantId: number, name: string) -> Attachment?)?,
+}
+
+export type FrameInfo = {
+	Now: number,
+	Dt: number,
+	Camera: Camera?,
+	Aiming: boolean?, -- the reticle is over a hostile
+}
+
+type Bar = {
+	Gui: BillboardGui,
+	Root: GuiObject,
+	Fill: GuiObject?,
+	Ghost: GuiObject?,
+	Name: TextLabel?, -- (2026-10-07) the enemy's name above the bar
+	Flash: GuiObject?, -- (2026-10-07) the bright line at the fill's edge on a hit
+	FlashLooks: { { Object: GuiObject, Base: number } },
+	FlashAt: number,
+	Scale: UIScale,
+	Strokes: { UIStroke },
+	Shadows: { UIShadow },
+	Id: number?,
+	Shown: number, -- 0..1 (grow in / shrink away)
+	Fraction: number,
+	GhostFraction: number,
+	GhostHoldUntil: number,
+	Factor: number,
+	Adornee: Attachment?,
+}
+
+local EnemyBars = {}
+EnemyBars.__index = EnemyBars
+
+EnemyBars.Max = 8
+EnemyBars.Linger = 4 -- seconds a hurt enemy's bar stays
+EnemyBars.MaxDistance = 150 -- studs
+EnemyBars.AimRadius = 0.16 -- of the viewport height: the enemy nearest the crosshair within it is the target
+EnemyBars.Size = UDim2.new(3.4, 60, 0.288, 5.1) -- studs + pixels (the bar's 11.8 : 1): shrinks with distance, stays readable
+EnemyBars.Lift = 0.55 -- studs above the head-top attachment
+
+local FOLDER_NAME = "EnemyHealthbars"
+local DESIGN_HEIGHT = 39 -- the Figma bar's section height (design px) when the template has no "DH"
+local SHOW_RATE = 1 / 0.12
+local HIDE_RATE = 1 / 0.18
+local FILL_RATE = 14
+local GHOST_RATE = 4
+local GHOST_DELAY = 0.35
+local MIN_STROKE = 0.75
+local FLASH_TIME = 0.45 -- (2026-10-07) seconds the hit line takes to fade
+local GHOST_COLOR = Color3.fromRGB(236, 233, 228) -- (2026-10-07) the lost part (the video's near-white)
+
+type Fields = {
+	_options: Options,
+	_store: Store,
+	_template: GuiObject?,
+	_folder: Folder?,
+	_bars: { Bar },
+	_hp: { [number]: number },
+	_hurtAt: { [number]: number },
+	_before: { [number]: number }, -- (2026-10-07) the HP fraction before the latest loss (a new bar starts there)
+	_aimed: number?,
+	_designHeight: number,
+}
+
+export type EnemyBars = typeof(setmetatable({} :: Fields, EnemyBars))
+
+local function clamp01(x: number): number
+	if x ~= x then
+		return 0
+	end
+	return math.clamp(x, 0, 1)
+end
+
+local function approach(value: number, target: number, rate: number, dt: number): number
+	local step = rate * dt
+	if math.abs(target - value) <= step then
+		return target
+	end
+	return value + math.sign(target - value) * step
+end
+
+function EnemyBars.new(options: Options): EnemyBars
+	local template = options.Template
+	local designHeight = if template ~= nil then template:GetAttribute("DH") else nil
+	local fields: Fields = {
+		_options = options,
+		_store = options.Store,
+		_template = template,
+		_folder = nil,
+		_bars = {},
+		_hp = {},
+		_hurtAt = {},
+		_before = {},
+		_aimed = nil,
+		_designHeight = if type(designHeight) == "number" and designHeight > 0 then designHeight else DESIGN_HEIGHT,
+	}
+	return setmetatable(fields, EnemyBars)
+end
+
+-- The viewer's hit on `victimId` (CombatFeedback): its bar shows at once.
+function EnemyBars.OnHit(self: EnemyBars, victimId: number, now: number)
+	self._hurtAt[victimId] = now
+end
+
+local function newBar(self: EnemyBars, index: number): Bar?
+	local template = self._template
+	local parent = self._options.Parent
+	if template == nil or parent == nil then
+		return nil
+	end
+	local folder = self._folder
+	if folder == nil or folder.Parent == nil then
+		local made = Instance.new("Folder")
+		made.Name = FOLDER_NAME
+		made.Parent = parent
+		folder = made
+		self._folder = made
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "EnemyBar" .. index
+	gui.Size = EnemyBars.Size
+	gui.StudsOffsetWorldSpace = Vector3.new(0, EnemyBars.Lift, 0)
+	gui.AlwaysOnTop = false
+	gui.LightInfluence = 0
+	gui.MaxDistance = EnemyBars.MaxDistance
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ClipsDescendants = false
+	gui.Active = false
+	gui.Enabled = false
+	local root = template:Clone()
+	root.Name = "Health"
+	root.Visible = true
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromScale(1, 1)
+	root.Rotation = 0
+	for _, name in { "TouchPosition", "TouchSize" } do
+		root:SetAttribute(name, nil)
+	end
+	local scale = Instance.new("UIScale")
+	scale.Name = "BarScale"
+	scale.Scale = 0
+	scale.Parent = root
+	root.Parent = gui
+	local fill: GuiObject? = nil
+	local found = root:FindFirstChild("Fill", true)
+	if found ~= nil and found:IsA("GuiObject") then
+		fill = found
+	end
+	local ghost: GuiObject? = nil
+	local authored = root:FindFirstChild("Ghost", true)
+	if authored ~= nil and authored:IsA("GuiObject") then
+		ghost = authored
+	elseif fill ~= nil then
+		local fillObject = fill :: GuiObject
+		fillObject.ZIndex = 2
+		local frame = Instance.new("Frame")
+		frame.Name = "Ghost"
+		frame.BorderSizePixel = 0
+		frame.BackgroundColor3 = GHOST_COLOR
+		frame.BackgroundTransparency = 0.05
+		frame.AnchorPoint = fillObject.AnchorPoint
+		frame.Position = fillObject.Position
+		frame.Size = fillObject.Size
+		frame.ZIndex = 1
+		local corner = fillObject:FindFirstChildOfClass("UICorner")
+		if corner ~= nil then
+			corner:Clone().Parent = frame
+		end
+		frame.Parent = fillObject.Parent
+		ghost = frame
+	end
+	local nameLabel: TextLabel? = nil
+	local foundName = root:FindFirstChild("PlayerName", true)
+	if foundName ~= nil and foundName:IsA("TextLabel") then
+		nameLabel = foundName
+	end
+	local flash: GuiObject? = nil
+	local flashLooks: { { Object: GuiObject, Base: number } } = {}
+	local foundFlash = root:FindFirstChild("Flash", true)
+	if foundFlash ~= nil and foundFlash:IsA("GuiObject") then
+		flash = foundFlash
+		for _, part in { foundFlash :: Instance, table.unpack(foundFlash:GetDescendants()) } do
+			if part:IsA("GuiObject") and part.BackgroundTransparency < 1 then
+				table.insert(flashLooks, { Object = part, Base = part.BackgroundTransparency })
+			end
+		end
+		foundFlash.Visible = false
+	end
+	local strokes: { UIStroke } = {}
+	local shadows: { UIShadow } = {}
+	for _, descendant in root:GetDescendants() do
+		if descendant:IsA("UIStroke") then
+			table.insert(strokes, descendant)
+		elseif descendant:IsA("UIShadow") then
+			table.insert(shadows, descendant)
+		end
+	end
+	gui.Parent = folder
+	return {
+		Gui = gui,
+		Root = root,
+		Fill = fill,
+		Ghost = ghost,
+		Name = nameLabel,
+		Flash = flash,
+		FlashLooks = flashLooks,
+		FlashAt = -math.huge,
+		Scale = scale,
+		Strokes = strokes,
+		Shadows = shadows,
+		Id = nil,
+		Shown = 0,
+		Fraction = 1,
+		GhostFraction = 1,
+		GhostHoldUntil = 0,
+		Factor = -1,
+		Adornee = nil,
+	}
+end
+
+-- A fill (centre- or left-anchored) at `fraction` of its bar, growing from the left edge.
+local function placeFill(fill: GuiObject?, fraction: number)
+	if fill == nil then
+		return
+	end
+	local anchor = fill.AnchorPoint.X
+	local size = UDim2.new(fraction, 0, fill.Size.Y.Scale, fill.Size.Y.Offset)
+	local position = UDim2.new(fraction * anchor, 0, fill.Position.Y.Scale, fill.Position.Y.Offset)
+	if fill.Size ~= size then
+		fill.Size = size
+	end
+	if fill.Position ~= position then
+		fill.Position = position
+	end
+	local visible = fraction > 0.005
+	if fill.Visible ~= visible then
+		fill.Visible = visible
+	end
+end
+
+-- (2026-10-07) The hit line: at the fill's edge, bright at the hit, fading out over FLASH_TIME.
+local function placeFlash(bar: Bar, now: number)
+	local flash = bar.Flash
+	if flash == nil then
+		return
+	end
+	local age = now - bar.FlashAt
+	local alpha = if age >= 0 and age < FLASH_TIME then 1 - age / FLASH_TIME else 0
+	alpha = alpha * alpha * (3 - 2 * alpha) -- smoothstep: a bright hold, then a soft fade
+	local visible = alpha > 0.01
+	if flash.Visible ~= visible then
+		flash.Visible = visible
+	end
+	if not visible then
+		return
+	end
+	local position = UDim2.new(bar.Fraction, 0, flash.Position.Y.Scale, flash.Position.Y.Offset)
+	if flash.Position ~= position then
+		flash.Position = position
+	end
+	for _, look in bar.FlashLooks do
+		look.Object.BackgroundTransparency = 1 - (1 - look.Base) * alpha
+	end
+end
+
+-- The outline and drop shadow follow the bar's size on screen (UiScale's rule for the design pixels).
+local function scaleLooks(bar: Bar, designHeight: number)
+	local height = bar.Gui.AbsoluteSize.Y
+	if height <= 0 then
+		return
+	end
+	local factor = height / designHeight
+	if bar.Factor > 0 and math.abs(factor - bar.Factor) < bar.Factor * 0.03 then
+		return
+	end
+	bar.Factor = factor
+	for _, stroke in bar.Strokes do
+		local base = stroke:GetAttribute("BaseThickness")
+		if type(base) == "number" then
+			stroke.Thickness = math.max(base * factor, MIN_STROKE)
+		end
+	end
+	for _, shadow in bar.Shadows do
+		local offset = shadow:GetAttribute("BaseOffset")
+		if typeof(offset) == "Vector2" then
+			shadow.Offset = UDim2.fromOffset(math.round(offset.X * factor), math.max(math.round(offset.Y * factor), if offset.Y ~= 0 then 1 else 0))
+		end
+		local spread = shadow:GetAttribute("BaseSpread")
+		if type(spread) == "number" then
+			local px = math.max(math.round(spread * factor), if spread ~= 0 then 1 else 0)
+			shadow.Spread = UDim2.fromOffset(px, px)
+		end
+	end
+end
+
+type Candidate = { Id: number, Attachment: Attachment, Fraction: number, Rank: number }
+
+function EnemyBars.Step(self: EnemyBars, frame: FrameInfo)
+	local store = self._store
+	local now = frame.Now
+	local dt = math.max(frame.Dt, 0)
+	local camera = frame.Camera
+	local attach = self._options.Attachment
+	local localId = store.Player.CombatantId
+	local localTeam = store:LocalTeam()
+	-- HP drops (anyone's hits) keep a bar up for a while
+	for id, entry in store.Combatants do
+		local last = self._hp[id]
+		if last ~= nil and entry.HP < last - 0.5 then
+			self._hurtAt[id] = now
+			self._before[id] = clamp01(last / math.max(entry.MaxHP, 1))
+		end
+		self._hp[id] = entry.HP
+	end
+	local candidates: { Candidate } = {}
+	local aimed: number? = nil
+	local bestAim = math.huge
+	local viewport = if camera ~= nil then camera.ViewportSize else Vector2.zero
+	if attach ~= nil and camera ~= nil and viewport.Y > 0 then
+		local eye = camera.CFrame.Position
+		for id, entry in store.Combatants do
+			if id == localId or not entry.Present or not entry.Alive or entry.HP <= 0 then
+				continue
+			end
+			if localTeam ~= 0 and entry.TeamId == localTeam then
+				continue
+			end
+			local ok, info = pcall(CharacterState.GetInfo, entry.State)
+			if ok and info ~= nil and info.Submerged then
+				continue -- swimming hidden in its ink
+			end
+			local squid = ok and info ~= nil and info.Form == "Squid"
+			local anchor = attach(id, if squid then "SquidTop" else "HeadTop") or attach(id, "HeadTop")
+			if anchor == nil then
+				continue
+			end
+			local position = anchor.WorldPosition
+			if (position - eye).Magnitude > EnemyBars.MaxDistance then
+				continue
+			end
+			local point, onScreen = camera:WorldToViewportPoint(position)
+			if not onScreen or point.Z <= 0 then
+				continue
+			end
+			if frame.Aiming then
+				local body = attach(id, if squid then "SquidBody" else "Chest") or anchor
+				local aim = camera:WorldToViewportPoint(body.WorldPosition)
+				local distance = (Vector2.new(aim.X, aim.Y) - viewport / 2).Magnitude / viewport.Y
+				if aim.Z > 0 and distance < EnemyBars.AimRadius and distance < bestAim then
+					bestAim = distance
+					aimed = id
+				end
+			end
+			local hurt = self._hurtAt[id]
+			local recent = hurt ~= nil and now - hurt <= EnemyBars.Linger
+			table.insert(candidates, {
+				Id = id,
+				Attachment = anchor,
+				Fraction = clamp01(entry.HP / math.max(entry.MaxHP, 1)),
+				Rank = if recent then now - (hurt :: number) else math.huge,
+			})
+		end
+	end
+	self._aimed = aimed
+	-- the shown set: the aimed enemy first, then the most recently hurt
+	local wanted: { [number]: Candidate } = {}
+	table.sort(candidates, function(a: Candidate, b: Candidate): boolean
+		local aAim = if a.Id == aimed then 0 else 1
+		local bAim = if b.Id == aimed then 0 else 1
+		if aAim ~= bAim then
+			return aAim < bAim
+		end
+		return a.Rank < b.Rank
+	end)
+	local count = 0
+	for _, candidate in candidates do
+		if count >= EnemyBars.Max then
+			break
+		end
+		if candidate.Id == aimed or candidate.Rank < math.huge then
+			wanted[candidate.Id] = candidate
+			count += 1
+		end
+	end
+	-- bars keep their enemy; free bars take new ones
+	local held: { [number]: Bar } = {}
+	for _, bar in self._bars do
+		if bar.Id ~= nil and wanted[bar.Id :: number] ~= nil then
+			held[bar.Id :: number] = bar
+		end
+	end
+	for id, candidate in wanted do
+		if held[id] == nil then
+			local free: Bar? = nil
+			for _, bar in self._bars do
+				if (bar.Id == nil or wanted[bar.Id :: number] == nil) and bar.Shown <= 0 then
+					free = bar
+					break
+				end
+			end
+			if free == nil and #self._bars < EnemyBars.Max then
+				free = newBar(self, #self._bars + 1)
+				if free ~= nil then
+					table.insert(self._bars, free)
+				end
+			end
+			if free ~= nil then
+				free.Id = id
+				free.FlashAt = -math.huge
+				-- (2026-10-07) a bar that shows for a fresh hit starts from the health before it, so the first hit
+				-- drains, ghosts and flashes like the others
+				local hurt = self._hurtAt[id]
+				local before = self._before[id]
+				local start = if hurt ~= nil and before ~= nil and now - hurt < 0.5 then math.max(before, candidate.Fraction) else candidate.Fraction
+				if free.Name ~= nil then
+					local name = store:Name(id)
+					;(free.Name :: TextLabel).Text = if type(name) == "string" then name else ""
+				end
+				free.Fraction = start
+				free.GhostFraction = start
+				free.GhostHoldUntil = 0
+				held[id] = free
+			end
+		end
+	end
+	for _, bar in self._bars do
+		local candidate = if bar.Id ~= nil then wanted[bar.Id :: number] else nil
+		local isHeld = candidate ~= nil and held[candidate.Id] == bar
+		-- a splatted or departed enemy's bar goes at once (its puppet may already be recycled)
+		local entry = if bar.Id ~= nil then store.Combatants[bar.Id :: number] else nil
+		local gone = entry == nil or not entry.Alive or not entry.Present
+		bar.Shown = if isHeld then approach(bar.Shown, 1, SHOW_RATE, dt)
+			elseif gone then 0
+			else approach(bar.Shown, 0, HIDE_RATE, dt)
+		if isHeld and candidate ~= nil then
+			if bar.Adornee ~= candidate.Attachment then
+				bar.Adornee = candidate.Attachment
+				bar.Gui.Adornee = candidate.Attachment
+			end
+			local target = candidate.Fraction
+			if target < bar.Fraction - 1e-3 and bar.GhostFraction <= bar.Fraction + 1e-3 then
+				bar.GhostFraction = bar.Fraction -- a new loss: the ghost holds the old value a moment
+				bar.GhostHoldUntil = now + GHOST_DELAY
+			end
+			if target < bar.Fraction - 1e-3 then
+				bar.FlashAt = now -- (2026-10-07) every hit flashes the line
+			end
+			bar.Fraction = approach(bar.Fraction, target, FILL_RATE * math.max(math.abs(target - bar.Fraction), 0.05), dt)
+			if now >= bar.GhostHoldUntil then
+				bar.GhostFraction = approach(bar.GhostFraction, bar.Fraction, GHOST_RATE * math.max(bar.GhostFraction - bar.Fraction, 0.05), dt)
+			end
+			if bar.GhostFraction < bar.Fraction then
+				bar.GhostFraction = bar.Fraction
+			end
+		end
+		local shown = bar.Shown > 0
+		if not shown and bar.Id ~= nil and not isHeld then
+			bar.Id = nil
+			bar.Adornee = nil
+			bar.Gui.Adornee = nil
+		end
+		if bar.Gui.Enabled ~= shown then
+			bar.Gui.Enabled = shown
+		end
+		if shown then
+			local grow = 1 - (1 - bar.Shown) ^ 3
+			bar.Scale.Scale = grow
+			placeFill(bar.Fill, bar.Fraction)
+			placeFill(bar.Ghost, bar.GhostFraction)
+			placeFlash(bar, now)
+			scaleLooks(bar, self._designHeight)
+		end
+	end
+end
+
+-- Every bar away at once (the HUD hides: the map, a menu, the death screen).
+function EnemyBars.Hide(self: EnemyBars)
+	for _, bar in self._bars do
+		bar.Shown = 0
+		bar.Id = nil
+		bar.Adornee = nil
+		bar.Gui.Adornee = nil
+		if bar.Gui.Enabled then
+			bar.Gui.Enabled = false
+		end
+	end
+	self._aimed = nil
+end
+
+export type Inspection = {
+	Bars: { { Id: number, Fill: number, Shown: number, Ghost: number, Flash: boolean, Name: string? } },
+	Aimed: number?,
+}
+
+function EnemyBars.Inspect(self: EnemyBars): Inspection
+	local bars = {}
+	for _, bar in self._bars do
+		if bar.Id ~= nil and bar.Gui.Enabled then
+			table.insert(bars, {
+				Id = bar.Id :: number,
+				Fill = math.floor(bar.Fraction * 100 + 0.5) / 100,
+				Shown = math.floor(bar.Shown * 100 + 0.5) / 100,
+				Ghost = math.floor(bar.GhostFraction * 100 + 0.5) / 100, -- (2026-10-07)
+				Flash = bar.Flash ~= nil and (bar.Flash :: GuiObject).Visible,
+				Name = if bar.Name ~= nil then (bar.Name :: TextLabel).Text else nil,
+			})
+		end
+	end
+	table.sort(bars, function(a, b)
+		return a.Id < b.Id
+	end)
+	return { Bars = bars, Aimed = self._aimed }
+end
+
+function EnemyBars.Destroy(self: EnemyBars)
+	local folder = self._folder
+	if folder ~= nil then
+		folder:Destroy()
+		self._folder = nil
+	end
+	table.clear(self._bars)
+end
+
+return EnemyBars

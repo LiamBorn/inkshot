@@ -1,0 +1,203 @@
+<title>InkShot Weapon Balance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=JetBrains+Mono:wght@400;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap">
+<style>/*@@STYLE@@*/</style>
+
+<header class="head">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · WIP place · read from the live game on 3 Nov 2026</div>
+    <h1>InkShot Weapon Balance</h1>
+    <p class="lede">Every gun and ability, measured with the game's own damage rules. The plan says what to change and why. The editor lets you change any number and see straight away who wins at each distance.</p>
+    <p class="built"><b>Built 4 Nov 2026:</b> the WIP place now runs the Plan column, from one file, <code>Shared.Config.BalanceConfig</code>. "Today" on this page means the numbers from before the rebalance.</p>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-plan" data-tab="plan" aria-selected="true">Plan</button>
+      <button class="tab" role="tab" id="tab-editor" data-tab="editor" aria-selected="false">Editor</button>
+      <button class="tab" role="tab" id="tab-build" data-tab="build" aria-selected="false">Build</button>
+      <span class="status" id="save-status"><span class="dot" id="save-dot"></span><span id="save-text">Your numbers: a copy of the plan</span></span>
+    </nav>
+  </div>
+  <div class="ink-stripe" aria-hidden="true"></div>
+</header>
+
+<main>
+  <!-- ================================================================== PLAN -->
+  <div class="wrap" id="view-plan" role="tabpanel" aria-labelledby="tab-plan">
+
+    <section class="block short">
+      <h2>The short version</h2>
+      <ul>
+        <li><span><b>The Burst Rifle out-classes the AK.</b> Same body splat time, more range, and one burst of headshots splats in 0.14 s.</span><span class="fromto">40 dmg → <span class="to">36</span></span></li>
+        <li><span><b>The Shotgun wins at no range.</b> Two pumps take 0.60 s even at 5 studs; the AK takes 0.50.</span><span class="fromto">0.60 s → <span class="to">0.45 s</span> up close</span></li>
+        <li><span><b>The RPG has no cooldown.</b> A rocket every 2.2 s in the slot where the grenade waits 10 s, and every direct hit splats.</span><span class="fromto">27 → <span class="to">7.5</span> rockets a minute</span></li>
+        <li><span><b>Tidal Slam is a free splat every 11 s.</b> 360 damage to everyone within 12.8 studs, with 75% of damage blocked mid-air.</span><span class="fromto">12.8 → <span class="to">8</span> studs, 10 → <span class="to">20</span> s</span></li>
+        <li><span><b>Balancing means editing 7 files.</b> One Balance file in Studio, filled from this page, replaces that.</span><span class="fromto">7 files → <span class="to">1</span></span></li>
+      </ul>
+      <p class="muted small">Untouched: the AK, the grenade, melee, slide, health, headshot ×1.75, ink, every gun's range, and your earlier picks except the one listed under "Your earlier picks".</p>
+    </section>
+
+    <section class="block">
+      <h2>Who wins at each distance</h2>
+      <p class="muted">The primary with the quickest median splat at each distance, both players zoomed and aiming at the chest, with a player's own aim error of <span class="aimerr">0.75°</span>. A healthy arsenal gives each gun a stretch of its own.</p>
+      <div class="card"><div class="chart" id="strip-plan"></div><div class="legend" id="legend-strip"></div></div>
+      <p class="chartcap">Hover a band for the times. Change the aim, zoom and aim error in the Editor tab. The numbers behind every band are in the table under "Time to splat".</p>
+    </section>
+
+    <section class="block">
+      <h2>Time to splat by distance</h2>
+      <div class="pair">
+        <div class="card"><h3>Today</h3><div class="chart" id="ttk-today"></div></div>
+        <div class="card"><h3>Plan</h3><div class="chart" id="ttk-plan"></div></div>
+      </div>
+      <div class="legend" id="legend-ttk"></div>
+      <div class="tablebox" id="gun-table"></div>
+      <p class="chartcap">Median of 300 simulated duels per point: zoomed, chest aim, 0.75° aim error, a target standing still, the trigger held (the Pistol at its fastest legal click). The model copies the game's rules for hit zones, falloff, spread and bloom, bursts, magazines and bullet drop. Movement, ping and aim assist are not in it, so treat a gap under 0.05 s as a tie.</p>
+    </section>
+
+    <section class="block">
+      <h2>What's wrong today</h2>
+      <div class="findings">
+        <div class="finding"><span class="sev high">High</span><h3>The Burst Rifle beats the AK</h3><p>Its body splat ties the AK (0.51 s vs 0.50 s), yet it reaches further (77 vs 64 studs) and spreads less (3.2° vs 5.5°). A burst of three headshots (3 × 70 = 210) splats in 0.14 s out to ~40 studs. It wins from 30 studs hip-firing and from 60 zoomed, for 1,500 coins.</p><span class="tag">F1 · WeaponConfig.InkBurstRifle</span></div>
+        <div class="finding"><span class="sev high">High</span><h3>The Shotgun wins nowhere</h3><p>Two full pumps (2 × 128) take 0.60 s even at 5 studs. Past 20 studs it needs three. A pump plus a melee swing (128 + 70) leaves the target on 2 HP, and it moves slower while firing (17.6) than the AK (18.4).</p><span class="tag">F2 · WeaponConfig.InkShotgun</span></div>
+        <div class="finding"><span class="sev high">High</span><h3>The RPG has no cooldown</h3><p>One rocket every 2.2 s (27 a minute) from the utility slot, where the grenade waits 10 s (6 a minute). Any direct hit splats (150 + ~79 blast), and the 90-damage blast makes near-misses count. Bots never use it, so only players can spam it.</p><span class="tag">F3 · WeaponConfig.InkRPG</span></div>
+        <div class="finding"><span class="sev high">High</span><h3>Tidal Slam is a free splat every 11 s</h3><p>360 damage (1.8 health bars) to everyone within 12.8 studs, 185 → 110 out to 20.8 studs. The slammer takes a quarter of the damage in the air and is untouchable 0.3 s after landing. That is 5.5 Slams a minute, each with a 515 studs² kill zone.</p><span class="tag">F4 · SpecialConfig.TidalSlam + Lock</span></div>
+        <div class="finding"><span class="sev mid">Medium</span><h3>Ink Tempest rains 60% of the time</h3><p>A 6.2 s cloud every ~10.4 s per player. Walking out of it costs ~39 HP; standing under it splats in 2.9 s. Next to the Slam it rarely kills, so the two specials are far apart.</p><span class="tag">F5 · SpecialConfig.InkTempest</span></div>
+        <div class="finding"><span class="sev mid">Medium</span><h3>The Sniper fires before you can react</h3><p>Full charge in 0.55 s gives a one-shot headshot (210) at about the speed people react to its laser sight.</p><span class="tag">F6 · Charger.ChargeTime</span></div>
+        <div class="finding"><span class="sev low">Low</span><h3>The Pistol is a slow way out</h3><p>Seven clicks (0.90 s) to splat. Switching to it when the AK runs dry (0.3 + 0.9 s) barely beats reloading (1.8 s).</p><span class="tag">F7 · WeaponConfig.InkPistol</span></div>
+        <div class="finding"><span class="sev mid">Medium</span><h3>Bots copy the Slam problem</h3><p>AK and Burst Rifle bots always carry the Tidal Slam (their weapon's default special) and slam anyone within 18 studs.</p><span class="tag">F8 · BotConfig + SpecialConfig Bots.Range</span></div>
+        <div class="finding"><span class="sev mid">Medium</span><h3>The numbers are scattered</h3><p>Balance lives in 7 config files plus one constant in code (the 0.5 s refill delay in Arsenal). Both specials share one cooldown. Each weapon's special gauge cost does nothing in matches, because the countdown fills the gauge.</p><span class="tag">F9 · 7 configs + Arsenal.TopUpDelay</span></div>
+        <div class="finding"><span class="sev low">Low</span><h3>Some text goes stale when numbers move</h3><p>Passive descriptions spell out today's numbers ("Reload 1.6 s → 1.36 s"), the old Loadout stat bars are hand-set, and about 25 test files pin today's values.</p><span class="tag">F10 · PassiveConfig, LoadoutModel, Tests</span></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>What the plan aims for</h2>
+      <div class="cols">
+        <div class="card"><h3>Every primary owns a range</h3><p class="muted">Shotgun up to ~25 studs, AK ~25–55, Burst Rifle ~55–110, Sniper past that.</p></div>
+        <div class="card"><h3>Splats take about half a second</h3><p class="muted">0.45–0.6 s to splat with body shots at a gun's best range. Headshots are 30–40% faster. Only two shots splat in one hit: a charged Sniper headshot and a point-blank Shotgun headshot.</p></div>
+        <div class="card"><h3>Abilities are a choice, not a rotation</h3><p class="muted">Anything that can splat on its own waits 15 s or more. No ability kills a wider area than a Shotgun pump covers.</p></div>
+        <div class="card"><h3>The two utilities match up</h3><p class="muted">The RPG and the grenade cost about the same per minute. The Pistol splats in about 1.5 times the AK's time.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>The changes</h2>
+      <p class="muted">21 numbers on 7 items, plus 4 new settings. Everything else keeps today's value.</p>
+      <div class="tablebox" id="changes-table"></div>
+    </section>
+
+    <section class="block">
+      <h2>Abilities and utilities, today and after</h2>
+      <div class="tablebox" id="ability-table"></div>
+      <div class="tablebox" id="combo-table"></div>
+    </section>
+
+    <section class="block">
+      <h2>Your earlier picks</h2>
+      <div class="cols">
+        <div class="card"><h3>Kept as you chose them</h3>
+          <ul class="plain keep">
+            <li>200 HP for everyone (wave H).</li>
+            <li>Rounds fly straight across each gun's range, then drop a little; range order Shotgun &lt; Pistol &lt; AK &lt; Burst &lt; Sniper (10-12, and the longer range of 10-04). No range changes.</li>
+            <li>Unlimited grenades paid with half the tank (50 ink), throw speed 72 (10-10), and the 10 s grenade cooldown (10-16, D10).</li>
+            <li>The gun refills by itself when you stop shooting (10-12). Only its 0.5 s wait becomes editable.</li>
+            <li>Zoom on every gun (10-07). Specials unlock 5 s after you spawn, by waiting (10-07).</li>
+            <li>Passives on, two per weapon (10-13). Quick Melee 70 and Slide (10-14).</li>
+          </ul>
+        </div>
+        <div class="card"><h3>Changed, and why</h3>
+          <ul class="plain flip">
+            <li><b>The 10 s cooldown after a special (10-16, D9).</b> The plan gives each special its own cooldown: Slam 20 s, Tempest 16 s. Your 10 s stays the shared default; set either back to 10 in the editor any time. Decision D6 offers keeping 10 s with a weaker Slam instead.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Decisions</h2>
+      <p class="muted">★ is the plan's pick. Click an option to choose it; your choices save with this page and I read them before building.</p>
+      <div class="decisions" id="decisions"></div>
+    </section>
+
+    <section class="block">
+      <h2>Not in this plan</h2>
+      <ul class="plain">
+        <li>Gun Game's ladder: its three retired weapons (Swell Roller, Tidebucket Slosher, Gyre Splatling) keep their INKWAVE numbers.</li>
+        <li>Bot difficulty (reaction and aim error) and which guns bots carry.</li>
+        <li>Ability 2 on Z: it still shows SOON in the HUD.</li>
+        <li>Movement speeds (run 24, swim 47.2) and super jump.</li>
+        <li>Shop prices and coin rewards (decision D12 keeps them).</li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ================================================================== EDITOR -->
+  <div class="wrap" id="view-editor" role="tabpanel" aria-labelledby="tab-editor" hidden>
+    <section class="block">
+      <div class="toolbar">
+        <span class="muted small">Start from</span>
+        <button class="btn" id="from-today">Today's numbers</button>
+        <button class="btn" id="from-plan">The plan</button>
+        <span id="confirm-slot"></span>
+        <label>Aim <span class="seg" id="aim-seg"><button data-v="Chest" aria-pressed="true">Chest</button><button data-v="Head" aria-pressed="false">Head</button></span></label>
+        <label>View <span class="seg" id="zoom-seg"><button data-v="hip" aria-pressed="false">Hip fire</button><button data-v="zoom" aria-pressed="true">Zoomed</button></span></label>
+        <label for="wobble">Aim error <input type="range" id="wobble" min="0" max="2" step="0.05" value="0.75"><span class="num aimerr" id="wobble-v">0.75°</span></label>
+      </div>
+      <div class="banner" id="readonly-banner" hidden>You can try numbers here, but only the page's owner and editors can save them.</div>
+    </section>
+
+    <section class="editor">
+      <nav class="nav" id="item-nav" aria-label="Weapons and abilities"></nav>
+      <div class="panel" id="item-panel"></div>
+    </section>
+
+    <section class="block">
+      <h2>Your numbers against the field</h2>
+      <div class="card"><div class="chart" id="strip-editor"></div><div class="legend" id="legend-strip-2"></div></div>
+      <div class="card"><h3>Time to splat by distance <span class="muted small">(yours; today's faint)</span></h3><div class="chart" id="ttk-yours"></div><div class="legend" id="legend-ttk-2"></div></div>
+      <div class="card"><h3>Checks</h3><div class="checks" id="checks"></div></div>
+    </section>
+  </div>
+
+  <!-- ================================================================== BUILD -->
+  <div class="wrap" id="view-build" role="tabpanel" aria-labelledby="tab-build" hidden>
+    <section class="block">
+      <h2>How editing works in the game</h2>
+      <p class="lede">Today a balance change means finding the number in one of seven config files. The build adds one file, <code>ReplicatedStorage.Shared.Config.BalanceConfig</code>, holding every number listed in this editor. Each config reads its numbers from it when the game starts. You change a number in that one file and press Play. Turn the file off and every config uses its own numbers again.</p>
+      <div class="cols">
+        <div class="card"><h3>From this page</h3><p class="muted">Your numbers save here as you type. Tell me "apply my balance sheet" and I read them from this page and put them in the game, with the tests updated.</p></div>
+        <div class="card"><h3>By hand in Studio</h3><p class="muted">Copy the file below into the BalanceConfig module, or edit one number there yourself. Each line is commented with what it does and today's value.</p></div>
+        <div class="card"><h3>Undo</h3><p class="muted">Set the BalanceConfig module's attribute <code>Enabled</code> to false. The game goes straight back to the numbers in its own config files.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Build steps</h2>
+      <p class="muted">B1–B4 are done in the WIP place (4 Nov 2026). B5, the playtest, is the last check.</p>
+      <ol class="steps">
+        <li><h3>One Balance file <span class="chip plan">done</span></h3><p>Add <code>BalanceConfig</code> with today's numbers, plus its generated path map (<code>BalanceConfig.Paths</code>, 184 entries). Each of the 7 configs runs one <code>Balance.apply</code> line before it freezes. A new spec checks that every path exists and that the rules hold: range order, straight shots inside each range, and sky shots ending short of the Sniper. The full suite must give today's result. Rollback: <code>Enabled = false</code>.</p></li>
+        <li><h3>The 4 new settings <span class="chip plan">done</span></h3><p>Each special gets its own cooldown (SpecialService reads the special's <code>Cooldown</code> before the shared one). The RPG gets the grenade's G-slot cooldown: WeaponService refuses a rocket while <code>GrenadeLockedUntil</code> is ahead and sets it after each shot, so the HUD's countdown works as it is. The refill wait moves out of Arsenal's code. The Hot Loader passive shortens the RPG cooldown. Specs: SpecialTimelines, GrenadeCooldown, and a new RPG cooldown spec.</p></li>
+        <li><h3>Text that can't go stale <span class="chip plan">done</span></h3><p>Passive descriptions are written from the numbers ("Reload 1.6 s → 1.36 s" is computed, never typed). The old Loadout stat bars are worked out from the numbers too. WeaponConfig's comments point to the Balance file.</p></li>
+        <li><h3>Put in the numbers <span class="chip plan">done</span></h3><p>Paste the plan's numbers (or yours) into BalanceConfig. Update the ~25 specs that pin today's values: Combat/Arsenal, Weapons/ShooterVariants, Weapons/Archetypes/Blaster, Bombs/ThrowAndBlast, Weapons/Melee, Specials/SpecialTimelines and SpecialLive, Damage/HitZoneFeedback, Lobby/WeaponsModel, QA/Probe/ThreeHitSplat and others. Then run the full suite.</p></li>
+        <li><h3>Playtest</h3><p>Duels against bots with each primary at its best range. Check the Slam, Tempest and RPG countdowns on the HUD, the Shotgun pump + melee splat and the passive texts on the Weapons screen. Finish with one 10v10 Team Deathmatch round for feel. Studio is shared, so I'll ask the other sessions before taking it.</p></li>
+      </ol>
+    </section>
+
+    <section class="block">
+      <h2>The Balance file, with your numbers</h2>
+      <div class="toolbar">
+        <span class="seg" id="lua-source"><button data-v="yours" aria-pressed="true">Your numbers</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="today" aria-pressed="false">Today</button></span>
+        <button class="btn primary" id="copy-lua">Copy for Studio</button>
+        <button class="btn" id="dl-lua" hidden>Download as .txt</button>
+        <span class="muted small" id="copy-msg" role="status"></span>
+      </div>
+      <pre class="lua" id="lua-preview" tabindex="0"></pre>
+    </section>
+  </div>
+</main>
+
+<script>/*@@MODEL@@*/</script>
+<script>/*@@SHEET@@*/</script>
+<script>window.__BALANCE_CURRENT__ = /*@@DATA@@*/;</script>
+<script>/*@@APP@@*/</script>

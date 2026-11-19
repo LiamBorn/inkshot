@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\tOwner: Chat 30 (wave H contracts; RequestStorePurchase: weapon showroom stream B; RequestSetPassives /\n\tRequestMarkSeen: weapons screen build, helper S, 2026-10-13).\n]]\n\nlocal PassiveConfig = require(script.Parent.Parent.Config.PassiveConfig)\nlocal Schema = require(script.Parent.Schema)\n",
+  "new_string": "\tOwner: Chat 30 (wave H contracts; RequestStorePurchase: weapon showroom stream B; RequestSetPassives /\n\tRequestMarkSeen: weapons screen build, helper S, 2026-10-13; RequestOpenCrate / RequestUseItem: InkShot Inventory build,\n\thelper S, 2026-10-13).\n]]\n\nlocal CrateConfig = require(script.Parent.Parent.Config.CrateConfig) -- (Inventory build) MaxOpen\nlocal PassiveConfig = require(script.Parent.Parent.Config.PassiveConfig)\nlocal QuestConfig = require(script.Parent.Parent.Config.QuestConfig) -- (Inventory build) SlotsPerWeek\nlocal Schema = require(script.Parent.Schema)\n"
+ },
+ {
+  "old_string": "\t}),\n} :: { [string]: Validator })\n",
+  "new_string": "\t}),\n\t-- (InkShot Inventory build, 2026-10-13, helper S) Inventory OPEN ×N (CrateService checks the crate, the lobby, the\n\t-- crates owned and the busy lock) and USE (ConsumableService checks the item, the count and the quest slot)\n\tRequestOpenCrate = Schema.table({\n\t\tCrateId = id(),\n\t\tCount = Schema.number({ min = 1, max = CrateConfig.MaxOpen, integer = true }),\n\t}),\n\tRequestUseItem = Schema.table({\n\t\tItemId = id(),\n\t\tSlot = Schema.optional(Schema.number({ min = 1, max = QuestConfig.SlotsPerWeek, integer = true })),\n\t}),\n} :: { [string]: Validator })\n"
+ }
+]

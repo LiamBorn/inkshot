@@ -1,0 +1,41 @@
+--- LobbyController (before)
++++ LobbyController (Group 362 live)
+@@ -5,7 +5,9 @@
+ 	While the player is not deployed (Player attribute `Deployed` / RotationStateChanged.Deployed, Chat 31)
+ 	the client is in the lobby: the designer's LobbyScreen over a lobby shot of the player's own avatar
+ 	(LobbyView), no gameplay HUD, Menu input context. From there:
+-	  Loadout  LoadoutScreen (4 loadouts: click = equip, RequestSelectLoadout) -> LoadoutEditScreen (slots,
++	  Loadout  LoadoutScreen (4 loadouts: click = equip, RequestSelectLoadout) -> LoadoutEditScreen (Figma Group
++	           362 since 2026-10-05: Primary / Secondary / Utility cards (the design's MELEE card is Utility), the
++	           Special on the first ability button, coin counters; the other buttons are "soon"; slots,
+ 	           special, skins, big spinnable preview; every change is saved with RequestSaveLoadout) -> the
+ 	           weapon picker (WeaponShopScreen in picker mode: owned items of the slot, stats, EQUIP)
+ 	  Shop     WeaponShopScreen: tabs, Owned / For Sale / Premium, stats, exists count, net worth, coins,
+@@ -372,6 +374,9 @@
+ 	if editBinder ~= nil and p ~= nil then
+ 		editBinder:Refresh(p.EditIndex, data.Loadouts[p.EditIndex] or LoadoutRules.Default, catalog)
+ 	end
++	if editBinder ~= nil then
++		editBinder:SetCurrency(data.Coins, nil) -- (Group 362) counts up while the editor shows
++	end
+ 	if shopBinder ~= nil and shownScreen == Keys.UiScreens.WeaponShopScreen then
+ 		shopBinder:Refresh(shopView())
+ 	end
+@@ -434,6 +439,7 @@
+ 		loadoutsBinder:Refresh(data, catalog)
+ 	elseif screen == Keys.UiScreens.LoadoutEditScreen and editBinder ~= nil then
+ 		editBinder:Refresh(p.EditIndex, data.Loadouts[p.EditIndex] or LoadoutRules.Default, catalog)
++		editBinder:SetCurrency(data.Coins, nil)
+ 	elseif screen == Keys.UiScreens.WeaponShopScreen and shopBinder ~= nil then
+ 		purchase = ShopModel.idle()
+ 		shopBinder:Open(shopView())
+@@ -1272,7 +1278,8 @@
+ 			Back = function()
+ 				dispatch({ Kind = "Back" })
+ 			end,
+-		})
++		});
++		(editBinder :: LoadoutEditScreen.Binder):SetCurrency(data.Coins, nil)
+ 	end
+ 	if shopGui ~= nil then
+ 		shopBinder = WeaponShopScreen.new(shopGui, {

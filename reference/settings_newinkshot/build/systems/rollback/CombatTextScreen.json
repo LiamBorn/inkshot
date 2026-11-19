@@ -1,0 +1,22 @@
+[
+ {
+  "old_string": "\t\tStacked = lookOf(self) ~= \"Video\" and stackedOf(self),\n\t\tMarkerType = markerType(), -- (2026-11-18, NewInkShot Settings) DAMAGE MARKER TYPE\n",
+  "new_string": "\t\tStacked = lookOf(self) ~= \"Video\" and stackedOf(self),\n"
+ },
+ {
+  "old_string": "\tif blocked or damage ~= damage or damage <= 0 then\n\t\treturn\n\tend\n\tif markerType() == \"Off\" then\n\t\treturn -- (2026-11-18, NewInkShot Settings) DAMAGE MARKER TYPE OFF: no damage numbers\n\tend\n\tself._now = now\n\tlocal look = lookOf(self)\n",
+  "new_string": "\tif blocked or damage ~= damage or damage <= 0 then\n\t\treturn\n\tend\n\tself._now = now\n\tlocal look = lookOf(self)\n"
+ },
+ {
+  "old_string": "-- (2026-11-18, NewInkShot Settings: DAMAGE MARKER TYPE) the player's pick: \"Stacked\" (today's numbers), \"Static\" (one\n-- running total per enemy) or \"Off\" (none); \"Stacked\" when it can't be read\nlocal function markerType(): string\n\tlocal value = if SettingsReaders ~= nil then SettingsReaders.value(\"DamageMarkerType\", \"Stacked\") else \"Stacked\"\n\treturn if value == \"Static\" or value == \"Off\" then value else \"Stacked\"\nend\n\nlocal function stackedOf(self: CombatTextScreen): boolean\n\tif markerType() == \"Static\" then\n\t\treturn false -- (2026-11-18) DAMAGE MARKER TYPE STATIC: one running total per enemy\n\tend\n\tlocal holder = self._holder\n",
+  "new_string": "local function stackedOf(self: CombatTextScreen): boolean\n\tlocal holder = self._holder\n"
+ },
+ {
+  "old_string": "local InkSplat = require(script.Parent.Parent.Parent.Parent.Parent.UI.InkSplat)\n-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:\n-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)\nlocal SettingsReaders: any = (function(): any\n\tlocal controllers = script:FindFirstAncestor(\"Controllers\")\n\tlocal holder = if controllers ~= nil then controllers:FindFirstChild(\"SettingsController\") else nil\n\tlocal module = if holder ~= nil then holder:FindFirstChild(\"Readers\") else nil\n\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\treturn nil\n\tend\n\tlocal ok, readers = pcall(require, module)\n\treturn if ok then readers else nil\nend)()\n",
+  "new_string": "local InkSplat = require(script.Parent.Parent.Parent.Parent.Parent.UI.InkSplat)\n"
+ },
+ {
+  "old_string": "\t                  unchanged.\n\t                  (2026-11-18, NewInkShot Settings: DAMAGE MARKER TYPE; reference/settings_newinkshot/build/systems) the\n\t                  player's pick (SettingsController.Readers): Stacked (the default) = the numbers above, exactly as\n\t                  the template's Look / Stack give them; Static = one running total per enemy whatever Stack says\n\t                  (the Video look already is one); Off = no damage numbers (OnHit draws nothing).\n\t  PointsFeed",
+  "new_string": "\t                  unchanged.\n\t  PointsFeed"
+ }
+]

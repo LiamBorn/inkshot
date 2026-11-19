@@ -1,0 +1,26 @@
+[
+ {
+  "old_string": "\tWarm = true, -- both rigs built a few seconds after boot: their animations are loaded before the first draw\n})",
+  "new_string": "\tWarm = true, -- both rigs built a few seconds after boot: their animations are loaded before the first draw\n\t-- (2026-11-11, first-person polish) the fire button, so the run carry comes up on the very frame it goes down\n\t-- (InputController required late, like the others above)\n\tIsTriggerDown = function(): boolean\n\t\tlocal input = require(script.Parent.InputController) :: any\n\t\treturn input:IsDown(\"Fire\") == true and input:GetContext() == \"Gameplay\"\n\tend,\n})"
+ },
+ {
+  "old_string": "\t\tfpsView:SetShield(false) -- (2026-11-07)\n\t\tfpsView:Hide() -- (2026-11-03, FPS template port) the template rig leaves with first person",
+  "new_string": "\t\tfpsView:SetShield(false) -- (2026-11-07)\n\t\t-- (2026-11-11, first-person polish) a living squid in first person: the gun it holds comes back up with the quick\n\t\t-- draw (FpsViewModel.MarkQuickDraw) instead of the template's 0.5 s Equip on every dive\n\t\tif puppet ~= nil and puppet.FirstPersonHidden and not liveHidden and not frozen and not puppet.Animator.KidVisible then\n\t\t\tlocal info = CharacterState.GetInfo(puppet.StateId)\n\t\t\tif info ~= nil and info.Alive and info.Form == \"Squid\" then\n\t\t\t\tfpsView:MarkQuickDraw(puppet.WeaponModelId)\n\t\t\tend\n\t\tend\n\t\tfpsView:Hide() -- (2026-11-03, FPS template port) the template rig leaves with first person"
+ },
+ {
+  "old_string": "\tlocal camera = Workspace.CurrentCamera\n\tlocal grip = fpsView:Step({",
+  "new_string": "\tlocal camera = Workspace.CurrentCamera\n\tlocal stridePhase, strideStrength = CameraController:GetFirstPersonStride() -- (2026-11-11, first-person polish)\n\tlocal grip = fpsView:Step({"
+ },
+ {
+  "old_string": "\t\tNow = Workspace:GetServerTimeNow(),\n\t})",
+  "new_string": "\t\tNow = Workspace:GetServerTimeNow(),\n\t\t-- (2026-11-11, first-person polish) ViewFeel: the animator's ground state and aim, the eye's stride clock, the\n\t\t-- run's top speed and the VIEW MOTION setting's factor\n\t\tGrounded = kid.Grounded > 0.5,\n\t\tAiming = kid.AimBlend,\n\t\tStride = stridePhase,\n\t\tStrideK = strideStrength,\n\t\tTopSpeed = PlayerConfig.Movement.Run.TopSpeed,\n\t\tMotion = (require(script.ViewMotion) :: any).scale(),\n\t})"
+ },
+ {
+  "old_string": "\tCosmetic action on a combatant's puppet (never affects gameplay):\n\t  \"Fire\" (aim pose + recoil), \"AimStart\"/\"AimEnd\" (hold the aim pose while charging),\n\t  \"ThrowWindup\"/\"Throw\"/\"ThrowCancel\" (sub weapon), \"Flinch\" { Amount: number?, From: Vector3? },",
+  "new_string": "\tCosmetic action on a combatant's puppet (never affects gameplay):\n\t  \"Fire\" (aim pose + recoil; (2026-11-11) { Recoil: Recoil.Kick? } = the round's kick, local shots),\n\t  \"AimStart\"/\"AimEnd\" (hold the aim pose while charging),\n\t  \"ThrowWindup\"/\"Throw\"/\"ThrowCancel\" (sub weapon), \"Flinch\" { Amount: number?, From: Vector3? },"
+ },
+ {
+  "old_string": "\t-- (2026-11-03, FPS template port) each local round plays the first-person rig's Shoot (when it shows)\n\tif action == \"Fire\" and combatantId == localCombatantId then\n\t\tfpsView:OnShot()\n\tend",
+  "new_string": "\t-- (2026-11-03, FPS template port) each local round plays the first-person rig's Shoot (when it shows)\n\t-- (2026-11-11, first-person polish) with the round's recoil (data.Recoil: Shared/Weapons/Recoil.shot) for the gun's kick\n\tif action == \"Fire\" and combatantId == localCombatantId then\n\t\tfpsView:OnShot(if data ~= nil then data.Recoil else nil)\n\tend"
+ }
+]

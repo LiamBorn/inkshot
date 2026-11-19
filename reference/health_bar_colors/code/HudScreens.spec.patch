@@ -1,0 +1,56 @@
+--- received/HudScreens.spec.lua	2026-10-09 07:52:27
++++ new/HudScreens.spec.lua	2026-10-09 07:52:58
+@@ -664,6 +664,53 @@
+ 			host:Destroy()
+ 		end)
+ 
++		-- (2026-10-09, user request: "Make the text smaller in the health bar, and when the health bar goes down please
++		-- make the colors look a bit better")
++		t.it("(2026-10-09) keeps the HP number inside the health bar and the health colours vivid all the way down", function()
++			-- green when full, red when nearly gone; every blend saturated and the hue moving steadily green -> red
++			local full, empty = GameplayScreen.healthColor(1), GameplayScreen.healthColor(0)
++			t.expect(full.G > full.R).toBe(true)
++			t.expect(empty.R > 0.8 and empty.G < 0.25).toBe(true)
++			local previous: number? = nil
++			for index = 0, 40 do
++				local hue, saturation, value = GameplayScreen.healthColor(index / 40):ToHSV()
++				if hue > 0.8 then
++					hue -= 1 -- the reds just below 360 degrees
++				end
++				t.expect(saturation > 0.5).toBe(true)
++				t.expect(value > 0.85).toBe(true)
++				if previous ~= nil then
++					t.expect(hue >= previous - 1e-6).toBe(true)
++				end
++				previous = hue
++			end
++			-- the orange part is a clean orange (hue 20-40 degrees), not a salmon
++			local orangeHue = GameplayScreen.healthColor(0.4):ToHSV()
++			t.expect(orangeHue * 360 > 20 and orangeHue * 360 < 40).toBe(true)
++			-- the low-health glow only brightens it a little (the old one washed it 25-50 % toward white: pink)
++			t.expect(GameplayScreen.HealthPulse * 2 <= 0.2).toBe(true)
++			local _, glowSaturation = GameplayScreen.healthColor(0.25):Lerp(Color3.new(1, 1, 1), GameplayScreen.HealthPulse * 2):ToHSV()
++			t.expect(glowSaturation > 0.5).toBe(true)
++			-- the HP number: a box inside the bar (it was 1.15 x the bar's height)
++			local host = Instance.new("Folder")
++			local gui = copy("GameplayHUDScreen", host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			local screen = GameplayScreen.new({ Gui = gui, Store = world(3) })
++			screen:Step(frame(1))
++			local root = gui:FindFirstChild("Screen") :: any
++			local bar = root:FindFirstChild("HealthBar") or root.Loadout:FindFirstChild("HealthBar")
++			local number = bar:FindFirstChild("Value") :: GuiObject
++			t.expect(number ~= nil).toBe(true)
++			t.expect(number.Size.Y.Scale <= 0.8).toBe(true)
++			t.expect(number.Size.X.Scale <= 0.12).toBe(true)
++			t.expect(number.Position.X.Scale <= 1 and number.Position.X.Scale - number.Size.X.Scale >= 0.8).toBe(true)
++			screen:Destroy()
++			host:Destroy()
++		end)
++
+ 		-- (2026-10-08, user request: "Make the kill feed pills slide in smoother")
+ 		t.it("(2026-10-08) slides a new pill in from rest past the screen's edge, without a bounce; the others glide down", function()
+ 			-- the spring: from rest (no first-frame jump), never past its place, settled in about half a second

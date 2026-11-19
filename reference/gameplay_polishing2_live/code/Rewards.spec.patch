@@ -1,0 +1,24 @@
+--- Rewards.spec.before.lua	2026-10-07 17:04:29
++++ Rewards.spec.lua	2026-10-07 17:04:29
+@@ -136,6 +136,21 @@
+ 			local draw = Rewards.compute(result(), { Kind = "Draw", Reason = "Exact tie" })
+ 			t.expect(draw.Currency).toBe(156) -- 100 + 40.62 + 15
+ 		end)
++
++		t.it("(2026-10-07, Gameplay Polishing) adds the kill bonuses: head-hit splats and Dominating streaks", function()
++			local rates = ProgressionConfig.Currency
++			local plain = Rewards.compute(result(), TEAM_ALPHA_WINS)
++			local bonus = Rewards.compute(result({ Headshots = 2, Dominations = 1 }), TEAM_ALPHA_WINS)
++			t.expect(bonus.Currency - plain.Currency).toBe(2 * rates.PerHeadshot + rates.PerDominating)
++			t.expect(bonus.Xp).toBe(plain.Xp) -- coins only
++			t.expect(bonus.Stats.Headshots).toBe(2)
++			t.expect(bonus.Stats.Dominations).toBe(1)
++			local junk = Rewards.sanitizeStats({ Headshots = -3, Dominations = 10 ^ 9 })
++			t.expect(junk.Headshots).toBe(0)
++			t.expect(junk.Dominations).toBe(ProgressionConfig.MatchStatCaps.Dominations)
++			-- rows from older producers (no fields): nothing added
++			t.expect(Rewards.sanitizeStats(result()).Headshots).toBe(0)
++		end)
+ 	end)
+ 
+ 	t.describe("mode overrides", function()

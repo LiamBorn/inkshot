@@ -1,0 +1,637 @@
+--- LobbyScreen (before)
++++ LobbyScreen (Group 367 live)
+@@ -1,26 +1,33 @@
+ --!strict
+ --[[
+-	LobbyScreen binder (designer screen "LobbyScreen", Documentation/WAVE_H.md §1 / §2):
++	LobbyScreen binder (designer screen "LobbyScreen", Documentation/WAVE_H.md §1 / §2; Figma Group 367 since
++	2026-10-05, Group 315 before it):
+ 	  Screen.SideButtons  LoadoutBtn -> Loadout, ShopBtn -> Shop, InventoryBtn -> "soon" wobble (no screen yet)
+-	  Screen.BottomPlates OrangePlate (Modes) and PurplePlate (Pass) hidden; LimePlate = SPAWN: its pill shows
+-	                      the device prompt ("Press F" / "Press X" / "Tap to Spawn"), "Spawning..." while a
+-	                      deploy is in flight, "Next round..." while the next map loads
+-	Runtime additions (clone only): the SPAWN title on the lime plate, a settings button (top right, the
+-	designer close-button art with a gear; key hint K / MENU), the notice line above the plates. The side
+-	buttons' white drips get the lobby ink gradient. Entrance: the side buttons slide in one after another
+-	and the SPAWN plate rises; exit (deploy): they slide out. Button drips rest hidden (the UiFx default) and
+-	run out on hover / selection. Gamepad: selection starts on SPAWN, side buttons link vertically and to
+-	SPAWN.
+-	(Chat 43) VOTE plate: while a map vote runs and the lobby shows (its panel was closed with X), the
+-	designer's orange plate (the hidden Modes plate) shows "VOTE" with the vote's seconds on its pill (a copy
+-	of SPAWN's pill label); click / tap / gamepad A reopens the vote panel (actions.Vote). It rises in like
+-	SPAWN, links left of SPAWN for gamepads and is the lobby's default selection while it shows.
++	  Screen.BottomPlates LimePlate = SPAWN: its pill shows the device prompt ("Press F" / "Press X" / "Tap to
++	                      Spawn"), "Spawning..." while a deploy is in flight, "Next round..." while the next map
++	                      loads. OrangePlate (Game modes) and PurplePlate (Pass) have no screen yet: a plate the
++	                      design labels (a "Title": Group 367's GAMEMODES / PASS) shows "Soon" on its pill and
++	                      wobbles "soon" on click; an unlabelled one (Group 315) is hidden
++	  Screen.Currency     (Group 367) Gems / Coins rows: Counter = the player's coins (SetCurrency; gems show 0,
++	                      the game has none yet), AddBtn -> "soon" wobble
++	Runtime additions (clone only): the SPAWN title on the lime plate when the design has none, a settings button
++	(top right, the designer close-button art with a gear; key hint K / MENU), the notice line above the plates.
++	White side-button drips (Group 315) get the lobby ink gradient. Entrance: the side buttons and then the
++	currency rows slide in one after another and the plates rise; exit (deploy): they slide out and drop. A
++	coin change counts up. Button drips rest hidden (the UiFx default) and run out on hover / selection.
++	Gamepad: selection starts on SPAWN; the side buttons and the + buttons form a column, the plates a row.
++	(Chat 43) VOTE plate: while a map vote runs and the lobby shows (its panel was closed with X), the orange
++	plate shows "VOTE" with the vote's seconds on its pill; click / tap / gamepad A reopens the vote panel
++	(actions.Vote). A labelled orange plate (GAMEMODES) hops as it turns into VOTE and goes back to GAMEMODES /
++	"Soon" after the vote; Group 315's hidden one rises in with a runtime title and a copy of SPAWN's pill label.
++	It sits left of SPAWN for gamepads and is the lobby's default selection while it shows.
+ ]]
+ 
+ local GuiService = game:GetService("GuiService")
+ local TweenService = game:GetService("TweenService")
+ 
+ local Common = require(script.Parent.Parent.Common)
++local ShopModel = require(script.Parent.Parent.ShopModel)
+ local UiFx = require(script.Parent.Parent.Parent.Parent.UI.UiFx)
+ 
+ export type Actions = {
+@@ -37,6 +44,7 @@
+ 	Vote: GuiButton?, -- (Chat 43)
+ 	SetSpawn: (self: Binder, state: string, enabled: boolean, prompt: string) -> (),
+ 	SetVote: (self: Binder, shown: boolean, text: string?) -> (), -- (Chat 43)
++	SetCurrency: (self: Binder, coins: number, gems: number?) -> (),
+ 	SetHints: (self: Binder, settingsKey: string) -> (),
+ 	Notice: (self: Binder, text: string?, kind: string?) -> (),
+ 	PlayIntro: (self: Binder) -> (),
+@@ -50,7 +58,12 @@
+ local LobbyScreen = {}
+ 
+ LobbyScreen.SideButtons = table.freeze({ "LoadoutBtn", "ShopBtn", "InventoryBtn" })
+-LobbyScreen.HiddenPlates = table.freeze({ "OrangePlate", "PurplePlate" })
++LobbyScreen.Plates = table.freeze({ "OrangePlate", "LimePlate", "PurplePlate" }) -- left to right
++-- plates without a screen yet: shown as "soon" when the design labels them (Group 367), else hidden (Group 315)
++LobbyScreen.SoonPlates = table.freeze({ OrangePlate = "Game modes", PurplePlate = "Pass" } :: { [string]: string })
++LobbyScreen.SoonPill = "Soon"
++LobbyScreen.Currencies = table.freeze({ "Gems", "Coins" }) -- Screen.Currency rows, top to bottom
++LobbyScreen.SoonCurrency = table.freeze({ Gems = "Gems", Coins = "Buying coins" } :: { [string]: string }) -- their + buttons
+ LobbyScreen.SpawnTitle = "SPAWN"
+ LobbyScreen.VotePlate = "OrangePlate" -- (Chat 43) shows as VOTE while a map vote runs
+ LobbyScreen.VoteTitle = "VOTE"
+@@ -63,6 +76,11 @@
+ 	Off = "",
+ }
+ 
++local SLIDE_OUT = UDim2.fromScale(-1.6, 0) -- side buttons / currency rows: off the left edge (own widths)
++local PLATE_DROP = UDim2.fromScale(0, 1.5) -- plates: below the bottom edge (BottomPlates heights)
++local VOTE_HOP = UDim2.fromScale(0, 0.3) -- the labelled orange plate hops as it turns into VOTE
++local COUNT_TIME = 0.6 -- seconds a changed coin count takes to count up / down
++
+ local function settingsButton(gui: ScreenGui, closeArt: GuiButton?): GuiButton?
+ 	local screen = gui:FindFirstChild("Screen")
+ 	if screen == nil then
+@@ -105,22 +123,51 @@
+ 	return button
+ end
+ 
++-- A plate's key-hint label: Pill.PressF.
++local function pillLabel(plate: Instance?): TextLabel?
++	local pill = if plate ~= nil then plate:FindFirstChild("Pill") else nil
++	local label = if pill ~= nil then pill:FindFirstChild("PressF") else nil
++	return if label ~= nil and label:IsA("TextLabel") then label else nil
++end
++
+ function LobbyScreen.new(gui: ScreenGui, actions: Actions, closeArt: GuiButton?): Binder
+ 	local screen = gui:WaitForChild("Screen", 5)
+ 	local side = Common.find(gui, "Screen.SideButtons")
+ 	local plates = Common.find(gui, "Screen.BottomPlates")
++	local currency = Common.find(gui, "Screen.Currency")
+ 	local spawn = if plates ~= nil then plates:FindFirstChild("LimePlate") else nil
+ 	local spawnButton: GuiButton? = if spawn ~= nil and spawn:IsA("GuiButton") then spawn else nil
+ 	local connections: { any } = {}
+ 	local tweens: { Tween } = {}
+ 	local rest: { [GuiObject]: UDim2 } = {}
+ 	local sideButtons: { GuiObject } = {}
++	local slideIns: { GuiObject } = {} -- the side buttons, then the currency rows: in from the left
++	local risers: { GuiObject } = {} -- the plates shown at rest: up from below
++	local riseDelay: { [GuiObject]: number } = {}
++	local addButtons: { GuiObject } = {}
++	local counters: { [string]: Instance } = {}
+ 
+-	for _, name in LobbyScreen.HiddenPlates do
++	-- the plates: SPAWN, and the labelled plates without a screen ("soon"); unlabelled ones hide
++	local soonPlates: { [string]: GuiButton } = {}
++	for index, name in LobbyScreen.Plates do
+ 		local plate = if plates ~= nil then plates:FindFirstChild(name) else nil
+-		if plate ~= nil and plate:IsA("GuiObject") then
+-			plate.Visible = false
++		if plate == nil or not plate:IsA("GuiButton") then
++			continue
+ 		end
++		if LobbyScreen.SoonPlates[name] ~= nil then
++			if plate:FindFirstChild("Title") == nil then
++				plate.Visible = false
++				continue
++			end
++			soonPlates[name] = plate
++			local label = pillLabel(plate)
++			if label ~= nil then
++				UiFx.SetText(label, LobbyScreen.SoonPill)
++			end
++		end
++		rest[plate] = plate.Position
++		riseDelay[plate] = 0.1 + (index - 1) * 0.06
++		table.insert(risers, plate)
+ 	end
+ 
+ 	if side ~= nil then
+@@ -128,6 +175,7 @@
+ 			local button = side:FindFirstChild(name)
+ 			if button ~= nil and button:IsA("GuiButton") then
+ 				table.insert(sideButtons, button)
++				table.insert(slideIns, button)
+ 				rest[button] = button.Position
+ 				for _, child in button:GetChildren() do
+ 					if child:IsA("ImageLabel") and string.match(child.Name, "^Drip%d*$") ~= nil then
+@@ -158,62 +206,115 @@
+ 		end
+ 	end)
+ 
+-	local spawnTitle: TextLabel? = nil
++	-- (Group 367) the currency rows: their counters (SetCurrency) and + buttons ("soon")
++	if currency ~= nil then
++		for _, name in LobbyScreen.Currencies do
++			local row = currency:FindFirstChild(name)
++			if row == nil or not row:IsA("GuiObject") then
++				continue
++			end
++			rest[row] = row.Position
++			table.insert(slideIns, row)
++			local counter = row:FindFirstChild("Counter")
++			if counter ~= nil then
++				counters[name] = counter
++			end
++			local add = row:FindFirstChild("AddBtn")
++			if add ~= nil and add:IsA("GuiButton") then
++				table.insert(addButtons, add)
++				local what = LobbyScreen.SoonCurrency[name] or name
++				on(add, function()
++					actions.Soon(add, what)
++				end)
++			end
++		end
++	end
++
++	-- SPAWN's title: the designer's (Group 367), else a runtime label on the plate art (Group 315)
++	local spawnTitle: Instance? = nil
+ 	if spawnButton ~= nil then
+-		rest[spawnButton] = spawnButton.Position
+-		local plateArt = spawnButton:FindFirstChild("Plate")
+-		spawnTitle = Common.label(if plateArt ~= nil then plateArt else spawnButton, {
+-			Name = "SpawnTitle",
+-			Text = LobbyScreen.SpawnTitle,
+-			Position = UDim2.fromScale(0.5, 0.47),
+-			Size = UDim2.fromScale(0.62, 0.42),
+-			ZIndex = 6,
+-			Stroke = 3.5,
+-		})
++		local designed = spawnButton:FindFirstChild("Title")
++		if designed ~= nil then
++			Common.setLabel(designed, LobbyScreen.SpawnTitle)
++			spawnTitle = designed
++		else
++			local plateArt = spawnButton:FindFirstChild("Plate")
++			spawnTitle = Common.label(if plateArt ~= nil then plateArt else spawnButton, {
++				Name = "SpawnTitle",
++				Text = LobbyScreen.SpawnTitle,
++				Position = UDim2.fromScale(0.5, 0.47),
++				Size = UDim2.fromScale(0.62, 0.42),
++				ZIndex = 6,
++				Stroke = 3.5,
++			})
++		end
+ 		local handle = UiFx.Button(spawnButton, { Sound = UiFx.Sounds.Confirm })
+ 		table.insert(connections, handle.Activated:Connect(function()
+ 			actions.Deploy()
+ 		end))
+ 	end
+ 
+-	-- (Chat 43) the VOTE plate: the hidden orange Modes plate, shown while a map vote runs (SetVote)
++	-- Pass: "soon"
++	for name, plate in soonPlates do
++		if name ~= LobbyScreen.VotePlate then
++			local what = LobbyScreen.SoonPlates[name]
++			on(plate, function()
++				actions.Soon(plate, what)
++			end)
++		end
++	end
++
++	-- (Chat 43) the VOTE plate: the orange plate while a map vote runs (SetVote). Labelled (Group 367's
++	-- GAMEMODES): always shown, "soon" between votes. Unlabelled (Group 315): hidden between votes.
+ 	local voteFound = if plates ~= nil then plates:FindFirstChild(LobbyScreen.VotePlate) else nil
+ 	local voteButton: GuiButton? = if voteFound ~= nil and voteFound:IsA("GuiButton") then voteFound else nil
++	local voteLabelled = voteButton ~= nil and soonPlates[LobbyScreen.VotePlate] == voteButton
+ 	local voteHome: UDim2 = if voteButton ~= nil then voteButton.Position else UDim2.new()
+ 	local voteTime: TextLabel? = nil
++	local voteTitle: Instance? = nil
++	local voteRestTitle = ""
+ 	local voteShown = false
+ 	if voteButton ~= nil then
+-		local plateArt = voteButton:FindFirstChild("Plate")
+-		Common.label(if plateArt ~= nil then plateArt else voteButton, {
+-			Name = "VoteTitle",
+-			Text = LobbyScreen.VoteTitle,
+-			Position = UDim2.fromScale(0.5, 0.47),
+-			Size = UDim2.fromScale(0.62, 0.42),
+-			ZIndex = 6,
+-			Stroke = 3.5,
+-		})
+-		-- the vote's seconds on its pill: a copy of SPAWN's pill label (and its shadow)
+-		local sourcePill = if spawnButton ~= nil then spawnButton:FindFirstChild("Pill") else nil
+-		local pill = voteButton:FindFirstChild("Pill")
+-		if pill ~= nil and sourcePill ~= nil then
+-			for _, name in { "PressFShadow", "PressF" } do
+-				local source = sourcePill:FindFirstChild(name)
+-				if source ~= nil and pill:FindFirstChild(name) == nil then
+-					local copy = source:Clone()
+-					copy.Parent = pill
++		if voteLabelled then
++			voteTitle = voteButton:FindFirstChild("Title")
++			voteRestTitle = Common.labelText(voteTitle) or ""
++			voteTime = pillLabel(voteButton)
++		else
++			local plateArt = voteButton:FindFirstChild("Plate")
++			voteTitle = Common.label(if plateArt ~= nil then plateArt else voteButton, {
++				Name = "VoteTitle",
++				Text = LobbyScreen.VoteTitle,
++				Position = UDim2.fromScale(0.5, 0.47),
++				Size = UDim2.fromScale(0.62, 0.42),
++				ZIndex = 6,
++				Stroke = 3.5,
++			})
++			-- the vote's seconds on its pill: a copy of SPAWN's pill label (and its shadow)
++			local sourcePill = if spawnButton ~= nil then spawnButton:FindFirstChild("Pill") else nil
++			local pill = voteButton:FindFirstChild("Pill")
++			if pill ~= nil and sourcePill ~= nil then
++				for _, name in { "PressFShadow", "PressF" } do
++					local source = sourcePill:FindFirstChild(name)
++					if source ~= nil and pill:FindFirstChild(name) == nil then
++						local copy = source:Clone()
++						copy.Parent = pill
++					end
+ 				end
+ 			end
+-			local label = pill:FindFirstChild("PressF")
+-			voteTime = if label ~= nil and label:IsA("TextLabel") then label else nil
++			voteTime = pillLabel(voteButton)
++			voteButton.Visible = false
+ 		end
+-		local handle = UiFx.Button(voteButton, { Sound = UiFx.Sounds.Confirm })
++		local handle = UiFx.Button(voteButton, if voteLabelled then nil else { Sound = UiFx.Sounds.Confirm })
+ 		table.insert(connections, handle.Activated:Connect(function()
+-			local vote = actions.Vote
+-			if vote ~= nil then
+-				vote()
++			if voteShown then
++				local vote = actions.Vote
++				if vote ~= nil then
++					vote()
++				end
++			elseif voteLabelled and voteButton ~= nil then
++				actions.Soon(voteButton, LobbyScreen.SoonPlates[LobbyScreen.VotePlate])
+ 			end
+ 		end))
+-		voteButton.Visible = false
+ 	end
+ 
+ 	local settings = settingsButton(gui, closeArt)
+@@ -240,26 +341,58 @@
+ 		table.insert(connections, fit)
+ 	end
+ 
+-	-- Gamepad: SPAWN first; side buttons in a column, both ways to SPAWN.
+-	if #sideButtons > 0 then
+-		UiFx.LinkSelection(sideButtons, "Vertical", false)
++	--[[
++		Gamepad: SPAWN first. The side buttons and then the + buttons form a column (right: SPAWN); the shown
++		plates a row. The row's first plate links left to the column: from the + buttons (Group 367), else the
++		middle side button for SPAWN and the last one for VOTE (Group 315). Up from the plates: the settings
++		button, from the orange plate the last side button.
++	]]
++	local function relink()
++		local row: { GuiObject } = {}
++		for _, name in LobbyScreen.Plates do
++			local plate = if plates ~= nil then plates:FindFirstChild(name) else nil
++			if plate ~= nil and plate:IsA("GuiButton") and plate.Visible then
++				table.insert(row, plate)
++			end
++		end
++		local column: { GuiObject } = table.clone(sideButtons)
++		for _, add in addButtons do
++			table.insert(column, add)
++		end
++		UiFx.LinkSelection(row, "Horizontal", false)
++		UiFx.LinkSelection(column, "Vertical", false)
++		local first = row[1]
+ 		for _, button in sideButtons do
+-			if spawnButton ~= nil then
+-				(button :: any).NextSelectionRight = spawnButton
++			(button :: any).NextSelectionRight = spawnButton or first
++		end
++		for _, add in addButtons do
++			(add :: any).NextSelectionRight = first or spawnButton
++		end
++		if first ~= nil then
++			if #addButtons > 0 then
++				(first :: any).NextSelectionLeft = addButtons[#addButtons]
++			elseif first == spawnButton then
++				(first :: any).NextSelectionLeft = sideButtons[2] or sideButtons[1]
++			else
++				(first :: any).NextSelectionLeft = sideButtons[#sideButtons]
+ 			end
+ 		end
+-		if spawnButton ~= nil then
+-			(spawnButton :: any).NextSelectionLeft = sideButtons[2] or sideButtons[1]
+-			if settings ~= nil then
+-				(spawnButton :: any).NextSelectionUp = settings
++		for _, plate in row do
++			if plate == spawnButton or plate ~= first then
++				(plate :: any).NextSelectionUp = settings
++			else
++				(plate :: any).NextSelectionUp = sideButtons[#sideButtons]
+ 			end
+ 		end
+ 		if settings ~= nil then
+ 			(settings :: any).NextSelectionDown = spawnButton;
+-			(settings :: any).NextSelectionLeft = sideButtons[1];
+-			(sideButtons[1] :: any).NextSelectionUp = settings
++			(settings :: any).NextSelectionLeft = sideButtons[1]
++			if sideButtons[1] ~= nil then
++				(sideButtons[1] :: any).NextSelectionUp = settings
++			end
+ 		end
+ 	end
++	relink()
+ 
+ 	local self = {} :: Binder
+ 	self.Gui = gui
+@@ -284,9 +417,8 @@
+ 			return
+ 		end
+ 		local text = if state == "Ready" then prompt else (SPAWN_TEXT[state] or prompt)
+-		local pill = spawnButton:FindFirstChild("Pill")
+-		local label = if pill ~= nil then pill:FindFirstChild("PressF") else nil
+-		if label ~= nil and label:IsA("TextLabel") and label.Text ~= text then
++		local label = pillLabel(spawnButton)
++		if label ~= nil and label.Text ~= text then
+ 			UiFx.SetText(label, text)
+ 		end
+ 		local handle = UiFx.Get(spawnButton)
+@@ -304,33 +436,83 @@
+ 		end
+ 		if shown ~= voteShown then
+ 			voteShown = shown
+-			vote.Visible = shown
+-			-- gamepad: VOTE sits left of SPAWN while it shows
+-			if spawnButton ~= nil then
+-				(spawnButton :: any).NextSelectionLeft = if shown then vote else (sideButtons[2] or sideButtons[1])
+-			end
+-			if shown then
+-				(vote :: any).NextSelectionRight = spawnButton;
+-				(vote :: any).NextSelectionLeft = sideButtons[#sideButtons];
+-				(vote :: any).NextSelectionUp = sideButtons[#sideButtons]
+-				if UiFx.IsReducedMotion() then
+-					vote.Position = voteHome
+-				else
+-					vote.Position = voteHome + UDim2.fromScale(0, 1.1)
+-					play(vote, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.05), { Position = voteHome })
++			if voteLabelled then
++				-- GAMEMODES turns into VOTE (a hop) and back
++				Common.setLabel(voteTitle, if shown then LobbyScreen.VoteTitle else voteRestTitle)
++				if voteTime ~= nil then
++					UiFx.SetText(voteTime, if shown then (text or "") else LobbyScreen.SoonPill)
+ 				end
++				if shown and not UiFx.IsReducedMotion() and vote.Position == voteHome then
++					vote.Position = voteHome + VOTE_HOP
++					play(vote, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = voteHome })
++				end
+ 			else
+-				vote.Position = voteHome
+-				if GuiService.SelectedObject == vote and spawnButton ~= nil then
+-					UiFx.Select(spawnButton)
++				vote.Visible = shown
++				if shown then
++					if UiFx.IsReducedMotion() then
++						vote.Position = voteHome
++					else
++						vote.Position = voteHome + PLATE_DROP
++						play(vote, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.05), { Position = voteHome })
++					end
++				else
++					vote.Position = voteHome
++					if GuiService.SelectedObject == vote and spawnButton ~= nil then
++						UiFx.Select(spawnButton)
++					end
+ 				end
+ 			end
++			-- gamepad: VOTE sits left of SPAWN while it shows
++			relink()
+ 		end
+ 		if shown and voteTime ~= nil and text ~= nil and (voteTime :: TextLabel).Text ~= text then
+ 			UiFx.SetText(voteTime :: TextLabel, text)
+ 		end
+ 	end
+ 
++	-- (Group 367) The currency counters: coins, and gems (none in the game yet: 0). A change while the lobby
++	-- shows counts up / down; the first value and hidden-screen changes are written at once.
++	local shownValues: { [string]: number } = {}
++	local counting: { [string]: { Value: NumberValue, Tween: Tween?, Connection: RBXScriptConnection } } = {}
++	function self.SetCurrency(_self: Binder, coins: number, gems: number?)
++		local values: { [string]: number } = { Coins = coins, Gems = gems or 0 }
++		for name, counter in counters do
++			local value = math.floor(math.max(0, values[name] or 0) + 0.5)
++			local from = shownValues[name]
++			if from == value then
++				continue
++			end
++			shownValues[name] = value
++			local count = counting[name]
++			if count ~= nil and count.Tween ~= nil then
++				(count.Tween :: Tween):Cancel()
++				count.Tween = nil
++			end
++			if from == nil or not gui.Enabled or UiFx.IsReducedMotion() then
++				Common.setLabel(counter, ShopModel.formatCoins(value))
++				continue
++			end
++			if count == nil then
++				local number = Instance.new("NumberValue")
++				local connection = number.Changed:Connect(function(current: number)
++					Common.setLabel(counter, ShopModel.formatCoins(current))
++				end)
++				count = { Value = number, Tween = nil, Connection = connection }
++				counting[name] = count
++			end
++			local live = count :: { Value: NumberValue, Tween: Tween?, Connection: RBXScriptConnection }
++			live.Value.Value = from
++			local tween = TweenService:Create(live.Value, TweenInfo.new(COUNT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = value })
++			live.Tween = tween
++			tween.Completed:Connect(function(state: Enum.PlaybackState)
++				if state == Enum.PlaybackState.Completed then
++					Common.setLabel(counter, ShopModel.formatCoins(value))
++				end
++			end)
++			tween:Play()
++		end
++	end
++
+ 	function self.SetHints(_self: Binder, settingsKey: string)
+ 		if settingsHint ~= nil then
+ 			settingsHint.Text = settingsKey
+@@ -345,36 +527,37 @@
+ 	function self.PlayIntro(_self: Binder)
+ 		cancelTweens()
+ 		local reduced = UiFx.IsReducedMotion()
+-		for index, button in sideButtons do
+-			local target: UDim2? = rest[button]
++		for index, item in slideIns do
++			local target: UDim2? = rest[item]
+ 			if target == nil then
+ 				continue
+ 			end
+ 			if reduced then
+-				button.Position = target
++				item.Position = target
+ 			else
+-				button.Position = target + UDim2.fromScale(-1.6, 0)
+-				play(button, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.05 + (index - 1) * 0.07), { Position = target })
++				item.Position = target + SLIDE_OUT
++				play(item, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.05 + (index - 1) * 0.07), { Position = target })
+ 			end
+ 		end
+-		if spawnButton ~= nil then
+-			local target: UDim2? = rest[spawnButton]
+-			if target ~= nil then
+-				if reduced then
+-					spawnButton.Position = target
+-				else
+-					spawnButton.Position = target + UDim2.fromScale(0, 1.1)
+-					play(spawnButton, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.16), { Position = target })
+-				end
++		for _, plate in risers do
++			local target: UDim2? = rest[plate]
++			if target == nil then
++				continue
+ 			end
++			if reduced then
++				plate.Position = target
++			else
++				plate.Position = target + PLATE_DROP
++				play(plate, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, riseDelay[plate] or 0.16), { Position = target })
++			end
+ 		end
+-		-- (Chat 43) the VOTE plate rises with SPAWN
++		-- (Chat 43) Group 315's hidden VOTE plate rises with SPAWN while it shows
+ 		local vote = voteButton
+-		if vote ~= nil and voteShown then
++		if vote ~= nil and voteShown and not voteLabelled then
+ 			if reduced then
+ 				vote.Position = voteHome
+ 			else
+-				vote.Position = voteHome + UDim2.fromScale(0, 1.1)
++				vote.Position = voteHome + PLATE_DROP
+ 				play(vote, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.1), { Position = voteHome })
+ 			end
+ 		end
+@@ -385,27 +568,27 @@
+ 		if UiFx.IsReducedMotion() then
+ 			return
+ 		end
+-		for index, button in sideButtons do
+-			local target: UDim2? = rest[button]
++		for index, item in slideIns do
++			local target: UDim2? = rest[item]
+ 			if target ~= nil then
+-				play(button, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, (index - 1) * 0.04), { Position = target + UDim2.fromScale(-1.6, 0) })
++				play(item, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, (index - 1) * 0.04), { Position = target + SLIDE_OUT })
+ 			end
+ 		end
+-		if spawnButton ~= nil then
+-			local target: UDim2? = rest[spawnButton]
++		for index, plate in risers do
++			local target: UDim2? = rest[plate]
+ 			if target ~= nil then
+-				play(spawnButton, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = target + UDim2.fromScale(0, 1.1) })
++				play(plate, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, (index - 1) * 0.03), { Position = target + PLATE_DROP })
+ 			end
+ 		end
+-		if voteButton ~= nil and voteShown then
+-			play(voteButton :: GuiButton, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = voteHome + UDim2.fromScale(0, 1.1) })
++		if voteButton ~= nil and voteShown and not voteLabelled then
++			play(voteButton :: GuiButton, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = voteHome + PLATE_DROP })
+ 		end
+ 	end
+ 
+ 	--[[
+-		(Chat 38) Back in the idle lobby, the side buttons and SPAWN must be home: an exit animation (a deploy
+-		that was cut short: the server took the deploy back before the splatter covered) would otherwise
+-		leave them slid out past the left edge until the next screen change. Plays the entrance when
++		(Chat 38) Back in the idle lobby, the side buttons, the currency rows and the plates must be home: an
++		exit animation (a deploy that was cut short: the server took the deploy back before the splatter
++		covered) would otherwise leave them slid out until the next screen change. Plays the entrance when
+ 		something is away from home and no animation runs.
+ 	]]
+ 	function self.EnsureRest(_self: Binder)
+@@ -435,21 +618,39 @@
+ 	end
+ 
+ 	function self.Inspect(_self: Binder): { [string]: any }
+-		local pill = if spawnButton ~= nil then spawnButton:FindFirstChild("Pill") else nil
+-		local label = if pill ~= nil then pill:FindFirstChild("PressF") else nil
++		local label = pillLabel(spawnButton)
+ 		local handle = if spawnButton ~= nil then UiFx.Get(spawnButton) else nil
+ 		local hidden: { [string]: boolean } = {}
+-		for _, name in LobbyScreen.HiddenPlates do
++		for name in LobbyScreen.SoonPlates do
+ 			local plate = if plates ~= nil then plates:FindFirstChild(name) else nil
+ 			hidden[name] = plate ~= nil and plate:IsA("GuiObject") and not plate.Visible
+ 		end
++		local plateInfo: { [string]: any } = {}
++		for _, name in LobbyScreen.Plates do
++			local plate = if plates ~= nil then plates:FindFirstChild(name) else nil
++			if plate ~= nil and plate:IsA("GuiObject") then
++				local pill = pillLabel(plate)
++				plateInfo[name] = {
++					Shown = plate.Visible,
++					Title = Common.labelText(plate:FindFirstChild("Title")),
++					Pill = if pill ~= nil then pill.Text else nil,
++				}
++			end
++		end
++		local money: { [string]: string? } = {}
++		for name, counter in counters do
++			money[name] = Common.labelText(counter)
++		end
+ 		return {
+-			Prompt = if label ~= nil and label:IsA("TextLabel") then label.Text else nil,
++			Prompt = if label ~= nil then label.Text else nil,
+ 			SpawnState = if spawnButton ~= nil then spawnButton:GetAttribute("SpawnState") else nil,
+ 			SpawnDisabled = if handle ~= nil then handle:IsDisabled() else nil,
+-			SpawnTitle = if spawnTitle ~= nil then spawnTitle.Text else nil,
++			SpawnTitle = Common.labelText(spawnTitle),
+ 			HiddenPlates = hidden,
++			Plates = plateInfo,
++			Currency = money,
+ 			SideButtons = #sideButtons,
++			AddButtons = #addButtons,
+ 			Settings = settings ~= nil,
+ 			Notice = notice.Label.Text,
+ 			-- (Chat 43)
+@@ -463,6 +664,14 @@
+ 			connection:Disconnect()
+ 		end
+ 		table.clear(connections)
++		for _, count in counting do
++			if count.Tween ~= nil then
++				(count.Tween :: Tween):Cancel()
++			end
++			count.Connection:Disconnect()
++			count.Value:Destroy()
++		end
++		table.clear(counting)
+ 		notice:Destroy()
+ 	end
+ 

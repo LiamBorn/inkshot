@@ -1,0 +1,1268 @@
+--!strict
+--[[
+	DataService/ProfileSchema — the stored profile (schema v6): defaults for new players, repair of
+	loaded data (reconcile), strict validation after every server mutation, the migration entry
+	point, and the Types/Player.ProfileView sent to the owner.
+
+	Stored profile v6 (server-only; the view is a subset):
+	  SchemaVersion, Level, Xp (progress inside the level), TotalXp (lifetime), Currency (= coins),
+	  OwnedCosmetics, Settings, Stats { Matches, Wins, Kills, Deaths, TurfInked },
+	  Medals { [medalId]: count }, RecentMatchIds (reward idempotency), CreatedAt, LastLoginAt, Logins,
+	  RecentMatches (v2, Chat 27B: MatchHistory summaries shown in PROFILE, newest first),
+	  (v4, wave H, Chat 35)
+	  Loadouts[1..4] = { Primary, Secondary, Utility, Special, Skins = { [slot] = SkinId } },
+	  SelectedLoadout (1-4),
+	  Inventory = { Items = { [instanceId] = { ItemId, SkinId?, Serial, AcquiredAt } }, NextId },
+	  Favorites = { instanceId },
+	  (v5, weapon showroom 2026-10-08: StoreService and the per-weapon kill counter, PLAN §§9-10, S18)
+	  Receipts = { receiptId } (the newest MaxReceipts store receipts this profile was granted, oldest
+	    first: a product's PurchaseId, "gift:<PurchaseId>" for a received gift; receipt idempotency),
+	  GiftTokens = { { BundleId, PurchaseId, At, RecipientUserId? } } (gift products bought and not
+	    delivered yet; RecipientUserId while a delivery is still being retried),
+	  PendingGift = { BundleId, RecipientUserId, Expires }? (the gift being prompted: the next gift
+	    receipt of BundleId goes to RecipientUserId until Expires),
+	  WeaponKills = { [itemId]: count } (all-time splats per weapon / sub item, any skin; ProgressionService).
+	  (v6, weekly quests 2026-10-10, reference/quests/CONTRACT.md §2; QuestService is its only writer)
+	  Quests = { Week (the quest week the slots belong to, Shared/Quests/QuestWeek; 0 = never drawn),
+	    Slots = { at most MaxQuestSlots Shared/Quests/QuestDraw.Slot: Template, Tier, Variant { Weapon? }, Text,
+	    Target, Progress (0..Target), Reward { Kind, Amount }, DoneAt (unix, 0 = not done), Paid },
+	    LastWeek = { the previous draw's template ids } }. The owner view (ProfileView.Quests) drops Template,
+	    Variant and LastWeek and adds Enabled and ResetsAt.
+	Every owned weapon / skin is an item instance (one per copy); Serial is its number in the exists
+	count of its key (ItemCatalog.KeyOf), 0 while not numbered yet (InventoryService numbers copies).
+	Structural only: whether items exist / are owned / fit their slots is InventoryService's job.
+	Owner: Chat 20 (v4: Chat 35; v5: weapon showroom stream B; v6: weekly quests build, server helper, 2026-10-10).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CombatTypes = require(ReplicatedStorage.Shared.Types.Combat)
+local ItemCatalog = require(ReplicatedStorage.Shared.Config.ItemCatalog)
+local MathUtil = require(ReplicatedStorage.Shared.Utilities.MathUtil)
+local PlayerTypes = require(ReplicatedStorage.Shared.Types.Player)
+local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
+local QuestConfig = require(ReplicatedStorage.Shared.Config.QuestConfig)
+local QuestWeek = require(ReplicatedStorage.Shared.Quests.QuestWeek)
+local TableUtil = require(ReplicatedStorage.Shared.Utilities.TableUtil)
+local DataConfig = require(script.Parent.DataConfig)
+local MatchHistory = require(script.Parent.MatchHistory)
+local Migrations = require(script.Parent.Migrations)
+local SettingsSchema = require(script.Parent.SettingsSchema)
+local Util = require(script.Parent.Util)
+
+type Loadout = CombatTypes.Loadout
+type PlayerSettings = PlayerTypes.PlayerSettings
+type ProfileStats = PlayerTypes.ProfileStats
+type ProfileView = PlayerTypes.ProfileView
+type MatchSummary = PlayerTypes.MatchSummary
+type InventoryView = PlayerTypes.InventoryView
+type InventoryItemView = PlayerTypes.InventoryItemView
+type LoadoutSlots = PlayerTypes.LoadoutSlots
+type QuestsView = PlayerTypes.QuestsView
+type QuestSlotView = PlayerTypes.QuestSlotView
+
+-- (v4) One loadout as stored. Skins: slot name -> skin id (may omit slots: the default skin is shown).
+export type LoadoutData = {
+	Primary: string,
+	Secondary: string,
+	Utility: string,
+	Special: string,
+	Skins: { [string]: string },
+}
+
+-- (v4) One owned copy.
+export type ItemInstance = {
+	ItemId: string,
+	SkinId: string?,
+	Serial: number, -- 0 = not numbered yet
+	AcquiredAt: number, -- unix seconds
+}
+
+export type InventoryData = {
+	Items: { [string]: ItemInstance },
+	NextId: number, -- the next instance id is "i" .. NextId
+}
+
+-- (v5) A gift product the profile bought and has not delivered yet (StoreService).
+export type GiftToken = {
+	BundleId: string,
+	PurchaseId: string, -- the gift product's receipt
+	At: number, -- unix seconds
+	RecipientUserId: number?, -- a delivery to this user is still being retried; nil = kept for the owner to send
+}
+
+-- (v5) The gift being prompted: the next gift receipt of BundleId goes to RecipientUserId (until Expires).
+export type PendingGift = {
+	BundleId: string,
+	RecipientUserId: number,
+	Expires: number, -- unix seconds
+}
+
+-- (v6, weekly quests 2026-10-10) One quest of the week as stored (the Shared/Quests/QuestDraw.Slot shape).
+export type QuestSlot = {
+	Template: string, -- Shared/Config/QuestCatalog template id
+	Tier: string, -- QuestConfig.Tiers entry
+	Variant: { Weapon: string? }, -- what the draw filled in ("$weapon" templates)
+	Text: string,
+	Target: number,
+	Progress: number, -- 0..Target (Round-scoped quests: the best round so far)
+	Reward: { Kind: string, Amount: number },
+	DoneAt: number, -- unix seconds it completed, 0 = not yet
+	Paid: boolean, -- the reward is in the profile
+}
+
+-- (v6) The week's quests.
+export type QuestsData = {
+	Week: number, -- Shared/Quests/QuestWeek week the slots belong to; 0 = never drawn
+	Slots: { QuestSlot },
+	LastWeek: { string }, -- the previous draw's template ids (avoided by the next draw)
+}
+
+export type ProfileData = {
+	SchemaVersion: number,
+	Level: number,
+	Xp: number,
+	TotalXp: number,
+	Currency: number,
+	OwnedCosmetics: { string },
+	Settings: PlayerSettings,
+	Stats: ProfileStats,
+	Medals: { [string]: number },
+	RecentMatchIds: { string },
+	CreatedAt: number,
+	LastLoginAt: number,
+	Logins: number,
+	RecentMatches: { MatchSummary }, -- (v2, Chat 27B) newest first
+	Loadouts: { LoadoutData }, -- (v4) exactly ItemCatalog.LoadoutCount
+	SelectedLoadout: number, -- (v4) 1..LoadoutCount
+	Inventory: InventoryData, -- (v4)
+	Favorites: { string }, -- (v4) instance ids
+	Receipts: { string }, -- (v5) store receipt ids, oldest first
+	GiftTokens: { GiftToken }, -- (v5)
+	PendingGift: PendingGift?, -- (v5)
+	WeaponKills: { [string]: number }, -- (v5) item id -> all-time splats
+	Quests: QuestsData, -- (v6) the week's quests (QuestService)
+}
+
+-- Server data merged into the owner view (DataService fills it).
+export type ViewExtras = {
+	Exists: { [string]: number }?,
+}
+
+export type LoadedProfile = {
+	Data: ProfileData?,
+	FromVersion: number,
+	Migrated: boolean,
+	Future: boolean, -- stored by a newer server: Data is a best-effort read-only interpretation
+	Repairs: { string },
+	Error: string?,
+}
+
+local ProfileSchema = {}
+
+ProfileSchema.CurrentVersion = Migrations.CurrentVersion
+ProfileSchema.InventoryViewVersion = 1
+
+local STAT_KEYS = { "Matches", "Wins", "Kills", "Deaths", "TurfInked" }
+local SLOT_KEYS = { "Primary", "Secondary", "Utility", "Special" }
+local SKIN_SLOTS = ItemCatalog.SlotNames
+local ID_LENGTH = ItemCatalog.MaxIdLength
+local INSTANCE_ID_LENGTH = 16
+local LEVEL = ProgressionConfig.Level
+local LOADOUT_COUNT = ItemCatalog.LoadoutCount
+
+-- (v5, weapon showroom 2026-10-08) Store and kill-counter bounds (StoreService and ProgressionService read them).
+ProfileSchema.MaxReceipts = 200 -- the newest receipt ids kept (older ones are dropped first)
+ProfileSchema.ReceiptIdLength = 128
+ProfileSchema.MaxGiftTokens = 50
+ProfileSchema.MaxWeaponKillKinds = 32
+local MAX_USER_ID = 2 ^ 53 -- Studio test players have negative user ids
+-- (v6, weekly quests) Quest bounds (QuestService reads them): slots a week and LastWeek ids, the stored text.
+ProfileSchema.MaxQuestSlots = QuestConfig.SlotsPerWeek
+ProfileSchema.QuestTextLength = 80
+
+-- Every stored top-level field (anything else is dropped by reconcile and refused by validate).
+local KNOWN_FIELDS: { [string]: boolean } = {
+	SchemaVersion = true,
+	Level = true,
+	Xp = true,
+	TotalXp = true,
+	Currency = true,
+	OwnedCosmetics = true,
+	Settings = true,
+	Stats = true,
+	Medals = true,
+	RecentMatchIds = true,
+	CreatedAt = true,
+	LastLoginAt = true,
+	Logins = true,
+	RecentMatches = true,
+	Loadouts = true,
+	SelectedLoadout = true,
+	Inventory = true,
+	Favorites = true,
+	Receipts = true,
+	GiftTokens = true,
+	PendingGift = true,
+	WeaponKills = true,
+	Quests = true,
+}
+
+local function isSkinSlot(key: any): boolean
+	return type(key) == "string" and table.find(SKIN_SLOTS, key) ~= nil
+end
+
+local function startOwned(kind: string): { string }
+	local items = {}
+	for _, item in ItemCatalog.Items do
+		if item.Kind == kind and item.StartOwned then
+			table.insert(items, item)
+		end
+	end
+	table.sort(items, function(a, b)
+		return a.SortOrder < b.SortOrder
+	end)
+	local ids: { string } = {}
+	for _, item in items do
+		table.insert(ids, item.Id)
+	end
+	return ids
+end
+
+-- The starter loadout with every slot's default skin.
+function ProfileSchema.starterLoadout(): LoadoutData
+	local source = ItemCatalog.StarterLoadout
+	local skins: { [string]: string } = {}
+	for _, slot in SKIN_SLOTS do
+		local skin = ItemCatalog.DefaultSkinOf((source :: any)[slot])
+		if skin ~= nil then
+			skins[slot] = skin
+		end
+	end
+	return {
+		Primary = source.Primary,
+		Secondary = source.Secondary,
+		Utility = source.Utility,
+		Special = source.Special,
+		Skins = skins,
+	}
+end
+
+local function emptyStats(): ProfileStats
+	return { Matches = 0, Wins = 0, Kills = 0, Deaths = 0, TurfInked = 0 }
+end
+
+-- The starter copies (one per starter item), unnumbered.
+local function starterInventory(now: number): InventoryData
+	local items: { [string]: ItemInstance } = {}
+	local nextId = 1
+	for _, itemId in ItemCatalog.StarterItems do
+		items["i" .. tostring(nextId)] = { ItemId = itemId, Serial = 0, AcquiredAt = now }
+		nextId += 1
+	end
+	return { Items = items, NextId = nextId }
+end
+
+-- A brand-new profile (level 1, the starter items and loadouts, start-owned cosmetics, default settings).
+function ProfileSchema.new(now: number): ProfileData
+	local loadouts: { LoadoutData } = {}
+	for _ = 1, LOADOUT_COUNT do
+		table.insert(loadouts, ProfileSchema.starterLoadout())
+	end
+	return {
+		SchemaVersion = ProfileSchema.CurrentVersion,
+		Level = LEVEL.Start,
+		Xp = 0,
+		TotalXp = 0,
+		Currency = 0,
+		OwnedCosmetics = startOwned("Cosmetic"),
+		Settings = SettingsSchema.defaults(),
+		Stats = emptyStats(),
+		Medals = {},
+		RecentMatchIds = {},
+		CreatedAt = now,
+		LastLoginAt = now,
+		Logins = 0,
+		RecentMatches = {},
+		Loadouts = loadouts,
+		SelectedLoadout = 1,
+		Inventory = starterInventory(now),
+		Favorites = {},
+		Receipts = {},
+		GiftTokens = {},
+		PendingGift = nil,
+		WeaponKills = {},
+		Quests = { Week = 0, Slots = {}, LastWeek = {} }, -- (v6) QuestService draws on load
+	}
+end
+
+local function wholeInRange(value: any, low: number, high: number): number?
+	if not MathUtil.isFinite(value) then
+		return nil
+	end
+	return math.clamp(math.floor(value), low, high)
+end
+
+-- The number in an instance id "i<N>" (0 when it has another form).
+local function instanceNumber(id: string): number
+	local digits = string.match(id, "^i(%d+)$")
+	return if digits ~= nil then (tonumber(digits) or 0) else 0
+end
+
+-- A loadout repaired field by field (bad ids -> the starter's, bad skin entries dropped).
+local function reconcileLoadout(raw: any): (LoadoutData, boolean)
+	local starter = ProfileSchema.starterLoadout()
+	if type(raw) ~= "table" then
+		return starter, true
+	end
+	local changed = false
+	local result: { [string]: any } = {}
+	for _, key in SLOT_KEYS do
+		if Util.isShortString(raw[key], ID_LENGTH) then
+			result[key] = raw[key]
+		else
+			result[key] = (starter :: any)[key]
+			changed = true
+		end
+	end
+	local skins: { [string]: string } = {}
+	if type(raw.Skins) == "table" then
+		for slot, skin in raw.Skins do
+			if isSkinSlot(slot) and Util.isShortString(skin, ID_LENGTH) then
+				skins[slot] = skin
+			else
+				changed = true
+			end
+		end
+	else
+		changed = true
+	end
+	result.Skins = skins
+	for key in raw do
+		if key ~= "Skins" and table.find(SLOT_KEYS, key) == nil then
+			changed = true -- unknown field dropped
+		end
+	end
+	return (result :: any) :: LoadoutData, changed
+end
+
+local INSTANCE_FIELDS: { [string]: boolean } = { ItemId = true, SkinId = true, Serial = true, AcquiredAt = true }
+
+local function validInstance(value: any): boolean
+	return type(value) == "table"
+		and Util.isShortString(value.ItemId, ID_LENGTH)
+		and (value.SkinId == nil or Util.isShortString(value.SkinId, ID_LENGTH))
+		and Util.isInteger(value.Serial)
+		and value.Serial >= 0
+		and MathUtil.isFinite(value.AcquiredAt)
+		and value.AcquiredAt >= 0
+end
+
+-- A stored copy repaired (a bad serial -> 0 = numbered again, a bad time -> now), or nil when its
+-- identity (ItemId / SkinId) is unreadable.
+local function repairInstance(value: any, now: number): (ItemInstance?, boolean)
+	if type(value) ~= "table" or not Util.isShortString(value.ItemId, ID_LENGTH) then
+		return nil, true
+	end
+	if value.SkinId ~= nil and not Util.isShortString(value.SkinId, ID_LENGTH) then
+		return nil, true
+	end
+	local changed = false
+	local serial = value.Serial
+	if not (Util.isInteger(serial) and serial >= 0) then
+		serial = 0
+		changed = true
+	end
+	local acquiredAt = value.AcquiredAt
+	if not (MathUtil.isFinite(acquiredAt) and acquiredAt >= 0) then
+		acquiredAt = now
+		changed = true
+	end
+	for key in value do
+		if not INSTANCE_FIELDS[key] then
+			changed = true
+		end
+	end
+	return { ItemId = value.ItemId, SkinId = value.SkinId, Serial = serial, AcquiredAt = acquiredAt }, changed
+end
+
+local function reconcileInventory(raw: any, now: number): (InventoryData, boolean)
+	local changed = type(raw) ~= "table"
+	local source: { [string]: any } = if type(raw) == "table" then raw else {}
+	local items: { [string]: ItemInstance } = {}
+	local highest = 0
+	local count = 0
+	if type(source.Items) == "table" then
+		local ids: { string } = {}
+		for id in source.Items do
+			if Util.isShortString(id, INSTANCE_ID_LENGTH) then
+				table.insert(ids, id)
+			else
+				changed = true
+			end
+		end
+		table.sort(ids)
+		for _, id in ids do
+			local copy, repaired = repairInstance(source.Items[id], now)
+			changed = changed or repaired
+			if copy ~= nil and count < DataConfig.MaxInventoryItems then
+				count += 1
+				items[id] = copy
+				highest = math.max(highest, instanceNumber(id))
+			else
+				changed = true
+			end
+		end
+	else
+		changed = true
+	end
+	for key in source do
+		if key ~= "Items" and key ~= "NextId" then
+			changed = true
+		end
+	end
+	local nextId = if Util.isInteger(source.NextId) and source.NextId >= 1 then source.NextId else 1
+	if nextId <= highest then
+		nextId = highest + 1
+	end
+	changed = changed or nextId ~= source.NextId
+	return { Items = items, NextId = nextId }, changed
+end
+
+-- (v5) A user id: a whole number other than 0 (Studio test players are negative).
+local function validUserId(value: any): boolean
+	return Util.isInteger(value) and value ~= 0 and math.abs(value) <= MAX_USER_ID
+end
+
+local TOKEN_FIELDS: { [string]: boolean } = { BundleId = true, PurchaseId = true, At = true, RecipientUserId = true }
+local PENDING_FIELDS: { [string]: boolean } = { BundleId = true, RecipientUserId = true, Expires = true }
+
+local function validToken(value: any): boolean
+	if type(value) ~= "table" then
+		return false
+	end
+	for key in value do
+		if not TOKEN_FIELDS[key] then
+			return false
+		end
+	end
+	return Util.isShortString(value.BundleId, ID_LENGTH)
+		and Util.isShortString(value.PurchaseId, ProfileSchema.ReceiptIdLength)
+		and MathUtil.isFinite(value.At)
+		and value.At >= 0
+		and (value.RecipientUserId == nil or validUserId(value.RecipientUserId))
+end
+
+local function validPendingGift(value: any): boolean
+	if type(value) ~= "table" then
+		return false
+	end
+	for key in value do
+		if not PENDING_FIELDS[key] then
+			return false
+		end
+	end
+	return Util.isShortString(value.BundleId, ID_LENGTH)
+		and validUserId(value.RecipientUserId)
+		and MathUtil.isFinite(value.Expires)
+		and value.Expires >= 0
+end
+
+-- (v5) The newest MaxReceipts unique receipt ids, oldest first; anything else is dropped.
+local function reconcileReceipts(raw: any): { string }
+	local list: { string } = {}
+	if type(raw) ~= "table" then
+		return list
+	end
+	local seen: { [string]: boolean } = {}
+	for _, id in ipairs(raw) do
+		if Util.isShortString(id, ProfileSchema.ReceiptIdLength) and not seen[id] then
+			seen[id] = true
+			table.insert(list, id)
+		end
+	end
+	while #list > ProfileSchema.MaxReceipts do
+		table.remove(list, 1)
+	end
+	return list
+end
+
+-- (v5) Gift tokens are paid for: every one whose identity (BundleId, PurchaseId) is readable is kept (a bad time ->
+-- now, a bad recipient -> none, extra fields dropped); duplicates by PurchaseId and anything over the cap are dropped.
+local function reconcileTokens(raw: any, now: number): { GiftToken }
+	local list: { GiftToken } = {}
+	if type(raw) ~= "table" then
+		return list
+	end
+	local seen: { [string]: boolean } = {}
+	for _, value in ipairs(raw) do
+		if #list >= ProfileSchema.MaxGiftTokens then
+			break
+		end
+		if
+			type(value) == "table"
+			and Util.isShortString(value.BundleId, ID_LENGTH)
+			and Util.isShortString(value.PurchaseId, ProfileSchema.ReceiptIdLength)
+			and not seen[value.PurchaseId]
+		then
+			seen[value.PurchaseId] = true
+			table.insert(list, {
+				BundleId = value.BundleId,
+				PurchaseId = value.PurchaseId,
+				At = if MathUtil.isFinite(value.At) and value.At >= 0 then value.At else now,
+				RecipientUserId = if validUserId(value.RecipientUserId) then value.RecipientUserId else nil,
+			})
+		end
+	end
+	return list
+end
+
+-- (v5) Per-weapon splat counts: short id keys, whole counts >= 0, at most MaxWeaponKillKinds (sorted ids first).
+local function reconcileWeaponKills(raw: any): { [string]: number }
+	local kills: { [string]: number } = {}
+	if type(raw) ~= "table" then
+		return kills
+	end
+	local ids: { string } = {}
+	for id, count in raw do
+		if Util.isShortString(id, ID_LENGTH) and wholeInRange(count, 0, math.huge) ~= nil then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	for index, id in ids do
+		if index > ProfileSchema.MaxWeaponKillKinds then
+			break
+		end
+		kills[id] = wholeInRange(raw[id], 0, math.huge) :: number
+	end
+	return kills
+end
+
+-- (v6, weekly quests) The fields of the stored quests and of one stored slot.
+local QUESTS_FIELDS: { [string]: boolean } = { Week = true, Slots = true, LastWeek = true }
+local QUEST_SLOT_FIELDS: { [string]: boolean } = {
+	Template = true,
+	Tier = true,
+	Variant = true,
+	Text = true,
+	Target = true,
+	Progress = true,
+	Reward = true,
+	DoneAt = true,
+	Paid = true,
+}
+
+local function validQuestVariant(value: any): boolean
+	if type(value) ~= "table" then
+		return false
+	end
+	for key in value do
+		if key ~= "Weapon" then
+			return false
+		end
+	end
+	return value.Weapon == nil or Util.isShortString(value.Weapon, ID_LENGTH)
+end
+
+local function validQuestReward(value: any): boolean
+	if type(value) ~= "table" then
+		return false
+	end
+	for key in value do
+		if key ~= "Kind" and key ~= "Amount" then
+			return false
+		end
+	end
+	return Util.isShortString(value.Kind, ID_LENGTH)
+		and Util.isInteger(value.Amount)
+		and value.Amount >= 0
+		and value.Amount <= ProgressionConfig.CurrencyMax
+end
+
+-- (v6) One stored quest slot, strictly: (true) or (false, reason).
+local function validQuestSlot(value: any): (boolean, string?)
+	if type(value) ~= "table" then
+		return false, "must be a table"
+	end
+	for key in value do
+		if not QUEST_SLOT_FIELDS[key] then
+			return false, "has an unknown field"
+		end
+	end
+	if not Util.isShortString(value.Template, ID_LENGTH) or not Util.isShortString(value.Tier, ID_LENGTH) then
+		return false, "needs a Template and a Tier"
+	end
+	if not validQuestVariant(value.Variant) then
+		return false, "Variant must be { Weapon? }"
+	end
+	if not Util.isShortString(value.Text, ProfileSchema.QuestTextLength) then
+		return false, "Text must be a short string"
+	end
+	if not (Util.isInteger(value.Target) and value.Target >= 1) then
+		return false, "Target must be a whole number >= 1"
+	end
+	if not (Util.isInteger(value.Progress) and value.Progress >= 0 and value.Progress <= value.Target) then
+		return false, "Progress must be a whole number in 0..Target"
+	end
+	if not validQuestReward(value.Reward) then
+		return false, "Reward must be { Kind, Amount }"
+	end
+	if not (Util.isInteger(value.DoneAt) and value.DoneAt >= 0) then
+		return false, "DoneAt must be a whole number >= 0"
+	end
+	if type(value.Paid) ~= "boolean" then
+		return false, "Paid must be a boolean"
+	end
+	return true, nil
+end
+
+--[[
+	(v6) The stored quests repaired, never wiped: a bad Week becomes 0 (QuestService draws again on load); each
+	slot gets fresh Variant / Reward tables with unknown fields dropped, Progress floored and clamped into
+	0..Target and a bad DoneAt set to 0, and is then kept only if it is a valid slot (a slot whose identity, target,
+	reward or Paid flag is unreadable is dropped: never paid twice, never guessed); slots and LastWeek ids beyond
+	MaxQuestSlots, duplicate or bad LastWeek ids and unknown fields are dropped.
+]]
+local function reconcileQuests(raw: any): QuestsData
+	local source: { [string]: any } = if type(raw) == "table" then raw else {}
+	local week = if Util.isInteger(source.Week) and source.Week >= 0 then source.Week else 0
+	local slots: { QuestSlot } = {}
+	if type(source.Slots) == "table" then
+		for _, value in ipairs(source.Slots) do
+			if #slots >= ProfileSchema.MaxQuestSlots then
+				break
+			end
+			if type(value) ~= "table" then
+				continue
+			end
+			local variant: any = value.Variant
+			if variant == nil then
+				variant = {}
+			elseif type(variant) == "table" then
+				variant = { Weapon = variant.Weapon }
+			end
+			local reward: any = value.Reward
+			if type(reward) == "table" then
+				reward = { Kind = reward.Kind, Amount = reward.Amount }
+			end
+			local progress = value.Progress
+			if Util.isInteger(value.Target) and value.Target >= 1 and MathUtil.isFinite(progress) then
+				progress = math.clamp(math.floor(progress), 0, value.Target)
+			end
+			local candidate = {
+				Template = value.Template,
+				Tier = value.Tier,
+				Variant = variant,
+				Text = value.Text,
+				Target = value.Target,
+				Progress = progress,
+				Reward = reward,
+				DoneAt = if MathUtil.isFinite(value.DoneAt) and value.DoneAt >= 0 then math.floor(value.DoneAt) else 0,
+				Paid = value.Paid,
+			}
+			if validQuestSlot(candidate) then
+				table.insert(slots, (candidate :: any) :: QuestSlot)
+			end
+		end
+	end
+	return {
+		Week = week,
+		Slots = slots,
+		LastWeek = Util.uniqueStrings(source.LastWeek, ID_LENGTH, ProfileSchema.MaxQuestSlots),
+	}
+end
+
+--[[
+	Repairs a (current-version) profile table field by field: missing or invalid fields get defaults,
+	numbers are clamped, lists are de-duplicated, unknown fields are dropped. Returns a fresh table
+	and the names of repaired fields (empty when the input was already valid).
+]]
+function ProfileSchema.reconcile(source: any, now: number): (ProfileData, { string })
+	local repairs: { string } = {}
+	local data: { [string]: any } = if type(source) == "table" then source else {}
+	local function note(field: string, changed: boolean)
+		if changed then
+			table.insert(repairs, field)
+		end
+	end
+
+	local level = wholeInRange(data.Level, LEVEL.Start, LEVEL.Max) or LEVEL.Start
+	note("Level", level ~= data.Level)
+	local xp = wholeInRange(data.Xp, 0, math.huge) or 0
+	if level >= LEVEL.Max then
+		xp = math.min(xp, ProgressionConfig.XpToNextLevel(level))
+	end
+	note("Xp", xp ~= data.Xp)
+	local totalXp = wholeInRange(data.TotalXp, 0, ProgressionConfig.TotalXpMax) or xp
+	note("TotalXp", totalXp ~= data.TotalXp)
+	local currency = wholeInRange(data.Currency, 0, ProgressionConfig.CurrencyMax) or 0
+	note("Currency", currency ~= data.Currency)
+
+	local ownedCosmetics = Util.uniqueStrings(data.OwnedCosmetics, ID_LENGTH, DataConfig.MaxOwnedItems)
+	note("OwnedCosmetics", not Util.deepEqual(ownedCosmetics, data.OwnedCosmetics))
+
+	local settings, settingsRepairs = SettingsSchema.reconcile(data.Settings)
+	for _, key in settingsRepairs do
+		table.insert(repairs, if key == "Settings" then key else "Settings." .. key)
+	end
+
+	local stats = emptyStats()
+	local rawStats = if type(data.Stats) == "table" then data.Stats else {}
+	note("Stats", type(data.Stats) ~= "table")
+	for _, key in STAT_KEYS do
+		local value = wholeInRange(rawStats[key], 0, math.huge) or 0
+		note("Stats." .. key, type(data.Stats) == "table" and value ~= rawStats[key]);
+		(stats :: any)[key] = value
+	end
+
+	local medals: { [string]: number } = {}
+	local medalsChanged = type(data.Medals) ~= "table"
+	if type(data.Medals) == "table" then
+		local kinds = 0
+		for id, count in data.Medals do
+			local whole = wholeInRange(count, 0, math.huge)
+			if Util.isShortString(id, ID_LENGTH) and whole ~= nil and kinds < ProgressionConfig.MaxMedalKinds then
+				kinds += 1
+				medals[id] = whole
+				medalsChanged = medalsChanged or whole ~= count
+			else
+				medalsChanged = true
+			end
+		end
+	end
+	note("Medals", medalsChanged)
+
+	local recent = Util.uniqueStrings(data.RecentMatchIds, ProgressionConfig.MatchIdMaxLength, math.huge)
+	while #recent > ProgressionConfig.RecentMatchMemory do
+		table.remove(recent, 1)
+	end
+	note("RecentMatchIds", not Util.deepEqual(recent, data.RecentMatchIds))
+
+	local createdAt = if MathUtil.isFinite(data.CreatedAt) and data.CreatedAt >= 0 then data.CreatedAt else now
+	note("CreatedAt", createdAt ~= data.CreatedAt)
+	local lastLoginAt = if MathUtil.isFinite(data.LastLoginAt) and data.LastLoginAt >= 0 then data.LastLoginAt else now
+	note("LastLoginAt", lastLoginAt ~= data.LastLoginAt)
+	local logins = wholeInRange(data.Logins, 0, math.huge) or 0
+	note("Logins", logins ~= data.Logins)
+	local history, historyChanged = MatchHistory.repair(data.RecentMatches)
+	note("RecentMatches", historyChanged)
+
+	-- (v4) loadouts, inventory, favourites
+	local loadouts: { LoadoutData } = {}
+	local rawLoadouts = if type(data.Loadouts) == "table" then data.Loadouts else {}
+	local loadoutsChanged = not Util.isArray(data.Loadouts) or #rawLoadouts ~= LOADOUT_COUNT
+	for index = 1, LOADOUT_COUNT do
+		local loadout, changed = reconcileLoadout(rawLoadouts[index])
+		loadouts[index] = loadout
+		loadoutsChanged = loadoutsChanged or changed
+	end
+	note("Loadouts", loadoutsChanged)
+	local selected = wholeInRange(data.SelectedLoadout, 1, LOADOUT_COUNT) or 1
+	note("SelectedLoadout", selected ~= data.SelectedLoadout)
+	local inventory, inventoryChanged = reconcileInventory(data.Inventory, now)
+	note("Inventory", inventoryChanged)
+	local favorites: { string } = {}
+	for _, id in Util.uniqueStrings(data.Favorites, INSTANCE_ID_LENGTH, DataConfig.MaxFavorites) do
+		if inventory.Items[id] ~= nil then
+			table.insert(favorites, id)
+		end
+	end
+	note("Favorites", not Util.deepEqual(favorites, data.Favorites))
+	-- (v5) store receipts, gift tokens, the pending gift, per-weapon splats
+	local receipts = reconcileReceipts(data.Receipts)
+	note("Receipts", not Util.deepEqual(receipts, data.Receipts))
+	local giftTokens = reconcileTokens(data.GiftTokens, now)
+	note("GiftTokens", not Util.deepEqual(giftTokens, data.GiftTokens))
+	local pendingGift: PendingGift? = if validPendingGift(data.PendingGift) then table.clone(data.PendingGift) else nil
+	note("PendingGift", data.PendingGift ~= nil and pendingGift == nil)
+	local weaponKills = reconcileWeaponKills(data.WeaponKills)
+	note("WeaponKills", not Util.deepEqual(weaponKills, data.WeaponKills))
+	-- (v6) the week's quests
+	local quests = reconcileQuests(data.Quests)
+	note("Quests", not Util.deepEqual(quests, data.Quests))
+	note("SchemaVersion", data.SchemaVersion ~= ProfileSchema.CurrentVersion)
+
+	for key in data do
+		if type(key) ~= "string" or not KNOWN_FIELDS[key] then
+			table.insert(repairs, "dropped " .. tostring(key))
+		end
+	end
+
+	local result: ProfileData = {
+		SchemaVersion = ProfileSchema.CurrentVersion,
+		Level = level,
+		Xp = xp,
+		TotalXp = math.max(totalXp, 0),
+		Currency = currency,
+		OwnedCosmetics = ownedCosmetics,
+		Settings = settings,
+		Stats = stats,
+		Medals = medals,
+		RecentMatchIds = recent,
+		CreatedAt = createdAt,
+		LastLoginAt = lastLoginAt,
+		Logins = logins,
+		RecentMatches = history,
+		Loadouts = loadouts,
+		SelectedLoadout = selected,
+		Inventory = inventory,
+		Favorites = favorites,
+		Receipts = receipts,
+		GiftTokens = giftTokens,
+		PendingGift = pendingGift,
+		WeaponKills = weaponKills,
+		Quests = quests,
+	}
+	return result, repairs
+end
+
+local function validateLoadouts(data: any): (boolean, string?)
+	if not Util.isArray(data.Loadouts) or #data.Loadouts ~= LOADOUT_COUNT then
+		return false, string.format("Loadouts must be an array of %d", LOADOUT_COUNT)
+	end
+	for index, loadout in data.Loadouts do
+		if type(loadout) ~= "table" then
+			return false, "Loadouts[" .. index .. "] must be a table"
+		end
+		for key in loadout do
+			if key ~= "Skins" and table.find(SLOT_KEYS, key) == nil then
+				return false, "Loadouts[" .. index .. "] has an unknown field"
+			end
+		end
+		for _, key in SLOT_KEYS do
+			if not Util.isShortString(loadout[key], ID_LENGTH) then
+				return false, string.format("Loadouts[%d].%s must be an item id", index, key)
+			end
+		end
+		if type(loadout.Skins) ~= "table" then
+			return false, "Loadouts[" .. index .. "].Skins must be a table"
+		end
+		for slot, skin in loadout.Skins do
+			if not isSkinSlot(slot) or not Util.isShortString(skin, ID_LENGTH) then
+				return false, "Loadouts[" .. index .. "].Skins must map slot names to skin ids"
+			end
+		end
+	end
+	if not (Util.isInteger(data.SelectedLoadout) and data.SelectedLoadout >= 1 and data.SelectedLoadout <= LOADOUT_COUNT) then
+		return false, "SelectedLoadout must be a loadout index"
+	end
+	return true, nil
+end
+
+local function validateInventory(data: any): (boolean, string?)
+	local inventory = data.Inventory
+	if type(inventory) ~= "table" or type(inventory.Items) ~= "table" then
+		return false, "Inventory.Items must be a table"
+	end
+	if not (Util.isInteger(inventory.NextId) and inventory.NextId >= 1) then
+		return false, "Inventory.NextId must be a whole number >= 1"
+	end
+	for key in inventory do
+		if key ~= "Items" and key ~= "NextId" then
+			return false, "Inventory has an unknown field"
+		end
+	end
+	local count = 0
+	for id, value in inventory.Items do
+		count += 1
+		if not Util.isShortString(id, INSTANCE_ID_LENGTH) then
+			return false, "Inventory.Items keys must be instance ids"
+		end
+		if not validInstance(value) then
+			return false, "Inventory.Items." .. tostring(id) .. " is not an item instance"
+		end
+		for key in value do
+			if not INSTANCE_FIELDS[key] then
+				return false, "Inventory.Items." .. tostring(id) .. " has an unknown field"
+			end
+		end
+		if instanceNumber(id) >= inventory.NextId then
+			return false, "Inventory.NextId must exceed every instance number"
+		end
+	end
+	if count > DataConfig.MaxInventoryItems then
+		return false, "Inventory.Items holds too many copies"
+	end
+	if not Util.isArray(data.Favorites) or #data.Favorites > DataConfig.MaxFavorites then
+		return false, "Favorites must be a short array"
+	end
+	local seen: { [string]: boolean } = {}
+	for _, id in data.Favorites do
+		if type(id) ~= "string" or seen[id] or inventory.Items[id] == nil then
+			return false, "Favorites must hold unique owned instance ids"
+		end
+		seen[id] = true
+	end
+	return true, nil
+end
+
+-- (v5) Receipts, GiftTokens, PendingGift and WeaponKills.
+local function validateStore(data: any): (boolean, string?)
+	local receipts = data.Receipts
+	if not Util.isArray(receipts) or #receipts > ProfileSchema.MaxReceipts then
+		return false, "Receipts must be a short array"
+	end
+	local seenReceipts: { [string]: boolean } = {}
+	for _, id in receipts do
+		if not Util.isShortString(id, ProfileSchema.ReceiptIdLength) or seenReceipts[id] then
+			return false, "Receipts must hold unique receipt ids"
+		end
+		seenReceipts[id] = true
+	end
+	local tokens = data.GiftTokens
+	if not Util.isArray(tokens) or #tokens > ProfileSchema.MaxGiftTokens then
+		return false, "GiftTokens must be a short array"
+	end
+	local seenTokens: { [string]: boolean } = {}
+	for _, token in tokens do
+		if not validToken(token) or seenTokens[token.PurchaseId] then
+			return false, "GiftTokens must hold unique gift tokens"
+		end
+		seenTokens[token.PurchaseId] = true
+	end
+	if data.PendingGift ~= nil and not validPendingGift(data.PendingGift) then
+		return false, "PendingGift must be { BundleId, RecipientUserId, Expires }"
+	end
+	local kills = data.WeaponKills
+	if type(kills) ~= "table" then
+		return false, "WeaponKills must be a table"
+	end
+	local kinds = 0
+	for id, count in kills do
+		kinds += 1
+		if not Util.isShortString(id, ID_LENGTH) or not (Util.isInteger(count) and count >= 0) then
+			return false, "WeaponKills entries must be item id -> whole count"
+		end
+	end
+	if kinds > ProfileSchema.MaxWeaponKillKinds then
+		return false, "WeaponKills holds too many weapons"
+	end
+	return true, nil
+end
+
+-- (v6, weekly quests) Quests: Week, at most MaxQuestSlots valid slots, at most MaxQuestSlots unique LastWeek ids.
+local function validateQuests(data: any): (boolean, string?)
+	local quests = data.Quests
+	if type(quests) ~= "table" then
+		return false, "Quests must be a table"
+	end
+	for key in quests do
+		if not QUESTS_FIELDS[key] then
+			return false, "Quests has an unknown field"
+		end
+	end
+	if not (Util.isInteger(quests.Week) and quests.Week >= 0) then
+		return false, "Quests.Week must be a whole number >= 0"
+	end
+	if not Util.isArray(quests.Slots) or #quests.Slots > ProfileSchema.MaxQuestSlots then
+		return false, string.format("Quests.Slots must be an array of at most %d", ProfileSchema.MaxQuestSlots)
+	end
+	for index, slot in quests.Slots do
+		local ok, why = validQuestSlot(slot)
+		if not ok then
+			return false, string.format("Quests.Slots[%d] %s", index, why or "is invalid")
+		end
+	end
+	if not Util.isArray(quests.LastWeek) or #quests.LastWeek > ProfileSchema.MaxQuestSlots then
+		return false, string.format("Quests.LastWeek must be an array of at most %d", ProfileSchema.MaxQuestSlots)
+	end
+	local seen: { [string]: boolean } = {}
+	for _, id in quests.LastWeek do
+		if not Util.isShortString(id, ID_LENGTH) or seen[id] then
+			return false, "Quests.LastWeek must hold unique template ids"
+		end
+		seen[id] = true
+	end
+	return true, nil
+end
+
+--[[
+	Strict check of a profile after a server mutation (no repair). Returns (true) or (false, reason).
+	A failing mutation is discarded by DataService:Update.
+]]
+function ProfileSchema.validate(data: any): (boolean, string?)
+	if type(data) ~= "table" then
+		return false, "profile is not a table"
+	end
+	if data.SchemaVersion ~= ProfileSchema.CurrentVersion then
+		return false, "SchemaVersion changed"
+	end
+	for key in data do
+		if type(key) ~= "string" or not KNOWN_FIELDS[key] then
+			return false, "unknown field " .. tostring(key)
+		end
+	end
+	if not (Util.isInteger(data.Level) and data.Level >= LEVEL.Start and data.Level <= LEVEL.Max) then
+		return false, "Level must be a whole number in range"
+	end
+	if not (Util.isInteger(data.Xp) and data.Xp >= 0) then
+		return false, "Xp must be a whole number >= 0"
+	end
+	if not (Util.isInteger(data.TotalXp) and data.TotalXp >= 0 and data.TotalXp <= ProgressionConfig.TotalXpMax) then
+		return false, "TotalXp must be a whole number in range"
+	end
+	if not (Util.isInteger(data.Currency) and data.Currency >= 0 and data.Currency <= ProgressionConfig.CurrencyMax) then
+		return false, "Currency must be a whole number in range"
+	end
+	local cosmetics = data.OwnedCosmetics
+	if not Util.isArray(cosmetics) or #cosmetics > DataConfig.MaxOwnedItems then
+		return false, "OwnedCosmetics must be an array"
+	end
+	local seenCosmetics = {}
+	for _, id in cosmetics do
+		if not Util.isShortString(id, ID_LENGTH) or seenCosmetics[id] then
+			return false, "OwnedCosmetics must hold unique item ids"
+		end
+		seenCosmetics[id] = true
+	end
+	local settingsOk, settingsReason = SettingsSchema.isValid(data.Settings)
+	if not settingsOk then
+		return false, settingsReason
+	end
+	if type(data.Stats) ~= "table" then
+		return false, "Stats must be a table"
+	end
+	for _, key in STAT_KEYS do
+		local value = data.Stats[key]
+		if not (Util.isInteger(value) and value >= 0) then
+			return false, "Stats." .. key .. " must be a whole number >= 0"
+		end
+	end
+	if type(data.Medals) ~= "table" or TableUtil.count(data.Medals) > ProgressionConfig.MaxMedalKinds then
+		return false, "Medals must be a small dictionary"
+	end
+	for id, count in data.Medals do
+		if not Util.isShortString(id, ID_LENGTH) or not (Util.isInteger(count) and count >= 0) then
+			return false, "Medals entries must be id -> whole count"
+		end
+	end
+	if not Util.isArray(data.RecentMatchIds) or #data.RecentMatchIds > ProgressionConfig.RecentMatchMemory then
+		return false, "RecentMatchIds must be a short array"
+	end
+	for _, id in data.RecentMatchIds do
+		if not Util.isShortString(id, ProgressionConfig.MatchIdMaxLength) then
+			return false, "RecentMatchIds must hold match ids"
+		end
+	end
+	for _, key in { "CreatedAt", "LastLoginAt" } do
+		if not (MathUtil.isFinite(data[key]) and data[key] >= 0) then
+			return false, key .. " must be a timestamp"
+		end
+	end
+	if not (Util.isInteger(data.Logins) and data.Logins >= 0) then
+		return false, "Logins must be a whole number >= 0"
+	end
+	local historyOk, historyReason = MatchHistory.validate(data.RecentMatches)
+	if not historyOk then
+		return false, historyReason
+	end
+	local loadoutsOk, loadoutsReason = validateLoadouts(data)
+	if not loadoutsOk then
+		return false, loadoutsReason
+	end
+	local inventoryOk, inventoryReason = validateInventory(data)
+	if not inventoryOk then
+		return false, inventoryReason
+	end
+	local storeOk, storeReason = validateStore(data)
+	if not storeOk then
+		return false, storeReason
+	end
+	local questsOk, questsReason = validateQuests(data)
+	if not questsOk then
+		return false, questsReason
+	end
+	local storable, why = Util.checkStorable(data)
+	if not storable then
+		return false, why
+	end
+	return true, nil
+end
+
+--[[
+	Turns a stored profile (any version) into current data: migrate, then reconcile. Future versions
+	are reconciled for read-only use (never saved back).
+]]
+function ProfileSchema.load(stored: any, now: number): LoadedProfile
+	local migration = Migrations.run(stored, { Now = now })
+	if migration.Error ~= nil then
+		return {
+			Data = nil,
+			FromVersion = migration.FromVersion,
+			Migrated = false,
+			Future = false,
+			Repairs = {},
+			Error = migration.Error,
+		}
+	end
+	local data, repairs = ProfileSchema.reconcile(migration.Data, now)
+	if migration.Future then
+		-- reconcile() stamps the current version; the stored copy keeps the newer one untouched.
+		repairs = {}
+	end
+	return {
+		Data = data,
+		FromVersion = migration.FromVersion,
+		Migrated = migration.FromVersion < migration.ToVersion,
+		Future = migration.Future,
+		Repairs = repairs,
+		Error = nil,
+	}
+end
+
+-- A loadout with every slot's skin filled (the slot item's default skin where none is stored).
+function ProfileSchema.filledLoadout(loadout: LoadoutData): LoadoutSlots
+	local skins: { [string]: string } = {}
+	for _, slot in SKIN_SLOTS do
+		local itemId = (loadout :: any)[slot] :: string
+		local skin = loadout.Skins[slot] or ItemCatalog.DefaultSkinOf(itemId)
+		if skin ~= nil then
+			skins[slot] = skin
+		end
+	end
+	return {
+		Primary = loadout.Primary,
+		Secondary = loadout.Secondary,
+		Utility = loadout.Utility,
+		Special = loadout.Special,
+		Skins = skins,
+	}
+end
+
+-- Shop-order rank of a copy (arsenal items, each before its skins; then other items). (weapon showroom) Every
+-- catalog key, so premium bundle skins (left out of the coin shop's ShopKeys) still sort right after their item.
+local SHOP_RANK: { [string]: number } = {}
+for index, key in ItemCatalog.CatalogKeys() do
+	SHOP_RANK[key] = index
+end
+
+local function rankOf(copy: ItemInstance): number
+	local rank = SHOP_RANK[ItemCatalog.KeyOf(copy.ItemId, copy.SkinId)]
+	if rank ~= nil then
+		return rank
+	end
+	local item = ItemCatalog.Items[copy.ItemId]
+	return if item ~= nil then 1000 + item.SortOrder else 100000
+end
+
+-- The owned copies in view order.
+local function itemViews(inventory: InventoryData): { InventoryItemView }
+	local list: { InventoryItemView } = {}
+	local ranks: { [string]: number } = {}
+	for id, copy in inventory.Items do
+		table.insert(list, { Id = id, ItemId = copy.ItemId, SkinId = copy.SkinId, Serial = copy.Serial })
+		ranks[id] = rankOf(copy)
+	end
+	table.sort(list, function(a: InventoryItemView, b: InventoryItemView): boolean
+		local ra, rb = ranks[a.Id], ranks[b.Id]
+		if ra ~= rb then
+			return ra < rb
+		end
+		local na, nb = instanceNumber(a.Id), instanceNumber(b.Id)
+		if na ~= nb then
+			return na < nb
+		end
+		return a.Id < b.Id
+	end)
+	return list
+end
+
+-- Net worth: the value of every owned copy (ItemCatalog.ValueOf; value = price until RAP exists).
+function ProfileSchema.netWorth(data: ProfileData): number
+	local total = 0
+	for _, copy in data.Inventory.Items do
+		total += ItemCatalog.ValueOf(ItemCatalog.KeyOf(copy.ItemId, copy.SkinId))
+	end
+	return total
+end
+
+-- The owned weapon item ids (legacy ProfileView.OwnedWeapons), catalog order.
+local function ownedWeapons(data: ProfileData): { string }
+	local seen: { [string]: boolean } = {}
+	local ids: { string } = {}
+	for _, copy in data.Inventory.Items do
+		local item = ItemCatalog.Items[copy.ItemId]
+		if copy.SkinId == nil and item ~= nil and item.Kind == "Weapon" and not seen[copy.ItemId] then
+			seen[copy.ItemId] = true
+			table.insert(ids, copy.ItemId)
+		end
+	end
+	table.sort(ids, function(a: string, b: string): boolean
+		return ItemCatalog.Items[a].SortOrder < ItemCatalog.Items[b].SortOrder
+	end)
+	return ids
+end
+
+-- (v6, weekly quests) The owner's view of the week's quests (Types/Player.QuestsView, CONTRACT.md §2): per slot the
+-- tier, text, target, progress, reward and done; ResetsAt = QuestWeek.resetsAt(Week) (0 while never drawn).
+local function questsView(data: ProfileData): QuestsView
+	local quests: any = if type(data.Quests) == "table" then data.Quests else {}
+	local week = if Util.isInteger(quests.Week) then quests.Week else 0
+	local slots: { QuestSlotView } = {}
+	for _, slot in (if type(quests.Slots) == "table" then quests.Slots else {}) do
+		table.insert(slots, {
+			Tier = slot.Tier,
+			Text = slot.Text,
+			Target = slot.Target,
+			Progress = slot.Progress,
+			Reward = { Kind = slot.Reward.Kind, Amount = slot.Reward.Amount },
+			Done = slot.Paid == true or slot.Progress >= slot.Target,
+		})
+	end
+	return {
+		Enabled = QuestConfig.Enabled,
+		Week = week,
+		ResetsAt = if week > 0 then QuestWeek.resetsAt(week) else 0,
+		Slots = slots,
+	}
+end
+
+-- The owner's view (Types/Player.ProfileView): fresh tables, safe to hand to other code.
+function ProfileSchema.toView(data: ProfileData, extras: ViewExtras?): ProfileView
+	local xpToNext = ProgressionConfig.XpToNextLevel(data.Level)
+	local loadouts: { LoadoutSlots } = {}
+	for _, loadout in data.Loadouts do
+		table.insert(loadouts, ProfileSchema.filledLoadout(loadout))
+	end
+	local selected = data.Loadouts[data.SelectedLoadout] or data.Loadouts[1]
+	local exists: { [string]: number } = {}
+	local known = if extras ~= nil then extras.Exists else nil
+	if known ~= nil then
+		for _, key in ItemCatalog.CatalogKeys() do -- (weapon showroom) premium skins too ("#0042 of N")
+			exists[key] = known[key] or 0
+		end
+	end
+	local inventory: InventoryView = {
+		Version = ProfileSchema.InventoryViewVersion,
+		Coins = data.Currency,
+		NetWorth = ProfileSchema.netWorth(data),
+		SelectedLoadout = data.SelectedLoadout,
+		Loadouts = loadouts,
+		Items = itemViews(data.Inventory),
+		Favorites = table.clone(data.Favorites),
+		Exists = exists,
+	}
+	local view: ProfileView = {
+		SchemaVersion = data.SchemaVersion,
+		Level = data.Level,
+		Xp = math.min(data.Xp, if data.Level >= LEVEL.Max then xpToNext else math.huge),
+		XpToNextLevel = xpToNext,
+		Currency = data.Currency,
+		Loadout = ItemCatalog.LegacyLoadout(selected),
+		OwnedWeapons = ownedWeapons(data),
+		OwnedCosmetics = table.clone(data.OwnedCosmetics),
+		Settings = table.clone(data.Settings),
+		Stats = table.clone(data.Stats),
+		RecentMatches = MatchHistory.copy(data.RecentMatches),
+		Inventory = inventory,
+		Quests = questsView(data), -- (v6, weekly quests)
+	}
+	-- (v5, weapon showroom S18) all-time splats per weapon item id (the showroom's KILLS chip). Types/Player.ProfileView
+	-- does not declare WeaponKills yet (requested from the lead), hence the untyped alias.
+	local extended: any = view
+	extended.WeaponKills = if type(data.WeaponKills) == "table" then table.clone(data.WeaponKills) else {}
+	return view
+end
+
+return ProfileSchema

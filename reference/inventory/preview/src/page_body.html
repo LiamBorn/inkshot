@@ -1,0 +1,291 @@
+<div class="wrap">
+  <header>
+    <span class="eyebrow">InkShot · plan + playable preview · 13 Oct 2026 · nothing built yet</span>
+    <h1>Inventory</h1>
+    <p class="lead">Today the <b>Inventory</b> button on the lobby hotbar only says "coming soon". This plan gives it a real screen: every <b>crate</b> and <b>consumable</b> you own, a pop-up for each one with <b>OPEN ×1 / ×5 / ×10</b> and a <b>Contents</b> list showing every skin's odds, and InkShot's own ink-splat motion throughout. It follows your RIVALS Backpack reference, restyled in InkShot's look.</p>
+  </header>
+
+  <section class="stage-card" aria-label="Playable preview">
+    <div class="modes" role="group" aria-label="Preview mode">
+      <button class="pill" id="m-live" data-mode="live" aria-pressed="true">Try it</button>
+      <button class="pill" id="m-open" data-mode="open" aria-pressed="false">Opening</button>
+      <button class="pill" id="m-crate" data-mode="crate" aria-pressed="false">Crate · OPEN ×5</button>
+      <button class="pill" id="m-ten" data-mode="ten" aria-pressed="false">OPEN ×10</button>
+      <button class="pill" id="m-consumable" data-mode="consumable" aria-pressed="false">Consumable</button>
+      <button class="pill" id="m-back" data-mode="back" aria-pressed="false">Back</button>
+    </div>
+    <div class="stage">
+      <video id="v3d" muted playsinline preload="auto" hidden></video>
+      <canvas id="c" width="1920" height="1080" aria-label="InkShot lobby and Inventory screen"></canvas>
+    </div>
+    <div class="controls" id="liveControls">
+      <button class="round" id="reset" title="Start over" aria-label="Start over">↺</button>
+      <span class="hint" id="liveHint">Click <b>Inventory</b> on the hotbar, then any tile. Crates open with ×1 / ×5 / ×10, <b>View</b> lists every skin (scroll it), consumables have <b>Use</b>. Esc goes back.</span>
+    </div>
+    <div class="controls" id="sceneControls" hidden>
+      <button class="round" id="play" aria-label="Play or pause">❚❚</button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Scene time">
+      <span class="time" id="time">0.0 / 0.0 s</span>
+      <label class="check"><input type="checkbox" id="caps" checked> Captions</label>
+    </div>
+    <p class="hint">The crate shows are the 3D renders from the crate plan, on the lobby plate. Koi Crate and Street Paint footage stand in for the other crates. Everything else is drawn live from the screen's layout and the game's InkSplat motion curves.</p>
+  </section>
+
+  <section class="band" aria-labelledby="h-what">
+    <h2 id="h-what">What the Inventory holds</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>Crates <span class="tag live">live</span></h3>
+        <p>Every crate you own, from the counts already saved on your profile (<code>Crates</code>, up to 999 each). The four crates in the game today:</p>
+      </div>
+      <div class="box">
+        <h3>Consumables <span class="tag new">new</span></h3>
+        <p>The game has none yet. Three proposals that fit what InkShot already has:</p>
+        <ul>
+          <li><b>2× XP Boost</b>: double match XP for 30 min; using another adds 30 min.</li>
+          <li><b>2× Coin Boost</b>: double match coins and splat bonuses for 30 min.</li>
+          <li><b>Quest Reroll</b>: swap one weekly quest for a new one.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Crate</th><th>Value</th><th>Duplicate pays</th><th><span class="rar" style="background:#b4bac4"></span>Common</th><th><span class="rar" style="background:#70d678"></span>Uncommon</th><th><span class="rar" style="background:#5aa0ff"></span>Rare</th><th><span class="rar" style="background:#b86eff"></span>Epic</th><th><span class="rar" style="background:#e86068"></span>Legendary</th></tr></thead>
+        <tbody>
+          <tr><td>Koi Crate</td><td class="n">5,000</td><td class="n">2,500</td><td class="n">35% <small>· 8.75% each</small></td><td class="n">30% <small>· 10%</small></td><td class="n">18% <small>· 9%</small></td><td class="n">11%</td><td class="n">6% <small>· 3%</small></td></tr>
+          <tr><td>Cosmic Vault Crate</td><td class="n">6,000</td><td class="n">3,000</td><td class="n">35% <small>· 8.75% each</small></td><td class="n">30% <small>· 10%</small></td><td class="n">18% <small>· 9%</small></td><td class="n">11%</td><td class="n">6% <small>· 3%</small></td></tr>
+          <tr><td>Neon Arcade Crate</td><td class="n">3,000</td><td class="n">1,500</td><td class="n">45% <small>· 11.25%</small></td><td class="n">28% <small>· 9.33%</small></td><td class="n">15% <small>· 7.5%</small></td><td class="n">8%</td><td class="n">4% <small>· 2%</small></td></tr>
+          <tr><td>Street Paint Crate</td><td class="n">1,500</td><td class="n">750</td><td class="n">52% <small>· 13%</small></td><td class="n">27% <small>· 9%</small></td><td class="n">13% <small>· 6.5%</small></td><td class="n">6%</td><td class="n">2% <small>· 1%</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Each crate holds 12 skins: 4 Common, 3 Uncommon, 2 Rare, 1 Epic, 2 Legendary. A roll picks the rarity first, then one skin of that rarity, so a skin's own chance is its rarity's % split across that rarity's skins. That per-skin % is what the Contents list shows. The game doesn't compute it anywhere today, so the screen will.</p>
+  </section>
+
+  <section class="band" aria-labelledby="h-click">
+    <h2 id="h-click">Clicking an item</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>A crate</h3>
+        <ul>
+          <li>The pop-up grows out of the tile: the crate turns slowly on rays in its own colour, with your count and the drop odds per rarity.</li>
+          <li><b>OPEN ×1 / ×5 / ×10</b>. A button you can't afford goes grey with a lock and "NEED 3 MORE", and shakes when pressed. The server caps an opening at 10, one at a time.</li>
+          <li><b>View</b> (Contents) flips the card to every skin in the crate, best first, with its own % and an OWNED tag showing what a duplicate pays.</li>
+          <li>Opening plays the crate show that's already live on the lobby plate (everyone in the lobby watches). Then the Inventory comes back with the count punched down: ×7 → ×2.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>A consumable</h3>
+        <ul>
+          <li>Same card: what it does, how long it lasts, how many you have.</li>
+          <li><b>Use</b>: "ACTIVE!" stamps across the art, the timer bar fills, the count drops.</li>
+          <li>While a boost runs, its tile keeps a live timer chip, so you can see it from the grid.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="h-motion">
+    <h2 id="h-motion">How it moves</h2>
+    <p>Entrances use the game's InkSplat kit at its quarter speed, so they match the death screen, lobby HUD and match HUD. Anything that answers a click runs at full speed, the same rule as the HUD redesign.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Moment</th><th>What happens</th><th>Kit piece · time</th></tr></thead>
+        <tbody>
+          <tr><td>Hotbar → Inventory</td><td>The button presses and bursts red ink, then the SPAWN splat wipe covers and opens on the screen (the same wipe every menu got today)</td><td class="n">Hud press · <code>OpenWipe</code> ≈ 2.5 s</td></tr>
+          <tr><td>Screen lands</td><td>Title splats in, tabs pop one by one, the panel settles, tiles land in a wave from the top-left, ×counts stamp, NEW stickers pop</td><td class="n">Splat 0.92 s · Dot 0.56 s, 0.035 s apart · Stamp 0.72 s</td></tr>
+          <tr><td>At rest</td><td>Calm. Only NEW tiles shine every 3 s and their sticker wobbles</td><td class="n">UiFx Shine</td></tr>
+          <tr><td>Hover a tile</td><td>Lifts 8 px, grows ×1.06, yellow outline (the gamepad-select look), one shine sweep, the crate bobs, two drips ooze from the bottom edge</td><td class="n">0.18 s in · Ooze 1.4 s loop</td></tr>
+          <tr><td>Press</td><td>Squash and pop with an ink burst and droplets in the item's colour</td><td class="n">0.93 → 1.06 → 1, 0.26 s</td></tr>
+          <tr><td>Pop-up</td><td>Grows from the tile to the centre, the screen dims, the crate splats in, odds bars fill, buttons stamp in</td><td class="n">Panel at 2× · 0.48 s</td></tr>
+          <tr><td>Tabs</td><td>The old grid dries away while the new one lands</td><td class="n">dry 0.32 s + Dot</td></tr>
+          <tr><td>View</td><td>The card slides sideways to the list, rows slide in one after another, scrolls smoothly</td><td class="n">spring 14/s</td></tr>
+          <tr><td>OPEN ×N</td><td>Lime burst, the crate squashes and leaps out of the card, the card dries, the splat wipe covers, the crate show plays, the wipe opens back on the Inventory and the count punches</td><td class="n">CrateShow 8–11 s</td></tr>
+          <tr><td>Use</td><td>"ACTIVE!" stamp, timer bar fills, count punches, tile gets a timer</td><td class="n">Stamp · punch</td></tr>
+          <tr><td>Back</td><td>No wipe: the screen dries and the lobby HUD pops straight back</td><td class="n">dry 0.22 s · Hud quick 0.26 s</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="h-build">
+    <h2 id="h-build">How it gets built</h2>
+    <p>Most of the hard part is already live: crate counts are saved, the server validates and rolls openings, and the crate show plays on the lobby plate. What's missing is the screen and a way for a player (not an admin) to ask for an opening.</p>
+    <ol class="steps">
+      <li><b>Open remote.</b> <code>RequestOpenCrate {CrateId, Count}</code> into the existing <code>CrateService:Open</code> (it already checks: lobby only, 1–10, owns enough, one opening at a time). Rate limit 1 per 1.5 s; register it in Remotes, RequestSchemas, <code>Contracts.spec</code> (8 → 9) and RemoteFuzz.</li>
+      <li><b>Client data.</b> <code>ProfileAdapter</code> starts reading <code>view.Crates</code> (nothing on the client reads it today).</li>
+      <li><b>The screen.</b> <code>StarterGui.UI.InventoryScreen</code> built from InkShot's existing parts (title splat, jelly panel, tab pills, Back, Close, currency), registered in <code>Keys.UiScreens</code> (20 → 21) with <code>OpenWipe = true</code>. Its layer order must not land on DisplayOrder 45, which the crate overlay uses.</li>
+      <li><b>Binder + motion.</b> <code>LobbyController.Screens.InventoryScreen</code> with a pure <code>Motion</code> module (the curves in this preview). An <code>"Inventory"</code> entry in <code>LobbyFlow</code>, and the hotbar's Inventory button opens it instead of "coming soon". LobbyController is at 199 of 200 locals, so new state goes in tables.</li>
+      <li><b>Badge.</b> <code>Hud:SetBadge("Inventory", n)</code> already works: show unopened crates plus new consumables.</li>
+      <li><b>Show hand-off.</b> On OPEN the screen hides under the wipe, CrateController plays the show, and when its results strip leaves the screen comes back on the same tab.</li>
+      <li><b>Consumables</b> (if you want them now): schema v9 <code>Consumables {[id] = count}</code> + <code>Boosts {XpUntil, CoinsUntil}</code>, <code>RequestUseItem</code>, Rewards applies the multipliers, QuestService gets a reroll.</li>
+    </ol>
+  </section>
+
+  <section class="band" aria-labelledby="h-dec">
+    <h2 id="h-dec">Decisions for you</h2>
+    <p>If you don't answer one, the recommendation is what gets built.</p>
+    <div class="decisions">
+      <div class="decision"><span class="id">D1</span><div><h3>Consumables now or later?</h3><p>The game has none; crates are the part that works today.</p><p class="rec">Recommended: <b>build the screen with crates now, add the three consumables right after</b> as the second step.</p></div></div>
+      <div class="decision"><span class="id">D2</span><div><h3>Which consumables, and where do they come from?</h3><p>Proposed: 2× XP, 2× Coins, Quest Reroll. They need a source: quest rewards, the Shop, or crates.</p><p class="rec">Recommended: <b>these three, earned as weekly-quest rewards first</b>; the Shop can sell them later.</p></div></div>
+      <div class="decision"><span class="id">D3</span><div><h3>After a crate show</h3><p>Come back to the Inventory on its own, or stay in the lobby like the RIVALS reference does.</p><p class="rec">Recommended: <b>come back to the Inventory</b>, so opening another batch is one click.</p></div></div>
+      <div class="decision"><span class="id">D4</span><div><h3>Wipe into the show?</h3><p>The splat wipe hides the cut from menu to plate. Without it the card dries and the plate is simply there.</p><p class="rec">Recommended: <b>the SPAWN splat wipe</b>, the same as opening menus.</p></div></div>
+      <div class="decision"><span class="id">D5</span><div><h3>Pop-up speed</h3><p>2× kit speed (about half a second) or the game's quarter speed (about one second) like the other menus' entrances.</p><p class="rec">Recommended: <b>2×</b>, because it answers a click.</p></div></div>
+      <div class="decision"><span class="id">D6</span><div><h3>Art: native build or a Figma design first?</h3><p>Every piece in this preview exists in InkShot already, so it can be built straight in Studio. Or you design an Inventory frame in Figma and I import it like the other screens.</p><p class="rec">Recommended: <b>build from the existing parts</b>, so the layout stays editable in Studio.</p></div></div>
+      <div class="decision"><span class="id">D7</span><div><h3>Hotbar badge number</h3><p>Unopened crates, or only items that are new since you last looked.</p><p class="rec">Recommended: <b>unopened crates + new consumables</b>.</p></div></div>
+      <div class="decision"><span class="id">D8</span><div><h3>Phones and gamepads</h3><p>Phones get 4 columns and a bigger pop-up. Gamepads move a yellow selection over the tiles and buttons.</p><p class="rec">Recommended: <b>yes to both</b> in the first build.</p></div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/*ASSETS*/
+</script>
+<script>
+/*SOURCES*/
+(() => {
+  const canvas = document.getElementById("c"), v3d = document.getElementById("v3d");
+  const CLIPS = { koi5: "media/koi5.mp4", koi1: "media/koi1.mp4", sp10: "media/sp10.mp4", sp1: "media/sp1.mp4" };
+  const CLIP_END = { koi5: 11.7, koi1: 9.6, sp10: 11.4, sp1: 8.4 }; // when the live prototype sends showEnd (after the results)
+  const els = { live: document.getElementById("liveControls"), scene: document.getElementById("sceneControls"), play: document.getElementById("play"),
+    scrub: document.getElementById("scrub"), time: document.getElementById("time"), caps: document.getElementById("caps") };
+  let mode = "live", playing = true, sceneT = 0, lastNow = 0, live = null, liveT0 = 0, hoverKey = null, opened = false;
+  const now = () => performance.now() / 1000;
+  const freshLive = () => { live = { title: "Live", dur: 1e9, start: "lobby", events: [] }; liveT0 = now(); hoverKey = null; opened = false; };
+  freshLive();
+  const liveT = () => now() - liveT0;
+  const push = (e) => { e.t = liveT(); live.events.push(e); };
+
+  function setMode(m) {
+    mode = m;
+    for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
+    els.live.hidden = m !== "live"; els.scene.hidden = m === "live";
+    if (m === "live") freshLive(); else { sceneT = 0; playing = true; }
+    canvas.style.cursor = "default";
+  }
+  for (const b of document.querySelectorAll("[data-mode]")) b.addEventListener("click", () => setMode(b.dataset.mode));
+  document.getElementById("reset").addEventListener("click", () => freshLive());
+  els.play.addEventListener("click", () => { playing = !playing; if (playing && sceneT >= SCENES[mode].dur - 0.01) sceneT = 0; });
+  els.scrub.addEventListener("input", () => { sceneT = (+els.scrub.value / 1000) * SCENES[mode].dur; playing = false; });
+
+  // ---------------------------------------------------------------- hit testing (design pixels)
+  const inRect = (B, x, y) => x >= B.x && x <= B.x + B.w && y >= B.y && y <= B.y + B.h;
+  function hitAt(x, y) {
+    const st = LAST; if (!st) return null;
+    const inv = st.inv, T = st.T;
+    if (inv.show && T >= inv.show.from - 1.6 && T < inv.show.to + 1.7) return null;
+    if (inv.wipes.some((w) => T >= w.at && T < w.at + WIPE.cover + WIPE.hold + 0.4)) return null;
+    if (!inv.shown || inv.exitAt !== null) {
+      if (!lobbyVisible(st)) return null;
+      for (const b of BUTTONS) { const p = part(BTN(b)); if (inRect({ x: p.ax - p.w / 2, y: p.ay - p.h / 2, w: p.w, h: p.h }, x, y)) return { key: "L:" + b, b }; }
+      return null;
+    }
+    const m = inv.modal;
+    if (m) {
+      if (m.closeAt !== null) return null;
+      if (inRect(CARD_BTNS.close, x, y)) return { key: "close" };
+      if (m.view === "card") for (const k of ["contents", "open1", "open5", "open10"]) if (inRect(CARD_BTNS[k], x, y)) return { key: "btn:" + k };
+      if (m.view === "consumable" && inRect(CARD_BTNS.use, x, y)) return { key: "btn:use" };
+      if (m.view === "contents" && inRect(CARD_BTNS.back, x, y)) return { key: "btn:back" };
+      if (!inRect(CARD, x, y)) return { key: "outside", passive: true };
+      return { key: "card", passive: true };
+    }
+    for (let i = 0; i < TABS.length; i++) if (inRect(tabBox(i), x, y)) return { key: "tab:" + TABS[i].id, tab: TABS[i].id };
+    if (inRect(BACK, x, y)) return { key: "back" };
+    const L = layout(inv.items.map((it) => Object.assign({}, it, { count: ownedNow(st, it.id) })), inv.tab);
+    for (const t of L.tiles) if (inRect(t, x, y)) return { key: t.key, id: t.item.id };
+    return null;
+  }
+  const toDesign = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1920, (e.clientY - r.top) / r.height * 1080]; };
+  function setHover(h) {
+    const key = h && !h.passive ? h.key : null;
+    if (key === hoverKey) return;
+    if (hoverKey) { if (hoverKey.startsWith("L:")) push({ ev: "Lunhover", path: BTN(hoverKey.slice(2)) }); else push({ ev: "unhover", key: hoverKey }); }
+    hoverKey = key;
+    if (key) { if (key.startsWith("L:")) push({ ev: "L", e: { ev: "hover", path: BTN(key.slice(2)), to: 1e9 } }); else push({ ev: "hover", key }); }
+    canvas.style.cursor = key ? "pointer" : "default";
+  }
+  canvas.addEventListener("pointermove", (e) => { if (mode !== "live") return; const [x, y] = toDesign(e); setHover(hitAt(x, y)); });
+  canvas.addEventListener("pointerleave", () => { if (mode === "live") setHover(null); });
+  canvas.addEventListener("click", (e) => {
+    if (mode !== "live") { playing = !playing; return; }
+    const [x, y] = toDesign(e); const h = hitAt(x, y); if (!h) return;
+    const st = LAST, inv = st.inv, m = inv.modal;
+    setHover(null);
+    if (h.b) {
+      if (h.b === "InventoryBtn") { push({ ev: "openInv" }); opened = true; }
+      else push({ ev: "L", e: { ev: "press", path: BTN(h.b), notice: "Only Inventory opens in this preview" } });
+    } else if (h.tab) push({ ev: "tab", tab: h.tab });
+    else if (h.id) push({ ev: "pick", id: h.id });
+    else if (h.key === "back") push({ ev: "closeInv" });
+    else if (h.key === "close" || h.key === "outside") push({ ev: "closeModal" });
+    else if (h.key === "btn:contents") push({ ev: "contents" });
+    else if (h.key === "btn:back") push({ ev: "back" });
+    else if (h.key === "btn:use") { if (ownedNow(st, m.id) > 0) push({ ev: "use" }); else push({ ev: "nope", key: h.key }); }
+    else if (h.key.startsWith("btn:open")) {
+      const n = +h.key.slice(8);
+      if (ownedNow(st, m.id) < n) push({ ev: "nope", key: h.key });
+      else push({ ev: "open", n, clip: m.id === "KoiCrate" ? (n === 1 ? "koi1" : "koi5") : (n === 1 ? "sp1" : "sp10") });
+    }
+  });
+  canvas.addEventListener("wheel", (e) => {
+    if (mode !== "live" || !LAST || !LAST.inv.modal || LAST.inv.modal.view !== "contents") return;
+    e.preventDefault();
+    const m = LAST.inv.modal, T = LAST.T;
+    let cur = 0;
+    if (m.scroll) { const u = clamp((T - m.scroll.at) / m.scroll.dur, 0, 1); cur = lerp(m.scroll.from, m.scroll.to, inOutSine(u)); }
+    const total = contentsRows(m.id).reduce((a, r) => a + r.h, 0);
+    const to = clamp((m.scroll ? m.scroll.to : cur) + e.deltaY * 1.2, 0, total - 486);
+    push({ ev: "scroll", to, dur: 0.25 });
+  }, { passive: false });
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || mode !== "live" || !LAST) return;
+    const inv = LAST.inv;
+    if (inv.modal && inv.modal.closeAt === null) push(inv.modal.view === "contents" ? { ev: "back" } : { ev: "closeModal" });
+    else if (inv.shown && inv.exitAt === null) push({ ev: "closeInv" });
+  });
+
+  // ---------------------------------------------------------------- the 3D show under the canvas
+  function syncVideo(r, running) {
+    if (!r.overlay) { if (!v3d.hidden) { v3d.pause(); v3d.hidden = true; } return; }
+    const src = CLIPS[r.clip];
+    if (v3d.dataset.clip !== r.clip) { v3d.dataset.clip = r.clip; v3d.src = src; }
+    v3d.hidden = false;
+    const want = r.clipT;
+    if (running) { if (v3d.paused) v3d.play().catch(() => {}); if (Math.abs(v3d.currentTime - want) > 0.3) v3d.currentTime = want; }
+    else { if (!v3d.paused) v3d.pause(); if (Math.abs(v3d.currentTime - want) > 0.04) v3d.currentTime = want; }
+  }
+
+  // ---------------------------------------------------------------- frame loop
+  function frame() {
+    const t = now(), dt = Math.min(0.1, t - lastNow); lastNow = t;
+    let r;
+    if (mode === "live") {
+      const T = liveT();
+      const st0 = LAST && LAST.inv;
+      if (st0 && st0.show && st0.show.to === 1e9 && !live.events.some((e) => e.ev === "showEnd" && e.t > st0.show.from)) {
+        const endAt = st0.show.from + CLIP_END[st0.show.clip];
+        if (T >= endAt) push({ ev: "showEnd" });
+      }
+      r = renderFrame(live, T, { noCursor: true, noCaption: true });
+      if (!opened && lobbyVisible(LAST)) {
+        // a soft ring around Inventory until the first open
+        const p = part(BTN("InventoryBtn")), k = (T % 1.6) / 1.6;
+        ctx.save(); ctx.beginPath(); ctx.arc(p.ax, p.ay, 70 + 40 * k, 0, Math.PI * 2);
+        ctx.lineWidth = 5; ctx.strokeStyle = `rgba(255,226,64,${0.9 * (1 - k)})`; ctx.stroke(); ctx.restore();
+      }
+      syncVideo(r, true);
+    } else {
+      const sc = SCENES[mode];
+      if (playing) { sceneT += dt; if (sceneT >= sc.dur) { sceneT = sc.dur; playing = false; } }
+      r = renderFrame(mode, sceneT, { noCaption: !els.caps.checked });
+      els.scrub.value = String(Math.round(sceneT / sc.dur * 1000));
+      els.time.textContent = `${sceneT.toFixed(1)} / ${sc.dur.toFixed(1)} s`;
+      els.play.textContent = playing ? "❚❚" : "▶";
+      syncVideo(r, playing);
+    }
+    requestAnimationFrame(frame);
+  }
+  boot(canvas).then(() => { lastNow = now(); requestAnimationFrame(frame); }).catch((e) => { console.error(e); });
+})();
+</script>

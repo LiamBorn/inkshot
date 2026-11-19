@@ -1,0 +1,217 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Crosshair preview renderer</title>
+<style>
+  @font-face { font-family: "Fredoka"; src: url("FredokaOne-Regular.ttf"); }
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="xhair.js"></script>
+<script src="scenes.js"></script>
+<script src="ref/index.js"></script>
+<script>
+"use strict";
+const X = window.Xhair, SC = window.Scenes;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const W = 1920, H = 1080, CX = 960, CY = 540;
+const IMG = {};
+const load = (key, src) => new Promise((res) => { const i = new Image(); i.onload = () => { IMG[key] = i; res(); }; i.onerror = () => { console.error("missing " + src); res(); }; i.src = src; });
+
+// ---- layers
+let hudLayer = null, scene3d = null;
+function buildHud() {
+  hudLayer = document.createElement("canvas"); hudLayer.width = W; hudLayer.height = H;
+  const h = hudLayer.getContext("2d");
+  h.drawImage(IMG.squid, 0, 0, W, H);
+  h.globalCompositeOperation = "destination-in";
+  h.drawImage(IMG.mask, 0, 0, W, H);
+  scene3d = document.createElement("canvas"); scene3d.width = W; scene3d.height = H;
+}
+const BG = { kid: "kid3d", squid: "squid3d", tp1: "tp1", tp2: "tp2", kidfull: "kidfull" };
+
+function drawWorld(g, bg) {
+  g.save();
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  g.translate(CX + (bg.dx || 0), CY + (bg.dy || 0));
+  g.scale(bg.zoom || 1, bg.zoom || 1);
+  g.translate(-CX, -CY);
+  for (const l of bg.layers) {
+    if (l.alpha <= 0) continue;
+    g.globalAlpha = l.alpha;
+    g.drawImage(IMG[BG[l.img]], -6, -4, W + 12, H + 8);
+  }
+  g.restore();
+  g.globalAlpha = 1;
+  if (bg.hud) g.drawImage(hudLayer, 0, 0);
+}
+
+// ---- overlay helpers
+function panel(x, y, w, h, r, fill, stroke) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  ctx.fillStyle = fill; ctx.fill();
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+}
+function text(s, x, y, size, color, align, stroke) {
+  ctx.font = `${size}px Fredoka`; ctx.textAlign = align || "left"; ctx.textBaseline = "alphabetic";
+  if (stroke) { ctx.lineWidth = stroke; ctx.strokeStyle = "rgba(10,16,26,0.9)"; ctx.lineJoin = "round"; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function wrapWidth(s, size) { ctx.font = `${size}px Fredoka`; return ctx.measureText(s).width; }
+
+function wrap(s, size, maxW) {
+  const words = s.split(" "), lines = []; let cur = "";
+  for (const w of words) { const n = cur ? cur + " " + w : w; if (wrapWidth(n, size) > maxW && cur) { lines.push(cur); cur = w; } else cur = n; }
+  if (cur) lines.push(cur); return lines;
+}
+function titleBlock(sc, caption, slow) {
+  const colW = 380;
+  let y = 22;
+  const subLines = sc.sub ? wrap(sc.sub, 18, colW - 40) : [];
+  const h = 52 + subLines.length * 22 + (subLines.length ? 8 : 0);
+  panel(24, y, colW, h, 16, "rgba(12,18,30,0.80)");
+  text(sc.title, 44, y + 42, 29, "#fff");
+  subLines.forEach((l, i) => text(l, 44, y + 70 + i * 22, 18, "rgba(255,255,255,0.78)"));
+  y += h + 10;
+  if (caption) {
+    const lines = wrap(caption, 20, colW - 40);
+    const ch = 18 + lines.length * 25;
+    panel(24, y, colW, ch, 14, "rgba(255,255,255,0.95)");
+    lines.forEach((l, i) => text(l, 44, y + 30 + i * 25, 20, "#14202e"));
+    y += ch + 10;
+  }
+  if (slow) {
+    panel(24, y, 236, 40, 12, "rgba(255,196,64,0.95)");
+    text("SLOW MOTION  ×¼", 42, y + 28, 22, "#2a1a00");
+  }
+}
+
+// inset: a zoomed copy of the screen centre (vector crosshair on top)
+function inset(x, y, size, zoom, focus, S, label, opts) {
+  opts = opts || {};
+  const src = size / zoom;
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, size, size, 16); ctx.clip();
+  ctx.drawImage(scene3d, CX + focus[0] - src / 2, CY + focus[1] - src / 2, src, src, x, y, size, size);
+  const ox = x + size / 2 - focus[0] * zoom, oy = y + size / 2 - focus[1] * zoom;
+  X.draw(ctx, S, { x: ox, y: oy, scale: zoom, look: opts.look });
+  if (opts.ghost) ghostBoxes(ox, oy, zoom, opts.ghost);
+  ctx.restore();
+  ctx.beginPath(); ctx.roundRect(x, y, size, size, 16); ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = 3; ctx.stroke();
+  panel(x, y - 40, wrapWidth(label, 19) + 32, 32, 10, "rgba(12,18,30,0.82)");
+  text(label, x + 16, y - 17, 19, "#fff");
+}
+// the keys the player is holding (squid scene): Shift, A, D
+function keycaps(x, y, k) {
+  const caps = [["Shift", k.shift, 74], ["A", k.left, 42], ["D", k.right, 42]];
+  let cx = x;
+  for (const [label, on, w] of caps) {
+    panel(cx, y, w, 40, 9, on ? "rgba(255,138,31,0.98)" : "rgba(12,18,30,0.78)", on ? "#fff" : "rgba(255,255,255,0.45)");
+    text(label, cx + w / 2, y + 28, 20, on ? "#1b0f00" : "rgba(255,255,255,0.75)", "center");
+    cx += w + 8;
+  }
+}
+function refInset(x, y, size, refT, focusPhys, zoomPhys, label) {
+  const idx = Math.round(refT / 0.02841);
+  const img = IMG["r" + idx] || IMG["r" + (idx - 1)] || IMG["r" + (idx + 1)];
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, size, size, 16); ctx.clip();
+  ctx.fillStyle = "#333"; ctx.fillRect(x, y, size, size);
+  if (img) {
+    const src = size / zoomPhys;
+    ctx.drawImage(img, 180 + focusPhys[0] - src / 2, 180 + focusPhys[1] - src / 2, src, src, x, y, size, size);
+  }
+  ctx.restore();
+  ctx.beginPath(); ctx.roundRect(x, y, size, size, 16); ctx.strokeStyle = "rgba(255,214,90,0.95)"; ctx.lineWidth = 3; ctx.stroke();
+  panel(x, y - 40, wrapWidth(label, 19) + 32, 32, 10, "rgba(70,48,0,0.88)");
+  text(label, x + 16, y - 17, 19, "#ffe7a6");
+  text(`${refT.toFixed(2)} s`, x + size - 12, y + size - 12, 16, "rgba(255,255,255,0.9)", "right", 3);
+}
+function ghostBoxes(ox, oy, z, a) {
+  const G = X.GAUGE;
+  ctx.save(); ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(80,230,255,${a})`;
+  ctx.strokeRect(ox + (G.iconX - G.icon / 2) * z, oy + (G.iconY - G.icon / 2) * z, G.icon * z, G.icon * z);
+  ctx.strokeRect(ox + (G.barX - G.barW / 2) * z, oy + (G.barY - G.barH / 2) * z, G.barW * z, G.barH * z);
+  ctx.restore();
+}
+
+// the class strip: six crosshairs, the current one lit
+function classStrip(sc, s, S) {
+  const cur = sc.block(s);
+  const x0 = 40, y0 = 780, cell = 92;
+  panel(x0 - 14, y0 - 56, cell * 3 + 28, cell * 2 + 72, 18, "rgba(12,18,30,0.72)");
+  text("WEAPON CLASSES", x0, y0 - 22, 20, "rgba(255,255,255,0.85)");
+  sc.order.forEach((o, i) => {
+    const cx = x0 + (i % 3) * cell + cell / 2, cy = y0 + Math.floor(i / 3) * cell + cell / 2 - 6;
+    const on = i === cur;
+    panel(cx - cell / 2 + 4, cy - cell / 2 + 4, cell - 8, cell - 8, 14, on ? "rgba(255,138,31,0.95)" : "rgba(255,255,255,0.08)");
+    ctx.save(); ctx.translate(cx, cy - 6); ctx.scale(0.62, 0.62);
+    X.drawStyle(ctx, o.style, { spread: 0, kick: 0, charge: o.style === "Sniper" ? 0.0 : 0, zoom: 0, loaded: true, armed: 1, shots: 0, color: [255, 255, 255], alpha: on ? 1 : 0.55, armAlpha: 1, dotAlpha: 1 });
+    ctx.restore();
+    text(X.STYLES[o.style].label.replace("ASSAULT ", ""), cx, cy + cell / 2 - 12, 13, on ? "#fff" : "rgba(255,255,255,0.6)", "center");
+  });
+  const st = X.STYLES[sc.order[cur].style];
+  panel(26, 640, Math.max(wrapWidth(st.label, 34), wrapWidth(st.guns, 19)) + 44, 92, 16, "rgba(12,18,30,0.82)");
+  text(st.label, 46, 682, 34, "#fff");
+  text(st.guns, 46, 714, 19, "rgba(255,214,140,0.95)");
+}
+
+// ---- the frame
+window.renderAt = function (name, t) {
+  const sc = SC[name];
+  const s = sc.sim(t);
+  const S = X.replay(sc.script, s);
+  const bg = sc.background(s);
+  const g = scene3d.getContext("2d");
+  drawWorld(g, bg);
+  ctx.drawImage(scene3d, 0, 0);
+  X.draw(ctx, S, { x: CX, y: CY });
+  if (sc.ghost && sc.ghost(t) > 0) ghostBoxes(CX, CY, 1, sc.ghost(t));
+  const cap = (sc.captions(s, t) || [])[0];
+  titleBlock(sc, cap, sc.slow(t));
+  if (name === "squid") {
+    inset(40, 300, 360, 1.5, [0, 10], S, "THE PLAN  ×1.5");
+    keycaps(52, 300 + 360 - 54, sc.keys(s));
+    const r = sc.ref(t);
+    if (r != null) refInset(420, 300, 360, r, [0, 15], 1.0, "YOUR VIDEO  (same scale)");
+    const note = sc.refNote && sc.refNote(t);
+    if (note) {
+      panel(420, 300, 360, 360, 16, "rgba(12,18,30,0.82)", "rgba(255,214,90,0.95)");
+      panel(420, 260, wrapWidth("YOUR VIDEO", 19) + 32, 32, 10, "rgba(70,48,0,0.88)");
+      text("YOUR VIDEO", 436, 283, 19, "#ffe7a6");
+      note.forEach((l, i) => text(l, 600, 458 + i * 34, 23, i ? "#ffd046" : "#eef3f8", "center"));
+    }
+  } else if (name === "gauge") {
+    inset(40, 300, 360, 2, [30, 30], S, "THE PLAN  ×2", { ghost: sc.ghost(t) });
+    refInset(420, 300, 360, sc.ref(t), [45, 45], 1.3333, "YOUR VIDEO  (same scale)");
+    if (sc.ghost(t) > 0) { panel(40, 676, 740, 40, 12, "rgba(12,18,30,0.8)"); text("dashed boxes = where the icon and bar sit in your video", 58, 703, 19, "rgb(120,236,255)"); }
+  } else if (name === "classes") {
+    inset(40, 270, 340, 1.4, [0, 12], S, "×1.4");
+    classStrip(sc, s, S);
+  }
+};
+window.sceneInfo = () => Object.fromEntries(Object.entries(SC).filter(([k, v]) => v && v.dur).map(([k, v]) => [k, v.dur]));
+window.stills = () => ({
+  squid_kid: { scene: "squid", t: 1.6 }, squid_dive: { scene: "squid", t: 2.75 }, squid_swim: { scene: "squid", t: 3.6 }, squid_left: { scene: "squid", t: 4.5 },
+  gauge_drain: { scene: "gauge", t: 3.0 }, gauge_reload: { scene: "gauge", t: 5.0 },
+  class_rifle: { scene: "classes", t: 2.5 }, class_smg: { scene: "classes", t: 6.2 }, class_sniper: { scene: "classes", t: 10.5 },
+  class_explosive: { scene: "classes", t: 14.62 }, class_shotgun: { scene: "classes", t: 19.05 }, class_pistol: { scene: "classes", t: 24.0 },
+});
+
+(async () => {
+  const jobs = [load("kid3d", "bg/kid3d.jpg"), load("squid3d", "bg/squid3d.jpg"), load("squid", "bg/squid.jpg"), load("kidfull", "bg/kid.jpg"), load("mask", "bg/hudmask.png"), load("tp1", "bg/bg_third_person_1.jpg"), load("tp2", "bg/bg_third_person_2.jpg")];
+  for (const k of Object.keys(window.REF_INDEX)) jobs.push(load("r" + (+k), `ref/r${String(k).padStart(4, "0")}.jpg`));
+  await Promise.all(jobs);
+  await document.fonts.load("30px Fredoka");
+  buildHud();
+  window.isReady = true;
+  const q = new URLSearchParams(location.search);
+  if (q.get("scene")) window.renderAt(q.get("scene"), +(q.get("t") || 0));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<title>INKWAVE Skin Crates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column (≈ 72ch) with a wider video band; sections are plain, tables carry the detail. */
+:root {
+  --bg: #f3f5fb;
+  --surface: #ffffff;
+  --surface-2: #e9ecf6;
+  --fg: #15172a;
+  --muted: #555a74;
+  --line: #d5d9e8;
+  --ink: #16162a;          /* crate-panel navy */
+  --lime: #c6ff3d;         /* crate-panel lime (fills only) */
+  --on-lime: #101018;
+  --link: #2a5ee8;
+  --code-bg: #e6e9f4;
+  --common: #b4bac4; --uncommon: #70d678; --rare: #5aa0ff; --epic: #b86eff; --legendary: #e86068; --mythic: #ffc93d;
+  --f-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --f-body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1020; --surface: #171931; --surface-2: #1e2140; --fg: #eceefe; --muted: #a3a8c8; --line: #2c3056;
+    --link: #8fb4ff; --code-bg: #1c1f3c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1020; --surface: #171931; --surface-2: #1e2140; --fg: #eceefe; --muted: #a3a8c8; --line: #2c3056;
+  --link: #8fb4ff; --code-bg: #1c1f3c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.6; margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 80px; }
+.col { max-width: 760px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.7rem; margin-block: 56px 14px; }
+h3 { font-size: 1.2rem; margin-block: 26px 8px; }
+p { margin: 0 0 12px; }
+a { color: var(--link); }
+code { font-family: var(--f-mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+pre { font-family: var(--f-mono); font-size: 0.82rem; line-height: 1.55; background: var(--code-bg); padding: 14px 16px; border-radius: 10px; overflow-x: auto; margin: 0 0 14px; }
+.label { font-family: var(--f-body); font-weight: 800; font-size: 0.74rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+
+/* header */
+header { display: grid; gap: 14px; padding-block: 8px 6px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { font-weight: 800; font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); }
+.chip.lime { background: var(--lime); color: var(--on-lime); border-color: transparent; }
+.lede { font-size: 1.12rem; max-width: 68ch; }
+.note { border-left: 4px solid var(--lime); background: var(--surface); padding: 10px 14px; border-radius: 0 10px 10px 0; max-width: 72ch; }
+
+/* videos */
+.hero-video { margin-top: 22px; display: grid; gap: 8px; }
+video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 14px; background: var(--ink); }
+.vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px 20px; margin-top: 18px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+figcaption { font-size: 0.93rem; color: var(--muted); }
+figure img { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: 14px; background: var(--ink); }
+.tag { font-family: var(--f-body); font-weight: 800; font-size: 0.7rem; letter-spacing: 0.09em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); margin-right: 6px; vertical-align: 2px; }
+.tag.new { background: var(--lime); color: var(--on-lime); }
+figcaption b { color: var(--fg); font-family: var(--f-display); font-weight: 600; font-size: 1.05rem; display: block; }
+
+/* tables */
+.tbl { overflow-x: auto; margin: 6px 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; padding: 9px 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 800; font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rec { font-weight: 800; }
+
+/* rarity pills */
+.r { display: inline-block; font-family: var(--f-display); font-weight: 600; font-size: 0.8rem; padding: 1px 9px; border-radius: 999px; color: #101018; white-space: nowrap; }
+.r.c { background: var(--common); } .r.u { background: var(--uncommon); } .r.ra { background: var(--rare); }
+.r.e { background: var(--epic); } .r.l { background: var(--legendary); }
+.r.m { background: linear-gradient(90deg, #ffc93d, #ff8ad8, #8af4ff, #ffc93d); }
+
+/* crate cards */
+.crates { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; margin-top: 10px; }
+.crate { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.crate h3 { margin: 0; display: flex; align-items: center; gap: 10px; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.oddsbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--surface-2); }
+.oddsbar span { display: block; min-width: 3px; }
+.odds { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.odds dd { margin: 0; text-align: right; }
+.odds dt { color: var(--muted); }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+summary { cursor: pointer; font-weight: 800; font-size: 0.9rem; }
+summary:focus-visible, a:focus-visible, video:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+.pool { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 5px; font-size: 0.9rem; }
+.pool li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.pool .gun { color: var(--muted); }
+
+/* timeline strip */
+.strip { display: grid; grid-template-columns: repeat(8, minmax(110px, 1fr)); gap: 0; overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.step { padding: 12px 12px 14px; border-right: 1px solid var(--line); min-width: 0; }
+.step:last-child { border-right: 0; }
+.step .t { font-family: var(--f-mono); font-size: 0.78rem; color: var(--muted); }
+.step b { font-family: var(--f-display); font-weight: 600; display: block; font-size: 1rem; margin-bottom: 2px; }
+.step p { font-size: 0.84rem; margin: 0; color: var(--muted); }
+.step.key { background: var(--surface-2); }
+.timewrap { overflow-x: auto; }
+.timewrap .strip { min-width: 900px; overflow: visible; }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.panel h3 { margin-top: 0; }
+ul.tight { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+footer { margin-top: 60px; color: var(--muted); font-size: 0.88rem; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (max-width: 520px) { .wrap { padding-inline: 16px; } h2 { margin-top: 44px; } .vgrid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="status"><span class="chip lime">LIVE IN WIP</span><span class="chip">Admin commands only</span><span class="chip">Koi Crate: live</span><span class="chip">12 Oct 2026</span></div>
+    <h1>INKWAVE Skin Crates</h1>
+    <p class="lede">A crate drops out of the sky in front of you, lands with an ink splat, shakes, bursts open and shows the gun skin inside. Everyone nearby watches it happen. You can open up to ten at once: they all drop, then open together.</p>
+    <p class="note"><b>Admin test instead of the shop.</b> Your message said an admin gives themself "a name tag"; that reads like a copy from the name-tags request, so this plan gives the admin <b>crates</b> with a new <code>crate</code> command. Say if you meant something else.</p>
+  </header>
+
+  <section class="hero-video" aria-label="Main preview">
+    <video src="media/crates_x10.mp4" poster="media/poster_x10.jpg" controls muted loop playsinline preload="metadata"></video>
+    <p class="label">OPEN ×10 · Cosmic Vault Crate · from the opener's match camera</p>
+  </section>
+
+
+
+  <section aria-labelledby="vfx2">
+    <h2 id="vfx2">New opening VFX: the game's own ink (live in WIP)</h2>
+    <div class="col">
+      <p>The crate shows used to draw their effects with plain neon parts: white beams, flat rings, confetti and sparkles. They were the last effects in WIP not drawn in the game's ink. Every moment is now drawn with the ink effects already in the game, reused from the closest moment in a match, in the opened skin's rarity colour and the crate's own ink:</p>
+    </div>
+    <div class="vgrid">
+      <figure><img src="media/vfx2_before_x10.jpg" alt="Ten opened crates under white light beams with white confetti" loading="lazy"><figcaption><b><span class="tag">Before</span>×10</b>White beams, confetti and sparkles over every crate, whatever the rarity.</figcaption></figure>
+      <figure><img src="media/vfx2_after_x5.jpg" alt="Five opened crates; slim pink, blue and purple ink geysers rise over the Legendary, Rare and Epic crates" loading="lazy"><figcaption><b><span class="tag new">After</span>×5</b>A slim ink geyser in each Rare+ crate's rarity colour, with teardrops climbing it. Commons and Uncommons stay small in a crowd.</figcaption></figure>
+      <figure><img src="media/vfx2_after_open.jpg" alt="A Legendary crate bursting open in pink and lime goo strings, fireworks above, the gun and card in the middle" loading="lazy"><figcaption><b><span class="tag new">After</span>The open (Legendary)</b>A two-ink goo fountain (rarity pink + the crate's lime) arcs around the rising gun, and two goo fireworks burst overhead.</figcaption></figure>
+      <figure><img src="media/vfx2_after_hold.jpg" alt="The gun turning above the open crate under a readable LEGENDARY card, a faint pink geyser behind" loading="lazy"><figcaption><b><span class="tag new">After</span>The reveal</b>The geyser stays slim and faint, so the card is easy to read in front of it.</figcaption></figure>
+      <figure><img src="media/vfx2_before_koi.jpg" alt="The Koi chest open with a yellow gun and a white light beam" loading="lazy"><figcaption><b><span class="tag">Before</span>Koi Crate</b>A white ribbon beam and sparkles.</figcaption></figure>
+      <figure><img src="media/vfx2_after_koi.jpg" alt="The Koi chest bursting open in red and gold goo with a glint at the latch" loading="lazy"><figcaption><b><span class="tag new">After</span>Koi Crate</b>Red and gold goo, a gold glint off the latch, and a red geyser behind the gun.</figcaption></figure>
+    </div>
+    <h3>What draws each moment</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Moment</th><th>Now drawn with</th><th>Taken from</th></tr></thead>
+      <tbody>
+        <tr><td>Incoming</td><td>An ink column and rising teardrops on the landing spot, plus swirl ripples</td><td>Super Jump landing marker</td></tr>
+        <tr><td>Fall</td><td>Ink trail, teardrops and goo drips behind the crate</td><td>Super Jump flight</td></tr>
+        <tr><td>Land</td><td>Big splat, a ring of globs racing out, and a swirl ripple, in the crate's ink</td><td>Super Jump landing</td></tr>
+        <tr><td>Charge</td><td>A pale swirl ring off the lid on each thump, in the tier the seam shows; a glint on the last thump for Epic+</td><td>Squid dive ripple</td></tr>
+        <tr><td>Koi unlock</td><td>Gold sparks and a glint off the latch</td><td>Muzzle sparks</td></tr>
+        <tr><td>Open</td><td>A goo fountain in two inks, a body burst and globs, in the rarity colour</td><td>Death goo burst</td></tr>
+        <tr><td>Reveal</td><td><span class="r ra">Rare</span> <span class="r e">Epic</span> a slim geyser; <span class="r e">Epic</span>+ rising specks; <span class="r l">Legendary</span>+ a tall geyser (seen across the lobby), a ring on the floor and 2 goo fireworks</td><td>Landing-marker column</td></tr>
+        <tr><td>Collect</td><td>A glint and ripple where the gun reaches you</td><td>Glint set</td></tr>
+        <tr><td>Melt / sink</td><td>Globs dropping back into the floor, a swirl ring and bubbles</td><td>Squid dive</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note"><b>To turn it off:</b> set <code>INK_FX = false</code> in <code>CrateController</code>, and every show draws the old effects again. Checked: 13 new specs, the crate and VFX spec folders, the full suite (only the two old unrelated failures), and two lobby playtests (×1, ×5, ×10, Koi) with no errors. Tuned after the first playtest: the geyser covered the card's text, the Koi crate's goo came out balloon-sized, and white goo drew as flat paper bits. Not seen yet: a second player watching, and full-speed trails with Studio in front.</p>
+  </section>
+
+
+  <section aria-labelledby="live">
+    <h2 id="live">Live in the WIP place</h2>
+    <div class="col">
+      <p>Crates now drop in front of you on the shared lobby plate, and everyone in the lobby sees them. Only admins can give and open them for now:</p>
+      <pre>\  →  crate      →  me  →  Cosmic Vault  →  10     give yourself crates
+\  →  opencrate  →  Cosmic Vault  →  10            open up to 10 at once (lobby only)
+\  →  craterig   →  Legendary  →  1                force your next roll, to test a reveal</pre>
+      <p>Checked in a Studio playtest: drops on the plate, ten opening together, beams, confetti, the skinned guns, the LEGENDARY! slam, the results strip, duplicate refunds paid in coins, one opening at a time, and the show clearing when you deploy. Not seen yet: a second real player watching, and the floating name cards after the last fix.</p>
+    </div>
+  </section>
+
+
+  <section aria-labelledby="koi">
+    <h2 id="koi">Koi Crate: its own opening (live in WIP)</h2>
+    <div class="col"><p>Built from your <code>KoiCrate.rbxm</code> and now live in the WIP place with every recommendation below. Test it from the admin bar: <code>crate</code> → me → Koi Crate → 10, then <code>opencrate</code> → Koi Crate → 1 or 5. The 12 Koi skins use placeholder looks until your gun models arrive.</p></div>
+    <section class="hero-video" aria-label="Koi close-up">
+      <video src="media/crates_koi_closeup.mp4" poster="media/poster_koi_closeup.jpg" controls muted loop playsinline preload="metadata"></video>
+      <p class="label">Koi Crate · the whole opening, step names along the bottom</p>
+    </section>
+    <div class="vgrid">
+      <figure><video src="media/crates_koi_anatomy.mp4" poster="media/poster_koi_anatomy.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>How your model comes apart</b>Body, Lid and Latch. The lid's pivot is on its back edge and the latch's on its bottom edge, so it opens like a real chest.</figcaption></figure>
+      <figure><video src="media/crates_koi_lobby.mp4" poster="media/poster_koi_lobby.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>Opening one in the lobby</b>Your camera on the shared plate. Everyone on the plate sees the same show.</figcaption></figure>
+      <figure><video src="media/crates_koi_x5.mp4" poster="media/poster_koi_x5.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>Five at once</b>Smaller crates on wider arcs; every latch pops and every lid swings together.</figcaption></figure>
+    </div>
+    <h3>How it opens</h3>
+    <div class="timewrap"><div class="strip" style="grid-template-columns:repeat(8,minmax(118px,1fr))">
+      <div class="step"><span class="t">0.1–0.75 s</span><b>Drop</b><p>Heavier fall, no tumble; it turns so the latch faces you.</p></div>
+      <div class="step"><span class="t">0.75</span><b>Land</b><p>Lid bounces and slams, latch rattles, koi-pond ripples.</p></div>
+      <div class="step key"><span class="t">1.35–3.35</span><b>Charge</b><p>3 thumps; the lid cracks open wider each time and light leaks out.</p></div>
+      <div class="step key"><span class="t">3.35</span><b>Unlock</b><p>The latch flips down on its hinge with gold sparks.</p></div>
+      <div class="step key"><span class="t">3.55</span><b>Open</b><p>The lid swings back on its hinge; two koi spirits leap out.</p></div>
+      <div class="step key"><span class="t">3.67</span><b>Reveal</b><p>The gun rises out of the chest and turns to face you.</p></div>
+      <div class="step"><span class="t">7.2</span><b>Collect</b><p>Gun flies to you; the lid slams and the latch snaps shut.</p></div>
+      <div class="step"><span class="t">7.8–8.6</span><b>Sink</b><p>The crate sinks into the floor through ripples.</p></div>
+    </div></div>
+    <h3>Inside (proposal)</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Rarity</th><th>Koi Garden skins</th><th class="num">Odds</th></tr></thead>
+      <tbody>
+        <tr><td><span class="r c">Common</span></td><td>Pistol River Stone · Shotgun Bamboo · AK Rice Paper · RPG Ink Wash</td><td class="num">35%</td></tr>
+        <tr><td><span class="r u">Uncommon</span></td><td>Burst Rifle Cherry Blossom · Sniper Tide · Pistol Paper Lantern</td><td class="num">30%</td></tr>
+        <tr><td><span class="r ra">Rare</span></td><td>AK Tide Pool · Shotgun Lotus</td><td class="num">18%</td></tr>
+        <tr><td><span class="r e">Epic</span></td><td>Sniper Golden Carp</td><td class="num">11%</td></tr>
+        <tr><td><span class="r l">Legendary</span></td><td>AK Koi Pond · Burst Rifle Dragon Gate</td><td class="num">6%</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Decisions (Koi Crate)</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Question</th><th>Recommendation</th></tr></thead>
+      <tbody>
+        <tr><td>K1</td><td>What's inside?</td><td class="rec">The 12 Koi Garden skins above</td></tr>
+        <tr><td>K2</td><td>Odds</td><td class="rec">35 / 30 / 18 / 11 / 6, like the Cosmic Vault</td></tr>
+        <tr><td>K3</td><td>Value</td><td class="rec">5,000 coins, so a duplicate refunds 2,500</td></tr>
+        <tr><td>K4</td><td>Mythic?</td><td class="rec">None for now; add a "Spirit Koi" Mythic later if you want</td></tr>
+        <tr><td>K5</td><td>Koi spirits leaping out</td><td class="rec">Yes</td></tr>
+        <tr><td>K6</td><td>Ending</td><td class="rec">Lid slams shut, crate sinks into a ripple</td></tr>
+        <tr><td>K7</td><td>Getting the model into the game</td><td class="rec">I rebuild it in Studio from your mesh and texture ids</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="answers">
+    <h2 id="answers">Your answers</h2>
+    <div class="col"><p>These replace the recommendations further down. The videos were made before them: they show a round instead of the lobby, and two clips show a Mythic.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Answer</th><th>In the build</th></tr></thead>
+      <tbody>
+        <tr><td>D1</td><td>Lobby only, everyone in the lobby sees it</td><td>Crates drop in front of you on the shared lobby plate; every lobby player watches</td></tr>
+        <tr><td>D3</td><td>Mythic only if a crate has a Mythic skin; none yet</td><td>No crate rolls Mythic for now; the old Mythic skins are second Legendaries</td></tr>
+        <tr><td>D4</td><td>Duplicates refund half the crate's value</td><td>750 / 1,500 / 3,000 coins (Street Paint / Neon Arcade / Cosmic Vault)</td></tr>
+        <tr><td>D5</td><td>No pity</td><td>Pure odds</td></tr>
+        <tr><td>D6 · D7</td><td>Seam glow, all open together</td><td>As planned</td></tr>
+        <tr><td>D10</td><td>Each skin gets its own model and VFX</td><td>Placeholder colours now, replaced skin by skin</td></tr>
+        <tr><td>D11</td><td>Only admin commands open crates for now</td><td><code>crate</code> gives, <code>opencrate</code> opens, <code>craterig</code> forces your next rarity</td></tr>
+        <tr><td>D12</td><td>Claude picks</td><td>Save data v8</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Crate</th><th class="num">Common</th><th class="num">Uncommon</th><th class="num">Rare</th><th class="num">Epic</th><th class="num">Legendary</th><th class="num">Duplicate refund</th></tr></thead>
+      <tbody>
+        <tr><td>Street Paint</td><td class="num">52%</td><td class="num">27%</td><td class="num">13%</td><td class="num">6%</td><td class="num">2%</td><td class="num">750</td></tr>
+        <tr><td>Neon Arcade</td><td class="num">45%</td><td class="num">28%</td><td class="num">15%</td><td class="num">8%</td><td class="num">4%</td><td class="num">1,500</td></tr>
+        <tr><td>Cosmic Vault</td><td class="num">35%</td><td class="num">30%</td><td class="num">18%</td><td class="num">11%</td><td class="num">6%</td><td class="num">3,000</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <h2 id="videos">Preview videos</h2>
+  <div class="col"><p>These are drawn by a preview renderer (three.js), not recorded in Roblox. The timing, layout, colours and odds are the ones this plan specifies. The crate is the placeholder model; swap it for the real one later without code changes.</p></div>
+  <div class="vgrid">
+    <figure><video src="media/crates_single.mp4" poster="media/poster_single.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>Demo crate, OPEN ×1</b>Your own match camera. The crate lands beside you, charges, opens on an Epic.</figcaption></figure>
+    <figure><video src="media/crates_closeup.mp4" poster="media/poster_closeup.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>Demo crate, close up</b>Orbiting camera with the step names along the bottom, so every phase is easy to follow (Legendary).</figcaption></figure>
+    <figure><video src="media/crates_spectator.mp4" poster="media/poster_spectator.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>What other players see</b>A teammate watches LiamBorn open five crates. A Legendary also posts a server-wide line.</figcaption></figure>
+    <figure><video src="media/crates_types.mp4" poster="media/poster_types.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>The three crate types</b>Street Paint, Neon Arcade and Cosmic Vault open together, then show their odds.</figcaption></figure>
+    <figure><video src="media/crates_rarities.mp4" poster="media/poster_rarities.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>Every rarity, Common to Mythic</b>One crate per tier, opened in order, so the effect ladder is easy to compare.</figcaption></figure>
+    <figure><video src="media/crates_admin.mp4" poster="media/poster_admin.jpg" controls muted loop playsinline preload="metadata"></video><figcaption><b>Admin test path</b><code>\</code> → <code>crate</code> → <code>me</code> → Cosmic Vault → 10, then OPEN ×10. This run rolls a Mythic.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2 id="where">Where crates open</h2>
+    <p>Players in the lobby have no character, and each client draws the lobby stage only for itself. So the only place other players can see a crate is <b>inside a round</b>.</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th>How it works</th><th>Others see it?</th><th>Cost</th></tr></thead>
+    <tbody>
+      <tr><td class="rec">A · recommended</td><td>In a round, inside <b>your own spawn area</b> (deployed, alive, not in combat, within the 16.8-stud spawn barrier). In the lobby, on <b>your pedestal</b>, which only you see.</td><td>Yes, in rounds</td><td>Low: the pieces exist</td></tr>
+      <tr><td>B</td><td>Rounds only. The lobby button says "open these in a match".</td><td>Yes</td><td>Lowest</td></tr>
+      <tr><td>C</td><td>Build a walkable lobby plaza where everyone has a character, like the reference game.</td><td>Yes, everywhere</td><td>Large, a separate project</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="crates">The three crates</h2>
+  <div class="col"><p>Each crate rolls a rarity first, then one skin of that rarity from its pool of 12. There is no pity. A skin you already own refunds half the crate's value in coins. No crate holds a Mythic skin yet, so none can roll Mythic.</p></div>
+  <div class="crates" id="crateCards"></div>
+
+  <h2 id="sequence">The opening sequence</h2>
+  <div class="col"><p>One crate takes about 7.9 s from pressing OPEN to a clean floor; ten take about 9.7 s. Times count from the moment the server says the show starts.</p></div>
+  <div class="timewrap"><div class="strip">
+    <div class="step"><span class="t">0.00 s</span><b>Marker</b><p>Ink ring in the crate's colour tightens on the landing spot.</p></div>
+    <div class="step"><span class="t">0.10–0.65</span><b>Fall</b><p>Drops 34–40 studs with spin, stretch and an ink streak.</p></div>
+    <div class="step"><span class="t">0.65</span><b>Land</b><p>Squash, ink splat, globs, bounce and wobble.</p></div>
+    <div class="step key"><span class="t">1.2–3.1</span><b>Charge</b><p>Builds up to 3 thumps. The seam glow climbs to the real rarity.</p></div>
+    <div class="step key"><span class="t">3.1</span><b>Open</b><p>Lid blasts off. Burst and splat in the rarity colour.</p></div>
+    <div class="step key"><span class="t">3.2–3.8</span><b>Reveal</b><p>The real gun with the skin rises and spins; the card pops.</p></div>
+    <div class="step"><span class="t">to 6.5</span><b>Hold</b><p>Beam and sparkles keep going. Legendary+ holds 1 s longer.</p></div>
+    <div class="step"><span class="t">6.5–7.6</span><b>Collect</b><p>Gun flies into the opener; the crate melts into its splat.</p></div>
+  </div></div>
+
+  <h3>Effects by rarity</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Rarity</th><th>Open burst</th><th>Extras everyone sees</th><th>Only the opener</th></tr></thead>
+    <tbody>
+      <tr><td><span class="r c">Common</span></td><td>Flash, ring, 12 globs, splat</td><td>None</td><td>None</td></tr>
+      <tr><td><span class="r u">Uncommon</span></td><td>16 globs</td><td>None</td><td>None</td></tr>
+      <tr><td><span class="r ra">Rare</span></td><td>20 globs</td><td>Light beam</td><td>None</td></tr>
+      <tr><td><span class="r e">Epic</span></td><td>24 globs</td><td>Beam + sparkles, glow leaks on the last thump</td><td>"EPIC!" slam</td></tr>
+      <tr><td><span class="r l">Legendary</span></td><td>28 globs</td><td>Taller beam, confetti, server-wide "unboxed" line</td><td>Slam + edge ink burst</td></tr>
+      <tr><td><span class="r m">Mythic</span></td><td>32 globs, double shock ring</td><td>Second beam, 40 sparkles, rainbow card, server line</td><td>Slam + gold edge burst</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="two">
+    <div class="panel"><h3>Opening ten at once</h3><ul class="tight">
+      <li>Two arcs in front of you: the front arc 10 studs out, the back arc 15.5 studs out.</li>
+      <li>They drop middle first, 0.09 s apart, then all open at the same moment.</li>
+      <li>With five or more, only Rare and better get a floating card. A results strip lists all ten, best first.</li>
+      <li>One opening at a time per player; OPEN waits until the show ends.</li>
+    </ul></div>
+    <div class="panel"><h3>Keeping it light</h3><ul class="tight">
+      <li>Crates are client-only parts with no collision, under <code>Workspace.InkFx.Crates</code>.</li>
+      <li>Other viewers: full detail within 110 studs, beams and cards only to 220, nothing past that. At most 3 full shows at once.</li>
+      <li>Ink colours go through <code>ShotVfx.paintTint</code>, so splats match the floor paint.</li>
+      <li>One 0.6 KB message per opening, not per frame.</li>
+    </ul></div>
+  </div>
+
+  <h2 id="build">How it gets built</h2>
+  <div class="two">
+    <div class="panel"><h3>Server</h3><ul class="tight">
+      <li><code>RequestOpenCrate {CrateId, Count}</code> → <code>CrateService:Open</code>.</li>
+      <li>Checks ownership, the count (1–10), the busy lock and where you stand.</li>
+      <li>Rolls with a server <code>Random</code> and applies pity.</li>
+      <li>Spends the crates, grants the skins, pays duplicates and logs the roll in <b>one</b> save. A failed save spends nothing.</li>
+      <li>Broadcasts one <code>Notify</code> "CrateShow"; Legendary+ also sends "CrateFeed".</li>
+    </ul></div>
+    <div class="panel"><h3>Client</h3><ul class="tight">
+      <li><code>CrateController</code> builds each crate from <code>CrateModels.&lt;CrateId&gt;</code>.</li>
+      <li>Everything runs off server time and a per-crate seed, so every screen shows the same tumble.</li>
+      <li><code>CratePanel</code>: counts, VIEW (odds and every skin), OPEN ×1 and OPEN ×N.</li>
+      <li>Open it from a lobby plate, or with <b>K</b> in your spawn during a round.</li>
+    </ul></div>
+  </div>
+  <pre>c2s RequestOpenCrate  { CrateId: string (≤32), Count: integer 1..10 }      RateLimit 1 / 1.5 s
+s2c Notify "CrateShow" { SessionId, UserId, CrateId, StartAt, Lobby, Origin, Yaw,
+                         Items = { { SkinId, Rarity, Pos, Seed, Dupe? } … } }
+s2c Notify "CrateFeed" { Text = "LiamBorn unboxed Ink AK | Wildstyle", UserId, SkinId, Rarity }</pre>
+  <div class="col">
+    <p><b>Data.</b> New profile fields <code>Crates</code> (count per type), <code>CratePity</code> and <code>CrateLog</code> (last 50 openings). The Titles plan already claims schema v7, so crates take the next version. The 36 skins become catalog entries tagged <code>Crate</code>, kept out of the shop list and out of auto-unlocks.</p>
+    <p><b>Mythic.</b> A new sixth tier in <code>Rarity</code>: gold, six stars, rainbow shimmer on the card. The Titles plan uses it too, so it is added once for both.</p>
+    <p><b>Swapping the model.</b> The placeholder is built from parts named <code>Body</code>, <code>Lid</code>, <code>Seam</code> and an attachment <code>RevealAt</code>. A real crate model with the same names drops in with no code change.</p>
+  </div>
+
+  <h2 id="admin">Admin test path</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Command</th><th>Arguments</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>crate</code> <span class="label">alias givecrate</span></td><td>players · Street Paint / Neon Arcade / Cosmic Vault / all three · 1–100</td><td>Adds crates and saves. Replies "Gave 10 × Cosmic Vault Crate to LiamBorn".</td></tr>
+      <tr><td><code>craterig</code> <span class="label">alias forcerarity</span></td><td>rarity · 1–10</td><td>Your own next rolls come out at that rarity, for this session only and logged. Use it to test the Mythic reveal.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="decisions">Decisions for you</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Question</th><th>Recommendation</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td>Where can crates be opened?</td><td class="rec">Your spawn area in a round (others see) + your lobby pedestal (only you)</td></tr>
+      <tr><td>D2</td><td>"Crate" or "Chest"?</td><td class="rec">Crate everywhere; the shop's NORMAL CHEST becomes CRATES</td></tr>
+      <tr><td>D3</td><td>Add the Mythic tier?</td><td class="rec">Yes, with a small chance in all three crates (0.2 / 0.5 / 1 %)</td></tr>
+      <tr><td>D4</td><td>Duplicates</td><td class="rec">Coins by rarity (100 to 10,000)</td></tr>
+      <tr><td>D5</td><td>Pity</td><td class="rec">Epic+ every 10, Legendary+ every 60, per crate type</td></tr>
+      <tr><td>D6</td><td>Hint the rarity during the charge?</td><td class="rec">Yes, the seam glow climbs to the real rarity on the last thump</td></tr>
+      <tr><td>D7</td><td>Ten at once</td><td class="rec">All open together; the best one gets the slam; the strip lists all</td></tr>
+      <tr><td>D8</td><td>How to open in a round</td><td class="rec">K key + "Crates [K]" hint, only in your spawn</td></tr>
+      <tr><td>D9</td><td>First content wave</td><td class="rec">All three crates with Common to Epic looks; animated Legendary and Mythic looks next</td></tr>
+      <tr><td>D10</td><td>Skins with VFX</td><td class="rec">Epic+ sparkle, Legendary+ tinted shot trail, Mythic its own kill burst</td></tr>
+      <tr><td>D11</td><td>Admin command names</td><td class="rec"><code>crate</code> and <code>craterig</code></td></tr>
+      <tr><td>D12</td><td>Schema version</td><td class="rec">Next free one after Titles (v8), or one combined migration</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="order">Build order</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>Contents</th></tr></thead>
+    <tbody>
+      <tr><td>1 · Config + data</td><td>Crate config (odds, pools, payouts, pity), Mythic tier, 36 catalog skins, profile fields</td></tr>
+      <tr><td>2 · Server</td><td>Roll + pity, <code>CrateService:Open</code>, the new request and its checks, admin <code>crate</code> / <code>craterig</code></td></tr>
+      <tr><td>3 · The show</td><td>Placeholder crate + three looks, drop / charge / open / reveal timeline, effect ladder, distance limits</td></tr>
+      <tr><td>4 · Opener UI</td><td>Crate panel with odds, slam text, edge burst, results strip, "unboxed" line, lobby plate + K key</td></tr>
+      <tr><td>5 · Skin art</td><td>Looks for all 36 skins, then animated looks and skin VFX</td></tr>
+      <tr><td>6 · Live checks</td><td>Two-player Studio test (player 2 sees player 1's crates), ×10, Mythic via <code>craterig</code>, lobby pedestal, network budget</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="later">Before crates are sold</h2>
+  <div class="col"><ul class="tight">
+    <li>Crates bought with Robux, or with Gems bought with Robux, are paid random items. Show every odd before the purchase (the VIEW screen already does).</li>
+    <li>Check <code>PolicyService</code> <code>ArePaidRandomItemsRestricted</code> and hide paid crates where it is true.</li>
+    <li>Keep coins earn-only so coin crates stay out of that rule.</li>
+  </ul></div>
+
+  <footer>Full plan: <code>reference/skin_crates/PLAN.md</code> in the project. Reference: a 10.6 s screen recording of another game's box opening, broken down in §0 of the plan.</footer>
+</div>
+
+<script>
+const R = { Common: "c", Uncommon: "u", Rare: "ra", Epic: "e", Legendary: "l", Mythic: "m" };
+const COLORS = { Common: "var(--common)", Uncommon: "var(--uncommon)", Rare: "var(--rare)", Epic: "var(--epic)", Legendary: "var(--legendary)", Mythic: "var(--mythic)" };
+const TIERS = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"];
+const CRATES = [
+  { name: "Street Paint Crate", swatch: "#c6ff3d", look: "Wooden plank crate with spray-paint tags and drips, lime ink-drop badge.", odds: [52, 27, 13, 6, 2, 0],
+    skins: [["Ink Pistol","Primer Grey","Common"],["Ink Shotgun","Traffic Cone","Common"],["Ink Burst Rifle","Brick Red","Common"],["Ink AK","Chalk","Common"],["Ink AK","Drip Stripes","Uncommon"],["Ink Sniper","Checker Tag","Uncommon"],["Ink Pistol","Stencil","Uncommon"],["Ink Shotgun","Bubble Letters","Rare"],["Ink RPG","Hazard Tape","Rare"],["Ink Burst Rifle","Throw-Up","Epic"],["Ink AK","Wildstyle","Legendary"],["Ink Sniper","Masterpiece","Legendary"]] },
+  { name: "Neon Arcade Crate", swatch: "#2ef2ff", look: "Glossy black crate with cyan and magenta neon edges and a PRESS START screen.", odds: [45, 28, 15, 8, 4, 0],
+    skins: [["Ink Pistol","Cabinet Black","Common"],["Ink AK","Button Blue","Common"],["Ink Shotgun","Joystick Red","Common"],["Ink Sniper","Token Gold","Common"],["Ink Burst Rifle","Scanline","Uncommon"],["Ink AK","Pixel Camo","Uncommon"],["Ink RPG","Grid Runner","Uncommon"],["Ink Shotgun","Neon Tube","Rare"],["Ink Pistol","Holo Chip","Rare"],["Ink Sniper","Synthwave","Epic"],["Ink AK","Hi-Score","Legendary"],["Ink Burst Rifle","Overclock","Legendary"]] },
+  { name: "Cosmic Vault Crate", swatch: "#ffd166", look: "Galaxy-print vault with gold trims, a gold star badge and a gem on the lid.", odds: [35, 30, 18, 11, 6, 0],
+    skins: [["Ink Pistol","Moon Dust","Common"],["Ink Shotgun","Night Sky","Common"],["Ink AK","Comet Grey","Common"],["Ink RPG","Satellite","Common"],["Ink Burst Rifle","Starfield","Uncommon"],["Ink Sniper","Orbit Rings","Uncommon"],["Ink Pistol","Aurora","Uncommon"],["Ink AK","Meteorite","Rare"],["Ink Shotgun","Gilded Comet","Rare"],["Ink Pistol","Supernova","Epic"],["Ink Sniper","Nebula","Legendary"],["Ink AK","Event Horizon","Legendary"]] },
+];
+const fmt = (p) => (p % 1 ? p.toFixed(1) : String(p)) + "%";
+const host = document.getElementById("crateCards");
+for (const c of CRATES) {
+  const el = document.createElement("article"); el.className = "crate";
+  const bar = c.odds.map((p, i) => p <= 0 ? "" : `<span style="width:${p}%;background:${COLORS[TIERS[i]]}" title="${TIERS[i]} ${fmt(p)}"></span>`).join("");
+  const odds = c.odds.map((p, i) => p <= 0 ? "" : `<dt><span class="r ${R[TIERS[i]]}">${TIERS[i]}</span></dt><dd>${fmt(p)}</dd>`).join("");
+  const pool = c.skins.map(([g, n, r]) => `<li><span class="r ${R[r]}">${r}</span><span><b>${n}</b> <span class="gun">${g}</span></span></li>`).join("");
+  el.innerHTML = `<h3><span class="swatch" style="background:${c.swatch}"></span>${c.name}</h3><p style="margin:0;color:var(--muted);font-size:.92rem">${c.look}</p>
+    <div class="oddsbar" role="img" aria-label="Odds bar">${bar}</div><dl class="odds">${odds}</dl>
+    <details><summary>12 skins in this crate</summary><ul class="pool">${pool}</ul></details>`;
+  host.appendChild(el);
+}
+</script>

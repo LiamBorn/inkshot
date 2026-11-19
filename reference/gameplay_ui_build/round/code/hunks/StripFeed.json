@@ -1,0 +1,150 @@
+[
+ {
+  "old_string": "\n\tStripFeed.enabled(feedFrame?) -> boolean                 the switch (FeedStyle = \"Strip\")\n",
+  "new_string": "\n\t(2026-11-18, the FinalV5 build D7 / D19 / M15 / D29: reference/gameplay_ui_build/round/CHANGES.md; plan\n\treference/gameplay_ui_plan/PLAN.md §5 M15) Screen.KillFeed's switches, read at bind (absent = the feed above):\n\t  Enter = \"Slide\"    the whole row slides 40 px in from the left while it fades in (0.3 s Cubic Out): no strip wipe, »\n\t                     pop, stamp, shine or shimmer; the older rows step up in 0.2 s Cubic Out; a row leaves 40.5 px to the\n\t                     left (Quad In) while it fades (Quad Out) over 0.3 s (on-screen px)\n\t  Rows = n           the rows shown (StripFeed.rowsFor: GameplayScreen's FeedModel queue; FinalV5 4)\n\t  YouStrips = false  your splats on the dark strip like every row, your name yellow (#FFDE36): no gold / red strip\n\t  RowsScale = s      the rows at s of their Figma size (the live x0.92 otherwise) with their bottom-left corner on the\n\t                     KillFeed frame's (FinalV5: 1, the frame's corner where the board draws the newest row, (33, 907.3))\n\tThe rows' font is the template's own: its hidden Kill1 row's labels (FinalV5 Luckiest Guy, else FredokaOne).\n\n\tStripFeed.enabled(feedFrame?) -> boolean                 the switch (FeedStyle = \"Strip\")\n"
+ },
+ {
+  "old_string": "\tStripFeed.enabled(feedFrame?) -> boolean                 the switch (FeedStyle = \"Strip\")\n\tStripFeed.new({ Feed, Gui, Store, Root? }) -> StripFeed   rows built at once (Pool, hidden, zero-sized)\n",
+  "new_string": "\tStripFeed.enabled(feedFrame?) -> boolean                 the switch (FeedStyle = \"Strip\")\n\tStripFeed.rowsFor(feedFrame?) -> number                  (2026-11-18) the rows shown (Rows, else StripFeed.Rows)\n\tStripFeed.fontOf(feedFrame?) -> (Font, string)           (2026-11-18) the rows' font and its name\n\tStripFeed.new({ Feed, Gui, Store, Root? }) -> StripFeed   rows built at once (Pool, hidden, zero-sized)\n"
+ },
+ {
+  "old_string": "\tSettle = 1, -- s after its arrival every part of a row is at rest\n})\n",
+  "new_string": "\tSettle = 1, -- s after its arrival every part of a row is at rest\n})\n-- (2026-11-18, FinalV5 M15) Enter = \"Slide\": on-screen design px and s (the preview's ui.killRow)\nStripFeed.Slide = table.freeze({\n\tIn = 40, -- the row comes in from this far left (Cubic Out, with its fade in)\n\tInTime = 0.3,\n\tStep = 0.2, -- an older row steps up a slot (Cubic Out)\n\tOut = 40.5, -- a leaving row goes this far left (Quad In) while it fades (Quad Out)\n\tOutTime = 0.3,\n})\n"
+ },
+ {
+  "old_string": "local AVERAGE = 51.5 -- a letter outside ASCII\n\n",
+  "new_string": "local AVERAGE = 51.5 -- a letter outside ASCII\n-- (2026-11-18, FinalV5 D29) Luckiest Guy's, measured the same way (TextService:GetTextSize at 100 px, \"H\" .. 20 x c .. \"H\"\n-- minus \"HH\", / 20); a name's sum is within ~1.5 % of its bounds\nlocal ADVANCE_LG: { number } = {\n\t19.5, 28, 48, 61, 44, 73, 63.5, 23.5, 39, 38.6, 54.3, 46, 22.5, 38.5, 22.5, 39.9,\n\t63.5, 40, 51, 53, 54, 53.5, 57.5, 51, 57.5, 56, 25, 25, 45.5, 39.5, 45.5, 55.5,\n\t67, 63, 59.5, 51.5, 58.5, 48, 49, 63, 63, 30, 50, 61.5, 45.5, 79.5, 70.5, 64,\n\t60, 69.5, 61, 53, 55.5, 62.5, 61.5, 91, 59, 61, 49, 37, 50.8, 36.5, 49, 30.5,\n\t28.5, 63, 59.5, 51.5, 58.5, 58, 49, 63, 63, 29.5, 50, 60.5, 45.5, 90, 65.5, 64,\n\t60, 69.5, 61, 53, 55.5, 61.5, 61.5, 91.5, 60, 61, 50, 41, 29, 40.6, 58,\n}\nlocal AVERAGE_LG = 55\n\n"
+ },
+ {
+  "old_string": "\n-- `text`'s width in design px at `size` (pure).\nfunction StripFeed.textWidth(text: string, size: number): number\n\tlocal total = 0\n",
+  "new_string": "\n-- `text`'s width in design px at `size` (pure). (2026-11-18) `font` \"LuckiestGuy\" measures in its advances (else\n-- FredokaOne's).\nfunction StripFeed.textWidth(text: string, size: number, font: string?): number\n\tlocal advances = if font == \"LuckiestGuy\" then ADVANCE_LG else ADVANCE\n\tlocal average = if font == \"LuckiestGuy\" then AVERAGE_LG else AVERAGE\n\tlocal total = 0\n"
+ },
+ {
+  "old_string": "\t\tfor _, code in utf8.codes(text) do\n\t\t\ttotal += if code >= 32 and code <= 126 then ADVANCE[code - 31] else AVERAGE\n\t\tend\n",
+  "new_string": "\t\tfor _, code in utf8.codes(text) do\n\t\t\ttotal += if code >= 32 and code <= 126 then advances[code - 31] else average\n\t\tend\n"
+ },
+ {
+  "old_string": "\tif not ok then\n\t\ttotal = #text * AVERAGE\n\tend\n",
+  "new_string": "\tif not ok then\n\t\ttotal = #text * average\n\tend\n"
+ },
+ {
+  "old_string": "\tVY: number,\n\tLeaveAt: number?,\n",
+  "new_string": "\tVY: number,\n\tStepFrom: number, -- (2026-11-18, Enter = \"Slide\") its step up: from, since, to (design px, s)\n\tStepAt: number,\n\tStepTo: number,\n\tLeaveAt: number?,\n"
+ },
+ {
+  "old_string": "\t\tVY = 0,\n\t\tLeaveAt = nil,\n",
+  "new_string": "\t\tVY = 0,\n\t\tStepFrom = StripFeed.leftRowTop(0),\n\t\tStepAt = -math.huge,\n\t\tStepTo = StripFeed.leftRowTop(0),\n\t\tLeaveAt = nil,\n"
+ },
+ {
+  "old_string": "-- (LeftArt's pictures), a shine on the strip's fill, the » arrow; the gun, its pictogram and the splat stay hidden (D5).\nlocal function buildLeftParts(row: Row, face: Font)\n\tlocal left = StripFeed.BottomLeft\n",
+  "new_string": "-- (LeftArt's pictures), a shine on the strip's fill, the » arrow; the gun, its pictogram and the splat stay hidden (D5).\n-- (2026-11-18) `zoom`: the rows' RowsScale over the live x0.92 (the names' outline grows with them)\nlocal function buildLeftParts(row: Row, face: Font, zoom: number)\n\tlocal left = StripFeed.BottomLeft\n"
+ },
+ {
+  "old_string": "\t\tfor _, stroke in { set.Stroke, set.ShadowStroke } do\n\t\t\tstroke.Thickness = left.Outline\n\t\t\tstroke:SetAttribute(\"BaseThickness\", left.Outline) -- UiScale keeps it at the screen's scale\n\t\tend\n",
+  "new_string": "\t\tfor _, stroke in { set.Stroke, set.ShadowStroke } do\n\t\t\tstroke.Thickness = left.Outline * zoom\n\t\t\tstroke:SetAttribute(\"BaseThickness\", left.Outline * zoom) -- UiScale keeps it at the screen's scale\n\t\tend\n"
+ },
+ {
+  "old_string": "\t_design: Vector2,\n}\n",
+  "new_string": "\t_design: Vector2,\n\t-- (2026-11-18, FinalV5) KillFeed's switches (read at bind): Enter = \"Slide\", Rows, YouStrips, RowsScale (as zoom: the\n\t-- rows' scale over the live x0.92; _rect is then the box that draws them there)\n\t_slide: boolean,\n\t_rowCount: number,\n\t_youStrips: boolean,\n\t_zoom: number,\n}\n"
+ },
+ {
+  "old_string": "\treturn feedFrame ~= nil and feedFrame:GetAttribute(\"FeedStyle\") == StripFeed.Style\nend\n",
+  "new_string": "\treturn feedFrame ~= nil and feedFrame:GetAttribute(\"FeedStyle\") == StripFeed.Style\nend\n\n-- (2026-11-18, FinalV5 D7) The rows shown: KillFeed's Rows (1 .. Pool), else StripFeed.Rows. GameplayScreen sizes its\n-- FeedModel queue with it.\nfunction StripFeed.rowsFor(feedFrame: Instance?): number\n\tlocal rows = if feedFrame ~= nil then feedFrame:GetAttribute(\"Rows\") else nil\n\tif type(rows) == \"number\" and rows >= 1 and rows == math.floor(rows) then\n\t\treturn math.min(rows, StripFeed.Pool)\n\tend\n\treturn StripFeed.Rows\nend\n\n-- (2026-11-18, FinalV5 D29) The rows' font: the template's own, from the first label of its hidden Kill1 (or Kill2) row\n-- (FinalV5 Luckiest Guy); FredokaOne without one. The name is the family's file (\"LuckiestGuy\", \"FredokaOne\").\nfunction StripFeed.fontOf(feedFrame: Instance?): (Font, string)\n\tfor _, rowName in { \"Kill1\", \"Kill2\" } do\n\t\tlocal row = if feedFrame ~= nil then feedFrame:FindFirstChild(rowName) else nil\n\t\tif row ~= nil then\n\t\t\tfor _, node in row:GetDescendants() do\n\t\t\t\tif node:IsA(\"TextLabel\") then\n\t\t\t\t\tlocal family = node.FontFace.Family\n\t\t\t\t\tlocal name = string.match(family, \"([^/]+)%.json$\")\n\t\t\t\t\tif name ~= nil and name ~= \"\" then\n\t\t\t\t\t\treturn Font.new(family), name\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\tend\n\treturn Font.fromName(\"FredokaOne\"), \"FredokaOne\"\nend\n"
+ },
+ {
+  "old_string": "\tend\n\t-- (2026-10-29, old HUD cleanup stage 6) every strip feed is the bottom-left one: KillFeed's FeedAnchor is not read any\n",
+  "new_string": "\tend\n\t-- (2026-11-18, FinalV5) RowsScale: the rows at that scale (of their Figma size) with their bottom-left corner on the\n\t-- frame's. The rows keep their live design px; the box they are laid out in is the one that draws them there\n\t-- (zoom = RowsScale / x0.92 about that corner), so the names, outlines and 9-slices grow with the screen scale.\n\tlocal zoom = 1\n\tlocal rowsScale = feedFrame:GetAttribute(\"RowsScale\")\n\tif type(rowsScale) == \"number\" and rowsScale > 0 and rowsScale == rowsScale and rowsScale < math.huge then\n\t\tzoom = rowsScale / LEFT_SCALE\n\t\trect = {\n\t\t\tX = StripFeed.BottomLeft.Left,\n\t\t\tY = LEFT_BOTTOM - rect.H / zoom,\n\t\t\tW = rect.W / zoom,\n\t\t\tH = rect.H / zoom,\n\t\t}\n\tend\n\t-- (2026-10-29, old HUD cleanup stage 6) every strip feed is the bottom-left one: KillFeed's FeedAnchor is not read any\n"
+ },
+ {
+  "old_string": "\t-- (2026-10-29, old HUD cleanup stage 6) every strip feed is the bottom-left one: KillFeed's FeedAnchor is not read any\n\t-- more (the top-right rows went). (D2) Its names are FredokaOne, the HUD's font\n\tlocal font = \"FredokaOne\"\n\tlocal face = Font.fromName(font)\n\tlocal fields: Fields = {\n",
+  "new_string": "\t-- (2026-10-29, old HUD cleanup stage 6) every strip feed is the bottom-left one: KillFeed's FeedAnchor is not read any\n\t-- more (the top-right rows went). (D2) Its names are FredokaOne, the HUD's font. (2026-11-18, D29) the template's own\n\t-- (StripFeed.fontOf: FinalV5 Luckiest Guy)\n\tlocal face, font = StripFeed.fontOf(feedFrame)\n\tlocal fields: Fields = {\n"
+ },
+ {
+  "old_string": "\t\t_slice = 1, -- (leftSlices: each picture at its own px, written at 1080 p when built)\n\t\t_scale = UiScale.FactorOf(gui),\n\t\t_mapOpen = false,\n",
+  "new_string": "\t\t_slice = 1, -- (leftSlices: each picture at its own px, written at 1080 p when built)\n\t\t_scale = UiScale.FactorOf(gui) * zoom,\n\t\t_mapOpen = false,\n"
+ },
+ {
+  "old_string": "\t\t_design = Vector2.new(width, height),\n\t}\n",
+  "new_string": "\t\t_design = Vector2.new(width, height),\n\t\t_slide = feedFrame:GetAttribute(\"Enter\") == \"Slide\",\n\t\t_rowCount = StripFeed.rowsFor(feedFrame),\n\t\t_youStrips = feedFrame:GetAttribute(\"YouStrips\") ~= false,\n\t\t_zoom = zoom,\n\t}\n"
+ },
+ {
+  "old_string": "\t\tlocal row = buildRow(index, feedFrame, face)\n\t\tbuildLeftParts(row, face)\n\t\ttable.insert(self._rows, row)\n",
+  "new_string": "\t\tlocal row = buildRow(index, feedFrame, face)\n\t\tbuildLeftParts(row, face, zoom)\n\t\ttable.insert(self._rows, row)\n"
+ },
+ {
+  "old_string": "\t\tend\n\t\treturn StripFeed.textWidth(set.Text.Text, px / scale)\n\tend\n",
+  "new_string": "\t\tend\n\t\treturn StripFeed.textWidth(set.Text.Text, px / scale, self._font)\n\tend\n"
+ },
+ {
+  "old_string": "\tlocal look = StripFeed.kindOf(item, localId)\n\trow.Look = look\n",
+  "new_string": "\tlocal look = StripFeed.kindOf(item, localId)\n\tif not self._youStrips and (look == \"Mine\" or look == \"Died\") then\n\t\tlook = \"Normal\" -- (2026-11-18, FinalV5 D19) your splats on the dark strip: the names in their inks, yours yellow\n\tend\n\trow.Look = look\n"
+ },
+ {
+  "old_string": "\tlocal added = 0\n\tfor order = count, 1, -1 do\n\t\tlocal item = items[order]\n",
+  "new_string": "\tlocal added = 0\n\t-- (2026-11-18, FinalV5 D7) the newest Rows items (an older one leaves as if pushed out)\n\tlocal first = math.max(1, count - self._rowCount + 1)\n\tfor order = count, first, -1 do\n\t\tlocal item = items[order]\n"
+ },
+ {
+  "old_string": "\t\t\tfresh.Y, fresh.VY = StripFeed.leftRowTop(slot), 0 -- a new row lands at its slot (the others step on)\n\t\t\tfresh.Frame.Visible = true\n",
+  "new_string": "\t\t\tfresh.Y, fresh.VY = StripFeed.leftRowTop(slot), 0 -- a new row lands at its slot (the others step on)\n\t\t\tfresh.StepFrom, fresh.StepAt, fresh.StepTo = fresh.Y, -math.huge, fresh.Y -- (2026-11-18) no step of its own\n\t\t\tfresh.Frame.Visible = true\n"
+ },
+ {
+  "old_string": "\tlocal left = StripFeed.BottomLeft\n\tlocal target = StripFeed.leftRowTop(row.Slot)\n",
+  "new_string": "\tlocal left = StripFeed.BottomLeft\n\tlocal slide = self._slide -- (2026-11-18, FinalV5 M15) Enter = \"Slide\"\n\tlocal target = StripFeed.leftRowTop(row.Slot)\n"
+ },
+ {
+  "old_string": "\tlocal out = 0\n\tif row.LeaveAt ~= nil then\n",
+  "new_string": "\tlocal out = 0\n\tlocal exitSlide = 0 -- design px it has gone left (leaving)\n\tlocal leaveAlpha = 1\n\tif row.LeaveAt ~= nil then\n"
+ },
+ {
+  "old_string": "\t\tend\n\t\tout = StripFeed.exit(age)\n\tend\n",
+  "new_string": "\t\tend\n\t\tif slide then\n\t\t\t-- (FinalV5 M15) 40.5 px left (Quad In) while it fades (Quad Out)\n\t\t\tlocal u = clamp01(age / StripFeed.Slide.OutTime)\n\t\t\texitSlide = StripFeed.Slide.Out / self._zoom * u * u\n\t\t\tleaveAlpha = (1 - u) * (1 - u)\n\t\t\tout = 1 - leaveAlpha\n\t\telse\n\t\t\tout = StripFeed.exit(age)\n\t\t\texitSlide = left.ExitSlide * out\n\t\tend\n\tend\n"
+ },
+ {
+  "old_string": "\t\t\trow.Y, row.VY = target, 0\n\t\telse\n",
+  "new_string": "\t\t\trow.Y, row.VY = target, 0\n\t\telseif slide then\n\t\t\t-- (FinalV5 M15) a step up: from where it was to its new slot in Slide.Step (Cubic Out)\n\t\t\tif row.StepTo ~= target then\n\t\t\t\trow.StepFrom, row.StepAt, row.StepTo = row.Y, now, target\n\t\t\tend\n\t\t\tlocal u = clamp01((now - row.StepAt) / StripFeed.Slide.Step)\n\t\t\trow.Y = if u >= 1 then target else lerp(row.StepFrom, target, outCubic(u))\n\t\t\trow.VY = 0\n\t\telse\n"
+ },
+ {
+  "old_string": "\tsetScale(row.Pop, pop)\n\t-- the row's box: its left edge at Left (- the exit slide), scaled about that edge by the pop\n",
+  "new_string": "\tsetScale(row.Pop, pop)\n\t-- (FinalV5 M15) the whole row comes in from Slide.In px left while it fades in (Cubic Out)\n\tlocal inAlpha, enterSlide = 1, 0\n\tif slide then\n\t\tlocal e = outCubic(clamp01(et / StripFeed.Slide.InTime))\n\t\tinAlpha = e\n\t\tenterSlide = StripFeed.Slide.In / self._zoom * (1 - e)\n\tend\n\t-- the row's box: its left edge at Left (- the exit slide), scaled about that edge by the pop\n"
+ },
+ {
+  "old_string": "\t-- the row's box: its left edge at Left (- the exit slide), scaled about that edge by the pop\n\tlocal cx = left.Left - left.ExitSlide * out + pop * w / 2\n\tlocal cy = row.Y + h / 2\n",
+  "new_string": "\t-- the row's box: its left edge at Left (- the exit slide), scaled about that edge by the pop\n\tlocal cx = left.Left - exitSlide - enterSlide + pop * w / 2\n\tlocal cy = row.Y + h / 2\n"
+ },
+ {
+  "old_string": "\t-- pictures' edges); the pictures in it keep their boxes around the whole strip\n\tlocal wipe = if et == math.huge then 1 else StripFeed.wipe(et)\n\tlocal clip = row.Clip :: Frame\n",
+  "new_string": "\t-- pictures' edges); the pictures in it keep their boxes around the whole strip\n\tlocal wipe = if et == math.huge or slide then 1 else StripFeed.wipe(et) -- (FinalV5: no wipe, the row slides in whole)\n\tlocal clip = row.Clip :: Frame\n"
+ },
+ {
+  "old_string": "\t\tlocal us = (et - m.ShineDelay) / m.ShineTime\n\t\tif us > 0 and us < 1 and not reduced then\n\t\t\tshineOn = true\n",
+  "new_string": "\t\tlocal us = (et - m.ShineDelay) / m.ShineTime\n\t\tif us > 0 and us < 1 and not reduced and not slide then -- (FinalV5: no shine)\n\t\t\tshineOn = true\n"
+ },
+ {
+  "old_string": "\tlocal motion = left.Motion\n\tlocal fade = 1 - out\n\tlocal killerAlpha, victimAlpha, arrowAlpha = 1, 1, 0\n",
+  "new_string": "\tlocal motion = left.Motion\n\tlocal fade = if slide then inAlpha * leaveAlpha else 1 - out\n\tlocal stripTransparency = if slide then 1 - fade else out -- (FinalV5: the strip fades in and out with its words)\n\tlocal killerAlpha, victimAlpha, arrowAlpha = 1, 1, 0\n"
+ },
+ {
+  "old_string": "\t\tlocal va, stamp = StripFeed.stamp(et - motion.VictimAt)\n\t\tif et == math.huge then\n\t\t\tka, kdx, scale, arrowShown, va, stamp = 1, 0, 1, true, 1, 1\n",
+  "new_string": "\t\tlocal va, stamp = StripFeed.stamp(et - motion.VictimAt)\n\t\tif et == math.huge or slide then -- (FinalV5: no slide of its own, » pop or stamp)\n\t\t\tka, kdx, scale, arrowShown, va, stamp = 1, 0, 1, true, 1, 1\n"
+ },
+ {
+  "old_string": "\t\tlocal wa, wdx = StripFeed.slideLeft(et - motion.WordsAt)\n\t\tif et == math.huge then\n\t\t\tna, ndx, wa, wdx = 1, 0, 1, 0\n",
+  "new_string": "\t\tlocal wa, wdx = StripFeed.slideLeft(et - motion.WordsAt)\n\t\tif et == math.huge or slide then\n\t\t\tna, ndx, wa, wdx = 1, 0, 1, 0\n"
+ },
+ {
+  "old_string": "\t\t\tlocal u = (et - motion.WordsAt - m.ShimmerDelay) / m.ShimmerTime\n\t\t\tlocal on = u > 0 and u < 1 and not reduced\n\t\t\tsetVisible(shimmer, on)\n",
+  "new_string": "\t\t\tlocal u = (et - motion.WordsAt - m.ShimmerDelay) / m.ShimmerTime\n\t\t\tlocal on = u > 0 and u < 1 and not reduced and not slide -- (FinalV5: no shimmer)\n\t\t\tsetVisible(shimmer, on)\n"
+ },
+ {
+  "old_string": "\t\trow.AlphaDirty = false\n\t\timageAlpha(row.Body, out)\n\t\timageAlpha(row.Gloss, out)\n\t\timageAlpha(row.Glow, out)\n\t\timageAlpha(sheen, out)\n\t\tnameAlpha(row.Killer, killerAlpha * fade)\n",
+  "new_string": "\t\trow.AlphaDirty = false\n\t\timageAlpha(row.Body, stripTransparency)\n\t\timageAlpha(row.Gloss, stripTransparency)\n\t\timageAlpha(row.Glow, stripTransparency)\n\t\timageAlpha(sheen, stripTransparency)\n\t\tnameAlpha(row.Killer, killerAlpha * fade)\n"
+ },
+ {
+  "old_string": "\t\t\t\tFont = self._font,\n\t\t\t}\n",
+  "new_string": "\t\t\t\tFont = self._font,\n\t\t\t\t-- (2026-11-18, FinalV5) the strip's colour (its left end) and how see-through it is now\n\t\t\t\tStrip = row.BodyGradient.Color.Keypoints[1].Value,\n\t\t\t\tStripTransparency = row.Body.ImageTransparency,\n\t\t\t\tKillerAlpha = 1 - row.Killer.Text.TextTransparency,\n\t\t\t}\n"
+ },
+ {
+  "old_string": "\t\tScale = self._scale,\n\t}\n",
+  "new_string": "\t\tScale = self._scale,\n\t\t-- (2026-11-18, FinalV5) KillFeed's switches as bound\n\t\tEnter = if self._slide then \"Slide\" else \"Wipe\",\n\t\tRowsShown = self._rowCount,\n\t\tYouStrips = self._youStrips,\n\t\tZoom = self._zoom,\n\t}\n"
+ }
+]

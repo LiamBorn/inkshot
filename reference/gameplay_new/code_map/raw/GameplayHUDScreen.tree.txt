@@ -1,0 +1,874 @@
+GameplayHUDScreen [ScreenGui] | AmmoCount=false; DesignHeight=1080; DesignWidth=1920; FigmaNode=Splatoon UI › Gameplay HUD › Group 356 (377:1386) + Gameplay Polishing (475:3263, Group 382 486:470) + GameplayPolishing2.0 (578:413); Redesign=true; RedesignNote=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md + CHANGES.md): label sizes, abilities x0.85, your-card ring, scrims, low-health edges; key column back to the original look (user); TeamColors=true; TopScale=bar 0.68 (numbers 0.90), kill bar 0.77 (text 0.94, faces 0.97)  <StarterGui.UI.GameplayHUDScreen>
+  Scaler [LocalScript] srcLen=2607  <StarterGui.UI.GameplayHUDScreen.Scaler>
+  Screen [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=1080; DW=1920; DX=0; DY=0; ScoreSpread=24  <StarterGui.UI.GameplayHUDScreen.Screen>
+    KillFeed [Frame] Vis=true Pos={0.8844,0,0.137,0} Size={0.1979,0,0.0963,0} AP=(0.5,0.5) Z=3 | DH=104; DW=380; DX=1508; DY=96; Note=GameplayPolishing2.0 (578:413, 2026-10-08): Kill1 is the row look (Kill2 only gives the step); GameplayScreen shows copies of Kill1 | 2026-10-08: Fredoka One names; top moved 206 -> 96 (just under ModeLabel); PrevPosition={0.884374976, 0}, {0.23888889, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.UIAspectRatioConstraint>
+      Kill1 [Frame] Vis=true Pos={0.5,0,0.2308,0} Size={1,0,0.4615,0} AP=(0.5,0.5) Z=1 | FeedStyle=Polishing2; Note=GameplayPolishing2.0 feed pill: GameplayScreen centres Killer, the gun (white sketch in Weapon) and Victim as one group; Weapon's X scale = the gun slot's width  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.UIGradient>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.UICorner>
+        UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.UIStroke>
+        UIShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 4; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.UIShadow>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Shine>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Shine.UICorner>
+        Killer [Frame] Vis=true Pos={0.1727,0,0.5,0} Size={0.1606,0,0.5583,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Killer>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5746,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Liam" | FitLine=true; PrevFont=rbxasset://fonts/families/Montserrat.json|Heavy|Italic  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Killer.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Killer.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=2.4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Killer.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Liam" | FitLine=true; PrevFont=rbxasset://fonts/families/Montserrat.json|Heavy|Italic  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Killer.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Killer.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=2.4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Killer.Text.UIStroke>
+        Weapon [ImageLabel] Vis=true Pos={0.35,0,0.5,0} Size={0.17,0,0.7917,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Weapon>
+        Victim [Frame] Vis=true Pos={0.6773,0,0.5,0} Size={0.4606,0,0.5583,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Victim>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5746,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="GamesChief08" | FitLine=true; PrevFont=rbxasset://fonts/families/Montserrat.json|Heavy|Italic  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Victim.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Victim.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=2.4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Victim.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="GamesChief08" | FitLine=true; PrevFont=rbxasset://fonts/families/Montserrat.json|Heavy|Italic  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Victim.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Victim.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=2.4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Victim.Text.UIStroke>
+        Outline [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.9895,0,0.9167,0} AP=(0.5,0.5) Z=4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Outline>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Outline.UICorner>
+          UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill1.Outline.UIStroke>
+      Kill2 [Frame] Vis=true Pos={0.5,0,0.7692,0} Size={1,0,0.4615,0} AP=(0.5,0.5) Z=2 | FeedStyle=Polishing2  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.UIGradient>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.UICorner>
+        UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.UIStroke>
+        UIShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 4; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.UIShadow>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Shine>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Shine.UICorner>
+        Killer [Frame] Vis=true Pos={0.1727,0,0.5,0} Size={0.1606,0,0.5583,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Killer>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5746,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Liam" | FitLine=true; PrevFont=rbxasset://fonts/families/Montserrat.json|Heavy|Italic  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Killer.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Killer.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=2.4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Killer.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Liam" | FitLine=true; PrevFont=rbxasset://fonts/families/Montserrat.json|Heavy|Italic  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Killer.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Killer.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=2.4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Killer.Text.UIStroke>
+        Weapon [ImageLabel] Vis=true Pos={0.35,0,0.5,0} Size={0.17,0,0.7917,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Weapon>
+        Victim [Frame] Vis=true Pos={0.6773,0,0.5,0} Size={0.4606,0,0.5583,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Victim>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5746,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="GamesChief08" | FitLine=true; PrevFont=rbxasset://fonts/families/Montserrat.json|Heavy|Italic  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Victim.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Victim.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=2.4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Victim.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="GamesChief08" | FitLine=true; PrevFont=rbxasset://fonts/families/Montserrat.json|Heavy|Italic  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Victim.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Victim.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=2.4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Victim.Text.UIStroke>
+        Outline [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.9895,0,0.9167,0} AP=(0.5,0.5) Z=4  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Outline>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Outline.UICorner>
+          UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.KillFeed.Kill2.Outline.UIStroke>
+    ModeLabel [Frame] Vis=true Pos={0.7827,0,0.05876,0} Size={0.2167,0,0.03611,0} AP=(0.5,0.5) Z=2 | DH=39; DW=416; DX=1294.82; DY=43.96; PrevPosition={0.77021873, 0}, {0.0587592609, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel.UIAspectRatioConstraint>
+      Mode [Frame] Vis=true Pos={0.5,0,0.5145,0} Size={1,0,0.7692,0} AP=(0.5,0.5) Z=1 | DH=36.96; DW=416; DX=1294.82; DY=45.54615384615386; PrevPosition={0.5, 0}, {0.514516771, 0}; PrevSize={1, 0}, {0.947692335, 0}; RedesignNote=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R2: 37 -> 30 px tall (same centre, same edges), stroke 3.6 -> 3.2  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel.Mode>
+        Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="TEAM DEATHMATCH" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel.Mode.Shadow>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel.Mode.Shadow.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=3.2  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel.Mode.Shadow.UIStroke>
+        Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="TEAM DEATHMATCH" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel.Mode.Text>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel.Mode.Text.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=3.2  <StarterGui.UI.GameplayHUDScreen.Screen.ModeLabel.Mode.Text.UIStroke>
+    Top [Frame] Vis=true Pos={0.5,0,0.1759,0} Size={0.7771,0,0.3519,0} AP=(0.5,0.5) Z=2 | DH=380; DW=1492; DX=214; DY=0  <StarterGui.UI.GameplayHUDScreen.Screen.Top>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.UIAspectRatioConstraint>
+      GoalLabel [Frame] Vis=true Pos={0.1665,0,0.168,0} Size={0.2158,0,0.09726,0} AP=(0.5,0.5) Z=3 | DH=36.96; DW=322; DX=301.48; DY=45.3608; PrevPosition={0.18262735, 0}, {0.168002099, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.GoalLabel>
+        Goal [Frame] Vis=true Pos={0.5,0,0.5002,0} Size={1,0,0.8117,0} AP=(0.5,0.5) Z=1 | DH=36.96; DW=322; DX=301.48; DY=45.36695384615385; PrevPosition={0.5, 0}, {0.500166476, 0}; PrevSize={1, 0}, {1, 0}; RedesignNote=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R2: 37 -> 30 px tall (same centre, same edges), stroke 3.6 -> 3.2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.GoalLabel.Goal>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="FIRST TO 200!" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.GoalLabel.Goal.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.GoalLabel.Goal.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.GoalLabel.Goal.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="FIRST TO 200!" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.GoalLabel.Goal.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.GoalLabel.Goal.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.GoalLabel.Goal.Text.UIStroke>
+      TopBar [Frame] Vis=true Pos={0.5,0,0.2162,0} Size={0.5469,0,0.34,0} AP=(0.5,0.5) Z=2 | DH=129.20000000000002; DW=816.0000000000001; DX=552; DY=17.560000000000002  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar>
+        LimeScore [Frame] Vis=true Pos={0.2158,0,0.4092,0} Size={0.2221,0,0.9447,0} AP=(0.5,0.5) Z=2 | DH=122.06; DW=181.22; DX=637.48; DY=9.40068; PrevPosition={0.245208338, 0}, {0.409215778, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=122.06; DW=181.22; DX=637.48; DY=9.40068  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.9775,0,0.9666,0} AP=(0.5,0.5) Z=2 | DH=117.98; DW=177.14000000000001; DX=639.52; DY=11.440000000000001  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Gloss>
+          Drip1 [ImageLabel] Vis=true Pos={0.3865,0,0.8677,0} Size={0.06004,0,0.08635,0} AP=(0.5,0.5) Z=3 | DH=10.540000000000001; DW=10.88; DX=702.0799999999999; DY=110.04  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Drip1>
+          Drip2 [ImageLabel] Vis=true Pos={0.6867,0,0.8677,0} Size={0.06004,0,0.08635,0} AP=(0.5,0.5) Z=3 | DH=10.540000000000001; DW=10.88; DX=756.48; DY=110.04  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Drip2>
+          Drip3 [ImageLabel] Vis=true Pos={0.773,0,0.1602,0} Size={0.06004,0,0.08635,0} AP=(0.5,0.5) Z=3 | DH=10.540000000000001; DW=10.88; DX=772.12; DY=23.68  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Drip3>
+          Drip4 [ImageLabel] Vis=true Pos={0.06754,0,0.6727,0} Size={0.06004,0,0.08635,0} AP=(0.5,0.5) Z=3 | DH=10.540000000000001; DW=10.88; DX=644.28; DY=86.24000000000001  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Drip4>
+          Score [Frame] Vis=true Pos={0.4974,0,0.5018,0} Size={0.6736,0,0.4247,0} AP=(0.5,0.5) Z=4 | DH=51.836400000000005; DW=122.07360000000001; DX=666.5908000000001; DY=44.73253846153847  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5693,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="19" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=5.02656  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="19" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=5.02656  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.LimeScore.Score.Text.UIStroke>
+        MagentaScore [Frame] Vis=true Pos={0.7821,0,0.404,0} Size={0.2221,0,0.9447,0} AP=(0.5,0.5) Z=1 | DH=122.06; DW=181.22; DX=1099.6; DY=8.72068; PrevPosition={0.752708316, 0}, {0.403952628, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=122.06; DW=181.22; DX=1099.6; DY=8.72068  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.9775,0,0.9666,0} AP=(0.5,0.5) Z=2 | DH=117.98; DW=177.14000000000001; DX=1101.64; DY=10.760000000000002  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Gloss>
+          Drip1 [ImageLabel] Vis=true Pos={0.07505,0,0.7061,0} Size={0.06004,0,0.08635,0} AP=(0.5,0.5) Z=3 | DH=10.540000000000001; DW=10.88; DX=1107.76068; DY=89.64  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Drip1>
+          Drip2 [ImageLabel] Vis=true Pos={0.4128,0,0.8621,0} Size={0.06004,0,0.08635,0} AP=(0.5,0.5) Z=3 | DH=10.540000000000001; DW=10.88; DX=1168.96068; DY=108.68  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Drip2>
+          Drip3 [ImageLabel] Vis=true Pos={0.6529,0,0.8677,0} Size={0.06004,0,0.08635,0} AP=(0.5,0.5) Z=3 | DH=10.540000000000001; DW=10.88; DX=1212.4806800000001; DY=109.36000000000001  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Drip3>
+          Drip4 [ImageLabel] Vis=true Pos={0.7842,0,0.1657,0} Size={0.06004,0,0.08635,0} AP=(0.5,0.5) Z=3 | DH=10.540000000000001; DW=10.88; DX=1236.28068; DY=23.68  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Drip4>
+          Score [Frame] Vis=true Pos={0.4974,0,0.5018,0} Size={0.6736,0,0.4247,0} AP=(0.5,0.5) Z=4 | DH=51.836400000000005; DW=122.07360000000001; DX=1128.7107999999998; DY=44.05253846153846  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5693,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="19" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=5.02656  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="19" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=5.02656  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.MagentaScore.Score.Text.UIStroke>
+        Timer [Frame] Vis=true Pos={0.4988,0,0.4079,0} Size={0.2675,0,0.9421,0} AP=(0.5,0.5) Z=3 | DH=121.72000000000001; DW=218.28000000000003; DX=849.84; DY=9.40068  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer>
+          Splat [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=121.72000000000001; DW=218.28000000000003; DX=849.84; DY=9.40068  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer.Splat>
+          Time [Frame] Vis=true Pos={0.4984,0,0.4943,0} Size={0.7895,0,0.4685,0} AP=(0.5,0.5) Z=2 | DH=57.02004000000001; DW=172.3392; DX=872.4703999999999; DY=41.05167230769231  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer.Time>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.563,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="3:05" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer.Time.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer.Time.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=5.02656  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer.Time.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="3:05" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer.Time.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer.Time.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=5.02656  <StarterGui.UI.GameplayHUDScreen.Screen.Top.TopBar.Timer.Time.Text.UIStroke>
+      Roster [Frame] Vis=true Pos={0.5,0,0.5522,0} Size={0.7167,0,0.3728,0} AP=(0.5,0.5) Z=1 | DH=141.67999267578125; DW=1069.260009765625; DX=425.3699951171875; DY=139; PrevPosition={0.5, 0}, {0.55221051, 0}; PrevSize={0.653364599, 0}, {0.372842103, 0}; RosterSpread=pitch 95.5 -> 107.0 px, cards x0.92 (2026-10-08)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster>
+        LimePlayer1 [Frame] Vis=true Pos={0.04969,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=425.3699951171875; DY=143.6199951171875; PrevPosition={0.0592417046, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=425.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=425.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.62921142578125; DX=456.1853942871094; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.62921142578125; DX=456.1853942871094; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=459.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=422.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#1" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#1" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=454.6198425292969; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer1.YouRingEdge.UIStroke>
+        LimePlayer2 [Frame] Vis=true Pos={0.1498,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=532.3699951171875; DY=143.6199951171875; PrevPosition={0.157187998, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=532.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=532.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.62921142578125; DX=563.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.62921142578125; DX=563.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=566.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=529.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#2" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#2" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=561.6198120117188; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer2.YouRingEdge.UIStroke>
+        LimePlayer3 [Frame] Vis=true Pos={0.2498,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=639.3699951171875; DY=143.6199951171875; PrevPosition={0.255134284, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=639.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=639.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.62921142578125; DX=670.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.62921142578125; DX=670.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=673.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=636.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#3" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#3" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=668.6198120117188; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer3.YouRingEdge.UIStroke>
+        LimePlayer4 [Frame] Vis=true Pos={0.3499,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=746.3699951171875; DY=143.6199951171875; PrevPosition={0.353080571, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=746.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=746.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.62921142578125; DX=777.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.62921142578125; DX=777.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=780.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=743.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#4" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#4" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=775.6198120117188; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer4.YouRingEdge.UIStroke>
+        LimePlayer5 [Frame] Vis=true Pos={0.45,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=853.3699951171875; DY=143.6199951171875; PrevPosition={0.451026857, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=853.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=853.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.62921142578125; DX=884.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.62921142578125; DX=884.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=887.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=850.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#5" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#5" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=882.6198120117188; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.LimePlayer5.YouRingEdge.UIStroke>
+        MagentaPlayer1 [Frame] Vis=true Pos={0.55,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=960.3699951171875; DY=143.6199951171875; PrevPosition={0.548973143, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=960.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=960.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.629150390625; DX=991.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.629150390625; DX=991.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=994.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=957.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#6" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#6" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.71917724609375; DX=989.6198120117188; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer1.YouRingEdge.UIStroke>
+        MagentaPlayer2 [Frame] Vis=true Pos={0.6501,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=1067.3699951171875; DY=143.6199951171875; PrevPosition={0.646919429, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=1067.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=1067.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.629150390625; DX=1098.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.629150390625; DX=1098.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=1101.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=1064.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#7" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#7" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=1096.6197509765625; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer2.YouRingEdge.UIStroke>
+        MagentaPlayer3 [Frame] Vis=true Pos={0.7502,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=1174.3699951171875; DY=143.6199951171875; PrevPosition={0.744865716, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=1174.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=1174.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.629150390625; DX=1205.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.629150390625; DX=1205.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=1208.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=1171.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#8" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#8" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=1203.6197509765625; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer3.YouRingEdge.UIStroke>
+        MagentaPlayer4 [Frame] Vis=true Pos={0.8502,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=1281.3699951171875; DY=143.6199951171875; PrevPosition={0.842812002, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=1281.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=1281.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.629150390625; DX=1312.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.629150390625; DX=1312.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=1315.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=1278.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#9" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#9" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=1310.6197509765625; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer4.YouRingEdge.UIStroke>
+        MagentaPlayer5 [Frame] Vis=true Pos={0.9503,0,0.4076,0} Size={0.09938,0,0.75,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=1388.3699951171875; DY=143.6199951171875; PrevPosition={0.940758288, 0}, {0.407608688, 0}; PrevSize={0.118483409, 0}, {0.815217376, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5>
+          Blob [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=106.260009765625; DW=106.260009765625; DX=1388.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Blob>
+          Gloss [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=106.260009765625; DW=106.260009765625; DX=1388.3699951171875; DY=143.6199951171875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Gloss>
+          Well [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=3 | DH=44.62921142578125; DW=44.629150390625; DX=1419.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Well>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Well.UICorner>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Well.UIGradient>
+            UIStroke [UIStroke] | BaseThickness=2.6777520000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Well.UIStroke>
+          Weapon [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.42,0,0.42,0} AP=(0.5,0.5) Z=4 | DH=44.62921142578125; DW=44.629150390625; DX=1419.1854248046875; DY=174.43539428710938  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Weapon>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Weapon.UICorner>
+          Dead [ImageLabel] Vis=false Pos={0.5,0,0.5,0} Size={0.3528,0,0.3528,0} AP=(0.5,0.5) Z=5 | DH=37.488525390625; DW=37.488525390625; DX=1422.7557373046875; DY=178.0057373046875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Dead>
+          Rank [Frame] Vis=true Pos={0.2233,0,0.1262,0} Size={0.4961,0,0.2255,0} AP=(0.5,0.5) Z=6 | DH=23.956954956054688; DW=52.7191162109375; DX=1385.7418212890625; DY=145.0477294921875  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Rank>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5722,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="#10" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Rank.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Rank.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Rank.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="#10" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Rank.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Rank.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=2.3334696000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Rank.Text.UIStroke>
+          Score [Frame] Vis=true Pos={0.5233,0,1.094,0} Size={0.4961,0,0.3006,0} AP=(0.5,0.5) Z=6 | DH=31.942611694335938; DW=52.7191162109375; DX=1417.6197509765625; DY=243.87315368652344  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Score>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5541,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Score.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Score.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Score.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="31" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Score.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Score.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.1112928  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.Score.Text.UIStroke>
+          YouRing [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5047,0,0.5047,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the local player's card ring (white, around the Well; GameplayScreen shows it on your card only)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.YouRing>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.YouRing.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3.4  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.YouRing.UIStroke>
+          YouRingEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={0.5555,0,0.5555,0} AP=(0.5,0.5) Z=4 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R3: the dark edge just outside YouRing (shown with it)  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.YouRingEdge>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.YouRingEdge.UICorner>
+            UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.Top.Roster.MagentaPlayer5.YouRingEdge.UIStroke>
+    Crosshair [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.1042,0,0.1852,0} AP=(0.5,0.5) Z=2 | CrosshairNote=2026-10-12 crosshair redesign: Rig = per-class crosshair + horizontal ink gauge (MatchHud.Screens.CrosshairRig). Set to Classic to bring back Reticle + InkTank.; CrosshairStyle=Rig; DH=200; DW=200; DX=860; DY=440  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair>
+      Reticle [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.36,0,0.36,0} AP=(0.5,0.5) Z=1 | DH=72; DW=72; DX=924; DY=504; PrevSize={0.5, 0}, {0.5, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Reticle>
+      InkTank [Frame] Vis=true Pos={0.75,0,0.42,0} Size={0.104,0,0.496,0} AP=(0.5,0.5) Z=1 | DH=99.2; DW=20.8; DX=999.6; DY=474.4; Note=The gun's gauge (2026-10-07): the magazine's rounds (the ink tank for a slot without one); shown while firing / reloading, hidden 2 s after (GameplayScreen); PrevRect={0.845000029, 0}, {0.395000011, 0} / {0.129999995, 0}, {0.620000005, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.UICorner>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.UIGradient>
+        Fill [Frame] Vis=true Pos={0.5,0,0.6492,0} Size={1,0,0.7016,0} AP=(0.5,0.5) Z=1 | DH=87; DW=26; DX=1016; DY=494  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.Fill>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.Fill.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.Fill.UIGradient>
+          Gloss [Frame] Vis=true Pos={0.3269,0,0.5,0} Size={0.1923,0,0.8161,0} AP=(0.5,0.5) Z=1 | DH=71; DW=5; DX=1022; DY=502  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.Fill.Gloss>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.Fill.Gloss.UICorner>
+        UIStroke [UIStroke] | BaseThickness=1.9200000000000004  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.UIStroke>
+        ReadyLine [Frame] Vis=true Pos={0.5,0,0.18,0} Size={0.62,0,0.022,0} AP=(0.5,0.5) Z=4 | Note=The Ready line (2026-10-08): a reload's rise reaches it when the gun can fire again (GameplayScreen.TankReadyLine = 0.82; move both together)  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.ReadyLine>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.InkTank.ReadyLine.UICorner>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.UIAspectRatioConstraint>
+      Points [Frame] Vis=true Pos={0.7275,0,0.7975,0} Size={0.275,0,0.205,0} AP=(0.5,0.5) Z=3 | DH=41; DW=55; DX=978; DY=579  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points>
+        Label [Frame] Vis=true Pos={0.5,0,0.5147,0} Size={1.727,0,0.9578,0} AP=(0.5,0.5) Z=1 | DH=39.27; DW=95; DX=958; DY=580.4665384615384  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5509,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="+2p" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.8  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="+2p" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.8  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points.Label.Text.UIStroke>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.Points.Label.Text.UIGradient>
+      AmmoSlot [Frame] Vis=true Pos={0.5,0,1,0} Size={0.6,0,0.16,0} AP=(0.5,0.5) Z=2 | DH=32; DW=120; DX=900; DY=624  <StarterGui.UI.GameplayHUDScreen.Screen.Crosshair.AmmoSlot>
+    Loadout [Frame] Vis=true Pos={0.9083,0,0.7116,0} Size={0.1562,0,0.3546,0} AP=(0.5,0.5) Z=1 | DH=383; DW=300; DX=1594; DY=577  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.UIAspectRatioConstraint>
+      Item1Btn [ImageButton] Vis=true Pos={0.5,0,0.1697,0} Size={1,0,0.3394,0} AP=(0.5,0.5) Z=1 (BUTTON Active=true) | DH=130; DW=300; DX=1594; DY=577  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn>
+        Weapon [ImageLabel] Vis=true Pos={0.6067,0,0.4769,0} Size={0.3467,0,0.8,0} AP=(0.5,0.5) Z=1 | DH=104; DW=104; DX=1724; DY=587  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Weapon>
+        Well [Frame] Vis=true Pos={0.6067,0,0.4769,0} Size={0.2391,0,0.5517,0} AP=(0.5,0.5) Z=2 | DH=71.72413793103449; DW=71.72413793103449; DX=1740.1379310344828; DY=603.1379310344828  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Well>
+        Keycap [Frame] Vis=true Pos={0.8933,0,0.4769,0} Size={0.16,0,0.3692,0} AP=(0.5,0.5) Z=3 | DH=48; DW=48; DX=1838; DY=615  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.875,0,0.6497,0} AP=(0.5,0.5) Z=1 Text="1" | DH=31.185000000000002; DW=42; DX=1841; DY=623.8851923076924; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item1Btn.Keycap.Key.UITextSizeConstraint>
+      Item2Btn [ImageButton] Vis=true Pos={0.5,0,0.4987,0} Size={1,0,0.3394,0} AP=(0.5,0.5) Z=1 (BUTTON Active=true) | DH=130; DW=300; DX=1594; DY=703  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn>
+        Weapon [ImageLabel] Vis=true Pos={0.6067,0,0.4769,0} Size={0.3467,0,0.8,0} AP=(0.5,0.5) Z=1 | DH=104; DW=104; DX=1724; DY=713  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Weapon>
+        Well [Frame] Vis=true Pos={0.6067,0,0.4769,0} Size={0.2391,0,0.5517,0} AP=(0.5,0.5) Z=2 | DH=71.72413793103449; DW=71.72413793103449; DX=1740.1379310344828; DY=729.1379310344828  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Well>
+        Keycap [Frame] Vis=true Pos={0.8933,0,0.4769,0} Size={0.16,0,0.3692,0} AP=(0.5,0.5) Z=3 | DH=48; DW=48; DX=1838; DY=741  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.875,0,0.6497,0} AP=(0.5,0.5) Z=1 Text="2" | DH=31.185000000000002; DW=42; DX=1841; DY=749.8851923076924; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item2Btn.Keycap.Key.UITextSizeConstraint>
+      Item3Btn [ImageButton] Vis=true Pos={0.5,0,0.8277,0} Size={1,0,0.3394,0} AP=(0.5,0.5) Z=1 (BUTTON Active=true) | DH=130; DW=300; DX=1594; DY=829  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn>
+        Weapon [ImageLabel] Vis=true Pos={0.61,0,0.4769,0} Size={0.3467,0,0.8,0} AP=(0.5,0.5) Z=1 | DH=104; DW=104; DX=1725; DY=839  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Weapon>
+        Well [Frame] Vis=true Pos={0.61,0,0.4769,0} Size={0.2391,0,0.5517,0} AP=(0.5,0.5) Z=2 | DH=71.72413793103449; DW=71.72413793103449; DX=1741.1379310344828; DY=855.1379310344828  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Well>
+        Keycap [Frame] Vis=true Pos={0.8933,0,0.4769,0} Size={0.16,0,0.3692,0} AP=(0.5,0.5) Z=3 | DH=48; DW=48; DX=1838; DY=867  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.875,0,0.6497,0} AP=(0.5,0.5) Z=1 Text="3" | DH=31.185000000000002; DW=42; DX=1841; DY=875.8851923076924; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Loadout.Item3Btn.Keycap.Key.UITextSizeConstraint>
+    Actions [Frame] Vis=false Pos={0.7719,0,0.9444,0} Size={0.4292,0,0.04259,0} AP=(0.5,0.5) Z=1 | DH=46; DW=824; DX=1070; DY=997; Note=Hidden since 2026-10-08 (GameplayPolishing2.0): the KeyBar takes the bottom-right corner. Kept: InkWarning copies ReloadKey's key cap. MapKey removed 2026-10-06 (user request): the map card shows the map key  <StarterGui.UI.GameplayHUDScreen.Screen.Actions>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.UIAspectRatioConstraint>
+      ScoreboardKey [Frame] Vis=true Pos={0.1456,0,0.5,0} Size={0.2913,0,1,0} AP=(0.5,0.5) Z=1 | DH=46; DW=240; DX=1070; DY=997  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey>
+        Label [Frame] Vis=true Pos={0.07292,0,0.5115,0} Size={1.146,0,0.7533,0} AP=(0.5,0.5) Z=1 | DH=34.65; DW=275; DX=950; DY=1003.2057692307692  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5577,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Scoreboard" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Scoreboard" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Label.Text.UIStroke>
+        Keycap [Frame] Vis=true Pos={0.8479,0,0.5,0} Size={0.3042,0,1,0} AP=(0.5,0.5) Z=2 | DH=46; DW=73; DX=1237; DY=997  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.9178,0,0.6528,0} AP=(0.5,0.5) Z=1 Text="TAB" | DH=30.03; DW=67; DX=1240; DY=1005.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ScoreboardKey.Keycap.Key.UITextSizeConstraint>
+      QuickMeleeKey [Frame] Vis=true Pos={0.4642,0,0.5,0} Size={0.2731,0,1,0} AP=(0.5,0.5) Z=1 | DH=46; DW=225; DX=1340; DY=997  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey>
+        Label [Frame] Vis=true Pos={0.1044,0,0.5115,0} Size={1.276,0,0.7533,0} AP=(0.5,0.5) Z=1 | DH=34.65; DW=287; DX=1220; DY=1003.2057692307692  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5577,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Quick Melee" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Quick Melee" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Label.Text.UIStroke>
+        Keycap [Frame] Vis=true Pos={0.8978,0,0.5,0} Size={0.2044,0,1,0} AP=(0.5,0.5) Z=2 | DH=46; DW=46; DX=1519; DY=997  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.8696,0,0.6528,0} AP=(0.5,0.5) Z=1 Text="F" | DH=30.03; DW=40; DX=1522; DY=1005.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.QuickMeleeKey.Keycap.Key.UITextSizeConstraint>
+      ReloadKey [Frame] Vis=true Pos={0.8987,0,0.5,0} Size={0.1833,0,1,0} AP=(0.5,0.5) Z=1 | DH=46; DW=151; DX=1734.9999681711197; DY=997; Note=Bottom-right corner (2026-10-06, user requests); its key cap's right edge = the Settings and slot caps' column  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey>
+        Label [Frame] Vis=true Pos={-0.0894,0,0.5115,0} Size={1.411,0,0.7533,0} AP=(0.5,0.5) Z=1 | DH=34.65; DW=213; DX=1475; DY=1003.2057692307692  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5577,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Reload" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Reload" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Label.Text.UIStroke>
+        Keycap [Frame] Vis=true Pos={0.8477,0,0.5,0} Size={0.3046,0,1,0} AP=(0.5,0.5) Z=2 | DH=46; DW=46; DX=1700; DY=997  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.8696,0,0.6528,0} AP=(0.5,0.5) Z=1 Text="R" | DH=30.03; DW=40; DX=1703; DY=1005.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Actions.ReloadKey.Keycap.Key.UITextSizeConstraint>
+    HealthBar [Frame] Vis=true Pos={0.1591,0,0.956,0} Size={0.287,0,0.02685,0} AP=(0.5,0.5) Z=1 | DH=29; DW=551; DX=30; DY=1018  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar>
+      UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.UICorner>
+      UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.UIGradient>
+      UIStroke [UIStroke] | BaseThickness=2.88  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.UIStroke>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.UIAspectRatioConstraint>
+      DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3.5999999; BaseSpread=5.76  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.DropShadow>
+      Fill [Frame] Vis=true Pos={0.15,0,0.5,0} Size={0.3,0,1,0} AP=(0.5,0.5) Z=1 | DH=29; DW=165.3; DX=30; DY=1018  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Fill>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Fill.UICorner>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Fill.UIGradient>
+        Gloss [Frame] Vis=true Pos={0.4991,0,0.2483,0} Size={0.8414,0,0.149,0} AP=(0.5,0.5) Z=1 | DH=4.32; DW=139.08; DX=42.96; DY=1023.04  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Fill.Gloss>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Fill.Gloss.UICorner>
+      Flash [Frame] Vis=false Pos={0.3,0,0.5,0} Size={0.026,0,1.9,0} AP=(0.5,0.5) Z=4 | Note=The hit line at the fill's edge (2026-10-07, the enemy bars' effect): GameplayScreen moves it, tints the Glow in the bar's colour and fades it after each hit  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Flash>
+        Glow [Frame] Vis=true Pos={0.5,0,0.5,0} Size={4,0,1.15,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Flash.Glow>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Flash.Glow.UIGradient>
+        Core [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Flash.Core>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.HealthBar.Flash.Core.UIGradient>
+    ToastSlot [Frame] Vis=true Pos={0.5,0,0.2946,0} Size={0.4198,0,0.04167,0} AP=(0.5,0.5) Z=1 | DH=45; DW=806; DX=557; DY=295.69105046153845  <StarterGui.UI.GameplayHUDScreen.Screen.ToastSlot>
+    Minimap [Frame] Vis=true Pos={0.07812,0,0.7727,0} Size={0.1333,0,0.3139,0} AP=(0.5,0.5) Z=1 | BarScale=0.7; DH=339; DW=256; DX=22; DY=665; Note=Map card: the live minimap mounts on MapScreen; TouchPosition / TouchSize = on touch (the MAP button); TouchPosition={0.0591145828, 0}, {0.211574078, 0}; TouchSize={0.0932291672, 0}, {0.219444439, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.UIAspectRatioConstraint>
+      Card [ImageLabel] Vis=true Pos={0.5,0,0.5184,0} Size={0.7734,0,0.9012,0} AP=(0.5,0.5) Z=1 | DH=305.5; DW=198; DX=51; DY=688  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Card>
+      MapScreen [ImageLabel] Vis=true Pos={0.5009,0,0.5192,0} Size={0.6914,0,0.8392,0} AP=(0.5,0.5) Z=2 | DH=284.5; DW=177; DX=61.741; DY=698.772  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.MapScreen>
+        MapClip [CanvasGroup] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | Note=The live minimap mounts here and fills it (the whole map), clipped to the screen's round corners  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.MapScreen.MapClip>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.MapScreen.MapClip.UICorner>
+      Gloss [ImageLabel] Vis=true Pos={0.2219,0,0.2115,0} Size={0.127,0,0.2198,0} AP=(0.5,0.5) Z=3 | DH=74.5; DW=32.5; DX=62.56; DY=699.433  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Gloss>
+      Pill [Frame] Vis=true Pos={0.5111,0,0.0826,0} Size={0.5113,0,0.1032,0} AP=(0.5,0.5) Z=4 | DH=50; DW=187; DX=88; DY=668  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.UICorner>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.UIGradient>
+        UIStroke [UIStroke] | BaseThickness=1.7975999999999999  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.UIStroke>
+        Outline [Frame] Vis=true Pos={0.5,0,0.4999,0} Size={0.9863,0,0.9486,0} AP=(0.5,0.5) Z=2 | DH=47.43; DW=184.43; DX=89.28; DY=669.28  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.Outline>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.Outline.UICorner>
+          UIStroke [UIStroke] | BaseThickness=0.8987999999999999  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.Outline.UIStroke>
+        Label [TextLabel] Vis=true Pos={0.6925,0,0.5124,0} Size={0.5508,0,0.8085,0} AP=(0.5,0.5) Z=3 Text="MAP" | DH=40.425000000000004; DW=103; DX=166; DY=673.4067307692308; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.Label>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.Label.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=2.8  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Pill.Label.UIStroke>
+      Keycap [Frame] Vis=true Pos={0.3498,0,0.0826,0} Size={0.1996,0,0.1032,0} AP=(0.5,0.5) Z=5 | DH=50; DW=73; DX=86; DY=668  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Keycap>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Keycap.UICorner>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Keycap.UIGradient>
+        UIStroke [UIStroke] | BaseThickness=2.0999999999999996  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Keycap.UIStroke>
+        DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 2.0999999; BaseSpread=4.199999999999999  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Keycap.DropShadow>
+        Key [TextLabel] Vis=true Pos={0.5,0,0.5092,0} Size={0.863,0,0.6006,0} AP=(0.5,0.5) Z=2 Text="TAB" | DH=30.03; DW=63; DX=91; DY=678.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Keycap.Key>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Minimap.Keycap.Key.UITextSizeConstraint>
+    IncomingShot [Frame] Vis=false Pos={0.496,0,0.5704,0} Size={0.1138,0,0.06667,0} AP=(0.5,0.5) Z=1 | DH=72; DW=218.5; DX=843; DY=580; Note=Look only (hidden): DamageArcs uses Indicator as the damage arrow  <StarterGui.UI.GameplayHUDScreen.Screen.IncomingShot>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.IncomingShot.UIAspectRatioConstraint>
+      Indicator [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 | DH=72; DW=218.5; DX=843; DY=580; Note=White art tinted with the attacking team's ink at runtime (ImageColor3 here = the design's pink); PinkImage = the original; PinkImage=rbxassetid://115836260806403  <StarterGui.UI.GameplayHUDScreen.Screen.IncomingShot.Indicator>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | Note=The arrow's white highlights: never tinted (DamageArcs tints the Indicator with the attacker's ink)  <StarterGui.UI.GameplayHUDScreen.Screen.IncomingShot.Indicator.Shine>
+    Countdown [Frame] Vis=false Pos={0.5,0,0.3513,0} Size={0.08854,0,0.1574,0} AP=(0.5,0.5) Z=10 | DH=170; DW=170; DX=875; DY=660; Note=The match's last 10 s (red from 3): shown by HudCallouts. Below the crosshair (the kill banner has the spot under the leaderboard); PrevRect=875.00, 292.00, 170.00, 170.00  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.UIAspectRatioConstraint>
+      Ring [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1.091,0,1.091,0} AP=(0.5,0.5) Z=1 | DH=240; DW=240; DX=828; DY=308  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.Ring>
+      Number [Frame] Vis=true Pos={0.501,0,0.5075,0} Size={0.7045,0,0.525,0} AP=(0.5,0.5) Z=2 | DH=115.5; DW=155; DX=870.73; DY=371.90923076923076  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.Number>
+        Shadow [TextLabel] Vis=true Pos={0.5,0,0.5346,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="10" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.Number.Shadow>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.Number.Shadow.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=6.181818181818182  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.Number.Shadow.UIStroke>
+        Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="10" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.Number.Text>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.Number.Text.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=6.181818181818182  <StarterGui.UI.GameplayHUDScreen.Screen.Countdown.Number.Text.UIStroke>
+    Callout [Frame] Vis=false Pos={0.5,0,0.3411,0} Size={0.3052,0,0.1102,0} AP=(0.5,0.5) Z=5 | DH=119; DW=586; DX=667.0000152587891; DY=308.9049926757813; Note=1 Minute Left! / 30 Seconds Left!: shown by HudCallouts. In the kill banner's slot under the leaderboard, in front of it: it takes the slot at 60 s / 30 s left; PrevRect=1215.18, 320.80, 468.80, 95.20  <StarterGui.UI.GameplayHUDScreen.Screen.Callout>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.UIAspectRatioConstraint>
+      Pill [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.9898,0,0.9496,0} AP=(0.5,0.5) Z=1 | DH=113; DW=580; DX=1095; DY=328  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Pill>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Pill.UICorner>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Pill.UIGradient>
+        UIStroke [UIStroke] | BaseThickness=2.88  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Pill.UIStroke>
+        Rim [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | DH=113; DW=580; DX=1095; DY=328  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Pill.Rim>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Pill.Rim.UICorner>
+          UIStroke [UIStroke] | BaseThickness=2.5  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Pill.Rim.UIStroke>
+      Label [Frame] Vis=true Pos={0.5009,0,0.5112,0} Size={0.9198,0,0.7279,0} AP=(0.5,0.5) Z=2 | DH=86.625; DW=539; DX=1116; DY=342.5144230769231  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Label>
+        Shadow [TextLabel] Vis=true Pos={0.5,0,0.5462,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="1 Minute Left!" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Label.Shadow>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Label.Shadow.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=8  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Label.Shadow.UIStroke>
+        Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="1 Minute Left!" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Label.Text>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Label.Text.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=8  <StarterGui.UI.GameplayHUDScreen.Screen.Callout.Label.Text.UIStroke>
+    SpecialPrompt [Frame] Vis=false Pos={0.5003,0,0.7926,0} Size={0.2245,0,0.05185,0} AP=(0.5,0.5) Z=4 | DH=56; DW=431; DX=745; DY=1004; Note=Special ready + small notifications: shown by HudCallouts; TouchPosition = on touch; PrevPosition={0.500260413, 0}, {0.762962937, 0}; TouchPosition={0.500260413, 0}, {0.680277765, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.UIAspectRatioConstraint>
+      Pill [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.9861,0,0.8929,0} AP=(0.5,0.5) Z=1 | DH=50; DW=425; DX=748; DY=975  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Pill>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Pill.UICorner>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Pill.UIGradient>
+        UIStroke [UIStroke] | BaseThickness=2.568  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Pill.UIStroke>
+        Outline [Frame] Vis=true Pos={0.5,0,0.4999,0} Size={0.994,0,0.9486,0} AP=(0.5,0.5) Z=2 | DH=47.43; DW=422.43; DX=749.28; DY=976.28  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Pill.Outline>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Pill.Outline.UICorner>
+          UIStroke [UIStroke] | BaseThickness=1.284  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Pill.Outline.UIStroke>
+      Label [TextLabel] Vis=true Pos={0.5,0,0.5111,0} Size={0.9071,0,0.7219,0} AP=(0.5,0.5) Z=3 Text="Special Ability! Press F" | DH=40.425000000000004; DW=390.98; DX=765; DY=980.4067307692308; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Label>
+        UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Label.UITextSizeConstraint>
+        UIStroke [UIStroke] | BaseThickness=4  <StarterGui.UI.GameplayHUDScreen.Screen.SpecialPrompt.Label.UIStroke>
+    KillBanner [Frame] Vis=false Pos={0.5,0,0.3411,0} Size={0.2616,0,0.155,0} AP=(0.5,0.5) Z=4 | DH=167.45; DW=502.34999999999997; DX=708.8250152587891; DY=284.67999267578125; Note=Kill feats (Double Splat, Revenge, ...): shown by HudCallouts. 0.85 of the Figma size, centred right under the player leaderboard (Top.Roster); PrevRect=759.06, 699.02, 401.88, 133.96  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.UIAspectRatioConstraint>
+      Slash [ImageLabel] Vis=true Pos={0.5,0,0.5051,0} Size={1,0,1.01,0} AP=(0.5,0.5) Z=1 | DH=199; DW=591; DX=664.5; DY=111  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.Slash>
+      Title [Frame] Vis=true Pos={0.5097,0,0.603,0} Size={0.6413,0,0.3225,0} AP=(0.5,0.5) Z=2 | DH=63.525; DW=379; DX=776.2058387937548; DY=198.03761709375038  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.Title>
+        Shadow [TextLabel] Vis=true Pos={0.5,0,0.563,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Double Splat" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.Title.Shadow>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.Title.Shadow.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=3.3999999999999995  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.Title.Shadow.UIStroke>
+        Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Double Splat" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.Title.Text>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.Title.Text.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=3.3999999999999995  <StarterGui.UI.GameplayHUDScreen.Screen.KillBanner.Title.Text.UIStroke>
+    Abilities [Frame] Vis=true Pos={0.5,0,0.9186,0} Size={0.2408,0,0.1369,0} AP=(0.5,0.5) Z=1 | PrevPosition={0.5, 0}, {0.906481504, 0}; PrevSize={0.283333331, 0}, {0.161111116, 0}; RedesignNote=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R2: x0.85 on its bottom edge (y 1066) and x centre; TouchPosition / TouchSize unchanged (touch keeps its size); TouchPosition={0.5, 0}, {0.769999981, 0}; TouchSize={0.198333338, 0}, {0.112777784, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.UIAspectRatioConstraint>
+      Ability1Btn [ImageButton] Vis=true Pos={0.1654,0,0.5,0} Size={0.3309,0,1,0} AP=(0.5,0.5) Z=1 (BUTTON Active=true)  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn>
+        Plate [ImageLabel] Vis=true Pos={0.5017,0,0.431,0} Size={0.9833,0,0.8736,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.Plate>
+        Icon [ImageLabel] Vis=true Pos={0.5028,0,0.4282,0} Size={0.7944,0,0.6839,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.Icon>
+        KeyHint [Frame] Vis=true Pos={0.5,0,0.8621,0} Size={0.2667,0,0.2759,0} AP=(0.5,0.5) Z=6  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.KeyHint>
+          Keycap [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.KeyHint.Keycap>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.KeyHint.Keycap.UIGradient>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.KeyHint.Keycap.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.KeyHint.Keycap.UIStroke>
+            UIShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.KeyHint.Keycap.UIShadow>
+            Key [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.7792,0,0.65,0} AP=(0.5,0.5) Z=1 Text="1" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.KeyHint.Keycap.Key>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.KeyHint.Keycap.Key.UITextSizeConstraint>
+        Cooldown [Frame] Vis=true Pos={0.5017,0,0.431,0} Size={0.9833,0,0.8736,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.Cooldown>
+          Shade [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.Cooldown.Shade>
+        Seconds [TextLabel] Vis=false Pos={0.5028,0,0.4282,0} Size={0.3889,0,0.3218,0} AP=(0.5,0.5) Z=4 Text="5"  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.Seconds>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.Seconds.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=3.5  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.Seconds.UIStroke>
+        Lock [ImageLabel] Vis=false Pos={0.5028,0,0.4282,0} Size={0.3444,0,0.3563,0} AP=(0.5,0.5) Z=5  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability1Btn.Lock>
+      Ability2Btn [ImageButton] Vis=true Pos={0.5037,0,0.5,0} Size={0.3309,0,1,0} AP=(0.5,0.5) Z=2 (BUTTON Active=true)  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn>
+        Plate [ImageLabel] Vis=true Pos={0.5017,0,0.431,0} Size={0.9833,0,0.8736,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.Plate>
+        Icon [ImageLabel] Vis=true Pos={0.5028,0,0.4282,0} Size={0.7944,0,0.7759,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.Icon>
+        KeyHint [Frame] Vis=true Pos={0.5,0,0.8621,0} Size={0.2667,0,0.2759,0} AP=(0.5,0.5) Z=6  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.KeyHint>
+          Keycap [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.KeyHint.Keycap>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.KeyHint.Keycap.UIGradient>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.KeyHint.Keycap.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.KeyHint.Keycap.UIStroke>
+            UIShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.KeyHint.Keycap.UIShadow>
+            Key [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.7792,0,0.65,0} AP=(0.5,0.5) Z=1 Text="2" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.KeyHint.Keycap.Key>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.KeyHint.Keycap.Key.UITextSizeConstraint>
+        Cooldown [Frame] Vis=true Pos={0.5017,0,0.431,0} Size={0.9833,0,0.8736,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.Cooldown>
+          Shade [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.Cooldown.Shade>
+        Seconds [TextLabel] Vis=false Pos={0.5028,0,0.4282,0} Size={0.3889,0,0.3218,0} AP=(0.5,0.5) Z=4 Text="5"  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.Seconds>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.Seconds.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=3.5  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.Seconds.UIStroke>
+        Lock [ImageLabel] Vis=false Pos={0.5028,0,0.4282,0} Size={0.3444,0,0.3563,0} AP=(0.5,0.5) Z=5  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability2Btn.Lock>
+      Ability3Btn [ImageButton] Vis=true Pos={0.8346,0,0.5,0} Size={0.3309,0,1,0} AP=(0.5,0.5) Z=3 (BUTTON Active=true)  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn>
+        Plate [ImageLabel] Vis=true Pos={0.5017,0,0.431,0} Size={0.9833,0,0.8736,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.Plate>
+        Icon [ImageLabel] Vis=true Pos={0.5028,0,0.4282,0} Size={0.7944,0,0.7759,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.Icon>
+        KeyHint [Frame] Vis=true Pos={0.5,0,0.8621,0} Size={0.2667,0,0.2759,0} AP=(0.5,0.5) Z=6  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.KeyHint>
+          Keycap [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.KeyHint.Keycap>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.KeyHint.Keycap.UIGradient>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.KeyHint.Keycap.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.KeyHint.Keycap.UIStroke>
+            UIShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.KeyHint.Keycap.UIShadow>
+            Key [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.7792,0,0.65,0} AP=(0.5,0.5) Z=1 Text="3" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.KeyHint.Keycap.Key>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.KeyHint.Keycap.Key.UITextSizeConstraint>
+        Cooldown [Frame] Vis=true Pos={0.5017,0,0.431,0} Size={0.9833,0,0.8736,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.Cooldown>
+          Shade [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.Cooldown.Shade>
+        Seconds [TextLabel] Vis=false Pos={0.5028,0,0.4282,0} Size={0.3889,0,0.3218,0} AP=(0.5,0.5) Z=4 Text="5"  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.Seconds>
+          UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.Seconds.UITextSizeConstraint>
+          UIStroke [UIStroke] | BaseThickness=3.5  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.Seconds.UIStroke>
+        Lock [ImageLabel] Vis=false Pos={0.5028,0,0.4282,0} Size={0.3444,0,0.3563,0} AP=(0.5,0.5) Z=5  <StarterGui.UI.GameplayHUDScreen.Screen.Abilities.Ability3Btn.Lock>
+    EnemyInkBorder [Frame] Vis=false Pos={0.5,0,0.5,0} Size={1.03,0,1.05,0} AP=(0.5,0.5) Z=0 | Note=The enemy-ink border (2026-10-07): the death screen's goo rim, shown in the enemy's ink while the player stands in enemy ink (GameplayScreen fades it in / out). Tiles are white art painted with the ink; the Shine children (NoTint) stay white; Source=StarterGui.UI.SplattedScreen.Screen.Border (tiles only, Drips left out)  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder>
+      TileR1C0 [ImageLabel] Vis=true Pos={0.1667,0,0.5,0} Size={0.3333,1,0.3333,1} AP=(0.5,0.5) Z=0 | PinkImage=rbxassetid://94414195920235  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR1C0>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | NoTint=true; Note=The white highlights: never painted with the killer's ink  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR1C0.Shine>
+      TileR2C0 [ImageLabel] Vis=true Pos={0.1667,0,0.8333,0} Size={0.3333,1,0.3333,1} AP=(0.5,0.5) Z=0 | PinkImage=rbxassetid://111109489646671  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR2C0>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | NoTint=true; Note=The white highlights: never painted with the killer's ink  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR2C0.Shine>
+      TileR0C1 [ImageLabel] Vis=true Pos={0.5,0,0.1667,0} Size={0.3333,1,0.3333,1} AP=(0.5,0.5) Z=0 | DripsCut=true; PinkImage=rbxassetid://113825515963845  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR0C1>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | NoTint=true; Note=The white highlights: never painted with the killer's ink  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR0C1.Shine>
+      TileR0C0 [ImageLabel] Vis=true Pos={0.1667,0,0.1667,0} Size={0.3333,1,0.3333,1} AP=(0.5,0.5) Z=0 | DripsCut=true; PinkImage=rbxassetid://91439083432935  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR0C0>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | NoTint=true; Note=The white highlights: never painted with the killer's ink  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR0C0.Shine>
+      TileR2C1 [ImageLabel] Vis=true Pos={0.5,0,0.8333,0} Size={0.3333,1,0.3333,1} AP=(0.5,0.5) Z=0 | PinkImage=rbxassetid://132673463123337  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR2C1>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | NoTint=true; Note=The white highlights: never painted with the killer's ink  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR2C1.Shine>
+      TileR0C2 [ImageLabel] Vis=true Pos={0.8333,0,0.1667,0} Size={0.3333,1,0.3333,1} AP=(0.5,0.5) Z=0 | DripsCut=true; PinkImage=rbxassetid://138292704893252  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR0C2>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | NoTint=true; Note=The white highlights: never painted with the killer's ink  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR0C2.Shine>
+      TileR1C2 [ImageLabel] Vis=true Pos={0.8333,0,0.5,0} Size={0.3333,1,0.3333,1} AP=(0.5,0.5) Z=0 | PinkImage=rbxassetid://135842095593528  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR1C2>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | NoTint=true; Note=The white highlights: never painted with the killer's ink  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR1C2.Shine>
+      TileR2C2 [ImageLabel] Vis=true Pos={0.8333,0,0.8333,0} Size={0.3333,1,0.3333,1} AP=(0.5,0.5) Z=0 | PinkImage=rbxassetid://108737228493639  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR2C2>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | NoTint=true; Note=The white highlights: never painted with the killer's ink  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyInkBorder.TileR2C2.Shine>
+    EnemyHealthbar [Frame] Vis=false Pos={0.1339,0,0.9579,0} Size={0.2396,0,0.03611,0} AP=(0.5,0.5) Z=1 | DH=39; DW=460; DX=27; DY=1015; Note=Look only (hidden): EnemyBars copies it over enemies. The Figma capsule, filled with the 2026-10-07 video's salmon pink, with its Ghost (lost health, near-white) and Flash (the hit line); the video's square version is in Drafts.Backups.EnemyHealthbar_Video  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar>
+      Bar [Frame] Vis=true Pos={0.5,0,0.4487,0} Size={0.987,0,0.7436,0} AP=(0.5,0.5) Z=1 | DH=29; DW=454; DX=30; DY=1018  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar>
+        Fill [Frame] Vis=true Pos={0.15,0,0.5,0} Size={0.3,0,1,0} AP=(0.5,0.5) Z=2 | DH=29; DW=136.2; DX=30; DY=1018; Note=Health left: the video's salmon pink with the capsule's shading (EnemyBars sizes it)  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Fill>
+          Gloss [Frame] Vis=true Pos={0.4993,0,0.2483,0} Size={0.8082,0,0.149,0} AP=(0.5,0.5) Z=2 | DH=4.32; DW=110.08; DX=42.96; DY=1023.04  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Fill.Gloss>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Fill.Gloss.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Fill.UIGradient>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Fill.UICorner>
+        Ghost [Frame] Vis=true Pos={0.25,0,0.5,0} Size={0.5,0,1,0} AP=(0.5,0.5) Z=1 | Note=The health just lost: held near-white, then catches up with the fill (EnemyBars)  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Ghost>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Ghost.UICorner>
+        Flash [Frame] Vis=false Pos={0.3,0,0.5,0} Size={0.03,0,1.9,0} AP=(0.5,0.5) Z=3 | Note=The hit line at the fill's edge: EnemyBars moves it and fades it out after each hit  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Flash>
+          Glow [Frame] Vis=true Pos={0.5,0,0.5,0} Size={4,0,1.15,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Flash.Glow>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Flash.Glow.UIGradient>
+          Core [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Flash.Core>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.Flash.Core.UIGradient>
+        DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3.5999999; BaseSpread=5.76  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.DropShadow>
+        UIStroke [UIStroke] | BaseThickness=2.88  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.UIStroke>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.UIGradient>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.Bar.UICorner>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.UIAspectRatioConstraint>
+      PlayerName [TextLabel] Vis=true Pos={0.5,0,-0.42,0} Size={0.6,0,0.95,0} AP=(0.5,0.5) Z=4 Text="Player" | Note=The enemy's name (EnemyBars sets it)  <StarterGui.UI.GameplayHUDScreen.Screen.EnemyHealthbar.PlayerName>
+    KeyBar [Frame] Vis=true Pos={0.8507,0,0.9389,0} Size={0.26,0,0.0463,0} AP=(0.5,0.5) Z=2 | DH=49.99999836087227; DW=499.1933969014285; DX=1383.806595469177; DY=989.0000208467245; Note=GameplayPolishing2.0 BottomBar (2026-10-08): Grenade (SubWeapon, G) + Leaderboard (Scoreboard, TAB); key caps from KeyHints per device. Right end on the WeaponPanel's. PC / console only  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.UIAspectRatioConstraint>
+      ModeBar [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.UIGradient>
+        UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.UICorner>
+        UIStroke [UIStroke] | BaseThickness=4  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.UIStroke>
+        UIShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 6; BaseSpread=8  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.UIShadow>
+        Shine [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.Shine>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.Shine.UICorner>
+        Outline [Frame] Vis=true Pos={0.5,0,0.5,0} Size={0.9928,0,0.92,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.Outline>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.Outline.UICorner>
+          UIStroke [UIStroke] | BaseThickness=2  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.ModeBar.Outline.UIStroke>
+      GrenadeShortcut [Frame] Vis=true Pos={0.2145,0,0.494,0} Size={0.3409,0,0.38,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut>
+        GrenadeKey [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1.895,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey>
+          Label [Frame] Vis=true Pos={0.3296,0,0.5,0} Size={0.7415,0,0.9639,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Label>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5576,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Grenade" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Label.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Label.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Label.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Grenade" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Label.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Label.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Label.Text.UIStroke>
+          Keycap [Frame] Vis=true Pos={0.8649,0,0.5,0} Size={0.2703,0,0.8333,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Keycap>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Keycap.UIGradient>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Keycap.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Keycap.UIStroke>
+            UIShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Keycap.UIShadow>
+            Key [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.7217,0,0.9233,0} AP=(0.5,0.5) Z=1 Text="G" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Keycap.Key>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.GrenadeShortcut.GrenadeKey.Keycap.Key.UITextSizeConstraint>
+      LeaderboardShortcut [Frame] Vis=true Pos={0.7015,0,0.494,0} Size={0.5128,0,0.38,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut>
+        LeaderboardKey [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1.895,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey>
+          Label [Frame] Vis=true Pos={0.3418,0,0.5,0} Size={0.7402,0,0.9639,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Label>
+            Shadow [TextLabel] Vis=true Pos={0.5,0,0.5576,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Leaderboard" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Label.Shadow>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Label.Shadow.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Label.Shadow.UIStroke>
+            Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Leaderboard" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Label.Text>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Label.Text.UITextSizeConstraint>
+              UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Label.Text.UIStroke>
+          Keycap [Frame] Vis=true Pos={0.8652,0,0.5,0} Size={0.2695,0,0.8333,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Keycap>
+            UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Keycap.UIGradient>
+            UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Keycap.UICorner>
+            UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Keycap.UIStroke>
+            UIShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Keycap.UIShadow>
+            Key [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.7188,0,0.9233,0} AP=(0.5,0.5) Z=1 Text="TAB" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Keycap.Key>
+              UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.KeyBar.LeaderboardShortcut.LeaderboardKey.Keycap.Key.UITextSizeConstraint>
+    WeaponPanel [Frame] Vis=true Pos={0.8979,0,0.7556,0} Size={0.1667,0,0.2944,0} AP=(0.5,0.5) Z=1 | DH=318; DW=320; DX=1564; DY=657; Note=2026-10-08 (user request + reference image): every gun listed (Slot1-3: Gun sketch + Key), the one in hand white and full size with the dark plate (Highlight) behind it and its name underneath, the others faded and smaller. GameplayScreen moves Highlight. PC / console; touch keeps the Loadout slot row  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.UIAspectRatioConstraint>
+      Highlight [Frame] Vis=true Pos={0.5,0,0.1604,0} Size={1,0,0.3208,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight>
+        GunName [Frame] Vis=true Pos={0.55,0,0.83,0} Size={0.66,0,0.27,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.GunName>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5576,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Ink AK" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.GunName.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.GunName.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.GunName.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Ink AK" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.GunName.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.GunName.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.GunName.Text.UIStroke>
+        Plate [ImageLabel] Vis=true Pos={0.5,0,0.5,0} Size={0.3187,0,3.137,0} AP=(0.5,0.5) Z=1  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.Plate>
+          UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Highlight.Plate.UIAspectRatioConstraint>
+      Slot1 [Frame] Vis=true Pos={0.5,0,0.1604,0} Size={1,0,0.3208,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1>
+        Key [Frame] Vis=true Pos={0.93,0,0.4,0} Size={0.09,0,0.3,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1.Key>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5576,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="1" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1.Key.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1.Key.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1.Key.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="1" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1.Key.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1.Key.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1.Key.Text.UIStroke>
+        Gun [Frame] Vis=true Pos={0.55,0,0.4,0} Size={0.62,0,0.62,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot1.Gun>
+      Slot2 [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,0.3208,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2>
+        Key [Frame] Vis=true Pos={0.93,0,0.4,0} Size={0.09,0,0.3,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2.Key>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5576,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="2" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2.Key.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2.Key.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2.Key.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="2" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2.Key.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2.Key.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2.Key.Text.UIStroke>
+        Gun [Frame] Vis=true Pos={0.55,0,0.4,0} Size={0.62,0,0.62,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot2.Gun>
+      Slot3 [Frame] Vis=true Pos={0.5,0,0.8396,0} Size={1,0,0.3208,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3>
+        Key [Frame] Vis=true Pos={0.93,0,0.4,0} Size={0.09,0,0.3,0} AP=(0.5,0.5) Z=3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3.Key>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5576,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="3" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3.Key.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3.Key.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3.Key.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="3" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3.Key.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3.Key.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3.Key.Text.UIStroke>
+        Gun [Frame] Vis=true Pos={0.55,0,0.4,0} Size={0.62,0,0.62,0} AP=(0.5,0.5) Z=2  <StarterGui.UI.GameplayHUDScreen.Screen.WeaponPanel.Slot3.Gun>
+    Controls [Frame] Vis=true Pos={0.9385,0,0.5139,0} Size={0.0875,0,0.2093,0} AP=(0.5,0.5) Z=1 | DH=226; DW=168; DX=1718; DY=442; RedesignNote=2026-10-11 (user): the key column is back to its pre-redesign look (plain labels, 46 px caps, no pills); the pill version is in Drafts.HudRedesignBackups.Controls_Pills  <StarterGui.UI.GameplayHUDScreen.Screen.Controls>
+      UIAspectRatioConstraint [UIAspectRatioConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.UIAspectRatioConstraint>
+      EmoteKey [Frame] Vis=true Pos={0.5655,0,0.1018,0} Size={0.869,0,0.2035,0} AP=(0.5,0.5) Z=1 | DH=46; DW=146; DX=1740; DY=298  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey>
+        Label [Frame] Vis=true Pos={-0.1096,0,0.5115,0} Size={1.425,0,0.7533,0} AP=(0.5,0.5) Z=1 | DH=34.65; DW=208; DX=1620; DY=304.20576923076925  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5577,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Emote" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Emote" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Label.Text.UIStroke>
+        Keycap [Frame] Vis=true Pos={0.8425,0,0.5,0} Size={0.3151,0,1,0} AP=(0.5,0.5) Z=2 | DH=46; DW=46; DX=1840; DY=298  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.8696,0,0.6528,0} AP=(0.5,0.5) Z=1 Text="B" | DH=30.03; DW=40; DX=1843; DY=306.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.EmoteKey.Keycap.Key.UITextSizeConstraint>
+      SettingsKey [Frame] Vis=true Pos={0.5,0,0.3673,0} Size={1,0,0.2035,0} AP=(0.5,0.5) Z=1 | DH=46; DW=168; DX=1718; DY=358  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey>
+        Label [Frame] Vis=true Pos={-0.02976,0,0.5115,0} Size={1.369,0,0.7533,0} AP=(0.5,0.5) Z=1 | DH=34.65; DW=230; DX=1598; DY=364.20576923076925  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5577,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Settings" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Settings" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Label.Text.UIStroke>
+        Keycap [Frame] Vis=true Pos={0.8631,0,0.5,0} Size={0.2738,0,1,0} AP=(0.5,0.5) Z=2 | DH=46; DW=46; DX=1840; DY=358  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.8696,0,0.6528,0} AP=(0.5,0.5) Z=1 Text="K" | DH=30.03; DW=40; DX=1843; DY=366.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SettingsKey.Keycap.Key.UITextSizeConstraint>
+      SlideKey [Frame] Vis=true Pos={0.631,0,0.6327,0} Size={0.7381,0,0.2035,0} AP=(0.5,0.5) Z=1 | DH=46; DW=124; DX=1762; DY=418  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey>
+        Label [Frame] Vis=true Pos={-0.2177,0,0.5115,0} Size={1.5,0,0.7533,0} AP=(0.5,0.5) Z=1 | DH=34.65; DW=186; DX=1642; DY=424.20576923076925  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5577,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Slide" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Slide" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Label.Text.UIStroke>
+        Keycap [Frame] Vis=true Pos={0.8145,0,0.5,0} Size={0.371,0,1,0} AP=(0.5,0.5) Z=2 | DH=46; DW=46; DX=1840; DY=418  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.8696,0,0.6528,0} AP=(0.5,0.5) Z=1 Text="C" | DH=30.03; DW=40; DX=1843; DY=426.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.SlideKey.Keycap.Key.UITextSizeConstraint>
+      InspectKey [Frame] Vis=true Pos={0.5357,0,0.6327,0} Size={0.9286,0,0.2035,0} AP=(0.5,0.5) Z=1 | DH=46; DW=156; DX=1730; DY=478; PrevPosition={0.535714269, 0}, {0.898230076, 0}  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey>
+        Label [Frame] Vis=true Pos={-0.07051,0,0.5115,0} Size={1.397,0,0.7533,0} AP=(0.5,0.5) Z=1 | DH=34.65; DW=218; DX=1610; DY=484.20576923076925  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5577,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Inspect" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Inspect" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Label.Text.UIStroke>
+        Keycap [Frame] Vis=true Pos={0.8526,0,0.5,0} Size={0.2949,0,1,0} AP=(0.5,0.5) Z=2 | DH=46; DW=46; DX=1840; DY=478  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.8696,0,0.6528,0} AP=(0.5,0.5) Z=1 Text="V" | DH=30.03; DW=40; DX=1843; DY=486.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.InspectKey.Keycap.Key.UITextSizeConstraint>
+      LobbyKey [Frame] Vis=true Pos={0.5,0,0.1018,0} Size={1,0,0.2035,0} AP=(0.5,0.5) Z=1 | DH=46; DW=168; DX=1718; DY=298; Note=2026-10-11 (user request: a Lobby button right above Settings): a copy of SettingsKey in the EmoteKey row's slot; GameplayScreen / MatchHud drive it (Lobby [L], keyboard only); Hit = the row's click target  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey>
+        Label [Frame] Vis=true Pos={-0.02976,0,0.5115,0} Size={1.369,0,0.7533,0} AP=(0.5,0.5) Z=1 | DH=34.65; DW=230; DX=1598; DY=304.20576923076925  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Label>
+          Shadow [TextLabel] Vis=true Pos={0.5,0,0.5577,0} Size={1,0,1,0} AP=(0.5,0.5) Z=1 Text="Lobby" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Label.Shadow>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Label.Shadow.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Label.Shadow.UIStroke>
+          Text [TextLabel] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 Text="Lobby" | FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Label.Text>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Label.Text.UITextSizeConstraint>
+            UIStroke [UIStroke] | BaseThickness=3.3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Label.Text.UIStroke>
+        Keycap [Frame] Vis=true Pos={0.8631,0,0.5,0} Size={0.2738,0,1,0} AP=(0.5,0.5) Z=2 | DH=46; DW=46; DX=1840; DY=298  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Keycap>
+          UICorner [UICorner]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Keycap.UICorner>
+          UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Keycap.UIGradient>
+          UIStroke [UIStroke] | BaseThickness=3  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Keycap.UIStroke>
+          DropShadow [UIShadow] | BaseBlur=0; BaseOffset=0, 3; BaseSpread=6  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Keycap.DropShadow>
+          Key [TextLabel] Vis=true Pos={0.5,0,0.51,0} Size={0.8696,0,0.6528,0} AP=(0.5,0.5) Z=1 Text="L" | DH=30.03; DW=40; DX=1843; DY=306.445; FitLine=true  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Keycap.Key>
+            UITextSizeConstraint [UITextSizeConstraint]  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Keycap.Key.UITextSizeConstraint>
+        Hit [TextButton] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=3 Text="" (BUTTON Active=true)  <StarterGui.UI.GameplayHUDScreen.Screen.Controls.LobbyKey.Hit>
+  Overlays [Frame] Vis=true Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=0 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R4/R6: full-screen layers drawn BEHIND Screen (ZIndex 0 < Screen's 1, ZIndexBehavior Sibling): the soft scrims and the low-health edges  <StarterGui.UI.GameplayHUDScreen.Overlays>
+    TopScrim [Frame] Vis=true Pos={0.5,0,0.1389,0} Size={1,0,0.2778,0} AP=(0.5,0.5) Z=1 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R4: soft dark fade behind the top bar (30 % at the top edge, none by y 300)  <StarterGui.UI.GameplayHUDScreen.Overlays.TopScrim>
+      UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Overlays.TopScrim.UIGradient>
+    BottomScrim [Frame] Vis=true Pos={0.5,0,0.8981,0} Size={1,0,0.2037,0} AP=(0.5,0.5) Z=1 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R4: soft dark fade behind the bottom row (26 % at the bottom edge, none above y 860)  <StarterGui.UI.GameplayHUDScreen.Overlays.BottomScrim>
+      UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Overlays.BottomScrim.UIGradient>
+    LowHealthEdge [Frame] Vis=false Pos={0.5,0,0.5,0} Size={1,0,1,0} AP=(0.5,0.5) Z=2 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R6: red ink edges at 30 % health or less; hidden here. Code shows it and pulses the children's BackgroundTransparency (deeper as health drops)  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge>
+      Left [Frame] Vis=true Pos={0.09,0,0.5,0} Size={0.18,0,1,0} AP=(0.5,0.5) Z=1 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R6: the left edge's red fade (0.45 at the screen edge -> clear)  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge.Left>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge.Left.UIGradient>
+      Right [Frame] Vis=true Pos={0.91,0,0.5,0} Size={0.18,0,1,0} AP=(0.5,0.5) Z=1 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R6: the right edge's red fade (0.45 at the screen edge -> clear)  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge.Right>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge.Right.UIGradient>
+      Top [Frame] Vis=true Pos={0.5,0,0.11,0} Size={1,0,0.22,0} AP=(0.5,0.5) Z=1 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R6: the top edge's red fade (0.45 at the screen edge -> clear)  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge.Top>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge.Top.UIGradient>
+      Bottom [Frame] Vis=true Pos={0.5,0,0.89,0} Size={1,0,0.22,0} AP=(0.5,0.5) Z=1 | Note=2026-10-11 HUD redesign (reference/hud_redesign/PLAN.md) R6: the bottom edge's red fade (0.45 at the screen edge -> clear)  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge.Bottom>
+        UIGradient [UIGradient]  <StarterGui.UI.GameplayHUDScreen.Overlays.LowHealthEdge.Bottom.UIGradient>

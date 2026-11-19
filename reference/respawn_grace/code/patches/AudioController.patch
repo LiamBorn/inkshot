@@ -1,0 +1,32 @@
+--- before/AudioController.lua	2026-10-11 20:44:42
++++ after/AudioController.lua	2026-10-11 21:05:57
+@@ -946,6 +946,8 @@
+ end
+ 
+ -- Death screen ticks at 3-2-1 before RespawnAt (INKWAVE hud.js:384) while the local combatant is dead.
++-- (2026-10-11, respawn grace) With the death screen's countdown: before RespawnReadyAt (RESPAWN NOW turns ready);
++-- the automatic respawn (RespawnAt) comes PlayerConfig.Respawn.RespawnNow.AutoGrace s later for a player.
+ local function cancelRespawnTicks()
+ 	for _, thread in respawnTicks do
+ 		pcall(task.cancel, thread)
+@@ -959,7 +961,11 @@
+ 	if record == nil or record:GetAttribute(ATTR.Alive) ~= false then
+ 		return
+ 	end
+-	local delays = AudioCues.respawnTickDelays(record:GetAttribute(ATTR.RespawnAt), Workspace:GetServerTimeNow())
++	local readyAt = record:GetAttribute(ATTR.RespawnReadyAt)
++	if type(readyAt) ~= "number" then
++		readyAt = record:GetAttribute(ATTR.RespawnAt) -- (no grace: an older server)
++	end
++	local delays = AudioCues.respawnTickDelays(readyAt, Workspace:GetServerTimeNow())
+ 	for _, delay in delays do
+ 		table.insert(
+ 			respawnTicks,
+@@ -986,6 +992,7 @@
+ 	end
+ 	recordMaid:Add(record:GetAttributeChangedSignal(ATTR.Alive):Connect(refreshRespawnTicks))
+ 	recordMaid:Add(record:GetAttributeChangedSignal(ATTR.RespawnAt):Connect(refreshRespawnTicks))
++	recordMaid:Add(record:GetAttributeChangedSignal(ATTR.RespawnReadyAt):Connect(refreshRespawnTicks)) -- (2026-10-11)
+ 	refreshRespawnTicks()
+ end
+ 

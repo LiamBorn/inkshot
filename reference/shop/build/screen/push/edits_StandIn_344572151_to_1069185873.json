@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "-- The real template (StarterGui.UI.Drafts.WeaponShopScreen_Final) when shop-import has built it.\nfunction StandIn.template(): ScreenGui?\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n",
+  "new_string": "-- The real template: the live StarterGui.UI.WeaponShopScreen once it is the Final design (Version \"ShopFinal\", the\n-- lead's swap), else the draft StarterGui.UI.Drafts.WeaponShopScreen_Final while shop-import's build is parked there.\nfunction StandIn.template(): ScreenGui?\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n\tlocal live = if ui ~= nil then ui:FindFirstChild(\"WeaponShopScreen\") else nil\n\tif live ~= nil and live:IsA(\"ScreenGui\") and live:GetAttribute(\"Version\") == \"ShopFinal\" then\n\t\treturn live\n\tend\n"
+ }
+]

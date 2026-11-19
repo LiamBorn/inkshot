@@ -1,0 +1,91 @@
+--- received/HudPolish.spec.v3.lua	2026-10-07 23:40:33
++++ v2/HudPolish.spec.lua	2026-10-07 23:40:33
+@@ -784,9 +784,28 @@
+ 			local function step(now: number, aiming: boolean?)
+ 				bars:Step({ Now = now, Dt = 1 / 30, Camera = camera, Aiming = aiming })
+ 			end
++			local function bar(id: number): any
++				for _, entry in bars:Inspect().Bars do
++					if entry.Id == id then
++						return entry
++					end
++				end
++				return nil
++			end
++			local function ids(): { number }
++				local list = {}
++				for _, entry in bars:Inspect().Bars do
++					table.insert(list, entry.Id)
++				end
++				return list
++			end
++			-- (2026-10-07, bug fix) the enemy under the crosshair (4) gets its bar even without the reticle's
++			-- hostile flag; nobody else (nobody hurt)
+ 			step(1)
+-			t.expect(#bars:Inspect().Bars).toBe(0) -- nobody hurt, nobody aimed at
+-			-- 2 and 3 lose HP: only the enemy (2) gets a bar, at its fraction
++			step(1.05)
++			t.expect(bars:Inspect().Aimed).toBe(4)
++			t.expect(ids()).toEqual({ 4 })
++			-- 2 and 3 lose HP: the enemy (2) gets a bar too, at its fraction; the teammate (3) never
+ 			store:ApplyAttribute(2, ATTR.HP, 50)
+ 			store:ApplyAttribute(3, ATTR.HP, 20)
+ 			-- (2026-10-07, user request) the video's effect on the Figma capsule: a bright line flashing at the
+@@ -794,23 +813,27 @@
+ 			for frame = 1, 4 do
+ 				step(1 + frame / 30)
+ 			end
+-			local hit = bars:Inspect().Bars[1]
++			local hit = bar(2)
+ 			t.expect(hit.Name).toBe("P2") -- (2026-10-07) the enemy's name above the bar again
+ 			t.expect(hit.Flash).toBe(true)
+ 			t.expect(hit.Ghost > hit.Fill + 0.1).toBe(true)
+ 			for frame = 5, 30 do
+ 				step(1 + frame / 30)
+ 			end
+-			t.expect(bars:Inspect().Bars[1].Flash).toBe(false) -- faded
+-			local seen = bars:Inspect()
+-			t.expect(#seen.Bars).toBe(1)
+-			t.expect(seen.Bars[1].Id).toBe(2)
+-			t.expect(seen.Bars[1].Fill).toBeCloseTo(0.25, 0.02)
+-			t.expect(seen.Bars[1].Shown).toBe(1)
++			t.expect(bar(2).Flash).toBe(false) -- faded
++			t.expect(ids()).toEqual({ 2, 4 })
++			t.expect(bar(2).Fill).toBeCloseTo(0.25, 0.02)
++			t.expect(bar(2).Shown).toBe(1)
+ 			local folder = host:FindFirstChild("EnemyHealthbars") :: Folder
+-			local billboard = folder:FindFirstChildWhichIsA("BillboardGui") :: BillboardGui
+-			t.expect(billboard.Adornee).toBe(anchors[2])
+-			t.expect(billboard.AlwaysOnTop).toBe(false)
++			local adorned = {}
++			for _, billboard in folder:GetChildren() do
++				if billboard:IsA("BillboardGui") and billboard.Enabled then
++					adorned[billboard.Adornee] = true
++					-- (2026-10-07) drawn on top: hats and props never hide it (walls do, by line of sight)
++					t.expect(billboard.AlwaysOnTop).toBe(true)
++				end
++			end
++			t.expect(adorned[anchors[2]]).toBe(true)
+ 			-- aiming: the enemy on the crosshair (4) shows at full health
+ 			step(2.1, true)
+ 			t.expect(bars:Inspect().Aimed).toBe(4)
+@@ -819,12 +842,13 @@
+ 			for frame = 1, 15 do
+ 				step(2.1 + frame / 30, true)
+ 			end
+-			local ids = {}
+-			for _, bar in bars:Inspect().Bars do
+-				table.insert(ids, bar.Id)
+-			end
+-			t.expect(ids).toEqual({ 4 })
+-			-- after the linger, without aiming, nothing
++			t.expect(ids()).toEqual({ 4 })
++			-- 4 leaves the crosshair: its bar lingers a moment, then (nobody hurt lately) nothing shows
++			local part4 = anchors[4].Parent :: BasePart
++			part4.CFrame = camera.CFrame * CFrame.new(10, 0, -20)
++			step(2.7)
++			t.expect(bars:Inspect().Aimed).toBeNil()
++			t.expect(ids()).toEqual({ 4 }) -- lingering
+ 			for frame = 1, 20 do
+ 				step(10 + frame / 30)
+ 			end

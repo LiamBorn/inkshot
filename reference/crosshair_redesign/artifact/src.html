@@ -1,0 +1,545 @@
+<title>Crosshair Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (videos and the playground run wide), dark "HUD lab" look on purpose: single theme. */
+:root {
+  --ink-night: #0f1722;      /* page */
+  --panel: #172231;          /* raised surfaces */
+  --panel-2: #1e2c3e;
+  --line: #2b3b51;
+  --text: #eef3f8;
+  --muted: #9fb0c4;
+  --orange: #ff8a1f;         /* team ink in the captures */
+  --blue: #3f74ff;
+  --hostile: #ff4c56;        /* the HUD's enemy-hover red */
+  --gold: #ffd046;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--ink-night); color: var(--text); font: 16px/1.55 var(--body); padding-inline: 20px; padding-block: 28px 64px; }
+.wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: 0.005em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.05; }
+h2 { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.15; }
+h3 { font-size: 21px; line-height: 1.2; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.lede { font-size: 18px; color: #d8e2ee; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 600 13px/1 var(--mono); padding: 8px 11px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); }
+.chip.warn { color: #2a1a00; background: var(--gold); border-color: var(--gold); }
+
+/* header */
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; }
+header .mark { width: 132px; height: 132px; }
+@media (max-width: 640px) { header { grid-template-columns: 1fr; } header .mark { display: none; } }
+.asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ask { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ask b { font-family: var(--display); font-weight: 600; font-size: 17px; }
+.ask span { color: var(--muted); font-size: 14.5px; }
+@media (max-width: 760px) { .asks { grid-template-columns: 1fr; } }
+
+/* videos */
+.video { display: flex; flex-direction: column; gap: 12px; }
+.video video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; border: 1px solid var(--line); display: block; }
+.video .head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.num { font: 700 15px/1 var(--mono); color: var(--ink-night); background: var(--orange); border-radius: 8px; padding: 6px 8px; }
+.watch { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none; }
+.watch li { background: var(--panel); border-radius: 10px; padding: 10px 12px; font-size: 14.5px; color: #d6e0eb; border: 1px solid var(--line); }
+.watch li b { color: var(--text); }
+
+/* playground */
+.play { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; border-radius: 12px; overflow: hidden; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stage canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.stage .hint { position: absolute; left: 12px; bottom: 10px; font: 600 12px/1.3 var(--mono); color: #fff; background: rgba(10, 16, 26, 0.72); padding: 6px 9px; border-radius: 8px; pointer-events: none; }
+.readout { position: absolute; right: 12px; top: 12px; font: 600 12px/1.45 var(--mono); color: #fff; background: rgba(10, 16, 26, 0.72); padding: 8px 10px; border-radius: 8px; pointer-events: none; font-variant-numeric: tabular-nums; white-space: pre; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .sep { width: 1px; height: 28px; background: var(--line); margin-inline: 4px; }
+button { font: 600 14px/1 var(--body); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+button:hover { border-color: #4a6383; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--orange); color: #1b0f00; border-color: var(--orange); }
+button.hold:active, button.hold.down { background: #fff; color: #10161f; }
+.classes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.classes button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; }
+.classes canvas { width: 54px; height: 54px; }
+.classes small { font: 600 11px/1 var(--mono); letter-spacing: 0.06em; }
+@media (max-width: 640px) { .classes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+kbd { font: 600 12px/1 var(--mono); background: #0b1119; border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; }
+
+/* evidence */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+svg text { font-family: var(--mono); }
+
+/* decisions */
+.dec { display: flex; flex-direction: column; gap: 10px; }
+.drow { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.drow .id { font: 700 15px/1 var(--mono); color: var(--orange); padding-top: 4px; }
+.drow .q { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opts label { display: inline-flex; align-items: center; gap: 7px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; font-size: 14px; }
+.opts input { accent-color: var(--orange); margin: 0; }
+.opts label:has(input:checked) { border-color: var(--orange); background: rgba(255, 138, 31, 0.16); }
+.rec { font: 600 11px/1 var(--mono); color: var(--gold); letter-spacing: 0.06em; }
+.copyrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.copyrow textarea { width: 100%; min-height: 64px; background: #0b1119; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 13px/1.5 var(--mono); }
+.status { font: 600 13px/1 var(--mono); color: var(--gold); }
+
+ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+ol.steps li { padding-left: 4px; }
+code { font: 13.5px var(--mono); background: #0b1119; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+.note { border-left: 3px solid var(--gold); padding: 10px 14px; background: rgba(255, 208, 70, 0.07); border-radius: 0 10px 10px 0; color: #e9dfbf; font-size: 14.5px; }
+@media (prefers-reduced-motion: reduce) { video { animation: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <div class="eyebrow">INKWAVE · WIP place · plan for review</div>
+      <h1>Crosshair Redesign</h1>
+      <p class="lede">New crosshairs for every weapon class, a crosshair that tilts toward the way you move in squid form, and the ink gauge moved to the exact size and spot of the recharge bar in your reference video. Nothing in the game has changed yet: pick the decisions at the bottom and it gets built.</p>
+      <div class="chips"><span class="chip warn">Plan only, not built</span><span class="chip">3 preview videos</span><span class="chip">6 crosshairs</span><span class="chip">9 decisions</span></div>
+    </div>
+    <canvas class="mark" id="mark" width="264" height="264" aria-hidden="true"></canvas>
+  </header>
+
+  <div class="asks">
+    <div class="ask"><b>1 · Moves with the camera in squid form</b><span>Diving snaps the crosshair and gauge 20° toward the way you move: right tilts right, left tilts left, switching sides just as sharply. Popping out eases it back in 0.22 s.</span></div>
+    <div class="ask"><b>2 · Ink gauge, same size and spot</b><span>A drop icon over a pill bar, 63 × 12 at +95, +140 from the centre in your video's pixels, draining from the right.</span></div>
+    <div class="ask"><b>3 · A crosshair per class</b><span>Assault rifle, SMG, sniper, explosive, plus shotgun and pistol so every current gun has one.</span></div>
+  </div>
+
+  <section id="videos">
+    <div class="eyebrow">Preview videos</div>
+    <h2>How it looks in the game</h2>
+    <p class="muted">Rendered over real in-game captures (Test Arena, team deathmatch). The left boxes zoom in on the crosshair; the gold-framed box plays your reference video at the same scale and timing.</p>
+
+    <div class="video">
+      <div class="head"><span class="num">1</span><h3>Squid mode: the crosshair tilts toward the way you move</h3></div>
+      <video src="crosshair_squid.mp4" poster="poster_squid.jpg" controls muted playsinline loop preload="metadata"></video>
+      <ul class="watch">
+        <li><b>Dive (2.6 s):</b> moving right, so it snaps 20° to the right and the arms burst open, like the slide in your video.</li>
+        <li><b>Left and back (4.0 s, 5.3 s):</b> moving left snaps it across to 20° left in 0.05 s, then back to the right. The A / D keys light up in the zoom box.</li>
+        <li><b>Slow motion (8.6 s on):</b> the dive, the switch to the left and the pop-out at ¼ speed, beside your video.</li>
+      </ul>
+    </div>
+
+    <div class="video">
+      <div class="head"><span class="num">2</span><h3>Ink gauge: same size and spot as your video</h3></div>
+      <video src="crosshair_gauge.mp4" poster="poster_gauge.jpg" controls muted playsinline loop preload="metadata"></video>
+      <ul class="watch">
+        <li><b>0.2–2.6 s:</b> the dashed boxes mark where your video's icon and bar sit; ours lands inside them.</li>
+        <li><b>Firing 30 rounds:</b> drains from the right, pulses red at 25 % and below.</li>
+        <li><b>Reload, idle, rocket:</b> refills left to right, fades 2 s after the last shot, the RPG empties in one shot.</li>
+      </ul>
+    </div>
+
+    <div class="video">
+      <div class="head"><span class="num">3</span><h3>One crosshair per weapon class</h3></div>
+      <video src="crosshair_classes.mp4" poster="poster_classes.jpg" controls muted playsinline loop preload="metadata"></video>
+      <ul class="watch">
+        <li><b>Switching:</b> the old crosshair collapses, the new one swings in over 0.22 s.</li>
+        <li><b>Sniper:</b> the brackets close and a ring fills while charging; gold flash at full charge.</li>
+        <li><b>Explosive:</b> the dashed splash ring only shows while a rocket is loaded.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="try">
+    <div class="eyebrow">Playground</div>
+    <h2>Try it yourself</h2>
+    <p class="muted">The same drawing code as the videos, live. Hold the left mouse (or the Fire button) to shoot, hold <kbd>Shift</kbd> to dive, <kbd>A</kbd> / <kbd>D</kbd> move left and right, <kbd>R</kbd> reloads, <kbd>1</kbd>–<kbd>6</kbd> switch class, right mouse zooms. Dive, then tap <kbd>A</kbd> and <kbd>D</kbd> to watch it tilt each way.</p>
+    <div class="play">
+      <div class="classes" id="classes"></div>
+      <div class="stage" id="stage">
+        <canvas id="cv" width="1920" height="1080" aria-label="Crosshair playground"></canvas>
+        <div class="hint" id="hint">Click here first, then use the keys</div>
+        <div class="readout" id="readout"></div>
+      </div>
+      <div class="controls">
+        <button class="hold" id="fire" type="button">Fire (hold)</button>
+        <button class="hold" id="squid" type="button">Squid (hold)</button>
+        <button id="reload" type="button">Reload</button>
+        <button id="zoom" type="button" aria-pressed="false">Zoom</button>
+        <button id="enemy" type="button" aria-pressed="false">Enemy under crosshair</button>
+        <button id="hit" type="button">Hit</button>
+        <button id="kill" type="button">Splat</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="slow" type="button" aria-pressed="false">Slow ¼</button>
+        <button class="hold" id="mleft" type="button">◀ Move left</button>
+        <button class="hold" id="mright" type="button">Move right ▶</button>
+        <button id="sideby" type="button">D2: movement, then turn</button>
+        <button id="fill" type="button" aria-pressed="false">D3 team-ink fill</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="evidence">
+    <div class="eyebrow">Measured from your video</div>
+    <h2>What the reference does, frame by frame</h2>
+    <p class="muted">All 817 frames were tracked. Your recording is a 1440 × 900 window at 2×; the HUD draws its 1920 × 1080 design at ×0.75 on that screen, so the design sizes below match the video exactly on your Mac.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Tilt over time</h3>
+        <p class="muted" style="font-size:14.5px">Dots: your video's three slides (all to the right). Line: the plan, mirrored when you move left.</p>
+        <svg id="tiltchart" viewBox="0 0 480 250" role="img" aria-label="Tilt angle over time, reference dots versus plan line"></svg>
+      </div>
+      <div class="card">
+        <h3>Sizes and spots</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Part</th><th>Your video (px)</th><th>Plan (design px)</th></tr></thead>
+            <tbody>
+              <tr><td>Recharge bar</td><td class="n">63 × 12 at +95, +140</td><td class="n">42 × 8 at +64, +93</td></tr>
+              <tr><td>Recharge icon</td><td class="n">46 at +95, +94</td><td class="n">31 at +64, +63</td></tr>
+              <tr><td>Rifle cross arm</td><td class="n">38 idle · 54 walk</td><td class="n">25 + bloom</td></tr>
+              <tr><td>Sniper brackets</td><td class="n">±145 · ±105 aimed</td><td class="n">±97 · ±70 zoomed</td></tr>
+              <tr><td>Slide tilt</td><td class="n">20.0° right, 1 frame</td><td class="n">20° right or left, 0.05 s</td></tr>
+              <tr><td>Back upright</td><td class="n">≈ 0.2 s</td><td class="n">τ 0.075 s · 95 % at 0.22 s</td></tr>
+              <tr><td>Bloom open / close</td><td class="n">≈ 0.06 s / 0.11 s</td><td class="n">30/s / 14/s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="classes-table">
+    <div class="eyebrow">Item 3 in detail</div>
+    <h2>The six crosshairs</h2>
+    <div class="tablewrap card">
+      <table>
+        <thead><tr><th>Class</th><th>Guns</th><th>Shape</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td><b>Assault rifle</b></td><td>Ink AK, Ink Burst Rifle</td><td>4 dashes + dot, arm centre 25 px</td><td>Bloom 4 px per degree of spread, +5 px per shot</td></tr>
+          <tr><td><b>SMG</b></td><td>None yet: ready for the first SMG (D8)</td><td>Four 48° arcs + dot, radius 17</td><td>Opens wide, shakes ±1.4 px while spraying</td></tr>
+          <tr><td><b>Sniper</b></td><td>Ink Sniper</td><td>( · ) brackets at ±97 + dot</td><td>Brackets close to ±24 while charging, ring fills, gold flash; ±70 zoomed; shot kicks them out</td></tr>
+          <tr><td><b>Explosive</b></td><td>Ink RPG</td><td>Ring with 4 notches + dot, dashed splash ring</td><td>Ring punches ×1.6 on fire; splash ring only while loaded, re-arms with a spin</td></tr>
+          <tr><td><b>Shotgun</b></td><td>Ink Shotgun</td><td>Pellet ring r 30 + 4 ticks + dot</td><td>Each pump kicks the ring ×1.24 (D6)</td></tr>
+          <tr><td><b>Pistol</b></td><td>Ink Pistol</td><td>Compact cross, arm centre 17</td><td>Every click kicks +13 px and snaps back (D5)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Every part is white with a thin navy outline, the HUD's own text outline, so it stays readable on unpainted white floors. Kept from today: the red tint over enemies, the hit pop, the HUD's entrance and dry-out. New for all classes: hit-marker ticks (D7), the weapon-switch swing, the reload dim and ready pop.</p>
+  </section>
+
+  <section id="decisions">
+    <div class="eyebrow">Your call</div>
+    <h2>Decisions before the build</h2>
+    <p class="muted">The recommended answer is already picked. Change any you like, then copy your answers and paste them into the chat.</p>
+    <div class="dec" id="dec"></div>
+    <div class="copyrow">
+      <button id="copy" type="button">Copy my answers</button>
+      <span class="status" id="copystatus" role="status"></span>
+    </div>
+    <textarea id="answers" rows="11" readonly aria-label="Your answers as text" style="width:100%;min-height:230px;background:#0b1119;color:#eef3f8;border:1px solid #2b3b51;border-radius:10px;padding:12px;font:13px/1.55 'JetBrains Mono',ui-monospace,Menlo,monospace"></textarea>
+  </section>
+
+  <section id="build">
+    <div class="eyebrow">After you approve</div>
+    <h2>How it gets built</h2>
+    <ol class="steps">
+      <li><b>Config:</b> new <code>CrosshairConfig</code> with the six styles, the motion numbers, the gauge spot and the weapon → class list (a new gun is one line).</li>
+      <li><b>Crosshair rig:</b> new <code>MatchHud.Screens.CrosshairRig</code> builds each class from Frames and five small white images (ring, arc, bracket, half-ring, ink drop) and runs the motion.</li>
+      <li><b>Ink gauge:</b> <code>GameplayScreen</code> keeps its magazine, reload, low-ink and ready-line logic and draws it on the new horizontal gauge.</li>
+      <li><b>Squid tilt:</b> <code>MatchHud</code> passes the predicted squid state, your sideways movement relative to the camera (keys, stick or thumbstick) and the camera's turn rate, so the tilt starts the frame you dive or change direction.</li>
+      <li><b>Template:</b> a <code>Rig</code> inside <code>Crosshair</code>; the old reticle and vertical tank stay hidden underneath, and a backup goes in Drafts.</li>
+      <li><b>Tests:</b> a new <code>CrosshairRig</code> spec (every gun has a class, sizes, timings, gauge spot), plus updates to the two HUD specs that check the old tank.</li>
+      <li><b>Playtest:</b> each class, firing, reloading, zoom, and diving on your own ink, with a frame log to time the tilt.</li>
+    </ol>
+    <p class="note">Rollback is one switch: set <code>CrosshairStyle</code> to <code>Classic</code> on the crosshair frame and the old reticle and tank come back. The points feed, enemy health bars, touch layout and first person all keep working with the new rig.</p>
+    <p class="note">About the preview: the backgrounds are real captures from earlier playtests (one spot in kid and swimming form, plus two clean shots). Both kid and squid captures share one camera, so the dive in video 1 adds a short camera dip instead of the full 7.4 → 4.6 stud drop the game does. New captures for this plan weren't possible today; the build's playtest will record the real thing.</p>
+  </section>
+</div>
+
+<script>
+/*XHAIR*/
+</script>
+<script>
+"use strict";
+(function () {
+  const X = window.Xhair;
+  const DEG = Math.PI / 180;
+
+  // ------------------------------------------------ header mark: the rifle cross tilting in and out
+  const mk = document.getElementById("mark"), mctx = mk.getContext("2d");
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function drawMark(now) {
+    mctx.clearRect(0, 0, 264, 264);
+    const t = (now / 1000) % 3.2;
+    const dir = Math.floor(now / 3200) % 2 ? -1 : 1;
+    const sq = t > 1.0 && t < 2.2;
+    const S = { t: now / 1000, tilt: 0, lean: 0, hitAt: -9, readyAt: -9, switchAt: -9, prev: null, style: "Rifle", gap: 0, pop: 0, kick: 0, charge: 0, zoom: 0, loaded: true, armedAt: -9, shots: 0, shotAt: -9, fullAt: -9, hostile: 0, reloading: false, gaugeAlpha: 0, shown: 0, fraction: 1, ink3: [255, 138, 31] };
+    if (!reduce) {
+      if (sq) { const p = Math.min(1, (t - 1.0) / 0.05); S.tilt = 20 * dir * X.easeOut(p); S.pop = 12 + 15 * Math.exp(-(t - 1.0) * 4); }
+      else if (t >= 2.2) { S.tilt = 20 * dir * Math.exp(-(t - 2.2) / 0.075); S.pop = 12 * Math.exp(-(t - 2.2) * 14); }
+    }
+    X.draw(mctx, S, { x: 132, y: 132, scale: 2.6, gauge: false });
+    if (!reduce) requestAnimationFrame(drawMark);
+  }
+  requestAnimationFrame(drawMark);
+
+  // ------------------------------------------------ tilt chart (reference dots vs plan line)
+  const REF = {"dive": {"A": [[-0.085, 0.0], [0.0, 20.0]], "B": [[-0.057, 0.2], [0.0, 20.0]], "C": [[-0.057, 0.0], [-0.028, 20.1], [0.0, 20.0]]}, "out": {"A": [[-0.057, 20.0], [-0.028, 20.1], [0.029, 14.0], [0.114, 10.0], [0.171, 4.0], [0.199, 1.0]], "B": [[-0.028, 20.1], [0.0, 20.0], [0.114, 5.0], [0.171, 2.0], [0.199, 1.1], [0.228, 1.0], [0.256, 0.0]], "C": [[-0.029, 20.0], [0.028, 13.0], [0.17, 0.0]]}};
+  (function chart() {
+    const svg = document.getElementById("tiltchart");
+    const ns = "http://www.w3.org/2000/svg";
+    const el = (n, a, txt) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
+    const panels = [
+      { x0: 44, w: 190, t0: -0.1, t1: 0.3, title: "dive", key: "dive", plan: (t) => (t < 0 ? 0 : 20 * X.easeOut(Math.min(1, t / 0.05))) },
+      { x0: 274, w: 190, t0: -0.1, t1: 0.3, title: "pop out", key: "out", plan: (t) => (t < 0 ? 20 : 20 * Math.exp(-t / 0.075)) },
+    ];
+    const y0 = 30, h = 170, ymax = 22;
+    const Y = (v) => y0 + h - (v / ymax) * h;
+    for (const p of panels) {
+      const Xs = (t) => p.x0 + ((t - p.t0) / (p.t1 - p.t0)) * p.w;
+      for (const v of [0, 10, 20]) {
+        el("line", { x1: p.x0, x2: p.x0 + p.w, y1: Y(v), y2: Y(v), stroke: "#2b3b51", "stroke-width": 1 });
+        if (p.x0 < 100) el("text", { x: p.x0 - 8, y: Y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#9fb0c4" }, v + "°");
+      }
+      for (const t of [0, 0.1, 0.2, 0.3]) el("text", { x: Xs(t), y: y0 + h + 18, "text-anchor": "middle", "font-size": 11, fill: "#9fb0c4" }, t === 0 ? "0" : t.toFixed(1) + " s");
+      el("line", { x1: Xs(0), x2: Xs(0), y1: y0, y2: y0 + h, stroke: "#4a6383", "stroke-dasharray": "3 3" });
+      el("text", { x: p.x0 + p.w / 2, y: 18, "text-anchor": "middle", "font-size": 12, fill: "#eef3f8" }, p.title);
+      let d = "";
+      for (let i = 0; i <= 120; i++) { const t = p.t0 + (i / 120) * (p.t1 - p.t0); d += (i ? "L" : "M") + Xs(t).toFixed(1) + " " + Y(p.plan(t)).toFixed(1); }
+      el("path", { d, fill: "none", stroke: "#ff8a1f", "stroke-width": 2.5 });
+      const colors = { A: "#ffffff", B: "#ffd046", C: "#7fb2ff" };
+      for (const [k, pts] of Object.entries(REF[p.key])) for (const [t, v] of pts) if (t >= p.t0 && t <= p.t1) el("circle", { cx: Xs(t), cy: Y(v), r: 3.6, fill: colors[k], stroke: "#0f1722", "stroke-width": 1.2 });
+    }
+    el("circle", { cx: 52, cy: 238, r: 4, fill: "#ffffff" }); el("text", { x: 62, y: 242, "font-size": 11, fill: "#9fb0c4" }, "8.2 s");
+    el("circle", { cx: 112, cy: 238, r: 4, fill: "#ffd046" }); el("text", { x: 122, y: 242, "font-size": 11, fill: "#9fb0c4" }, "16.9 s");
+    el("circle", { cx: 178, cy: 238, r: 4, fill: "#7fb2ff" }); el("text", { x: 188, y: 242, "font-size": 11, fill: "#9fb0c4" }, "18.9 s");
+    el("line", { x1: 250, x2: 272, y1: 238, y2: 238, stroke: "#ff8a1f", "stroke-width": 2.5 }); el("text", { x: 278, y: 242, "font-size": 11, fill: "#9fb0c4" }, "plan");
+  })();
+
+  // ------------------------------------------------ playground
+  const CLASSES = [
+    { style: "Rifle", mag: 30, fire: 0.1, cone: 5.5, first: 0.45, per: 0.3, rec: 0.28, reload: 1.6 },
+    { style: "SMG", mag: 40, fire: 0.065, cone: 7.5, first: 0.4, per: 0.22, rec: 0.3, reload: 1.4 },
+    { style: "Sniper", mag: 5, charge: 0.55, cone: 0, first: 1, per: 0, rec: 0.3, reload: 2.4 },
+    { style: "Explosive", mag: 1, fire: 0.5, cone: 0, first: 1, per: 0, rec: 0.3, reload: 2.0 },
+    { style: "Shotgun", mag: 6, fire: 0.9, cone: 3, first: 1, per: 0, rec: 0.28, reload: 2.2 },
+    { style: "Pistol", mag: 12, semi: true, cone: 5, first: 0.45, per: 0.45, rec: 0.25, reload: 1.1 },
+  ];
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const stage = document.getElementById("stage");
+  const IMG = {};
+  const load = (k, src) => new Promise((r) => { const i = new Image(); i.onload = () => { IMG[k] = i; r(); }; i.onerror = r; i.src = src; });
+  let hud = null;
+  const rig = X.create({ style: "Rifle", mag: 30, ink: [255, 138, 31] });
+  const S = rig.S;
+  const st = { cls: 0, fireDown: false, squidDown: false, zoom: false, enemy: false, slow: false, sideBy: "both", inkFill: false, left: false, right: false, bloom: 0, nextShot: 0, charging: false, chargeT: 0, yawRate: 0, yawAcc: 0, pan: 0, sq: 0, dip: 0, pressedOnce: false };
+
+  // class buttons with live mini icons
+  const holder = document.getElementById("classes");
+  CLASSES.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-pressed", i === 0 ? "true" : "false"); b.id = "cls" + i;
+    const ic = document.createElement("canvas"); ic.width = 108; ic.height = 108;
+    const g = ic.getContext("2d");
+    g.save(); g.translate(54, 54); g.scale(1.35, 1.35);
+    X.drawStyle(g, c.style, { spread: 0, kick: 0, charge: 0, zoom: 0, loaded: true, armed: 1, shots: 0, color: [255, 255, 255], alpha: 1, armAlpha: 1, dotAlpha: 1 });
+    g.restore();
+    const sm = document.createElement("small"); sm.textContent = (i + 1) + " " + X.STYLES[c.style].label.replace("ASSAULT ", "");
+    b.append(ic, sm);
+    b.addEventListener("click", () => setClass(i));
+    holder.appendChild(b);
+  });
+  function setClass(i) {
+    if (i === st.cls) return;
+    st.cls = i; st.bloom = 0; st.charging = false;
+    const c = CLASSES[i];
+    rig.event({ type: "switch", style: c.style, mag: c.mag });
+    CLASSES.forEach((_, j) => document.getElementById("cls" + j).setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  function shoot() {
+    const c = CLASSES[st.cls];
+    if (S.squid || S.reloading) return false;
+    if (S.ammo <= 0) { reload(); return false; }
+    rig.event({ type: "shot" });
+    st.bloom = Math.min(1, st.bloom + c.per);
+    if (S.ammo <= 0) setTimeout(() => { if (S.ammo <= 0) reload(); }, 300);
+    return true;
+  }
+  function reload() { const c = CLASSES[st.cls]; if (!S.reloading && S.ammo < S.mag) rig.event({ type: "reload", dur: c.reload }); }
+  const toggle = (id, key) => { const b = document.getElementById(id); b.addEventListener("click", () => { st[key] = !st[key]; b.setAttribute("aria-pressed", String(st[key])); }); };
+  toggle("zoom", "zoom"); toggle("enemy", "enemy"); toggle("slow", "slow"); toggle("fill", "inkFill");
+  const SIDEBY = [["both", "D2: movement, then turn"], ["move", "D2: movement only"], ["turn", "D2: camera turn only"]];
+  document.getElementById("sideby").addEventListener("click", (e) => {
+    const i = (SIDEBY.findIndex((v) => v[0] === st.sideBy) + 1) % SIDEBY.length;
+    st.sideBy = SIDEBY[i][0]; e.currentTarget.textContent = SIDEBY[i][1];
+  });
+  document.getElementById("reload").addEventListener("click", reload);
+  document.getElementById("hit").addEventListener("click", () => rig.event({ type: "hit" }));
+  document.getElementById("kill").addEventListener("click", () => rig.event({ type: "hit", kind: "kill" }));
+  const holdBtn = (id, on, off) => {
+    const b = document.getElementById(id);
+    const down = (e) => { e.preventDefault(); b.classList.add("down"); on(); };
+    const up = () => { b.classList.remove("down"); off(); };
+    b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up); b.addEventListener("pointerleave", up); b.addEventListener("pointercancel", up);
+  };
+  holdBtn("fire", () => fireDown(true), () => fireDown(false));
+  holdBtn("squid", () => (st.squidDown = true), () => (st.squidDown = false));
+  holdBtn("mleft", () => (st.left = true), () => (st.left = false));
+  holdBtn("mright", () => (st.right = true), () => (st.right = false));
+  function fireDown(v) {
+    const c = CLASSES[st.cls];
+    if (v && !st.fireDown) {
+      if (c.semi) shoot();
+      if (c.charge && !S.squid && !S.reloading && S.ammo > 0) { st.charging = true; st.chargeT = 0; }
+    }
+    if (!v && st.fireDown && c.charge && st.charging) { st.charging = false; if (shoot()) { rig.event({ type: "hit", kind: st.chargeT >= c.charge ? "head" : "hit" }); } st.chargeT = 0; }
+    st.fireDown = v;
+  }
+  // stage input
+  stage.addEventListener("contextmenu", (e) => e.preventDefault());
+  stage.addEventListener("pointerdown", (e) => {
+    stage.focus(); hideHint();
+    if (e.button === 2) { st.zoom = true; document.getElementById("zoom").setAttribute("aria-pressed", "true"); return; }
+    stage.setPointerCapture(e.pointerId); fireDown(true);
+  });
+  stage.addEventListener("pointerup", (e) => {
+    if (e.button === 2) { st.zoom = false; document.getElementById("zoom").setAttribute("aria-pressed", "false"); return; }
+    fireDown(false);
+  });
+  stage.addEventListener("pointermove", (e) => { st.yawAcc += e.movementX || 0; });
+  stage.tabIndex = 0;
+  function hideHint() { if (!st.pressedOnce) { st.pressedOnce = true; document.getElementById("hint").textContent = "Hold mouse: fire · Shift: squid · A / D: move · R: reload · 1–6: class · right mouse: zoom"; } }
+  window.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    const inStage = document.activeElement === stage;
+    if (e.key === "Shift") { st.squidDown = true; if (inStage) e.preventDefault(); }
+    else if (!inStage) return;
+    else if (e.key === "a" || e.key === "A" || e.key === "ArrowLeft") { st.left = true; e.preventDefault(); }
+    else if (e.key === "d" || e.key === "D" || e.key === "ArrowRight") { st.right = true; e.preventDefault(); }
+    else if (e.key === "r" || e.key === "R") reload();
+    else if (/^[1-6]$/.test(e.key)) setClass(+e.key - 1);
+    else if (e.key === " ") { e.preventDefault(); if (!e.repeat) fireDown(true); }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.key === "Shift") st.squidDown = false;
+    else if (e.key === "a" || e.key === "A" || e.key === "ArrowLeft") st.left = false;
+    else if (e.key === "d" || e.key === "D" || e.key === "ArrowRight") st.right = false;
+    else if (e.key === " ") fireDown(false);
+  });
+  window.addEventListener("blur", () => { st.squidDown = false; st.left = false; st.right = false; fireDown(false); });
+
+  const readout = document.getElementById("readout");
+  let last = performance.now();
+  function frame(now) {
+    let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const rdt = dt;
+    if (st.slow) dt *= 0.25;
+    const c = CLASSES[st.cls];
+    // auto fire
+    if (st.fireDown && c.fire && !c.charge) {
+      st.nextShot -= dt;
+      if (st.nextShot <= 0) { shoot(); st.nextShot = c.fire; }
+    } else st.nextShot = 0;
+    if (st.charging) st.chargeT += dt;
+    st.bloom = Math.max(0, st.bloom - dt / c.rec);
+    st.yawRate = st.yawRate + ((st.yawAcc / Math.max(rdt, 1e-3)) * 0.12 - st.yawRate) * Math.min(1, rdt * 10);
+    st.yawAcc = 0;
+    const squid = st.squidDown;
+    const spread = c.cone * (X.lerp(c.first, 1, st.bloom) - c.first);
+    // a few sub-steps keep the motion smooth at low frame rates
+    const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+    for (let i = 0; i < n; i++) {
+      rig.step(dt / n, { spread, squid, swim: 1, lateral: (st.right ? 1 : 0) - (st.left ? 1 : 0), yawRate: X.clamp(st.yawRate, -200, 200), sideBy: st.sideBy, hostile: st.enemy, charge: st.charging ? Math.min(1, st.chargeT / c.charge) : 0, zoom: st.zoom ? 1 : 0 });
+    }
+    // world: kid / squid captures, a dip on the form change, a small pan with the turn while swimming
+    st.sq += ((squid ? 1 : 0) - st.sq) * Math.min(1, dt * 30);
+    const lat = (st.right ? 1 : 0) - (st.left ? 1 : 0);
+    const target = X.clamp(-34 * lat - st.yawRate * 0.25, -60, 60);
+    st.pan += (target - st.pan) * Math.min(1, dt * 6);
+    const dipT = squid ? S.t - S.squidAt : S.t - S.surfaceAt;
+    const dipU = dipT / 0.45, dip = dipU > 0 && dipU < 1 ? Math.sin(Math.PI * Math.pow(dipU, 0.6)) * (1 - dipU) : 0;
+    const dy = (squid ? -46 : 40) * dip;
+    ctx.save();
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 1920, 1080);
+    ctx.translate(960 + st.pan, 540 + dy); ctx.scale(1.06, 1.06); ctx.translate(-960, -540);
+    if (IMG.kid3d) { ctx.globalAlpha = 1; ctx.drawImage(IMG.kid3d, -6, -4, 1932, 1088); }
+    if (IMG.squid3d && st.sq > 0.001) { ctx.globalAlpha = st.sq; ctx.drawImage(IMG.squid3d, -6, -4, 1932, 1088); }
+    ctx.restore(); ctx.globalAlpha = 1;
+    if (hud) ctx.drawImage(hud, 0, 0);
+    X.draw(ctx, S, { x: 960, y: 540, look: { fill: st.inkFill ? "ink" : "white" } });
+    readout.textContent = `${X.STYLES[S.style].label}\ntilt  ${(S.tilt + S.lean).toFixed(1).padStart(5)}° ${S.squid ? (S.side > 0 ? "right" : "left") : ""}\narms  ${(S.gap + S.pop + S.kick).toFixed(1).padStart(5)} px\nammo  ${String(S.ammo).padStart(3)} / ${S.mag}${S.reloading ? "  reloading" : ""}`;
+    requestAnimationFrame(frame);
+  }
+  Promise.all([load("kid3d", "kid3d.jpg"), load("squid3d", "squid3d.jpg"), load("squid", "squid.jpg"), load("mask", "hudmask.png")]).then(() => {
+    if (IMG.squid && IMG.mask) {
+      hud = document.createElement("canvas"); hud.width = 1920; hud.height = 1080;
+      const h = hud.getContext("2d"); h.drawImage(IMG.squid, 0, 0, 1920, 1080); h.globalCompositeOperation = "destination-in"; h.drawImage(IMG.mask, 0, 0, 1920, 1080);
+    }
+    requestAnimationFrame(frame);
+  });
+
+  // ------------------------------------------------ decisions
+  const DECISIONS = [
+    { id: "D1", q: "How far does the crosshair tilt in squid form (right or left)?", opts: ["20°, like your video", "12°", "No tilt"] },
+    { id: "D2", q: "What decides right or left while swimming?", opts: ["Sideways movement; the camera turn when moving straight", "Sideways movement only", "Camera turn only"] },
+    { id: "D3", q: "Ink gauge fill colour?", opts: ["White, like your video (team ink vanished on your own ink)", "Team ink colour"] },
+    { id: "D4", q: "Ink gauge icon?", opts: ["Ink drop", "The current gun's sketch icon"] },
+    { id: "D5", q: "Pistol crosshair?", opts: ["Compact cross", "SMG arcs", "Same as the assault rifle"] },
+    { id: "D6", q: "Shotgun crosshair?", opts: ["Pellet ring", "Same as the assault rifle"] },
+    { id: "D7", q: "Hit-marker ticks on hits?", opts: ["Yes", "No, keep only today's hit pop"] },
+    { id: "D8", q: "The SMG crosshair, with no SMG in the game yet?", opts: ["Keep it ready for the first SMG", "Use it on the Ink Pistol now"] },
+    { id: "D9", q: "With reduced motion on?", opts: ["No tilt, spread only", "A smaller tilt"] },
+  ];
+  const decBox = document.getElementById("dec");
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("xhair-decisions") || "{}") || {}; } catch (e) { saved = {}; }
+  DECISIONS.forEach((d) => {
+    const row = document.createElement("div"); row.className = "drow";
+    const id = document.createElement("div"); id.className = "id"; id.textContent = d.id;
+    const q = document.createElement("div"); q.className = "q";
+    const p = document.createElement("div"); p.textContent = d.q;
+    const opts = document.createElement("div"); opts.className = "opts"; opts.setAttribute("role", "radiogroup"); opts.setAttribute("aria-label", d.q);
+    d.opts.forEach((o, i) => {
+      const l = document.createElement("label");
+      const r = document.createElement("input"); r.type = "radio"; r.name = d.id; r.value = String(i); r.id = d.id + "_" + i;
+      r.checked = (saved[d.id] != null ? +saved[d.id] : 0) === i;
+      r.addEventListener("change", update);
+      const s = document.createElement("span"); s.textContent = o;
+      l.append(r, s);
+      if (i === 0) { const rec = document.createElement("span"); rec.className = "rec"; rec.textContent = "★ REC"; l.append(rec); }
+      opts.appendChild(l);
+    });
+    q.append(p, opts); row.append(id, q); decBox.appendChild(row);
+  });
+  const answers = document.getElementById("answers");
+  function update() {
+    const pick = {}, lines = [];
+    DECISIONS.forEach((d) => {
+      const r = document.querySelector(`input[name="${d.id}"]:checked`);
+      const i = r ? +r.value : 0; pick[d.id] = i;
+      lines.push(`${d.id}: ${d.opts[i]}${i === 0 ? " (recommended)" : ""}`);
+    });
+    const allRec = Object.values(pick).every((v) => v === 0);
+    answers.value = (allRec ? "Crosshair redesign: go with all recommendations.\n" : "Crosshair redesign decisions:\n") + lines.join("\n");
+    try { localStorage.setItem("xhair-decisions", JSON.stringify(pick)); } catch (e) {}
+  }
+  update();
+  document.getElementById("copy").addEventListener("click", () => {
+    const status = document.getElementById("copystatus");
+    const done = () => { status.textContent = "Copied. Paste it into the chat."; };
+    const fallback = () => { answers.focus(); answers.select(); status.textContent = "Selected. Press Cmd+C, then paste it into the chat."; };
+    try { navigator.clipboard.writeText(answers.value).then(done, fallback); } catch (e) { fallback(); }
+  });
+})();
+</script>

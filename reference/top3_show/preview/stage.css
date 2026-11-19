@@ -1,0 +1,42 @@
+/* Top 3 show mock-up: a 1920 x 1080 stage = the three.js world (canvas#gl) under the Figma plates (#ui) and the plan
+   captions (#cap). Plate values are the Figma group Top3 (Splatoon UI > InkShot, 1217:883). */
+@font-face { font-family: "FredokaLocal"; src: url("fonts/FredokaOne-Regular.ttf") format("truetype"); font-display: block; }
+html, body { margin: 0; background: #000; overflow: hidden; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #6aa8e0; }
+#gl { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#ui, #cap { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.abs { position: absolute; }
+.f { font-family: "FredokaLocal", "Fredoka", system-ui, sans-serif; font-weight: 400; }
+
+/* the Figma text look: Fredoka Bold, 0.54 px spacing, a 2 px outside outline #0A0A12 (a 4 px stroke under the fill),
+   a hard shadow 1.5 px down at 90 % */
+.tx { position: absolute; white-space: nowrap; letter-spacing: 0.54px; line-height: 30px; height: 30px; color: #fff;
+  -webkit-text-stroke: 4px #0a0a12; paint-order: stroke fill; filter: drop-shadow(0 1.5px 0 rgba(10, 10, 18, 0.9)); }
+/* gradient words: an outline copy under a background-clip copy (text-shadow / stroke would paint over the gradient) */
+.gx { position: absolute; white-space: nowrap; letter-spacing: 0.54px; line-height: 30px; height: 30px; filter: drop-shadow(0 1.5px 0 rgba(10, 10, 18, 0.9)); }
+.gx > span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.gx > .o { color: #0a0a12; -webkit-text-stroke: 4px #0a0a12; }
+.gx > .g { color: transparent; -webkit-background-clip: text; background-clip: text; background-image: var(--g); }
+.gx > .sh { color: transparent; -webkit-background-clip: text; background-clip: text; mix-blend-mode: screen; }
+
+.plate { position: absolute; width: 375px; height: 208px; transform-origin: 183.6px 55px; }
+.plate img { position: absolute; display: block; }
+.plate .goo { position: absolute; left: 0; top: 0; width: 375px; height: 100px; transform-origin: 183.6px 55px; }
+
+/* plan captions (same look as the earlier plan videos: a dark panel, a coloured chip with the item id) */
+.capbox { position: absolute; left: 28px; top: 28px; width: 900px; border-radius: 20px; background: rgba(12, 14, 30, 0.86);
+  box-shadow: inset 0 0 0 3px var(--c); padding: 18px 22px 18px 18px; box-sizing: border-box; opacity: 0; }
+.capbox .chip { display: inline-block; vertical-align: middle; height: 42px; line-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--c);
+  color: #16182a; font-size: 24px; }
+.capbox .tt { display: inline-block; vertical-align: middle; margin-left: 16px; color: #fff; font-size: 34px; line-height: 42px; -webkit-text-stroke: 0; }
+.capbox .ln { margin-top: 10px; color: rgba(255, 255, 255, 0.9); font: 700 24px/1.25 "Avenir Next", "Helvetica Neue", system-ui, sans-serif; }
+.badge { position: absolute; right: 24px; top: 22px; height: 40px; border-radius: 20px; background: rgba(12, 14, 30, 0.72); color: #fff; font-size: 20px;
+  line-height: 41px; padding: 0 20px 0 42px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); }
+.badge i { position: absolute; left: 16px; top: 13px; width: 15px; height: 15px; border-radius: 50%; background: var(--c); }
+.title { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(8, 10, 24, 0.72); opacity: 0; }
+.title .big { position: absolute; left: 340px; top: 430px; font-size: 74px; color: #fff; -webkit-text-stroke: 10px #0a0a12; paint-order: stroke fill; white-space: nowrap; }
+.title .sub { position: absolute; left: 344px; top: 532px; width: 1300px; font: 700 30px/1.3 "Avenir Next", "Helvetica Neue", system-ui, sans-serif; color: rgba(255, 255, 255, 0.88); }
+.title .cat { position: absolute; left: 344px; top: 380px; height: 40px; line-height: 42px; padding: 0 16px; border-radius: 12px; background: var(--c); color: #16182a; font-size: 26px; }
+.title .foot { position: absolute; left: 0; width: 1920px; top: 990px; text-align: center; font: 700 22px "Avenir Next", "Helvetica Neue", system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); }
+.tag { position: absolute; padding: 6px 14px; border-radius: 12px; background: rgba(12, 14, 30, 0.82); color: #fff; font-size: 22px; white-space: nowrap;
+  box-shadow: inset 0 0 0 2px var(--c); }

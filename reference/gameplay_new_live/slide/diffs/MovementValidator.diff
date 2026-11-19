@@ -1,0 +1,114 @@
+--- before/MovementValidator.lua	2026-10-14 19:10:01
++++ after/MovementValidator.lua	2026-10-14 19:24:46
+@@ -76,6 +76,11 @@
+ 	SustainTolerance (never below the run speed; friendly ink under the character allows swimming) is pulled back to
+ 	the window's start (a carried flag drops). A window that starts inside the latest stall starts at the stall's
+ 	start, so a catch-up averages out. Bots are never pulled back.
++	Slides (GameplayNew 2026-10-14, reference/gameplay_new_live/slide): GrantSlide(id, speed, seconds, now) sanctions a slide the
++	service accepted (RequestSlide, Shared/Movement/Slide): until now + seconds AllowedSpeed is at least `speed` (the burst's
++	peak), so the speed window and GetSpeedEnvelope allow it. The sustained-speed cap and the envelope carried into the air
++	leave it out (allowedWithoutSlide): a real slide adds ~3 studs, far inside them, and grants chained every server cooldown
++	cannot lift the long-run limit. Reset ends it. IsSliding(id, now).
+ 	Owner: Chat 03 (ink and wall-swim rules, latency fix: Chat 06).
+ ]]
+ 
+@@ -148,6 +153,8 @@
+ 	LaunchUntil: number, -- (jump pads 2026-10-09) a sanctioned launch (GrantLaunch) is in the air until then
+ 	LaunchRise: number, -- ... its take-off speed (studs/s up)
+ 	LaunchSpeed: number, -- ... its horizontal push (studs/s), added to the speed envelope
++	SlideUntil: number, -- (GameplayNew slide 2026-10-14) a granted slide (GrantSlide) lifts AllowedSpeed until then...
++	SlideSpeed: number, -- ... to at least this (studs/s)
+ 	-- (2026-10-12, live fix: lag stalls)
+ 	DropUntil: number, -- ShouldDropCarried is true until then
+ 	LastLagDistrust: number, -- the last Medium speed / rise distrust (a second within DropRepeatWindow drops)
+@@ -258,6 +265,8 @@
+ 			LaunchUntil = -math.huge,
+ 			LaunchRise = 0,
+ 			LaunchSpeed = 0,
++			SlideUntil = -math.huge,
++			SlideSpeed = 0,
+ 			DropUntil = -math.huge,
+ 			LastLagDistrust = -math.huge,
+ 			MoveSpeed = 0,
+@@ -537,6 +546,7 @@
+ 	track.GroundedSince = nil
+ 	track.Correction = nil -- a new life / a server teleport starts from a server-chosen position
+ 	track.LaunchUntil = -math.huge -- (jump pads) a new life / a server teleport is not in a launch
++	track.SlideUntil = -math.huge -- (GameplayNew slide) nor in a slide
+ 	track.MoveSpeed = 0 -- (2026-10-12) a new history: no stall to measure from
+ 	track.HoldEnd = -math.huge
+ 	table.clear(track.RecentCaps)
+@@ -610,6 +620,27 @@
+ function MovementValidator.IsLaunching(self: Validator, id: CombatantId, now: number): boolean
+ 	local track = self._tracks[id]
+ 	return track ~= nil and now < track.LaunchUntil
++end
++
++--[[
++	(GameplayNew slide 2026-10-14) Sanctions a slide the service accepted (RequestSlide): until `now + seconds` AllowedSpeed
++	is at least `speed` (studs/s, the burst's peak). A grant while another one runs keeps the later end and the larger
++	speed. Invalid numbers are ignored.
++]]
++function MovementValidator.GrantSlide(self: Validator, id: CombatantId, speed: number, seconds: number, now: number)
++	if not (speed >= 0 and speed < math.huge and seconds > 0 and seconds < math.huge) then
++		return
++	end
++	local track = self:_track(id, now)
++	local active = now < track.SlideUntil
++	track.SlideSpeed = if active then math.max(track.SlideSpeed, speed) else speed
++	track.SlideUntil = math.max(track.SlideUntil, now + seconds)
++end
++
++-- (GameplayNew slide 2026-10-14) Whether a granted slide still lifts the speed envelope.
++function MovementValidator.IsSliding(self: Validator, id: CombatantId, now: number): boolean
++	local track = self._tracks[id]
++	return track ~= nil and now < track.SlideUntil
+ end
+ 
+ -- (Jump pads 2026-10-09) The upward speed the checks allow right now: MaxRiseSpeed, or a launch's take-off.
+@@ -672,6 +703,10 @@
+ 	if CharacterState.GetInfo(track.State).Speed == "Air" and now <= track.AirCarryUntil then
+ 		allowed = math.max(allowed, track.AirCarry)
+ 	end
++	-- (GameplayNew slide 2026-10-14) a granted slide's burst (left out of the sustained cap and the air carry)
++	if now < track.SlideUntil then
++		allowed = math.max(allowed, track.SlideSpeed)
++	end
+ 	-- (Jump pads 2026-10-09) a launch's horizontal push comes on top of the run momentum.
+ 	if now < track.LaunchUntil then
+ 		allowed += track.LaunchSpeed
+@@ -679,11 +714,24 @@
+ 	return allowed
+ end
+ 
++-- (GameplayNew slide 2026-10-14) AllowedSpeed without a granted slide's burst: the sustained-speed cap and the envelope
++-- carried into the air use it, so chained grants never lift the long-run limit (the grant covers a slide jump itself).
++local function allowedWithoutSlide(self: Validator, track: Track, id: CombatantId, now: number): number
++	local slideUntil = track.SlideUntil
++	if now >= slideUntil then
++		return self:AllowedSpeed(id, now)
++	end
++	track.SlideUntil = -math.huge
++	local allowed = self:AllowedSpeed(id, now)
++	track.SlideUntil = slideUntil
++	return allowed
++end
++
+ function MovementValidator._noteState(self: Validator, track: Track, id: CombatantId, state: StateId, now: number)
+ 	if state == track.State then
+ 		return
+ 	end
+-	local before = self:AllowedSpeed(id, now)
++	local before = allowedWithoutSlide(self, track, id, now) -- (GameplayNew slide) the burst is not carried into the air
+ 	local oldCap = MovementValidator.CapFor(track.State)
+ 	if oldCap ~= nil then
+ 		table.insert(track.RecentCaps, { Cap = oldCap, Until = now + V.RecentStateWindow })
+@@ -969,7 +1017,7 @@
+ 	end
+ 
+ 	-- (2026-10-12) the sustained-speed cap this sample allows (the sustained check below)
+-	local sustainCap = math.max(allowed, MOVEMENT.Run.TopSpeed)
++	local sustainCap = math.max(allowedWithoutSlide(self, track, id, now), MOVEMENT.Run.TopSpeed) -- (slide) without the burst
+ 	if (sample.Grounded and sample.Relation == "Friendly") or sample.FriendlyNear == true or sample.WallFriendly == true then
+ 		sustainCap = math.max(sustainCap, FASTEST_LOCOMOTION)
+ 	end

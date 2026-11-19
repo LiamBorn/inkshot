@@ -1,0 +1,263 @@
+<title>LobbyHUDNew Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column (max 1080px) of plan sections; the videos sit in a 2-up grid; tables scroll inside their own boxes.
+   Colours come from the lobby itself: the indigo plate floor, the lime SPAWN jelly and the five button inks. */
+:root {
+  --bg: #eef0f8;          /* pale lavender: the lobby sky reflected on paper */
+  --panel: #ffffff;
+  --ink: #1d1f3f;         /* indigo of the plate floor */
+  --muted: #5a5e83;
+  --line: #d9dcec;
+  --lime: #98e519;        /* the SPAWN jelly */
+  --lime-ink: #2f6800;    /* lime readable as text on light */
+  --star: #8a5a00;
+  --chip-bg: #e6e9f6;
+  --code-bg: #e9ebf5;
+  --loadout: #258cf7; --inventory: #f93e4c; --shop: #e9b928; --gamemodes: #f58b2e; --pass: #a95af0;
+  --display: "Fredoka", "Baloo 2", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17183a; --panel: #212350; --ink: #eef0ff; --muted: #a9acd6; --line: #343774; --lime: #a8f02a; --lime-ink: #b8f548;
+    --star: #ffd75a; --chip-bg: #2c2f66; --code-bg: #2a2d62; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17183a; --panel: #212350; --ink: #eef0ff; --muted: #a9acd6; --line: #343774; --lime: #a8f02a; --lime-ink: #b8f548;
+  --star: #ffd75a; --chip-bg: #2c2f66; --code-bg: #2a2d62; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.15; text-wrap: balance; margin: 0; letter-spacing: 0.2px; }
+h1 { font-size: clamp(34px, 5vw, 52px); }
+h2 { font-size: clamp(26px, 3.2vw, 34px); }
+h3 { font-size: 20px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+section { display: grid; gap: 18px; min-width: 0; }
+.eyebrow { font: 600 13px/1 var(--body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 6px; border-radius: 6px; }
+.head { display: grid; gap: 14px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; background: var(--chip-bg); font: 600 14px/1.2 var(--body); color: var(--ink); }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+figure img, figure video { width: 100%; max-width: 100%; height: auto; display: block; border-radius: 12px; background: #0b0c22; aspect-ratio: 16 / 9; object-fit: cover; }
+figure.phone img { aspect-ratio: 1920 / 887; }
+figcaption { font-size: 14px; color: var(--muted); }
+figcaption b { color: var(--ink); font-weight: 600; }
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card h3 { font-size: 19px; }
+.card p { font-size: 15px; }
+.videos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
+.videos > figure:first-child { grid-column: 1 / -1; }
+.vtitle { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.vtitle h3 { font-size: 18px; }
+.len { font: 500 13px var(--mono); color: var(--muted); }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 12.5px/1.3 var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); background: var(--chip-bg); }
+td.k { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.star { color: var(--star); font-weight: 700; }
+.pick { font-weight: 600; }
+.btnname { display: inline-flex; gap: 8px; align-items: center; font-family: var(--display); font-weight: 600; white-space: nowrap; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 74ch; }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; max-width: 78ch; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+details > summary { cursor: pointer; font-family: var(--display); font-weight: 600; font-size: 18px; }
+details[open] > summary { margin-bottom: 12px; }
+summary:focus-visible, a:focus-visible, video:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; border-radius: 6px; }
+.motion { display: grid; gap: 12px; }
+.motion p { font-size: 15px; }
+.motion b { font-family: var(--display); font-weight: 600; }
+.note { font-size: 14px; color: var(--muted); }
+.gap { background: var(--panel); border: 2px solid var(--gamemodes); border-radius: 14px; padding: 16px 20px; display: grid; gap: 6px; }
+.gap h3 { font-size: 19px; }
+@media (max-width: 760px) {
+  .figs, .videos, .summary, .two { grid-template-columns: minmax(0, 1fr); }
+  .wrap { gap: 44px; padding-block: 28px 56px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <div class="eyebrow">Splatoon UI › InkShot › LobbyHUDNew · 1049:606 · plan of 2026-10-19</div>
+    <h1>LobbyHUDNew Plan</h1>
+    <p class="lede">The new lobby HUD from your Figma frame, with its motion, goo effects and every button wired up. It replaces today's lobby HUD. The videos below show it in the game's lobby. Nothing is built yet.</p>
+    <div class="status">
+      <span class="chip"><span class="dot" style="background: var(--lime)"></span>SPAWN + all five buttons work</span>
+      <span class="chip"><span class="dot" style="background: var(--muted)"></span>Coins +, gems +, party: "Soon!"</span>
+      <span class="chip"><span class="dot" style="background: var(--gamemodes)"></span>13 decisions, ★ picks shown in the videos</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="figs">
+      <figure><img src="media/figma_lobbyhudnew.jpg" alt="The LobbyHUDNew frame in Figma: coins and gems at the bottom left, a party row above a lime SPAWN jelly, and the Loadout, Inventory, Shop, Gamemodes and Pass jelly buttons on a dark bar" loading="lazy"><figcaption><b>Your frame</b> in Figma, over its baseplate picture.</figcaption></figure>
+      <figure><img src="media/still_lobby.jpg" alt="The same HUD drawn over the real lobby plate, with the player standing in the yellow ring" loading="lazy"><figcaption><b>In the lobby</b>, with the ★ picks: the gear stays at the top right, badges show real counts, and the version line is light.</figcaption></figure>
+    </div>
+    <div class="summary">
+      <div class="card"><h3>Buttons</h3><p>SPAWN (F / pad X), Loadout, Inventory, Shop, Gamemodes and Pass all open something. Coins +, gems + and party + shake and say <b>Soon!</b> until they're built.</p></div>
+      <div class="card"><h3>Motion</h3><p>Today's lobby choreography, refit to the new frame, plus four gooey extras: a goo puddle that stretches between buttons, an ink splash on every press, "Soon!" ink bubbles, and a step-back while the Equip frame is open.</p></div>
+      <div class="card"><h3>Build</h3><p>Same ScreenGui and part names, so today's binder takes the new template. New behaviour sits behind <code>Version = "LobbyHUDNew"</code>. The old HUD is parked, and rollback is a swap.</p></div>
+    </div>
+    <div class="gap">
+      <h3>Two buttons have nothing to open today</h3>
+      <p><b>Gamemodes</b> only opens the map vote while one runs; otherwise it says "coming soon". <b>Pass</b> always says "coming soon", and no pass system exists. For them to work they need screens: D1 and D2 below.</p>
+    </div>
+  </section>
+
+  <section id="videos">
+    <div class="eyebrow">Videos · 1920 × 1080 · 30 fps</div>
+    <h2>How it looks in the lobby</h2>
+    <p class="note">The lobby is a real capture from 10-12 with the old HUD painted out (the walker still held a gun then). The Shop and Inventory cards, the Equip frame and the quests are labelled stand-ins. The Gamemodes screen is your own design.</p>
+    <div class="videos">
+      <figure><div class="vtitle"><h3>1 · The lobby opens</h3><span class="len">9.5 s</span></div><video controls muted playsinline preload="none" poster="media/poster_intro.jpg" src="media/lobbynew_intro.mp4"></video><figcaption>The bar rises, the jellies splat on from the middle out, SPAWN lands, coins count up, badges, party and gear pop in. At rest only SPAWN breathes and shines.</figcaption></figure>
+      <figure><div class="vtitle"><h3>2 · Hover and gamepad select</h3><span class="len">12.5 s</span></div><video controls muted playsinline preload="none" poster="media/poster_hover.jpg" src="media/lobbynew_hover.mp4"></video><figcaption>Lift 8, ×1.1, yellow title, wobble, bubbles out. The goo puddle stretches like taffy between buttons. SPAWN's two drops drip.</figcaption></figure>
+      <figure><div class="vtitle"><h3>3 · Loadout · Inventory · Shop</h3><span class="len">12.5 s</span></div><video controls muted playsinline preload="none" poster="media/poster_menus.jpg" src="media/lobbynew_menus.mp4"></video><figcaption>Press squish plus a splash in the button's ink, then today's menu wipe. Back makes the HUD quick-pop.</figcaption></figure>
+      <figure><div class="vtitle"><h3>4 · Gamemodes and Pass</h3><span class="len">13 s</span></div><video controls muted playsinline preload="none" poster="media/poster_newscreens.jpg" src="media/lobbynew_newscreens.mp4"></video><figcaption>★ D1: Gamemodes opens your InkShot Gamemodes screen. ★ D2: Pass opens this week's quests.</figcaption></figure>
+      <figure><div class="vtitle"><h3>5 · SPAWN</h3><span class="len">14.5 s</span></div><video controls muted playsinline preload="none" poster="media/poster_spawn.jpg" src="media/lobbynew_spawn.mp4"></video><figcaption>The Equip frame opens and the HUD steps back. SPAWN again squashes and splashes, then the deploy wipe. Between rounds the press is queued.</figcaption></figure>
+      <figure><div class="vtitle"><h3>6 · Badges and coins</h3><span class="len">11 s</span></div><video controls muted playsinline preload="none" poster="media/poster_badges.jpg" src="media/lobbynew_badges.mp4"></video><figcaption>Badges land, bump once, show "!" and "9+", and dry away. Coins roll up, the coin flips, and +250 floats off.</figcaption></figure>
+      <figure><div class="vtitle"><h3>7 · Not built yet</h3><span class="len">8.5 s</span></div><video controls muted playsinline preload="none" poster="media/poster_standby.jpg" src="media/lobbynew_standby.mp4"></video><figcaption>Coins +, gems + and party + shake and say "Soon!". No purchase prompt and no invite yet.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="phone">
+    <div class="eyebrow">Phone · 844 × 390 pt · safe insets 47 / 47 / 21</div>
+    <h2>On a phone</h2>
+    <div class="figs">
+      <figure class="phone"><img src="media/phone_asdesigned.jpg" alt="The HUD on a wide phone screen at the frame's size" loading="lazy"><figcaption><b>As designed:</b> jelly buttons are 42 pt, just under Apple's 44 pt minimum, and the + buttons are 17 pt.</figcaption></figure>
+      <figure class="phone"><img src="media/phone_bigger.jpg" alt="The HUD on a wide phone screen at 1.2 times size" loading="lazy"><figcaption><b>★ D11, ×1.2 on short screens:</b> 50 pt jelly buttons and 20 pt + buttons.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="buttons">
+    <div class="eyebrow">What every button does</div>
+    <h2>Buttons, today and planned</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Button</th><th>Today (live)</th><th>In this plan</th></tr></thead>
+      <tbody>
+        <tr><td><span class="btnname"><span class="dot" style="background: var(--lime)"></span>SPAWN</span><br><span class="note">F · pad X</span></td><td>The first press opens the Equip frame. The next press, or 0.6 s after the last pick, deploys with the splat wipe. Between rounds the press is queued (SPAWNING...).</td><td>Same flow. The HUD steps back while the Equip frame is open (D7).</td></tr>
+        <tr><td><span class="btnname"><span class="dot" style="background: var(--loadout)"></span>Loadout</span></td><td>Opens the Loadout screen with the menu wipe. Badge: new items, or "!" when something is affordable.</td><td>Same. The title reads "Loadout", not today's "Weapons" (D5).</td></tr>
+        <tr><td><span class="btnname"><span class="dot" style="background: var(--inventory)"></span>Inventory</span></td><td>Opens the Inventory. Badge: unopened crates plus new consumables.</td><td>Same.</td></tr>
+        <tr><td><span class="btnname"><span class="dot" style="background: var(--shop)"></span>Shop</span></td><td>Opens the Shop. Badge: new bundles you don't own.</td><td>Same.</td></tr>
+        <tr><td><span class="btnname"><span class="dot" style="background: var(--gamemodes)"></span>Gamemodes</span></td><td>Opens the map vote, only while one runs. Otherwise "coming soon".</td><td><span class="star">★ D1</span> Opens your InkShot Gamemodes screen. The vote still opens during a vote.</td></tr>
+        <tr><td><span class="btnname"><span class="dot" style="background: var(--pass)"></span>Pass</span></td><td>"Coming soon". No pass system exists.</td><td><span class="star">★ D2</span> Opens this week's quests until a Season Pass is designed.</td></tr>
+        <tr><td><span class="btnname">Coins + · Gems +</span></td><td>Shake, then a "coming soon" notice line.</td><td>Stand-by: shake plus a "Soon!" bubble at the button (D6).</td></tr>
+        <tr><td><span class="btnname">Party</span></td><td>Not in today's HUD.</td><td>Your slot shows your headshot. The + slot says "Soon!". The server's party system exists but has no client yet.</td></tr>
+        <tr><td><span class="btnname">Settings gear</span></td><td>Opens Settings. Also K or pad Start.</td><td>Kept and moved to the top-right corner (D3). Touch players have no other way in.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="decisions">
+    <div class="eyebrow">Your call · ★ is the recommendation, and the videos show it</div>
+    <h2>Decisions</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other option</th></tr></thead>
+      <tbody>
+        <tr><td class="k">D1</td><td>What Gamemodes opens</td><td class="pick">Your InkShot Gamemodes screen (962:26), imported as a new screen. The modes in the rotation today (TDM, CTF) show the current round and a Join button. The rest say Soon, because rotation servers switch the playlist queue off. The design has no CTF card yet.</td><td>Keep today's behaviour (the map vote only)</td></tr>
+        <tr><td class="k">D2</td><td>What Pass opens</td><td class="pick">This week's quests, live today, shown in the lobby. A real Season Pass would get its own plan: a design, server rewards and a premium pass.</td><td>Keep it as "Soon!"</td></tr>
+        <tr><td class="k">D3</td><td>The settings gear</td><td class="pick">Keep it, at the top-right corner. Touch players can't reach Settings without it, and the Admin badge and bundle chest anchor to it.</td><td>Drop it (keyboard K and pad Start only)</td></tr>
+        <tr><td class="k">D4</td><td>The Players list</td><td class="pick">Drop it, as your frame does</td><td>Keep it under the gear</td></tr>
+        <tr><td class="k">D5</td><td>Loadout's title</td><td class="pick">"Loadout" (your frame)</td><td>"Weapons" (today)</td></tr>
+        <tr><td class="k">D6</td><td>How not-built buttons answer</td><td class="pick">Shake plus a "Soon!" bubble at the button</td><td>Today's notice line in the middle</td></tr>
+        <tr><td class="k">D7</td><td>When the Equip frame opens over the lobby</td><td class="pick">The HUD steps back: the bar sinks, coins, party and version fade, and SPAWN stays as the confirm button</td><td>Leave it. The Equip list then covers the party row, its hint sits on the badges, and its Back button covers the gems row.</td></tr>
+        <tr><td class="k">D8</td><td>Goo puddle under the bar</td><td class="pick">On</td><td>Off</td></tr>
+        <tr><td class="k">D9</td><td>Version line colour</td><td class="pick">White at 55 %</td><td>The frame's black at 38 % (it disappears on the dark floor)</td></tr>
+        <tr><td class="k">D10</td><td>SPAWN keycap</td><td class="pick">None, as in your frame. F and X still work.</td><td>Today's "F" sticker</td></tr>
+        <tr><td class="k">D11</td><td>Phone size</td><td class="pick">×1.2 on screens under 500 px tall</td><td>As designed</td></tr>
+        <tr><td class="k">D12</td><td>Badges</td><td class="pick">Real counts only. Pass gets no badge until it has something new.</td><td>Always show the frame's numbers</td></tr>
+        <tr><td class="k">D13</td><td>Gems row</td><td class="pick">Show it. It reads 0, because there are no gems in the game yet.</td><td>Hide it until gems exist</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="picks">
+    <div class="eyebrow">Checked against your earlier picks</div>
+    <h2>What stays, what changes</h2>
+    <div class="two">
+      <div class="card"><h3>Kept from your earlier picks</h3>
+        <ul class="plain">
+          <li>Calm screen: only SPAWN moves at rest (10-12)</li>
+          <li>Hover = the gamepad-select look (10-12)</li>
+          <li>SPAWN is always pressable and queues between rounds (10-12)</li>
+          <li>SPAWN's two drops drip while hovered (10-12)</li>
+          <li>Badges show real counts only (10-12)</li>
+          <li>The 1/4-speed ink look for splats (10-09)</li>
+          <li>Today's menu wipe and deploy wipe, unchanged (10-13, 10-10)</li>
+          <li>Only the lobby's SPAWN / F deploys (10-18)</li>
+          <li>Free mouse in the lobby: drags still turn the camera (10-18)</li>
+        </ul></div>
+      <div class="card"><h3>Changed, each behind a switch</h3>
+        <ul class="plain">
+          <li><b>Players list</b> removed, as your frame does (D4)</li>
+          <li><b>"F" sticker</b> on SPAWN removed (D10, <code>SpawnKeycap</code>)</li>
+          <li><b>"Loadout"</b> instead of "Weapons" (D5, <code>LoadoutTitle</code>)</li>
+          <li><b>Version line</b> in light text (D9, <code>VersionStyle</code>)</li>
+          <li>Added: the <b>gear</b> (D3), today's <b>bottom shade</b>, the <b>goo puddle</b> (D8), and the notice line moved up out of the party row</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <section id="motion">
+    <div class="eyebrow">Motion and effects · times in seconds</div>
+    <h2>The motion, piece by piece</h2>
+    <details open><summary>Opening, rest and hover</summary><div class="motion">
+      <p><b>Full opening</b> plays on first arrival and after a match, about 2.4 s.</p>
+      <ul class="plain">
+        <li>The bar rises 170 px (0.5 s, outBack).</li>
+        <li>Shop, then Inventory and Gamemodes, then Loadout and Pass splat on at 0.12, 0.22 and 0.32 s. Each lands from ×0.2 at ±24°, with a ring and 6 drops in its own ink.</li>
+        <li>Each badge drops on 0.62 s after its button.</li>
+        <li>SPAWN lands at 0.46 with a lime splash, and its title stamps at 0.86.</li>
+        <li>Coins and gems slide 60 px in at 0.56 and 0.66, and their numbers count up over 0.6 s.</li>
+        <li>The gear pops in at 0.80, the party slots at 1.00 and 1.08, and the version line fades in at 1.40.</li>
+      </ul>
+      <p><b>Quick pop</b> plays when you come back from a menu: 0.26 s from ×0.15, bar first and gear last.</p>
+      <p><b>At rest</b> only SPAWN moves: a 1.6 % breath every 2.2 s and a shine every 2 s. Today's single badge nudge every 6 s stays.</p>
+      <p><b>Hover / select</b> eases in over 0.18 s. The button lifts 8 px and grows ×1.1, the jelly wobbles, the bubbles drift out, the icon tilts −7°, the title turns yellow and a shine crosses the jelly. SPAWN grows ×1.06 and its drops drip.</p>
+      <p><b>Goo puddle</b> (new): a glossy puddle of the hovered button's ink sits on the bar under it. Moving to the next button stretches it like taffy until it snaps over and changes colour.</p>
+      <p><b>SPAWN drips</b>: each drop stretches ×1.6, lets go and falls behind the bar, then the stem snaps and wobbles. The cycle is 1.4 s, with the two drops half a cycle apart.</p>
+    </div></details>
+    <details><summary>Presses, SPAWN and leaving</summary><div class="motion">
+      <p><b>Press</b> on the five buttons: 0.93 → 1.06 → 1 in 0.26 s, plus a ring and 9 drops in the button's own ink. Then today's lime menu wipe runs.</p>
+      <p><b>SPAWN press</b>: a squash to 1.1 × 0.86, then a wobble, a lime ring and 10 drops. The title changes to SPAWNING... When the press is queued between rounds, the breath and shine speed up until the round is ready.</p>
+      <p><b>Step-back</b> while the Equip frame is open: the bar sinks 200 px, coins slide away, party and version fade, and SPAWN pulses as the confirm button. Everything comes back in 0.25 s if you close the frame.</p>
+      <p><b>Exit on deploy</b>: buttons drop from the edges first, then the bar. Coins slide out and the gear and party dry away. SPAWN dries last, then today's deploy wipe covers the screen.</p>
+    </div></details>
+    <details><summary>Badges, coins and "Soon!"</summary><div class="motion">
+      <p><b>Badges</b>: the first count lands like a drop. A change gives one bump, ×1.32. Above 9 it shows "9+", Loadout can show "!", and at 0 the badge dries away.</p>
+      <p><b>Coins</b>: the number rolls up over 0.6 s, the coin flips twice, gold drops fly and "+N" floats off. The + button follows the end of the number. <b>Gems</b>: the gem bumps and twinkles.</p>
+      <p><b>"Soon!"</b>: the button shakes ±10°, and a dark bubble lands above it, then dries after 1.35 s.</p>
+      <p><b>Version line</b>: the same line the Loadout screen already builds: place version, your country, and ping refreshed every second.</p>
+    </div></details>
+  </section>
+
+  <section id="build">
+    <div class="eyebrow">When you say go</div>
+    <h2>Build plan</h2>
+    <ol class="steps">
+      <li><b>Pull and announce.</b> Re-pull every script with its checksum, and tell any peer session which files will change.</li>
+      <li><b>Import the frame</b> with the Figma import skill into <code>Drafts</code>. Layers stay split, text stays editable, anchors are 0.5, and the checks run at 11 screen sizes.</li>
+      <li><b>Build the template</b> with today's part names (<code>SpawnBtn</code>, <code>Hotbar.Categories.*Btn</code>, <code>Currency</code>), plus a new <code>Party</code> and <code>Version</code>, the gear and the bottom shade.</li>
+      <li><b>Hud and LobbyController</b>, gated on <code>Version = "LobbyHUDNew"</code>: goo puddle, "Soon!", headshot, version line, step-back, and the Gamemodes and Pass actions.</li>
+      <li><b>Gamemodes screen</b> (D1) and <b>Pass → quests</b> (D2). Each can run in its own session.</li>
+      <li><b>Specs</b>: extend LobbyHud, keep UiScreens, LobbyLayout and LateScreens green, and add a LobbyHudNew spec.</li>
+      <li><b>Swap</b>: park today's HUD in Drafts and write a fresh rollback.</li>
+      <li><b>Playtest</b> with Studio in front: opening, every button, SPAWN with the Equip frame, back from a match, touch, gamepad and phone.</li>
+    </ol>
+    <p class="note">Notes: LobbyController is at 194 of 200 top-level locals. Gems don't exist in the profile yet. The version line shows the player's own country, like the other screens do. The full plan, with every number, is in <code>reference/lobby_hud_new/PLAN.md</code>.</p>
+  </section>
+</div>

@@ -1,0 +1,22 @@
+[
+ {
+  "old": "local UiFx = optional(UiFolder, \"UiFx\")\n",
+  "new": "local UiFx = optional(UiFolder, \"UiFx\")\n-- (r6d, 2026-11-18 console / phone playtest) UiScreens binds every button to UiFx (its selection ring, a hover / press\n-- scale, its sounds and, on touch devices, a tap area on top that fires only UiFx's own Activated). This screen does\n-- its own (the FocusRing, the Pose motion, sound(), the Hit frames), so UiFx stands down for its buttons, as the Pages\n-- look did (the cards wore UiFx's ring under the FocusRing on a pad).\nlocal FX_QUIET = table.freeze({ HoverScale = 1, PressScale = 1, SelectionRing = false, MinTouchSize = 0, Sound = false, HoverSound = false })\nlocal function quietFx(btn: GuiButton)\n\tif UiFx ~= nil and type(UiFx.Button) == \"function\" then\n\t\tpcall(UiFx.Button, btn, FX_QUIET)\n\t\tlocal fxHit = btn:FindFirstChild(\"UiFxHitArea\")\n\t\tif fxHit ~= nil then\n\t\t\tfxHit:Destroy()\n\t\tend\n\tend\nend\n"
+ },
+ {
+  "old": "\tlocal o = opts or {}\n\tlocal list = bucket or self.connections\n\tlocal sel = Instance.new(\"Frame\")\n\tsel.Name = \"NoSelectionBox\"\n",
+  "new": "\tlocal o = opts or {}\n\tlocal list = bucket or self.connections\n\tquietFx(btn) -- first: UiFx's SelectionRing = false clears SelectionImageObject, the empty box below goes on after\n\tlocal sel = Instance.new(\"Frame\")\n\tsel.Name = \"NoSelectionBox\"\n"
+ },
+ {
+  "old": "\t\tif hit ~= nil and hit:IsA(\"GuiObject\") then\n\t\t\ttable.insert(self.hits, { btn = tb, hit = hit, w = hit.Size.X.Offset, h = hit.Size.Y.Offset })\n\t\tend\n",
+  "new": "\t\tif hit ~= nil and hit:IsA(\"GuiObject\") then\n\t\t\tif hit:IsA(\"GuiButton\") then\n\t\t\t\tquietFx(hit)\n\t\t\tend\n\t\t\ttable.insert(self.hits, { btn = tb, hit = hit, w = hit.Size.X.Offset, h = hit.Size.Y.Offset })\n\t\tend\n"
+ },
+ {
+  "old": "\tadd(R.close)\n\tadd(R.contents)\n",
+  "new": "\tadd(R.close)\n\tadd(R.action) -- (r6d) 41 pt tall on an iPhone SE\n\tadd(R.contents)\n"
+ },
+ {
+  "old": "\t\t\thit.Visible = false\n\t\t\tmark(hit)\n\t\t\thit.Parent = btn\n",
+  "new": "\t\t\thit.Visible = false\n\t\t\tmark(hit)\n\t\t\tquietFx(hit) -- before it joins the screen: UiScreens' DescendantAdded then finds a quiet UiFx handle\n\t\t\thit.Parent = btn\n"
+ }
+]

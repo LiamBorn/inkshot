@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\tlocal gui = ScreenCloner.CloneScreen(source, host)\n\tif classic then\n\t\tlocal screen = gui:FindFirstChild(\"Screen\")\n\t\tlocal crosshair = if screen ~= nil then screen:FindFirstChild(\"Crosshair\") else nil\n\t\tif crosshair ~= nil then\n\t\t\tcrosshair:SetAttribute(\"CrosshairStyle\", \"Classic\")\n\t\tend\n\tend\n",
+  "new_string": "\tlocal gui = ScreenCloner.CloneScreen(source, host)\n\t-- (2026-10-27, polish) these are the per-class rig's checks: the copy says \"Rig\" whatever the template says (a live\n\t-- FinalV2 box says \"New\" after the swap: Hud/CrosshairNew checks that one), \"Classic\" for the rollback\n\tlocal screen = gui:FindFirstChild(\"Screen\")\n\tlocal crosshair = if screen ~= nil then screen:FindFirstChild(\"Crosshair\") else nil\n\tif crosshair ~= nil then\n\t\tcrosshair:SetAttribute(\"CrosshairStyle\", if classic then \"Classic\" else \"Rig\")\n\tend\n"
+ }
+]

@@ -1,0 +1,1878 @@
+--!strict
+--[[
+	GameplayScreen — drives the designer's GameplayHUDScreen while the player is deployed in a round
+	(Documentation/WAVE_H.md §1, §5 Chat 34). Since 2026-10-05 (user request) that screen is Figma Group 356
+	(the splat HUD); the Group 353 and Group 307 screens it replaced are kept in StarterGui.UI.Drafts:
+
+	  ModeLabel        mode name ("TEAM DEATHMATCH")
+	  Top.GoalLabel    the goal ("First to 100!", as written); a screen without one gets a runtime copy of
+	                   the mode text under the mode name (upper case, yellow)
+	  Top.TopBar       the viewer's team left / the other right, the plates in the match palette's inks
+	                   (grey or white art coloured with UiFx.Gradient; the colour-blind remap rewrites those
+	                   inks on this client), score pops (the whole box, 2026-10-05), the leader's glow; Timer m:ss (yellow in the last
+	                   minute, red pulses in the last ten seconds) from RotationState.RoundEndsAt / MatchEndsAt
+	  Top.Roster       the TOP-10 KILL BAR (KillBarModel): the ten slot frames are cards that move to their
+	                   rank's slot (smooth reorder), avatar headshot (AvatarUserId, else the record UserId,
+	                   else initials), badge in the team ink, kills below, the viewer's number yellow, a cross
+	                   while splatted; slot 10 shows the viewer with the real rank when outside the top 10
+	  (TeamColors)     the screen's attribute: false keeps the plates and badges in their authored colours
+	  KillFeed         rows cloned from Kill1: killer (team ink), the icon of what made the kill (the weapon's
+	                   model, else a pictogram: specials, bombs without a model, the sea's skull), victim; a
+	                   splat nobody caused names its cause in grey ("The sea"); no headshot marks (Chat 42);
+	                   newest on top, slide in / out, the viewer's lines outlined
+	  Crosshair        reticle (enemy-hover tint, bloom), ammo "28 | 90" + reload bar (runtime copies of the
+	                   Points text), "+Np" score pop
+	  InkTank          the ink tank's fill (InkTank.Bar.Fill, or Crosshair.InkTank.Fill): predicted ink,
+	                   low-ink pulse
+	  Loadout          Item1-3 = Primary / Secondary / Utility (weapon model icons, active slot raised,
+	                   click / tap = switch slot), SpecialBtn when the screen has one (charge colour, ready
+	                   glow + drips + shine, key cap), HealthBar (smooth, damage ghost + flash, HP number)
+	  Controls/Actions key hints per device (Settings, Reload, Map); Emote / Slide / Inspect and Scoreboard
+	                   are hidden (not implemented); no key hints on touch, where the loadout moves to the
+	                   bottom centre (clear of the move stick)
+	Everything is read from the Store each frame and written only when it changed.
+	(Group 356) Killstreak.Bar.Fill is the special's charge ("Ready (F)" when full); the health bar may sit at
+	the root (HealthBar); fills may be centre-anchored (they still grow from the bottom / left); an authored
+	Crosshair.AmmoSlot places the ammo text; the slots' key caps show the slot keys; a goal written in
+	capitals stays in capitals; text copies of the gradient "+Np" label are plain.
+	(2026-10-06, Figma Gameplay Polishing, user request) The screen's extra pieces:
+	  Minimap          the map card (bottom left): the corner minimap (MapController's MinimapView, mounted with
+	                   :MountMinimap) on its MapScreen; Keycap.Key = the key that holds the map (the designer's
+	                   TAB while Tab is bound to Map, else the Map key; hidden on touch, where the card itself
+	                   is the MAP button: MobileController)
+	  KillBanner, Countdown, Callout, SpecialPrompt   hidden here, driven by Screens/HudCallouts (MatchHud)
+	  EnemyHealthbar, IncomingShot                    looks only (hidden): Screens/EnemyBars copies the bar over
+	                                                  enemies, Screens/DamageArcs the arrow around the crosshair
+	  Device layouts   a part of the screen with a "TouchPosition" (UDim2) attribute moves there on touch (and
+	                   takes "TouchSize" when set), back to its authored place on PC / pad
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Catalog = require(script.Parent.Parent.Parent.Catalog)
+local Icons = require(script.Parent.Parent.Parent.UI.Icons)
+local Format = require(script.Parent.Parent.Parent.ViewModels.Format)
+local TimerModel = require(script.Parent.Parent.Parent.ViewModels.TimerModel)
+local AmmoModel = require(script.Parent.Parent.Models.AmmoModel)
+local FeedModel = require(script.Parent.Parent.Models.FeedModel)
+local InkWarningModel = require(script.Parent.Parent.Models.InkWarningModel)
+local KeyHints = require(script.Parent.Parent.KeyHints)
+local KillBarModel = require(script.Parent.Parent.Models.KillBarModel)
+local Store = require(script.Parent.Parent.Store)
+local Ui = require(script.Parent.Parent.Ui)
+local UiFx = require(script.Parent.Parent.Parent.Parent.Parent.UI.UiFx)
+local WeaponIcon = require(script.Parent.Parent.WeaponIcon)
+local RotationConfig = require(ReplicatedStorage.Shared.Config.RotationConfig)
+local InputConfig = require(ReplicatedStorage.Shared.Config.InputConfig)
+local CombatTypes = require(ReplicatedStorage.Shared.Types.Combat)
+
+type Store = Store.Store
+type Combatant = Store.Combatant
+type Device = KeyHints.Device
+
+local WHITE = Color3.new(1, 1, 1)
+local YELLOW = Color3.fromRGB(255, 226, 64)
+local RED = Color3.fromRGB(238, 42, 70)
+local NEUTRAL = Color3.fromRGB(150, 148, 168)
+local HP_HIGH = Color3.fromRGB(96, 226, 118)
+local HP_MID = Color3.fromRGB(255, 206, 64)
+local HP_LOW = Color3.fromRGB(238, 42, 70)
+local OUTLINE = Color3.fromRGB(10, 7, 18)
+
+local BAR_REFRESH = 0.2 -- seconds between kill-bar rankings (cheap, but not every frame)
+local ITEM_ICON_SIZE = Vector2.new(1.45, 1.45) -- weapon model over the loadout slot's well
+local FEED_ICON_SIZE = Vector2.new(1, 1.15)
+local FEED_PICTOGRAM_SCALE = 1.1 -- of the weapon slot's height (Chat 42: pictograms for kills without a model)
+local FEED_FALLBACK_ICON = "Skull"
+local FEED_CAUSE = Color3.fromRGB(196, 196, 206) -- (Chat 42) the cause of a splat nobody caused ("The sea")
+local MOVE_TIME = 0.35 -- kill-bar card reorder
+local FEED_SLIDE = 0.25
+local POINTS_HOLD = 1.1
+local GHOST_DELAY = 0.35
+local INK_LOW = InkWarningModel.LowFraction -- (Chat 38) the gauge pulses red with the LOW INK message
+-- (2026-10-06, Gameplay Polishing) parts other modules show (HudCallouts) or copy (EnemyBars, DamageArcs)
+local RUNTIME_PARTS = { "KillBanner", "Countdown", "Callout", "SpecialPrompt", "EnemyHealthbar", "IncomingShot" }
+local MINIMAP_INSET = Vector2.new(0.9, 0.94) -- the minimap inside the card's screen (clear of its round corners)
+
+export type FrameInfo = {
+	Dt: number,
+	Now: number,
+	ServerNow: number,
+	Device: Device,
+	Camera: Camera?,
+}
+
+export type Options = {
+	Gui: ScreenGui,
+	Store: Store,
+	SwitchSlot: ((slot: number) -> ())?,
+	PredictedInk: (() -> number?)?,
+	Reticle: (() -> CombatTypes.ReticleState?)?,
+}
+
+type Card = {
+	Frame: GuiObject,
+	Home: UDim2,
+	Blob: ImageLabel?,
+	Drip: ImageLabel?,
+	Photo: ImageLabel?,
+	Initials: TextLabel?,
+	Dead: GuiObject?,
+	Rank: GuiObject?,
+	Score: GuiObject?,
+	Scale: UIScale,
+	Id: number?,
+	Key: string, -- what the card shows (redraw when it changes)
+}
+
+type FeedRow = {
+	Frame: GuiObject,
+	Killer: GuiObject?,
+	Victim: GuiObject?,
+	Weapon: ImageLabel?,
+	Pictogram: Frame?, -- (Chat 42) square holder of the UI/Icons pictogram (shown when there is no model)
+	PictogramIcon: Frame?, -- the Icons frame inside it
+	Outline: UIStroke?,
+	ItemId: number?,
+	Index: number,
+	Drawn: string, -- (Chat 42) what the row shows: "killer > icon > victim" (Inspect)
+}
+
+type Item = {
+	Button: GuiButton,
+	Blob: ImageLabel?,
+	Weapon: ImageLabel?,
+	Well: GuiObject?,
+	BaseSize: UDim2, -- the authored size (the active slot grows from it; the button's UIScale is UiFx's)
+	WeaponKey: string,
+	StateKey: string,
+}
+
+-- (2026-10-06) a part that moves on touch ("TouchPosition" / "TouchSize" attributes)
+type DeviceLayout = {
+	Frame: GuiObject,
+	Position: UDim2,
+	Size: UDim2,
+	TouchPosition: UDim2,
+	TouchSize: UDim2,
+}
+
+type Side = {
+	Box: GuiObject?,
+	Blob: ImageLabel?,
+	Drips: { ImageLabel },
+	Glow: ImageLabel?,
+	Score: GuiObject?,
+	TeamId: number,
+	Color: Color3?,
+	Value: number?,
+}
+
+type Fields = {
+		_gui: ScreenGui,
+		_store: Store,
+		_options: Options,
+		_root: Instance,
+		_connections: { RBXScriptConnection },
+		_teamColors: boolean,
+		_mode: GuiObject?,
+		_goal: GuiObject?,
+		_goalUpper: boolean,
+		_toast: GuiObject?,
+		_toastText: string?,
+		_modeKey: string,
+		_left: Side,
+		_right: Side,
+		_timer: GuiObject?,
+		_timerKey: string,
+		_timerColor: Color3?,
+		_cards: { Card },
+		_slotHomes: { UDim2 },
+		_barAt: number,
+		_barVersion: number,
+		_barSignature: string,
+		_barView: KillBarModel.View?,
+		_feedFrame: GuiObject?,
+		_feedTemplate: GuiObject?,
+		_feed: FeedModel.Queue,
+		_rows: { FeedRow },
+		_rowStep: number,
+		_reticle: ImageLabel?,
+		_inkFill: GuiObject?,
+		_inkShown: number,
+		_inkFillHeight: UDim,
+		_ammo: GuiObject?,
+		_reloadBar: Frame?,
+		_reloadFill: Frame?,
+		_reloadSeenAt: number?,
+		_points: GuiObject?,
+		_pointsUntil: number,
+		_items: { Item },
+		_special: GuiButton?,
+		_specialKey: string,
+		_specialShine: UiFx.Shine?,
+		_health: GuiObject?,
+		_healthFill: GuiObject?,
+		_healthGhost: Frame?,
+		_healthText: GuiObject?,
+		_hpShown: number,
+		_ghostWidth: number,
+		_ghostHoldUntil: number,
+		_flashUntil: number,
+		_lastHp: number?,
+		_controls: GuiObject?,
+		_actions: GuiObject?,
+		_loadout: GuiObject?,
+		_loadoutHome: { Position: UDim2, Anchor: Vector2 }?,
+		_device: Device?,
+		_mapOpen: boolean,
+		_now: number,
+		_killFill: GuiObject?,
+		_killLabel: GuiObject?,
+		_killShown: number,
+		_killText: string,
+		_killReady: boolean,
+		_loadoutColumn: { [string]: any }?,
+		_deviceLayouts: { DeviceLayout },
+		_minimap: GuiObject?,
+		_minimapKey: GuiObject?,
+		_minimapLabel: GuiObject?,
+		_minimapLabelHome: UDim2?,
+		_minimapContent: GuiObject?,
+}
+
+local GameplayScreen = {}
+
+-- (2026-10-05) the score box pop when a team scores: peak scale and total seconds (up and back)
+GameplayScreen.ScoreBump = 1.1
+GameplayScreen.ScoreBumpTime = 0.19
+GameplayScreen.__index = GameplayScreen
+
+export type GameplayScreen = typeof(setmetatable({} :: Fields, GameplayScreen))
+
+------------------------------------------------------------------------------------------------
+-- Helpers
+------------------------------------------------------------------------------------------------
+
+local function tween(instance: Instance, seconds: number, goals: { [string]: any }, style: Enum.EasingStyle?)
+	UiFx.Tween(instance, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goals)
+end
+
+-- White art in a colour (UiFx's light-to-dark shade).
+local function paint(image: ImageLabel?, color: Color3)
+	if image ~= nil then
+		UiFx.Gradient(image, color, { Amount = 0.18 })
+	end
+end
+
+local function lighten(color: Color3, amount: number): Color3
+	return color:Lerp(WHITE, amount)
+end
+
+-- A copy of a designer text frame (Frame { Shadow, Text }) next to it, renamed.
+local function copyText(source: GuiObject?, name: string, parent: Instance?): GuiObject?
+	if source == nil then
+		return nil
+	end
+	local copy = source:Clone()
+	copy.Name = name
+	-- (Group 356) a copy is plain text: the source's colour gradient (the "+Np" pop's) is not copied
+	for _, descendant in copy:GetDescendants() do
+		if descendant:IsA("UIGradient") then
+			descendant:Destroy()
+		end
+	end
+	copy.Parent = parent or source.Parent
+	return copy
+end
+
+local function sideOf(box: Instance?): Side
+	local drips: { ImageLabel } = {}
+	if box ~= nil then
+		for _, child in box:GetChildren() do
+			if child:IsA("ImageLabel") and string.sub(child.Name, 1, 4) == "Drip" then
+				table.insert(drips, child)
+			end
+		end
+	end
+	return {
+		Box = if box ~= nil and box:IsA("GuiObject") then box else nil,
+		Blob = Ui.image(box, "Blob"),
+		Drips = drips,
+		Glow = Ui.image(box, "Glow"),
+		Score = Ui.gui(box, "Score"),
+		TeamId = 0,
+		Color = nil,
+		Value = nil,
+	}
+end
+
+-- The weapon of slot 1-3 (wave H Weapon* attributes; before Chat 32: primary = WeaponId, utility = SubWeaponId).
+-- (2026-10-06) Tab holds the map on keyboards (InputConfig's Map action): the card shows the designer's "TAB".
+local function mapOnTab(): boolean
+	for _, action in InputConfig.Actions do
+		if action.Name == "Map" then
+			return table.find(action.Keys, Enum.KeyCode.Tab) ~= nil
+		end
+	end
+	return false
+end
+local MAP_ON_TAB = mapOnTab()
+
+-- The minimap card's key cap: "TAB" on keyboards while Tab holds the map, else the Map key ("" on touch).
+function GameplayScreen.mapKeyText(device: Device): string
+	if device == "KeyboardMouse" and MAP_ON_TAB then
+		return "TAB"
+	end
+	return KeyHints.text("Map", device)
+end
+
+function GameplayScreen.slotWeapon(entry: Combatant, slot: number): string?
+	local id = entry.Weapons[slot]
+	if id ~= nil and id ~= "" then
+		return id
+	end
+	if next(entry.Weapons) ~= nil then
+		return nil -- the record has slots: this one is empty
+	end
+	if slot == 1 then
+		return if entry.WeaponId ~= "" then entry.WeaponId else nil
+	elseif slot == 3 then
+		return if entry.SubWeaponId ~= "" then entry.SubWeaponId else nil
+	end
+	return nil
+end
+
+local weaponConfig: any = nil
+
+-- InkPerRound of a weapon (Chat 32's WeaponConfig fields, flat or in an Ammo / Magazine block).
+function GameplayScreen.inkPerRound(weaponId: string?): number?
+	if weaponId == nil or weaponId == "" then
+		return nil
+	end
+	if weaponConfig == nil then
+		local ok, loaded = pcall(function(): any
+			return require(ReplicatedStorage.Shared.Config.WeaponConfig) :: any
+		end)
+		weaponConfig = if ok and type(loaded) == "table" then loaded else false
+	end
+	local config = weaponConfig
+	if type(config) ~= "table" then
+		return nil
+	end
+	local weapons = if type(config.Weapons) == "table" then config.Weapons else config
+	local entry = weapons[weaponId]
+	if type(entry) ~= "table" then
+		return nil
+	end
+	for _, block in { entry, entry.Ammo, entry.Magazine } do
+		if type(block) == "table" and type(block.InkPerRound) == "number" and block.InkPerRound > 0 then
+			return block.InkPerRound
+		end
+	end
+	return nil
+end
+
+-- The round's goal ("First to 100!") from the replicated limit or the rotation's mode settings.
+function GameplayScreen.goalText(modeId: string?, replicatedLimit: number?): string?
+	local limit = replicatedLimit
+	if limit == nil and modeId ~= nil then
+		local settings = RotationConfig.Modes[modeId]
+		limit = if settings ~= nil then settings.ScoreLimit else nil
+	end
+	if limit == nil or limit <= 0 then
+		return nil
+	end
+	return "First to " .. Format.thousands(limit) .. "!"
+end
+
+function GameplayScreen.healthColor(fraction: number): Color3
+	if fraction > 0.5 then
+		return HP_MID:Lerp(HP_HIGH, math.clamp((fraction - 0.5) / 0.5, 0, 1))
+	end
+	return HP_LOW:Lerp(HP_MID, math.clamp((fraction - 0.25) / 0.25, 0, 1))
+end
+
+local function initialsOf(name: string): string
+	local first = string.match(name, "%a") or string.sub(name, 1, 1)
+	return string.upper(first or "?")
+end
+
+-- (user request 2026-10-04) The kill bar's faces and the slots' guns sit straight on their ink blob: the
+-- authored well's fill and outline (the round plate behind them) are hidden; the well still holds the content.
+local function clearPlate(well: GuiObject?)
+	if well == nil then
+		return
+	end
+	well.BackgroundTransparency = 1
+	local stroke = well:FindFirstChildOfClass("UIStroke")
+	if stroke ~= nil then
+		stroke.Enabled = false
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Build
+------------------------------------------------------------------------------------------------
+
+local function buildCard(frame: GuiObject): Card
+	local well = Ui.gui(frame, "Well")
+	clearPlate(well)
+	local photo = Ui.image(frame, "Weapon")
+	if photo ~= nil and well ~= nil then
+		-- The slot's weapon art becomes the avatar headshot, filling the dark well (a circle).
+		photo.Position = well.Position
+		photo.Size = well.Size
+		photo.AnchorPoint = well.AnchorPoint
+		photo.ScaleType = Enum.ScaleType.Crop
+		photo.Image = ""
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = photo
+	end
+	local initials: TextLabel? = nil
+	local rankText = Ui.textLabel(Ui.find(frame, "Rank"))
+	if well ~= nil and rankText ~= nil then
+		local label = rankText:Clone()
+		label.Name = "Initials"
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.5)
+		label.Size = UDim2.fromScale(0.62, 0.62)
+		label.ZIndex = well.ZIndex + 1
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.Text = ""
+		label.Visible = false
+		label.Parent = well
+		initials = label
+	end
+	local dead = Ui.gui(frame, "Dead")
+	if dead ~= nil then
+		dead.Visible = false
+		dead.ZIndex = 6
+	end
+	return {
+		Frame = frame,
+		Home = frame.Position,
+		Blob = Ui.image(frame, "Blob"),
+		Drip = Ui.image(frame, "Drip"),
+		Photo = photo,
+		Initials = initials,
+		Dead = dead,
+		Rank = Ui.gui(frame, "Rank"),
+		Score = Ui.gui(frame, "Score"),
+		Scale = Ui.scaleOf(frame, "HudCard"),
+		Id = nil,
+		Key = "",
+	}
+end
+
+-- (Chat 42) The colour a feed row shows behind its icon: the designer's row (Group 353: its Band) is white
+-- art darkened by a UIGradient (a pictogram's holes take this ink, so they read as holes).
+local function rowInk(row: GuiObject): Color3
+	local band = row:FindFirstChild("Band")
+	local frame = if band ~= nil and band:IsA("GuiObject") then band else row
+	local base = frame.BackgroundColor3
+	local gradient = frame:FindFirstChildOfClass("UIGradient")
+	if gradient == nil then
+		return base
+	end
+	local keypoints = gradient.Color.Keypoints
+	local middle = keypoints[1].Value:Lerp(keypoints[#keypoints].Value, 0.5)
+	return Color3.new(base.R * middle.R, base.G * middle.G, base.B * middle.B)
+end
+
+local function buildFeedRow(template: GuiObject, index: number): FeedRow
+	local frame = template:Clone()
+	frame.Name = "Line" .. index
+	frame.Visible = false
+	local weapon = Ui.image(frame, "Weapon")
+	if weapon ~= nil then
+		-- the authored icon is a placeholder, hidden before the screen's first fade records its transparencies
+		-- (UiScreens Transitions write the recorded values back when a fade ends)
+		weapon.ImageTransparency = 1
+	end
+	-- Wider weapon slot for the model (guns are long), names hugging it from both sides.
+	local killer = Ui.gui(frame, "Killer")
+	local victim = Ui.gui(frame, "Victim")
+	if weapon ~= nil then
+		weapon.Position = UDim2.fromScale(0.375, weapon.Position.Y.Scale)
+		weapon.Size = UDim2.fromScale(0.2, weapon.Size.Y.Scale)
+	end
+	if killer ~= nil then
+		killer.Position = UDim2.fromScale(0.03, killer.Position.Y.Scale)
+		killer.Size = UDim2.fromScale(0.335, killer.Size.Y.Scale)
+	end
+	if victim ~= nil then
+		victim.Position = UDim2.fromScale(0.64, victim.Position.Y.Scale)
+		victim.Size = UDim2.fromScale(0.33, victim.Size.Y.Scale)
+		for _, label in victim:GetChildren() do
+			if label:IsA("TextLabel") then
+				label.TextXAlignment = Enum.TextXAlignment.Left
+			end
+		end
+	end
+	-- (Chat 42) No headshot mark: the row says who, with what, whom. What made the kill is the weapon's
+	-- model (WeaponIcon) or, without one (specials, the sea, retired weapons), a white UI/Icons pictogram
+	-- centred in the same slot: a square holder (Icons.set rebuilds only the inner icon's children) a little
+	-- taller than the slot, like the models; its holes (eyes, cut-outs) take the row's own dark ink.
+	local pictogram: Frame? = nil
+	local pictogramIcon: Frame? = nil
+	if weapon ~= nil then
+		local holder = Instance.new("Frame")
+		holder.Name = "Pictogram"
+		holder.BackgroundTransparency = 1
+		holder.BorderSizePixel = 0
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.Position = UDim2.fromScale(0.5, 0.5)
+		holder.Size = UDim2.fromScale(1, FEED_PICTOGRAM_SCALE)
+		holder.ZIndex = weapon.ZIndex + 1
+		holder.Visible = false
+		local ratio = Instance.new("UIAspectRatioConstraint")
+		ratio.AspectRatio = 1
+		ratio.Parent = holder
+		pictogramIcon = Icons.create(holder, FEED_FALLBACK_ICON, WHITE, rowInk(frame), { ZIndex = holder.ZIndex })
+		holder.Parent = weapon
+		pictogram = holder
+	end
+	local outline = Ui.find(frame, "Outline")
+	local stroke = if outline ~= nil then outline:FindFirstChildOfClass("UIStroke") else nil
+	return {
+		Frame = frame,
+		Killer = killer,
+		Victim = victim,
+		Weapon = weapon,
+		Pictogram = pictogram,
+		PictogramIcon = pictogramIcon,
+		Outline = stroke,
+		ItemId = nil,
+		Index = index,
+		Drawn = "",
+	}
+end
+
+function GameplayScreen.new(options: Options): GameplayScreen
+	local gui = options.Gui
+	local root = gui:FindFirstChild("Screen") or gui
+	local fields: Fields = {
+		_gui = gui,
+		_store = options.Store,
+		_options = options,
+		_root = root,
+		_connections = {},
+		_teamColors = gui:GetAttribute("TeamColors") ~= false,
+		_mode = Ui.gui(root, "ModeLabel.Mode"),
+		_goal = Ui.gui(root, "Top.GoalLabel.Goal"),
+		_goalUpper = false,
+		_toast = nil,
+		_toastText = nil,
+		_modeKey = "",
+		_left = sideOf(Ui.find(root, "Top.TopBar.LimeScore")),
+		_right = sideOf(Ui.find(root, "Top.TopBar.MagentaScore")),
+		_timer = Ui.gui(root, "Top.TopBar.Timer.Time"),
+		_timerKey = "",
+		_timerColor = nil,
+		_cards = {},
+		_slotHomes = {},
+		_barAt = -math.huge,
+		_barVersion = -1,
+		_barSignature = "",
+		_barView = nil,
+		_feedFrame = Ui.gui(root, "KillFeed"),
+		_feedTemplate = Ui.gui(root, "KillFeed.Kill1"),
+		_feed = FeedModel.new(),
+		_rows = {},
+		_rowStep = 0.547,
+		_reticle = Ui.image(root, "Crosshair.Reticle"),
+		_inkFill = Ui.gui(root, "Crosshair.InkTank.Fill") or Ui.gui(root, "InkTank.Bar.Fill"),
+		_inkShown = -1,
+		_inkFillHeight = UDim.new(0.565, 0),
+		_ammo = nil,
+		_reloadBar = nil,
+		_reloadFill = nil,
+		_reloadSeenAt = nil,
+		_points = Ui.gui(root, "Crosshair.Points"),
+		_pointsUntil = 0,
+		_items = {},
+		_special = nil,
+		_specialKey = "",
+		_specialShine = nil,
+		_health = Ui.gui(root, "Loadout.HealthBar") or Ui.gui(root, "HealthBar"),
+		_healthFill = Ui.gui(root, "Loadout.HealthBar.Fill") or Ui.gui(root, "HealthBar.Fill"),
+		_healthGhost = nil,
+		_healthText = nil,
+		_hpShown = -1,
+		_ghostWidth = 1,
+		_ghostHoldUntil = 0,
+		_flashUntil = 0,
+		_lastHp = nil,
+		_controls = Ui.gui(root, "Controls"),
+		_actions = Ui.gui(root, "Actions"),
+		_loadout = Ui.gui(root, "Loadout"),
+		_loadoutHome = nil,
+		_device = nil,
+		_mapOpen = false,
+		_now = 0,
+		_killFill = Ui.gui(root, "Killstreak.Bar.Fill"),
+		_killLabel = Ui.gui(root, "Killstreak.Label"),
+		_killShown = -1,
+		_killText = "",
+		_killReady = false,
+		_loadoutColumn = nil,
+		_deviceLayouts = {},
+		_minimap = Ui.gui(root, "Minimap"),
+		_minimapKey = Ui.gui(root, "Minimap.Keycap"),
+		_minimapLabel = Ui.gui(root, "Minimap.Pill.Label"),
+		_minimapLabelHome = nil,
+		_minimapContent = nil,
+	}
+	local self = setmetatable(fields, GameplayScreen)
+	local mapLabel = self._minimapLabel
+	if mapLabel ~= nil then
+		self._minimapLabelHome = mapLabel.Position
+	end
+	-- (2026-10-06, Gameplay Polishing) the parts other modules drive start hidden; parts with a touch place
+	for _, name in RUNTIME_PARTS do
+		local part = Ui.gui(root, name)
+		if part ~= nil then
+			part.Visible = false
+		end
+	end
+	for _, child in root:GetChildren() do
+		local touchPosition = child:GetAttribute("TouchPosition")
+		if child:IsA("GuiObject") and typeof(touchPosition) == "UDim2" then
+			local touchSize = child:GetAttribute("TouchSize")
+			table.insert(self._deviceLayouts, {
+				Frame = child,
+				Position = child.Position,
+				Size = child.Size,
+				TouchPosition = touchPosition,
+				TouchSize = if typeof(touchSize) == "UDim2" then touchSize else child.Size,
+			})
+		end
+	end
+
+	-- Goal text: the designer's GoalLabel, else a copy of the mode text under the mode name.
+	local mode = self._mode
+	-- (Group 356) a designer goal written in capitals ("FIRST TO 200!") shows the goal in capitals
+	local authoredGoal = Ui.getText(self._goal)
+	if string.find(authoredGoal, "%a") ~= nil and string.upper(authoredGoal) == authoredGoal then
+		self._goalUpper = true
+	end
+	Ui.setText(self._goal, "")
+	if mode ~= nil then
+		local goal = if self._goal == nil then copyText(mode, "Goal") else nil
+		if goal ~= nil then
+			goal.Position = UDim2.new(mode.Position.X.Scale, mode.Position.X.Offset, mode.Position.Y.Scale + 1.02, 0)
+			goal.Size = UDim2.new(mode.Size.X.Scale * 0.8, 0, mode.Size.Y.Scale * 0.72, 0)
+			Ui.setTextColor(goal, YELLOW)
+			Ui.setText(goal, "")
+			self._goal = goal
+			self._goalUpper = true
+		end
+		-- Short call-outs (UIController:ShowCallout) under the kill bar, in the mode label's style.
+		local toast = copyText(mode, "Toast", root)
+		if toast ~= nil then
+			-- (Group 356) an authored ToastSlot (under the kill bar) places the call-outs
+			local toastSlot = Ui.gui(root, "ToastSlot")
+			toast.AnchorPoint = if toastSlot ~= nil then toastSlot.AnchorPoint else Vector2.new(0.5, 0)
+			toast.Position = if toastSlot ~= nil then toastSlot.Position else UDim2.fromScale(0.5, 0.33)
+			toast.Size = if toastSlot ~= nil then toastSlot.Size else UDim2.fromScale(0.42, 0.042)
+			toast.Visible = false
+			for _, label in toast:GetChildren() do
+				if label:IsA("TextLabel") then
+					label.TextXAlignment = Enum.TextXAlignment.Center
+				end
+			end
+			self._toast = toast
+		end
+	end
+
+	-- Kill bar cards (slot order: LimePlayer1..5 then MagentaPlayer1..5 = ranks 1..10).
+	local roster = Ui.find(root, "Top.Roster")
+	for _, prefix in { "LimePlayer", "MagentaPlayer" } do
+		for index = 1, 5 do
+			local frame = Ui.gui(roster, prefix .. index)
+			if frame ~= nil then
+				local card = buildCard(frame)
+				table.insert(self._cards, card)
+				table.insert(self._slotHomes, card.Home)
+				frame.Visible = false
+			end
+		end
+	end
+
+	-- Kill feed rows (the two authored lines are the look; runtime copies of Kill1 are shown).
+	local feedFrame = self._feedFrame
+	local template = self._feedTemplate
+	if feedFrame ~= nil and template ~= nil then
+		local second = Ui.gui(feedFrame, "Kill2")
+		if second ~= nil then
+			self._rowStep = second.Position.Y.Scale - template.Position.Y.Scale
+			second.Visible = false
+		end
+		template.Visible = false
+		for index = 1, FeedModel.MaxItems + 1 do
+			local row = buildFeedRow(template, index)
+			row.Frame.Parent = feedFrame
+			table.insert(self._rows, row)
+		end
+	end
+
+	-- Crosshair: ink fill height, ammo text + reload bar (copies of the Points text style), points.
+	local fill = self._inkFill
+	if fill ~= nil then
+		self._inkFillHeight = fill.Size.Y
+	end
+	local crosshair = Ui.gui(root, "Crosshair")
+	local pointsLabel = Ui.gui(root, "Crosshair.Points.Label")
+	if crosshair ~= nil and pointsLabel ~= nil then
+		-- (Group 356) an authored Crosshair.AmmoSlot (centre-anchored) places the ammo text, the reload bar under it
+		local slot = Ui.gui(crosshair, "AmmoSlot")
+		local ammo = copyText(pointsLabel, "Ammo", crosshair)
+		if ammo ~= nil then
+			ammo.AnchorPoint = Vector2.new(0.5, 0.5)
+			ammo.Position = if slot ~= nil then slot.Position else UDim2.fromScale(0.5, 0.86)
+			ammo.Size = if slot ~= nil then slot.Size else UDim2.fromScale(0.62, 0.15)
+			ammo.Visible = false
+			Ui.setTextColor(ammo, WHITE)
+			self._ammo = ammo
+		end
+		local bar = Instance.new("Frame")
+		bar.Name = "ReloadBar"
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = if slot ~= nil then slot.Position + UDim2.fromScale(0, slot.Size.Y.Scale * 0.75) else UDim2.fromScale(0.5, 0.965)
+		bar.Size = UDim2.fromScale(0.42, 0.034)
+		bar.BackgroundColor3 = OUTLINE
+		bar.BorderSizePixel = 0
+		bar.Visible = false
+		bar.ZIndex = 3
+		local barCorner = Instance.new("UICorner")
+		barCorner.CornerRadius = UDim.new(0.5, 0)
+		barCorner.Parent = bar
+		local barFill = Instance.new("Frame")
+		barFill.Name = "Fill"
+		barFill.BackgroundColor3 = WHITE
+		barFill.BorderSizePixel = 0
+		barFill.Size = UDim2.fromScale(0, 1)
+		barFill.ZIndex = 4
+		barCorner:Clone().Parent = barFill
+		barFill.Parent = bar
+		bar.Parent = crosshair
+		self._reloadBar = bar
+		self._reloadFill = barFill
+	end
+	local points = self._points
+	if points ~= nil then
+		points.Visible = false
+	end
+
+	-- Loadout: weapon slots, special, health.
+	for slot = 1, 3 do
+		local button = Ui.find(root, "Loadout.Item" .. slot .. "Btn")
+		if button ~= nil and button:IsA("GuiButton") then
+			button.Selectable = false -- pads switch with LB / RB, never by GUI selection
+			-- Grow about the centre (the authored anchor is the top-left corner).
+			local size = button.Size
+			local anchor = button.AnchorPoint
+			button.AnchorPoint = Vector2.new(0.5, 0.5)
+			button.Position = button.Position
+				+ UDim2.new(size.X.Scale * (0.5 - anchor.X), size.X.Offset * (0.5 - anchor.X), size.Y.Scale * (0.5 - anchor.Y), size.Y.Offset * (0.5 - anchor.Y))
+			local item: Item = {
+				Button = button,
+				Blob = Ui.image(button, "Blob"),
+				Weapon = Ui.image(button, "Weapon"),
+				Well = Ui.gui(button, "Well"),
+				BaseSize = size,
+				WeaponKey = "?",
+				StateKey = "",
+			}
+			clearPlate(item.Well)
+			if item.Weapon ~= nil then
+				-- the authored art is a placeholder (the model shows), hidden before the screen's first fade
+				-- records its transparencies (as the feed rows' icons)
+				(item.Weapon :: ImageLabel).ImageTransparency = 1
+			end
+			table.insert(self._items, item)
+			local handle = UiFx.Button(button, { HoverSound = false })
+			table.insert(
+				self._connections,
+				(handle.Activated :: any):Connect(function()
+					local switch = self._options.SwitchSlot
+					if switch ~= nil then
+						switch(slot)
+					end
+				end)
+			)
+		end
+	end
+	local special = Ui.find(root, "Loadout.SpecialBtn")
+	if special ~= nil and special:IsA("GuiButton") then
+		special.Selectable = false
+		self._special = special
+	end
+	local health = self._health
+	local healthFill = self._healthFill
+	if health ~= nil and healthFill ~= nil then
+		healthFill.ZIndex = 3
+		local ghost = Instance.new("Frame")
+		ghost.Name = "Ghost"
+		ghost.BorderSizePixel = 0
+		ghost.BackgroundColor3 = WHITE
+		ghost.BackgroundTransparency = 0.25
+		ghost.Size = healthFill.Size
+		ghost.Position = healthFill.Position
+		ghost.AnchorPoint = healthFill.AnchorPoint
+		ghost.ZIndex = 2
+		local fillCorner = healthFill:FindFirstChildOfClass("UICorner")
+		if fillCorner ~= nil then
+			fillCorner:Clone().Parent = ghost
+		end
+		ghost.Parent = health
+		self._healthGhost = ghost
+		-- (Group 353 has no slot numbers: the HP number then copies the crosshair's Points text)
+		local slotText = Ui.gui(root, "Loadout.Item1Btn.Slot") or Ui.gui(root, "Crosshair.Points.Label")
+		local value = copyText(slotText, "Value", health)
+		if value ~= nil then
+			Ui.setTextColor(value, WHITE)
+			value.AnchorPoint = Vector2.new(1, 0.5)
+			value.Position = UDim2.fromScale(0.985, 0.5)
+			value.Size = UDim2.fromScale(0.16, 1.15)
+			value.ZIndex = 5
+			for _, label in value:GetChildren() do
+				if label:IsA("TextLabel") then
+					label.TextXAlignment = Enum.TextXAlignment.Right
+					label.ZIndex = 5 + (if label.Name == "Text" then 1 else 0)
+				end
+			end
+			self._healthText = value
+		end
+	end
+	local loadout = self._loadout
+	if loadout ~= nil then
+		self._loadoutHome = { Position = loadout.Position, Anchor = loadout.AnchorPoint }
+	end
+	-- (Group 356) a column loadout (slots stacked, taller than wide) is laid out as a row on touch (_layoutLoadout)
+	local loadoutRatio = if loadout ~= nil then loadout:FindFirstChildOfClass("UIAspectRatioConstraint") else nil
+	if loadout ~= nil and loadoutRatio ~= nil and loadoutRatio.AspectRatio < 1 and #self._items > 1 then
+		local count = #self._items
+		local first = self._items[1].BaseSize
+		local homes = {}
+		for _, item in self._items do
+			table.insert(homes, { Position = item.Button.Position, Size = item.BaseSize })
+		end
+		local size = loadout.Size
+		local grow = 1.25 -- thumbs: the row's slots are a little larger than the column's
+		self._loadoutColumn = {
+			Size = size,
+			Aspect = loadoutRatio.AspectRatio,
+			Items = homes,
+			RowSize = UDim2.fromScale(count * first.X.Scale * size.X.Scale * grow, first.Y.Scale * size.Y.Scale * grow),
+			RowAspect = count * first.X.Scale * loadoutRatio.AspectRatio / math.max(first.Y.Scale, 1e-6),
+		}
+	end
+
+	-- Hints the game does not have yet (Group 356: quick melee as well).
+	for _, path in { "Controls.EmoteKey", "Controls.SlideKey", "Controls.InspectKey", "Actions.ScoreboardKey", "Actions.QuickMeleeKey" } do
+		local hint = Ui.gui(root, path)
+		if hint ~= nil then
+			hint.Visible = false
+		end
+	end
+	-- (Group 356) "Ready (F)" shows only when the special is full
+	local killLabel = self._killLabel
+	if killLabel ~= nil then
+		killLabel.Visible = false
+	end
+	return self
+end
+
+------------------------------------------------------------------------------------------------
+-- Parts
+------------------------------------------------------------------------------------------------
+
+function GameplayScreen._stepMode(self: GameplayScreen)
+	local match = self._store.Match
+	local rotation = self._store.Rotation
+	local modeId = match.ModeId or (if rotation ~= nil then rotation.ModeId else nil)
+	local goal = GameplayScreen.goalText(modeId, match.ScoreLimit)
+	local key = tostring(modeId) .. "|" .. tostring(goal)
+	if key == self._modeKey then
+		return
+	end
+	self._modeKey = key
+	Ui.setText(self._mode, string.upper(Catalog.modeName(modeId)))
+	Ui.setText(self._goal, if goal == nil then "" elseif self._goalUpper then string.upper(goal) else goal)
+end
+
+local function stepSide(side: Side, teamId: number, store: Store, leading: boolean, tint: boolean)
+	if side.Box == nil then
+		return
+	end
+	local color = store:TeamColor(teamId)
+	if side.TeamId ~= teamId or side.Color ~= color then
+		side.TeamId = teamId
+		side.Color = color
+		if tint then
+			paint(side.Blob, lighten(color, 0.08))
+			for _, drip in side.Drips do
+				paint(drip, color)
+			end
+			if side.Glow ~= nil then
+				side.Glow.ImageColor3 = color
+			end
+		end
+	end
+	local score = store.Match.TeamScores[teamId] or 0
+	if side.Value ~= score then
+		local first = side.Value == nil
+		side.Value = score
+		Ui.setText(side.Score, Format.thousands(score))
+		if not first then
+			-- (2026-10-05) a point: the team's whole score box (splat, droplets, number) pops, ×1.10 and straight
+			-- back in ≈0.19 s like the user's reference video (the number used to pop on its own)
+			Ui.bump(side.Box :: GuiObject, GameplayScreen.ScoreBump, GameplayScreen.ScoreBumpTime)
+		end
+	end
+	if side.Glow ~= nil then
+		local target = if leading then 0.25 else 0.7
+		if math.abs(side.Glow.ImageTransparency - target) > 0.01 then
+			tween(side.Glow, 0.4, { ImageTransparency = target })
+		end
+	end
+end
+
+function GameplayScreen._stepScores(self: GameplayScreen)
+	local store = self._store
+	local mine = store:LocalTeam()
+	local leftId = if mine == 2 then 2 else 1
+	local rightId = if leftId == 1 then 2 else 1
+	local leftScore = store.Match.TeamScores[leftId] or 0
+	local rightScore = store.Match.TeamScores[rightId] or 0
+	stepSide(self._left, leftId, store, leftScore > rightScore, self._teamColors)
+	stepSide(self._right, rightId, store, rightScore > leftScore, self._teamColors)
+end
+
+-- Seconds left in the round (nil = no clock).
+function GameplayScreen.remaining(store: Store, serverNow: number): number?
+	local rotation = store.Rotation
+	local endsAt: number? = nil
+	if rotation ~= nil and rotation.Phase == "Round" and type(rotation.RoundEndsAt) == "number" then
+		endsAt = rotation.RoundEndsAt
+	end
+	local match = store.Match
+	if endsAt == nil then
+		local phase = match.Phase
+		if phase == "Playing" or phase == "FinalPhase" then
+			endsAt = match.MatchEndsAt or match.PhaseEndsAt
+		elseif phase == "Intro" then
+			endsAt = match.MatchEndsAt
+		elseif phase == "Ended" or phase == "Results" then
+			return 0
+		end
+	end
+	if endsAt == nil then
+		return nil
+	end
+	return math.max(0, endsAt - serverNow)
+end
+
+function GameplayScreen._stepTimer(self: GameplayScreen, frame: FrameInfo)
+	local timer = self._timer
+	if timer == nil then
+		return
+	end
+	local remaining = GameplayScreen.remaining(self._store, frame.ServerNow)
+	local text = if remaining ~= nil then TimerModel.format(remaining) else "--:--"
+	if self._store.Match.Overtime then
+		text = "+" .. text
+	end
+	if text ~= self._timerKey then
+		local style = if remaining ~= nil then TimerModel.style(remaining, nil) else "Normal"
+		self._timerKey = text
+		Ui.setText(timer, text)
+		local color = if style == "FinalTen" then RED elseif style == "LastMinute" then YELLOW else WHITE
+		if color ~= self._timerColor then
+			self._timerColor = color
+			Ui.setTextColor(timer, color)
+		end
+		if style == "FinalTen" and remaining ~= nil and remaining > 0 then
+			Ui.pop(timer, 1.35, 0.32)
+		end
+	end
+end
+
+-- The kill bar participants (present combatants on a team).
+function GameplayScreen.barEntries(store: Store): { KillBarModel.Entry }
+	local entries: { KillBarModel.Entry } = {}
+	for _, entry in store:Participants() do
+		table.insert(entries, {
+			Id = entry.Id,
+			Name = store:Name(entry.Id),
+			TeamId = entry.TeamId,
+			Kills = entry.Kills,
+			Deaths = entry.Deaths,
+			Assists = entry.Assists,
+		})
+	end
+	return entries
+end
+
+local function drawCard(card: Card, slot: KillBarModel.Slot, store: Store, tint: boolean)
+	local entry = store:Get(slot.Entry.Id)
+	if entry == nil then
+		return
+	end
+	local avatar = if entry.AvatarUserId > 0 then entry.AvatarUserId elseif entry.UserId > 0 then entry.UserId else 0
+	local color = store:TeamColor(entry.TeamId)
+	local key = table.concat({
+		tostring(slot.Rank),
+		tostring(entry.Kills),
+		tostring(entry.TeamId),
+		color:ToHex(),
+		tostring(avatar),
+		entry.Name,
+		if slot.IsLocal then "L" else "",
+		if entry.Alive then "A" else "D",
+	}, "|")
+	if key == card.Key then
+		return
+	end
+	card.Key = key
+	if tint then
+		paint(card.Blob, lighten(color, 0.1))
+		paint(card.Drip, color)
+	end
+	Ui.setText(card.Rank, KillBarModel.rankText(slot.Rank))
+	Ui.setText(card.Score, tostring(math.floor(entry.Kills)))
+	Ui.setTextColor(card.Score, if slot.IsLocal then YELLOW else WHITE)
+	Ui.setTextColor(card.Rank, if slot.IsLocal then YELLOW else WHITE)
+	local photo = card.Photo
+	local initials = card.Initials
+	if photo ~= nil then
+		photo.Image = if avatar > 0 then Ui.headshot(avatar) else ""
+		photo.Visible = avatar > 0
+		photo.ImageColor3 = if entry.Alive then WHITE else Color3.fromRGB(110, 110, 120)
+	end
+	if initials ~= nil then
+		initials.Visible = avatar <= 0
+		initials.Text = initialsOf(store:Name(entry.Id))
+		initials.TextColor3 = lighten(color, 0.35)
+	end
+	if card.Dead ~= nil then
+		(card.Dead :: GuiObject).Visible = not entry.Alive
+	end
+end
+
+function GameplayScreen._stepBar(self: GameplayScreen, frame: FrameInfo)
+	local store = self._store
+	local version = store.RosterVersion * 4096 + store.ColorVersion
+	if version == self._barVersion or frame.Now - self._barAt < BAR_REFRESH then
+		return
+	end
+	self._barAt = frame.Now
+	self._barVersion = version
+	local view = KillBarModel.rank(GameplayScreen.barEntries(store), store.Player.CombatantId)
+	self._barView = view
+	local signature = KillBarModel.signature(view)
+	local colorKey = tostring(store.ColorVersion)
+	local fullKey = signature .. "#" .. colorKey
+	if fullKey == self._barSignature then
+		-- Same ranking: only per-card details (alive state, avatar) may have changed.
+		for index, slot in view.Slots do
+			local card = self._cards[index]
+			for _, candidate in self._cards do
+				if candidate.Id == slot.Entry.Id then
+					card = candidate
+					break
+				end
+			end
+			if card ~= nil then
+				drawCard(card, slot, store, self._teamColors)
+			end
+		end
+		return
+	end
+	self._barSignature = fullKey
+	local wanted: { [number]: number } = {} -- id -> slot index
+	for index, slot in view.Slots do
+		wanted[slot.Entry.Id] = index
+	end
+	local free: { Card } = {}
+	for _, card in self._cards do
+		if card.Id == nil or wanted[card.Id :: number] == nil then
+			card.Id = nil
+			table.insert(free, card)
+		end
+	end
+	-- Fewer than ten participants: the used slots are centred under the scores.
+	local used = #view.Slots
+	local homes = self._slotHomes
+	local shift = 0
+	if used < #homes and #homes >= 2 then
+		shift = (#homes - used) * (homes[2].X.Scale - homes[1].X.Scale) / 2
+	end
+	for index, slot in view.Slots do
+		local home = homes[index] + UDim2.fromScale(shift, 0)
+		local card: Card? = nil
+		for _, candidate in self._cards do
+			if candidate.Id == slot.Entry.Id then
+				card = candidate
+				break
+			end
+		end
+		if card ~= nil then
+			if card.Frame.Position ~= home then
+				tween(card.Frame, MOVE_TIME, { Position = home }, Enum.EasingStyle.Quint)
+			end
+		else
+			card = table.remove(free, 1)
+			if card ~= nil then
+				card.Id = slot.Entry.Id
+				card.Key = ""
+				card.Frame.Position = home
+				card.Frame.Visible = true
+				if not UiFx.IsReducedMotion() then
+					card.Scale.Scale = 0.55
+					tween(card.Scale, 0.32, { Scale = 1 }, Enum.EasingStyle.Back)
+				end
+			end
+		end
+		if card ~= nil then
+			drawCard(card, slot, store, self._teamColors)
+		end
+	end
+	for _, card in free do
+		card.Frame.Visible = false
+		card.Key = ""
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Kill feed
+------------------------------------------------------------------------------------------------
+
+function GameplayScreen.OnElimination(self: GameplayScreen, event: CombatTypes.EliminationEvent, now: number)
+	local store = self._store
+	local line = FeedModel.describe(event, {
+		Name = function(id: number): string
+			return store:Name(id)
+		end,
+		Team = function(id: number): number
+			return store:TeamOf(id)
+		end,
+	}, store.Player.CombatantId)
+	if line == nil then
+		return
+	end
+	self._feed:Push(line, now)
+	self:_layoutFeed(true)
+end
+
+local function rowFor(self: GameplayScreen, itemId: number): FeedRow?
+	for _, row in self._rows do
+		if row.ItemId == itemId then
+			return row
+		end
+	end
+	return nil
+end
+
+local function drawRow(self: GameplayScreen, row: FeedRow, item: FeedModel.Item)
+	local store = self._store
+	Ui.setText(row.Killer, item.KillerName)
+	Ui.setText(row.Victim, item.VictimName)
+	-- A killer in their team's ink; a cause ("The sea") in neutral grey.
+	Ui.setTextColor(row.Killer, if item.HasKiller then lighten(store:TeamColor(item.KillerTeam), 0.25) else FEED_CAUSE)
+	Ui.setTextColor(row.Victim, lighten(store:TeamColor(item.VictimTeam), 0.25):Lerp(Color3.fromRGB(150, 150, 160), 0.35))
+	local killer = row.Killer
+	if killer ~= nil then
+		for _, label in killer:GetChildren() do
+			if label:IsA("TextLabel") then
+				label.TextXAlignment = Enum.TextXAlignment.Right
+			end
+		end
+	end
+	-- What made the kill: the weapon's model when it has one, else its pictogram (never an empty slot).
+	local iconKey = "[" .. item.Pictogram .. "]"
+	local weapon = row.Weapon
+	if weapon ~= nil then
+		local shown = item.ModelId ~= nil and WeaponIcon.Set(weapon, item.ModelId, FEED_ICON_SIZE)
+		if not shown then
+			WeaponIcon.Clear(weapon)
+		end
+		weapon.ImageTransparency = 1 -- the authored icon is a placeholder; the model or the pictogram shows
+		weapon.Visible = true
+		local pictogram = row.Pictogram
+		local icon = row.PictogramIcon
+		if pictogram ~= nil and icon ~= nil then
+			if not shown then
+				Icons.set(icon, item.Pictogram, WHITE, rowInk(row.Frame))
+			end
+			pictogram.Visible = not shown
+		end
+		if shown then
+			iconKey = item.ModelId :: string
+		end
+	end
+	row.Drawn = string.format("%s > %s > %s", item.KillerName, iconKey, item.VictimName)
+	local outline = row.Outline
+	if outline ~= nil then
+		outline.Color = if item.Mine then YELLOW else WHITE
+		outline.Transparency = if item.Mine then 0 else 0.6
+	end
+end
+
+function GameplayScreen._layoutFeed(self: GameplayScreen, animate: boolean)
+	local items = self._feed:GetItems()
+	local count = #items
+	local used: { [FeedRow]: boolean } = {}
+	for order = count, 1, -1 do
+		local item = items[order]
+		local slot = count - order -- 0 = newest on top
+		local target = UDim2.new(0, 0, slot * self._rowStep, 0)
+		local row = rowFor(self, item.Id)
+		if row == nil then
+			for _, candidate in self._rows do
+				if candidate.ItemId == nil and not used[candidate] then
+					row = candidate
+					break
+				end
+			end
+			if row == nil then
+				continue
+			end
+			local fresh = row :: FeedRow
+			fresh.ItemId = item.Id
+			drawRow(self, fresh, item)
+			fresh.Frame.Visible = true
+			if animate and not UiFx.IsReducedMotion() then
+				fresh.Frame.Position = target + UDim2.fromScale(1.1, 0)
+				tween(fresh.Frame, FEED_SLIDE, { Position = target }, Enum.EasingStyle.Quint)
+			else
+				fresh.Frame.Position = target
+			end
+		elseif (row :: FeedRow).Frame.Position ~= target then
+			tween((row :: FeedRow).Frame, FEED_SLIDE, { Position = target }, Enum.EasingStyle.Quint)
+		end
+		used[row :: FeedRow] = true
+	end
+	for _, row in self._rows do
+		if not used[row] and row.ItemId ~= nil then
+			row.ItemId = nil
+			local frame = row.Frame
+			if UiFx.IsReducedMotion() then
+				frame.Visible = false
+			else
+				local out = frame.Position + UDim2.fromScale(1.2, 0)
+				local info = TweenInfo.new(FEED_SLIDE, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				local slide = TweenService:Create(frame, info, { Position = out })
+				slide.Completed:Once(function()
+					if row.ItemId == nil then
+						frame.Visible = false
+					end
+				end)
+				slide:Play()
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Crosshair, loadout, health
+------------------------------------------------------------------------------------------------
+
+function GameplayScreen._stepCrosshair(self: GameplayScreen, frame: FrameInfo, entry: Combatant?)
+	local store = self._store
+	local reticle = self._reticle
+	local getReticle = self._options.Reticle
+	if reticle ~= nil then
+		local state = if getReticle ~= nil then getReticle() else nil
+		local hostile = state ~= nil and state.TargetHostile == true
+		local color = if hostile then Color3.fromRGB(255, 76, 86) else WHITE
+		if reticle.ImageColor3 ~= color then
+			reticle.ImageColor3 = color
+		end
+		local spread = if state ~= nil and type(state.Spread) == "number" then state.Spread else 0
+		local scale = 1 + math.clamp(spread / 12, 0, 0.6)
+		local reticleScale = Ui.scaleOf(reticle, "HudBloom")
+		reticleScale.Scale += (scale - reticleScale.Scale) * math.clamp(frame.Dt * 14, 0, 1)
+	end
+	-- Ink tank (predicted ink when the weapon controller has it: smoother than the 10 Hz attribute).
+	local fill = self._inkFill
+	if fill ~= nil and entry ~= nil then
+		local predicted = self._options.PredictedInk
+		local ink = entry.Ink
+		if predicted ~= nil then
+			local value = predicted()
+			if type(value) == "number" and value == value then
+				ink = value
+			end
+		end
+		local fraction = Ui.clamp01(ink / math.max(entry.MaxInk, 1))
+		local shown = if self._inkShown < 0 then fraction else self._inkShown + (fraction - self._inkShown) * math.clamp(frame.Dt * 12, 0, 1)
+		if math.abs(shown - self._inkShown) > 1e-4 then
+			self._inkShown = shown
+			local height = self._inkFillHeight
+			fill.Size = UDim2.new(fill.Size.X.Scale, fill.Size.X.Offset, shown, height.Offset)
+			-- (Group 356) it stands on the tank's bottom whatever its AnchorPoint (centre-anchored there)
+			local anchorY = fill.AnchorPoint.Y
+			if anchorY < 1 then
+				fill.Position = UDim2.new(fill.Position.X.Scale, fill.Position.X.Offset, 1 - shown * (1 - anchorY), 0)
+			end
+		end
+		local inkColor = store:InkColor(entry.Id)
+		local low = fraction <= INK_LOW
+		local tint = if low then inkColor:Lerp(RED, 0.5 + 0.5 * math.sin(frame.Now * 9)) else inkColor
+		if fill.BackgroundColor3 ~= tint then
+			fill.BackgroundColor3 = tint
+		end
+	end
+	-- Ammo "28 | 90" and the reload bar.
+	local ammo = self._ammo
+	if ammo ~= nil and entry ~= nil then
+		local active = entry.ActiveSlot or 1
+		local weaponId = GameplayScreen.slotWeapon(entry, active)
+		local reserve = AmmoModel.reserve(entry.Ink, GameplayScreen.inkPerRound(weaponId))
+		local text = AmmoModel.text(entry.Ammo, entry.MagSize, reserve)
+		local reloading = entry.Reloading
+		if reloading then
+			text = "RELOADING"
+		end
+		ammo.Visible = text ~= nil
+		if text ~= nil then
+			Ui.setText(ammo, text)
+			Ui.setTextColor(ammo, if not reloading and AmmoModel.isLow(entry.Ammo, entry.MagSize) then RED else WHITE)
+		end
+		local bar, barFill = self._reloadBar, self._reloadFill
+		if reloading and self._reloadSeenAt == nil then
+			self._reloadSeenAt = frame.ServerNow
+		elseif not reloading then
+			self._reloadSeenAt = nil
+		end
+		local progress = if reloading then AmmoModel.reloadProgress(self._reloadSeenAt, entry.ReloadEndsAt, frame.ServerNow) else nil
+		if bar ~= nil and barFill ~= nil then
+			bar.Visible = progress ~= nil
+			if progress ~= nil then
+				barFill.Size = UDim2.fromScale(progress, 1)
+				barFill.BackgroundColor3 = store:InkColor(entry.Id)
+			end
+		end
+	end
+	local points = self._points
+	if points ~= nil and points.Visible and frame.Now >= self._pointsUntil then
+		points.Visible = false
+	end
+end
+
+-- While the stage map is open the map is the focus: the top cluster, feed, crosshair, ink tank and hints step
+-- aside (the loadout and health stay).
+function GameplayScreen.SetMapOpen(self: GameplayScreen, open: boolean)
+	if self._mapOpen == open then
+		return
+	end
+	self._mapOpen = open
+	for _, path in { "ModeLabel", "Top", "KillFeed", "Crosshair", "InkTank" } do
+		local part = Ui.gui(self._root, path)
+		if part ~= nil then
+			part.Visible = not open
+		end
+	end
+	local touch = self._device == "Touch"
+	if self._controls ~= nil then
+		(self._controls :: GuiObject).Visible = not open and not touch
+	end
+	if self._actions ~= nil then
+		(self._actions :: GuiObject).Visible = not open and not touch
+	end
+	if self._toast ~= nil and open then
+		(self._toast :: GuiObject).Visible = false
+		self._toastText = nil
+	end
+end
+
+-- A short line under the kill bar (nil hides it).
+function GameplayScreen.SetToast(self: GameplayScreen, text: string?)
+	local toast = self._toast
+	if self._mapOpen then
+		text = nil
+	end
+	if toast == nil or text == self._toastText then
+		return
+	end
+	self._toastText = text
+	toast.Visible = text ~= nil
+	if text ~= nil then
+		Ui.setText(toast, string.upper(text))
+		Ui.pop(toast, 1.2, 0.3)
+	end
+end
+
+-- (2026-10-06) The corner minimap (MapController's MinimapView root) on the map card's screen; nil unmounts it.
+function GameplayScreen.MountMinimap(self: GameplayScreen, content: GuiObject?)
+	local previous = self._minimapContent
+	if previous ~= nil and previous ~= content and previous.Parent ~= nil then
+		previous.Parent = nil
+	end
+	self._minimapContent = content
+	local card = self._minimap
+	if content == nil or card == nil then
+		return
+	end
+	local holder = Ui.gui(card, "MapScreen") or card
+	content.AnchorPoint = Vector2.new(0.5, 0.5)
+	content.Position = UDim2.fromScale(0.5, 0.5)
+	content.Size = UDim2.fromScale(MINIMAP_INSET.X, MINIMAP_INSET.Y)
+	content.ZIndex = 1
+	content.Parent = holder
+end
+
+-- (2026-10-06) The map card (nil when the screen has none).
+function GameplayScreen.GetMinimapFrame(self: GameplayScreen): GuiObject?
+	return self._minimap
+end
+
+-- "+Np" by the crosshair when the viewer's score grows.
+function GameplayScreen.ShowPoints(self: GameplayScreen, gain: number, now: number)
+	local points = self._points
+	if points == nil or gain <= 0 then
+		return
+	end
+	Ui.setText(Ui.find(points, "Label"), "+" .. Format.thousands(gain) .. "p")
+	points.Visible = true
+	self._pointsUntil = now + POINTS_HOLD
+	Ui.pop(points, 1.5, 0.3)
+end
+
+function GameplayScreen._stepItems(self: GameplayScreen, entry: Combatant?)
+	local store = self._store
+	local color = if entry ~= nil then store:InkColor(entry.Id) else NEUTRAL
+	local active = if entry ~= nil then (entry.ActiveSlot or 1) else 1
+	for slot, item in self._items do
+		local weaponId = if entry ~= nil then GameplayScreen.slotWeapon(entry, slot) else nil
+		local key = tostring(weaponId)
+		if key ~= item.WeaponKey then
+			item.WeaponKey = key
+			-- The model fills the dark well (and a little past it); the authored art is a placeholder.
+			local holder: GuiObject? = item.Well or item.Weapon
+			if holder ~= nil then
+				WeaponIcon.Set(holder, weaponId, ITEM_ICON_SIZE)
+			end
+			if item.Weapon ~= nil then
+				(item.Weapon :: ImageLabel).ImageTransparency = 1
+			end
+		end
+		local isActive = slot == active and weaponId ~= nil
+		local stateKey = string.format("%s|%s|%s", tostring(isActive), tostring(weaponId ~= nil), color:ToHex())
+		if item.StateKey ~= stateKey then
+			item.StateKey = stateKey
+			paint(item.Blob, if isActive then lighten(color, 0.1) elseif weaponId ~= nil then Color3.fromRGB(196, 194, 210) else Color3.fromRGB(110, 108, 124))
+			local grow = if isActive then 1.1 else 0.94
+			local base = item.BaseSize
+			tween(
+				item.Button,
+				0.18,
+				{ Size = UDim2.new(base.X.Scale * grow, base.X.Offset * grow, base.Y.Scale * grow, base.Y.Offset * grow) },
+				Enum.EasingStyle.Back
+			)
+			local holder: GuiObject? = item.Well or item.Weapon
+			if holder ~= nil then
+				WeaponIcon.SetTint(holder, WHITE, if isActive then 0 else 0.35)
+			end
+		end
+	end
+end
+
+function GameplayScreen._stepSpecial(self: GameplayScreen, frame: FrameInfo, entry: Combatant?)
+	local special = self._special
+	if special == nil or entry == nil then
+		return
+	end
+	local store = self._store
+	local color = store:InkColor(entry.Id)
+	local ready = entry.SpecialReady
+	local charge = if ready then 1 else entry.SpecialCharge
+	local blob = Ui.image(special, "Blob")
+	local glow = Ui.image(special, "Glow")
+	local icon = Ui.image(special, "Icon")
+	local key = string.format("%s|%d|%s", color:ToHex(), math.floor(charge * 20), tostring(ready))
+	if key ~= self._specialKey then
+		local wasReady = string.sub(self._specialKey, -4) == "true"
+		self._specialKey = key
+		paint(blob, Color3.fromRGB(120, 118, 136):Lerp(lighten(color, 0.08), charge))
+		if icon ~= nil then
+			icon.ImageTransparency = if ready then 0 else 0.45
+		end
+		local drips = UiFx.Drips(special)
+		if ready and not wasReady then
+			if drips ~= nil then
+				drips:Extend()
+			end
+			if self._specialShine == nil and blob ~= nil then
+				self._specialShine = UiFx.Shine(blob :: ImageLabel, { Period = 2.4, Strength = 0.45 })
+			end
+		elseif not ready and wasReady then
+			if drips ~= nil then
+				drips:Rest()
+			end
+			local shine = self._specialShine
+			if shine ~= nil then
+				shine:Destroy()
+				self._specialShine = nil
+			end
+		end
+	end
+	if glow ~= nil then
+		glow.ImageColor3 = color
+		glow.ImageTransparency = if ready then 0.25 + 0.2 * math.sin(frame.Now * 5) else 1 - 0.4 * charge
+	end
+end
+
+-- (Group 356) The killstreak bar is the special's charge, filling from the bottom (smoothly); when it is full
+-- "Ready (<key>)" pops up (the special's key on this device, "Ready!" on touch) and the fill pulses.
+function GameplayScreen._stepKillstreak(self: GameplayScreen, frame: FrameInfo, entry: Combatant?)
+	local fill = self._killFill
+	if fill == nil or entry == nil then
+		return
+	end
+	local ready = entry.SpecialReady
+	local charge = if ready then 1 else Ui.clamp01(entry.SpecialCharge)
+	local previous = self._killShown
+	local shown = if previous < 0 then charge else previous + (charge - previous) * math.clamp(frame.Dt * 8, 0, 1)
+	if math.abs(shown - charge) < 1e-3 then
+		shown = charge
+	end
+	if shown ~= previous then
+		self._killShown = shown
+		local anchorY = fill.AnchorPoint.Y
+		fill.Size = UDim2.new(fill.Size.X.Scale, fill.Size.X.Offset, shown, 0)
+		fill.Position = UDim2.new(fill.Position.X.Scale, fill.Position.X.Offset, 1 - shown * (1 - anchorY), 0)
+		fill.Visible = shown > 0.01
+	end
+	local tint = if ready then WHITE:Lerp(Color3.fromRGB(255, 236, 190), 0.5 + 0.5 * math.sin(frame.Now * 6)) else WHITE
+	if fill.BackgroundColor3 ~= tint then
+		fill.BackgroundColor3 = tint
+	end
+	local label = self._killLabel
+	if label == nil then
+		return
+	end
+	if ready ~= self._killReady then
+		self._killReady = ready
+		label.Visible = ready
+		if ready then
+			Ui.pop(label, 1.45, 0.35)
+		end
+	end
+	local key = KeyHints.text("Special", frame.Device)
+	local text = if key ~= "" then "Ready (" .. key .. ")" else "Ready!"
+	if ready and text ~= self._killText then
+		self._killText = text
+		Ui.setText(label, text)
+	end
+end
+
+function GameplayScreen._stepHealth(self: GameplayScreen, frame: FrameInfo, entry: Combatant?)
+	local fill = self._healthFill
+	if fill == nil or entry == nil then
+		return
+	end
+	local fraction = Ui.clamp01(entry.HP / math.max(entry.MaxHP, 1))
+	local last = self._lastHp
+	if last ~= nil and entry.HP < last then
+		-- Damage: the ghost keeps the old width a moment, the bar flashes.
+		self._ghostHoldUntil = frame.Now + GHOST_DELAY
+		self._flashUntil = frame.Now + 0.12
+		Ui.pop(fill, 1.04, 0.2)
+	end
+	self._lastHp = entry.HP
+	local previous = self._hpShown
+	local shown = if previous < 0 then fraction else previous + (fraction - previous) * math.clamp(frame.Dt * 16, 0, 1)
+	if math.abs(shown - fraction) < 1e-3 then
+		shown = fraction
+	end
+	self._hpShown = shown
+	local size = fill.Size
+	if shown ~= previous then
+		fill.Size = UDim2.new(shown, 0, size.Y.Scale, size.Y.Offset)
+		-- (Group 356) it grows from the bar's left edge whatever its AnchorPoint (centre-anchored there)
+		if fill.AnchorPoint.X > 0 then
+			fill.Position = UDim2.new(shown * fill.AnchorPoint.X, 0, fill.Position.Y.Scale, fill.Position.Y.Offset)
+		end
+	end
+	local low = fraction <= 0.3
+	local base = GameplayScreen.healthColor(fraction)
+	if frame.Now < self._flashUntil then
+		base = WHITE
+	elseif low then
+		base = base:Lerp(WHITE, 0.25 + 0.25 * math.sin(frame.Now * 10))
+	end
+	if fill.BackgroundColor3 ~= base then
+		fill.BackgroundColor3 = base
+	end
+	local ghost = self._healthGhost
+	if ghost ~= nil then
+		local width = self._ghostWidth
+		if frame.Now >= self._ghostHoldUntil then
+			width += (shown - width) * math.clamp(frame.Dt * 6, 0, 1)
+			if math.abs(width - shown) < 1e-3 then
+				width = shown
+			end
+		end
+		width = math.max(width, shown)
+		if width ~= self._ghostWidth or shown ~= previous then
+			self._ghostWidth = width
+			ghost.Size = UDim2.new(width, 0, size.Y.Scale, size.Y.Offset)
+			if ghost.AnchorPoint.X > 0 then
+				ghost.Position = UDim2.new(width * ghost.AnchorPoint.X, 0, ghost.Position.Y.Scale, ghost.Position.Y.Offset)
+			end
+		end
+	end
+	Ui.setText(self._healthText, tostring(math.max(0, math.ceil(entry.HP))))
+end
+
+function GameplayScreen._stepDevice(self: GameplayScreen, device: Device)
+	if device == self._device then
+		return
+	end
+	self._device = device
+	local touch = device == "Touch"
+	if self._controls ~= nil then
+		(self._controls :: GuiObject).Visible = not touch and not self._mapOpen
+	end
+	if self._actions ~= nil then
+		(self._actions :: GuiObject).Visible = not touch and not self._mapOpen
+	end
+	local root = self._root
+	for _, pair in { { "Controls.SettingsKey", "Settings" }, { "Actions.ReloadKey", "Reload" }, { "Actions.MapKey", "Map" } } do
+		local key = Ui.find(root, pair[1] .. ".Keycap.Key")
+		if key ~= nil and key:IsA("TextLabel") then
+			key.Text = KeyHints.text(pair[2], device)
+		end
+	end
+	local specialKey = Ui.find(root, "Loadout.SpecialBtn.Keycap")
+	if specialKey ~= nil and specialKey:IsA("GuiObject") then
+		specialKey.Visible = not touch
+		local text = specialKey:FindFirstChild("Key")
+		if text ~= nil and text:IsA("TextLabel") then
+			text.Text = KeyHints.text("Special", device)
+		end
+	end
+	-- (Group 356) the weapon slots' key caps: the slot keys ("1" - "3" on keyboard), hidden where there are none
+	for slot = 1, 3 do
+		local cap = Ui.find(root, "Loadout.Item" .. slot .. "Btn.Keycap")
+		if cap ~= nil and cap:IsA("GuiObject") then
+			local key = KeyHints.text("Slot" .. slot, device)
+			cap.Visible = key ~= ""
+			local label = cap:FindFirstChild("Key")
+			if key ~= "" and label ~= nil and label:IsA("TextLabel") then
+				label.Text = key
+			end
+		end
+	end
+	-- (2026-10-06) parts with a touch place (the map card top left, the special's bar back down, the prompt
+	-- above the loadout row) and the map card's key cap
+	for _, layout in self._deviceLayouts do
+		layout.Frame.Position = if touch then layout.TouchPosition else layout.Position
+		layout.Frame.Size = if touch then layout.TouchSize else layout.Size
+	end
+	local mapKey = self._minimapKey
+	if mapKey ~= nil then
+		local text = GameplayScreen.mapKeyText(device)
+		mapKey.Visible = text ~= ""
+		local label = mapKey:FindFirstChild("Key")
+		if text ~= "" and label ~= nil and label:IsA("TextLabel") then
+			label.Text = text
+		end
+		-- no key cap (touch, where the card itself is the MAP button): "MAP" centres in its pill
+		local mapLabel, home = self._minimapLabel, self._minimapLabelHome
+		if mapLabel ~= nil and home ~= nil then
+			mapLabel.Position = if text == "" then UDim2.new(0.5, 0, home.Y.Scale, home.Y.Offset) else home
+		end
+	end
+	-- Touch: the loadout sits bottom-centre, away from the move stick (left half) and the action buttons.
+	local loadout = self._loadout
+	local home = self._loadoutHome
+	if loadout ~= nil and home ~= nil then
+		if touch then
+			loadout.AnchorPoint = Vector2.new(0.5, 1)
+			loadout.Position = UDim2.fromScale(0.5, 0.99)
+		else
+			loadout.AnchorPoint = home.Anchor
+			loadout.Position = home.Position
+		end
+	end
+	self:_layoutLoadout(touch)
+end
+
+-- (Group 356) A column loadout (the slots stacked, taller than wide) becomes a row of its slots on touch, at the
+-- bottom centre between the move stick and the buttons (a column there would cover the player); back on PC / pad.
+function GameplayScreen._layoutLoadout(self: GameplayScreen, touch: boolean)
+	local column = self._loadoutColumn
+	local loadout = self._loadout
+	if column == nil or loadout == nil then
+		return
+	end
+	local ratio = loadout:FindFirstChildOfClass("UIAspectRatioConstraint")
+	loadout.Size = if touch then column.RowSize else column.Size
+	if ratio ~= nil then
+		ratio.AspectRatio = if touch then column.RowAspect else column.Aspect
+	end
+	local count = #self._items
+	for index, item in self._items do
+		local home = column.Items[index]
+		if home ~= nil then
+			item.Button.Position = if touch then UDim2.fromScale((index - 0.5) / count, 0.5) else home.Position
+			item.BaseSize = if touch then UDim2.fromScale(1 / count, 1) else home.Size
+			item.Button.Size = item.BaseSize
+			item.StateKey = "" -- the active slot grows again from its new size
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Frame loop and inspection
+------------------------------------------------------------------------------------------------
+
+function GameplayScreen.Step(self: GameplayScreen, frame: FrameInfo)
+	self._now = frame.Now
+	local store = self._store
+	local entry = store:Local()
+	self:_stepDevice(frame.Device)
+	self:_stepMode()
+	self:_stepScores()
+	self:_stepTimer(frame)
+	self:_stepBar(frame)
+	if #self._feed:Step(frame.Now) > 0 then
+		self:_layoutFeed(true)
+	end
+	self:_stepCrosshair(frame, entry)
+	self:_stepItems(entry)
+	self:_stepSpecial(frame, entry)
+	self:_stepKillstreak(frame, entry)
+	self:_stepHealth(frame, entry)
+end
+
+-- A new round: the feed and the bar start over.
+function GameplayScreen.Reset(self: GameplayScreen)
+	self._feed:Clear()
+	self:_layoutFeed(false)
+	self._barSignature = ""
+	self._barVersion = -1
+	self._lastHp = nil
+	self._hpShown = -1
+	self._inkShown = -1
+	self._killShown = -1
+end
+
+export type Inspection = {
+	Mode: string,
+	Goal: string,
+	Left: { Team: number, Score: string },
+	Right: { Team: number, Score: string },
+	Timer: string,
+	Bar: { { Rank: string, Kills: string, Id: number?, Local: boolean, Avatar: string, Visible: boolean } },
+	LocalRank: number?,
+	Feed: { string },
+	Ammo: string?,
+	Ink: number,
+	Hp: string,
+	HpFill: number,
+	Items: { string },
+	ActiveSlot: number?,
+	SpecialReady: boolean,
+	Killstreak: number,
+	KillstreakText: string?,
+	Hints: { [string]: string },
+	MapKey: string?, -- (2026-10-06) the map card's key cap as shown (nil when hidden)
+	MinimapMounted: boolean,
+}
+
+function GameplayScreen.Inspect(self: GameplayScreen): Inspection
+	local bar = {}
+	local view = self._barView
+	if view ~= nil then
+		for _, slot in view.Slots do
+			for _, card in self._cards do
+				if card.Id == slot.Entry.Id then
+					local photo = card.Photo
+					local score = Ui.textLabel(card.Score)
+					table.insert(bar, {
+						Rank = Ui.getText(card.Rank),
+						Kills = Ui.getText(card.Score),
+						Id = card.Id,
+						Local = score ~= nil and score.TextColor3 == YELLOW,
+						Avatar = if photo ~= nil and photo.Visible then photo.Image else "",
+						Visible = card.Frame.Visible,
+					})
+					break
+				end
+			end
+		end
+	end
+	-- (Chat 42) What each row SHOWS, oldest first: "killer > icon > victim" (icon = the model's id, or the
+	-- pictogram in brackets: "[TidalSlam]", "[Skull]").
+	local feed: { string } = {}
+	for _, item in self._feed:GetItems() do
+		local row = rowFor(self, item.Id)
+		table.insert(feed, if row ~= nil and row.Drawn ~= "" then row.Drawn else string.format("%s > ? > %s", item.KillerName, item.VictimName))
+	end
+	local hints: { [string]: string } = {}
+	for _, path in { "Controls.SettingsKey", "Actions.ReloadKey", "Actions.MapKey", "Actions.ScoreboardKey", "Controls.EmoteKey" } do
+		local hint = Ui.gui(self._root, path)
+		local key = Ui.find(self._root, path .. ".Keycap.Key")
+		hints[path] = if hint ~= nil and hint.Visible and (hint.Parent :: GuiObject).Visible and key ~= nil and key:IsA("TextLabel")
+			then key.Text
+			else "(hidden)"
+	end
+	local items: { string } = {}
+	for _, item in self._items do
+		table.insert(items, item.WeaponKey)
+	end
+	local entry = self._store:Local()
+	return {
+		Mode = Ui.getText(self._mode),
+		Goal = Ui.getText(self._goal),
+		Left = { Team = self._left.TeamId, Score = Ui.getText(self._left.Score) },
+		Right = { Team = self._right.TeamId, Score = Ui.getText(self._right.Score) },
+		Timer = Ui.getText(self._timer),
+		Bar = bar :: any,
+		LocalRank = if self._barView ~= nil then (self._barView :: KillBarModel.View).LocalRank else nil,
+		Feed = feed,
+		Ammo = if self._ammo ~= nil and (self._ammo :: GuiObject).Visible then Ui.getText(self._ammo) else nil,
+		Ink = self._inkShown,
+		Hp = Ui.getText(self._healthText),
+		HpFill = self._hpShown,
+		Items = items,
+		ActiveSlot = if entry ~= nil then entry.ActiveSlot else nil,
+		SpecialReady = entry ~= nil and entry.SpecialReady,
+		Killstreak = self._killShown,
+		KillstreakText = if self._killLabel ~= nil and (self._killLabel :: GuiObject).Visible then Ui.getText(self._killLabel) else nil,
+		Hints = hints,
+		MapKey = if self._minimapKey ~= nil and (self._minimapKey :: GuiObject).Visible
+			then Ui.getText(Ui.find(self._minimapKey, "Key"))
+			else nil,
+		MinimapMounted = self._minimapContent ~= nil and self._minimap ~= nil
+			and (self._minimapContent :: GuiObject):IsDescendantOf(self._minimap :: GuiObject),
+	}
+end
+
+function GameplayScreen.Destroy(self: GameplayScreen)
+	-- (2026-10-06) the minimap belongs to MapController: never destroyed with the screen
+	local content = self._minimapContent
+	if content ~= nil and self._minimap ~= nil and content:IsDescendantOf(self._minimap :: GuiObject) then
+		content.Parent = nil
+	end
+	self._minimapContent = nil
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	table.clear(self._connections)
+	local shine = self._specialShine
+	if shine ~= nil then
+		shine:Destroy()
+		self._specialShine = nil
+	end
+end
+
+return GameplayScreen

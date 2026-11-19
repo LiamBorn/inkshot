@@ -1,0 +1,30 @@
+[
+ {
+  "old": "\t  * A Seen key is \"Skin:<SkinId>\" of a catalog skin (ItemCatalog.Skins) or \"Passive:<ItemId>.<PassiveId>\" of a\n\t    PassiveConfig passive (PassiveConfig.seenKey); anything else is ignored.\n",
+  "new": "\t  * A Seen key is \"Skin:<SkinId>\" of a catalog skin (ItemCatalog.Skins) or \"Passive:<ItemId>.<PassiveId>\" of a\n\t    PassiveConfig passive (PassiveConfig.seenKey); anything else is ignored.\n\t  * (Shop build, shop-systems, 2026-11-04, PLAN D18) ... or \"Shop:<UTC day>\" (the player's last Shop visit, the day as\n\t    Shared/Config/ShopCatalog.dayIndex counts it: 1-6 digits, no leading zero). Seen keeps only the newest one: newSeen\n\t    ignores a day that is not newer than the stored one and addSeen drops the older Shop keys.\n"
+ },
+ {
+  "old": "\t  Passives.isSeenKey(key, skins?) -> boolean\n",
+  "new": "\t  Passives.isSeenKey(key, skins?) -> boolean\n\t  Passives.shopDay(key) -> number?                    (Shop build, D18) the day of a \"Shop:<day>\" key, else nil\n"
+ },
+ {
+  "old": "local PASSIVE_PREFIX: string = PassiveConfig.seenKey(\"Passive\", \"\") -- \"Passive:\"\n",
+  "new": "local PASSIVE_PREFIX: string = PassiveConfig.seenKey(\"Passive\", \"\") -- \"Passive:\"\nlocal SHOP_PREFIX = \"Shop:\" -- (Shop build, D18) the last Shop visit: \"Shop:<UTC day>\"\n"
+ },
+ {
+  "old": "function Passives.isSeenKey(key: any, skins: { [string]: any }?): boolean\n",
+  "new": "-- (Shop build, 2026-11-04, D18) The UTC day of a \"Shop:<day>\" key (1-6 digits, no leading zero), else nil.\nfunction Passives.shopDay(key: any): number?\n\tif type(key) ~= \"string\" or string.sub(key, 1, #SHOP_PREFIX) ~= SHOP_PREFIX then\n\t\treturn nil\n\tend\n\tlocal digits = string.match(string.sub(key, #SHOP_PREFIX + 1), \"^%d+$\")\n\tif digits == nil or #digits > 6 or (#digits > 1 and string.sub(digits, 1, 1) == \"0\") then\n\t\treturn nil\n\tend\n\treturn tonumber(digits)\nend\n\nfunction Passives.isSeenKey(key: any, skins: { [string]: any }?): boolean\n"
+ },
+ {
+  "old": "\t\treturn PassiveConfig.find(string.sub(rest, 1, dot - 1), string.sub(rest, dot + 1)) ~= nil\n\tend\n\treturn false\nend\n",
+  "new": "\t\treturn PassiveConfig.find(string.sub(rest, 1, dot - 1), string.sub(rest, dot + 1)) ~= nil\n\tend\n\treturn Passives.shopDay(key) ~= nil -- (Shop build, D18) the last Shop visit\nend\n"
+ },
+ {
+  "old": "\tlocal have: { [string]: boolean } = {}\n\tif type(profile.Seen) == \"table\" then\n\t\tfor _, key in ipairs(profile.Seen) do\n\t\t\tif type(key) == \"string\" then\n\t\t\t\thave[key] = true\n\t\t\tend\n\t\tend\n\tend\n\tfor index, key in ipairs(keys) do\n\t\tif index > PassiveConfig.MaxSeenPerRequest then\n\t\t\tbreak\n\t\tend\n\t\tif Passives.isSeenKey(key, skins) and not have[key] then\n\t\t\thave[key] = true\n\t\t\ttable.insert(fresh, key)\n\t\tend\n\tend\n\treturn fresh\n",
+  "new": "\tlocal have: { [string]: boolean } = {}\n\tlocal lastShop = -1 -- (Shop build, D18) the newest Shop visit in Seen (then in this request)\n\tif type(profile.Seen) == \"table\" then\n\t\tfor _, key in ipairs(profile.Seen) do\n\t\t\tif type(key) == \"string\" then\n\t\t\t\thave[key] = true\n\t\t\t\tlastShop = math.max(lastShop, Passives.shopDay(key) or -1)\n\t\t\tend\n\t\tend\n\tend\n\tfor index, key in ipairs(keys) do\n\t\tif index > PassiveConfig.MaxSeenPerRequest then\n\t\t\tbreak\n\t\tend\n\t\tlocal day = Passives.shopDay(key)\n\t\tif Passives.isSeenKey(key, skins) and not have[key] and (day == nil or day > lastShop) then\n\t\t\thave[key] = true\n\t\t\ttable.insert(fresh, key)\n\t\t\tif day ~= nil then\n\t\t\t\tlastShop = day\n\t\t\tend\n\t\tend\n\tend\n\treturn fresh\n"
+ },
+ {
+  "old": "\tlocal added = 0\n\tfor _, key in ipairs(keys) do\n\t\tif not have[key] then\n\t\t\thave[key] = true\n\t\t\ttable.insert(seen, key)\n\t\t\tadded += 1\n\t\tend\n\tend\n\tlocal extra = #seen - PassiveConfig.MaxSeen\n",
+  "new": "\tlocal added = 0\n\tfor _, key in ipairs(keys) do\n\t\tif not have[key] then\n\t\t\thave[key] = true\n\t\t\ttable.insert(seen, key)\n\t\t\tadded += 1\n\t\tend\n\tend\n\t-- (Shop build, 2026-11-04, D18) one Shop visit is kept: the newest \"Shop:<day>\" key; the older ones are dropped\n\tlocal newestShop = -1\n\tfor _, key in ipairs(seen) do\n\t\tnewestShop = math.max(newestShop, Passives.shopDay(key) or -1)\n\tend\n\tif newestShop >= 0 then\n\t\tlocal kept: { string } = {}\n\t\tfor _, key in ipairs(seen) do\n\t\t\tlocal day = Passives.shopDay(key)\n\t\t\tif day == nil or day == newestShop then\n\t\t\t\ttable.insert(kept, key)\n\t\t\tend\n\t\tend\n\t\tif #kept ~= #seen then\n\t\t\tseen = kept\n\t\t\tprofile.Seen = kept\n\t\tend\n\tend\n\tlocal extra = #seen - PassiveConfig.MaxSeen\n"
+ }
+]

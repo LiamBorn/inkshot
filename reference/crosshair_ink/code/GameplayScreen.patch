@@ -1,0 +1,169 @@
+--- received/GameplayScreen.lua	2026-10-07 22:20:50
++++ new/GameplayScreen.lua	2026-10-07 22:22:10
+@@ -213,6 +213,13 @@
+ 		_inkFill: GuiObject?,
+ 		_inkShown: number,
+ 		_inkFillHeight: UDim,
++		-- (2026-10-07, user request) the gauge beside the reticle: shown while the gun is used, hidden after
++		-- TANK_IDLE seconds without a shot or a reload
++		_tank: GuiObject?,
++		_tankUsedAt: number,
++		_tankLast: number?, -- the last level read (ammo, or ink without a magazine)
++		_tankSlot: number?,
++		_tankShow: number, -- 0 hidden .. 1 shown
+ 		_ammo: GuiObject?,
+ 		_reloadBar: Frame?,
+ 		_reloadFill: Frame?,
+@@ -259,6 +266,7 @@
+ GameplayScreen.ScoreBump = 1.1
+ GameplayScreen.ScoreBumpTime = 0.19
+ GameplayScreen.__index = GameplayScreen
++GameplayScreen.TankIdle = 2 -- (2026-10-07, user request) seconds after the last shot or reload the gauge stays up
+ 
+ export type GameplayScreen = typeof(setmetatable({} :: Fields, GameplayScreen))
+ 
+@@ -599,6 +607,11 @@
+ 		_inkFill = Ui.gui(root, "Crosshair.InkTank.Fill") or Ui.gui(root, "InkTank.Bar.Fill"),
+ 		_inkShown = -1,
+ 		_inkFillHeight = UDim.new(0.565, 0),
++		_tank = nil,
++		_tankUsedAt = -math.huge,
++		_tankLast = nil,
++		_tankSlot = nil,
++		_tankShow = 0,
+ 		_ammo = nil,
+ 		_reloadBar = nil,
+ 		_reloadFill = nil,
+@@ -735,6 +748,11 @@
+ 	local fill = self._inkFill
+ 	if fill ~= nil then
+ 		self._inkFillHeight = fill.Size.Y
++		local tank = fill.Parent
++		if tank ~= nil and tank:IsA("GuiObject") then
++			self._tank = tank
++			tank.Visible = false -- (2026-10-07) shown while the gun is used
++		end
+ 	end
+ 	local crosshair = Ui.gui(root, "Crosshair")
+ 	local pointsLabel = Ui.gui(root, "Crosshair.Points.Label")
+@@ -1299,6 +1317,33 @@
+ ------------------------------------------------------------------------------------------------
+ -- Crosshair, loadout, health
+ ------------------------------------------------------------------------------------------------
++
++-- (2026-10-07, user request) The gauge pops in when the gun is used and shrinks away TANK_IDLE seconds after the
++-- last shot or reload (UIScale + Visible: the screen transitions own the transparencies).
++function GameplayScreen._stepTank(self: GameplayScreen, frame: FrameInfo)
++	local tank = self._tank
++	if tank == nil then
++		return
++	end
++	local want = if frame.Now - self._tankUsedAt < GameplayScreen.TankIdle then 1 else 0
++	local speed = if want > self._tankShow then 1 / 0.12 else 1 / 0.25
++	local show = self._tankShow
++	if show < want then
++		show = math.min(want, show + frame.Dt * speed)
++	elseif show > want then
++		show = math.max(want, show - frame.Dt * speed)
++	end
++	self._tankShow = show
++	local visible = show > 0.01
++	if tank.Visible ~= visible then
++		tank.Visible = visible
++	end
++	local scale = Ui.scaleOf(tank, "TankShow")
++	local value = if want == 1 then 0.6 + 0.4 * show else show
++	if math.abs(scale.Scale - value) > 1e-4 then
++		scale.Scale = math.max(value, 0.001)
++	end
++end
+ 
+ function GameplayScreen._stepCrosshair(self: GameplayScreen, frame: FrameInfo, entry: Combatant?)
+ 	local store = self._store
+@@ -1316,7 +1361,11 @@
+ 		local reticleScale = Ui.scaleOf(reticle, "HudBloom")
+ 		reticleScale.Scale += (scale - reticleScale.Scale) * math.clamp(frame.Dt * 14, 0, 1)
+ 	end
+-	-- Ink tank (predicted ink when the weapon controller has it: smoother than the 10 Hz attribute).
++	-- The gauge beside the reticle. (2026-10-07, user request) A gun with a magazine fires from the magazine (the
++	-- ink tank only pays when a reload completes), so the gauge shows the rounds left in it (draining per shot,
++	-- refilling with the reload's progress); a slot without a magazine shows the ink tank (predicted ink when the
++	-- weapon controller has it: smoother than the 10 Hz attribute). It shows while the gun is used and hides
++	-- TANK_IDLE seconds after the last shot or reload.
+ 	local fill = self._inkFill
+ 	if fill ~= nil and entry ~= nil then
+ 		local predicted = self._options.PredictedInk
+@@ -1327,7 +1376,34 @@
+ 				ink = value
+ 			end
+ 		end
+-		local fraction = Ui.clamp01(ink / math.max(entry.MaxInk, 1))
++		local magSize = entry.MagSize
++		local magazine = type(magSize) == "number" and magSize > 0 and type(entry.Ammo) == "number"
++		local fraction, level
++		if magazine then
++			level = entry.Ammo :: number
++			fraction = Ui.clamp01(level / (magSize :: number))
++			if entry.Reloading then
++				local progress = AmmoModel.reloadProgress(self._reloadSeenAt, entry.ReloadEndsAt, frame.ServerNow)
++				if progress ~= nil then
++					fraction = math.max(fraction, Ui.clamp01(progress))
++				end
++			end
++		else
++			level = ink
++			fraction = Ui.clamp01(ink / math.max(entry.MaxInk, 1))
++		end
++		local slot = entry.ActiveSlot or 1
++		local last = self._tankLast
++		if slot ~= self._tankSlot then
++			self._tankSlot = slot
++		elseif last ~= nil and level < last - 1e-3 then
++			self._tankUsedAt = frame.Now -- a shot (rounds or ink went down)
++		end
++		if entry.Reloading then
++			self._tankUsedAt = frame.Now
++		end
++		self._tankLast = level
++		GameplayScreen._stepTank(self, frame)
+ 		local shown = if self._inkShown < 0 then fraction else self._inkShown + (fraction - self._inkShown) * math.clamp(frame.Dt * 12, 0, 1)
+ 		if math.abs(shown - self._inkShown) > 1e-4 then
+ 			self._inkShown = shown
+@@ -1340,7 +1416,7 @@
+ 			end
+ 		end
+ 		local inkColor = store:InkColor(entry.Id)
+-		local low = fraction <= INK_LOW
++		local low = if magazine then not entry.Reloading and AmmoModel.isLow(entry.Ammo, entry.MagSize) else fraction <= INK_LOW
+ 		local tint = if low then inkColor:Lerp(RED, 0.5 + 0.5 * math.sin(frame.Now * 9)) else inkColor
+ 		if fill.BackgroundColor3 ~= tint then
+ 			fill.BackgroundColor3 = tint
+@@ -1826,6 +1902,12 @@
+ 	self._lastHp = nil
+ 	self._hpShown = -1
+ 	self._inkShown = -1
++	self._tankUsedAt = -math.huge
++	self._tankLast = nil
++	self._tankShow = 0
++	if self._tank ~= nil then
++		(self._tank :: GuiObject).Visible = false
++	end
+ 	self._killShown = -1
+ end
+ 
+@@ -1840,6 +1922,7 @@
+ 	Feed: { string },
+ 	Ammo: string?,
+ 	Ink: number,
++	InkTankShown: boolean, -- (2026-10-07) the gauge beside the reticle is up (the gun was used lately)
+ 	Hp: string,
+ 	HpFill: number,
+ 	Items: { string },
+@@ -1905,6 +1988,7 @@
+ 		Feed = feed,
+ 		Ammo = if self._ammo ~= nil and (self._ammo :: GuiObject).Visible then Ui.getText(self._ammo) else nil,
+ 		Ink = self._inkShown,
++		InkTankShown = self._tank ~= nil and (self._tank :: GuiObject).Visible, -- (2026-10-07)
+ 		Hp = Ui.getText(self._healthText),
+ 		HpFill = self._hpShown,
+ 		Items = items,

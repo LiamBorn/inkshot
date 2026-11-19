@@ -1,0 +1,407 @@
+<title>Inventory Tabs Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column led by the videos, in the INVENTORY frame's world (the same family as the WEAPONS plan page):
+   a navy band like the screen's scrim, white chips like its tabs, green as "★ recommended". Display Luckiest Guy (the
+   frame's face), body Nunito Sans, numbers JetBrains Mono. */
+:root {
+  --bg: #f4f5fb; --surface: #ffffff; --row: #eceef7; --line: #d9dcec; --fg: #12131f; --fg2: #474a63; --fg3: #73778f;
+  --band: #06061a; --band-2: #17183f; --band-fg: #ffffff; --green: #49f365; --rec-ink: #11702c; --rec-bg: #e2f8e7;
+  --gold: #8a6100; --gold-bg: #fff2d1; --sys: #8a1d90; --sys-bg: #f7e3f8; --link: #2f3fb8;
+  --code-bg: #0b0b22; --code-fg: #e6e8fb;
+  --shadow: 0 1px 2px rgba(18, 19, 31, .06), 0 8px 22px rgba(18, 19, 31, .09);
+  --display: "Luckiest Guy", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0b1a; --surface: #14152b; --row: #1b1d38; --line: #2b2e52; --fg: #eef0fb; --fg2: #bfc3de; --fg3: #9094b4;
+  --band: #05051a; --band-2: #1a1c4a; --band-fg: #ffffff; --green: #49f365; --rec-ink: #7dfb93; --rec-bg: #10301a;
+  --gold: #f4c25a; --gold-bg: #33270d; --sys: #e59af0; --sys-bg: #2f1433; --link: #a9b4ff;
+  --code-bg: #08081c; --code-fg: #e6e8fb;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .32); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b0b1a; --surface: #14152b; --row: #1b1d38; --line: #2b2e52; --fg: #eef0fb; --fg2: #bfc3de; --fg3: #9094b4;
+  --band: #05051a; --band-2: #1a1c4a; --band-fg: #ffffff; --green: #49f365; --rec-ink: #7dfb93; --rec-bg: #10301a;
+  --gold: #f4c25a; --gold-bg: #33270d; --sys: #e59af0; --sys-bg: #2f1433; --link: #a9b4ff;
+  --code-bg: #08081c; --code-fg: #e6e8fb;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .32); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 80px; }
+.band { background: linear-gradient(180deg, var(--band-2), var(--band)); color: var(--band-fg); }
+.band .wrap { padding-block: 40px 36px; }
+.chip { display: inline-block; font: 400 14px/1 var(--display); letter-spacing: .03em; background: #fff; color: #05050c; border-radius: 4px; padding: 6px 9px 3px;
+  box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.5), 0 2px 0 rgba(0,0,0,.45); }
+.eyebrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 700 13px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; opacity: .92; }
+h1 { font: 400 clamp(34px, 6vw, 60px)/1.02 var(--display); letter-spacing: .01em; margin: 16px 0 12px; text-wrap: balance; }
+.lede { max-width: 72ch; font-size: 18px; margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fact { background: rgba(255, 255, 255, .08); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font: 400 21px var(--display); margin-right: 6px; color: var(--green); }
+.note { margin-top: 22px; background: rgba(255, 255, 255, .07); border-left: 4px solid var(--green); border-radius: 10px; padding: 14px 16px; max-width: 82ch; font-size: 15px; }
+.note p { margin: 0 0 6px; max-width: none; } .note p:last-child { margin-bottom: 0; }
+.note code { background: rgba(255,255,255,.12); color: inherit; padding: 1px 5px; border-radius: 4px; }
+.band a { color: var(--green); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 14px; font-weight: 700; }
+nav.toc a { color: var(--band-fg); opacity: .85; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.3); }
+section { margin-top: 56px; scroll-margin-top: 16px; }
+h2 { font: 400 30px/1.15 var(--display); letter-spacing: .01em; margin: 0 0 8px; text-wrap: balance; }
+h3 { font: 800 19px/1.3 var(--body); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 74ch; margin: 0 0 18px; }
+p, li { max-width: 78ch; }
+code { font-family: var(--mono); font-size: .86em; background: var(--row); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--link); }
+.star { color: var(--rec-ink); font-weight: 800; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vcard { margin: 0; background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+.vcard figcaption { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 8px; }
+.hero-video { margin-top: 18px; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.gallery { display: grid; gap: 18px; margin-top: 16px; }
+.gallery.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gallery.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gallery figure { margin: 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
+.gallery img { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.gallery figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.wideimg { margin: 14px 0 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+.wideimg img { display: block; width: 100%; max-width: 100%; }
+.wideimg figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+th { font: 800 11.5px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tr.grp td { border-top: 2px solid var(--line); }
+td.id { font: 700 13px var(--mono); white-space: nowrap; color: var(--fg2); }
+td.tw { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+td.rec { background: var(--rec-bg); }
+.pill { display: inline-block; font: 800 11px/1 var(--body); letter-spacing: .04em; padding: 4px 7px; border-radius: 999px; white-space: nowrap; background: var(--row); color: var(--fg2); }
+.pill.ok { background: var(--rec-bg); color: var(--rec-ink); } .pill.new { background: var(--gold-bg); color: var(--gold); } .pill.sys { background: var(--sys-bg); color: var(--sys); }
+.sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.code { overflow-x: auto; background: var(--code-bg); color: var(--code-fg); border-radius: 12px; margin: 14px 0; box-shadow: var(--shadow); }
+.code pre { margin: 0; padding: 16px 18px; font: 12.5px/1.55 var(--mono); }
+.code code { background: none; padding: 0; color: inherit; font-size: inherit; }
+ol.steps li { margin-bottom: 8px; }
+li.d1 { margin-left: 22px; list-style: circle; } li.d2 { margin-left: 44px; list-style: square; }
+ul.picks { margin: 18px 0 4px; padding-left: 22px; } ul.picks li { margin-bottom: 8px; }
+footer { margin-top: 60px; color: var(--fg3); font-size: 14px; }
+@media (max-width: 760px) { .vgrid, .gallery.g2, .gallery.g3 { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+</style>
+
+
+<header class="band"><div class="wrap">
+  <div class="eyebrow"><span class="chip">PLAN</span> InkShot · INVENTORY (ALL · CRATES · EFFECTS · EMOTES · NAME TAG) · 17 Nov 2026 · ★ picks applied · nothing built</div>
+  <h1>Your INVENTORY screen in Roblox</h1>
+  <p class="lede">How your INVENTORY frame (NewInkShot, "Teleporting") will look, move and scale in the game. INVENTORY in the lobby
+  opens it behind your SPAWN wipe, the lobby blurs, and the title, tabs, cards, item info and button arrive one after another in
+  about 0.6 s. Hovering a card pops your gold outline over it; clicking selects it, grows it into the outline and rolls its name in.
+  Your avatar stands centre stage doing the selected emote, wearing the selected name tag or playing the selected effect.
+  Locked items stay blacked out with no button, and the empty frames hold nothing and don't react. Crates show their odds and
+  the amounts you can open; your coins and gems stay in the corner.</p>
+  <p class="lede"><strong>No ink:</strong> today you removed every ink splat from the WEAPONS plan, so this one starts without them.
+  Buttons squash when pressed, grow under the pointer, and labels and counts roll.</p>
+  <div class="facts">
+    <span class="fact"><b>6</b>videos</span><span class="fact"><b>17</b>motions</span>
+    <span class="fact"><b>0.6 s</b>open after the wipe</span><span class="fact"><b>≤ 0.3 s</b>every tween</span>
+    <span class="fact"><b>5</b>device layouts</span><span class="fact"><b>29</b>★ picks applied</span>
+  </div>
+  <div class="note">
+    <p><strong>Plan only.</strong> Nothing in the game or Studio changed.</p>
+    <p><strong>★ picks applied (17 Nov, "Add the ★ picks").</strong> Every recommendation below is now the plan, and your frame
+    carries them: the game's own name DANCE, your character on the stage over the blurred lobby, your coin and gem pills, and,
+    hidden until an item needs them, the CONTENTS pill, the odds panel, the amount chips, INSPECT and the count splat. The
+    videos were re-rendered; the first round is kept.</p>
+    <p><strong>One reversal to know about (D19).</strong> On 11-11 you asked the Pages inventory to turn pages when a page is full.
+    Your new frame draws a scroll bar, so this look scrolls. The switch <code>Pages = true</code> brings page turns back here; the
+    live Pages look keeps its pages either way.</p>
+    <p><strong>What the game has today (the code map).</strong> NAME TAG is your titles (live, EQUIP works). CRATES and boosts are
+    live. EMOTES are the six wheel emotes everyone has (Wave, Cheer, Dance, Point, Laugh, Salute; DEFAULT DANCE is Dance), so
+    owning, locking and equipping emotes is a new system, and so is the whole EFFECTS tab (D15). UNEQUIP is ready on the servers
+    and only needs the screen to send it.</p>
+    <p><strong>Your earlier picks it keeps that the frame would have dropped:</strong> skins in ALL (11-11), the count splat on
+    every card (11-11), crate odds through CONTENTS (your 11-12 audit call), only usable amounts (11-04), the Legendary shine,
+    your coin and gem pills.</p>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#watch">Videos</a><a href="#picks">With the ★ picks</a><a href="#look">The tabs</a><a href="#check">Your frame vs the preview</a><a href="#1-the-pace-no-recording-this-time-the-me">The pace</a>
+    <a href="#2-your-earlier-picks-this-plan-keeps">Picks kept</a><a href="#3-how-it-will-look-in-roblox">In Roblox</a><a href="#4-the-screen-element-by-element">Every element</a>
+    <a href="#5-motion-every-tween">Every tween</a><a href="#6-scaling-pc-console-tablet-and-phone">Console, PC, mobile</a><a href="#7-building-it-when-you-say-go">Building it</a>
+    <a href="#8-decisions-all-chosen-2026-11-17-the-vi">Decisions</a><a href="#9-files">Files</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">Rendered frame by frame from your frame's own art, in the fonts Roblox will use. Captions name each motion (M#, §5 below). Re-rendered 17 Nov with the ★ picks; the first round is kept.</p>
+  <div class="hero-video"><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video>
+    <figcaption><h3>The tour<span class="dur">20.4 s</span></h3><p>Lobby → INVENTORY → the open on EMOTES → hover pops your outline → a locked emote (no button, your avatar previews it) → UNEQUIP / EQUIP → CRATES (the amounts pop in) → the Koi Crate → CONTENTS (its odds) → OPEN (x7 → x6) → NAME TAG → EQUIP Frost Glint (your name in that look over your head) → EFFECTS → close.</p></figcaption></figure></div>
+  <div class="vgrid">
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <figcaption><h3>Half speed<span class="dur">40.8 s</span></h3><p>The same tour, slow enough to read every tween.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/controls.jpg" src="videos/controls.mp4"></video>
+      <figcaption><h3>Every control<span class="dur">17.4 s</span></h3><p>Hover and press on each control, the empty slots staying still, a locked item, a boost's amounts and USE (x2 → x1, toast), ALL scrolling to a skin (INSPECT + UNEQUIP), UNEQUIP an effect.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <figcaption><h3>Console<span class="dur">12.6 s</span></h3><p>TV, 92 % title-safe, pad glyphs, the focus ring, ◀ ▶, A, X, RB / LB tabs, B close.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <figcaption><h3>Phone<span class="dur">12.6 s</span></h3><p>In a phone's frame: the lobby, INVENTORY, the one-screen phone layout, taps, EQUIP, a tab, drag-scroll, close.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <figcaption><h3>Scaling<span class="dur">13.0 s</span></h3><p>The same screen on PC 16:9, ultrawide 21:9, tablet 4:3 (touch hit frames drawn), phone 19.5:9 and a TV.</p></figcaption></figure>
+  </div>
+</section>
+
+<section id="picks">
+  <h2>Your frame, with the ★ picks</h2>
+  <p class="sub">NewInkShot › Teleporting 2214:1093, still 1920 × 1080. Your own layers are untouched apart from the DANCE copy; the new layers are grouped and named, and the state layers stay hidden until an item needs them (never deleted).</p>
+  <figure class="wideimg"><img src="stills/figma_picks.jpg" alt="Your Figma frame before and after the picks: DEFAULT DANCE becomes DANCE, the blurred lobby and your character fill the middle, the coin and gem pills sit bottom-left"><figcaption>Top: your frame in the first round. Bottom: with the picks.</figcaption></figure>
+  <ul class="picks">
+    <li><strong>D20 · the game's own name:</strong> DEFAULT DANCE → DANCE, on the card and in the item info.</li>
+    <li><strong>D9 · your character centre stage:</strong> a new group, "World (preview only · D9)", sits over your sky Background, which is still there (hide the group to see it). It holds the blurred lobby, the 22 % scrim and your character doing the Dance. The import skips it: in the game the real lobby blurs behind and a ViewportFrame draws your character.</li>
+    <li><strong>D23 · coins and gems:</strong> the lobby's two pills bottom-left; "+" opens the Shop's packs.</li>
+    <li><strong>D24 · CONTENTS</strong> (crates only) and its <strong>odds panel</strong> over the stage; <strong>D25 · amounts</strong> (x1 · x5 · x7 on a Koi Crate, x1 chosen); <strong>D26 · INSPECT</strong> (skins only, in the chips' spot); <strong>D12 · the count splat</strong> (crates, boosts, skins and titles; never emotes). These are hidden at rest.</li>
+    <li><strong>D13:</strong> Figma keeps your Rubik for the description; the game draws it in Builder Sans Bold.</li>
+    <li>The other picks are code, data or motion with no layer of their own. The videos already showed them.</li>
+  </ul>
+  <figure class="wideimg"><img src="stills/figma_states.jpg" alt="The frame with its hidden state layers switched on: the Koi Crate odds panel over the stage, the CONTENTS pill, the x1 x5 x7 chips, and a count splat on a card corner"><figcaption>The hidden state layers, switched on for this picture and hidden again: the odds panel, CONTENTS and the chips. The count splat is a template shown on a card's corner; in the game only crates, boosts, skins and titles wear it. INSPECT takes the chips' spot on a skin.</figcaption></figure>
+</section>
+
+<section id="look">
+  <h2>The tabs</h2>
+  <p class="sub">Each tab as the game would show it (stills from the preview). What fills the tabs follows the decisions below (D4–D8, D12, D14–D16, D24–D28).</p>
+  <div class="gallery g2">
+    <figure><img src="stills/emotes.jpg" alt="EMOTES tab: DANCE selected and equipped, two locked emotes, three empty slots, the avatar dancing"><figcaption><strong>EMOTES</strong> (your frame's state): DANCE selected and equipped, your avatar doing it; two locked emotes and three empty slots.</figcaption></figure>
+    <figure><img src="stills/locked.jpg" alt="A locked emote selected: gold outline over a dark card, no button"><figcaption><strong>A locked emote selected:</strong> your outline moves to it, the button hides, the line says where it comes from, and your avatar previews it.</figcaption></figure>
+    <figure><img src="stills/all.jpg" alt="ALL tab"><figcaption><strong>ALL:</strong> everything you own in your 11-11 order (crates, boosts, skins, titles), then emotes and effects; the grid scrolls.</figcaption></figure>
+    <figure><img src="stills/crates.jpg" alt="CRATES tab"><figcaption><strong>CRATES:</strong> crates by value, then boosts, each with its count splat; the picture takes the stage; CONTENTS, the usable amounts and OPEN.</figcaption></figure>
+    <figure><img src="stills/effects.jpg" alt="EFFECTS tab"><figcaption><strong>EFFECTS:</strong> the selected effect plays once on your avatar.</figcaption></figure>
+    <figure><img src="stills/tags.jpg" alt="NAME TAG tab"><figcaption><strong>NAME TAG:</strong> your titles, best rarity first; your name in the selected look floats over your avatar; Tidal Wave is locked (a Missions reward).</figcaption></figure>
+    <figure><img src="stills/contents.jpg" alt="CONTENTS: the Koi Crate's odds over the stage"><figcaption><strong>CONTENTS:</strong> the Koi Crate's odds over the stage, each tier with how many of its skins you own.</figcaption></figure>
+    <figure><img src="stills/skin.jpg" alt="A skin in ALL with INSPECT and UNEQUIP"><figcaption><strong>A skin in ALL:</strong> the gun wearing it takes the stage; INSPECT opens your try-out room.</figcaption></figure>
+    <figure><img src="stills/phone.jpg" alt="Phone layout"><figcaption><strong>Phone:</strong> one screen; the grid left, your avatar centre, the item right.</figcaption></figure>
+    <figure><img src="stills/console.jpg" alt="Console layout"><figcaption><strong>Console:</strong> 92 % title-safe with LB / RB, X and B glyphs.</figcaption></figure>
+  </div>
+</section>
+
+<section id="check">
+  <h2>Your frame vs the preview</h2>
+  <p class="sub">Top: your Figma frame with the picks. Bottom: the preview drawing the same state. Mean difference 1.27 / 255 inside your rounded window (the first round, before the picks, measured 0.45). The visible differences are the window's grey edge, which the game doesn't draw, and the description, in Builder Sans Bold because Roblox has no Rubik.</p>
+  <figure class="wideimg"><img src="stills/figma_vs_preview.jpg" alt="Figma frame with the picks above the preview"><figcaption>NewInkShot › Teleporting 2214:1093, exported 17 Nov with the ★ picks.</figcaption></figure>
+</section>
+
+<section id="1-the-pace-no-recording-this-time-the-me">
+  <h2>1. The pace (no recording this time: the measured menu pace)</h2>
+  <p>The user's Mamba recording (2936 × 1834 at 60 fps, 11.25 s), measured frame by frame for FinalSettings on 11-02 and reused since (<code>reference/final_weapons/PLAN.md</code> §1, <code>reference/weapon_loadout_plan/PLAN.md</code> §1):</p>
+  <div class="tbl"><table><thead><tr><th>Moment</th><th>What happens</th><th>Measured</th></tr></thead><tbody>
+<tr><td>A screen of cards arrives</td><td>content swaps in 1–2 frames; cards fade in one by one with a small rise</td><td>33–66 ms apart, ≈ 150 ms each</td></tr>
+<tr><td>A menu opens</td><td>tabs slide in; the panel fades up; rows drop in; buttons come last</td><td>50 ms apart; 200 ms; 35–50 ms apart; ≈ 0.6 s in all</td></tr>
+<tr><td>Hover a button</td><td>it grows and its glow brightens</td><td>≈ 5 %, ≈ 100 ms</td></tr>
+<tr><td>Close</td><td>the menu fades out</td><td>≈ 100–150 ms</td></tr>
+</tbody></table></div>
+  <p>It never bounces whole panels, never loops, never moves on its own. <strong>Pace rule (D2):</strong> every control tween ≤ 300 ms; the whole open ≈ 0.6 s after the SPAWN wipe. Two things move on their own on purpose: your avatar's emote (the 3-D world, like the lobby) and the Legendary shine you kept on 11-08.</p>
+</section>
+<section id="2-your-earlier-picks-this-plan-keeps">
+  <h2>2. Your earlier picks this plan keeps</h2>
+  <ul><li><strong>10-13:</strong> opening a menu plays the SPAWN splat wipe; closing has no wipe. <strong>11-06:</strong> menus at Speed 3, Hold 0.1.</li><li><strong>10-12:</strong> Reduce Motion is ignored game-wide; every motion here plays for everyone.</li><li><strong>10-12:</strong> "name tags" became <strong>Titles</strong>. Your tab still says NAME TAG (you kept it on 11-17), so the tab keeps your word and lists your titles (D16).</li><li><strong>11-04 (FinalInventory):</strong> only the amounts you can use (x1 · x5 · max ≤ 10), and an emptied stack's card leaves (the rest slide in). Kept as chips beside OPEN / USE (M15, D25) and D28.</li><li><strong>11-04 (Missions) hide-until-usable:</strong> a locked item shows no button; buttons pop in when usable (UIScale 0 → 1, 0.28 Back Out).</li><li><strong>11-08:</strong> the Legendary shine (a band every 2 s) and a NEW card's one-time shine. Kept (M17, E11).</li><li><strong>11-11 (Pages):</strong><ul><li>D2, everything you own is in the Inventory, skins included. Kept: skins sit in ALL (D14).</li><li>D3, the order: crates, then boosts, then skins newest first, then titles best rarity first. Kept for ALL and the tabs (D4, D5).</li><li>The count splat on every card ("Add the Splat UI to all the different frames…"). Kept on crates, boosts, skins and titles (D12).</li><li>"Selected outline pops up over a Frame when a user is hovering". Kept as M3 (switch <code>SelectPop</code>).</li><li>D17: skins have INSPECT (your try-out room). Kept (D26).</li><li>"Remove the Nothing here yet": the empty state stays without a title.</li></ul></li><li><strong>11-12 (audit D5, your call):</strong> CONTENTS (each crate's odds) came back because crates are sold for gems. Kept as a CONTENTS pill that shows the odds over the stage (M14, D24).</li><li><strong>11-16 (this frame):</strong> the loadout's gold selected frame and plain tiles. Locked items are blacked out and see-through (tile 30 %, strip 60 %, black 72 % on top). Empty placeholder frames hold nothing.</li><li><strong>11-17 (WEAPONS, the sibling screen):</strong> "Remove the ink splats within the plan". This plan has no ink effects: no click splats, no corner splats, no droplets (D3). The SPAWN wipe stays, as on WEAPONS. The count badge (above) is your 11-11 card design, not an effect.</li><li><strong>11-17 (this frame):</strong> your tab names, and no dots on the tabs.</li><li><strong>Reversal, stated (D19):</strong> on 11-11 the Pages inventory got pages at your request. Your new frame draws a scroll bar, so this look scrolls. <code>Pages = true</code> brings the pages back here, and the live Pages look keeps its pages either way.</li><li><strong>Replaced by your frame, stated:</strong><ul><li>BACK (bottom-left) → your X top-right; Backspace and pad B still go back.</li><li>Title PREVIEW → the stage shows the title over your avatar the whole time (D26).</li><li>The pager → scroll (D19).</li></ul></li></ul>
+</section>
+<section id="3-how-it-will-look-in-roblox">
+  <h2>3. How it will look in Roblox</h2>
+  <ul><li><strong>Text:</strong> Luckiest Guy is a Roblox font (<code>Enum.Font.LuckiestGuy</code>): INVENTORY, the tabs, card names, the item name, the button and the pills import 1 : 1. The description is Rubik Bold in Figma; Roblox has no Rubik, so it becomes <strong>Builder Sans Bold</strong> (a little narrower: "the classic" 110 px where Rubik drew 124 px).<ul><li>Outlines are <code>UIStroke</code> (Contextual): UNEQUIP 4.5 px #058A62, the count text 2.5 px #0B2A10.</li><li>The title's dark drop (3, 4 px #2A0C1A 85 %) and the tabs' drop (2, 2 px #1B0B16 80 %) are each a second TextLabel underneath, because Roblox has no text shadow.</li></ul></li><li><strong>Shapes as pictures:</strong><ul><li>the tab plates (dark 42 % and white);</li><li>the close button's rim and plate, the underline, the two dividers;</li><li>the button's rim (#04FF98 → #3BFFE4) and plate (#11D386 → #29D2B2);</li><li>your gold selected outline with its 3 px white edge;</li><li>the check badge, and the count splat (the Map Voting splat, #49F365).</li></ul></li></ul>
+  <p>The plain tiles are Frames with a <code>UIGradient</code> (#FCFCFC → #C8C8CB). The bottom strip is a picture, for its slanted top.</p>
+  <ul><li><strong>The selected card</strong> grows from its slot (160 × 176) into your selected frame (204.5 × 222.4, 40.6 px left and 49.4 px up, like Card 1 in your frame). The rest card and the selected card are two Frames that cross-fade while both follow one growing box. The selected look keeps its own name size (26 px) and picture placement.</li><li><strong>Locked and empty:</strong> the tile at 30 % and the strip at 60 % let the world show through, and a black Frame at 72 % covers the card (<code>Locked Shade</code>). A selected locked card keeps your gold outline with a 50 % shade inside it, and no count.</li><li><strong>The world behind:</strong> the lobby, blurred (<code>Lighting.BlurEffect</code> Size 0 → 12 in 0.22 s) under a 22 % navy scrim. This replaces the Pages look's opaque red background. Your sky Background is preview only.</li><li><strong>Centre stage (D9):</strong> a <code>ViewportFrame</code> with a <code>WorldModel</code> display puppet of your character (<code>DisplayOptions.Parent = a WorldModel</code>, the old Locker precedent).<ul><li>Emotes: it plays the selected emote through <code>DisplayPuppet:SetEmote</code> (re-set to loop). Only you see it: EmoteService refuses emotes outside a match.</li><li>Name tags: it wears the selected title over its head (<code>TitleRender</code>).</li><li>Effects: it plays the selected one once.</li><li>Crates, boosts and skins: the stage shows their picture instead (a skin on its gun).</li><li>The videos draw a stand-in R6 figure.</li></ul></li></ul>
+  <div class="code"><pre><code>UI.InventoryScreen (ScreenGui, DisplayOrder 42, IgnoreGuiInset true, ScreenInsets DeviceSafeInsets, Look = &quot;Tabs&quot;)
+├─ Scrim (Frame, 1 × 1, #06061A, BackgroundTransparency 0.78)          + Lighting.BlurEffect &quot;InventoryBlur&quot;
+├─ Stage (ViewportFrame: WorldModel puppet; or the item picture) + Odds (CONTENTS panel: Title, Row1..5: Rarity, Skins, Bar, Pct)
+└─ Tabs (Frame 1920 × 1080, AnchorPoint 0.5 / 0.5, centre, UIScale = min(W / 1920, H / 1080) [× 0.92 console])
+   ├─ Header (Title + TitleShadow, Underline, Close (Rim, Plate, X))
+   ├─ CategoryTabs (Tab1..5: Dark, White, Label, LabelShadow)
+   ├─ Grid (ScrollingFrame; ScrollBar (Track, Thumb) drawn by us)
+   │   └─ Card (Rest: Tile, PictureClip (art, Shine), BottomStrip, Name, Count (Splat, Text), LockedShade
+   │            Selected: Outline (5 rarity pictures), Picture (Tile, art, Shine, Strip, Name, Shade), Count, Badge)
+   ├─ ItemInfo (DividerTop, Name, Description, Contents pill, DividerBottom)
+   ├─ Amounts (Chip x1 · x5 · max) | Inspect pill · Action (Rim, Plate, Label)
+   ├─ Wallet (Coins, Gems: Icon, Value, Plus)
+   └─ Fx (toast)</code></pre></div>
+  <p><strong>Copy fixes</strong> (the frame's names are another game's, D20):</p>
+  <div class="tbl"><table><thead><tr><th>In the frame</th><th>Becomes</th><th>Why</th></tr></thead><tbody>
+<tr><td>DEFAULT DANCE "the classic"</td><td>the live <strong>Dance</strong> (the game's six: Wave · Cheer · Dance · Point · Laugh · Salute)</td><td>D15</td></tr>
+<tr><td>RATDANCE · 6-7</td><td>stand-ins for new emotes, until emotes are items</td><td>D15</td></tr>
+<tr><td>a locked card's line</td><td>where it comes from: "Comes from the Koi Crate", "A Missions reward (tier 16)"</td><td>D8</td></tr>
+<tr><td>Tabs ALL / CRATES / EFFECTS / EMOTES / NAME TAG</td><td>kept as you named them</td><td>11-17</td></tr>
+</tbody></table></div>
+</section>
+<section id="4-the-screen-element-by-element">
+  <h2>4. The screen, element by element</h2>
+  <p><span class="pill ok">✅</span> live · <span class="pill new">🆕</span> small client work · <span class="pill sys">🔧</span> a new system. Citations and file names are in <code>code_map/CODE_MAP.md</code>.</p>
+  <div class="tbl"><table><thead><tr><th>Element</th><th>Game field / system</th><th>Default · range</th><th>Status</th></tr></thead><tbody>
+<tr><td>The screen</td><td><code>UI.InventoryScreen</code> (DisplayOrder 42, Pop, UiOpen / UiClose, OpenWipe on); a new <code>Look = "Tabs"</code> branch in the dispatcher; Pages stays the rollback</td><td>Look "Pages" today</td><td><span class="pill ok">✅</span> · <span class="pill new">🆕</span> the look</td></tr>
+<tr><td>Open / close</td><td>lobby INVENTORY → LobbyFlow "Inventory"; Back = CloseCard → HandleBack → Back (Backspace, pad B)</td><td>—</td><td><span class="pill ok">✅</span> · <span class="pill new">🆕</span> the X top-right</td></tr>
+<tr><td>Tabs</td><td>the V1 look's tab filter is the precedent (<code>SetTab</code>); Q / E + LB / RB already reach the Inventory (CAS 3050), where they turn pages today</td><td>5 tabs</td><td><span class="pill new">🆕</span></td></tr>
+<tr><td>CRATES: crates</td><td>CrateConfig: Cosmic Vault (Epic, 6,000) · Koi (Legendary, 5,000) · Neon Arcade (Uncommon, 3,000) · Street Paint (Common, 1,500); profile <code>Crates</code></td><td>0..999 each</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>CRATES: boosts</td><td>ConsumableConfig: 2× XP Boost, 2× Coin Boost (30 min a use, 10 h cap), Quest Reroll; all Rare; profile <code>Consumables</code> + <code>Boosts</code></td><td>0..999 each</td><td><span class="pill ok">✅</span> (in CRATES: D27)</td></tr>
+<tr><td>OPEN</td><td><code>RequestOpenCrate { CrateId, Count 1..10 }</code> → the crate frame → back here with the count punched</td><td>x1 · x5 · max ≤ 10</td><td><span class="pill ok">✅</span> · <span class="pill new">🆕</span> the chips</td></tr>
+<tr><td>USE</td><td><code>RequestUseItem { ItemId }</code>; ×N = 3 at once then 1.05 s apart</td><td>—</td><td><span class="pill ok">✅</span> · <span class="pill new">🆕</span> the chips</td></tr>
+<tr><td>CONTENTS</td><td>CrateConfig tier odds (Koi 6 / 11 / 18 / 30 / 35 %) + owned per tier; on since 11-12 (audit D5)</td><td>5 rows</td><td><span class="pill ok">✅</span> data · <span class="pill new">🆕</span> the pill + panel</td></tr>
+<tr><td>EMOTES</td><td>EmoteConfig: six procedural emotes (Wave 2.4 s · Cheer 2.2 · Dance 4.8 · Point 1.8 · Laugh 2.6 · Salute 2.2), everyone's, wheel in matches only (B / d-pad down / touch EMOTE)</td><td>6, fixed</td><td><span class="pill ok">✅</span> list · <span class="pill sys">🔧</span> own / lock / equip</td></tr>
+<tr><td>EFFECTS</td><td>nothing to own: the death goo burst, coin drop and MVP show are one look for everyone</td><td>—</td><td><span class="pill sys">🔧</span> the whole tab</td></tr>
+<tr><td>NAME TAG</td><td>Titles: 23 + Developer, rarities Common · Rare · Epic · Legendary · Mythic (no Uncommon); <code>OwnedCosmetics</code>, <code>EquippedTitle</code>; EQUIP = <code>RequestEquipTitle</code> (live 11-12); shown over heads in matches, in TAB rows, over lobby walkers</td><td>0..23</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>UNEQUIP</td><td>the servers already take <code>TitleId = ""</code> and <code>SkinId = "Default"</code>; the Inventory never sends them (equipPlan refuses "", EQUIPPED takes no press)</td><td>—</td><td><span class="pill new">🆕</span> client only</td></tr>
+<tr><td>Skins (ALL)</td><td>ItemCatalog.Skins (50, one copy each); EQUIP = <code>RequestWearSkin</code>; INSPECT = the try-out room (<code>OpenShowroom</code>)</td><td>≤ 50</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>ALL</td><td>the Pages list (crates, boosts, skins newest first, titles best rarity first) + the new kinds</td><td>≤ 80 (+6 emotes)</td><td><span class="pill ok">✅</span> · <span class="pill new">🆕</span> new kinds</td></tr>
+<tr><td>Rarity</td><td>crates, skins, titles and boosts have one; emotes and effects none. Card faces / plates: Common #E9E9E9 / #4D4D4D · Uncommon #01F511 / #44BE5A · Rare #0192F5 / #4467BE · Epic #BC01F5 / #7844BE · Legendary #F58F01 / #C58C3C (your gold outline = the Legendary plate)</td><td>—</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>Locked cards</td><td>new: the Inventory only ever listed what you own. Lists exist for crates (4), boosts (3), titles (24; only Fresh Ink and Tidal Wave have a source), skins (50, with source lines)</td><td>—</td><td><span class="pill new">🆕</span></td></tr>
+<tr><td>Count splat</td><td>the Pages count splat ("x7"), on every card since 11-11</td><td>—</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>Shines</td><td>CardShine: Legendary 0.8 s pass every 2 s; NEW once + <code>RequestMarkSeen</code></td><td>—</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>Centre stage</td><td>a <code>WorldModel</code> display puppet in a <code>ViewportFrame</code> + <code>SetEmote</code> (local)</td><td>—</td><td><span class="pill new">🆕</span> (emote poses on an unarmed puppet not checked yet)</td></tr>
+<tr><td>Wallet</td><td>the lobby's coin + gem pills, "+" → <code>ShopController:OpenAtPacks()</code></td><td>—</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>Sounds</td><td>UiHover · UiClick · UiConfirm · UiBack · UiError · UiOpen · UiClose (<code>UiFx.Button</code>)</td><td>—</td><td><span class="pill ok">✅</span></td></tr>
+</tbody></table></div>
+  <p><strong>Pins to respect:</strong></p>
+  <ul><li>27 ScreenGuis: reuse InventoryScreen, no new one.</li><li>19 request validators: each new remote adds one, plus Types.Net and a RemoteFuzz template.</li><li>Profile schema v15: a new top-level field (emote slots, effects) means v16 plus a migration step.</li><li>LobbyController is at 195 of 200 top-level locals: new state goes in tables.</li></ul>
+</section>
+<section id="5-motion-every-tween">
+  <h2>5. Motion: every tween</h2>
+  <p>Pace: every control ≤ 300 ms; cards 35 ms apart; the open is done ≈ 0.6 s after the wipe. "+0.10" is a delay.</p>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo</th></tr></thead><tbody>
+<tr class="grp"><td class="id"><strong>M1</strong></td><td><strong>Open</strong> (at the wipe's <code>OnReveal</code> + 0.05 s)</td><td>world behind</td><td class="tw">blur 0 → 12 + scrim, 0.22 Quad Out</td></tr>
+<tr><td></td><td></td><td>title · underline</td><td class="tw">+0.05: Y −14 → 0, 0.15 Cubic Out + fade · +0.08: width ×0.6 → 1, 0.18 Cubic Out + fade</td></tr>
+<tr><td></td><td></td><td>close</td><td class="tw">+0.10: UIScale 0.6 → 1, 0.18 Back Out + fade 0.12</td></tr>
+<tr><td></td><td></td><td>tabs</td><td class="tw">+0.08 + 0.04·i: Y −12 → 0, 0.15 Cubic Out + fade</td></tr>
+<tr><td></td><td></td><td>cards (reading order)</td><td class="tw">+0.18 + 0.035·i: Y +16 → 0, 0.15 Cubic Out + fade; the selected card grows into your outline (from 70 %, 0.18 Back Out, +0.06); the check pops 0 → 1, 0.24 Back Out (+0.12)</td></tr>
+<tr><td></td><td></td><td>dividers · name · line</td><td class="tw">+0.20 / +0.26: grow from the left (0.4 → 1, 0.20 Cubic Out) + fade · +0.24: the name fades 0.15 · +0.28: the line 0.15; the info slides X +30 → 0, 0.18 Cubic Out (+0.20)</td></tr>
+<tr><td></td><td></td><td>button · pills · chips</td><td class="tw">+0.34 / +0.36: UIScale 0.8 → 1, 0.18 Back Out + fade 0.12</td></tr>
+<tr><td></td><td></td><td>wallet</td><td class="tw">+0.10 + 0.04·k: Y +18 → 0, 0.16 Cubic Out + fade</td></tr>
+<tr><td></td><td></td><td>centre stage</td><td class="tw">+0.15: fade 0.16 + UIScale 0.9 → 1, 0.24 Back Out; the emote starts</td></tr>
+<tr class="grp"><td class="id"><strong>M2</strong></td><td><strong>Tab</strong> (click, tap, LB / RB, Q / E)</td><td>the tab</td><td class="tw">M4 squash; the white plate cross-fades 0.12 Quad Out; the label white ↔ #080B4A</td></tr>
+<tr><td></td><td></td><td>cards</td><td class="tw">fold out (fade + Y +10, 0.09 Quad In, 15 ms apart); then the tab's cards rise (Y +16 → 0, 0.15 Cubic Out, 35 ms apart); the check pops (0.24 Back Out)</td></tr>
+<tr><td></td><td></td><td>selection</td><td class="tw">the tab's equipped item is selected (M5); ALL and tabs with nothing equipped select their first card</td></tr>
+<tr class="grp"><td class="id"><strong>M3</strong></td><td><strong>Hover / pad focus</strong></td><td>a card</td><td class="tw">UIScale +5 %, 0.10 Quad Out; <strong>your outline pops over it</strong> (it leans 40 % toward the selected look, 0.22 Back Out; leave 0.10 Quad Out; switch <code>SelectPop</code>)</td></tr>
+<tr><td></td><td></td><td>tabs · button · pills · X</td><td class="tw">+6 % / +5 % / +6 % / +7 %, 0.10 Quad Out; leave 0.10. No ink. Empty slots don't react</td></tr>
+<tr class="grp"><td class="id"><strong>M4</strong></td><td><strong>Press</strong> (every control)</td><td>it</td><td class="tw">UIScale −6 % in 0.06 Quad In, back 0.14 Back Out</td></tr>
+<tr class="grp"><td class="id"><strong>M5</strong></td><td><strong>Select a card</strong> (click, tap, A)</td><td>the old card</td><td class="tw">back to its slot, 0.14 Cubic Out</td></tr>
+<tr><td></td><td></td><td>the new card</td><td class="tw">grows into your gold outline (204.5 × 222.4), 0.18 Back Out; rest look out, selected look in (both ride one box)</td></tr>
+<tr><td></td><td></td><td>item info</td><td class="tw">the name rolls (out 0.09 Quad In, in 0.14 Cubic Out); the line fades in 0.12 (+0.06)</td></tr>
+<tr><td></td><td></td><td>button · pills · chips</td><td class="tw">the label rolls + a bump (+8 %, 0.16). Locked: it hides (fade + UIScale 0.8, 0.12 Quad In). What only this kind has pops in (UIScale 0 → 1, 0.28 Back Out, +0.12): CONTENTS (crates), INSPECT (skins), the amounts (stacks, 40 ms apart)</td></tr>
+<tr><td></td><td></td><td>centre stage</td><td class="tw">emotes: the avatar starts that emote (a locked one too, as a preview); tags: your name in that look over its head; effects: plays once; crates, boosts, skins: the avatar fades 0.12 and the picture pops (0.85 → 1, 0.24 Back Out, +0.06)</td></tr>
+<tr class="grp"><td class="id"><strong>M6</strong></td><td><strong>EQUIP</strong> (button, X)</td><td>button</td><td class="tw">M4; the label rolls to UNEQUIP + a bump; optimistic (a refusal rolls it back with M16's shake and a notice, as today)</td></tr>
+<tr><td></td><td></td><td>check</td><td class="tw">+0.08: leaves the old card (UIScale → 0, 0.12 Cubic In), pops on the new one (0 → 1, 0.24 Back Out)</td></tr>
+<tr><td></td><td></td><td>stage</td><td class="tw">the emote starts / the tag pops over the head (0.6 → 1, 0.24 Back Out) / the effect plays</td></tr>
+<tr class="grp"><td class="id"><strong>M7</strong></td><td><strong>UNEQUIP</strong></td><td>check · label · stage</td><td class="tw">the check pops off (0.12 Cubic In); the label rolls to EQUIP; the avatar goes back to idle / the tag shrinks away (0.12)</td></tr>
+<tr class="grp"><td class="id"><strong>M8</strong></td><td><strong>Locked</strong></td><td>button</td><td class="tw">hidden (M5); nothing to press. The card's shade stays; its line says where it comes from</td></tr>
+<tr class="grp"><td class="id"><strong>M9</strong></td><td><strong>OPEN</strong> (crates)</td><td>button · hand-off</td><td class="tw">M4; your crate opening takes over (today's crate frame, or the crate-opening plan once built). Back here, the stack counts down by the chosen amount (x7 → x6) with a bump (+8 %, 0.20), and the chips re-fit (x1 x5 x6)</td></tr>
+<tr class="grp"><td class="id"><strong>M10</strong></td><td><strong>USE</strong> (boosts)</td><td>count · toast · chips</td><td class="tw">M4; +0.12 the count rolls (x2 → x1) with a bump; +0.20 the toast "2× XP · 30 MIN" (in 0.18, holds 2.4 s, out 0.16); amounts no longer usable fold away (fade + UIScale 0.8, 0.12 Quad In)</td></tr>
+<tr class="grp"><td class="id"><strong>M11</strong></td><td><strong>Close</strong> (X, B, Backspace)</td><td>cards</td><td class="tw">fold up bottom-first: fade + Y −10, 0.09 Quad In, 20 ms apart</td></tr>
+<tr><td></td><td></td><td>everything</td><td class="tw">then every group fades 0.20 Cubic In (a toast still up goes with it); blur and scrim 0.22; the lobby HUD returns, no wipe</td></tr>
+<tr class="grp"><td class="id"><strong>M12</strong></td><td><strong>Focus ring</strong> (gamepad)</td><td>the ring</td><td class="tw">glides 0.12 Cubic Out; the focused card wears M3</td></tr>
+<tr class="grp"><td class="id"><strong>M13</strong></td><td><strong>Scroll</strong> (the grid)</td><td>cards · bar</td><td class="tw">momentum 0.45 Cubic Out per flick / wheel notch; soft ends; the thumb follows (its height = visible ÷ all rows)</td></tr>
+<tr class="grp"><td class="id"><strong>M14</strong></td><td><strong>CONTENTS</strong> (crates; pill, Y)</td><td>pill · stage</td><td class="tw">M4; the pill turns white; the crate picture fades 0.12 and the odds panel pops (0.92 → 1, 0.20 Back Out, +0.06); rows drop in 35 ms apart (Y −10 → 0, 0.15 Cubic Out); each bar fills to its share 0.30 Quad Out. Again (or selecting another card) folds it (0.12 Quad In) and the picture returns</td></tr>
+<tr class="grp"><td class="id"><strong>M15</strong></td><td><strong>Amounts</strong> (chips)</td><td>chips</td><td class="tw">pop in with the stack (0.28 Back Out, 40 ms apart); a press: M4 + the chip turns white (the others dark)</td></tr>
+<tr class="grp"><td class="id"><strong>M16</strong></td><td><strong>INSPECT</strong> (skins; pill, Y)</td><td>pill · hand-off</td><td class="tw">M4; +0.15 the SPAWN wipe in the skin's rarity colour → your try-out room (unchanged); back on this card</td></tr>
+<tr class="grp"><td class="id"><strong>M17</strong></td><td><strong>Shines</strong></td><td>Legendary cards · NEW cards</td><td class="tw">a white 20° band passes in 0.8 s (linear), every 2 s on owned Legendary cards; once on a NEW card when it first shows, then <code>RequestMarkSeen</code></td></tr>
+</tbody></table></div>
+  <p><strong>Roblox shape:</strong> one <code>InventoryTabsMotion</code> module holds this table as data, next to <code>InventoryMotion.Pages</code> (<code>T.&lt;Moment&gt;.&lt;Part&gt; = { Time, Style, Dir, Delay, Stagger, From, To }</code> + <code>tween</code> / <code>at</code> / <code>bump</code>). Its switches are gui attributes:</p>
+  <div class="tbl"><table><thead><tr><th>Switch</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>SelectPop</code></td><td>true</td></tr>
+<tr><td><code>OutlineByRarity</code></td><td>false</td></tr>
+<tr><td><code>AvatarStage</code></td><td>true</td></tr>
+<tr><td><code>CountOnAll</code></td><td>true</td></tr>
+<tr><td><code>Shine</code></td><td>true</td></tr>
+<tr><td><code>Contents</code></td><td>true</td></tr>
+<tr><td><code>Pages</code></td><td>false</td></tr>
+<tr><td><code>InkFx</code></td><td>false</td></tr>
+</tbody></table></div>
+  <p>Cards fade with the <code>fadeTree</code> helper (each descendant's transparency, no CanvasGroups, so text stays crisp).</p>
+  <div class="code"><pre><code>-- InventoryTabsMotion.T.Open.Cards    = { Time = 0.15, Style = &quot;Cubic&quot;, Dir = &quot;Out&quot;, Delay = 0.18, Stagger = 0.035, From = 16 }
+-- InventoryTabsMotion.T.Select.Grow   = { Time = 0.18, Style = &quot;Back&quot;,  Dir = &quot;Out&quot; }                 -- slot → your outline
+-- InventoryTabsMotion.T.Hover.Pop     = { Time = 0.22, Style = &quot;Back&quot;,  Dir = &quot;Out&quot;, To = 0.4 }       -- SelectPop
+-- InventoryTabsMotion.T.Equip.Check   = { Time = 0.24, Style = &quot;Back&quot;,  Dir = &quot;Out&quot;, Delay = 0.08, From = 0 }
+-- InventoryTabsMotion.T.Contents.Rows = { Time = 0.15, Style = &quot;Cubic&quot;, Dir = &quot;Out&quot;, Delay = 0.12, Stagger = 0.035, From = -10 }
+local function tween(obj, spec, goal, delay)
+	local info = TweenInfo.new(spec.Time, Enum.EasingStyle[spec.Style], Enum.EasingDirection[spec.Dir], 0, false, delay or 0)
+	local tw = TweenService:Create(obj, info, goal); tw:Play(); return tw
+end</code></pre></div>
+  <h3>5a. Effects</h3>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Effect</th><th>Where</th><th>Roblox</th></tr></thead><tbody>
+<tr><td class="id">E1</td><td><strong>SPAWN splat wipe</strong> (10-13, Speed 3 since 11-06)</td><td>INVENTORY from the lobby; INSPECT to the try-out room</td><td><code>UiScreens.OpenWipe</code>; M1 starts at <code>OnReveal</code></td></tr>
+<tr><td class="id">E2</td><td><strong>The lobby behind</strong></td><td>blur + scrim while the screen is open</td><td><code>Lighting.BlurEffect</code> Size 0 → 12 + a scrim Frame, 0.22 Quad Out</td></tr>
+<tr><td class="id">E3</td><td><strong>The selected card</strong></td><td>your gold outline, the card grown 1.28×</td><td>two Frames cross-fading inside one growing box (Back Out)</td></tr>
+<tr><td class="id">E4</td><td><strong>Locked / empty</strong></td><td>blacked out and see-through</td><td>tile 30 %, strip 60 %, black 72 % (selected: 50 %)</td></tr>
+<tr><td class="id">E5</td><td><strong>Pop and squash</strong></td><td>presses, the check, the button, the pills, the chips, the tag</td><td>UIScale tweens (a sine bump)</td></tr>
+<tr><td class="id">E6</td><td><strong>Label roll / count</strong></td><td>the item name, the button label, x7 → x6</td><td>two TextLabels in a clip; the count tween</td></tr>
+<tr><td class="id">E7</td><td><strong>Centre stage</strong></td><td>your avatar doing the emote / wearing the tag / playing the effect; the crate, boost or skin picture</td><td><code>ViewportFrame</code> + <code>WorldModel</code> + <code>SetEmote</code> (re-set to loop), no camera motion</td></tr>
+<tr><td class="id">E8</td><td><strong>Toast</strong></td><td>"2× XP · 30 MIN"</td><td>a dark pill, in 0.18, out 0.16</td></tr>
+<tr><td class="id">E9</td><td><strong>Focus ring</strong></td><td>gamepad</td><td>white 4 px ring + soft glow, glides 0.12 s</td></tr>
+<tr><td class="id">E10</td><td><strong>UI sounds</strong></td><td>hover, click, select, tab, equip, unequip, open, use, close</td><td>UiHover / UiClick / UiConfirm / UiOpen / UiClose</td></tr>
+<tr><td class="id">E11</td><td><strong>Shines</strong></td><td>owned Legendary cards (every 2 s), NEW cards (once)</td><td><code>CardShine</code> (live)</td></tr>
+<tr><td class="id">E12</td><td><strong>Count splat</strong></td><td>crates, boosts, skins, titles</td><td>the Map Voting splat picture (#49F365) + a TextLabel, turned −10°</td></tr>
+<tr><td class="id">E13</td><td><strong>Odds panel</strong></td><td>CONTENTS over the stage</td><td>a dark panel with five rows; bars are Frames scaled on X</td></tr>
+</tbody></table></div>
+  <p>Left out on purpose:</p>
+  <ul><li>every ink effect (click splats, corner splats, droplets): D3, your 11-17 removal on WEAPONS;</li><li>idle motion on the UI (no pulsing selected card, no bobbing tabs);</li><li>bounces on whole panels;</li><li>any border animation (your 11-02 undo);</li><li>dots on the tabs (you removed them 11-17).</li></ul>
+</section>
+<section id="6-scaling-pc-console-tablet-and-phone">
+  <h2>6. Scaling: PC, console, tablet and phone</h2>
+  <p>The board is your frame at 1920 × 1080, AnchorPoint 0.5 / 0.5, centred, <code>UIScale = min(W / 1920, H / 1080)</code>; the world behind always fills the screen. The device modes are the live <code>InventoryLayout.mode</code> (PC · Wide · Console · Tablet · Phone).</p>
+  <div class="tbl"><table><thead><tr><th>Device</th><th>Layout</th><th>What changes</th></tr></thead><tbody>
+<tr><td>PC 16:9</td><td>the board at 100 %</td><td>—</td></tr>
+<tr><td>Ultrawide 21:9 / 32:9</td><td>the board centred at full height</td><td>the blurred lobby fills the sides, no bars</td></tr>
+<tr><td>Tablet 4:3 (touch, ≥ 500 pt tall)</td><td>the board at 0.556 (1024 × 768)</td><td>the tabs (26 pt tall) get invisible 44 pt hit frames; the line a step bigger (27 px → 14 pt); cards are 89 × 98 pt (fine)</td></tr>
+<tr><td>Phone (touch, &lt; 500 pt tall)</td><td>one screen on 844 × 390 pt (see below)</td><td>the grid scrolls with momentum; Roblox's top bar keeps its corner</td></tr>
+<tr><td>Console / TV</td><td>the board × 0.92 (title-safe)</td><td>pad glyphs (LB / RB on the tabs, X on the button, Y on CONTENTS / INSPECT, B on X); the focus ring</td></tr>
+</tbody></table></div>
+  <p><strong>The phone layout, top to bottom:</strong></p>
+  <ul><li>the title (50 %) and X (62 %, a 44 pt hit frame) on top;</li><li>the tabs (72 %, 44 pt hit frames) under them;</li><li>the grid on the left at 80 % (cards 98 × 108 pt, names 14 pt);</li><li>your avatar in the centre (50 %);</li><li>the item info on the right (62 %, the line 30 px = 14 pt), with the wallet in one row under it (55 %);</li><li>the amounts above the button, and the button bottom-right (70 %).</li></ul>
+  <p><strong>Gamepad graph:</strong></p>
+  <ul><li>On open, the focus ring sits on the selected card.</li><li>◀ ▶ ▲ ▼ move through the cards; empty slots are skipped.</li><li>▲ from the top row reaches the tabs (◀ ▶, A switches).</li><li>▶ from the right column reaches the amounts, then the button.</li><li><strong>A</strong> selects, <strong>X</strong> does the action (EQUIP / UNEQUIP / OPEN / USE) from anywhere, <strong>Y</strong> opens CONTENTS / INSPECT.</li><li><strong>LB / RB</strong> switch tabs (the live <code>CycleTab</code>, also Q / E on a keyboard). <strong>B</strong> closes CONTENTS first, then the screen.</li><li>ContextActionService runs at the lobby's priority, 3050.</li></ul>
+  <p><strong>Touch:</strong> a press registers on touch-down; a tap selects; the grid drag-scrolls with momentum and soft ends; the avatar doesn't spin (no drag on the stage, D9).</p>
+</section>
+<section id="7-building-it-when-you-say-go">
+  <h2>7. Building it (when you say go)</h2>
+  <ol class="steps"><li><strong>Import</strong> with <code>figma-roblox-ui-import --board</code> from NewInkShot GROUP <code>2214:1093</code> (1920 × 1080) into <code>UI.Drafts.InventoryScreen_Tabs</code>. The Background and the "World (preview only · D9)" group are preview only (the world draws behind; a ViewportFrame draws the stage). The wallet, pills, chips, odds panel and count splat have Figma layers since the <span class="star">★</span> picks (11-17); the states are hidden at rest and the binder shows them per item.</li><li><strong>A new binder</strong> <code>InventoryScreenTabs</code> behind the InventoryScreen dispatcher (<code>Look = "Tabs"</code>). It keeps the binder API that InventoryController and LobbyController rely on (SetState / PlayEntrance / Step / OpenCard / CloseCard / HandleBack / SetTab / CycleTab / PunchCount / SetDevice …). The Pages look stays the rollback (<code>Look = "Pages"</code>). No new ScreenGui and no new remote for the <span class="pill ok">✅</span> / <span class="pill new">🆕</span> parts.</li><li><strong><code>InventoryTabsMotion</code></strong> (§5 as data) and <strong><code>InventoryLayout.tabs</code></strong> (the phone one-screen layout, tablet hit frames, console 0.92), next to <code>InventoryLayout.pages</code>.</li><li><strong><span class="pill new">🆕</span> small work:</strong><ul><li>the tab filter and the orders (D4, D5); empty slots; the locked look and its lines (D8);</li><li>the action per kind, with UNEQUIP sending <code>TitleId = ""</code> / <code>SkinId = "Default"</code>;</li><li>the chips, the CONTENTS panel, INSPECT, the wallet;</li><li>the centre stage puppet; the blur + scrim; the toast; CycleTab → tabs.</li></ul></li><li><strong><span class="pill sys">🔧</span> systems</strong> (D15), each its own plan. Each needs a catalog, ownership, an equipped field (schema v16 + a migration step), a request (19 → 20 validators) and a renderer:<ul><li><strong>EMOTES as items</strong>: wheel slots and new emotes, with the wheel reading your slots;</li><li><strong>EFFECTS</strong>: FXController's death burst reading the killer's choice.</li></ul></li><li><strong>Go live</strong> with <code>roblox-ui-go-live</code> (swap.lua / rollback.lua, specs, a live playtest).</li><li><strong>Checks:</strong><ul><li>the importer's 11 screen sizes;</li><li>Studio device emulation (phone, tablet, console) and a real pad;</li><li>Tests.Inventory, Titles, Crates, Audit/Lobby/CrateOdds, UIKit Contracts / OpenWipe, Lobby.LobbyFlow, plus a new InventoryTabs spec;</li><li>your Player (Reduce Motion is on there and must change nothing).</li></ul></li></ol>
+</section>
+<section id="8-decisions-all-chosen-2026-11-17-the-vi">
+  <h2>8. Decisions (all <span class="star">★</span> chosen 2026-11-17; the videos and your frame show them)</h2>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Question</th><th><span class="star">★</span> Recommendation</th><th>Other options</th></tr></thead><tbody>
+<tr><td class="id">D1</td><td>Where does this screen go?</td><td class="rec"><span class="star">★</span> A new look in <code>UI.InventoryScreen</code>, <code>Look = "Tabs"</code>; the live Pages look (11-12) stays the rollback (<code>Look = "Pages"</code>)</td><td>replace Pages outright; park this frame</td></tr>
+<tr><td class="id">D2</td><td>The pace</td><td class="rec"><span class="star">★</span> every control ≤ 300 ms, the open ≈ 0.6 s after the wipe (the measured menu pace, as WEAPONS)</td><td>the ink's quarter pace for everything (slow)</td></tr>
+<tr><td class="id">D3</td><td>Ink effects</td><td class="rec"><span class="star">★</span> none on this screen (your 11-17 "Remove the ink splats" on WEAPONS; <code>InkFx = false</code>)</td><td>the menus' ink set: a click splat at a bar's left end in its own colour (your 11-04 rules)</td></tr>
+<tr><td class="id">D4</td><td>What ALL shows</td><td class="rec"><span class="star">★</span> everything you own in your 11-11 order (crates by value, boosts, skins newest first, titles best rarity first), then emotes and effects; no locked items</td><td>everything, locked included; ALL = crates only</td></tr>
+<tr><td class="id">D5</td><td>Order in a category tab</td><td class="rec"><span class="star">★</span> what you own in that live order, then locked (rarest first), then the empty slots; each tab opens on its equipped item</td><td>equipped first; hide locked items</td></tr>
+<tr><td class="id">D6</td><td>Empty placeholder slots</td><td class="rec"><span class="star">★</span> fill the last row, never fewer than two rows (your 11-16 placeholders); they don't react and the pad skips them</td><td>no empty slots; always three rows</td></tr>
+<tr><td class="id">D7</td><td>The outline's colour</td><td class="rec"><span class="star">★</span> your gold (= the Legendary plate) marks the selection on every card, like WEAPONS' gold slot</td><td><code>OutlineByRarity = true</code>: the outline in the item's rarity (your five variants match the game's plates)</td></tr>
+<tr><td class="id">D8</td><td>Locked items</td><td class="rec"><span class="star">★</span> show what has an in-game source (crates and boosts: no, D28; titles: Fresh Ink, Tidal Wave; skins: their crate), selectable: your avatar previews it, no button (your 11-04 rule), the line says where it comes from</td><td>show every catalog item (21 titles would read "not available"); not selectable</td></tr>
+<tr><td class="id">D9</td><td>Centre stage</td><td class="rec"><span class="star">★</span> a <code>ViewportFrame</code> display puppet of your character: the emote on loop (local only), the title over its head, the effect once; crates, boosts and skins show their picture</td><td>your own lobby walker with camera framing (heavier, the menu camera holds still); nothing (your frame's empty middle)</td></tr>
+<tr><td class="id">D10</td><td>The action button</td><td class="rec"><span class="star">★</span> one button in your teal for every action: EQUIP · UNEQUIP · OPEN · USE; hidden when locked</td><td>a colour per action (green EQUIP, teal UNEQUIP, gold OPEN)</td></tr>
+<tr><td class="id">D11</td><td>OPEN</td><td class="rec"><span class="star">★</span> hands over to your crate opening (today's crate frame; the crate-opening plan once built); back on this card with the count down</td><td>open inside this screen</td></tr>
+<tr><td class="id">D12</td><td>Counts (your 11-11 ask)</td><td class="rec"><span class="star">★</span> the green count splat on crates, boosts, skins and titles ("x1" on one-of-a-kind things); none on emotes or effects (your frame draws none) and none on locked cards</td><td>plain "x7" text, no splat; counts on stacks only (reverses 11-11)</td></tr>
+<tr><td class="id">D13</td><td>The description font</td><td class="rec"><span class="star">★</span> Builder Sans Bold (Roblox has no Rubik)</td><td>FredokaOne</td></tr>
+<tr><td class="id">D14</td><td>Weapon skins (your 11-11 D2)</td><td class="rec"><span class="star">★</span> kept: skins sit in ALL, newest first, with INSPECT and EQUIP / UNEQUIP; WEAPONS keeps its own SKINS view</td><td>a SKINS tab here (a 6th tab); skins only on WEAPONS (reverses 11-11, switch <code>Skins = false</code>)</td></tr>
+<tr><td class="id">D15</td><td>EMOTES and EFFECTS (no ownership exists)</td><td class="rec"><span class="star">★</span> EMOTES now: your six (Wave · Cheer · Dance · Point · Laugh · Salute; DEFAULT DANCE = Dance) with the preview (<span class="pill new">🆕</span>); then <span class="pill sys">🔧</span> emotes as items: wheel slots, new emotes from crates / Missions shown locked, EQUIP = onto your wheel. EFFECTS: <span class="pill sys">🔧</span> its own plan (your splat burst = what your victims burst into); until then the tab shows GOO BURST, today's burst, equipped, and nothing locked</td><td>hide EFFECTS until its system exists; build both systems first</td></tr>
+<tr><td class="id">D16</td><td>NAME TAG</td><td class="rec"><span class="star">★</span> = your titles (renamed 10-12); the tab keeps your 11-17 word "NAME TAG"; cards show your name in each look; UNEQUIP = no title</td><td>label the tab TITLES (your 10-12 rename)</td></tr>
+<tr><td class="id">D17</td><td>Gamepad</td><td class="rec"><span class="star">★</span> LB / RB tabs (the live <code>CycleTab</code>), the arrows through the cards, A select, X the action, Y CONTENTS / INSPECT, B close (CONTENTS first)</td><td>a bumper per row</td></tr>
+<tr><td class="id">D18</td><td>Phone</td><td class="rec"><span class="star">★</span> one screen: grid left at 80 %, your avatar centre, the item right with the wallet under it, amounts over the button; 44 pt hit frames on the tabs and X</td><td>two panes with a toggle</td></tr>
+<tr><td class="id">D19</td><td>Scroll or pages (reverses your 11-11 pages)</td><td class="rec"><span class="star">★</span> scroll, as your frame draws a scroll bar (<code>Pages = false</code>)</td><td>pages of 9 with the Pages look's pager (<code>Pages = true</code>)</td></tr>
+<tr><td class="id">D20</td><td>Copy</td><td class="rec"><span class="star">★</span> the game's own names: Dance for DEFAULT DANCE; RATDANCE / 6-7, CONFETTI / GRAVESTONE stay stand-ins until D15's systems exist</td><td>keep the other game's names</td></tr>
+<tr><td class="id">D21</td><td>New things</td><td class="rec"><span class="star">★</span> shine once (your 11-11 Pages pick), no NEW badge</td><td>a NEW badge</td></tr>
+<tr><td class="id">D22</td><td>Hover</td><td class="rec"><span class="star">★</span> your 11-11 pop: the outline pops over the hovered card (<code>SelectPop</code>)</td><td>hover only grows the card</td></tr>
+<tr><td class="id">D23</td><td>Coins and gems</td><td class="rec"><span class="star">★</span> keep the lobby's coin + gem pills bottom-left, "+" → the Shop's packs (as the Pages look)</td><td>hide them (the lobby shows them after close)</td></tr>
+<tr><td class="id">D24</td><td>CONTENTS (your 11-12 audit call)</td><td class="rec"><span class="star">★</span> a blue CONTENTS pill at the item line's right end on crates; the odds open over the stage</td><td>a second button beside OPEN; a small "i" on the card</td></tr>
+<tr><td class="id">D25</td><td>Amounts (your 11-04 rule)</td><td class="rec"><span class="star">★</span> chips beside OPEN / USE with only the usable amounts (x1 · x5 · max ≤ 10), x1 chosen; they fold when they stop being usable</td><td>OPEN opens one; a stepper</td></tr>
+<tr><td class="id">D26</td><td>INSPECT / PREVIEW</td><td class="rec"><span class="star">★</span> skins keep INSPECT (your try-out room) as a pill beside the button; a title's PREVIEW is the stage itself</td><td>keep a PREVIEW pill for titles too</td></tr>
+<tr><td class="id">D27</td><td>Boosts (no tab in the frame)</td><td class="rec"><span class="star">★</span> in CRATES, after the crates (both are things you spend)</td><td>ALL only; a 6th tab</td></tr>
+<tr><td class="id">D28</td><td>An emptied stack (your 11-04 D12)</td><td class="rec"><span class="star">★</span> its card leaves and the rest slide in; crates and boosts you have none of don't show locked</td><td>show it locked with where to get it</td></tr>
+<tr><td class="id">D29</td><td>BACK</td><td class="rec"><span class="star">★</span> retired: your X top-right does the same; Backspace and pad B still go back</td><td>keep a BACK button bottom-left</td></tr>
+</tbody></table></div>
+</section>
+<section id="9-files">
+  <h2>9. Files</h2>
+  <ul><li><code>code_map/CODE_MAP.md</code>: the read-only map of the live code. <code>source/</code> is empty (no recording this round).</li><li><code>preview/inventoryv3.js</code>: the engine. It holds <code>IV.build</code>, the layouts, the cards (rest + selected looks on one growing box), the R6 avatar stand-in, the odds panel, the chips, the wallet, motions M1–M17, the wipe and the device frames.</li><li><code>preview/inventoryv3.css</code>, <code>preview/demos.js</code>, <code>preview/record.html</code>.</li><li><code>preview/art/</code>:<ul><li>the frame's exports, one per layer (17 Nov), <code>art/figma/frame_full.png</code> (the whole frame, first round) and <code>art/figma/frame_picks.png</code> (with the <span class="star">★</span> picks);</li><li>from the WEAPONS and Pages plans: the lobby captures, crate and boost pictures, three skin renders, the Map Voting splat, and the coin and gem icons.</li></ul></li><li><code>kit/</code>, <code>tools/render_videos.sh</code> (<code>VIDEO_PORT=9211</code>), <code>tools/cmp.py</code> (frame vs preview), <code>tools/plan2html.py</code> (the page = <code>page/head.html</code> + this PLAN.md).</li><li><code>videos/</code> (with posters); <code>page/index.html</code> and <code>page/stills/</code>. The page: https://claude.ai/artifact/R8KEpcVSxNoEFn3cu1hSQg</li><li>Archives: <code>videos/v1_before_picks/</code> and <code>page/stills_before_picks/</code> (the first round, before the <span class="star">★</span> picks).</li><li><code>work/figma_up/</code>: the pictures uploaded onto the picks' Figma layers; <code>work/picks_check/</code>: the Figma exports and checks.</li><li><strong>Ports:</strong> 9211 (videos) / 9212 (stills, page checks).</li><li><strong>Checks:</strong><ul><li>first round: your frame vs the preview's <code>figma_check</code> still, mean difference <strong>0.45 / 255</strong>;</li><li>with the <span class="star">★</span> picks: your frame vs <code>figma_picks</code>, <strong>1.27 / 255</strong> inside the window (<code>page/stills/figma_vs_preview.jpg</code>; before / after in <code>page/stills/figma_picks.jpg</code>, the hidden states in <code>page/stills/figma_states.jpg</code>).</li></ul></li></ul>
+</section>
+
+<footer>Plan files: <code>reference/inventory_v3/</code> (PLAN.md, preview/, videos/). Recorder ports 9211 / 9212.</footer>
+</main>

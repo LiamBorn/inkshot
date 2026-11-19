@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "\t     show NEW. Everything else is carried over.\n\tOwner: Chat 20 (step 3 -> 4: Chat 35; step 4 -> 5: weapon showroom stream B; step 5 -> 6: weekly quests build,\n\tserver helper, 2026-10-10; step 6 -> 7: titles build, helper A, 2026-10-12; step 7 -> 8: skin crates build, helper A,\n\t2026-10-12; step 8 -> 9: weapons screen build, helper S, 2026-10-13).\n]]\n",
+  "new_string": "\t     show NEW. Everything else is carried over.\n\t  10 (InkShot Inventory build, 2026-10-13) + Consumables = {} (the consumables held per item id) and Boosts = {} (the\n\t     2× boosts' end times); nothing to back-fill: consumables start at v10. Everything else is carried over.\n\tOwner: Chat 20 (step 3 -> 4: Chat 35; step 4 -> 5: weapon showroom stream B; step 5 -> 6: weekly quests build,\n\tserver helper, 2026-10-10; step 6 -> 7: titles build, helper A, 2026-10-12; step 7 -> 8: skin crates build, helper A,\n\t2026-10-12; step 8 -> 9: weapons screen build, helper S, 2026-10-13; step 9 -> 10: InkShot Inventory build, helper S,\n\t2026-10-13).\n]]\n"
+ },
+ {
+  "old_string": "\nMigrations.CurrentVersion = 9\n\n",
+  "new_string": "\nMigrations.CurrentVersion = 10\n\n"
+ },
+ {
+  "old_string": "\nMigrations.Steps = table.freeze({\n",
+  "new_string": "\n--[[\n\tv9 -> v10 (InkShot Inventory build, 2026-10-13, helper S; reference/inventory/build/CONTRACT.md \"Consumables\"). Adds\n\tConsumables = {} (no consumables held) and Boosts = {} (no boost used): nothing to back-fill, consumables start at v10.\n\tOnly adds what is missing (additive like v7ToV8: a stored table is kept, anything else becomes empty); it never reads\n\tConsumableConfig (a step must not read tunable config). `data` is run()'s private copy.\n]]\nlocal function v9ToV10(data: { [string]: any }, _context: MigrationContext): { [string]: any }\n\tdata.SchemaVersion = 10\n\tif type(data.Consumables) ~= \"table\" then\n\t\tdata.Consumables = {}\n\tend\n\tif type(data.Boosts) ~= \"table\" then\n\t\tdata.Boosts = {}\n\tend\n\treturn data\nend\n\nMigrations.Steps = table.freeze({\n"
+ },
+ {
+  "old_string": "\t[8] = v8ToV9, -- (weapons screen build, 2026-10-13)\n}) :: { [number]: (data: { [string]: any }, context: MigrationContext) -> { [string]: any } }\n",
+  "new_string": "\t[8] = v8ToV9, -- (weapons screen build, 2026-10-13)\n\t[9] = v9ToV10, -- (InkShot Inventory build, 2026-10-13)\n}) :: { [number]: (data: { [string]: any }, context: MigrationContext) -> { [string]: any } }\n"
+ }
+]

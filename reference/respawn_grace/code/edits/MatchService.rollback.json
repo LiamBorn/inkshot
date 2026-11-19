@@ -1,0 +1,10 @@
+[
+{
+"old": "\t  Remotes) lets a splatted player skip the rest of the respawn timer when RespawnNowRules allow it\n\t  (PlayerConfig.Respawn.RespawnNow; (2026-10-11) from the moment the death screen's countdown ends,\n\t  RespawnService:GetReadyTime, until the automatic respawn AutoGrace s later); the spawn itself is\n\t  RespawnService:SpawnNow. The handler lives here, not in RespawnService, which keeps no network handlers\n\t  (Tests/Damage/NoClientDamage).\n\t* (Chat 31, wave H rotation) SetRosterPolicy (who joins on their own, who respawns at a reset,",
+"new": "\t  Remotes) lets a splatted player skip the rest of the respawn timer when RespawnNowRules allow it\n\t  (PlayerConfig.Respawn.RespawnNow); the spawn itself is RespawnService:SpawnNow. The handler lives\n\t  here, not in RespawnService, which keeps no network handlers (Tests/Damage/NoClientDamage).\n\t* (Chat 31, wave H rotation) SetRosterPolicy (who joins on their own, who respawns at a reset,"
+},
+{
+"old": "\t\tRespawnAt = RespawnService:GetRespawnTime(combatantId),\n\t\tReadyAt = RespawnService:GetReadyTime(combatantId), -- (2026-10-11) the countdown's 0\n\t\tNow = Workspace:GetServerTimeNow(),",
+"new": "\t\tRespawnAt = RespawnService:GetRespawnTime(combatantId),\n\t\tDelay = RespawnService:GetDelay(),\n\t\tNow = Workspace:GetServerTimeNow(),"
+}
+]

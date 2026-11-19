@@ -1,0 +1,26 @@
+[
+ {
+  "old_string": "\treturn StandIn.build()\n",
+  "new_string": "\treturn StandIn.build()\nend\n\n-- one design px in the Scale of `part`'s parent on `axis`, as the binder converts it: Studio lays this ServerStorage\n-- clone out too (against the Edit viewport, not the forced 1920 x 1080), so a drawn parent converts over its drawn\n-- size at ShopLayout's Px; an undrawn one over its authored design size (`design` px)\nlocal function perPx(b: any, part: GuiObject, axis: string, design: number): number\n\tlocal drawn = (part.Parent :: GuiObject).AbsoluteSize\n\tif drawn.X > 1 and drawn.Y > 1 then\n\t\treturn b:_px() / (if axis == \"X\" then drawn.X else drawn.Y)\n\tend\n\treturn 1 / design\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(featured.Position.X.Scale).toBeCloseTo(restX - 70 / 1920, 1e-5)\n\t\t\tstep(b, START + O.FeaturedSlide.Time / 2)\n\t\t\tlocal half = ShopMotion.ease(O.FeaturedSlide, 0.5)\n\t\t\tt.expect(featured.Position.X.Scale).toBeCloseTo(restX - 70 * (1 - half) / 1920, 1e-4)\n",
+  "new_string": "\t\t\tlocal perX = perPx(b, featured, \"X\", 1920)\n\t\t\tt.expect(featured.Position.X.Scale).toBeCloseTo(restX - 70 * perX, 1e-5)\n\t\t\tstep(b, START + O.FeaturedSlide.Time / 2)\n\t\t\tlocal half = ShopMotion.ease(O.FeaturedSlide, 0.5)\n\t\t\tt.expect(featured.Position.X.Scale).toBeCloseTo(restX - 70 * (1 - half) * perX, 1e-4)\n"
+ },
+ {
+  "old_string": "\t\t\tlocal restW = b:_rest(strike).X.Scale\n",
+  "new_string": "\t\t\tlocal _, strikeSize = b:_rest(strike)\n\t\t\tlocal restW = strikeSize.X.Scale -- the rest Size: the strike draws across (Size.X 0 -> 1)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(card1.Position.Y.Scale).toBeCloseTo(restY - 14 / parentH, 1e-4)\n",
+  "new_string": "\t\t\tt.expect(card1.Position.Y.Scale).toBeCloseTo(restY - 14 * perPx(b, card1, \"Y\", parentH), 1e-4)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(face.Position.X.Scale).toBeCloseTo(restX - 3 / 258.39, 2e-4)\n",
+  "new_string": "\t\t\tt.expect(face.Position.X.Scale).toBeCloseTo(restX - 3 * perPx(b, face, \"X\", 258.39), 2e-4)\n"
+ },
+ {
+  "old_string": "\t\t\tlocal restW = b:_rest(card1).X.Scale\n",
+  "new_string": "\t\t\tlocal _, cardSize = b:_rest(card1)\n\t\t\tlocal restW = cardSize.X.Scale -- the rest Size: the flip squashes Size.X\n"
+ }
+]

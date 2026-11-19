@@ -1,0 +1,82 @@
+--- code/received/UIController.lua	2026-10-06 16:52:09
++++ code/new/UIController.lua	2026-10-06 17:01:07
+@@ -25,12 +25,12 @@
+ 	  UIController:SetHudVisible(visible)              -- contract
+ 	  UIController.RematchRequested: Signal<()>        -- (menus) re-queue the last playlist
+ 	  UIController.MainMenuRequested: Signal<()>       -- the results screen's LOBBY button (the lobby opens)
+-	  UIController:MountMinimap(content: GuiObject?)   -- Chat 13: kept for the API; the wave H HUD has no
+-	                                                      corner minimap, so the content stays unmounted
++	  UIController:MountMinimap(content: GuiObject?)   -- Chat 13; (2026-10-06) shown on the match HUD's map
++	                                                      card (Figma Gameplay Polishing: bottom left)
+ 	  UIController:IsPreviewing(): boolean             -- the HUD shows DevBridge preview data (Studio)
+ 	  UIController:ReopenVote(): boolean               -- (Chat 43) the map vote panel closed with X comes back
+ 	  UIController:IsVoteOpen(): boolean               -- (Chat 43) a map vote takes ballots (the lobby's VOTE plate)
+-	  UIController:GetMinimapFrame(): GuiObject?       -- nil (no corner minimap; touch has its MAP button)
++	  UIController:GetMinimapFrame(): GuiObject?       -- (2026-10-06) the HUD's map card (nil before it binds)
+ 	  UIController:OpenMenu(screen?) / :CloseMenu() / :IsMenuOpen(): boolean   -- menus (Chat 27)
+ 	RESPAWN NOW: the splatted screen's button and the Jump input send RequestRespawnNow (MatchService
+ 	decides). (Chat 40) While splatted the match HUD hides, the camera spectates the killer (MatchHud/DeathCam
+@@ -146,6 +146,10 @@
+ 			local root = CharacterController:GetRootPart()
+ 			return if root ~= nil then root.Position else nil
+ 		end,
++		-- (2026-10-06) the enemies' health bars sit on their puppets' HeadTop / SquidTop attachments
++		Attachment = function(combatantId: number, name: string): Attachment?
++			return CharacterVisualController:GetAttachment(combatantId, name)
++		end,
+ 		OnRespawnNow = function()
+ 			local ok, problem = pcall(Net.Client.Fire, "RequestRespawnNow", {})
+ 			if not ok then
+@@ -171,6 +175,10 @@
+ 	})
+ 	state._hud = hud
+ 	hud:SetVisible(state._visible)
++	-- (2026-10-06) a minimap mounted before the HUD existed
++	if state._minimap ~= nil then
++		hud:MountMinimap(state._minimap)
++	end
+ 	-- Jump (Space / gamepad A) presses RESPAWN NOW while the splatted screen offers it.
+ 	InputController.JumpPressed:Connect(function()
+ 		hud:TryRespawnNow()
+@@ -223,12 +231,16 @@
+ 	end
+ end
+ 
+--- Chat 13's corner minimap: the wave H HUD has no slot for it (the content is kept, not shown).
++-- Chat 13's corner minimap: (2026-10-06) shown on the match HUD's map card (Figma Gameplay Polishing).
+ function UIController:MountMinimap(content: GuiObject?)
+ 	if content ~= nil and (typeof(content) ~= "Instance" or not content:IsA("GuiObject")) then
+ 		error("UIController:MountMinimap: content must be a GuiObject or nil", 2)
+ 	end
+-	me(self)._minimap = content
++	local state = me(self)
++	state._minimap = content
++	if state._hud ~= nil then
++		state._hud:MountMinimap(content)
++	end
+ end
+ 
+ function UIController:IsPreviewing(): boolean
+@@ -248,9 +260,10 @@
+ 	return hud ~= nil and MatchHud.voteOpen(hud:GetStore())
+ end
+ 
+--- No corner minimap in the wave H HUD (MobileController draws its own MAP button).
++-- (2026-10-06) The match HUD's map card (Figma Gameplay Polishing), nil before the HUD binds its screens.
+ function UIController:GetMinimapFrame(): GuiObject?
+-	return nil
++	local hud = me(self)._hud
++	return if hud ~= nil then hud:GetMinimapFrame() else nil
+ end
+ 
+ -- Opens the menus on `screen` (default Home): the pause overlay's screens during a match.
+@@ -342,6 +355,9 @@
+ 	elseif command == "ReopenVote" then
+ 		-- (Chat 43) the lobby's VOTE plate
+ 		return hud:ReopenVote()
++	elseif command == "Polish" then
++		-- (2026-10-06) the Gameplay Polishing pieces with preview words: { Banner, Kind, Notify, Hold, TimeCallout }
++		return hud:PreviewPolish(if type(arg) == "table" then arg else {})
+ 	end
+ 	return nil
+ end

@@ -1,0 +1,142 @@
+--!strict
+--[[
+	CodeRegistry — which custom lobby codes are in use.
+
+	* Local (phase 1): codes are unique within this server; everything is synchronous.
+	* MemoryStore (phase 2): codes must be unique across every lobby server. Reserve() still claims
+	  the code locally (synchronously, so CreateCustomLobby never yields); ConfirmAsync() then claims
+	  it in the shared "LobbyCodes" map with an UpdateAsync that only succeeds when the code is free
+	  or already ours. On a (rare) global collision the caller renames the lobby. LookupAsync lets
+	  another server find which server hosts a code (future cross-server joins).
+	Owner: Chat 21.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+
+export type CodeHost = { JobId: string, PlaceId: number }
+
+export type CodeRegistry = {
+	Kind: "Local" | "MemoryStore",
+	IsTaken: (self: CodeRegistry, code: string) -> boolean,
+	Reserve: (self: CodeRegistry, code: string) -> boolean,
+	Release: (self: CodeRegistry, code: string) -> (),
+	-- Yields for MemoryStore; true when the code is ours globally.
+	ConfirmAsync: (self: CodeRegistry, code: string) -> boolean,
+	ReleaseAsync: (self: CodeRegistry, code: string) -> (),
+	LookupAsync: (self: CodeRegistry, code: string) -> CodeHost?,
+}
+
+export type MemoryStoreOptions = {
+	Store: any,
+	JobId: string,
+	PlaceId: number,
+	Ttl: number, -- seconds a reservation lives without refresh
+	MapName: string?,
+	Log: Log.Logger?,
+}
+
+local CodeRegistry = {}
+
+function CodeRegistry.newLocal(): CodeRegistry
+	local taken: { [string]: boolean } = {}
+	local registry = { Kind = "Local" }
+
+	function registry.IsTaken(_self: CodeRegistry, code: string): boolean
+		return taken[code] == true
+	end
+
+	function registry.Reserve(_self: CodeRegistry, code: string): boolean
+		if taken[code] then
+			return false
+		end
+		taken[code] = true
+		return true
+	end
+
+	function registry.Release(_self: CodeRegistry, code: string)
+		taken[code] = nil
+	end
+
+	function registry.ConfirmAsync(_self: CodeRegistry, code: string): boolean
+		return taken[code] == true
+	end
+
+	function registry.ReleaseAsync(self: CodeRegistry, code: string)
+		registry.Release(self, code)
+	end
+
+	function registry.LookupAsync(_self: CodeRegistry, _code: string): CodeHost?
+		return nil
+	end
+
+	return registry :: any
+end
+
+function CodeRegistry.newMemoryStore(options: MemoryStoreOptions): CodeRegistry
+	assert(type(options) == "table" and options.Store ~= nil, "CodeRegistry.newMemoryStore: Store required")
+	local localRegistry = CodeRegistry.newLocal()
+	local log = options.Log or Log.new("CodeRegistry")
+	local mapName = options.MapName or "Inkwave_LobbyCodes"
+	local registry = { Kind = "MemoryStore" }
+
+	local function map(): any
+		return options.Store:GetSortedMap(mapName)
+	end
+
+	function registry.IsTaken(_self: CodeRegistry, code: string): boolean
+		return localRegistry:IsTaken(code)
+	end
+
+	function registry.Reserve(_self: CodeRegistry, code: string): boolean
+		return localRegistry:Reserve(code)
+	end
+
+	function registry.Release(_self: CodeRegistry, code: string)
+		localRegistry:Release(code)
+	end
+
+	function registry.ConfirmAsync(_self: CodeRegistry, code: string): boolean
+		local ok, result = pcall(function()
+			return map():UpdateAsync(code, function(value: any): any
+				if type(value) == "table" and value.JobId ~= options.JobId then
+					return nil -- another server owns it
+				end
+				return { JobId = options.JobId, PlaceId = options.PlaceId }
+			end, options.Ttl)
+		end)
+		if not ok then
+			log:Warn("lobby code %s could not be confirmed: %s", code, tostring(result))
+			return false
+		end
+		return type(result) == "table" and result.JobId == options.JobId
+	end
+
+	function registry.ReleaseAsync(_self: CodeRegistry, code: string)
+		localRegistry:Release(code)
+		local ok, err = pcall(function()
+			local value = map():GetAsync(code)
+			if type(value) == "table" and value.JobId == options.JobId then
+				map():RemoveAsync(code)
+			end
+		end)
+		if not ok then
+			log:Warn("lobby code %s could not be released: %s", code, tostring(err))
+		end
+	end
+
+	function registry.LookupAsync(_self: CodeRegistry, code: string): CodeHost?
+		local ok, value = pcall(function()
+			return map():GetAsync(code)
+		end)
+		if ok and type(value) == "table" and type(value.JobId) == "string" and type(value.PlaceId) == "number" then
+			return { JobId = value.JobId, PlaceId = value.PlaceId }
+		end
+		return nil
+	end
+
+	return registry :: any
+end
+
+return CodeRegistry

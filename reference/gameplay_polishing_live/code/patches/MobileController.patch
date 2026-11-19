@@ -1,0 +1,51 @@
+--- code/received/MobileController.lua	2026-10-06 16:52:09
++++ code/new/MobileController.lua	2026-10-06 17:01:27
+@@ -72,8 +72,9 @@
+ local DISPLAY_ORDER = 7 -- above the HUD (6), below its judge/results overlay (30) and menus
+ local RENDER_STEP_NAME = "InkwaveTouch"
+ -- HUD objects read (never written) to align the MAP target with the minimap: Chat 14's
+--- PlayerGui.InkHud.Canvas.Minimap. Wave H: the designer HUD (Chat 34) has no corner minimap, so this
+--- finds nothing and the standalone MAP button is used; the overlap audit scans GameplayHUDScreen.
++-- PlayerGui.InkHud.Canvas.Minimap, or (2026-10-06, Figma Gameplay Polishing) the wave H HUD's map card
++-- PlayerGui.GameplayHUDScreen.Screen.Minimap: while it shows, it IS the MAP target (no standalone button);
++-- the overlap audit scans GameplayHUDScreen.
+ local HUD_GUI_NAME = "InkHud"
+ local HUD_CANVAS_NAME = "Canvas"
+ local HUD_MINIMAP_NAME = "Minimap"
+@@ -146,11 +147,36 @@
+ 		return (inset.Height + 8) / hudScale
+ 	end
+ 	return 0
++end
++
++-- (2026-10-06) The designer HUD's map card when it shows (the screen enabled, every frame up to it visible).
++local function findCardMinimap(playerGui: Instance): GuiObject?
++	local hudGui = playerGui:FindFirstChild(Keys.UiScreens.GameplayHUDScreen)
++	if hudGui == nil or not hudGui:IsA("ScreenGui") or not hudGui.Enabled then
++		return nil
++	end
++	local screen = hudGui:FindFirstChild(MODE_LABEL_PATH[1])
++	local card = if screen ~= nil then screen:FindFirstChild(HUD_MINIMAP_NAME) else nil
++	if card == nil or not card:IsA("GuiObject") then
++		return nil
++	end
++	local node: Instance? = card
++	while node ~= nil and node ~= hudGui do
++		if node:IsA("GuiObject") and not node.Visible then
++			return nil
++		end
++		node = node.Parent
++	end
++	return card
+ end
+ 
+ local function findHudMinimap(): GuiObject?
+ 	local player = Players.LocalPlayer
+ 	local playerGui = if player ~= nil then player:FindFirstChildOfClass("PlayerGui") else nil
++	local card = if playerGui ~= nil then findCardMinimap(playerGui) else nil
++	if card ~= nil then
++		return card
++	end
+ 	local hudGui = if playerGui ~= nil then playerGui:FindFirstChild(HUD_GUI_NAME) else nil
+ 	if hudGui == nil or not hudGui:IsA("ScreenGui") or not hudGui.Enabled then
+ 		return nil

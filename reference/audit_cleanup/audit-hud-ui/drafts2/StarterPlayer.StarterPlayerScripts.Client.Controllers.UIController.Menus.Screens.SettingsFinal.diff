@@ -1,0 +1,82 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Screens.SettingsFinal
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Screens.SettingsFinal
+@@ -640,16 +640,23 @@
+ 	local playerScripts = if Players.LocalPlayer ~= nil then Players.LocalPlayer:FindFirstChild("PlayerScripts") else nil
+ 	local shared = ReplicatedStorage:FindFirstChild("Shared")
+ 	self._keyBinds = tryRequire(findModule(if shared ~= nil then shared:FindFirstChild("Input") else nil, "KeyBinds"))
+ 	self._keyBindsController = tryRequire(findModule(playerScripts, "KeyBindsController"))
++	-- (2026-11-12, audit client_ui_hud#30) found once and handed to every row (ctx.Audio / ctx.CrosshairPreview, FinalRows'
++	-- optional fields): a volume release / nudge no longer searches all of PlayerScripts; nil keeps FinalRows' own search
++	self._audio = tryRequire(findModule(playerScripts, "AudioController"))
++	self._crosshairPreview = tryRequire(findModule(playerScripts, "CrosshairPreview"))
+ 	local uiFx = tryRequire(findModule(if playerScripts ~= nil then playerScripts:FindFirstChild("Client") else nil, "UiFx"))
+ 	self._uiFx = uiFx
+ 
+ 	self:_bindTemplate(tabButtons)
+ 	self:_buildRuntimeParts()
+ 	self:_wireButtons()
+ 	self:_wireInput()
+-	self:_installBridge()
++	-- (2026-11-12, audit client_ui_hud#47) the dev bridge only in Studio (playtests, specs, previews), like Menus' DevBridge
++	if RunService:IsStudio() then
++		self:_installBridge()
++	end
+ 	gui:SetAttribute("SettingsBound", true)
+ 	self:_relayout(true)
+ 	return self :: SettingsFinal
+ end
+@@ -1422,8 +1429,10 @@
+ 				HideDesc = L.HideDesc,
+ 				TenFoot = L.TenFoot,
+ 				Sounds = { Cue = self._app.Cue },
+ 				KeyBindsController = self._keyBindsController,
++				Audio = self._audio, -- (2026-11-12, audit client_ui_hud#30)
++				CrosshairPreview = self._crosshairPreview,
+ 				OnFocus = function(view: any)
+ 					self:_focusRow(self._rowsByView[view], false)
+ 				end,
+ 				Wake = function(view: any)
+@@ -1437,9 +1446,10 @@
+ 					return self:_now()
+ 				end,
+ 			}
+ 			local prototype = self._protos[kind]
+-			local ok, view = pcall(self._rowsModule.build, kind, if prototype ~= nil then prototype:Clone() else nil, item, self._app.Settings, ctx)
++			-- (2026-11-12, audit client_ui_hud#48) the prototype itself: FinalRows.build and StandIn.Rows.build clone it, never change it
++			local ok, view = pcall(self._rowsModule.build, kind, prototype, item, self._app.Settings, ctx)
+ 			if not ok or type(view) ~= "table" or view.Gui == nil then
+ 				warn("[SettingsFinal] row skipped (" .. tostring(item.Key or item.Action or item.Label) .. "): " .. tostring(view))
+ 				order -= 1
+ 				yCur = y
+@@ -1690,8 +1700,12 @@
+ 	for _, page in self._pages do
+ 		for _, rv in page.Rows do
+ 			if rv.Awake then
+ 				local ok, busy = pcall(rv.View.Step, rv.View, t)
++				if not ok and rv.StepWarned ~= true then
++					rv.StepWarned = true -- (2026-11-12, audit client_ui_hud#49) once per row: the row stops stepping (Awake = false below)
++					warn("[SettingsFinal] row " .. tostring(rv.Key or (rv.Item ~= nil and (rv.Item.Action or rv.Item.Label)) or "?") .. " step failed: " .. tostring(busy))
++				end
+ 				if not ok or busy ~= true then
+ 					rv.Awake = false
+ 				end
+ 			end
+@@ -2446,8 +2460,18 @@
+ 	if viaPad then
+ 		self:_setFocus({ Kind = "Button", Object = self._saveButton })
+ 	end
+ 	self:_inkCall("Press", self._saveButton, C.Green, 8)
++	-- (2026-11-12, audit client_ui_hud#24) SAVE sends the pending saves now (SettingsController's and KeyBindsController's
++	-- Flush; each goes 1 s after the last change otherwise), so "saved" holds even when the player leaves at once
++	local binding = self._app.Settings
++	if binding ~= nil and type(binding.Flush) == "function" then
++		pcall(binding.Flush, binding)
++	end
++	local keyBinds = self._keyBindsController
++	if keyBinds ~= nil and type(keyBinds.Flush) == "function" then
++		pcall(keyBinds.Flush, keyBinds)
++	end
+ 	self:_showToast("SETTINGS SAVED")
+ 	self._app.Cue("Start")
+ 	self:_wake(t + T.Save.Pulse.Time + 0.05)
+ end

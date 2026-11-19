@@ -1,0 +1,224 @@
+--- before/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.lua	2026-10-29 19:45:11
++++ after/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.lua	2026-10-29 20:30:48
+@@ -67,14 +67,18 @@
+ 	designer screens ~55 s in, after the death screen's 40 s wait: it stayed off for the whole session) binds as
+ 	soon as UiScreens has it (UiScreens.Bound / Ready, :_bindLate); a death screen bound during a splat shows that
+ 	death. Only a UiScreens that finished without the screen turns that part of the HUD off.
+-	(2026-10-10, gun inspect) options.Weapon's InspectChanged (WeaponController) bumps the GameplayHUDScreen's
+-	"Inspect [V]" key cap when the local player's inspect starts (:_hookInspect -> GameplayScreen:SetInspecting).
+-	(2026-10-11, user request: "a Lobby button right above Settings ... to teleport to the lobby") The GameplayHUDScreen's
+-	"Lobby [L]" row: L (keyboard, read from UserInputService like Tab) or a click on the row while the round HUD shows
+-	(not under the open map) sends RequestLeaveMatch at once (QUIT MATCH; (2026-10-11, user request: "should be instant
+-	once u pressed ... not to double click it") one press, no "Leave?" confirm; MatchService refuses it "InCombat" right
+-	after a hit, the rotation policy's QuitCombatLock); the Notify LeftMatch answer is written on the row
+-	(Models/LobbyLeave). Ok: the rotation takes the player to the lobby (Deployed = false), where SPAWN deploys them again.
++	(2026-10-10, gun inspect) options.Weapon's InspectChanged (WeaponController) tells GameplayScreen when the local
++	player's inspect starts or ends (:_hookInspect -> GameplayScreen:SetInspecting: the crosshair gets no squid tilt
++	meanwhile; (2026-10-29, old HUD cleanup stage 8b) the "Inspect [V]" key cap it also bumped went with the Controls
++	column).
++	(2026-10-11, user request: "a Lobby button right above Settings ... to teleport to the lobby") The Lobby key: L
++	(keyboard, read from UserInputService like Tab) or a click on the HUD's Lobby hint while the round HUD shows (not
++	under the open map) sends RequestLeaveMatch at once (QUIT MATCH; (2026-10-11, user request: "should be instant once
++	u pressed ... not to double click it") one press, no "Leave?" confirm; MatchService refuses it "InCombat" right after
++	a hit, the rotation policy's QuitCombatLock); the Notify LeftMatch answer goes to the row's model (Models/LobbyLeave),
++	which the Final HUD's L hint shows (GameplayHUDNew's LobbyText / LobbyTone). (2026-10-29, old HUD cleanup stage 8b)
++	GameplayScreen's own "Lobby [L]" row went with the Controls column, and with it gameplay:SetLobby and options.Lobby.
++	Ok: the rotation takes the player to the lobby (Deployed = false), where SPAWN deploys them again.
+ 	(2026-10-11, HUD redesign: reference/hud_redesign/PLAN.md §2) Only while the bound GameplayHUDScreen has the attribute
+ 	Redesign = true (without it the HUD is exactly as before):
+ 	  * one HudMotion (MatchHud.HudMotion: the parts' presence timeline) goes to GameplayScreen.new as options.Motion (nil
+@@ -88,7 +92,7 @@
+ 	    match (with the HUD hidden) or a new source clears the cue
+ 	  * full-speed feedback to GameplayScreen (when it has the methods): OnShot per WeaponController.LocalShot, OnHit per
+ 	    CombatFeedback on someone else (heavy: a head hit or REDESIGN.HeavyHit damage), OnSplat when the viewer splats someone
+-	    (CombatantEliminated), OnGrenade when BombEvent "Thrown" is the viewer's
++	    (CombatantEliminated); (2026-10-29, old HUD cleanup) OnGrenade (stage 8a) and its BombEvent hook (8b) went
+ 	  * MatchHud.HudKeycaps: the key caps sink into their shadows while their keys are held
+ 	:Inspect().Motion has the cue, the HudMotion timeline and the key caps.
+ 	(2026-10-12, crosshair redesign: reference/crosshair_redesign/PLAN.md) GameplayScreen's options.Move (MatchHud.moveOption,
+@@ -98,13 +102,14 @@
+ 	need; each does nothing on today's template:
+ 	  * event rows (PLAN.md D15): a teammate's SpecialReady false -> true edge (MatchHud.specialEdges, scanned when the
+ 	    store changes) and a CTF flag banner (Notify "Banner", Data.Id Flag*) go to GameplayScreen:OnFeedEvent, which adds a
+-	    row only on a strip feed (Screen.KillFeed FeedStyle = "Strip"); the flag call-out stays as it is ((2026-10-28, old
++	    row on the strip feed (every KillFeed since 2026-10-29); the flag call-out stays as it is ((2026-10-28, old
+ 	    HUD cleanup stage 4) the HUDNew / Trythis call-out went with GameplayHUDNew.flagLine: the Final HUD's announcement
+ 	    plate shows the flags, any other template the banner's toast)
+ 	  * the ink arc's shake (I5): a reload / trigger refused for ink (_noteRefused) and NO INK / RELOAD being raised call
+ 	    GameplayScreen:OnRefused(now) (the crosshair rig's Refused, when it has one)
+ 	  * the key hints' clicks: hudNewActions also gives Lobby (= L: :PressLobby) and SubWeapon (= G: the quick grenade)
+-	  * GameplayHUDNew:Step's info also carries LobbyText / LobbyTone (LobbyLeave.label, as GameplayScreen:SetLobby gets)
++	  * GameplayHUDNew:Step's info also carries LobbyText / LobbyTone (LobbyLeave.label: the L hint's state; (2026-10-29,
++	    old HUD cleanup stage 8b) GameplayScreen:SetLobby, which got the same pair for its own row, went)
+ 	(2026-10-21, DeathScreenFinal; reference/deathscreen_final/build/hud/CHANGES.md) The death screen's LOBBY
+ 	(SplattedScreenV2's Final card; every hook does nothing on a card without one): host.RequestLeave = :RequestLeave (the
+ 	Lobby row's request, allowed while the death screen shows; on a lobby server the respawn's splat wipe covers the way
+@@ -136,7 +141,7 @@
+ 	  (Chat 43) :ReopenVote() -> boolean   :IsVoteClosed() -> boolean
+ 	  (2026-10-06) :MountMinimap(content?)   :GetMinimapFrame() -> GuiObject?   :PreviewPolish(args) (DevBridge)
+ 	  (2026-10-10) :SetPreviewBoard(open) (previews: hold the leaderboard open)
+-	  (2026-10-11) :PressLobby() -> boolean (L / the row's click; DevBridge)
++	  (2026-10-11) :PressLobby() -> boolean (L / the Lobby hint's click; DevBridge)
+ 	  (2026-10-21) :RequestLeave() -> boolean (the death screen's host.RequestLeave)   :PressDeathLobby() -> boolean (L / Y)
+ 	Studio: the DevBridge (Preview.luau) drives it with fake data for smoke checks and screenshots.
+ ]]
+@@ -308,7 +313,7 @@
+ 	IntroWait: number?, -- an intro waiting for the cover to open, at the latest until then (MatchHud clock)
+ 	Cue: string?, -- the last cue and when it plays (Inspect)
+ 	CueAt: number?,
+-	Hooks: { any }, -- LocalShot / BombEvent connections
++	Hooks: { any }, -- the LocalShot connection ((2026-10-29, old HUD cleanup stage 8b) the BombEvent one went)
+ }
+ 
+ type Fields = {
+@@ -359,7 +364,7 @@
+ 	_deathEvent: CombatTypes.EliminationEvent?, -- (2026-10-08) the elimination of the current death (late binding)
+ 	_lateScreens: { LateScreen }, -- (2026-10-08) screens not bound yet (a slow boot): bound when UiScreens has them
+ 	_lateConnections: { any }, -- UiScreens.Bound / Ready while screens are late
+-	_lobbyLeave: LobbyLeave.Model, -- (2026-10-11) the "Lobby [L]" row: the request, the server's answer
++	_lobbyLeave: LobbyLeave.Model, -- (2026-10-11) the Lobby key (L / the HUD's L hint): the request, the server's answer
+ 	_motion: HudMotion.HudMotion, -- (2026-10-11, HUD redesign) the parts' presence timeline (GameplayScreen)
+ 	_redesign: Redesign, -- (2026-10-11, HUD redesign) cues, key caps, feedback hooks
+ 	-- (2026-10-19, Trythis D15) each combatant's SpecialReady as last seen (event rows on its edges), at which store Version
+@@ -417,8 +422,8 @@
+ 
+ --[[
+ 	(2026-10-11, HUD redesign) Full-speed feedback on the redesigned gameplay screen: GameplayScreen[method](screen, ...)
+-	when the bound screen has Redesign and its GameplayScreen has the method (OnShot / OnHit / OnSplat / OnGrenade:
+-	today's GameplayScreen has none, so nothing happens). Errors are counted like a screen's (5, then that hook stops).
++	when the bound screen has Redesign and its GameplayScreen has the method (OnShot / OnHit / OnSplat; (2026-10-29, old
++	HUD cleanup) OnGrenade and its BombEvent hook went). Errors are counted like a screen's (5, then that hook stops).
+ ]]
+ local function hudFeedback(self: MatchHud, method: string, ...: any)
+ 	local gameplay = self._screens.Gameplay
+@@ -823,9 +828,6 @@
+ 		local gameplayOptions: GameplayScreen.Options = {
+ 			Gui = gui,
+ 			Store = store,
+-			SwitchSlot = function(slot: number)
+-				self:_switchSlot(slot)
+-			end,
+ 			PredictedInk = if weapon ~= nil and type(weapon.GetPredictedInk) == "function"
+ 				then function(): number?
+ 					if self._sourceKind ~= "Live" then
+@@ -846,10 +848,9 @@
+ 				else nil,
+ 			-- (2026-10-12, crosshair redesign) the local player's move state for the crosshair's squid tilt (live only)
+ 			Move = MatchHud.moveOption(self),
+-			-- (2026-10-11) a click on the "Lobby [L]" row
+-			Lobby = function()
+-				self:PressLobby()
+-			end,
++			-- (2026-10-29, old HUD cleanup stage 8b) SwitchSlot / Lobby went with GameplayScreen's loadout slots and
++			-- "Lobby [L]" row (the Final HUD's gun cards and L hint click hudNewActions: Slot -> :_switchSlot, Lobby ->
++			-- :PressLobby)
+ 		};
+ 		-- (2026-10-11, HUD redesign) options.Motion (typed loosely: today's GameplayScreen.Options has no Motion)
+ 		(gameplayOptions :: any).Motion = motion
+@@ -1255,7 +1256,8 @@
+ 
+ --[[
+ 	(2026-10-10, gun inspect) The local player's gun inspect (WeaponController.InspectChanged: true when one starts or
+-	restarts, false when it ends) bumps the GameplayHUDScreen's "Inspect [V]" key cap (GameplayScreen:SetInspecting).
++	restarts, false when it ends) goes to GameplayScreen:SetInspecting (no squid tilt on the crosshair meanwhile;
++	(2026-10-29, old HUD cleanup stage 8b) the "Inspect [V]" key cap it also bumped went with the Controls column).
+ 	A WeaponController without the signal (or a screen not bound yet) changes nothing.
+ ]]
+ function MatchHud._hookInspect(self: MatchHud)
+@@ -1280,9 +1282,9 @@
+ end
+ 
+ --[[
+-	(2026-10-11, user request) L presses the "Lobby [L]" row. Read straight from UserInputService, like Tab: a
+-	keyboard-only InputConfig action breaks the Glyphs and CrossPlatform/Coverage specs. Not while a TextBox has focus
+-	(Roblox chat, the admin bar) or when a GUI took the key.
++	(2026-10-11, user request) L presses the Lobby key (the HUD's L hint). Read straight from UserInputService, like
++	Tab: a keyboard-only InputConfig action breaks the Glyphs and CrossPlatform/Coverage specs. Not while a TextBox has
++	focus (Roblox chat, the admin bar) or when a GUI took the key.
+ 	(2026-10-15, key rebinding) The key is Shared/Input/KeyBinds' "Lobby" (L unless rebound). When the keys in force
+ 	change, the key caps written once per device (the splatted screen's, GameplayScreen's) are written again.
+ ]]
+@@ -1347,11 +1349,6 @@
+ 	return zone == "Head" or (type(damage) == "number" and damage >= REDESIGN.HeavyHit)
+ end
+ 
+--- (2026-10-11, HUD redesign) A BombEvent is the viewer's grenade leaving the hand (pure): "Thrown" by `localId`.
+-function MatchHud.grenadeThrown(payload: any, localId: number?): boolean
+-	return localId ~= nil and type(payload) == "table" and payload.Kind == "Thrown" and payload.OwnerId == localId
+-end
+-
+ -- (2026-10-12, crosshair redesign) The camera's turn from yaw `from` to yaw `to` (radians; CameraController: positive =
+ -- turning left) over `dt` s, in degrees per second, turning RIGHT positive (pure; the step is wrapped to [-pi, pi)).
+ function MatchHud.turnRate(from: number, to: number, dt: number): number
+@@ -1434,14 +1431,13 @@
+ end
+ 
+ --[[
+-	(2026-10-11, HUD redesign) The viewer's own shots and grenade throws for the redesigned HUD's full-speed feedback
+-	(hudFeedback checks the Redesign screen and the method):
++	(2026-10-11, HUD redesign) The viewer's own shots for the redesigned HUD's full-speed feedback (hudFeedback checks the
++	Redesign screen and the method):
+ 	  WeaponController.LocalShot (every predicted shot, the frame the trigger fires it; always the local player's, so a
+ 	  preview's HUD kicks too)                                                    -> GameplayScreen:OnShot(now)
+-	  BombEvent "Thrown" whose OwnerId is the viewer (BombService, everyone gets it; the quick grenade G / pad B, or the
+-	  grenade slot's throw; live sources only: a preview's ids are made up)       -> GameplayScreen:OnGrenade(now)
+-	Hits (CombatFeedback) and splats (CombatantEliminated) come through _onEvent. A controller without the signal, or no
+-	Net, hooks nothing.
++	Hits (CombatFeedback) and splats (CombatantEliminated) come through _onEvent. A controller without the signal hooks
++	nothing. (2026-10-29, old HUD cleanup stage 8b) the BombEvent hook (the viewer's grenade throw -> :OnGrenade, the V1
++	Grenade key's punch) and its pure test (MatchHud.grenadeThrown) went: :OnGrenade went in stage 8a, so it fed nothing.
+ ]]
+ function MatchHud._hookFeedback(self: MatchHud)
+ 	local hooks = self._redesign.Hooks
+@@ -1457,29 +1453,16 @@
+ 			table.insert(hooks, connection)
+ 		else
+ 			warn("[MatchHud] LocalShot could not be connected: " .. tostring(connection))
+-		end
+-	end
+-	local net = self._options.Net
+-	if net ~= nil and type(net.On) == "function" then
+-		local ok, connection = pcall(net.On, "BombEvent", function(payload: any)
+-			if self._sourceKind == "Live" and MatchHud.grenadeThrown(payload, self._store.Player.CombatantId) then
+-				hudFeedback(self, "OnGrenade", self._now)
+-			end
+-		end)
+-		if ok and connection ~= nil then
+-			table.insert(hooks, connection)
+-		else
+-			warn("[MatchHud] BombEvent could not be listened to: " .. tostring(connection))
+ 		end
+ 	end
+ end
+ 
+ --[[
+-	(2026-10-11) A press of the "Lobby [L]" row (L or a click): only while the round HUD shows and the stage map is
+-	closed. (2026-10-11, user request: "should be instant once u pressed ... not to double click it") One press sends
+-	RequestLeaveMatch { MatchId } (live only; a preview just shows the states): no confirm step. A press while a request
+-	is out does nothing; one the row turns down itself (no running match, the rate budget spent) plays the error sound.
+-	Returns whether the press counted.
++	(2026-10-11) A press of the Lobby key (L, or a click on the HUD's Lobby hint; GameplayScreen's "Lobby [L]" row until
++	2026-10-29): only while the round HUD shows and the stage map is closed. (2026-10-11, user request: "should be
++	instant once u pressed ... not to double click it") One press sends RequestLeaveMatch { MatchId } (live only; a
++	preview just shows the states): no confirm step. A press while a request is out does nothing; one the row's model
++	turns down itself (no running match, the rate budget spent) plays the error sound. Returns whether the press counted.
+ ]]
+ function MatchHud.PressLobby(self: MatchHud): boolean
+ 	if self._wanted[SCREENS.GameplayHUDScreen] ~= true or self._wanted[SCREENS.StageMapScreen] == true then
+@@ -2906,7 +2889,6 @@
+ 	if gameplay ~= nil and wanted[SCREENS.GameplayHUDScreen] then
+ 		stepScreen(self, "Gameplay", function()
+ 			gameplay:SetMapOpen(wanted[SCREENS.StageMapScreen] == true)
+-			gameplay:SetLobby(LobbyLeave.label(leave))
+ 			gameplay:Step(frame)
+ 			-- (2026-10-06) a screen with the notification pill shows the call-outs there instead
+ 			local toast = self._toast
+@@ -2919,7 +2901,7 @@
+ 	local gameplayNew = screens.GameplayNew
+ 	if gameplayNew ~= nil and wanted[SCREENS.GameplayHUDScreen] then
+ 		stepScreen(self, "GameplayNew", function()
+-			-- (2026-10-19, Trythis key hints) the Lobby row's state, the pair GameplayScreen:SetLobby gets: the L hint shakes red
++			-- (2026-10-19, Trythis key hints) the Lobby key's state (its model's label and tone): the L hint shakes red
+ 			-- on "Refused" and pops on "Busy" (binders without the hints ignore it)
+ 			local lobbyText, lobbyTone = LobbyLeave.label(leave)
+ 			gameplayNew:Step(frame, {

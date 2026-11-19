@@ -1,0 +1,411 @@
+<title>Shop Motion Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (videos wider), in the family of the Settings and Missions plan pages: the shop's own purple
+   band, dark-on-light cards, green = ★ recommended. Display = Fredoka (the game's face), body = Nunito Sans, data = JetBrains Mono. */
+:root {
+  --bg: #f7f2fb; --surface: #ffffff; --row: #f1e8f8; --line: #e3d3ef; --fg: #1b1424; --fg2: #54476a; --fg3: #857798;
+  --band: #6d27b0; --band2: #ffc25a; --green: #1d9a3c; --green-bg: #e3f6e7; --ink: #140f1b; --amber: #8f5200; --amber-bg: #fff0d6;
+  --red: #c22e45; --red-bg: #fde6ea; --link: #6d27b0; --shadow: 0 1px 2px rgba(27, 20, 36, .06), 0 6px 18px rgba(27, 20, 36, .08);
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #130e19; --surface: #1c1524; --row: #241b2e; --line: #3a2d4a; --fg: #f3edf9; --fg2: #c6b8d8; --fg3: #9787ab;
+  --band: #4f1c82; --band2: #ffc25a; --green: #5fe07a; --green-bg: #12301b; --ink: #0c0811; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #d6a8ff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #130e19; --surface: #1c1524; --row: #241b2e; --line: #3a2d4a; --fg: #f3edf9; --fg2: #c6b8d8; --fg3: #9787ab;
+  --band: #4f1c82; --band2: #ffc25a; --green: #5fe07a; --green-bg: #12301b; --ink: #0c0811; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #d6a8ff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+.band { background: var(--band); color: #fff; }
+.band .wrap { padding-block: 44px 40px; }
+.eyebrow { font: 700 13px/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+h1 { font: 700 clamp(34px, 6vw, 56px)/1.05 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 66ch; font-size: 18px; margin: 0 0 10px; opacity: .97; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.fact { background: rgba(0, 0, 0, .24); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; color: var(--band2); }
+section { margin-top: 56px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 72ch; margin: 0 0 18px; }
+p { max-width: 72ch; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+a { color: var(--link); }
+.hero-video { margin-top: 18px; border-radius: 14px 14px 0 0; overflow: hidden; box-shadow: var(--shadow); background: #000; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.vcard .meta { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.vcard.wide { grid-column: 1 / -1; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 6px; }
+.cap { padding: 10px 16px 14px; color: var(--fg2); font-size: 15px; background: var(--surface); border-radius: 0 0 14px 14px; box-shadow: var(--shadow); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, .tw { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+td.num { white-space: nowrap; }
+.grp td { background: var(--row); font: 600 15px var(--display); color: var(--fg); }
+.pill { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.ok { background: var(--green-bg); color: var(--green); }
+.new { background: var(--amber-bg); color: var(--amber); }
+.sys { background: var(--red-bg); color: var(--red); }
+.star { color: var(--green); font-weight: 800; }
+.kept { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.kept li { background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kept b { display: block; font: 600 16px var(--display); margin-bottom: 2px; }
+.kept .when { font: 600 12px var(--mono); color: var(--fg3); }
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.dev { background: var(--surface); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+.dev h3 { margin: 0 0 4px; }
+.dev .rule { font: 600 13px var(--mono); color: var(--link); margin-bottom: 8px; }
+.dev ul { margin: 0; padding-left: 18px; color: var(--fg2); font-size: 15px; }
+pre { background: var(--ink); color: #efe6fa; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.55 var(--mono); }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps li { counter-increment: s; background: var(--surface); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; box-shadow: var(--shadow); }
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--band); color: #fff; font: 700 15px/28px var(--display); text-align: center; }
+.note { color: var(--fg2); font-size: 15px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.shot { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.wide { grid-column: 1 / -1; }
+.shot figcaption { padding: 12px 16px 14px; font-size: 15px; color: var(--fg2); }
+.shot figcaption b { color: var(--fg); font: 600 17px var(--display); display: block; margin-bottom: 2px; }
+.callout { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; margin-top: 16px; border-left: 5px solid var(--band2); }
+.callout b { font-family: var(--display); font-weight: 600; }
+@media (max-width: 760px) { .shots, .vgrid { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · Shop · plan, 4 Nov 2026 · the Missions texturing added to FinalShop first · your reworked frame · SelectedBuy only on a click · the 3,600 on the price's corner</div>
+    <h1>The Shop in Roblox</h1>
+    <p class="lede"><b>Newest (4 Nov): the struck 3,600 sits on the R$ 2,500's top-right corner, turned 8°.</b> In Figma the old price and its strike are now one group, Old Price Tag, on the price's corner, above the button. It turns the same way as the −30 % sticker on the other corner. In the videos it tips onto the corner as the shop opens, then its strike draws across.</p>
+    <p class="lede"><b>Before that (4 Nov): the selected look only appears when you click a price.</b> In Figma the seven SelectedBuy groups are hidden and the flat Buy ones shown. In the videos the prices rest flat. A click turns the price, fades its halftone in and stamps its yellow splat while Roblox's prompt is open. A cancel turns it back to flat.</p>
+    <p class="lede"><b>Earlier the same day: your reworked FinalShop became the design.</b> The cards are layered (plate, coloured face, shade, item art), every price wears its selected look with your yellow splat, and the packs read 500 Gems. It is taken exactly as you made it, every video is re-rendered from it, and the new layers move: faces settle onto their plates, items pop, hovered cards lift, pressed cards push into their plates, and the prices stamp their splats.</p>
+    <p class="lede">Your Figma frame <b>FinalShop</b>, planned the way Settings and Missions were. First it got the Missions texturing in Figma: green splats round the deals, and the halftone and splat on FEATURED and on every selected price. The videos below show it opening from the lobby, moving, and selling. They also show Roblox's purchase prompt, the gems flying to your counter, ✓ OWNED, the timers and the daily refresh. Every layout is shown: PC, ultrawide, TV, tablet and phone.</p>
+    <p class="lede">Nothing in the game changed. The videos keep your frame's own copy (CHRONOS, R$ 2,500, SHARDS); what the build should change is listed as decisions.</p>
+    <div class="facts">
+      <div class="fact"><b>6</b>videos</div>
+      <div class="fact"><b>0.65 s</b>to open after the wipe</div>
+      <div class="fact"><b>≤ 0.3 s</b>every tween</div>
+      <div class="fact"><b>5</b>device layouts</div>
+      <div class="fact"><b>29</b>decisions with ★</div>
+      <div class="fact"><b>15</b>texture layers added in Figma</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>Watch it</h2>
+  <p class="sub">1920 × 1080 at 30 fps, drawn from your Figma art and its exact panel shapes, in FredokaOne and Montserrat Black (what Fredoka and Montserrat become in Roblox). Every number in the plan is the value these videos use.</p>
+  <div class="hero-video"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video></div>
+  <div class="cap"><b>Tour</b> <span class="dur">13.2 s</span>: the lobby's SHOP tab, your SPAWN wipe, the shop drops in (faces settle, items pop, prices flat), hovering lifts each card off its plate, BACK closes.</div>
+  <div class="vgrid">
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/buy.jpg" src="videos/buy.mp4"></video>
+      <div class="meta"><h3>Buying <span class="dur">19.6 s</span></h3><p>Click 500 Gems: the card presses in and the price turns into your SelectedBuy, then Roblox's prompt; the gems fly to your counter (+500) · CACTUS GUN → ✓ OWNED · a cancel · the timers roll · the daily refresh flips the deals and re-stamps their prices · "+" points at CURRENCY PACKS.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <div class="meta"><h3>Tour at half speed <span class="dur">26.4 s</span></h3><p>The same tour, slowed down to study every tween and splat.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <div class="meta"><h3>Console / TV <span class="dur">11.8 s</span></h3><p>92 % inside the TV-safe area, the focus ring starts on the Featured price, the D-pad crosses the cards (each lifts as it's focused), A buys, B closes.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <div class="meta"><h3>Phone <span class="dur">16.4 s</span></h3><p>The touch layout: one row that scrolls sideways. Tap SHOP, tap a price (cancel), swipe, buy a pack, BACK.</p></div></div>
+    <div class="vcard wide"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <div class="meta"><h3>Scaling <span class="dur">15.2 s</span></h3><p>The same screen on PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV.</p></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>The 3,600 on the price's corner (4 Nov)</h2>
+  <p class="sub">You asked to put the 3,600 on the right corner of the R$ 2,500 and turn it a little. In Figma the old price and its strike are now one group, <b>Old Price Tag</b>, centred 8 px right of and 13 px above the button's top-right corner and turned 8°. Nothing was deleted, and the font and colour are unchanged.</p>
+  <figure class="shot wide" style="margin-top:12px"><img src="stills/oldtag_closeup.jpg" alt="The Featured price before, in Figma now, and in the preview" loading="lazy"><figcaption><b>Before / Figma now / the preview</b>The −30 % sticker keeps the top-left corner and the 3,600 takes the top-right one. Both lean the same way.</figcaption></figure>
+  <ul class="kept" style="margin-top:14px">
+    <li><span class="when">Where</span><b>On the top-right corner</b>Its lowest digit sits just above the yellow edge, and its right end hangs about 40 px past the button, inside the card's border. It is drawn over the button, under the −30 % sticker.</li>
+    <li><span class="when">The turn</span><b>8° anticlockwise</b>The same way as the −30 % sticker and your SelectedBuy. 8° the other way read as the tag sliding off the corner. The angle is one number (D29).</li>
+    <li><span class="when">Open</span><b>It tips onto the corner (E13)</b>It drops in with the price block, turning 0 → 8° (0.22 s Back Out). Then the strike draws across it (E4), along the turned text.</li>
+    <li><span class="when">Hover · click · bought</span><b>It stays put</b>The price grows, turns and goes ✓ OWNED underneath it.</li>
+    <li><span class="when">Phone · tablet</span><b>Same corners</b>The 3,600 sits on the touch price's top-right corner and the −30 % moves to its top-left corner, as in your frame. The border splat moves 40 px up so it doesn't cover the tag.</li>
+    <li><span class="when">Roblox</span><b>One turned Frame</b><code>OldPrice</code> with Rotation −8 holds the label and its strike, so they turn together.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>SelectedBuy only on a click (4 Nov)</h2>
+  <p class="sub">You asked to hide the SelectedBuy buttons unless the player clicks the price. In Figma the seven SelectedBuy groups are now hidden and their flat Buy groups shown (nothing deleted, so the build still has both states). The −30 % sticker shares the name, was caught by the same pass, and was put back straight away.</p>
+  <figure class="shot wide" style="margin-top:12px"><img src="stills/rest_vs_clicked.jpg" alt="Flat prices at rest above, clicked prices below" loading="lazy"><figcaption><b>At rest / clicked</b>Below, the Featured price, a deal and a pack shown as if clicked: turned 2–2.15°, halftone on the right end, the yellow splat stamped on the left end.</figcaption></figure>
+  <ul class="kept" style="margin-top:14px">
+    <li><span class="when">Rest</span><b>Flat</b>No turn, no halftone, no splat, as in your frame.</li>
+    <li><span class="when">Hover · pad focus</span><b>The card lifts</b>Face off its plate, item up 6 px, the flat price +6 %. No splat until it's clicked.</li>
+    <li><span class="when">Click · tap · A</span><b>Your SelectedBuy appears</b>Squash and a yellow burst, then the price turns (0.14 s Back Out), the halftone fades in and its yellow splat stamps (I14). Roblox's prompt opens.</li>
+    <li><span class="when">Cancel</span><b>Back to flat</b>0.10 s Quad Out; the splat dries (0.20 s Quad In).</li>
+    <li><span class="when">Bought</span><b>OWNED or flat again</b>A deal or the Featured turns ✓ OWNED; a pack goes back to flat as its gems fly.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Your reworked frame (4 Nov)</h2>
+  <p class="sub">You asked to look at the file again and redesign the plan around the new UI. Your frame was only read and exported, not edited. These are the changes, measured against the first round.</p>
+  <div class="shots">
+    <figure class="shot wide"><img src="stills/figma_old_vs_new.jpg" alt="First round frame above, reworked frame below" loading="lazy"><figcaption><b>First round / your rework</b>Layered cards in green, blue and purple; every price in its selected look with a yellow splat; 500 Gems; the FEATURED tag without its splat and halftone.</figcaption></figure>
+    <figure class="shot"><img src="stills/cards_closeup.jpg" alt="The new cards up close" loading="lazy"><figcaption><b>The new cards</b>A darker plate behind a coloured face (its edge shows on the left and bottom), a shade fading to #151515, the item art, then the text and the price.</figcaption></figure>
+    <figure class="shot"><img src="stills/select_all.jpg" alt="Every card hovered at once" loading="lazy"><figcaption><b>Hover (★ D25)</b>Every card hovered at once: faces lifted off their plates, items up 6 px, the flat prices +6 %.</figcaption></figure>
+  </div>
+  <div class="tbl" style="margin-top:18px"><table>
+    <tr><th>Part</th><th>First round</th><th>Now</th></tr>
+    <tr><td>Cards</td><td>one picture each</td><td>plate 258 × 345 + face 251 × 337 (2 px shadow) + shade + item art 141 × 149</td></tr>
+    <tr><td>Colours</td><td>from the art</td><td>green, blue, purple left to right (plates #44BE5A / #4467BE / #7844BE, faces #01F511 / #0192F5 / #BC01F5)</td></tr>
+    <tr><td>Copy</td><td>three deals, 500 / 1,200 / 3,000 SHARDS</td><td>CACTUS GUN · WEAPON SKIN ×3, 500 Gems · Currency ×3 (you took ★ D4)</td></tr>
+    <tr><td>Prices at rest</td><td>only the Featured selected</td><td>your rework: all seven selected; <b>since your click rule: all flat</b>, selected only when clicked; the packs' prices are yellow</td></tr>
+    <tr><td>Price splat</td><td>green, 59.9 × 57.1</td><td>your yellow #FFC25A, 70 × 73 on the cards and 97.8 × 95.7 on the Featured, centred on the left edge</td></tr>
+    <tr><td>FEATURED tag</td><td>splat + halftone</td><td>removed by you: off and not added back</td></tr>
+  </table></div>
+  <h3>What the new layers do</h3>
+  <ul class="kept">
+    <li><span class="when">Open · M1</span><b>Face settles, item pops</b>Each card drops in; its face settles onto its plate (−4, −4 → 0, 0.16 s); the item pops 0.8 → 1 (0.20 s Back Out); the price pops in flat.</li>
+    <li><span class="when">Hover · M2 · ★ D25</span><b>The card lifts</b>Face −3, −3 off the plate, item up 6 px and +4 %, the flat price +6 %; 0.12 s Quad Out.</li>
+    <li><span class="when">Press · M3 · ★ D26</span><b>The card pushes in</b>Face +3, +3 into the plate (0.06 s in, 0.14 s Back Out back), the item squashes, the price bursts yellow from its left end and turns into your SelectedBuy.</li>
+    <li><span class="when">Bought · M4</span><b>The item pops</b>Deals: the price turns flat and dark (✓ OWNED) and its splat dries. Packs: the gems fly out of the item art.</li>
+    <li><span class="when">Refresh · M7</span><b>New deals flip in</b>Each card flips (60 ms apart) and its item pops; prices stay flat.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Your frame, textured first</h2>
+  <p class="sub">Added at your request (4 Nov), before the plan: the texturing Missions ended with. That means the bold halftone on selected things and the green Map Voting splats round the cards. Your CLAIM splat became every price's selected-state splat. The panel halftone you removed from Missions stays off. The layers are grouped and named like Missions' (<code>Splats Behind</code>, <code>Splats On Border</code>, <code>Tag Texture</code>, <code>Buy Texture</code>, <code>Splat Buy</code>), so each is one click to hide.</p>
+  <div class="shots">
+    <figure class="shot wide"><img src="stills/figma_texturing.jpg" alt="FinalShop before and after the texturing" loading="lazy"><figcaption><b>Before / after, in Figma (first round)</b>FinalShop <code>1598:738</code> as textured before the plan. Your rework then kept the corner splats, made every price's splat yellow, and removed the FEATURED tag's splat and halftone.</figcaption></figure>
+    <figure class="shot"><img src="stills/texture_closeup.jpg" alt="Close-up of the Featured card's texturing" loading="lazy"><figcaption><b>Up close</b>The FEATURED tag (splat behind its left end, halftone on its right end), the splat on the card's right border, and the Featured price's selected look.</figcaption></figure>
+      </div>
+  <div class="tbl" style="margin-top:18px"><table>
+    <tr><th>Layer</th><th>Where</th><th>Size</th><th>Figma</th></tr>
+    <tr><td>Splats Behind ×3</td><td>DAILY DEALS' left end · BUB. GUM BOB's top-right corner · 3,000 SHARDS' bottom-right corner</td><td class="num">190 · 104 · 159×150</td><td class="tw">1613:47 (40, 43, 46)</td></tr>
+    <tr><td>Splats On Border</td><td>on the Featured card's right border, over its art, under its text</td><td class="num">120, −40°</td><td class="tw">1613:51 (50)</td></tr>
+    <tr><td>FEATURED tag</td><td>splat + halftone: <b>removed by you on 4 Nov</b></td><td class="num">—</td><td class="tw">—</td></tr>
+    <tr><td>Every SelectedBuy</td><td>halftone 25 % on the right end; since your rework a yellow splat on the left edge, under the label</td><td class="num">97×98 / 66×72 · 97.8×95.7 / 70×73</td><td class="tw">Buy Texture + Splat Buy in each price</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Figma and the preview</h2>
+  <p class="sub">Your reworked frame on top, the preview the videos draw underneath. The only differences are live values: your coins (143,879) and gems (0) in place of 999,999.</p>
+  <figure class="shot wide" style="margin-top:12px"><img src="stills/figma_vs_preview.jpg" alt="Figma frame above, preview below" loading="lazy"></figure>
+</section>
+
+<section>
+  <h2>Every state</h2>
+  <div class="shots">
+    <figure class="shot"><img src="stills/press_all.jpg" alt="Every button pressed" loading="lazy"><figcaption><b>Click splats from the left end</b>Missions' 11-04 rule: yellow on the prices, red on BACK; each card's face presses into its plate.</figcaption></figure>
+    <figure class="shot"><img src="stills/prompt.jpg" alt="Roblox purchase prompt" loading="lazy"><figcaption><b>Roblox's purchase prompt</b>Roblox draws it (this is an approximation, showing the card's item on its colour); our price waits, dimmed, until Roblox answers.</figcaption></figure>
+    <figure class="shot"><img src="stills/owned.jpg" alt="Owned items" loading="lazy"><figcaption><b>✓ OWNED (★ D9)</b>A bought deal or Featured bundle turns dark with a grey ✓ OWNED, as Missions' CLAIMED.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_noink.jpg" alt="The frame without splats or textures" loading="lazy"><figcaption><b>With the switches off</b><code>CornerSplats</code> and <code>Textures</code> false: your untextured frame, in case you want to compare.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_phone.jpg" alt="Phone layout" loading="lazy"><figcaption><b>Phone (★ D12)</b>One row that scrolls sideways; text ≥ 14 pt; prices 129 × 45 pt.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_phone_packs.jpg" alt="Phone layout scrolled to the packs" loading="lazy"><figcaption><b>Phone, scrolled to CURRENCY PACKS</b>The counters and BACK stay put; the row's ends fade.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_tablet.jpg" alt="Tablet layout" loading="lazy"><figcaption><b>Tablet</b>The touch layout a step bigger (×1.3).</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_tv.jpg" alt="TV layout" loading="lazy"><figcaption><b>TV</b>×0.92 inside the title-safe area (dashed), a B glyph on BACK.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/rest_ultra.jpg" alt="Ultrawide layout" loading="lazy"><figcaption><b>Ultrawide 21:9 (★ D13)</b>The shop stays centred; BACK sticks to the left edge and the coins and gems to the top right.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>What your recording does</h2>
+  <p class="sub">No new recording came with this ask. The Shop is the same Mamba menu family as Settings and Missions, so the plan reuses your Mamba recording (2936 × 1834, 60 fps, 11.25 s), measured frame by frame.</p>
+  <div class="tbl"><table>
+    <tr><th>Moment</th><th>What happens</th><th>Measured</th></tr>
+    <tr><td>Switch to a screen of cards</td><td>The old content goes in 1–2 frames; the colour switches in the same frame</td><td class="num">≈ 33 ms</td></tr>
+    <tr><td></td><td>The cards fade in one by one, with a small rise</td><td class="num">33–66 ms apart, ≈ 150 ms each</td></tr>
+    <tr><td>Settings opens</td><td>Tabs slide in; the panel fades up; rows drop in; buttons come last</td><td class="num">50 ms; 200 ms; 35–50 ms; ≈ 0.6 s</td></tr>
+    <tr><td>Hover a button</td><td>It grows and its glow brightens</td><td class="num">≈ 5 %, ≈ 100 ms</td></tr>
+    <tr><td>Close the menu</td><td>The menu fades out</td><td class="num">≈ 100–150 ms</td></tr>
+  </table></div>
+  <p class="note">It never uses bounces on whole panels, loops or idle motion. <b>Pace rule:</b> every control tween ≤ 300 ms; the whole open ≈ 0.65 s after the SPAWN wipe; the ink runs at its own quarter speed.</p>
+  <figure class="shot wide" style="margin-top:14px"><img src="stills/rank_sheet.jpg" alt="Frame sheet of the reference recording's card stagger" loading="lazy"><figcaption><b>The card stagger, 1/60 s steps</b>From the Rank screen (4.8–5.8 s), the closest thing in the recording to a grid of shop cards.</figcaption></figure>
+</section>
+
+<section>
+  <h2>Your earlier picks it keeps</h2>
+  <ul class="kept">
+    <li><span class="when">10-13</span><b>SPAWN wipe on every menu</b>Opening the Shop plays it (already on for WeaponShop); closing doesn't.</li>
+    <li><span class="when">10-15</span><b>"A list dropdown"</b>The cards drop in from above, 35 ms apart.</li>
+    <li><span class="when">10-12</span><b>Reduce Motion ignored</b>Every motion plays for everyone.</li>
+    <li><span class="when">10-08</span><b>The weapon showroom</b>Robux bundles through the one StoreService, the bundle card, gifts and the Inspect room stay as they are.</li>
+    <li><span class="when">11-02 → 11-04</span><b>"The same texturing"</b>Ink at Size 0.6, only the bold halftone, the green corner splats round the cards, your CLAIM splat, click splats from the left end, a selected button wears its splat. No panel halftone (you removed it on 11-04), no stripes, no grunge, no gooey border.</li>
+    <li><span class="when">11-02</span><b>The lobby bar</b>SHOP keeps its art and red badge; the coin and gem bars too. Their "+" said "Soon!" until a store existed (Missions D16): now it points at CURRENCY PACKS.</li>
+    <li><span class="when">10-30</span><b>The one live change (D1)</b>SHOP opens this screen instead of "The Shop is on its way"; that minimal frame stays as the rollback.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>How it looks in Roblox</h2>
+  <ul>
+    <li><b>Text:</b> FredokaOne at TextSize 1.155 × the Figma size; the struck 3,600 in Montserrat Black, on a Frame turned −8 with its strike inside.</li>
+    <li><b>Shapes:</b> the rough-edged tags, headers, prices, the −30 % sticker and BACK are uploaded pictures (9-slice where they stretch), each with its Figma drop shadow baked in.</li>
+    <li><b>Cards:</b> one picture each (art + mask + dark base); the Featured card is one picture with its white border and shadow.</li>
+    <li><b>SelectedBuy:</b> the price Frame's <code>Rotation = −2</code> (Roblox turns clockwise for plus values), a second, halftoned picture cross-fading in, and the splat as a child ImageLabel, so it turns with it.</li>
+    <li><b>Splats:</b> ImageLabels reusing MapVotingScreen's splat image, ImageColor3 #49F365.</li>
+  </ul>
+  <pre>ShopScreen (ScreenGui, Menu layer DisplayOrder 43 = WeaponShopScreen's slot, IgnoreGuiInset, ScreenInsets = DeviceSafeInsets)
+├ Background            Base Color #C05CFF + Pattern, fills the whole screen
+├ SplatsBehind          three corner splats
+└ Board                 1920 × 1080, centred, scaled, AnchorPoint 0.5, 0.5
+  ├ Featured            card art, SplatsOnBorder, FeaturedTag, Title, Subtitle, RarityTag, Includes,
+  │                     Timer, Price (old, strike, Buy[Selected], Discount)
+  ├ DailyDeals          header, Refresh, 3 × Card (art, Tag, Name, Sub, Buy[Selected, Owned])
+  ├ CurrencyPacks       header, 3 × Card (white Buy[Selected])
+  ├ Left (pinned left)  Back
+  ├ Right (pinned right) Coins, Gems (icon, holder, number, +, +N)
+  ├ FlyLayer            gems in flight, ink droplets
+  └ FocusRing           gamepad only</pre>
+  <h3>Copy the build should change (your frame keeps the reference game's)</h3>
+  <div class="tbl"><table>
+    <tr><th>In your frame</th><th>Becomes</th><th>Why</th></tr>
+    <tr><td>CHRONOS · DARK EVO. SKIN + the Chronos render</td><td>The live Featured bundle (today's TEST BUNDLE: Koi Ink AK + Ink Pistol) and its render (★ D2)</td><td>Chronos is the reference game's art; bundles hold gun + skin pairs</td></tr>
+    <tr><td>INCLUDES SKIN • TRAIL • EMOTE</td><td>What the bundle really grants</td><td>Trails don't exist; emotes aren't items</td></tr>
+    <tr><td>CACTUS GUN · WEAPON SKIN ×3, the beanie art ×6</td><td>Three of the 50 skins / bundles, drawn by the day, each with its render (★ D3, D28)</td><td>Placeholders; hats are never drawn in this game</td></tr>
+    <tr><td>500 Gems · Currency ×3</td><td>500 / 1,200 / 3,000 Gems with their bonus lines (you already chose Gems, ★ D4)</td><td>Three packs at one size don't need three cards</td></tr>
+    <tr><td>R$ 2,500 on all seven</td><td>Each product's own price (★ D6)</td><td>Product ids are still 0; the prices are yours</td></tr>
+    <tr><td>999,999 / 999,999</td><td>Your coins / gems</td><td>Live counters</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Every element and what drives it</h2>
+  <p class="sub"><span class="pill ok">live</span> today · <span class="pill new">small client work</span> · <span class="pill sys">new system</span>. From a read-only map of the newest local code mirrors (10-29 to 11-03; Studio was closed).</p>
+  <div class="tbl"><table>
+    <tr><th>Element</th><th>Game field / system</th><th>Status</th></tr>
+    <tr><td>SHOP tab → this screen</td><td><code>soonRoute</code> sends Shop to PassScreen.Minimal today; a new ShopController (LobbyController is at 194 / 200 locals)</td><td><span class="pill new">client</span></td></tr>
+    <tr><td>Opening</td><td><code>UiScreens.OpenWipe</code> (WeaponShop already on); DisplayOrder 43 by taking WeaponShopScreen's slot (38–46 are all taken)</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>Prices, buying</td><td><code>StoreService</code>: the one ProcessReceipt, PromptProductPurchase, gifts; <code>StoreButtons</code> show SOON / OWNED ✓; product ids are 0</td><td><span class="pill ok">flow live</span> <span class="pill sys">real products</span></td></tr>
+    <tr><td>Featured card</td><td><code>BundleCatalog</code> has TEST BUNDLE only; no old price, %, tags or "includes" fields</td><td><span class="pill sys">fields</span></td></tr>
+    <tr><td>DAILY DEALS + REFRESH IN</td><td>No rotation exists; countdown formatters exist ("6D 23H 59M")</td><td><span class="pill sys">rotation</span> <span class="pill new">short timer</span></td></tr>
+    <tr><td>CURRENCY PACKS, gems</td><td>No gems field (the counter is always 0), no Shards; packs need their own grant in the receipt handler</td><td><span class="pill sys">v13 + products</span></td></tr>
+    <tr><td>Coins counter</td><td><code>HudPolished.SetCurrency</code>: 0.6 s count-up with "+N"</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>Owned</td><td><code>ProfileAdapter.owns</code>; bundles' Owned from StoreCatalog</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>"+" buttons</td><td>HudPolished "Soon!" bubble today</td><td><span class="pill new">→ packs</span></td></tr>
+    <tr><td>Inspect</td><td><code>Showroom.tryOutBundle</code>; leaving re-opens the bundle card today</td><td><span class="pill new">return to Shop</span></td></tr>
+    <tr><td>SHOP badge</td><td><code>SetBadge("Shop", n)</code>, forced to 0 by the minimal lobby</td><td><span class="pill new">new-deals rule</span></td></tr>
+    <tr><td>BACK, pad, touch</td><td>InputRouting Back (Shop allowed), SelectionGroup, CAS 3101, ≥ 44 touch</td><td><span class="pill ok">live</span> <span class="pill new">Shop's graph</span></td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Every tween</h2>
+  <p class="sub">Every control ≤ 300 ms; cards 35 ms apart; the open is done by ≈ 0.65 s after the wipe. Times are from the start of the moment.</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo</th></tr>
+    <tr class="grp"><td colspan="4">M1 · Open (at the wipe's OnReveal + 0.05 s)</td></tr>
+    <tr><td></td><td>Featured card</td><td>slides in from the left</td><td class="tw">X −70 → 0, 0.22 Cubic Out; fade 0.16</td></tr>
+    <tr><td></td><td>its lines</td><td>FEATURED, CHRONOS, subtitle, LEGENDARY, includes, timer, 3,600 stack in</td><td class="tw">+0.10 … +0.28: Y −10 → 0, 0.15 Cubic Out; tags pop 0.8 → 1, 0.18 Back Out</td></tr>
+    <tr><td></td><td>the sale</td><td>the 3,600 tips onto the price's corner and its strike draws across, the −30 % stamps, the price pops</td><td class="tw">+0.28 Rotation 0 → −8 0.22 Back Out · +0.33 ScaleX 0 → 1 0.18 · +0.38 0.6 → 1 0.22 Back Out · +0.30 0.8 → 1 0.22 Back Out</td></tr>
+    <tr><td></td><td>sections</td><td>headers slide in, cards drop in, tags and prices pop</td><td class="tw">headers +0.08 / +0.20; cards +0.12 / +0.24 + 0.035·i, Y −14 → 0 0.15; +0.10 / +0.12 pops</td></tr>
+    <tr><td></td><td>coins, gems, BACK</td><td>drop / slide in</td><td class="tw">+0.10 / +0.15 Y −18 → 0 · +0.30 X −46 → 0</td></tr>
+    <tr><td>M1+</td><td>Open, the new layers</td><td>each face settles onto its plate, each item pops, each price pops in flat</td><td class="tw">+0.04 (−4,−4)→0 0.16 Cubic Out · +0.08 0.8→1 0.20 Back Out</td></tr>
+    <tr><td>M2</td><td>Hover / pad focus (★ D25)</td><td>prices rest flat (your click rule): the face lifts off its plate, the item rises, the flat price grows</td><td class="tw">face (−3,−3), item −6 px ×1.04, price +6 %; 0.12 Quad Out</td></tr>
+    <tr><td>M3</td><td>Click (★ D26 + your click rule)</td><td>the face presses into its plate, the price squashes and bursts yellow, then turns into your SelectedBuy (its splat stamps, I14); back to flat on cancel</td><td class="tw">face (+3,+3) 0.06 Quad In → 0.14 Back Out; price 0.94; Rotation 0→−2.15 0.14 Back Out; flat again 0.10</td></tr>
+    <tr><td>M4</td><td>Buy</td><td>the price waits, dimmed, for Roblox's prompt; granted: a burst, then gems fly (packs) or ✓ OWNED (items)</td><td class="tw">5 gems 40 ms apart, 0.52 InOut Cubic; +N 0.9 s; OWNED 0.14 Quad Out</td></tr>
+    <tr><td>M5</td><td>SOON (no product id)</td><td>grey SOON; a press shakes it</td><td class="tw">±7 px, 3 swings, 0.25 s</td></tr>
+    <tr><td>M6</td><td>Timer roll</td><td>REFRESH IN each minute, ENDS IN each hour</td><td class="tw">±26 px + fade, 0.18 Cubic Out</td></tr>
+    <tr><td>M7</td><td>Daily refresh</td><td>the deals flip to the new day's, an ink dot each</td><td class="tw">ScaleX 1 → 0 0.09 In, 0 → 1 0.16 Back Out, 60 ms apart</td></tr>
+    <tr><td>M8</td><td>"+" (★ D11)</td><td>CURRENCY PACKS pops and wears its splat, the prices pulse; touch scrolls there</td><td class="tw">0.24 bumps 50 ms apart; scroll 0.52 Cubic Out</td></tr>
+    <tr><td>M9</td><td>Close</td><td>cards fold up from the bottom, then everything fades</td><td class="tw">0.09 Quad In 20 ms apart; 0.20 Cubic In, 0.985</td></tr>
+    <tr><td>M10–M12</td><td>Touch, scroll, focus ring</td><td>press on touch-down; momentum scroll with soft ends; the ring glides</td><td class="tw">0.52–0.70 Cubic Out · 0.12 Cubic Out</td></tr>
+  </table></div>
+  <pre>-- ShopMotion holds this table as data (as SettingsMotion / MissionsMotion)
+-- ShopMotion.T.Select.Turn = { Time = 0.14, Style = "Back", Dir = "Out", To = -2 }   -- Rotation of the price Frame
+-- ShopMotion.T.Open.Cards  = { Time = 0.15, Style = "Cubic", Dir = "Out", Delay = 0.12, Stagger = 0.035, From = -14 }</pre>
+  <h3>Ink splats (InkFx, Size 0.6, ink at a quarter speed)</h3>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>When</th><th>The splat</th></tr>
+    <tr><td>I1</td><td>Open</td><td>two splats land behind the Featured card (darker green, then green) and peek out of its edges</td></tr>
+    <tr><td>I2</td><td>—</td><td>off since 4 Nov: you removed the FEATURED tag's splat</td></tr>
+    <tr><td>I3</td><td>Any press</td><td>a burst from the button's left end, 6–8 droplets</td></tr>
+    <tr><td>I14</td><td>Click (4 Nov, your rule)</td><td>the clicked price's yellow splat stamps as it turns into SelectedBuy (3 droplets); it dries on cancel or when bought. BACK and "+" keep their green hover splats</td></tr>
+    <tr><td>I5 · I6</td><td>Purchase · gems land</td><td>a big burst and a dot · a blue dot on the gem icon</td></tr>
+    <tr><td>I7</td><td>The Featured price pops in</td><td>its yellow splat stamps (+0.36 s) and stays</td></tr>
+    <tr><td>I8 · I9 · I10</td><td>Refresh · −30 % · "+"</td><td>a dot on each new deal · a pink stamp · CURRENCY PACKS' splat</td></tr>
+    <tr><td>I11</td><td>Close</td><td>the ink dries with the screen</td></tr>
+  </table></div>
+  <p class="note">Left out on purpose: idle loops (no pulsing prices, no spinning Featured art, no moving background), bounces on whole panels, drips, any border animation.</p>
+</section>
+
+<section>
+  <h2>Console, PC and mobile</h2>
+  <div class="devices">
+    <div class="dev"><h3>PC 16:9</h3><div class="rule">board 1920 × 1080 at 100 %</div><ul><li>your frame exactly; scale = min(W / 1920, H / 1080)</li></ul></div>
+    <div class="dev"><h3>Ultrawide 21:9</h3><div class="rule">edge pins (★ D13)</div><ul><li>shop centred; BACK left, coins / gems right</li><li>the background fills the sides</li></ul></div>
+    <div class="dev"><h3>Console / TV</h3><div class="rule">× 0.92 title-safe</div><ul><li>focus ring starts on the Featured price (★ D14)</li><li>A buys, Y inspects (★ D8), B = BACK</li><li>Roblox's prompt takes the pad</li></ul></div>
+    <div class="dev"><h3>Tablet</h3><div class="rule">touch layout × 1.3</div><ul><li>one row that scrolls sideways</li><li>cards 286 × 390; names ≈ 24 pt</li></ul></div>
+    <div class="dev"><h3>Phone</h3><div class="rule">844 × 390 pt (★ D12)</div><ul><li>Featured, DAILY DEALS, CURRENCY PACKS in one row (743 px to scroll)</li><li>text ≥ 14 pt; prices 129 × 45 pt; BACK 176 × 58</li><li>the plain board would leave names at ≈ 7 pt</li></ul></div>
+  </div>
+  <p class="note"><b>Gamepad graph:</b> ▶ from the Featured card to the first deal; ◀ ▶ along a row; ▲ ▼ between DAILY DEALS and CURRENCY PACKS; ◀ from a first card back to the Featured price; ▲ from the deals to the gem "+". <b>Keyboard:</b> no new key; Backspace closes. <b>Touch:</b> no hover; press on touch-down; 44 pt targets; momentum scroll.</p>
+</section>
+
+<section>
+  <h2>Decisions</h2>
+  <p class="sub">★ = recommended; the videos show the ★ choices (with your frame's own copy).</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr>
+    <tr><td>D1</td><td>Where the Shop opens</td><td><span class="star">★</span> The lobby's SHOP tab</td><td>a "+" only · a key</td></tr>
+    <tr><td>D2</td><td>The Featured card</td><td><span class="star">★</span> The live Robux bundle (today's TEST BUNDLE) with old price, %, tags and "includes"; its render replaces Chronos</td><td>keep Chronos for now · a skin of the week</td></tr>
+    <tr><td>D3</td><td>DAILY DEALS</td><td><span class="star">★</span> 3 a day from the 50 skins and bundles, the same for everyone, new at 00:00 UTC</td><td>3 a week · a list you edit</td></tr>
+    <tr><td>D4</td><td>SHARDS</td><td><span class="star">★</span> GEMS (Missions' currency, profile v13)</td><td>coin packs · a separate "shards"</td></tr>
+    <tr><td>D5</td><td>What gems buy</td><td><span class="star">★</span> Crates and future gem deals; every price on this frame stays Robux</td><td>deals priced in gems</td></tr>
+    <tr><td>D6</td><td>Prices</td><td><span class="star">★</span> Yours; a starting ladder: 500 GEMS R$ 99, 1,200 R$ 219, 3,000 R$ 479; skins R$ 149–449; the bundle R$ 799 (from 1,149)</td><td>R$ 2,500 everywhere</td></tr>
+    <tr><td>D7</td><td>What SelectedBuy means</td><td><b>Decided by you (4 Nov): flat at rest; it appears on a click</b> and stays while Roblox's prompt is open</td><td>stays selected until another price is clicked</td></tr>
+    <tr><td>D8</td><td>Clicking a card's art</td><td><span class="star">★</span> Inspect (the live showroom), back to the Shop; Y on a pad</td><td>does nothing</td></tr>
+    <tr><td>D9</td><td>Bought items</td><td><span class="star">★</span> ✓ OWNED on a dark button; the card stays</td><td>hide them · show the next offer</td></tr>
+    <tr><td>D10</td><td>No product id yet</td><td><span class="star">★</span> SOON in grey, shakes when pressed</td><td>hide the card</td></tr>
+    <tr><td>D11</td><td>The "+" buttons</td><td><span class="star">★</span> Point at CURRENCY PACKS (and open the Shop there from elsewhere)</td><td>keep "Soon!"</td></tr>
+    <tr><td>D12</td><td>Phones and tablets</td><td><span class="star">★</span> One row that scrolls sideways</td><td>the scaled board · two rows scrolling down</td></tr>
+    <tr><td>D13</td><td>Wide screens</td><td><span class="star">★</span> Edge pins, as Missions</td><td>all centred</td></tr>
+    <tr><td>D14</td><td>Pad focus on open</td><td><span class="star">★</span> The Featured price</td><td>the first deal</td></tr>
+    <tr><td>D15</td><td>Ink splats</td><td><span class="star">★</span> On: InkFx, Size 0.6, TimeScale 4</td><td>Size 1 / 0.4 · off</td></tr>
+    <tr><td>D16</td><td>Textures</td><td><span class="star">★</span> On: FEATURED + the selected yellow prices</td><td>stronger · off</td></tr>
+    <tr><td>D17</td><td>Splat colour</td><td><span class="star">★</span> The settings green #49F365</td><td>price yellow · FEATURED pink · player's ink</td></tr>
+    <tr><td>D18</td><td>SHOP badge</td><td><span class="star">★</span> New deals since your last visit</td><td>today's rule · none</td></tr>
+    <tr><td>D19</td><td>Sounds</td><td><span class="star">★</span> UI bus cues from your SFX plan</td><td>silent for now</td></tr>
+    <tr><td>D20</td><td>Keyboard</td><td><span class="star">★</span> No new key</td><td>a key for the Shop</td></tr>
+    <tr><td>D21</td><td>The import's board</td><td><span class="star">★</span> From Base Color (your frame unchanged)</td><td>add a Screen Mask</td></tr>
+    <tr><td>D22</td><td>The fine panel halftone</td><td><span class="star">★</span> Off (you removed it from Missions)</td><td>on, in the Featured card's corner at 10 %</td></tr>
+    <tr><td>D23</td><td>Click splats</td><td><span class="star">★</span> From the left end (Missions D23)</td><td>from the middle</td></tr>
+    <tr><td>D25</td><td>Hovering a layered card</td><td><span class="star">★</span> The face lifts off its plate, the item rises, the price boosts</td><td>only the price boosts · the card grows 3 %</td></tr>
+    <tr><td>D26</td><td>Pressing a card's price</td><td><span class="star">★</span> The face presses into its plate</td><td>only the price squashes</td></tr>
+    <tr><td>D27</td><td>The yellow price splats</td><td><span class="star">★</span> Stamp on the click, dry on cancel or when bought</td><td>stay still while selected</td></tr>
+    <tr><td>D28</td><td>The item art</td><td><span class="star">★</span> One render per item before release (the beanie is a placeholder)</td><td>—</td></tr>
+    <tr><td>D29</td><td>The 3,600 tag</td><td><span class="star">★</span> <b>Your ask (4 Nov):</b> on the price's top-right corner, turned 8° the same way as the −30 % sticker (<code>OldPriceTilt</code> = 8)</td><td>8° clockwise (reads as sliding off) · 4° · flat</td></tr>
+    <tr><td>D24</td><td>Which FinalShop</td><td><span class="star">★</span> <code>1598:738</code>, with the Featured card. <b>Decided 4 Nov: "Keep this one".</b></td><td>the second one, <code>1606:1144</code> (not chosen)</td></tr>
+  </table></div>
+  <div class="callout"><b>Decided (4 Nov): the plan stays on this FinalShop.</b> A second "FinalShop" group (<code>1606:1144</code>: DAILY DEALS and CURRENCY PACKS only, no Featured card) appeared while this plan ran. You chose to keep the one with the Featured card (<code>1598:738</code>, now at −8672, 11310), so that is the design the plan, the videos and the build follow. The second group is left alone.</div>
+</section>
+
+<section>
+  <h2>Building it, when you say go</h2>
+  <ol class="steps">
+    <li><b>Import</b> FinalShop with <code>figma-roblox-ui-import --board</code> (board = Base Color), then the runtime <code>UI.ShopScreen</code> in WeaponShopScreen's slot (DisplayOrder 43, id "Shop"). The old coin shop is parked as the rollback.</li>
+    <li><b>Route</b> the SHOP tab here; "The Shop is on its way" stays as the rollback.</li>
+    <li><b>ShopController + ShopMotion</b> (the tween table as data, with the InkFx / Textures / CornerSplats / ClickSplatSide / SelectSplat / RestSelected switches) and the binder.</li>
+    <li><b>Client work:</b> SelectedBuy, the buy flow on StoreService (SOON while ids are 0), OWNED, the short timers, the badge, the pad graph, the touch row, "+" → packs, Inspect.</li>
+    <li><b>Systems, one by one:</b> gems + pack products, Featured fields, the daily rotation, your product ids and prices, PolicyService before anything random. The screen can ship first on today's bundle.</li>
+    <li><b>Go live</b> with <code>roblox-ui-go-live</code>, then the checks: 11 sizes, device emulator, gamepad, your own Player, StoreSimulate, specs.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Files</h2>
+  <p class="note">Everything is in <code>reference/shop/</code>: <code>PLAN.md</code> (the full plan), <code>preview/shop.js</code> (the engine), <code>preview/demos.js</code>, <code>preview/art/</code> (your Figma exports), <code>videos/</code>, <code>page/</code>. Earlier rounds are kept in <code>videos/v1_first_round/</code>, <code>v2_all_selected/</code> and <code>v3_old_price_left/</code> (the 3,600 left of the price), with their stills and engines. Recorder ports 9349 / 9350.</p>
+</section>
+
+</main>

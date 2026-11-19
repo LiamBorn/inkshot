@@ -1,0 +1,26 @@
+[
+ {
+  "old_string": "unchanged) go up / down / faster, squid form is blocked and the state stays KidAir. IsFlying().\n\tOwner: Chat 03",
+  "new_string": "unchanged) go up / down / faster, squid form is blocked and the state stays KidAir. IsFlying().\n\tJump pads (2026-10-09): a step that starts grounded on a map jump pad (Shared/Movement/JumpPads: the\n\tground probe's part is in <map>.Interactables.JumpBoost or tagged JumpPad) launches the character\n\tstraight up through MovementCore.ApplyImpulse in that same step (feet apex JumpPadConfig.LaunchHeight\n\tabove the pad top, run momentum kept), suppresses the hard landing and fires Jumped(false). Not while\n\tcontrols are locked, passive or flying; JumpPadConfig.Cooldown between launches. The server sanctions\n\tthe arc (MovementValidationService). DevBridge \"State\" carries PadLaunches.\n\tOwner: Chat 03"
+ },
+ {
+  "old_string": "local MovementEnvironment = require(ReplicatedStorage.Shared.Movement.MovementEnvironment)\n",
+  "new_string": "local MovementEnvironment = require(ReplicatedStorage.Shared.Movement.MovementEnvironment)\nlocal JumpPads = require(ReplicatedStorage.Shared.Movement.JumpPads)\n"
+ },
+ {
+  "old_string": "local flyInput: CharacterDriver.FlyInput = { Move = Vector3.zero, Fast = false, AimYaw = nil }\n",
+  "new_string": "local flyInput: CharacterDriver.FlyInput = { Move = Vector3.zero, Fast = false, AimYaw = nil }\n\n-- Jump pads (2026-10-09): the next launch allowed at (os.clock), and the launches this session (DevBridge).\nlocal pad = { ReadyAt = -math.huge, Launches = 0 }\n"
+ },
+ {
+  "old_string": "local lastTraced = \"\"\n",
+  "new_string": "-- Jump pads (2026-10-09): grounded on a pad at the start of the step -> launched in this very step (the\n-- impulse is applied at the start of the core step: it leaves the ground at once, no coyote jump).\nlocal function tryPadLaunch(current: CharacterDriver.Driver, now: number)\n\tlocal motor = current.Motor\n\tif current.Passive or not motor.Grounded or now < pad.ReadyAt then\n\t\treturn\n\tend\n\tlocal ground = motor.GroundInstance\n\tif ground == nil or not JumpPads.IsPad(ground) then\n\t\treturn\n\tend\n\tlocal launch = JumpPads.Describe(ground :: BasePart).Velocity\n\tpad.ReadyAt = now + JumpPads.Config.Cooldown\n\tpad.Launches += 1\n\t-- The take-off replaces the vertical velocity (ground following may hold a small one); the run momentum stays.\n\tMovementCore.ApplyImpulse(motor, Vector3.new(launch.X, launch.Y - motor.Velocity.Y, launch.Z))\n\tif JumpPads.Config.SuppressHardLanding then\n\t\tmotor.SuppressHardLanding = true\n\tend\n\tMovementController.Jumped:Fire(false)\nend\n\nlocal lastTraced = \"\"\n"
+ },
+ {
+  "old_string": "\t\tdriverInput.Squid = wantSquid\n\n\t\tevents = current:Step(dt, driverInput)",
+  "new_string": "\t\tdriverInput.Squid = wantSquid\n\n\t\tif not locked then\n\t\t\ttryPadLaunch(current, now)\n\t\tend\n\t\tevents = current:Step(dt, driverInput)"
+ },
+ {
+  "old_string": "\t\tFlying = current ~= nil and current.Flying, -- the last step was a fly step\n\t}",
+  "new_string": "\t\tFlying = current ~= nil and current.Flying, -- the last step was a fly step\n\t\tPadLaunches = pad.Launches, -- (jump pads 2026-10-09) launches this session\n\t}"
+ }
+]

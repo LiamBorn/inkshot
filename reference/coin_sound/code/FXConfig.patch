@@ -1,0 +1,13 @@
+--- FXConfig.before.lua	2026-10-08 19:08:12
++++ new/FXConfig.lua	2026-10-08 19:08:28
+@@ -832,7 +832,9 @@
+ 		SplatVolume = 0.3, -- the SplatSmall cue at a coin's first landing (positional)
+ 		ParticleColor = Color3.fromRGB(255, 205, 80), -- the gold bank of CoinBurst / CoinPickup / CoinSplat
+ 		Sound = {
+-			Cue = "XpTick", -- the results screen's coin tick (AudioConfig sample "Coin")
++			-- (2026-10-08, user request: "make the coin pickup play a sound") its own coin pickup cue (AudioConfig
++			-- CoinPickup, a bright 0.5 s coin sound); it was the results screen's quiet coin tick (XpTick)
++			Cue = "CoinPickup",
+ 			Volume = 0.9,
+ 			PitchStep = 0.06, -- each coin of a quick run ticks a little higher
+ 			PitchMax = 1.6,

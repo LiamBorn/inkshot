@@ -1,0 +1,36 @@
+--- before/RespawnService.lua	2026-10-11 20:44:42
++++ after/RespawnService.lua	2026-10-11 21:05:57
+@@ -4,7 +4,10 @@
+ 	spawns, spawn protection, and character (re)creation without duplicates.
+ 
+ 	* Eliminations (DamageService.Eliminated) respawn after the delay (SetDelay; MatchService sets the
+-	  mode's RespawnRules.Delay, default PlayerConfig.Respawn.Time), only while enabled.
++	  mode's RespawnRules.Delay, default PlayerConfig.Respawn.Time), only while enabled. (2026-10-11, user request:
++	  auto respawn 5 s after the death screen's countdown reached 0) The delay ends at the READY time (the countdown's
++	  0; RESPAWN NOW is allowed from then: GetReadyTime, record attribute RespawnReadyAt); a PLAYER's automatic
++	  respawn (GetRespawnTime, RespawnAt) comes PlayerConfig.Respawn.RespawnNow.AutoGrace s later, a bot's at once.
+ 	* New combatants get their first spawn as soon as respawns are enabled; SpawnNow forces a spawn.
+ 	  A living combatant that loses its character without an elimination (fell out of the world,
+ 	  despawned elsewhere) is respawned after the delay.
+@@ -159,11 +162,20 @@
+ 	current("SpawnNow"):SpawnNow(combatantId)
+ end
+ 
+--- ServerTime of the pending respawn; nil when alive, spawning, or while respawns are disabled.
++-- ServerTime of the pending (automatic) respawn; nil when alive, spawning, or while respawns are disabled.
+ function RespawnService:GetRespawnTime(combatantId: CombatantId): number?
+ 	return current("GetRespawnTime"):GetRespawnTime(combatantId)
+ end
+ 
++--[[
++	(+, 2026-10-11, respawn grace) ServerTime from which the pending respawn may be asked for (the death screen's
++	countdown ends; MatchService RespawnNowRules): GetRespawnTime minus a player's PlayerConfig.Respawn.RespawnNow
++	.AutoGrace, = GetRespawnTime for bots; nil whenever GetRespawnTime is nil.
++]]
++function RespawnService:GetReadyTime(combatantId: CombatantId): number?
++	return current("GetReadyTime"):GetReadyTime(combatantId)
++end
++
+ ------------------------------------------------------------------------------------------------
+ -- Additive API (documented in Documentation/handoffs/08-damage-respawn.md)
+ ------------------------------------------------------------------------------------------------

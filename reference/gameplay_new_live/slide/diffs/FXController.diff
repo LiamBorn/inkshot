@@ -1,0 +1,44 @@
+--- before/FXController.lua	2026-10-14 19:10:00
++++ after/FXController.lua	2026-10-14 19:24:46
+@@ -21,7 +21,9 @@
+ 	  * MovementController (local)       FormChanged, Dived, Emerged, LedgePopped, Jumped(swimJump),
+ 	                                     Landed(speed), SwimWake(feet, velocity), state -> swim / climb /
+ 	                                     sizzle loops, the submerged tint and the swim speed lines (SpeedLines;
+-	                                     FormChanged -> Squid adds a short burst)
++	                                     FormChanged -> Squid adds a short burst); (GameplayNew slide 2026-10-14)
++	                                     SlideChanged: a slide's start bursts the speed lines and kicks up my ink
++	                                     at the feet (SlideConfig.Fx); my puppet holds the low "Slide" pose meanwhile
+ 	  * combatant records                HP drops (remote hit splash + body sound), SpecialReady
+ 	                                     (sparkles, local chime, glow trickle), local ink (low-ink hint,
+ 	                                     refill full), State (remote swim wakes, footsteps)
+@@ -2395,6 +2397,30 @@
+ 	connect(movement.Jumped, onLocalJumped)
+ 	connect(movement.Landed, onLocalLanded)
+ 	connect(movement.SwimWake, onLocalSwimWake)
++	-- (GameplayNew slide 2026-10-14; reference/gameplay_new_live/slide) my slide: its start bursts the speed lines and kicks
++	-- up my ink at the feet (SlideConfig.Fx); my puppet holds the low "Slide" pose while it runs. Inline, with SlideConfig
++	-- required here: this module's top level is at Luau's 200-local limit.
++	connect(movement.SlideChanged, function(sliding: boolean)
++		if not started then
++			return
++		end
++		local id = localId()
++		if id ~= nil then
++			CharacterVisualController:PlayAction(id, "Slide" :: any, { Active = sliding == true })
++		end
++		if sliding ~= true then
++			return
++		end
++		local fx = (require(ReplicatedStorage.Shared.Config.SlideConfig) :: any).Fx
++		if speedLines and fx.SpeedLineBurst > 0 then
++			(speedLines :: SpeedLines.SpeedLines):Burst(fx.SpeedLineBurst)
++		end
++		local feet = if fx.InkKick then localFeet() else nil
++		if feet then
++			playRecipe("JumpSplash", feet, { Color = localColor(), Local = true, Scale = fx.InkKickScale })
++		end
++		recordTrace("Slide", feet)
++	end)
+ 	local weapon = WeaponController :: any
+ 	connect(weapon.LocalShot, onLocalShot)
+ 	connect(weapon.EmptyClicked, onEmptyClicked)

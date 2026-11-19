@@ -1,0 +1,31 @@
+--- AudioConfig.before.lua	2026-10-08 19:08:12
++++ new/AudioConfig.lua	2026-10-08 19:08:28
+@@ -66,6 +66,7 @@
+ local APM = "APMOfficial" -- APM Music (public, free)
+ local ROBLOX = "Roblox" -- classic Roblox sounds (public)
+ local BUILTIN = "Roblox (built-in content)"
++local DAILY = "DailySoundsFX" -- Daily Sounds free game sounds (public, free; synthesized, no samples)
+ 
+ local function sample(id: number | string, name: string, creator: string, volume: number, start: number?, length: number?): SampleSpec
+ 	local content = if type(id) == "number" then "rbxassetid://" .. tostring(id) else id
+@@ -136,6 +137,10 @@
+ 	Victory      = sample(9038916885, "Up For Anything - Tag3", APM, 0.78),
+ 	Defeat       = sample(9040173087, "Playful Little Memories (sting a)", APM, 1.71),
+ 	Coin         = sample(9117374232, "Ping Pong Ball Bouncing On Wood Paddle 10 (SFX)", PSE, 3.52),
++	-- (2026-10-08, user request: "make the coin pickup play a sound") a bright 0.5 s coin pickup for the coin
++	-- drop's pickups; measured silently in Studio (AudioPlayer -> AudioAnalyzer): RMS peak 0.58 -> 0.25, onset
++	-- 17 ms. Roblox's CoinTransfer_01 (127645268874265) was the other candidate: a 1.66 s jingle, too long
++	CoinPickup   = sample(130378474223829, "Coin Pickup - Daily Sounds", DAILY, 0.43),
+ 	LevelUp      = sample(1839881844, "Spinning Around (b)", APM, 0.56, 0, 3),
+ 	-- menus
+ 	UiClick      = sample(9119981083, "Temple Blocks Impact Some Double Hits 12 (SFX)", PSE, 1.39),
+@@ -243,6 +248,9 @@
+ 	FlagReturned   = cue("Chime",       "UI", 0.3, 1, 0),
+ 	FlagCaptured   = cue("Cymbal",      "UI", 0.45, 1, 0),
+ 	XpTick         = cue("Coin",        "UI", 0.4, 4, 0.01, 0.03),
++	-- (2026-10-08) a coin of the coin drop reaching the player (FXController; FXConfig.CoinDrop.Sound: pitch
++	-- rising along a quick run of pickups)
++	CoinPickup     = cue("CoinPickup",  "UI", 0.5, 6, 0.02, 0.03),
+ 	LevelUp        = cue("LevelUp",     "UI", 0.4, 1, 0),
+ 
+ 	-- menus (Chat 14 / 27 call these)

@@ -1,0 +1,186 @@
+  <section class="facts" aria-label="At a glance">
+    <div class="fact"><div class="k">Your frames</div><div class="v">3 frames, 1 screen</div><div class="s">InkShotLoadout = Home; InkShotLoadoutSelect + Locked = the list page</div></div>
+    <div class="fact"><div class="k">Opening</div><div class="v">A list dropdown, about 0.85 s</div><div class="s">The stats card unrolls and its rows drop in one by one</div></div>
+    <div class="fact"><div class="k">Buttons</div><div class="v">All of them work</div><div class="s">Mouse, keys, gamepad and touch, plus a "no dead buttons" test</div></div>
+    <div class="fact"><div class="k">Status</div><div class="v">Plan only</div><div class="s">Figma and the WIP place unchanged</div></div>
+  </section>
+
+  <h2 id="videos">Videos</h2>
+  <p>Five recordings of the preview above at 1920×1080. Captions say what each moment shows. The guns are renders of the game's own models; prices, stats and skins are the game's real ones.</p>
+  <div class="videos">
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_open.jpg" src="../videos/loadout_open.mp4"></video>
+      <div class="cap"><b>Opening + Home</b><span>17.5 s · WEAPONS in the lobby, the list dropdown, hovering cards and abilities, the + buttons, BACK</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_select.jpg" src="../videos/loadout_select.mp4"></video>
+      <div class="cap"><b>Pick, search, skins</b><span>27 s · the slide to the list, swapping guns, ▲ / ▼ stats, search across slots, SKINS, EQUIP</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_locked.jpg" src="../videos/loadout_locked.mp4"></video>
+      <div class="cap"><b>Locked + buying</b><span>21.5 s · not enough coins (shake), then a real buy: padlock bursts, coins count down, EQUIP</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_preview.jpg" src="../videos/loadout_preview.mp4"></video>
+      <div class="cap"><b>PREVIEW try-out</b><span>20 s · test fire a gun you don't own, change the view, buy it from there</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_abilities.jpg" src="../videos/loadout_abilities.mp4"></video>
+      <div class="cap"><b>Abilities</b><span>16 s · ABILITY 1's list, equipping Ink Tempest, the two SOON slots</span></div></div>
+  </div>
+
+  <h2 id="summary">The plan in short</h2>
+  <ul class="tight">
+    <li><strong>Your three frames become one screen with two pages.</strong> Home (the cards and abilities) and Select (the list). Locked is the Select page showing something you don't own: the gun dimmed with a padlock, the gold price button and PREVIEW.</li>
+    <li><strong>It replaces today's temporary Weapons screen</strong> (the lobby's Weapons button) under the same name, with the temporary one kept in Drafts as a one-step rollback. Nothing else in the game moves.</li>
+    <li><strong>Opening is a list dropdown.</strong> The title drops, the kills pill unrolls, the stats card unrolls and its six rows drop in one after another, the gun rises, the ability tiles pop and the slot cards rise. No ink, no drips, no goo.</li>
+    <li><strong>The page change copies your recording.</strong> The cards slide out right while the list slides in from the left, and back. Picking a gun swaps it with a slide and a spin, the card flips to the new colour, and the numbers count to the new values with ▲ / ▼ against what you have.</li>
+    <li><strong>Every button works</strong>: slot cards, ability tiles, list tiles, EQUIP, PREVIEW, SKINS, the price button (two clicks), Search and BACK. The + buttons stay "coming soon", as you asked.</li>
+    <li><strong>Most of the machinery already exists</strong>: the stat formulas, buying with the server setting the price, loadout saving, per-gun kills, skins, and a showroom that can test-fire any gun. PREVIEW reuses that showroom.</li>
+    <li><strong>A few things in the frames need fixing first</strong> (C1–C16): there's no EQUIP button, the price says "$1,500,000" (guns cost 1,500–3,500 coins), FIRE MODE is listed twice, names repeat across layers, real gun names don't fit the tiles, gems don't exist yet, and Ability 2–3 have nothing behind them yet.</li>
+  </ul>
+
+  <h2 id="frames">Your three frames</h2>
+  <div class="figs three">
+    <figure><img alt="InkShotLoadout: title, kills pill, currency, stats card, gun render, three ability tiles, PRIMARY / Secondary / Utility cards and BACK" src="art/fig_home.jpg"><figcaption>InkShotLoadout · Home</figcaption></figure>
+    <figure><img alt="InkShotLoadoutSelect: the same header and card, PREVIEW and SKINS, a search field and a list of six rarity tiles, one locked" src="art/fig_select.jpg"><figcaption>InkShotLoadoutSelect · the list</figcaption></figure>
+    <figure><img alt="InkShotLoadoutLocked: the gun dimmed with a big padlock, a gold price button and PREVIEW" src="art/fig_locked.jpg"><figcaption>InkShotLoadoutLocked · not owned</figcaption></figure>
+  </div>
+  <p>The coloured art in all three is white art under a colour layer (the tile, card and button pieces export as white). That suits Roblox well: one white picture per shape, tinted per tier. Text is Fredoka (FredokaOne in Roblox, as in every import so far).</p>
+  <h3>What the recording shows (measured frame by frame)</h3>
+  <div class="figs wide"><figure><img alt="Four frames 67 ms apart: the bottom cards slide out to the right while the search bar and list slide in from the left" src="art/ref_handoff.jpg"><figcaption>R1 · picking a slot: the cards leave to the right, the list arrives from the left, about 0.2 s</figcaption></figure>
+  <figure><img alt="Four frames: after clicking EQUIP on a legendary gun, the message 'Legendary weapons cannot be added to your loadout!' pops in at the top" src="art/ref_toast.jpg"><figcaption>R4 · a refused action: the message pops at the top centre; new ones stack on top</figcaption></figure></div>
+  <ul class="tight">
+    <li><strong>R2 Picking a tile</strong> swaps the gun, card colour and stats at once, with no motion; the picked tile gets a white outline and the button reads EQUIP or EQUIPPED.</li>
+    <li><strong>R3 Back</strong> is R1 the other way, about 0.15 s with a small settle.</li>
+  </ul>
+
+  <h2 id="fixes">Fixes to draw in a Build copy first</h2>
+  <p>Your three groups stay untouched. The first build step copies them into one "InkShotLoadout · Build" frame and draws these.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>What</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>C1</td><td class="wrap"><strong>An EQUIP button</strong> on the list page for things you own: EQUIP / EQUIPPED, PREVIEW, SKINS in one centred row. Utilities and abilities (no skins) get EQUIP + PREVIEW at your two spots.</td><td class="wrap">Your list page has PREVIEW and SKINS only, so there's no way to put a gun in your loadout.</td></tr>
+      <tr><td>C2</td><td class="wrap"><strong>The price shows coins</strong>: coin icon + the real price ("3,000"), white ring kept; the locked tile shows the same under its padlock.</td><td class="wrap">"$1,500,000" reads as real money. Guns cost 1,500–3,500 coins.</td></tr>
+      <tr><td>C3</td><td class="wrap"><strong>Unique layer names</strong>: the two buttons both called "Rare" → EquipBtn / PreviewBtn / SkinsBtn / BuyBtn; Counter, Icon and AddBtn (×2 each) → Coin… / Gem…; "Energy Drink" → KillsPill; one Title; "UtilityEpic" in the card → Picture; the slot cards → PrimaryCard / SecondaryCard / UtilityCard.</td><td class="wrap">The import names parts after layers and the code finds them by name.</td></tr>
+      <tr><td>C4</td><td class="wrap"><strong>Everything inside one frame</strong>: the render, card, title, kills pill and currency sit beside the inner frame in the list and locked groups.</td><td class="wrap">The import builds one screen from one frame.</td></tr>
+      <tr><td>C5</td><td class="wrap"><strong>One tile</strong> instead of six rarity-named ones: white art + tint + icon + name, with hidden Selected, Locked, Equipped, Soon and slot-chip layers.</td><td class="wrap">The code makes one tile per item and tints it; hidden layers carry the states.</td></tr>
+      <tr><td>C6</td><td class="wrap"><strong>Stat rows that match</strong>: FIRE MODE is listed twice, so the 5th row becomes RANGE (its layer is already "Range Row"); rows named after their text; room on the right for ▲ / ▼.</td><td class="wrap">The second FIRE MODE shows "14". Utilities and abilities use their own labels on the same rows.</td></tr>
+      <tr><td>C7</td><td class="wrap"><strong>On the locked frame, the outline moves to the locked tile</strong> (it sits on the first gold tile), and the price stays under the padlock.</td><td class="wrap">The outline marks what you're looking at.</td></tr>
+      <tr><td>C8</td><td class="wrap"><strong>Locked keeps the title</strong>; only the kills pill hides (0 kills with a gun you don't own).</td><td class="wrap">Without the title you can't see what you're buying.</td></tr>
+      <tr><td>C9</td><td class="wrap"><strong>Names that fit the tiles</strong>: drop "Ink " (as the Equip frame does) and shrink to fit.</td><td class="wrap">"Ink Burst Rifle" doesn't fit 115 px at the design size.</td></tr>
+      <tr><td>C10</td><td class="wrap"><strong>All-caps slot labels</strong>: PRIMARY / SECONDARY / UTILITY.</td><td class="wrap">Only PRIMARY is in caps.</td></tr>
+      <tr><td>C11</td><td class="wrap"><strong>Colours by tier</strong> from your tile art: Common grey, Uncommon green, Rare teal, Epic purple, Legendary gold. Guns have no rarity, so the tier is the Equip frame's price tier.</td><td class="wrap">The card picture must follow the item; yours is always purple.</td></tr>
+      <tr><td>C12</td><td class="wrap"><strong>Ability 2 and 3 show SOON</strong> with your Rain Cloud and Splash icons dimmed.</td><td class="wrap">The game has one ability (the Special); the HUD's slots 2–3 are placeholders.</td></tr>
+      <tr><td>C13</td><td class="wrap"><strong>Gems show the real 0</strong>, + stays "coming soon".</td><td class="wrap">Gems don't exist yet.</td></tr>
+      <tr><td>C14</td><td class="wrap"><strong>A States board</strong>: tile hover / selected / equipped / locked / soon; EQUIP, EQUIPPED, SURE?, IN CRATES, SOON; search focused and "Nothing matches"; toast colours; the try-out banner.</td><td class="wrap">The import reads states from hidden layers.</td></tr>
+      <tr><td>C15</td><td class="wrap"><strong>A passives strip</strong> on the card: three small badges (I, II, III), locked ones showing 10 / 50 / 150 kills.</td><td class="wrap">Passives are live (2 equipped per gun) and today's Weapons screen is where you change them.</td></tr>
+      <tr><td>C16</td><td class="wrap"><strong>A phone version</strong>: the list two rows high, the card as a slide-up sheet, slot cards at 0.8×.</td><td class="wrap">The PC rows don't fit a phone's safe area.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="game">What the game has today</h2>
+  <p>From the code map (local copies of the WIP place from 13–14 October; Studio wasn't connected, so every line is checked again before building).</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Slot</th><th>Items (coins)</th><th>Card rows</th></tr></thead>
+    <tbody>
+      <tr><td>Primary</td><td class="wrap">Ink AK (free), Ink Burst Rifle 1,500, Ink Shotgun 2,000, Ink Sniper 3,000</td><td class="wrap">DPS · Damage · Headshot · Fire rate · Range · Fire mode. AK: 340 · 34 · 60 · 600 RPM · 64 studs · AUTO</td></tr>
+      <tr><td>Secondary</td><td class="wrap">Ink Pistol (free)</td><td class="wrap">213 · 32 · 56 · 400 RPM · 59 studs · SEMI</td></tr>
+      <tr><td>Utility</td><td class="wrap">Ink Grenade (free), Ink RPG 3,500</td><td class="wrap">Grenade: Damage 140 → 40 · Blast 12 studs · 50 ink · Throw speed 72 · Fuse 0.95 s · THROW. The RPG uses the gun rows.</td></tr>
+      <tr><td>Ability</td><td class="wrap">Tidal Slam, Ink Tempest (the Special; both free from level 1)</td><td class="wrap">Effect · Damage · Area · Lasts · Lock after use (5 s) · Key (Q / 4)</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="tight">
+    <li><strong>Buying</strong>: one request with the item id; the server sets the price, checks it again while it saves, and answers with a result the screen turns into a message. It already uses two clicks.</li>
+    <li><strong>Owning</strong>: a gun counts as yours only through its own copy; a crate skin doesn't unlock its gun.</li>
+    <li><strong>Skins</strong>: 48 crate skins and 2 Koi bundle skins, none sold for coins; a skin is saved into the loadout.</li>
+    <li><strong>Kills</strong>: per-gun splats, added at the end of each match.</li>
+    <li><strong>Preview</strong>: the showroom test-fires any gun with its real numbers (no damage, no ownership check), but today it only opens from the bundle card.</li>
+    <li><strong>Not there yet</strong>: gems, gun rarity, abilities for slots 2–3, a version / ping line, a search box in the lobby.</li>
+  </ul>
+
+  <h2 id="buttons">Every button, and what it does</h2>
+  <h3>Home</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Button</th><th>Mouse / touch</th><th>Keys</th><th>Gamepad</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td>PRIMARY / SECONDARY / UTILITY</td><td class="wrap">hover shows that slot's item on the card, title and render; click opens its list</td><td>← → Enter</td><td>d-pad, A</td><td class="wrap">goes to the list (M2)</td></tr>
+      <tr><td>Ability 1</td><td>same</td><td>same</td><td>same</td><td class="wrap">opens the abilities list</td></tr>
+      <tr><td>Ability 2 / 3</td><td>click</td><td>Enter</td><td>A</td><td class="wrap">message: these open when new abilities arrive</td></tr>
+      <tr><td>Coin + / Gem +</td><td>click</td><td>–</td><td>–</td><td class="wrap">unchanged, "coming soon" (until you give the word)</td></tr>
+      <tr><td>BACK</td><td>click</td><td>Esc, Backspace</td><td>B</td><td class="wrap">closes, back to the lobby (M12)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The list (Select and Locked)</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Button</th><th>Mouse / touch</th><th>Keys</th><th>Gamepad</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td>A tile</td><td>click</td><td>← →</td><td>d-pad</td><td class="wrap">shows it: title, kills, card, stats with ▲ / ▼, the gun (M4)</td></tr>
+      <tr><td>EQUIP</td><td>click</td><td>Enter</td><td>A</td><td class="wrap">puts it in this slot of your selected loadout; reads EQUIPPED after (M7)</td></tr>
+      <tr><td>PREVIEW</td><td>click</td><td>–</td><td>X</td><td class="wrap">the try-out room (below)</td></tr>
+      <tr><td>SKINS / WEAPONS</td><td>click</td><td>–</td><td>Y</td><td class="wrap">the list turns into this gun's skins, and back (M8)</td></tr>
+      <tr><td>Gold price</td><td class="wrap">click, then SURE?, click again</td><td>Enter ×2</td><td>A ×2</td><td class="wrap">buys it: padlock bursts, coins count down, EQUIP appears; not enough coins: shake + red message (M6)</td></tr>
+      <tr><td>IN CRATES / IN BUNDLE</td><td>click</td><td>Enter</td><td>A</td><td class="wrap">says where a locked skin comes from</td></tr>
+      <tr><td>Search</td><td>click, type</td><td>/ then type, Esc clears</td><td class="wrap">d-pad ↑, A opens the keyboard</td><td class="wrap">searches every weapon and ability; hits from other slots slide in with a slot chip</td></tr>
+      <tr><td>BACK</td><td>click</td><td>Esc, Backspace</td><td>B</td><td class="wrap">back to Home (M3)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>PREVIEW: try it before you buy</h3>
+  <ul class="tight">
+    <li>Opens the showroom the game already has, with just this gun: your character holds it, you can <strong>test fire</strong> (no damage), and <strong>V</strong> switches Front / Shoulder / Item.</li>
+    <li>A try-out version of its bar: "PREVIEW · TRY IT BEFORE YOU BUY", the key hints, and the same gold price button (two clicks). BACK returns to the same page of the Loadout.</li>
+    <li>Abilities play their effect in the room on a dummy target.</li>
+  </ul>
+  <h3>Messages</h3>
+  <p>One line each, top centre under the kills pill, newest on top (your recording's stack): "Ink Shotgun unlocked!" in gold; "Equipped to PRIMARY" in green; "Not enough coins · you need 400 more" and the server's other reasons in red; "Drops from the Koi Crate" for locked skins.</p>
+
+  <h2 id="motion">Motion and effects</h2>
+  <p>None of it uses ink or slime. In Roblox it is all position, size, scale, rotation, clipping and colour, because screen fades put back the transparencies they recorded.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Moment</th><th>What moves</th></tr></thead>
+    <tbody>
+      <tr><td>M1</td><td>Open (the list dropdown)</td><td class="wrap">Backdrop fades (0.22 s); title drops with an overshoot; kills pill unrolls from the middle; coins and gems slide in; <strong>the stats card unrolls downward, its picture pops, then its 6 rows drop in 50 ms apart</strong>; the gun rises and grows; ability tiles pop left to right; slot cards rise with a bounce, 70 ms apart; BACK slides in. About 0.85 s.</td></tr>
+      <tr><td>M2</td><td>Home → list</td><td class="wrap">Cards and abilities slide out right (0.22 s); 60 ms later the buttons, search and list slide in from the left with a small overshoot; the gun grows to the list size; tiles pop in 30 ms apart.</td></tr>
+      <tr><td>M3</td><td>List → Home</td><td class="wrap">The reverse; a slot whose item changed flips over with a white flash.</td></tr>
+      <tr><td>M4</td><td>Pick a tile</td><td class="wrap">Tile squashes and pops; the outline moves to it and breathes; the old gun slides out left, the new one slides in with a tilt and a pop; the card picture flips to the new colour; the title pops; numbers count to the new values; ▲ / ▼ fade in.</td></tr>
+      <tr><td>M5</td><td>Locked</td><td class="wrap">The gun greys and darkens; the padlock drops with a bounce; the kills pill closes; the price button shines every 2.2 s.</td></tr>
+      <tr><td>M6</td><td>Buying</td><td class="wrap">SURE? pulses for 2.5 s. Refused: the button shakes, the coin number flashes red, the coin + pulses. Bought: coins count down with "−2,000" floating up, the padlock bursts into white shards, the gun flashes and gets its colour back, the button becomes EQUIP.</td></tr>
+      <tr><td>M7</td><td>Equip</td><td class="wrap">EQUIP squashes and turns EQUIPPED; a green check pops onto the tile; the slot card flips on Home.</td></tr>
+      <tr><td>M8</td><td>Skins</td><td class="wrap">Tiles turn edge-on and back into the skins; the title reads "Ink AK · Rice Paper"; the gun and picture take the skin's look.</td></tr>
+      <tr><td>M9</td><td>Search</td><td class="wrap">White ring and caret; tiles that stop matching shrink away, the rest slide over; hits from other slots slide in.</td></tr>
+      <tr><td>M10</td><td>Messages</td><td class="wrap">Pop from 30 % in 0.16 s, push older ones down, last 2.6 s, then shrink away; 4 at most.</td></tr>
+      <tr><td>M11</td><td>Hover / gamepad focus</td><td class="wrap">Tiles lift and grow a little; slot cards lift with a white outline; buttons grow 5 %; the + turns 90°.</td></tr>
+      <tr><td>M12</td><td>Close</td><td class="wrap">Everything folds in reverse order in about 0.45 s.</td></tr>
+      <tr><td>M13</td><td>Idle</td><td class="wrap">The gun bobs and sways slowly; the selected outline breathes.</td></tr>
+      <tr><td>M14</td><td>PREVIEW</td><td class="wrap">The Loadout sinks and fades, the room fades in, the banner drops; firing kicks the gun with a flash and a hit marker.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="decisions">Decisions for you</h2>
+  <p><span class="star">★</span> = recommended. The preview and the videos show the ★ choices.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Question</th><th>Options</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td class="wrap">What does it replace?</td><td class="wrap"><span class="star">★ A</span> today's temporary Weapons screen, same name, old one kept as rollback · B a new screen beside it (more spec changes, no free layer slot)</td></tr>
+      <tr><td>D2</td><td class="wrap">The Shop</td><td class="wrap"><span class="star">★ A</span> stays for bundles and crates; guns are bought here · B remove its gun pages too</td></tr>
+      <tr><td>D3</td><td class="wrap">Gems (not in the game)</td><td class="wrap"><span class="star">★ A</span> show 0 with "coming soon", as the lobby does · B hide the gem row until gems exist</td></tr>
+      <tr><td>D4</td><td class="wrap">The + buttons</td><td class="wrap"><span class="star">★ A</span> unchanged until you give the word · B open the bundle card</td></tr>
+      <tr><td>D5</td><td class="wrap">Tile colours (guns have no rarity)</td><td class="wrap"><span class="star">★ A</span> the Equip frame's price tiers with your tile art · B give each gun a rarity · C one colour per slot</td></tr>
+      <tr><td>D6</td><td class="wrap">Legendary colour</td><td class="wrap"><span class="star">★ A</span> your gold on these tiles; skins and crates keep the game's coral red · B gold everywhere</td></tr>
+      <tr><td>D7</td><td class="wrap">Search</td><td class="wrap"><span class="star">★ A</span> every weapon and ability (your text) · B only the open slot (like the recording)</td></tr>
+      <tr><td>D8</td><td class="wrap">Ability 1–3</td><td class="wrap"><span class="star">★ A</span> Ability 1 = the Special; 2–3 SOON with your icons · B design two more abilities now · C put passives there</td></tr>
+      <tr><td>D9</td><td class="wrap">Passives</td><td class="wrap"><span class="star">★ A</span> three small badges on the card (C15) · B leave them out (saved ones keep working)</td></tr>
+      <tr><td>D10</td><td class="wrap">Equipping</td><td class="wrap"><span class="star">★ A</span> the EQUIP button (C1) · B clicking a tile equips at once</td></tr>
+      <tr><td>D11</td><td class="wrap">Locked page</td><td class="wrap"><span class="star">★ A</span> keep the title, hide the kills · B exactly your frame (no title, no kills)</td></tr>
+      <tr><td>D12</td><td class="wrap">Buy confirm</td><td class="wrap"><span class="star">★ A</span> two clicks (SURE?), as today · B a pop-up · C one click</td></tr>
+      <tr><td>D13</td><td class="wrap">PREVIEW</td><td class="wrap"><span class="star">★ A</span> the existing showroom: test fire, views, buy there · B a turntable inside the Loadout, no firing</td></tr>
+      <tr><td>D14</td><td class="wrap">Phones</td><td class="wrap"><span class="star">★ A</span> the phone layout (C16) · B the PC layout scaled down</td></tr>
+      <tr><td>D15</td><td class="wrap">The SPAWN splat wipe on open (live since 13 Oct)</td><td class="wrap"><span class="star">★ A</span> keep it; the dropdown starts as it opens · B no wipe (no ink at all) · C the short "Reveal" wipe</td></tr>
+      <tr><td>D16</td><td class="wrap">The big gun</td><td class="wrap"><span class="star">★ A</span> the real 3D model (drag to spin, skins applied) · B your 2D renders as pictures</td></tr>
+      <tr><td>D17</td><td class="wrap">Version line</td><td class="wrap"><span class="star">★ A</span> live: version, your country, ping (Roblox can't name the server's region) · B hide it</td></tr>
+      <tr><td>D18</td><td class="wrap">Loadouts 1–4</td><td class="wrap"><span class="star">★ A</span> this screen edits your selected loadout; switching stays on the Equip frame · B four buttons under the title</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="build">How it gets built (only when you say so)</h2>
+  <ol class="tight">
+    <li><strong>Figma.</strong> Copy the three groups into "InkShotLoadout · Build" and draw C1–C16 plus the States board. Your groups stay as they are.</li>
+    <li><strong>Import</strong> into Drafts with the import skill: white art + tints, one Tile, Row and Button prototype, the card, the header, a 3D slot for the gun, the search field. Checked at 11 screen sizes.</li>
+    <li><strong>Model</strong>: a pure LoadoutModel next to today's WeaponsModel (which already does rows, buttons, stats, skins, passives and kills): pages, search, tiers, ▲ / ▼, button states, message texts. Specs first.</li>
+    <li><strong>Screen code</strong> behind the existing Weapons screen name (V2, with today's as V1), keeping its interface, so the lobby code (at its size limit) doesn't grow. Test hooks for playtests.</li>
+    <li><strong>PREVIEW</strong>: the showroom opens for one gun without a bundle, and its bar gets a try-out mode with the price button.</li>
+    <li><strong>Go live</strong> with the go-live skill: swap, rollback script, change record.</li>
+    <li><strong>Tests and a playtest</strong>: every button, a refused and a real buy, PREVIEW fire and buy, equip then spawn with it in a match, gamepad and touch, rejoin.</li>
+  </ol>
+  <p><strong>Risks</strong>: five sessions have edited the shared lobby files since 13 October, so each file is pulled and checksummed before a change; the showroom has only ever opened for bundles (checked first); a few timing tests fail whenever Studio isn't drawing (known, not a code problem).</p>

@@ -1,0 +1,42 @@
+[
+ {
+  "old": "\t    skin and ownership when one is worn and at every spawn). The owner view carries a copy as ProfileView.SkinByGun.\n\tEvery owned weapon / skin is an item instance",
+  "new": "\t    skin and ownership when one is worn and at every spawn). The owner view carries a copy as ProfileView.SkinByGun.\n\t(2026-11-04, Shop build shop-systems, shared with the Missions build: ADDITIVE at v12 like SkinByGun, no version bump and\n\tno migration, so a rolled-back server simply drops it; reference/shop/build/systems/CHANGES.md; DataService/Gems is the\n\tone write rule, used inside Update mutators, and DataService:AddGems its one-update wrapper)\n\t  Gems = the gem balance, a whole number in 0..MaxGems (= ProgressionConfig.CurrencyMax). A profile saved before it\n\t    has none: reconcile makes it 0 WITHOUT a repair (a bad value is floored / clamped, NaN becomes 0) and validate accepts it\n\t    absent. The owner view carries it as ProfileView.Gems (0 when absent).\n\tEvery owned weapon / skin is an item instance"
+ },
+ {
+  "old": "\tlm-weapons, 2026-10-30).\n]]",
+  "new": "\tlm-weapons, 2026-10-30; Gems: Shop build shop-systems, 2026-11-04).\n]]"
+ },
+ {
+  "old": "\tSkinByGun: { [string]: string }?, -- (2026-10-30, W3; additive at v12) the skin worn per gun (InventoryService)\n",
+  "new": "\tSkinByGun: { [string]: string }?, -- (2026-10-30, W3; additive at v12) the skin worn per gun (InventoryService)\n\tGems: number?, -- (2026-11-04, Shop build; additive at v12) the gem balance, 0..MaxGems (DataService/Gems)\n"
+ },
+ {
+  "old": "ProfileSchema.MaxSkinGuns = 64\n",
+  "new": "ProfileSchema.MaxSkinGuns = 64\n-- (2026-11-04, Shop build) Gems bound: the most gems a profile holds (the coin cap; DataService/Gems clamps grants to it)\nProfileSchema.MaxGems = ProgressionConfig.CurrencyMax\n"
+ },
+ {
+  "old": "\tSkinByGun = true, -- (2026-10-30, W3; additive at v12)\n",
+  "new": "\tSkinByGun = true, -- (2026-10-30, W3; additive at v12)\n\tGems = true, -- (2026-11-04, Shop build; additive at v12)\n"
+ },
+ {
+  "old": "\t\tSkinByGun = {}, -- (2026-10-30, W3) every gun wears \"Default\"\n",
+  "new": "\t\tSkinByGun = {}, -- (2026-10-30, W3) every gun wears \"Default\"\n\t\tGems = 0, -- (2026-11-04, Shop build) no gems\n"
+ },
+ {
+  "old": "\tnote(\"SkinByGun\", data.SkinByGun ~= nil and not Util.deepEqual(skinByGun, data.SkinByGun))\n",
+  "new": "\tnote(\"SkinByGun\", data.SkinByGun ~= nil and not Util.deepEqual(skinByGun, data.SkinByGun))\n\t-- (2026-11-04, Shop build; additive at v12) the gem balance: absent (saved before the Shop) becomes 0 without a repair\n\tlocal gems = wholeInRange(data.Gems, 0, ProfileSchema.MaxGems) or 0\n\tnote(\"Gems\", data.Gems ~= nil and gems ~= data.Gems)\n"
+ },
+ {
+  "old": "\t\tSkinByGun = skinByGun,\n\t}\n\treturn result, repairs\n",
+  "new": "\t\tSkinByGun = skinByGun,\n\t\tGems = gems, -- (2026-11-04, Shop build)\n\t}\n\treturn result, repairs\n"
+ },
+ {
+  "old": "\tlocal skinByGunOk, skinByGunReason = validateSkinByGun(data) -- (2026-10-30, W3)\n\tif not skinByGunOk then\n\t\treturn false, skinByGunReason\n\tend\n",
+  "new": "\tlocal skinByGunOk, skinByGunReason = validateSkinByGun(data) -- (2026-10-30, W3)\n\tif not skinByGunOk then\n\t\treturn false, skinByGunReason\n\tend\n\t-- (2026-11-04, Shop build; additive at v12) Gems: absent (a migrated profile not reconciled yet) or a whole number in range\n\tif data.Gems ~= nil and not (Util.isInteger(data.Gems) and data.Gems >= 0 and data.Gems <= ProfileSchema.MaxGems) then\n\t\treturn false, \"Gems must be a whole number in range\"\n\tend\n"
+ },
+ {
+  "old": "\textended.KeyBinds = KeyBinds.sanitize(data.KeyBinds)\n",
+  "new": "\textended.KeyBinds = KeyBinds.sanitize(data.KeyBinds)\n\t-- (2026-11-04, Shop build; additive at v12) the gem balance (the lobby, Shop and Missions counters). Types/Player.ProfileView\n\t-- does not declare Gems yet (the coordinator owns that file), hence the untyped alias.\n\textended.Gems = if type(data.Gems) == \"number\" then data.Gems else 0\n"
+ }
+]

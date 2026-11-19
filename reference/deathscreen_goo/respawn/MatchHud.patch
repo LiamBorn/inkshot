@@ -1,0 +1,59 @@
+--- MatchHud.before.lua	2026-10-07 22:19:50
++++ MatchHud.lua	2026-10-07 22:19:50
+@@ -41,7 +41,9 @@
+ 	PlayerConfig.Respawn.RespawnNow.MinDelay (2.5 s), then turns green. RespawnFlow plays the respawn: the
+ 	ink splatter covers (from RESPAWN NOW, or CoverLead before the timer's respawn), the swap happens under
+ 	the cover (death screen hidden, camera cut back to the player, the HUD shown with no transition), then
+-	the splats clear over the HUD.
++	the splats clear over the HUD. (2026-10-07, user request: the respawn transition of their reference video)
++	When the InkSplatterScreen has Screen.GooWipe the cover is UI/GooWipe instead: the player's ink at once with a
++	glow in the middle (GooWipe.CoverLead before the timer's respawn), then a glowing hole opens onto the spawn.
+ 
+ 	API (UIController uses it):
+ 	  MatchHud.new(options) -> MatchHud
+@@ -87,6 +89,7 @@
+ local Store = require(script.Store)
+ local Ui = require(script.Ui)
+ local UiFx = require(script.Parent.Parent.Parent.UI.UiFx)
++local GooWipe = require(script.Parent.Parent.Parent.UI.GooWipe)
+ 
+ type Store = Store.Store
+ type Device = KeyHints.Device
+@@ -202,6 +205,20 @@
+ 	end
+ end
+ 
++-- (2026-10-07) The InkSplatterScreen clone when it carries the respawn's goo wipe (Screen.GooWipe), else nil.
++local function respawnWipeScreen(ui: any): ScreenGui?
++	if ui == nil or type(ui.Get) ~= "function" then
++		return nil
++	end
++	local ok, gui = pcall(function(): any
++		return ui:Get(SCREENS.InkSplatterScreen)
++	end)
++	if ok and typeof(gui) == "Instance" and gui:IsA("ScreenGui") and GooWipe.Supports(gui) then
++		return gui
++	end
++	return nil
++end
++
+ function MatchHud.new(options: Options): MatchHud
+ 	local fields: Fields = {
+ 		_options = options,
+@@ -255,8 +272,16 @@
+ 			if self._sourceKind ~= "Live" or ui == nil or type(ui.PlaySplatter) ~= "function" then
+ 				return nil -- previews and specs: no transition
+ 			end
++			-- (2026-10-07) the goo wipe of the user's reference video (the splatter on a screen without one)
++			local wipeScreen = respawnWipeScreen(ui)
++			if wipeScreen ~= nil then
++				return GooWipe.Play({ Color = playOptions.Color, Hold = playOptions.Hold, Screen = wipeScreen }) :: any
++			end
+ 			return ui:PlaySplatter(playOptions)
+ 		end,
++		CoverLead = function(): number
++			return if respawnWipeScreen(options.UiScreens) ~= nil then GooWipe.CoverLead else RespawnFlow.CoverLead
++		end,
+ 		Color = function(): Color3
+ 			local entry = self._store:Local()
+ 			return self._store:InkColor(if entry ~= nil then entry.Id else nil)

@@ -1,0 +1,18 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.Top5PlayersScreen
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.Top5PlayersScreen
+@@ -29,9 +29,15 @@
+ 	assert(module ~= nil and module:IsA("ModuleScript"), "Top5PlayersScreen: the binder " .. name .. " is missing")
+ 	return module
+ end
+ 
++-- (2026-11-12, audit client_ui_hud#32) the V1 fallback says so, once (a template edit that drops the Top3 mark)
++local warnedFallback = false
+ function Dispatcher.new(gui: ScreenGui, ...: any): any
++	if not warnedFallback and Dispatcher.designOf(gui) == "V1" then
++		warnedFallback = true
++		warn("[Top5PlayersScreen] the screen is not the Top3 design (Version = \"Top3\"): the V1 binder draws it")
++	end
+ 	local Binder = require(Dispatcher.moduleFor(gui)) :: any
+ 	return Binder.new(gui, ...)
+ end
+ 

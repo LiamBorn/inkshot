@@ -1,0 +1,23 @@
+--- code/received/TouchLayout.spec.lua	2026-10-06 16:52:09
++++ code/new/TouchLayout.spec.lua	2026-10-06 17:08:35
+@@ -314,6 +314,20 @@
+ 			t.expect(layout.MapStandalone).toBe(false)
+ 			t.expect(layout.Map.Min).toEqual(minimap.Min)
+ 			t.expect(layout.Map.Max).toEqual(minimap.Max)
++		end)
++
++		t.it("puts SETTINGS beside a live minimap, top-aligned, never on it (2026-10-06: the HUD's map card)", function()
++			for _, size in VIEWPORTS do
++				local hudScale = HudLayout.computeScale(size, true)
++				local minimap = Rect.new(Vector2.new(14, 38), Vector2.new(14, 38) + Vector2.new(70, 92) * (size.Y / 390))
++				local layout = layoutFor(size, 0, minimap)
++				local settings = layout.SettingsButton
++				t.expect(settings.Min.X).toBeCloseTo(minimap.Max.X + TouchConfig.Settings.Gap * hudScale, 1e-3)
++				t.expect(settings.Min.Y).toBeCloseTo(minimap.Min.Y, 1e-3)
++				t.expect(settings.Max.X <= size.X and settings.Max.Y <= size.Y).toBe(true)
++				local apart = settings.Min.X >= minimap.Max.X or settings.Min.Y >= minimap.Max.Y
++				t.expect(apart).toBe(true)
++			end
+ 		end)
+ 	end)
+ 

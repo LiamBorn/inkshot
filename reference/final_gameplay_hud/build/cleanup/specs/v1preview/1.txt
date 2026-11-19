@@ -1,0 +1,44 @@
+TESTS PASSED: 43 passed, 0 failed, 0 skipped (4957 ms) [filter: Hud/CrosshairRig]
+ok   Hud/CrosshairRig > CrosshairConfig: the class map, the first-shot cone and the gauge's spot > gives every live gun one of the six crosshairs; unknown guns get the default
+ok   Hud/CrosshairRig > CrosshairConfig: the class map, the first-shot cone and the gauge's spot > measures the bloom from the first-shot cone: Spread.Ground x FirstShotScale (0 when the gun has none)
+ok   Hud/CrosshairRig > CrosshairConfig: the class map, the first-shot cone and the gauge's spot > puts the ink gauge at the reference video's recharge widget x 2/3 (design px from the crosshair's centre)
+ok   Hud/CrosshairRig > CrosshairConfig: the class map, the first-shot cone and the gauge's spot > keeps the motion the plan measured: 20 degree tilt in 0.05 s, out with tau 0.075 s, a 27 px squid pop
+ok   Hud/CrosshairRig > CrosshairRig on a detached frame > builds its parts in a CrosshairRig frame, renders every class, and Destroy removes it
+ok   Hud/CrosshairRig > CrosshairRig on a detached frame > follows the gun in hand: the class changes on the Step after WeaponId does
+ok   Hud/CrosshairRig > CrosshairRig on a detached frame > renders each class's states: sniper charge and zoom, the rocket unloaded and reloading, hostile
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > snaps 20 degrees toward the movement on a dive (right = clockwise) and across on a direction change; the centre stays
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > keeps the last side when moving straight or turning the camera, ignores small sideways input
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > dives already tilted left while strafing left (the side is tracked in kid form)
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > eases back upright when the squid pops out: steadily, under 1.05 degrees after 0.25 s
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > never tilts with reduced motion (D9)
+ok   Hud/CrosshairRig > CrosshairRig arms (bloom, kick, squid pop) > kicks the rifle's arms out by its Kick on a shot, then closes them back to the bloom
+ok   Hud/CrosshairRig > CrosshairRig arms (bloom, kick, squid pop) > opens with the spread fast and closes slower (rates 30/s and 14/s), up to the class's Max
+ok   Hud/CrosshairRig > CrosshairRig arms (bloom, kick, squid pop) > bursts the arms open by SquidPop on a dive, settles to the swim spread, opens a little on a side switch
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > shows the gauge's share and fade as GameplayScreen sets them, and the low state
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > hides with the HUD's pose and shows again; the pose's scale reaches the rig
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > pops x1.12 when a reload ends (not with reduced motion)
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > marks hits, head hits and splats, and starts over on Reset
+ok   Hud/CrosshairRig > CrosshairRig look (D23: the reference video's pure white with a faint soft edge) > keeps the video's sizes, draws pure white parts over a 0.7 px edge at about 26 %, the sniper's brackets at 3.8
+ok   Hud/CrosshairRig > CrosshairRig look (D23: the reference video's pure white with a faint soft edge) > maps the Stroke Transparency setting onto the soft edge: its default draws ~26 %, 0 stays solid, 1 none
+ok   Hud/CrosshairRig > CrosshairRig look (D23: the reference video's pure white with a faint soft edge) > SoftEdge = false on the Crosshair box brings back the navy outline and the 2.8 brackets, live
+ok   Hud/CrosshairRig > CrosshairRig hit colours (D22: the whole crosshair white / yellow / red) > tints every part for each hit's hold, then eases back over its fade; the ticks and the gauge keep their colours
+ok   Hud/CrosshairRig > CrosshairRig hit colours (D22: the whole crosshair white / yellow / red) > never cuts a stronger colour short with a weaker hit while it holds; a weaker one takes over after
+ok   Hud/CrosshairRig > CrosshairRig hit colours (D22: the whole crosshair white / yellow / red) > HitTint = false on the Crosshair box: only the ticks colour
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > rise while the share rises, about 15 a second, in the gauge's colour; none while level or full
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > each rises 9-22 px off the bar or out of the drop, then pops in a tiny white ring
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > turn with the rig in squid form: the spots are the upright ones turned by the tilt
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > none with reduced motion, in a fade, with the gauge hidden, just after a gun switch or with Bubbles off; a shot clears them
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > never uses more than the pool, and Reset clears them
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > draws the Figma Ink Arc: its path, strokes and colours, its pictures, inside the crosshair box
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > is switched by the box's GaugeStyle: absent = the pill (no arc parts), "Arc" = the arc in its place, live both ways
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > sits at its Figma spot and crops the fill along the arc as SetGauge moves; the round end sits on the crop line
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > I1: a pale ghost of what was just spent holds 0.18 s, drains at 1.6 / s, never more than 0.14 over the fill
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > I2: while the share rises a meniscus pulses on the fill's top and ink bubbles rise off the arc's outer side; none when level or full
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > I3: on reaching full a white shine runs up the arc for 0.3 s and it pops x1.1 about its middle; not after a gun switch
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > I4: low pulses the fill toward #ff4b4b at 9 rad/s, up to 60 % of the way; otherwise the fill is the ink
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > I5: Refused shakes the arc +-3.2 px for 0.3 s and flashes its empty part red twice; the pill ignores it
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > I7: the squid tilt carries the whole arc about the crosshair's centre (its round end and bubbles too)
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis: GaugeStyle = "Arc") > Reset starts the arc over: no ghost, pop, shake or red flash carries over a respawn
+ok   Hud/CrosshairRig > GameplayScreen with the rig > builds the rig in the live template's Crosshair, hides the old reticle and tank, and follows the gun in hand
+ok   Hud/CrosshairRig > GameplayScreen with the rig > builds no rig when the template's Crosshair has CrosshairStyle = "Classic" (the rollback)
+ok   Hud/CrosshairRig > GameplayScreen with the rig > draws the ink arc when the template's Crosshair has GaugeStyle = "Arc", the pill without it

@@ -1,0 +1,5 @@
+			h.Fake:RemoveCombatant(1)
+			h:Run(1)
+			t.expect(h:Phase()).toBe("Waiting")
+		end)
+	end)

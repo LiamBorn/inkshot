@@ -1,0 +1,27 @@
+--- code/received/Store.lua	2026-10-06 16:52:09
++++ code/new/Store.lua	2026-10-06 16:59:30
+@@ -38,6 +38,7 @@
+ 	PaintOwnerId: number,
+ 	Alive: boolean,
+ 	RespawnAt: number?,
++	State: number, -- (2026-10-06) CharacterState id (EnemyBars: no bar over an enemy swimming in its ink)
+ 	HP: number,
+ 	MaxHP: number,
+ 	Ink: number,
+@@ -175,6 +176,7 @@
+ 		PaintOwnerId = 0,
+ 		Alive = true,
+ 		RespawnAt = nil,
++		State = 0,
+ 		HP = 200,
+ 		MaxHP = 200,
+ 		Ink = 100,
+@@ -223,6 +225,8 @@
+ 		return set("Alive", value ~= false)
+ 	elseif name == ATTR.RespawnAt then
+ 		return set("RespawnAt", num(value))
++	elseif name == ATTR.State then
++		return set("State", num(value) or 0)
+ 	elseif name == ATTR.HP then
+ 		return set("HP", num(value) or 0)
+ 	elseif name == ATTR.MaxHP then

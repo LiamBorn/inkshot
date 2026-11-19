@@ -1,0 +1,43 @@
+--- LobbyController (before)
++++ LobbyController (Group 367 live)
+@@ -12,6 +12,9 @@
+ 	           BUY -> CONFIRM -> RequestPurchaseItem (result from the profile), EQUIP into the equipped loadout
+ 	  SPAWN    F / gamepad X / tap -> RequestDeploy { LoadoutIndex } -> once deployed the InkSplatter covers
+ 	           the screen (team ink), the lobby leaves, the camera cuts into the round, the splatter clears
++	  Coins    (Figma Group 367 lobby, 2026-10-05) the lobby's coin counter follows the profile
++	           (LobbyScreen:SetCurrency; gems show 0, the game has none); GAMEMODES, PASS and the + buttons
++	           are "soon" like Inventory
+ 	Settings: K / gamepad Start (and the lobby's settings button) open the existing settings panel
+ 	(UIController:OpenMenu("Settings"); the old menus run in their settings-only mode). Escape is never
+ 	bound (Roblox's menu only). The flow is the pure LobbyFlow; data comes through ProfileAdapter (profile
+@@ -355,6 +358,9 @@
+ 
+ local function refreshScreens()
+ 	local p = presented
++	if lobbyBinder ~= nil then
++		lobbyBinder:SetCurrency(data.Coins, nil) -- (Group 367) counts up while the lobby shows
++	end
+ 	if loadoutsBinder ~= nil then
+ 		loadoutsBinder:Refresh(data, catalog)
+ 	end
+@@ -408,7 +414,9 @@
+ 	end
+ 	-- fill the screen before it shows
+ 	local p = presented or LobbyFlow.present(flow)
+-	if screen == Keys.UiScreens.LoadoutScreen and loadoutsBinder ~= nil then
++	if screen == Keys.UiScreens.LobbyScreen and lobbyBinder ~= nil then
++		lobbyBinder:SetCurrency(data.Coins, nil)
++	elseif screen == Keys.UiScreens.LoadoutScreen and loadoutsBinder ~= nil then
+ 		loadoutsBinder:Refresh(data, catalog)
+ 	elseif screen == Keys.UiScreens.LoadoutEditScreen and editBinder ~= nil then
+ 		editBinder:Refresh(p.EditIndex, data.Loadouts[p.EditIndex] or LoadoutRules.Default, catalog)
+@@ -1220,7 +1228,8 @@
+ 			end,
+ 			Soon = soon,
+ 			Vote = reopenVote, -- (Chat 43)
+-		}, if closeArt ~= nil and closeArt:IsA("GuiButton") then closeArt else nil)
++		}, if closeArt ~= nil and closeArt:IsA("GuiButton") then closeArt else nil);
++		(lobbyBinder :: LobbyScreen.Binder):SetCurrency(data.Coins, nil)
+ 	end
+ 	if loadoutGui ~= nil then
+ 		loadoutsBinder = LoadoutScreen.new(loadoutGui, {

@@ -1,0 +1,15 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.DeathCam
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.DeathCam
+@@ -218,8 +218,12 @@
+ 	end
+ 	if cameraMode(camera) ~= "Spectate" then
+ 		-- someone else took the camera (lobby, scripted shots): the death cam is over for this death
+ 		self._active = false
++		-- (2026-11-12, audit client_ui_hud#58) and its target goes: CameraController drops the killer's root from its
++		-- spectate slot (only that slot; the camera's mode stays the new owner's)
++		self._root = nil
++		call(camera, "SetSpectateTarget", nil, nil)
+ 		return
+ 	end
+ 	local killerId = self._killerId
+ 	local entry = if killerId ~= nil then store:Get(killerId) else nil

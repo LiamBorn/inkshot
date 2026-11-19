@@ -1,0 +1,170 @@
+  <section class="facts" aria-label="At a glance">
+    <div class="fact"><div class="k">Shows up</div><div class="v">Every splat, and at SPAWN in the lobby</div><div class="s">Above the death card, which stays exactly as it is.</div></div>
+    <div class="fact"><div class="k">Pre-filled</div><div class="v">Do nothing and you respawn as today</div><div class="s">It opens with your selected loadout in the 4 slots.</div></div>
+    <div class="fact"><div class="k">Saves</div><div class="v">Picks save into your loadout</div><div class="s">4 quick loadouts (keys 1–4) swap everything in one tap.</div></div>
+    <div class="fact"><div class="k">Server work</div><div class="v">None needed</div><div class="s">It uses the lobby's save, select and deploy requests.</div></div>
+  </section>
+
+  <h2>What the clip does, and what we keep</h2>
+  <p>The RIVALS clip picks four items in about 3 seconds. A thick white outline moves along a row of 4 slots. The current category's tiles sit below, and hovering grows a tile. A pick drops the item into its slot and the outline pops onto the next one. When the last pick lands, the blur clears in about 0.3 s and the gun is drawn.</p>
+  <p>We keep that pace and that layout. We add the game's ink look on top: tiles splat in, a pick flies into its slot and lands with a team-ink burst, and the frame dries away. One flaw in the clip is gone: its tiles show blank for a quarter second before the picture loads. Ours are built when the screen binds.</p>
+
+  <h2>Respawn timeline</h2>
+  <p>Seconds after the splat, TDM and CTF (the rotation's modes). The server numbers are the live ones: RESPAWN NOW at 5 s, auto respawn at 10 s, and the wipe starts 1.4 s before the spawn.</p>
+  <ol class="timeline">
+    <li><span class="t">0.00</span>Splat: killer-ink hit, border slam, death cam. Unchanged.</li>
+    <li><span class="t">0.55</span>The world blurs lightly (the death cam stays readable) and the frame lands: header, 4 slots, quick loadouts, PRIMARY tiles. Clicks work from about 0.7 s.</li>
+    <li><span class="t">0–10</span>Hold <code>M</code> to plan a Super Jump or <code>Tab</code> for the leaderboard: the frame hides while it's held.</li>
+    <li><span class="t">5.00</span>Countdown says GO, "Respawn Now", <code>SPACE</code>. Unchanged. A quick loadout tap now equips and respawns in one go.</li>
+    <li><span class="t">5–9.7</span>RESPAWN NOW: the frame locks. Random slots roll, the save goes out first, then the respawn request. The frame dries away under the wipe.</li>
+    <li><span class="t">8.60</span>No press: the timer wipe starts, the frame locks and closes.</li>
+    <li><span class="t">10.0</span>Auto spawn. The server reads the saved loadout at this moment, so the new picks are what you hold.</li>
+  </ol>
+
+  <h2>Joining a match</h2>
+  <ol class="timeline">
+    <li><span class="t">press</span>SPAWN or <code>F</code> in the lobby opens the frame over the blurred lobby. The header names the round you'll join.</li>
+    <li><span class="t">pick</span>Change anything, or tap a quick loadout. BACK (<code>Backspace</code>) closes it and sends nothing.</li>
+    <li><span class="t">go</span>SPAWN or <code>F</code> in the frame: the save goes out, then the lobby's normal deploy, with the selected loadout in the request. Between rounds it waits as SPAWNING..., and you can keep picking.</li>
+    <li><span class="t">+1.2</span>The usual deploy wipe covers, the HUD intro plays. Unchanged.</li>
+  </ol>
+
+  <h2>What's on the frame</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Top to bottom</h3>
+      <ul>
+        <li><strong>Header pill:</strong> map and mode, e.g. TIDEWATER • TEAM DEATHMATCH.</li>
+        <li><strong>4 slots</strong> with captions PRIMARY · SECONDARY · UTILITY · ABILITY and the current pick's name under each.</li>
+        <li><strong>Category line:</strong> <code>Q</code> ◀ PRIMARY ▶ <code>E</code>, then READY! when all four are set, plus one line about the hovered item.</li>
+        <li><strong>Choice tiles:</strong> Random first, then what you own, each with its <strong>name</strong>. The one you have equipped gets the shop's lime outline and check.</li>
+        <li><strong>Quick loadouts</strong> on the left: your 4 saved loadouts, the selected one in lime, a SAVED tag after each save.</li>
+        <li><strong>Join only:</strong> the lobby's green SPAWN jelly and the red BACK jelly.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What fills each category today</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Category</th><th>Owned items it can show</th></tr></thead>
+        <tbody>
+          <tr><td>Primary</td><td>Ink AK, Ink Burst Rifle, Ink Shotgun, Ink Sniper</td></tr>
+          <tr><td>Secondary</td><td>Ink Pistol (the only one, so the step is skipped with a pulse)</td></tr>
+          <tr><td>Utility</td><td>Ink Grenade, Ink RPG</td></tr>
+          <tr><td>Ability</td><td>Tidal Slam, Ink Tempest (the loadout's special; bar slots 2–3 stay "soon")</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small">Only owned items show, in shop order. Pictures are the same 3D renders as the LOADOUT editor and the shop, with your skin. On phones the tiles and names get bigger and the quick loadouts become 4 pips above the slots.</p>
+    </div>
+  </div>
+
+  <h2>Picking</h2>
+  <ol class="steps">
+    <li>It opens on PRIMARY with your selected loadout already in the slots.</li>
+    <li>A pick flies into its slot and the frame moves to the next category that has a choice.</li>
+    <li>After ABILITY the slots turn lime and it reads READY!. Respawn timing doesn't change: press Space or wait, as today.</li>
+    <li>Click any slot (or press <code>Q</code>/<code>E</code>) to go back to that category.</li>
+    <li>Random rolls one of your owned items when the frame locks, and keeps rolling every life for the rest of the session.</li>
+    <li>If the server refuses a save (say, an item you no longer own), that slot shakes back to what the server has.</li>
+  </ol>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Action</th><th>Keyboard and mouse</th><th>Gamepad</th><th>Touch</th></tr></thead>
+    <tbody>
+      <tr><td>Pick</td><td>Click a tile, or ←/→ then Enter</td><td>D-pad or stick, then A</td><td>Tap</td></tr>
+      <tr><td>Category</td><td>Q / E, or click a slot</td><td>LB / RB</td><td>Tap a slot</td></tr>
+      <tr><td>Quick loadout</td><td>1–4, or click a card</td><td>Move to the card column, A</td><td>Tap a card</td></tr>
+      <tr><td>Respawn now</td><td>Space (unchanged)</td><td>X while the frame is open</td><td>Tap the countdown (unchanged)</td></tr>
+      <tr><td>Spawn (join)</td><td>F or SPAWN</td><td>X</td><td>SPAWN</td></tr>
+      <tr><td>Back (join)</td><td>Backspace</td><td>B</td><td>BACK</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Keys 1–4 are bound only while the frame is shown and the map is closed, so the number keys still pick Super Jump pins inside the map.</p>
+
+  <h2>Motion and effects</h2>
+  <p>Entrances and exits use the game's ink kit at the 1/4-speed look you chose for the HUD. Anything that answers your input runs at full speed, so the frame never feels slow. You can click before the entrance finishes. Use the speed menu above to watch any of it at ¼×.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Moment</th><th>What moves</th><th class="num">Timing</th><th>In the clip</th></tr></thead>
+    <tbody>
+      <tr><td>Open</td><td>World blur 0 → 6 (respawn) or 14 (join), navy scrim</td><td class="num">0.30 s</td><td>Blurred from the start</td></tr>
+      <tr><td>Open</td><td>Header, slots, captions, quick loadouts and tiles splat in, staggered; 3 team-ink droplets per tile</td><td class="num">≈0.9 s at ¼ speed</td><td>Appear at once</td></tr>
+      <tr><td>Hover</td><td>Tile ×1.10 and lifts 6 px, white outline; the gun tilts and rises</td><td class="num">0.10 in / 0.12 out</td><td>Grows ×1.1 in ~0.12 s</td></tr>
+      <tr><td>Press</td><td>Tile squashes 0.93 → 1.06 → 1</td><td class="num">0.26 s</td><td>Shrinks</td></tr>
+      <tr><td>Pick</td><td>The picture flies tile → slot on an arc, dripping 3 droplets</td><td class="num">0.30 s</td><td>Instant</td></tr>
+      <tr><td>Land</td><td>Slot punches ×1.18, team-ink ring, 6 droplets, the name stamps in</td><td class="num">0.22 / 0.40 s</td><td>—</td></tr>
+      <tr><td>Next</td><td>Outline slides to the next slot and pops; old tiles dry, new ones splat in</td><td class="num">0.16 s + pop</td><td>Outline pop</td></tr>
+      <tr><td>Skip</td><td>A single-choice slot pulses with "ONLY ONE OWNED"</td><td class="num">0.9 s</td><td>—</td></tr>
+      <tr><td>Quick loadout</td><td>All 4 slots flip to the saved picks; lime ring on the card</td><td class="num">0.24 s each</td><td>—</td></tr>
+      <tr><td>Ready</td><td>Slots turn lime one by one; READY! stamps in</td><td class="num">0.07 s stagger</td><td>—</td></tr>
+      <tr><td>Close</td><td>Everything dries away, blur clears</td><td class="num">0.30 s</td><td>Blur clears in 0.32 s</td></tr>
+      <tr><td>Spawn</td><td>The existing respawn / deploy wipe and HUD entrance</td><td class="num">as today</td><td>HUD slides in</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Sounds use the existing UI cues: hover, click, a quiet splat when a slot lands, and the confirm cue on READY. Optional extras: the picks deal into the HUD slots after the reveal (E1), a small stats strip on hover (E2), passive pips if the weapons-screen plan adds passives (E3).</p>
+
+  <h2>Saves and quick spawning</h2>
+  <ul>
+    <li>A pick saves into your <strong>selected loadout</strong>. The lobby's LOADOUTS screen and your next life start from it, and the card flashes SAVED.</li>
+    <li>The <strong>4 quick loadouts</strong> are the 4 loadouts the lobby already has. One tap selects one, and after GO that same tap respawns you.</li>
+    <li>Saves are grouped (0.35 s after the last change) and stay inside the server's limit of one save a second. They also go out right away at every hand-off: when the frame locks, on RESPAWN NOW, and on SPAWN.</li>
+    <li>No new data: the profile stays at version 8. Random-forever or loadout names would need a schema step, after the weapons-screen plan's proposed v9.</li>
+  </ul>
+
+  <h2>Matching the game</h2>
+  <ul>
+    <li>Tiles use the live loadout and shop look: a dark navy face, a black outline, rounded corners, a drop shadow, and lime with a check for "equipped". The weapons-screen session uses the same tokens, so both screens match.</li>
+    <li>Everything reuses art that's already uploaded: the shop's tile, check and dice, the LOADOUTS card, the lobby's SPAWN jelly, the BACK jelly and the HUD key caps.</li>
+    <li>Text is FredokaOne with the black stroke. Splats and droplets use your team's ink; the death screen keeps the killer's.</li>
+    <li>Recommended: I draw the frame in your Figma file from this preview, you adjust it, and it's imported like every other live screen.</li>
+  </ul>
+
+  <h2>How it gets built</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Piece</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>StarterGui.UI.EquipScreen</code></td><td>The template (Drafts first). Every part anchored 0.5, 0.5, FitLine labels.</td></tr>
+      <tr><td><code>Keys.UiScreens</code> + <code>ScreenPolicy</code></td><td>The 21st screen: Popup layer, Order 7 (DisplayOrder 53). It sits over the death screen, map and leaderboard, and under the quest toast and the wipes.</td></tr>
+      <tr><td><code>Controllers.EquipController</code></td><td>Opens on a splat or at SPAWN, locks when the wipe starts, hides while the map or leaderboard is held, closes at match end. An <code>Enabled</code> switch brings the old flow back.</td></tr>
+      <tr><td><code>EquipModel</code> · <code>EquipMotion</code> · <code>EquipView</code> · <code>EquipSender</code></td><td>The step logic, the curves, the binder, and the save / select requests. The first two are pure, so they're fully covered by specs.</td></tr>
+      <tr><td><code>MatchHud</code> hooks</td><td>Death screen shown → open. Respawn cover → lock. Map / Tab → hide. RESPAWN NOW → send the save first. Match end → close.</td></tr>
+      <tr><td><code>LobbyController</code> hook</td><td>SPAWN opens the frame; the frame's SPAWN runs the old deploy and queue path. No new top-level locals (it's at 199 of 200).</td></tr>
+      <tr><td>Server</td><td>Nothing. It already re-reads the saved loadout at every spawn and accepts saves mid-match without changing your current life.</td></tr>
+    </tbody>
+  </table></div>
+  <ol class="steps">
+    <li><strong>Design:</strong> Figma frame (or native) → <code>Drafts.EquipScreen</code>, checked at 11 screen sizes.</li>
+    <li><strong>Core:</strong> model, motion and sender with specs.</li>
+    <li><strong>Binder:</strong> run on a copy of the draft first.</li>
+    <li><strong>Register:</strong> promote the draft and bump the screen counts (20 → 21) in one push.</li>
+    <li><strong>Hooks:</strong> MatchHud, then the lobby SPAWN and the "Equip" input context.</li>
+    <li><strong>Live:</strong> switch on, full suite, then playtests: auto respawn, RESPAWN NOW right after a pick, a quick loadout after GO, map and Tab while picking, touch, gamepad, and a join with the between-rounds queue.</li>
+  </ol>
+
+  <h2>Decisions</h2>
+  <p>★ marks the recommendation. If you say "make it live" without picking, every ★ gets built.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Question</th><th>★ Recommended</th><th>Other options</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td>When does it show on respawn?</td><td><span class="pick">★</span> Every splat, automatically</td><td>Only when you press E · automatic plus a Settings switch to turn it off</td></tr>
+      <tr><td>D2</td><td>Join flow</td><td><span class="pick">★</span> SPAWN opens the frame; SPAWN / F in it deploys</td><td>Deploy first and pick over the arena (needs a new server hold) · no frame at join</td></tr>
+      <tr><td>D3</td><td>What do picks save to?</td><td><span class="pick">★</span> Your selected loadout, automatically</td><td>This life only with a SAVE button (server work) · a 5th "last picks" loadout (schema)</td></tr>
+      <tr><td>D4</td><td>Step flow</td><td><span class="pick">★</span> Guided, pre-filled, single-choice steps skipped</td><td>Strict RIVALS: empty slots, pick all 4 every time · all four rows at once</td></tr>
+      <tr><td>D5</td><td>Random tile</td><td><span class="pick">★</span> Yes; re-rolls every life for the session</td><td>No Random · Random saved across sessions (schema)</td></tr>
+      <tr><td>D6</td><td>Items you don't own</td><td><span class="pick">★</span> Hidden</td><td>Greyed with a padlock and price</td></tr>
+      <tr><td>D7</td><td>Speed</td><td><span class="pick">★</span> Ink entrance at ¼ speed, usable at once; feedback full speed</td><td>Everything 2× faster</td></tr>
+      <tr><td>D8</td><td>Gamepad</td><td><span class="pick">★</span> A picks; X respawns / spawns while it's open</td><td>Keep A for respawn, pick with X</td></tr>
+      <tr><td>D9</td><td>Does READY speed up the respawn?</td><td><span class="pick">★</span> No, same timing as today</td><td>READY respawns you as soon as RESPAWN NOW opens (5 s)</td></tr>
+      <tr><td>D10</td><td>Quick loadout tap after GO</td><td><span class="pick">★</span> Equip and respawn in one tap</td><td>Only equip</td></tr>
+      <tr><td>D11</td><td>Design source</td><td><span class="pick">★</span> I draw it in your Figma file, you adjust, then import</td><td>Build it natively from the live art · you design it</td></tr>
+      <tr><td>D12</td><td>Blur</td><td><span class="pick">★</span> Light on respawn (death cam readable), strong at join</td><td>Strong in both, like the clip</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Before it goes live</h2>
+  <ul>
+    <li><strong>Pacing:</strong> by default the frame adds no delay. If players stop pressing RESPAWN NOW because they're picking, respawns drift toward the 10 s auto. D9's other option fixes that if playtests show it.</li>
+    <li><strong>Presets:</strong> with D3's recommendation, a pick changes the selected saved loadout. Players with 4 curated loadouts switch cards instead of picking. The SAVED tag makes the change visible.</li>
+    <li><strong>Shared code:</strong> the lobby controller is one local short of Luau's limit, and other sessions edit the match HUD. Every push re-checks the live script first.</li>
+  </ul>
+
+  <footer>
+    <p>Plan file: <code>reference/equip_frame/PLAN.md</code>, with every file and line number behind these facts. Checked against a code snapshot of the WIP place taken 2026-10-13. Gun pictures are rendered from the game's own WeaponModels meshes; backdrops, border, card and buttons are the game's exported art. Nothing in the place was changed.</p>
+  </footer>

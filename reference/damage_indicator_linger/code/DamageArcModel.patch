@@ -1,0 +1,146 @@
+--- received/DamageArcModel.lua	2026-10-08 21:23:08
++++ new/DamageArcModel.lua	2026-10-08 21:24:00
+@@ -9,6 +9,12 @@
+ 	fire builds a bold arc and a single chip hit stays small: intensity = clamp(damage / FullDamage,
+ 	MinIntensity, 1). Timeline per arc: fades in over FadeIn after its first hit, holds Hold + HoldPerIntensity
+ 	x intensity after the latest hit, then fades out over Fade.
++	(User request 2026-10-08: "have the incoming damage indicator stay on your screen" and keep pointing where
++	the damage came from as the camera turns) After the hold an arc settles over Settle to LingerAlpha and stays
++	on screen until Linger s after the latest hit, then fades out over Fade. Its attacker splatted (End) is no
++	threat any more: the arc fades out over GoneFade instead. Track: the s after the latest hit while the arc
++	follows its attacker's live position ("coming from"); after that it points at their last-known spot ("came
++	from"), so a lingering arc doesn't trail an enemy who stopped shooting and hid.
+ 
+ 	screenAngle(camera, origin, source): the ring angle of a world source seen from `origin` (the local
+ 	character) under a camera: 0 = straight ahead (top of the ring), positive = clockwise (to the right), from
+@@ -16,25 +22,27 @@
+ 	recomputed every frame while the arc shows (the camera turns, the attacker moves).
+ 
+ 		DamageArcModel.new() -> Model   :Add(attackerId?, source, color, amount, now) -> Arc
+-		                                 :Step(now)  :GetArcs()  :Clear()
++		                                 :End(attackerId, now)  :Step(now)  :GetArcs()  :Clear()
+ 		DamageArcModel.alpha(arc, now)   DamageArcModel.intensity(damage)   DamageArcModel.keyOf(attackerId?, source)
+-		DamageArcModel.screenAngle(camera, origin, source) -> number?
++		DamageArcModel.screenAngle(camera, origin, source) -> number?   DamageArcModel.tracking(arc, now)
+ ]]
+ 
+ export type Arc = {
+ 	Key: string,
+ 	AttackerId: number?,
+-	Source: Vector3, -- the world point it points at (follows the attacker while it shows)
++	Source: Vector3, -- the world point it points at (follows the attacker for Track s after the latest hit)
+ 	Color: Color3,
+ 	Damage: number, -- accumulated damage (decays with HalfLife)
+ 	Intensity: number, -- 0..1
+ 	StartedAt: number, -- first hit of this showing (fade in)
+ 	HitAt: number, -- latest hit (hold / fade out from here)
+ 	Hits: number,
++	EndedAt: number?, -- (2026-10-08) its attacker was splatted (fades out over GoneFade from here)
+ }
+ 
+ export type Model = {
+ 	Add: (self: Model, attackerId: number?, source: Vector3, color: Color3, amount: number, now: number) -> Arc,
++	End: (self: Model, attackerId: number, now: number) -> (),
+ 	Step: (self: Model, now: number) -> (),
+ 	GetArcs: (self: Model) -> { Arc },
+ 	Clear: (self: Model) -> (),
+@@ -52,6 +60,12 @@
+ DamageArcModel.FullDamage = 100 -- accumulated damage for a full-strength arc (half of 200 HP)
+ DamageArcModel.MinIntensity = 0.3
+ DamageArcModel.SpotSize = 6 -- studs: splash from within this grid cell counts as one source
++-- (2026-10-08) the arc stays on screen after the hits
++DamageArcModel.Linger = 6 -- s after the latest hit it stays on screen (then fades out over Fade)
++DamageArcModel.LingerAlpha = 0.8 -- its strength while it lingers (a new hit brings it back to full)
++DamageArcModel.Settle = 0.5 -- s from full strength down to LingerAlpha after the hold
++DamageArcModel.GoneFade = 0.35 -- s: its attacker splatted, it fades out
++DamageArcModel.Track = 2 -- s after the latest hit it follows its attacker's live position
+ 
+ local function finite(value: number): boolean
+ 	return value == value and value ~= math.huge and value ~= -math.huge
+@@ -69,16 +83,36 @@
+ 	return DamageArcModel.Hold + DamageArcModel.HoldPerIntensity * arc.Intensity
+ end
+ 
++-- (2026-10-08) Seconds after its latest hit the arc stays on screen (before its fade out).
++function DamageArcModel.lingerOf(arc: Arc): number
++	return math.max(DamageArcModel.Linger, DamageArcModel.holdOf(arc) + DamageArcModel.Settle)
++end
++
+ function DamageArcModel.alpha(arc: Arc, now: number): number
+ 	local fadeIn = math.clamp((now - arc.StartedAt) / DamageArcModel.FadeIn, 0, 1)
+ 	local since = now - arc.HitAt
+ 	local hold = DamageArcModel.holdOf(arc)
+-	if since <= hold then
+-		return fadeIn
++	local linger = DamageArcModel.lingerOf(arc)
++	local level = 1
++	if since > linger then
++		level = DamageArcModel.LingerAlpha * math.clamp(1 - (since - linger) / DamageArcModel.Fade, 0, 1)
++	elseif since > hold then
++		-- (2026-10-08) settles from full strength to the linger strength (smoothstep)
++		local t = math.clamp((since - hold) / DamageArcModel.Settle, 0, 1)
++		level = 1 - (1 - DamageArcModel.LingerAlpha) * t * t * (3 - 2 * t)
+ 	end
+-	return fadeIn * math.clamp(1 - (since - hold) / DamageArcModel.Fade, 0, 1)
++	local ended = arc.EndedAt
++	if ended ~= nil then
++		level *= math.clamp(1 - (now - ended) / DamageArcModel.GoneFade, 0, 1)
++	end
++	return fadeIn * level
+ end
+ 
++-- (2026-10-08) Whether the arc still follows its attacker's live position (true for Track s after the latest hit).
++function DamageArcModel.tracking(arc: Arc, now: number): boolean
++	return arc.AttackerId ~= nil and arc.EndedAt == nil and now - arc.HitAt <= DamageArcModel.Track
++end
++
+ -- One arc per attacker; without one, one per splash spot.
+ function DamageArcModel.keyOf(attackerId: number?, source: Vector3): string
+ 	if attackerId ~= nil then
+@@ -110,7 +144,12 @@
+ end
+ 
+ local function remaining(arc: Arc, now: number): number
+-	return arc.HitAt + DamageArcModel.holdOf(arc) + DamageArcModel.Fade - now
++	local left = arc.HitAt + DamageArcModel.lingerOf(arc) + DamageArcModel.Fade - now
++	local ended = arc.EndedAt
++	if ended ~= nil then
++		left = math.min(left, ended + DamageArcModel.GoneFade - now)
++	end
++	return left
+ end
+ 
+ local function add(self: Model, attackerId: number?, source: Vector3, color: Color3, amount: number, now: number): Arc
+@@ -125,6 +164,7 @@
+ 			if DamageArcModel.alpha(arc, now) <= 0 then
+ 				arc.StartedAt = now -- it had faded out: fade in again
+ 			end
++			arc.EndedAt = nil -- (2026-10-08) hitting again: back from a splat (or a shot already on its way)
+ 			arc.HitAt = now
+ 			arc.Source = source
+ 			arc.Color = color
+@@ -157,6 +197,16 @@
+ 	return arc
+ end
+ 
++-- (2026-10-08) The attacker was splatted: no threat any more, their arc fades out over GoneFade.
++local function finish(self: Model, attackerId: number, now: number)
++	local key = DamageArcModel.keyOf(attackerId, Vector3.zero)
++	for _, arc in self._arcs do
++		if arc.Key == key and arc.EndedAt == nil then
++			arc.EndedAt = now
++		end
++	end
++end
++
+ local function step(self: Model, now: number)
+ 	local arcs = self._arcs
+ 	local index = 1
+@@ -172,6 +222,7 @@
+ function DamageArcModel.new(): Model
+ 	return {
+ 		Add = add,
++		End = finish,
+ 		Step = step,
+ 		GetArcs = function(self: Model): { Arc }
+ 			return self._arcs

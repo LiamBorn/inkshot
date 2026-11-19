@@ -1,0 +1,34 @@
+[
+ {
+  "old_string": "-- (RequestSchemas); RecipientUserId only with a bundle.\nexport type StorePurchaseRequest = {\n\tKind: \"Buy\" | \"Gift\" | \"Pack\" | \"Deal\",\n\tBundleId: string?, -- Buy / Gift\n\tPackId: string?, -- (Shop build) Pack\n\tDealId: string?, -- (Shop build) Deal\n\tRecipientUserId: number?, -- Gift\n}\n\n-- (2026-10-13, weapons screen build, helper S) InventoryService: equip Passives (0..PassiveConfig.Slots of the weapon's",
+  "new_string": "-- (RequestSchemas); RecipientUserId only with a bundle.\n-- (Shop v2, shop2-server, 2026-11-11) Or buy a CRATES & BOOSTS offer with gems (Kind \"Offer\", OfferId: ShopCatalog\n-- Offers), and a Gift names exactly one of BundleId / DealId / PackId (with RecipientUserId). Offers are never gifted.\nexport type StorePurchaseRequest = {\n\tKind: \"Buy\" | \"Gift\" | \"Pack\" | \"Deal\" | \"Offer\",\n\tBundleId: string?, -- Buy / Gift\n\tPackId: string?, -- (Shop build) Pack; (Shop v2) or Gift\n\tDealId: string?, -- (Shop build) Deal; (Shop v2) or Gift\n\tOfferId: string?, -- (Shop v2) Offer\n\tRecipientUserId: number?, -- Gift\n}\n\n-- (Shop v2, shop2-server, 2026-11-11) StoreService: the Shop's gift picker asks which players in this server own the item\n-- (answered on Notify GiftCheck, below; read-only).\nexport type GiftCheckRequest = { Kind: \"Bundle\" | \"Deal\" | \"Pack\", Id: string }\n\n-- (2026-10-13, weapons screen build, helper S) InventoryService: equip Passives (0..PassiveConfig.Slots of the weapon's"
+ },
+ {
+  "old_string": "\tOwned: boolean?, -- deals only\n}\nexport type StoreCatalog = {\n\tBundles: { [string]: StoreBundleState },\n\tPacks: { [string]: StoreShopState }?, -- (Shop build) by PackId\n\tDeals: { [string]: StoreShopState }?, -- (Shop build) today's, by DealId",
+  "new_string": "\tOwned: boolean?, -- deals only\n\tGiftable: boolean?, -- (Shop v2) its gift product exists, or this server runs Studio test purchases\n}\n-- (Shop v2, shop2-server, 2026-11-11) CRATES & BOOSTS (ShopCatalog Offers): OnSale = false for a crate where paid random\n-- items are restricted (PolicyService, D36); Gems = its price.\nexport type StoreOfferState = { OnSale: boolean, Gems: number }\nexport type StoreCatalog = {\n\tBundles: { [string]: StoreBundleState },\n\tPacks: { [string]: StoreShopState }?, -- (Shop build) by PackId; (Shop v2) every gem and coin pack\n\tDeals: { [string]: StoreShopState }?, -- (Shop build) today's, by DealId"
+ },
+ {
+  "old_string": "\tStudioTest: boolean?, -- (Shop build) this server runs Studio test purchases of product id 0\n}",
+  "new_string": "\tStudioTest: boolean?, -- (Shop build) this server runs Studio test purchases of product id 0\n\tOffers: { [string]: StoreOfferState }?, -- (Shop v2) by OfferId\n\tPolicy: { PaidRandomItemsRestricted: boolean }?, -- (Shop v2) PolicyService, fail closed (true until it answers)\n}"
+ },
+ {
+  "old_string": "-- gem balance after it), a deal's Granted / Serials. Simulated = true: a Studio test purchase of a product id 0 (no Robux).\nexport type StoreResult = {\n\tKind: (\"Buy\" | \"Gift\" | \"Pack\" | \"Deal\")?, -- (Shop build) always sent\n\tBundleId: string?,",
+  "new_string": "-- gem balance after it), a deal's Granted / Serials. Simulated = true: a Studio test purchase of a product id 0 (no Robux).\n-- (Shop v2, shop2-server, 2026-11-11) An Offer answer: Kind \"Offer\", Action \"Buy\", OfferId; Ok = true with Gems = -price (spent),\n-- Balance (gems after) and Granted = { Kind = \"Crate\" | \"Consumable\", Id, Count }; refusals NotEnough (Need = the gems\n-- missing) | Restricted (a crate where PolicyService restricts paid random items) | Full (999 owned) | NotOnSale |\n-- UnknownOffer. A coin pack: Coins (coins granted) and CoinBalance (the coin balance after) instead of Gems / Balance.\n-- A gift of a deal / pack: Kind \"Gift\", Action \"Gift\", DealId / PackId instead of BundleId (+ RecipientName when known);\n-- a deal gift receipt whose PendingGift was lost pays the tier's RefundGems: Ok = false, Reason \"Refunded\", Gems, Balance.\nexport type StoreOfferGrant = { Kind: \"Crate\" | \"Consumable\", Id: string, Count: number }\nexport type StoreResult = {\n\tKind: (\"Buy\" | \"Gift\" | \"Pack\" | \"Deal\" | \"Offer\")?, -- (Shop build) always sent\n\tBundleId: string?,"
+ },
+ {
+  "old_string": "\tDealId: string?, -- (Shop build)\n\tAction: \"Buy\" | \"Gift\",\n\tOk: boolean,",
+  "new_string": "\tDealId: string?, -- (Shop build)\n\tOfferId: string?, -- (Shop v2)\n\tAction: \"Buy\" | \"Gift\", -- (Shop v2) an Offer answer says \"Buy\"\n\tOk: boolean,"
+ },
+ {
+  "old_string": "\tDetail: string?,\n\tGranted: { string }?,\n\tSerials: { [string]: number }?,\n\tRecipientUserId: number?,\n\tGems: number?, -- (Shop build) gems granted\n\tBalance: number?, -- (Shop build) the gem balance after the grant\n\tSimulated: boolean?, -- (Shop build) a Studio test purchase",
+  "new_string": "\tDetail: string?,\n\tGranted: ({ string } | StoreOfferGrant)?, -- (Shop v2) an offer's grant\n\tSerials: { [string]: number }?,\n\tRecipientUserId: number?,\n\tRecipientName: string?, -- (Shop v2) gifts of deals / packs\n\tGems: number?, -- (Shop build) gems granted; (Shop v2) negative = spent on an offer\n\tBalance: number?, -- (Shop build) the gem balance after the grant\n\tCoins: number?, -- (Shop v2) coins granted by a coin pack\n\tCoinBalance: number?, -- (Shop v2) the coin balance after it\n\tNeed: number?, -- (Shop v2) NotEnough: the gems missing\n\tSimulated: boolean?, -- (Shop build) a Studio test purchase"
+ },
+ {
+  "old_string": "-- gift for them to send on.\nexport type GiftReceived = {\n\tBundleId: string,\n\tFromUserId: number,",
+  "new_string": "-- gift for them to send on.\n-- (Shop v2, shop2-server, 2026-11-11) Kind (\"Bundle\" | \"Deal\" | \"Pack\") and Id name the gift; a deal / pack gift has no\n-- BundleId (11-05 readers skip it); a pack gift says Gems or Coins (granted).\nexport type GiftReceived = {\n\tBundleId: string?, -- (Shop v2) bundles only\n\tKind: (\"Bundle\" | \"Deal\" | \"Pack\")?, -- (Shop v2)\n\tId: string?, -- (Shop v2)\n\tFromUserId: number,"
+ },
+ {
+  "old_string": "\tAsToken: boolean?,\n}\n\n-- (2026-10-13, InkShot Inventory build) Notify Data of the Inventory, by Notify Kind (to the requesting player only):",
+  "new_string": "\tAsToken: boolean?,\n\tGems: number?, -- (Shop v2) a gem pack gift\n\tCoins: number?, -- (Shop v2) a coin pack gift\n}\n-- (Shop v2, shop2-server, 2026-11-11) \"GiftCheck\": the answer to a RequestGiftCheck: the loaded players in this server who\n-- own the item, by tostring(UserId) (packs: never owned; an unknown item: nobody).\nexport type GiftCheck = { Kind: string, Id: string, Owned: { [string]: boolean } }\n\n-- (2026-10-13, InkShot Inventory build) Notify Data of the Inventory, by Notify Kind (to the requesting player only):"
+ }
+]

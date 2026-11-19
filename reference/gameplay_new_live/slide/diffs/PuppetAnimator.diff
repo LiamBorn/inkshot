@@ -1,0 +1,98 @@
+--- before/PuppetAnimator_fresh.lua	2026-10-14 19:15:13
++++ after/PuppetAnimator.lua	2026-10-14 19:24:46
+@@ -30,6 +30,8 @@
+ 	from Elapsed s: it snaps an inspect back into the hold, holds the arm up by its weight, adds its twist to the aim
+ 	and multiplies its gun turns into Kid.InspectGun / Kid.InspectView; it ends at MeleeMotion.Duration or with the
+ 	kid form.
++	(GameplayNew slide 2026-10-14) "Slide" { Active } holds a low skid (SlideConfig.Pose) while Active and on the ground: the
++	legs stop striding, the knees bend (Kid.Crouch) and the body tilts back (FXController sends it for the local player).
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -37,6 +39,7 @@
+ local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+ local CharacterVisualConfig = require(ReplicatedStorage.Shared.Config.CharacterVisualConfig)
+ local InspectConfig = require(ReplicatedStorage.Shared.Config.InspectConfig)
++local SlideConfig = require(ReplicatedStorage.Shared.Config.SlideConfig) -- (GameplayNew slide 2026-10-14)
+ local MathUtil = require(ReplicatedStorage.Shared.Utilities.MathUtil)
+ local Spring = require(ReplicatedStorage.Shared.Utilities.Spring)
+ local AnimMath = require(script.Parent.AnimMath)
+@@ -78,6 +81,7 @@
+ 	| "SpecialSlam"
+ 	| "Inspect"
+ 	| "InspectEnd"
++	| "Slide" -- (GameplayNew slide 2026-10-14) { Active }
+ 	| "Melee" -- (2026-10-14, GameplayNew quick melee) { Elapsed: number? }: the gun-butt swing (MeleeMotion)
+ 
+ export type Input = {
+@@ -180,6 +184,8 @@
+ 		_rolling: boolean, -- (Chat 28) "Roll" action: roller push lean
+ 		_spinning: boolean, -- (Chat 28) "Spin" action: splatling brace
+ 		_spinBrace: number,
++		_sliding: boolean, -- (GameplayNew slide 2026-10-14) "Slide" action: the low skid is wanted
++		_slide: number, -- ... and how far it is blended in (0..1)
+ 		_leapT: number, -- (Chat 28) seconds since "SpecialLeap" (< 0 = none)
+ 		_slamT: number, -- (Chat 28) seconds since "SpecialSlam" (< 0 = none)
+ 		-- (2026-10-10, gun inspect) the inspect's own timed state (never the zoom / charge hold _aimHeld)
+@@ -218,6 +224,7 @@
+ -- a start from the hold later than this (a remote inspect seen one latency late) glides in instead of popping
+ local INSPECT_LATE_START = 0.05
+ local INSPECT_REST: InspectMotion.Pose = table.freeze(InspectMotion.rest())
++local SLIDE_POSE = SlideConfig.Pose -- (GameplayNew slide 2026-10-14)
+ 
+ local ID = CharacterState.Id
+ local UP = Vector3.yAxis
+@@ -384,6 +391,8 @@
+ 	self._rolling = false
+ 	self._spinning = false
+ 	self._spinBrace = 0
++	self._sliding = false -- (GameplayNew slide)
++	self._slide = 0
+ 	self._leapT = -1
+ 	self._slamT = -1
+ 	self._inspectT = -1 -- (2026-10-10, gun inspect)
+@@ -609,6 +618,7 @@
+ 		self._aimTimer = 0
+ 		self._rolling = false -- (Chat 28) weapon holds end with the ability to fire
+ 		self._spinning = false
++		self._sliding = false -- (GameplayNew slide) a squid / roll / death ends the skid
+ 		endInspect(self, not newInfo.Alive) -- (2026-10-10, gun inspect) so does the inspect; death snaps
+ 	end
+ 	if not oldInfo.Alive and newInfo.Alive then
+@@ -670,6 +680,8 @@
+ 		self._rolling = not (data ~= nil and data.Active == false)
+ 	elseif action == "Spin" then
+ 		self._spinning = not (data ~= nil and data.Active == false)
++	elseif action == "Slide" then
++		self._sliding = not (data ~= nil and data.Active == false) -- (GameplayNew slide 2026-10-14)
+ 	elseif action == "Flick" then
+ 		-- the roller's overhead swing: the throw arm arc plus a forward snap
+ 		self.Kid.ThrowTime = 0
+@@ -881,6 +893,10 @@
+ 
+ local function updateKidParams(self: PuppetAnimator, input: Input, dt: number, horizontalSpeed: number)
+ 	local kid = self.Kid
++	-- (GameplayNew slide 2026-10-14) "Slide": a low skid (SlideConfig.Pose): the gait, the lean and the footsteps see the
++	-- speed fade out (the legs stop striding), the knees bend and the body tilts back
++	self._slide = damp(self._slide, if self._sliding and not self._inAir then 1 else 0, SLIDE_POSE.Rate, dt)
++	horizontalSpeed *= 1 - self._slide
+ 	local info = self._info
+ 	local stateId = self._stateId
+ 	kid.Time = self.Time
+@@ -912,7 +928,7 @@
+ 	kid.AirRise = clamp(self._vy / KID.AirRiseSpeed, -1, 1)
+ 	-- (Chat 28) "Spin": the splatling brace (a slight knee bend while spinning / streaming)
+ 	self._spinBrace = damp(self._spinBrace, if self._spinning then KID.SpinCrouch else 0, 10, dt)
+-	kid.Crouch = math.max(clamp01(self._crouch), self._spinBrace)
++	kid.Crouch = math.max(clamp01(self._crouch), self._spinBrace, self._slide * SLIDE_POSE.Crouch)
+ 
+ 	-- Whole-body lean into speed/acceleration and bank into turns (grounded kid only).
+ 	local forward = Vector3.new(-math.sin(self._yaw), 0, -math.cos(self._yaw))
+@@ -924,6 +940,7 @@
+ 		if self._rolling and info.Form == "Kid" then
+ 			leanTarget += KID.RollerLean -- (Chat 28) "Roll": pushing the roller drum
+ 		end
++		leanTarget += self._slide * SLIDE_POSE.Lean -- (GameplayNew slide) leaning back into the skid
+ 	end
+ 	self._lean = damp(self._lean, clamp(leanTarget, -KID.MaxLean, KID.MaxLean), KID.LeanLambda, dt)
+ 	self._bank = damp(self._bank, bankTarget, KID.LeanLambda, dt)

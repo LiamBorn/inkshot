@@ -1,0 +1,34 @@
+[
+ {
+  "old_string": "\tposition and SecurityConfig HandBackGrace applies. IsExempt(id).\n\tOwner: Chat 03",
+  "new_string": "\tposition and SecurityConfig HandBackGrace applies. IsExempt(id).\n\tJump pads 2026-10-09: before each player sample is judged, the feet motion since the previous sample is\n\ttested against the active map's jump pads (Shared/Movement/JumpPads): passing over a pad top, or\n\tentering its launch column from outside, sanctions the client's launch (MovementValidator.GrantLaunch:\n\tthe take-off rise, no Flight report until it is back at the pad's height). IsLaunching(id).\n\tOwner: Chat 03"
+ },
+ {
+  "old_string": "local GroundProbe = require(ReplicatedStorage.Shared.Movement.GroundProbe)\n",
+  "new_string": "local GroundProbe = require(ReplicatedStorage.Shared.Movement.GroundProbe)\nlocal JumpPads = require(ReplicatedStorage.Shared.Movement.JumpPads)\n"
+ },
+ {
+  "old_string": "local samples: { [CombatantId]: MovementValidator.Sample } = {}\n",
+  "new_string": "local samples: { [CombatantId]: MovementValidator.Sample } = {}\nlocal padFeet: { [CombatantId]: Vector3 } = {} -- (jump pads) a player's feet at its previous sample\n"
+ },
+ {
+  "old_string": "-- One validation step for a combatant with a root (the tick, and CheckNow).\nlocal function observe(combatant: Core.Combatant, root: BasePart, time: number)\n\tlocal id = combatant.Id\n\tlocal sample = sampleFor(id, time)",
+  "new_string": "--[[\n\tJump pads (2026-10-09): MovementController launches its character when the feet stand on a pad. The\n\tfeet motion since this player's previous sample passing over a pad top, or entering the pad's launch\n\tcolumn from outside (a replication gap skipped the take-off), sanctions that launch before the checks\n\tsee the rise. Bots are server-simulated (never launched, never judged).\n]]\nlocal function notePads(id: CombatantId, root: BasePart, time: number)\n\tlocal feet = feetOf(root)\n\tlocal from = padFeet[id] or feet\n\tpadFeet[id] = feet\n\tfor _, pad in JumpPads.Active(time) do\n\t\tif JumpPads.Touches(pad, from, feet) or JumpPads.Enters(pad, from, feet) then\n\t\t\tvalidator:GrantLaunch(id, pad.Rise, pad.Forward, pad.Flight + JumpPads.Config.Validation.WindowSlack, time)\n\t\t\treturn\n\t\tend\n\tend\nend\n\n-- One validation step for a combatant with a root (the tick, and CheckNow).\nlocal function observe(combatant: Core.Combatant, root: BasePart, time: number)\n\tlocal id = combatant.Id\n\tif combatant.Player ~= nil then\n\t\tnotePads(id, root, time)\n\tend\n\tlocal sample = sampleFor(id, time)"
+ },
+ {
+  "old_string": "\t\tvalidator:Reset(combatant.Id, if root then root.Position else nil, now(), V.SpawnGrace, combatant.Player ~= nil)\n",
+  "new_string": "\t\tvalidator:Reset(combatant.Id, if root then root.Position else nil, now(), V.SpawnGrace, combatant.Player ~= nil)\n\t\tpadFeet[combatant.Id] = nil -- (jump pads) a new life starts its pad history at the spawn\n"
+ },
+ {
+  "old_string": "\t\tvalidator:Reset(combatant.Id, nil, now(), nil)\n\t\tsamples[combatant.Id] = nil\n\tend)",
+  "new_string": "\t\tvalidator:Reset(combatant.Id, nil, now(), nil)\n\t\tsamples[combatant.Id] = nil\n\t\tpadFeet[combatant.Id] = nil\n\tend)"
+ },
+ {
+  "old_string": "\t\tvalidator:Untrack(combatant.Id)\n\t\tsamples[combatant.Id] = nil\n\tend)",
+  "new_string": "\t\tvalidator:Untrack(combatant.Id)\n\t\tsamples[combatant.Id] = nil\n\t\tpadFeet[combatant.Id] = nil\n\tend)"
+ },
+ {
+  "old_string": "-- Admin panel 2026-10-08: whether any SetExempt reason holds `id`.\nfunction MovementValidationService:IsExempt(id: CombatantId): boolean\n\treturn validator ~= nil and validator:IsExempt(id)\nend\n",
+  "new_string": "-- Admin panel 2026-10-08: whether any SetExempt reason holds `id`.\nfunction MovementValidationService:IsExempt(id: CombatantId): boolean\n\treturn validator ~= nil and validator:IsExempt(id)\nend\n\n-- Jump pads 2026-10-09: whether a sanctioned jump pad launch (MovementValidator.GrantLaunch) is in the air.\nfunction MovementValidationService:IsLaunching(id: CombatantId): boolean\n\treturn validator ~= nil and validator:IsLaunching(id, now())\nend\n"
+ }
+]

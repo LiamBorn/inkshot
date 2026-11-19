@@ -1,0 +1,171 @@
+TESTS PASSED: 170 passed, 0 failed, 2 skipped (5551 ms) [filter: Menus/]
+ok   Menus/ColorblindInks > ColorblindInks setting > is an ACCESSIBILITY toggle, off by default
+ok   Menus/ColorblindInks > ColorblindInks setting > maps your ink to Sun and every other owner to Sea (spectators: odd / even)
+ok   Menus/ColorblindInks > InkPalette > leaves the palette alone while off
+ok   Menus/ColorblindInks > InkPalette > remaps owners and team colours live, then restores the server's colours
+ok   Menus/ColorblindInks > InkPalette > follows server palette changes, new owners and a team switch while on
+ok   Menus/ColorblindInks > InkPalette > Destroy restores what it overrode
+ok   Menus/HudFollowUps > key hints > come from Glyphs and hide key caps on touch
+ok   Menus/LoadoutModel > parity with InventoryService/Ownership > owns() agrees for every item at every level, stored or not
+ok   Menus/LoadoutModel > parity with InventoryService/Ownership > validate() returns the same loadout or reason for every weapon x sub x special combination
+ok   Menus/LoadoutModel > parity with InventoryService/Ownership > rejects malformed, unknown and wrong-slot payloads with the server's reasons
+ok   Menus/LoadoutModel > grid > lists weapons by unlock order with equipped / owned / locked states
+ok   Menus/LoadoutModel > grid > marks specials by their UnlockLevel (every launch special is free at level 1)
+ok   Menus/LoadoutModel > grid > shows weapons without shipped behaviour as coming soon (not equippable)
+ok   Menus/LoadoutModel > grid > picking a weapon keeps a fitting kit; subs and specials replace their slot only
+ok   Menus/LoadoutModel > grid > falls back to the default loadout before the profile arrives
+ok   Menus/LoadoutModel > grid > names the next weapon unlock
+ok   Menus/LoadoutModel > stat bars > uses the INKWAVE display values without a weapon config
+ok   Menus/LoadoutModel > stat bars > prefers WeaponConfig Stats when a config provides them, clamped
+ok   Menus/LoadoutModel > stat bars > reads hard numbers from WeaponConfig (range in metres, damage, rate, special)
+ok   Menus/LoadoutModel > stat bars > has facts for every weapon in the real WeaponConfig when it exists
+ok   Menus/LoadoutModel > equip round trip > confirms when PlayerDataSync carries the requested loadout
+ok   Menus/LoadoutModel > equip round trip > rejects after the timeout and remembers what the server kept
+ok   Menus/LoadoutModel > equip round trip > compares loadouts slot by slot
+ok   Menus/MenuFlow > boot > shows the loading screen with menu input until the profile arrives
+ok   Menus/MenuFlow > boot > opens the main menu on join outside a match
+ok   Menus/MenuFlow > boot > goes straight into a running match (late join) and into its results
+ok   Menus/MenuFlow > boot > opens the menu after the boot timeout without a profile
+ok   Menus/MenuFlow > menu navigation > pushes and pops screens and never pops Home
+ok   Menus/MenuFlow > menu navigation > Home resets the stack; unknown screens and Pause are refused
+ok   Menus/MenuFlow > menu navigation > closes to the lobby (roam) and reopens with the pause key or the Roblox menu
+ok   Menus/MenuFlow > menu navigation > opening a screen while roaming goes through Home
+ok   Menus/MenuFlow > match flow > closes every menu when a match loads and shows the loading transition
+ok   Menus/MenuFlow > match flow > pauses and resumes during the match; pause screens stack on the overlay
+ok   Menus/MenuFlow > match flow > closes the pause at time's up and cannot pause during the end sequence
+ok   Menus/MenuFlow > match flow > gives the results buttons menu input and focus only while the results screen shows
+ok   Menus/MenuFlow > match flow > MAIN MENU opens Home over the results; the lobby keeps it open
+ok   Menus/MenuFlow > match flow > REMATCH keeps the results up; the lobby returns to Home with the ToLobby wipe
+ok   Menus/MenuFlow > match flow > a match ending while paused, roaming or in results always lands in the menu
+ok   Menus/MenuFlow > match flow > MAIN MENU always lands on Home (also from the lobby or a deeper screen)
+ok   Menus/MenuFlow > match flow > closing the menu opened over the results returns to the results
+ok   Menus/MenuFlow > onboarding > opens the tips once for a first-timer and returns Home when done
+ok   Menus/MenuFlow > onboarding > Back finishes the onboarding
+ok   Menus/MenuFlow > onboarding > waits for the menu when a first-timer joins mid-match
+ok   Menus/MenuFlow > onboarding > can replay the tips on demand
+ok   Menus/MenuFlow > onboarding > a match starting during the tips keeps them pending
+ok   Menus/MenuFlow > presentation > compares presentations field by field
+ok   Menus/MenuFlow > presentation > every flow has a valid input context and no menu screen in gameplay flows
+ok   Menus/MenusSmoke > screens > build, lay out (desktop + phone), show, step and hide with a selectable focus
+ok   Menus/MenusSmoke > screens > Home hides the Close menu hint while benched and shows it again when the bench ends
+ok   Menus/MenusSmoke > screens > settings has one row button per SettingsConfig field and edits the source
+ok   Menus/MenusSmoke > screens > locker equips owned, ready items and explains locked / coming-soon ones
+ok   Menus/MenusSmoke > screens > play joins the picked playlist and lists the Studio DevTurfWar playlist
+ok   Menus/MenusSmoke > screens > onboarding finishes with LET'S GO! and room asks for a full code
+ok   Menus/MenusSmoke > screens > room never sends a malformed code or settings without ModeId / MapId (SECURITY item 9)
+ok   Menus/MenusSmoke > facade without UI > listens to the social / data remotes and opens the menu when the profile arrives
+ok   Menus/MenusSmoke > facade without UI > opens the tips for a first-timer
+ok   Menus/MenusSmoke > facade without UI > marks a playlist unavailable when its join is refused and learns a started search
+ok   Menus/MenusSmoke > facade without UI > confirms an equip only when PlayerDataSync carries it
+ok   Menus/MenusSmoke > facade without UI > settings-only mode (the rotation default) opens nothing but SETTINGS and never queues
+ok   Menus/MenusSmoke > facade without UI > records the session history from MatchResults and the reward
+ok   Menus/OnboardingFlag > OnboardingDone setting > is a hidden boolean field, default false, saved like every setting
+ok   Menus/OnboardingFlag > OnboardingDone setting > takes the arriving profile's own value over the controller's
+ok   Menus/OnboardingFlag > OnboardingDone setting > shows the tips once: not done -> tips; done -> none; dismissed -> none this session
+ok   Menus/OnboardingFlag > OnboardingDone setting > the flow opens HOW TO PLAY as onboarding only when told it is the first time
+ok   Menus/OnboardingProfile > Onboarding tips > covers fire, squid, jump, bomb, special and map / super jump
+ok   Menus/OnboardingProfile > Onboarding tips > names the right input on every device and pad style (Glyphs)
+ok   Menus/OnboardingProfile > Onboarding tips > uses touch wording without key caps on touch
+ok   Menus/OnboardingProfile > Onboarding tips > renders plain text with the key in brackets
+ok   Menus/OnboardingProfile > Onboarding tips > shows once: first-timers only, never twice in a session, the saved flag wins
+ok   Menus/OnboardingProfile > Onboarding tips > detects the persisted flag field
+ok   Menus/OnboardingProfile > ProfileModel > formats thousands
+ok   Menus/OnboardingProfile > ProfileModel > builds the card: level, XP bar inside the level, currency and stats
+ok   Menus/OnboardingProfile > ProfileModel > shows a loading card before the profile and survives empty stats
+ok   Menus/OnboardingProfile > ProfileModel > formats the last reward (XP breakdown from ProgressionService)
+ok   Menus/PlaylistQueue > PlaylistModel > lists queueable playlists in menu order, Turf War first and featured
+ok   Menus/PlaylistQueue > PlaylistModel > shows Studio-only playlists only in Studio, after the public ones
+ok   Menus/PlaylistQueue > PlaylistModel > DevTurfWar is a bot-filled Studio-only Turf War that starts at once
+ok   Menus/PlaylistQueue > PlaylistModel > carries learnt availability and labels free-for-all sizes
+ok   Menus/PlaylistQueue > PlaylistModel > maps refusal reasons to text and availability
+ok   Menus/PlaylistQueue > QueueModel > goes Requesting -> Searching -> Found and reports each step once
+ok   Menus/PlaylistQueue > QueueModel > reports a refused join, with or without a reason
+ok   Menus/PlaylistQueue > QueueModel > drops unanswered requests after the timeout
+ok   Menus/PlaylistQueue > QueueModel > cancelling ends quietly; a server-ended search reports its reason
+ok   Menus/PlaylistQueue > QueueModel > MatchFound moves a search to Found and reset clears the panel
+ok   Menus/PlaylistQueue > QueueModel > formats the clock
+ok   Menus/QueueReasons > QueueService fills QueueStatus.Reason > for refused requests
+ok   Menus/QueueReasons > QueueService fills QueueStatus.Reason > for a party member who is not the leader
+ok   Menus/QueueReasons > QueueService fills QueueStatus.Reason > for searches that end: leave, timeout, party change, disconnect
+ok   Menus/QueueReasons > QueueService fills QueueStatus.Reason > marks the old search Requeued right before the new one starts
+ok   Menus/QueueReasons > QueueService fills QueueStatus.Reason > ordinary updates carry no reason
+ok   Menus/QueueReasons > the menu explains every reason > has friendly text for every reason the server sends
+ok   Menus/QueueReasons > the menu explains every reason > the matchmaking banner explains every reason the server sends, old and new
+ok   Menus/QueueReasons > the menu explains every reason > QueueModel: Requeued is not a refusal; the new search simply starts
+ok   Menus/QueueReasons > the menu explains every reason > QueueModel: a refused request while another search runs names the requested playlist
+ok   Menus/QueueReasons > the menu explains every reason > QueueModel: an ended search reports its reason; a refused join too
+ok   Menus/QuitMatch > LeaveRules > admits only a running match the player is part of
+ok   Menus/QuitMatch > LeaveRules > validates the request payload strictly
+ok   Menus/QuitMatch > MatchMachine:LeaveMatch > takes the player out like a leave: mode told, off the roster, benched, ranked hook
+ok   Menus/QuitMatch > MatchMachine:LeaveMatch > refuses stale, repeated and foreign requests
+ok   Menus/QuitMatch > MatchMachine:LeaveMatch > keeps a quitter out: a pending respawn is benched again
+ok   Menus/QuitMatch > MatchMachine:LeaveMatch > gives no results entry (no rewards) and respawns the quitter in the lobby after the reset
+ok   Menus/QuitMatch > MatchMachine:LeaveMatch > cannot quit once the match is over; disconnects report the ranked hook, bots never
+ok   Menus/QuitMatch > client > QuitModel builds requests only in a running match and reads the answer
+ok   Menus/QuitMatch > client > MenuFlow: LeftMatch opens the menu and keeps it until the match is over
+ok   Menus/QuitMatch > client > MenuFlow: LeftMatch means nothing outside a match
+ok   Menus/QuitMatch > client > the pause screen's QUIT MATCH needs a second press
+ok   Menus/RankedPanel > RankedModel > is open, loading, locked with a countdown, or blocked with the reason
+ok   Menus/RankedPanel > PLAY screen RANKED column > mounts RankedController's panel in a menu panel and locks the ranked cards with the reason
+ok   Menus/RankedPanel > PLAY screen RANKED column > shows no column without ranked playlists or a RankedController
+ok   Menus/RecentMatchesView > ProfileModel.history > lists the saved matches newest first
+ok   Menus/RecentMatchesView > ProfileModel.history > merges this session's matches by MatchId and keeps unsaved ones
+ok   Menus/RecentMatchesView > ProfileModel.history > works without a profile, without saved history and caps the rows
+ok   Menus/RecentMatchesView > ProfileModel.history > says how long ago
+ok   Menus/RecentMatchesView > ProfileModel.history > (2026-10-12) now is the server clock in whole seconds
+ok   Menus/RecentMatchesView > PROFILE screen > shows the last saved match and the recent list from the profile after a restart
+ok   Menus/RecentMatchesView > PROFILE screen > (2026-10-12) the screen and this session's rows read ProfileModel.now, never the PC clock
+ok   Menus/SettingsBinding > SettingsLayout > lists every SettingsConfig field exactly once (hidden state fields never)
+ok   Menus/SettingsBinding > SettingsLayout > only shows rows whose field exists (optional rows wait for their field)
+ok   Menus/SettingsBinding > SettingsLayout > groups controls, camera, audio, graphics and accessibility
+ok   Menus/SettingsBinding > SettingsLayout > takes kinds, ranges and defaults from SettingsConfig
+ok   Menus/SettingsBinding > SettingsLayout > does slider maths: fraction, snap, value at, nudge
+ok   Menus/SettingsBinding > SettingsLayout > formats values for display
+ok   Menus/SettingsBinding > SettingsLayout > cycles choices both ways with wrap-around
+ok   Menus/SettingsBinding > SettingsLayout > marks rows meant for another device
+ok   Menus/SettingsBinding > SettingsBinding > starts from the source's values
+ok   Menus/SettingsBinding > SettingsBinding > sends snapped, clamped values through source:Set
+ok   Menus/SettingsBinding > SettingsBinding > refuses wrong types and unknown keys without calling the source
+ok   Menus/SettingsBinding > SettingsBinding > toggles, cycles and nudges
+ok   Menus/SettingsBinding > SettingsBinding > follows source changes made elsewhere (e.g. PlayerDataSync)
+ok   Menus/SettingsBinding > SettingsBinding > resets a group to the SettingsConfig defaults
+ok   Menus/SettingsBinding > SettingsBinding > stops following the source after Destroy
+ok   Menus/SettingsDesigner > SettingsScreen template > is a registered designer screen with tabs per settings group, row slots, RESET and a close button
+ok   Menus/SettingsDesigner > SettingsDesigner > builds one row per settings option, all anchored at their centre
+ok   Menus/SettingsDesigner > SettingsDesigner > shows the Camera view row as 3RD PERSON / 1ST PERSON pills that switch the setting
+ok   Menus/SettingsDesigner > SettingsDesigner > edits sliders and toggles through the binding and paints them
+ok   Menus/SettingsDesigner > SettingsDesigner > switches tabs with the selected look, links the focus and resets the shown tab
+ok   Menus/SettingsDesigner > SettingsDesigner > marks rows for another device and binds a clone only once
+ok   Menus/SettingsDesigner > Settings facade > uses the classic screen where the designer screen is not bound (no local player here)
+ok   Menus/SettingsInkShot > template > binds the InkShot design and marks it bound
+ok   Menus/SettingsInkShot > template > keeps every part, runtime ones included, anchored at 0.5, 0.5
+ok   Menus/SettingsInkShot > template > refuses a template that misses a part (the facade falls back)
+ok   Menus/SettingsInkShot > GENERAL rows > lists the settings in the plan's order on keyboard + mouse in Studio
+ok   Menus/SettingsInkShot > GENERAL rows > hides Third Person Camera outside Studio (first person is Studio-only)
+ok   Menus/SettingsInkShot > GENERAL rows > on a controller: aim assist shows, toggle aim hides, Camera Sensitivity edits the controller speed
+ok   Menus/SettingsInkShot > GENERAL rows > re-flows when the device changes
+ok   Menus/SettingsInkShot > controls > sliders set the value from their track (ends = min / max)
+ok   Menus/SettingsInkShot > controls > keeps the knob inside the track at both ends
+ok   Menus/SettingsInkShot > controls > OFF / ON pick the value (Third Person Camera ON = third person)
+ok   Menus/SettingsInkShot > controls > Quality pills pick the graphics setting
+ok   Menus/SettingsInkShot > controls > left / right adjust the focused row
+ok   Menus/SettingsInkShot > resets > RESET puts the row in the info panel back to its default
+ok   Menus/SettingsInkShot > resets > RESET ALL asks SURE? first, then resets the tab and toasts once
+ok   Menus/SettingsInkShot > tabs > CROSSHAIR lists size, colour and stroke rows
+ok   Menus/SettingsInkShot > tabs > CONTROLS lists a key row per action, grouped
+ok   Menus/SettingsInkShot > tabs > CREDITS lists the team and the INKWAVE licence notice
+ok   Menus/SettingsInkShot > tabs > Q / E (HandleTab) wrap around the four tabs
+ok   Menus/SettingsInkShot > motion > opening drops the list down row by row
+ok   Menus/SettingsInkShot > motion > closing folds the list up and calls nothing but Back on the X
+ok   Menus/SettingsInkShot > no dead buttons > every button in the screen has a job
+ok   Menus/SettingsVisibility > SettingsLayout row visibility > lists Aim assist on a gamepad and on touch only, never for mouse and keyboard
+ok   Menus/SettingsVisibility > SettingsLayout row visibility > lists Camera view in Studio only (CameraConfig.FirstPerson.StudioOnly)
+ok   Menus/SettingsVisibility > SettingsLayout row visibility > keeps every other row on every device, in and out of Studio
+ok   Menus/SettingsVisibility > SettingsBinding.ResetGroup > resets only the rows the screen shows: a hidden row keeps its value
+ok   Menus/SettingsVisibility > SettingsDesigner (the live Figma panel) > hides Aim assist for mouse and keyboard and closes the gap; it comes back on a gamepad while open
+ok   Menus/SettingsVisibility > SettingsDesigner (the live Figma panel) > hides Camera view outside Studio: Field of view takes the first slot, focus and RESET follow
+ok   Menus/SettingsVisibility > SettingsDesigner (the live Figma panel) > hides a tab with no rows for the device and Q / E skip it
+ok   Menus/SettingsVisibility > SettingsClassic (the fallback panel) > hides the same rows and follows a device change
+ok   Menus/UiVolume > UiVolume > is a 0..1 setting with a slider in AUDIO
+ok   Menus/UiVolume > UiVolume > drives the UI bus only (tapered, times its gain)
+ok   Menus/UiVolume > UiVolume > folds MasterVolume in on flat buses and follows SfxVolume when absent

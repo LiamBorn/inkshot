@@ -1,0 +1,180 @@
+--- before/MatchTripController.lua	2026-11-06 21:53:12
++++ after/MatchTripController.lua	2026-11-06 21:57:19
+@@ -35,9 +35,17 @@
+ 	now: RequestMapVote { OptionId = "Lobby" } (the vote's reserved option; the server answers Leave, or
+ 	LeaveRefused while a match is live: QUIT MATCH is the way out then). Each next match on the same server plays its
+ 	start like the first one's (the team-ink wipe at its Intro, the new mode line from the server's attributes).
++	(2026-11-06, live audit #2; reference/live_audit_2026-11-06/fixes/lobby_button/CHANGES.md) On any other match server
++	(a Duel: no vote) where LobbyController is off (a live match server: its "Inkwave.Lobby" keys are not bound), the
++	show's LOBBY leaves now too: RETURNING TO LOBBY at once (that server sends everyone back after the show anyway, so the
++	cover is never wrong) and the same RequestMapVote { OptionId = "Lobby" } (RotationService.MatchLeave hands it to the
++	receiver's Leave: the trip back LeaveLead s later). Before, LOBBY only dismissed the results there and the player stood
++	on the bare map until the trip back (~18 s). Where the lobby's keys are bound (a lobby server, and Studio's trip, which
++	keeps the lobby client) nothing changes: LobbyController shows the lobby. leaveRoute decides (pure).
+ 	Nothing yields in require, Init or Start.
+ ]]
+ 
++local ContextActionService = game:GetService("ContextActionService")
+ local Players = game:GetService("Players")
+ local ReplicatedFirst = game:GetService("ReplicatedFirst")
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -73,6 +81,9 @@
+ -- press waits for the server's answer before another press sends again
+ MatchTripController.LeaveOption = "Lobby"
+ MatchTripController.LeaveRetry = 2.0
++-- (2026-11-06, live audit #2) LobbyController's key binding (its ACTION_NAME): bound wherever the lobby client runs (a
++-- lobby server, and Studio's trip, which keeps it); none on a live match server (LobbyController is off there)
++MatchTripController.LobbyKeysAction = "Inkwave.Lobby"
+ 
+ local MM: any = (Keys :: any).MatchmakingAttributes or {}
+ local MATCH: any = (Keys :: any).MatchAttributes or {}
+@@ -168,6 +179,15 @@
+ 	return matchServer() and ReplicatedStorage:GetAttribute(attr(MM, "MatchNextVote")) == true
+ end
+ 
++-- (2026-11-06, live audit #2) LobbyController runs here (its keys are bound): it shows the lobby for the show's LOBBY
++local function lobbyKeysBound(): boolean
++	local ok, info = pcall(function(): any
++		return ContextActionService:GetBoundActionInfo(MatchTripController.LobbyKeysAction)
++	end)
++	return ok and type(info) == "table" and next(info) ~= nil
++end
++MatchTripController._lobbyKeysBound = lobbyKeysBound -- specs
++
+ -- (map voting 2026-10-22) no match is live (the show, the vote, the gap between two matches): leave now is the server's
+ local OVER_PHASES: { [string]: boolean } = { Ended = true, Results = true, Resetting = true, Lobby = true, Waiting = true }
+ local function matchOver(): boolean
+@@ -744,13 +764,66 @@
+ 	end
+ end
+ 
+---[[
+-	(map voting 2026-10-22) The show's LOBBY on an arcade vote server (UIController.MainMenuRequested): leave now. The
+-	server answers Notify MatchTrip Leave (RETURNING TO LOBBY, then the trip back) or LeaveRefused. Returns whether a
+-	request is out.
++export type LeaveView = {
++	Enabled: boolean,
++	MatchServer: boolean,
++	VoteServer: boolean,
++	InMatch: boolean,
++	MatchOver: boolean, -- no match is live (Ended, Results, Resetting, Lobby, Waiting)
++	ReturnShown: boolean, -- RETURNING TO LOBBY is up already (the server is sending everyone back)
++	LobbyKeys: boolean, -- LobbyController's keys are bound: it runs here and shows the lobby itself
++}
++
++--[[
++	(2026-11-06, live audit #2) What the show's LOBBY (UIController.MainMenuRequested) does on this client. Pure:
++	  "Vote"   (map voting 2026-10-22) an arcade vote server: RequestMapVote { OptionId = "Lobby" }; RETURNING TO LOBBY
++	           comes with the server's Notify MatchTrip Leave (a refusal leaves the player on the show), as before
++	  "Return" any other match server without LobbyController (a live Duel): RETURNING TO LOBBY now and the same request
++	           (RotationService.MatchLeave -> the receiver's Leave: the trip back LeaveLead s later)
++	  nil      nothing here: a lobby server, Studio's trip (the lobby's keys are bound: LobbyController shows the lobby), a
++	           match still live, RETURNING TO LOBBY already up (the server is sending everyone back), or switched off
+ ]]
+-local function leaveNow(): boolean
+-	if not enabled() or not voteServer() or not inMatch() or state.ReturnShown or not matchOver() then
++function MatchTripController.leaveRoute(view: LeaveView): string?
++	if not view.Enabled or not view.MatchServer or not view.InMatch or view.ReturnShown or not view.MatchOver then
++		return nil
++	end
++	if view.VoteServer then
++		return "Vote"
++	end
++	if view.LobbyKeys then
++		return nil
++	end
++	return "Return"
++end
++
++local function leaveView(): LeaveView
++	return {
++		Enabled = enabled(),
++		MatchServer = matchServer(),
++		VoteServer = voteServer(),
++		InMatch = inMatch(),
++		MatchOver = matchOver(),
++		ReturnShown = state.ReturnShown,
++		LobbyKeys = lobbyKeysBound(),
++	}
++end
++
++-- (2026-11-06, live audit #2) specs: stand-ins for the view, the request and the cover
++type LeaveEffects = {
++	View: () -> LeaveView,
++	Fire: (name: string, payload: any) -> (),
++	Show: () -> (),
++}
++
++--[[
++	(map voting 2026-10-22; 2026-11-06, live audit #2) The show's LOBBY on a match server (UIController.MainMenuRequested):
++	leave now, by leaveRoute. The server answers Notify MatchTrip Leave (RETURNING TO LOBBY, then the trip back) or
++	LeaveRefused. Returns whether a request is out (on the "Return" route also when only the cover went up).
++]]
++local function leaveNow(effects: LeaveEffects?): boolean
++	local view = if effects ~= nil then effects.View() else leaveView()
++	local route = MatchTripController.leaveRoute(view)
++	if route == nil then
+ 		return false
+ 	end
+ 	local t = now()
+@@ -758,15 +831,28 @@
+ 		return true -- asked already: the answer is on its way
+ 	end
+ 	state.LeaveAsked = t
+-	local ok, err = pcall(Net.Client.Fire, "RequestMapVote", { OptionId = MatchTripController.LeaveOption })
++	local fire: any = Net.Client.Fire
++	if effects ~= nil then
++		fire = effects.Fire
++	end
++	local ok, err = pcall(fire, "RequestMapVote", { OptionId = MatchTripController.LeaveOption })
++	if route == "Return" then
++		-- never the bare match world: this server sends everyone back after the show anyway
++		if effects ~= nil then
++			effects.Show()
++		else
++			showReturn(nil)
++		end
++	end
+ 	if not ok then
+ 		state.LeaveAsked = nil
+ 		log:Warn("leave now: %s", tostring(err))
+-		return false
++		return route == "Return"
+ 	end
+-	note("leave now asked")
++	note("leave now asked (" .. route .. ")")
+ 	return true
+ end
++MatchTripController._leaveNow = leaveNow -- specs
+ 
+ local function step()
+ 	if not enabled() then
+@@ -945,7 +1031,7 @@
+ 		elseif command == "Leave" then
+ 			showReturn(nil)
+ 		elseif command == "LeaveNow" then
+-			leaveNow() -- (map voting 2026-10-22) what the show's LOBBY does on an arcade vote server
++			leaveNow() -- what the show's LOBBY does on a match server (map voting 2026-10-22; 2026-11-06 Duels too)
+ 		elseif command ~= "State" then
+ 			error("MatchTripController DevBridge: unknown command " .. tostring(command), 0)
+ 		end
+@@ -1004,7 +1090,8 @@
+ 			log:Warn("step: %s", tostring(err))
+ 		end
+ 	end))
+-	-- (map voting 2026-10-22) the show's LOBBY (the results' LOBBY / the V1 vote's X) on an arcade vote server = leave now
++	-- (map voting 2026-10-22) the show's LOBBY (the results' LOBBY / the V1 vote's X) on an arcade vote server = leave now;
++	-- (2026-11-06, live audit #2) on any match server without LobbyController too (leaveRoute)
+ 	local ui: any = try(script.Parent, { "UIController" })
+ 	local lobbySignal: any = if type(ui) == "table" then ui.MainMenuRequested else nil
+ 	if type(lobbySignal) == "table" and type(lobbySignal.Connect) == "function" then
+@@ -1060,6 +1147,9 @@
+ 		MatchId = state.MatchId,
+ 		Matches = state.Matches,
+ 		LeaveAsked = state.LeaveAsked ~= nil,
++		-- (2026-11-06, live audit #2) what the show's LOBBY would do now ("Vote" | "Return" | nil)
++		LobbyKeys = lobbyKeysBound(),
++		LeaveRoute = MatchTripController.leaveRoute(leaveView()),
+ 		Missing = {
+ 			TeleportScreen = TeleportScreen == nil,
+ 			SplatWipe = SplatWipe == nil,

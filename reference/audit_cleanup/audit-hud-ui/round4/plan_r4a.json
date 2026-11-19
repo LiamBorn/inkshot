@@ -1,0 +1,20 @@
+{
+ "plan": [
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.ResultsScreen",
+   "Base": 2748684679,
+   "After": 1146465780,
+   "Swaps": [
+    [
+     "-- The XP panel's numbers: this round's reward (never a previous round's) and the profile's level bar.\nfunction ResultsScreen.GetXp(self: ResultsScreen): XpData\n\tlocal store = self._store\n\tlocal reward: any = store.Reward\n\tlocal fresh = reward ~= nil and reward ~= self._staleReward\n",
+     "-- The XP panel's numbers: this round's reward (never a previous round's) and the profile's level bar.\n-- (2026-11-13, audit client_ui_hud#9) RewardGranted names its match: when the reward and the results both carry a\n-- MatchId, the reward counts exactly when they match, whichever arrived first; else the old rule (NoteResults).\nfunction ResultsScreen.GetXp(self: ResultsScreen): XpData\n\tlocal store = self._store\n\tlocal reward: any = store.Reward\n\tlocal results: any = store.Results\n\tlocal rewardMatch = if reward ~= nil then reward.MatchId else nil\n\tlocal resultsMatch = if results ~= nil then results.MatchId else nil\n\tlocal fresh = if type(rewardMatch) == \"string\" and type(resultsMatch) == \"string\"\n\t\tthen rewardMatch == resultsMatch\n\t\telse reward ~= nil and reward ~= self._staleReward\n"
+    ]
+   ]
+  }
+ ],
+ "spec": {
+  "Name": "ResultsReward.spec",
+  "Sum": 4076061397,
+  "Bytes": 2218
+ }
+}

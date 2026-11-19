@@ -1,0 +1,522 @@
+{
+ "key": "MATCH",
+ "area": "MATCH: match flow and game modes (rotation, lobby deploy, intro, spawn/respawn, objectives, round end, judging, results, rewards)",
+ "now": [
+  "The live flow is the server rotation (RotationConfig.Enabled = true). One round runs at a time: Team Deathmatch or Capture the Flag only, on TidewaterPlaza, TestArena or TestingMap. Bots fill teams to 5v5 (TestingMap: 10v10). Humans wait in the lobby and press SPAWN (RequestDeploy). They can join during Intro, Playing or FinalPhase, and each one replaces a bot. Friends are put on the same team. Evidence: ReplicatedStorage.Shared.Config.RotationConfig:67-88; ServerScriptService.Server.Services.RotationService.RotationMachine:1494-1586.",
+  "Round timeline: Loading (at least 1 s; MapReady waits up to 6 s), Intro 4.2 s, Playing 600 s (TDM first to 100 team splats, CTF first to 10 captures), then sudden death of up to 60 s on a tie. After that come Ended 2.6 s and the Results show (20.35 s: MVP shot, then team bars, then the top-5 line-up with a +XP/+coins strip), then a 10 s map vote. Every human is then sent back to the lobby and the next round starts at once. Players vote on maps only; the mode alternates (PickMode avoids the previous one). Evidence: MatchConfig:87-94; RotationMachine:750-821, 867-908; MatchEndConfig:17-67.",
+  "Queue, Party, Matchmaking, Ranked and custom lobbies are still in the code but dormant: they never find MatchService idle, and the old menus run in settings-only mode (LobbyController:25-28, RotationService:24-25). TurfWar, FreeForAll, GunGame and Duel modes exist with specs but cannot be reached. They are not in RotationConfig.Maps[].Modes, and an admin SetNextRound pin can only choose rotation candidates (RotationMachine:989-1021, 1061-1086).",
+  "Spawn safety: team spawn pads, 1.6 s of SpawnProtected, and FallGuard put-backs (PlayerConfig:319-372). All 3 maps have base forcefields (TeamForcefields + BaseZone tags). Shots stop at the panels from both sides, enemies are fenced out, nobody takes damage inside their own zone, and enemy ink is clipped (BaseFieldConfig:55-123). Spawn camping is covered.",
+  "Respawn: a 5 s countdown, then RESPAWN NOW. Humans who don't press it respawn automatically 5 s later; bots respawn at 5 s (PlayerConfig:332-345). The LoadoutSelect picker shows after every death, and the InkShot death screen is live.",
+  "Leaving: Lobby [L] (keyboard L or a click on the HUD row) has a 5 s in-combat lock. A quitter is benched; redeploying in the same round keeps their stats, but a quitter who does not come back gets no results row and so no reward. A disconnect keeps a Left row. A leaver's slot is refilled by a bot within about 2 s (RotationService:150-167; MatchMachine:1846-1891, 2687-2728; RotationMachine:1419-1441).",
+  "Rewards: ProgressionService pays a base reward (Win 1200 XP / 200 coins, Loss 500 / 80, Draw 50 %) scaled by the share of the round played (at least 10 % and 30 s). On top come 40 XP / 5 coins per splat, +3 per headshot, +5 per Dominating streak, +3 per assist and +20 per medal. These match what the HUD points feed shows (KillRewards). Players who used admin powers are skipped. Evidence: ProgressionService.Rewards:223-283; ProgressionConfig:64-132; Shared.Modes.KillRewards.",
+  "How modes are explained: only the HUD top label (mode name plus \"First to N!\", GameplayScreen:654-664). ModeCatalog.Description is used only by the dormant menus. CTF has team call-outs (\"Magenta Took Your Flag!\") and SFX (GameplayHUDNew:127-131). The flag itself is a placeholder Neon pole and banner built on the server (ObjectiveService.FlagVisual:3-7). There are no objective markers.",
+  "Gaps found: no AFK handling anywhere (no AFK/Idled code). No match telemetry is kept: AnalyticsService only holds events in memory, and nothing in the match flow calls Track. Game Settings Max Players is still 60 (Players.MaxPlayers read in Edit mode), while RotationConfig.MaxPlayers is 20."
+ ],
+ "findings": [
+  {
+   "id": "MATCH-1",
+   "kind": "fix",
+   "title": "Server size 60 vs rotation cap 20: tester 21+ is stuck in the lobby",
+   "detail": "Game Settings Max Players is still 60, but the rotation and the TDM/CTF modes cap a round at 20 combatants (RotationConfig.MaxPlayers = 20; mode MaxPlayers = 20). Once 20 humans are deployed, the next human's Deploy reaches MatchMachine.AddParticipant, which returns \"Full\". The lobby only shows \"The round is full\". There is no queue, no spectating and no move to another server, so they wait until someone leaves or the round ends, and then have to race for SPAWN. Fix: set Creator Hub > Places > WIP > Max Players = 20, so Roblox opens a new server for the 21st tester (it gets bots). This was owed since the 2026-10-12 live audit and is still not done.",
+   "evidence": "execute_luau (Edit): Players.MaxPlayers=60 PreferredPlayers=60; ReplicatedStorage.Shared.Config.RotationConfig:87 (MaxPlayers = 20); ServerScriptService.Server.Modes.TeamDeathmatchMode:181; ServerScriptService.Server.Services.MatchService.MatchMachine:2337-2344, 2606-2608 (\"Full\"); StarterPlayer...LobbyController.LobbyFlow:111; reference/live_audit_2026-10-12/FIXES.md:22",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "In a big closed test some testers could not get into any match at all, which ends their session.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "The bug is real, but it only fires when 21 or more testers are on one server at once, so I'd call it P1 rather than P0. The fix is one Creator Hub setting (effort S).\n\nWhat I confirmed in the code:\n- Players.MaxPlayers and PreferredPlayers both read 60 in Edit mode. In Edit, Studio shows the place settings as they were when it opened. If the owner changed the value on the web since then, Studio would not show it. Ask them to check Creator Hub.\n- RotationConfig:87 sets MaxPlayers = 20. TeamDeathmatchMode:181 and CaptureTheFlagMode:202 both use that value.\n- RotationMachine.Deploy:1520-1545 makes room for a human by removing a bot. It works out the team size with RotationRules.TargetTeamSize:51-52, which tops out at 20 // 2 = 10 per team. Once the round holds 20 humans and no bots, PickTeam falls back to any team (RotationRules:94-96) and PickBotToRemove finds no bot to remove.\n- The 21st human then reaches MatchMachine.AddParticipant:2606-2608. The roster count is at the limit set by _rosterCapacity:2337-2344 (the mode's MaxPlayers, 20), so it returns \"Full\". LobbyFlow:111 shows \"The round is full\".\n- There is no fallback. The only TeleportService use is in the matchmaking TeleportAdapter, which is not part of the rotation. No script reads Players.MaxPlayers. The client's SPAWN queue (LobbyController:2059) only holds a press while the round is loading or waiting, not while it is full. So the player waits in the lobby with nothing to do until a slot frees up, then races the others for it.\n- The 2026-10-12 audit (reference/live_audit_2026-10-12/FIXES.md:22) still lists this as the owner's job.\n\nWhy P1 and not P0: a closed tester group will often be under 20 people at once. Below that, a 60-player server keeps everyone together, which is the better result. It still belongs on the pre-tester checklist because it is a two-minute fix and wrecks the session of anyone past 20.\n\nWhen it does happen, it is worse than the claim says. Up to 40 extra people could be stuck in the lobby, and while they wait they are walkers on the lobby plate with titles and crates, which adds server load.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "execute_luau (Edit): Players.MaxPlayers=60, PreferredPlayers=60. ReplicatedStorage.Shared.Config.RotationConfig:87 (MaxPlayers = 20). ServerScriptService.Server.Modes.TeamDeathmatchMode:181 and CaptureTheFlagMode:202 (MaxPlayers = RotationConfig.MaxPlayers). ServerScriptService.Server.Services.RotationService.RotationMachine:1520-1555 (bot removed only if one exists, then AddParticipant). RotationService.RotationRules:51-52 (team cap = MaxPlayers // teams) and :94-96 (PickTeam falls back to any team). ServerScriptService.Server.Services.MatchService.MatchMachine:2337-2344 (_rosterCapacity) and :2606-2608 (returns \"Full\"). StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.LobbyFlow:111 (\"The round is full\"). LobbyController:2059 (SPAWN queue only while Loading/Waiting). No script reads Players.MaxPlayers, and TeleportService appears only in MatchmakingService.TeleportAdapter. /Users/liamsantos/Roblox Splatoon/reference/live_audit_2026-10-12/FIXES.md:22 (owner action still open). Fix: Creator Hub > Places > WIP > Max Players = 20 (or 21-22 if you want room for a friend joining)."
+   }
+  },
+  {
+   "id": "MATCH-2",
+   "kind": "polish",
+   "title": "Rounds are 10 minutes (+~45 s between rounds): too long for a tester session",
+   "detail": "RotationConfig.Modes sets TDM to 600 s / 100 team splats and CTF to 600 s / 10 captures, plus up to 60 s of sudden death. Between rounds come Ended 2.6 s, Results 20.35 s, the vote 10 s, Resetting 1 s, Loading 1-6 s and Intro 4.2 s. A tester asked to play \"several full matches\" therefore needs 35-45 minutes for three. The config notes that bots rarely capture: CTF 0-0 rounds used to run into long sudden death. Proposed tester values (owner decision): TDM 5:00 to 50, CTF 5:00 to 3, OvertimeMax 45, through RotationConfig.Modes only, a pure config change (Contracts.spec may pin the values). Check how long rounds really take with the new values (RotationService DevBridge SetTestOverrides).",
+   "evidence": "ReplicatedStorage.Shared.Config.RotationConfig:43-46, 74-78, 85; ReplicatedStorage.Shared.Config.MatchConfig:87-94",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers lose interest before a round ends, so you collect feedback on far fewer full matches (end screen, vote, rewards)."
+  },
+  {
+   "id": "MATCH-3",
+   "kind": "add",
+   "title": "No mode intro or rules card: humans always deploy into a running round",
+   "detail": "Every round starts while all humans are held in the lobby (RotationMachine.Enable / _startNext; _closeRound sends everyone to the lobby). The Intro's spawn-all and the READY? / GO! call-outs only reach bots. A human's first sight of a round is the deploy wipe, then the HUD, whose only rule text is \"TEAM DEATHMATCH / First to 100!\". The live HUD never shows ModeCatalog.Description. Add a 3-4 s card after the deploy wipe opens, once per round per player: mode name, goal (\"First team to 50 splats\" / \"Steal their flag, bring it to your base\"), your team colour, time left and the score, and for CTF the carrier rules (see MATCH-10). It should also play the GO horn. Reuse the HudCallouts / InkSplat kit.",
+   "evidence": "ServerScriptService.Server.Services.RotationService.RotationMachine:566-595, 795-821; ServerScriptService.Server.Services.MatchService.MatchMachine:1699-1707 (Intro spawns the roster only; humans are not on it yet); ReplicatedStorage.Shared.Modes.ModeCatalog:49,64 (Description only read by UIController.Menus/PlaylistModel per grep); StarterPlayer...MatchHud.Screens.GameplayScreen:654-664",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A first-time tester dropped into CTF doesn't know the goal or the rules, so their feedback is about confusion rather than the gameplay."
+  },
+  {
+   "id": "MATCH-4",
+   "kind": "add",
+   "title": "Lobby shows nothing about the running round",
+   "detail": "While in the lobby a tester cannot see what they would deploy into: the mode, the map, the time left, the score, or how many humans and bots are on each team. They also get no \"next round in N s\" during Results, Vote or Loading. SPAWN only reads Ready / \"Next round...\". RotationState already carries Phase, MapId, ModeId and RoundEndsAt, and Vote.EndsAt, so this is client-only work: a small card above SPAWN. Also play a cue and pulse SPAWN when a new round becomes joinable.",
+   "evidence": "StarterPlayer...LobbyController.LobbyFlow:384-401 (SpawnState only); grep RoundEndsAt: consumers are GameplayScreen only, none in LobbyController/LobbyScreen; ReplicatedStorage.Shared.Types.Net:531 (RotationState.RoundEndsAt)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers deploy blind, or wait in the lobby not knowing a round is about to end or start."
+  },
+  {
+   "id": "MATCH-5",
+   "kind": "polish",
+   "title": "Kicked to the lobby after every round; SPAWN can't be queued",
+   "detail": "At Resetting, every deployed human is sent back to the lobby (Hold + Deployed=false). SPAWN is disabled while the next map loads: the client allows it only in Phase Round, and the server refuses \"Loading\" / \"RoundOver\". So after each match every tester must notice the lobby and press SPAWN again, and the room trickles in one by one. Options (owner decision): let SPAWN pressed during Results, Vote or Loading queue a deploy that fires when Phase becomes Round; or add a \"Stay in for the next round\" default that redeploys the last round's players automatically. Respect the 199/200-locals limit in LobbyController and keep the state in LobbyFlow.",
+   "evidence": "ServerScriptService.Server.Services.RotationService.RotationMachine:795-821, 1494-1500; StarterPlayer...LobbyController.LobbyFlow:170-172, 184-191, 384-401",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "\"Play several matches in a row\" turns into \"why am I in the menu again\", and the next round starts half-empty."
+  },
+  {
+   "id": "MATCH-6",
+   "kind": "fix",
+   "title": "Lobby [L] mid-round forfeits ALL rewards for that round",
+   "detail": "A QUIT MATCH (the HUD's Lobby [L]) benches the player. Unless they redeploy into the same round, _finishRows gives quitters no results row, so ProgressionService pays nothing: no base, no splat coins, no XP. This applies even after 9 minutes of play, and even though the points feed already showed \"+5 Eliminated\" etc. as they earned it. Pick one (owner decision): pay quitters a Left row (Participation-scaled base plus per-action earnings, the same as disconnect rows), or show a clear \"Leaving now forfeits this round's rewards\" warning on the Lobby row.",
+   "evidence": "ServerScriptService.Server.Services.MatchService.MatchMachine:1846-1891 (\"QUIT MATCH quitters still get none\"; leavers loop skips match.Benched), 2687-2728; ReplicatedStorage.Shared.Modes.KillRewards:1-7 (feed shows what the payout adds)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers see coins earned, then find the coins missing. Testers report that as a bug, and the reward loop looks unreliable.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "note": "The defect is real, and the code says so on purpose. In MatchMachine.LeaveMatch (2687-2728) a quitter is removed from Roster and set Benched, but match.Leavers is never set. The results rows come from Awards.collectRows (Awards:104-119), which reads only ctx:GetCombatants(), and that is the roster (MatchMachine:3322-3324). The Left-row loop in _finishRows (1885-1891) needs match.Leavers[id] and also skips Benched, so a quitter gets no row at all. ProgressionService pays only from MatchEnded rows (ProgressionService:141-145). Nothing else pays on ParticipantLeft (Bot/Ranked/Rotation/Quest are the only listeners). So a quitter gets no base, no splat or assist coins and no XP. The coins the points feed showed are paid \"with the match reward\" (KillRewards:3-7, Rewards:268).\n\nSince 2026-10-11 rotation rounds allow it: AllowQuit = true with a 5 s QuitCombatLock (RotationService:150-167). The HUD row is now one press with no confirm step and no warning text (LobbyLeave:6-11, label texts at 137-147). That turns the Chat 27B penalty for menu QUIT MATCH into a silent penalty on a lobby-navigation button.\n\nTwo limits to the claim:\n(1) Redeploying into the same round brings everything back. _admit clears Benched and Leavers and keeps Stats (MatchMachine:2539-2557), so a player loses rewards only if they are still in the lobby when the round ends.\n(2) \"The same as disconnect rows\" is misleading. A disconnect Left row pays almost nothing in practice, because resolvePlayer returns nil once the player has left the server (ProgressionService:96-112). A Left row for a benched quitter would actually pay, because they are still in Players.\n\nAlso, if a quitter later disconnects, they still get no row: HandleCombatantRemoving returns early when they are not on the Roster (MatchMachine:2626).\n\nPriority: I set it to P2, not P1. It does not hurt gameplay testing. It only costs coins and XP, and only for testers who go to the lobby and stay there through the round end. Both fixes are small (S): a one-line \"leaving now forfeits this round's rewards\" on the Lobby row or in the LeftMatch toast, or adding benched players to the Left-row loop. Fold it in if time allows. Moving to P1 makes sense only if testers need coins to unlock weapons or tiles during the test.",
+    "corrected_evidence": "ServerScriptService.Server.Services.MatchService.MatchMachine:1846-1891 (comment \"QUIT MATCH quitters still get none\"; the Left-row loop needs Leavers[id] and skips Benched), :2687-2728 (LeaveMatch: Roster nil, Departed, Benched = true, never sets Leavers), :2624-2647 (HandleCombatantRemoving returns early for a benched quitter, so no row on a later disconnect either), :2536-2557 (redeploy clears Benched and Leavers and keeps Stats), :3322-3324 (GetCombatants = roster); ReplicatedStorage.Shared.Modes.Awards:100-119 (collectRows = roster only); ServerScriptService.Server.Services.ProgressionService:141-145 (pays only from MatchEnded rows), :96-112 (resolvePlayer returns nil for players who left); ServerScriptService.Server.Services.RotationService:150-167 (AllowQuit = true, QUIT_COMBAT_LOCK 5); StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Models.LobbyLeave:6-11, :137-147 (one press, no confirm, no forfeit warning); ReplicatedStorage.Shared.Modes.KillRewards:3-7 (feed coins are paid with the match reward)"
+   }
+  },
+  {
+   "id": "MATCH-7",
+   "kind": "add",
+   "title": "No way back to the lobby on phone or gamepad",
+   "detail": "Lobby [L] is keyboard L or a mouse click on the HUD row. The touch HUD hides that Controls column, and no pad button is bound (an InputConfig action would break the Glyphs/Coverage specs). Phone and controller testers are locked in a 10-minute round: they can't change mode, go to the shop or rejoin a friend. Add a Leave entry to the touch HUD (or the settings/pause panel, reachable on touch and pad: K/Start already opens Settings) that sends the same RequestLeaveMatch.",
+   "evidence": "StarterPlayer...UIController.MatchHud:72-77; memory lobby-button.md (\"Touch has no Lobby button\"; \"no free pad button\")",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Cross-platform testers can't leave a round, and some will quit the game instead."
+  },
+  {
+   "id": "MATCH-8",
+   "kind": "add",
+   "title": "CTF has no objective markers (enemy flag, own base, carrier, dropped flag)",
+   "detail": "The client keeps flag state only to drive the B-to-drop key (InputController.FlagCarry), plus the team call-outs and SFX. There is no on-screen or off-screen marker for the enemy flag, your own stand, a teammate or enemy carrier, or a dropped flag with its 15 s return timer. The minimap and the stage map show no flags either, and the GameplayHUDScreen template has no Flag/Objective parts. Add BillboardGui waypoints (clamped to the screen edge, distance in studs) in team ink, plus a small flag-status strip by the score (Home / Taken / Dropped with a countdown). ObjectiveUpdated already carries Status, CarrierId, Position and ReturnAt.",
+   "evidence": "StarterPlayer...InputController.FlagCarry:1-31; StarterPlayer...MatchHud.Screens.GameplayHUDNew:127-131, 347-351; execute_luau: GameplayHUDScreen has no flag/objective/waypoint parts; ReplicatedStorage.Shared.Objectives.FlagConfig:44-46 (ReturnTime 15)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "On unfamiliar maps testers can't find the flag or their base, so CTF reads as aimless TDM."
+  },
+  {
+   "id": "MATCH-9",
+   "kind": "add",
+   "title": "CTF flag is a grey-box placeholder and its events have no VFX",
+   "detail": "FlagVisual builds a server-side SmoothPlastic pole, a Neon block banner and a 0.35-transparent cylinder disc (\"placeholder look\"). Taking, dropping, returning and capturing a flag play only a SFX cue and a HUD call-out, with no world effect. Needed: a flag model (cloth banner in team ink, waving), a team stand ring, a pickup ink burst, a dropped-flag beacon pillar with a return ring, a capture explosion at the base, and a carrier trail. Render them on the client from ObjectiveUpdated so the server parts can be hidden.",
+   "evidence": "ServerScriptService.Server.Services.ObjectiveService.FlagVisual:3-7, 24-55; ReplicatedStorage.Shared.Objectives.FlagConfig:62-70; grep FlagCaptured: only AudioCues/AudioConfig/GameplayHUDNew text, nothing in FXController",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "The core objective of half the rounds looks unfinished, and testers miss flag events in the middle of a fight."
+  },
+  {
+   "id": "MATCH-10",
+   "kind": "polish",
+   "title": "Hidden CTF carrier rules (squid / Super Jump drops the flag) never explained",
+   "detail": "Hidden rules: a carrier who turns into a squid (swimming, squid jump, Super Jump) drops the flag and can't retake it for 1.5 s (Reason \"Squid\"). A capture counts even while your own flag is away, and a dropped flag returns on a teammate's touch or after 15 s. A Splatoon player's first instinct is to swim home, and the flag silently falls. Show a carrier banner while carrying (\"You have the flag. Walk it home. Swimming drops it.\") and a reason line when the drop Reason is Squid. Also put these rules in the MATCH-3 card.",
+   "evidence": "ReplicatedStorage.Shared.Objectives.FlagRules:15-27; ReplicatedStorage.Shared.Objectives.FlagConfig:44-52",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers will report \"the flag randomly falls off\" as a bug."
+  },
+  {
+   "id": "MATCH-11",
+   "kind": "add",
+   "title": "No round telemetry for the playtest",
+   "detail": "AnalyticsService:Track exists, but its events stay in server memory, and the only caller is the SecurityService telemetry hook. Nothing records rounds. For a tester build, log one record per round: match id, mode, map, real duration, end reason, team scores, humans and bots, deploys, quits, disconnects, refused deploys by reason, overtime, and MVP. Log per human: time to first deploy, K/D/A, deaths, RESPAWN NOW use, and leave reason. Send them to Roblox AnalyticsService custom events (or a DataStore or HTTP log) so the team can match feedback to real matches.",
+   "evidence": "ServerScriptService.Server.Services.AnalyticsService:3-23, 92-102, 196-199; grep ':Track(\"' -> no callers",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Without data you can't tell whether \"rounds feel long\" or \"I couldn't spawn\" was a one-off or happened to everyone."
+  },
+  {
+   "id": "MATCH-12",
+   "kind": "fix",
+   "title": "Round-end show, respawn grace, Lobby button and MapReady never verified live in key cases",
+   "detail": "Live checks still owed: the round-end show in Capture the Flag (\"FLAGS\"), a draw, a round with fewer than 5 players, phone and gamepad layouts (LOBBY selection), and the GUI inset under the real top bar. Respawn grace was never playtested live. The Lobby button still owes a live in-combat refusal and a live redeploy. MapReady still owes a phone or slow-device check. Run one scripted matrix before testers arrive, using the DevBridges and `\\time 10`: TDM win, TDM draw, CTF capture win, CTF 0-0 draw, a 1-human round, a quit followed by a redeploy, and a phone plus a gamepad client. Fix whatever breaks.",
+   "evidence": "reference/match_end/CHANGES.md:173-179; reference/respawn_grace/CHANGES.md:115; reference/lobby_button/CHANGES.md:120; reference/live_fix_mapready/CHANGES.md:98-107",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "The round end is the moment every tester sees. A broken CTF or draw show, or no button reachable on a pad, ruins the payoff.",
+   "verdict": {
+    "real": true,
+    "confidence": "medium",
+    "corrected_priority": "P1",
+    "note": "Mostly true, but one part is out of date, and this is a testing gap rather than a code bug. The cited notes say what the claim says: match_end/CHANGES.md:173-179 lists the draw, CTF (FLAGS), fewer than 5 players, phone/gamepad LOBBY and GUI-inset checks as still to do. lobby_leave_instant/CHANGES.md:104-113 (which replaced lobby_button) still owes the in-combat refusal, the \"Wait a sec\" spam limit and the redeploy. live_fix_mapready/CHANGES.md:98-107 still owes the phone or slow-device check.\n\nTwo parts of the claim are refuted. (1) \"Respawn grace was never playtested live\" is wrong. memory/bugfix-batch-2026-10-11.md:19 records a live 10v10 TestingMap CTF playtest on 2026-10-11: \"ready at +4.9, auto at +10.1, Space in the grace respawned at +8.8\". The note in respawn_grace/CHANGES.md:115 was written before that run. (2) The one-press Lobby leave was also checked live in that playtest (\"one L press to the lobby in 0.10 s\"). The round-end show was also seen live in a TDM round during the quests playtest (quests/CHANGES.md:116-119, after SetTimeRemaining(4)). So only the edge cases are unverified, not the show itself.\n\nThe code handles every edge case. Each mode returns {Kind=\"Draw\"} (for example CaptureTheFlagMode:294 and TeamDeathmatchMode:253). RoundEnd:306, ResultsScreen:860, ResultsBoard:92 (\"DRAW!\") and JudgeModel:150 handle a draw. JudgingMeterScreen:194/658 handles the CTF unit \"FLAGS\" and the captures total. Top5PlayersScreen:27 hides empty places, and MatchEndShowcase.spec:382 covers fewer than 5 players. The Results phase runs on a timer (17.5 s) and then the vote starts, so a broken LOBBY selection on phone or gamepad cannot softlock a session. A failure would be cosmetic or a missing way out, not a blocker.\n\nStill worth doing before testers (P1, effort S-M). Every tester sees a round end in every match, and phone and gamepad are explicitly in scope. Run one scripted pass: a TDM draw, a CTF capture win, a CTF 0-0 draw, a 1-human round, an L press while in combat (should refuse) and an L press then SPAWN redeploy, plus a phone emulator and a gamepad client for the Top5 LOBBY button and the GUI inset. Respawn grace can come off the matrix. MapReady on a slow device is best checked with a real phone tester.",
+    "corrected_evidence": "Still owed: reference/match_end/CHANGES.md:173-179; reference/lobby_leave_instant/CHANGES.md:104-113 (in-combat refusal, spam limit, redeploy); reference/live_fix_mapready/CHANGES.md:98-107 (phone or slow device). Refuted: respawn grace was verified live 2026-10-11 (memory/bugfix-batch-2026-10-11.md:19), and so was the one-press L leave (same file, line 20). The round-end show was seen live in a TDM round on 2026-10-10 (reference/quests/CHANGES.md:116-119). Code already handles draw, CTF and fewer than 5 players: MatchHud.RoundEnd:306, MatchHud.Models.ResultsBoard:92/176, ViewModels.JudgeModel:150, MatchHud.Screens.JudgingMeterScreen:194/658, MatchHud.Screens.Top5PlayersScreen:27; ServerStorage.Tests.MatchEnd.MatchEndShowcase.spec:382."
+   }
+  },
+  {
+   "id": "MATCH-13",
+   "kind": "add",
+   "title": "Turf War (the signature mode) can't be played, and its MaxPlayers 8 would break the rotation",
+   "detail": "TurfWar is in no RotationConfig.Maps[].Modes list, so it never comes up in the rotation, and admins can't pin it either. Enabling it needs: TurfWarMode.MaxPlayers 8 changed to RotationConfig.MaxPlayers (as TDM/CTF did); otherwise _rosterCapacity = 8 leaves 2 of the 10 rotation bots out, and every human deploy fails \"Full\". It also needs a RotationConfig.Modes.TurfWar entry (Duration 180), the mode added to the maps' lists, and a check of the live GameplayHUDNew in a hidden-score mode (HideScoreDuringMatch). The judge already has a \"%\" unit (MatchEndConfig:46-51). Meanwhile the loading screen's first tip talks about Turf War.",
+   "evidence": "ReplicatedStorage.Shared.Config.RotationConfig:69-73; ServerScriptService.Server.Modes.TurfWarMode:177, 182; ServerScriptService.Server.Services.MatchService.MatchMachine:2337-2344, 2606-2608; ServerScriptService.Server.Services.RotationService.RotationMachine:1061-1086; ReplicatedFirst.LoadingScreen:643",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Turf War is the mode an inking game is judged on, and the tips promise it."
+  },
+  {
+   "id": "MATCH-14",
+   "kind": "add",
+   "title": "Free-for-all / Gun Game / Duel can't run in the rotation (deploy returns NoTeam)",
+   "detail": "For a FreeForAll mode, RotationService GetTeamCount returns 0. RotationMachine._teams then builds no team views, so Deploy's PickTeam returns nil and every human gets \"NoTeam\" (\"No team has room right now\"). The bot fill also assumes teams. Adding these modes needs a free-for-all deploy and fill path (target = MaxPlayers or MinTeamSize\u00d72, team 0) and HUD and results checks. Leave them out of the first test unless the owner wants them.",
+   "evidence": "ServerScriptService.Server.Services.RotationService:283-286; ServerScriptService.Server.Services.RotationService.RotationMachine:1352-1361, 1386-1398, 1534-1537",
+   "priority": "P2",
+   "effort": "L",
+   "why_testers": "More variety for later tests; adding these modes to the config alone would lock every tester out of the round."
+  },
+  {
+   "id": "MATCH-15",
+   "kind": "fix",
+   "title": "No AFK handling: idle deployed players feed kills and hold a slot",
+   "detail": "There is no idle detection anywhere (no hits for AFK or Idled in the game). A deployed tester who walks away keeps the human slot (a bot was removed for them) and auto-respawns every 10 s at the pad, giving the other team free splats. The only safety is Roblox's 20-minute idle kick. Add: no input for 60-90 s while deployed \u2192 a \"Still there?\" prompt, then a server-side return to the lobby (the same path as Quit). The bot refill then restores the team at the next _reconcile.",
+   "evidence": "script_grep \"AFK\" / \"Idled\" (no gameplay matches); ReplicatedStorage.Shared.Config.PlayerConfig:341-345; ServerScriptService.Server.Services.RotationService.RotationMachine:1419-1441",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "One AFK tester skews a 5v5 match and the feedback from the other players in it."
+  },
+  {
+   "id": "MATCH-16",
+   "kind": "fix",
+   "title": "Spawn ring has 4 slots but teams are 5-10: combatants spawn on top of each other",
+   "detail": "SpawnModel puts each combatant at ring slot (index among its team) mod RingSlots, and RingSlots = 4. A rotation team is 5 (TestingMap: 10), so at the Intro's mass spawn 2-3 combatants share the exact same point, and later respawns can collide the same way. Raise RingSlots to 10, or add a second ring or radius per wrap.",
+   "evidence": "ReplicatedStorage.Shared.Config.PlayerConfig:323-325; ServerScriptService.Server.Services.SpawnService.SpawnModel:375-392; RotationConfig:72, 86",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Stacked spawns look broken and can trap bodies at the start of a round."
+  },
+  {
+   "id": "MATCH-17",
+   "kind": "polish",
+   "title": "Non-top-5 players get no personal result (rank, K/D/A, did MY team win)",
+   "detail": "The round-end show shows the MVP, the team bars (\"LIME WINS!\") and five cards, then the XP/coins strip. A tester outside the top 5 never sees their own score, rank or K/D/A, or a plain YOU WIN / YOU LOSE (they must work out their team's ink). The VICTORY/DEFEAT board is retired (MatchEndConfig.Board = false). Add a \"You\" line to the XpStrip area: \"#7 \u00b7 12 / 4 / 3 \u00b7 1,240 pts \u00b7 VICTORY\".",
+   "evidence": "StarterPlayer...MatchHud.Screens.Top5PlayersScreen:7-14, 26-27; ReplicatedStorage.Shared.Config.MatchEndConfig:19-21; reference/match_end/CHANGES.md:166-170",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Most testers in a 10-player round are not top 5. They should still see how they did."
+  },
+  {
+   "id": "MATCH-18",
+   "kind": "polish",
+   "title": "Players in the lobby are pulled out of shop/weapons/inventory when a round they weren't in ends",
+   "detail": "On Phase Results, LobbyFlow closes every lobby menu (backToLobby when screensHidden) for every client that didn't press LOBBY, deployed or not. The round-end show then covers the screen for about 30 s. A tester browsing the shop loses their place to watch someone else's results. Gate screensHidden / backToLobby on having been deployed in that round. (This reading comes from the code; the behaviour is not seen live.)",
+   "evidence": "StarterPlayer...LobbyController.LobbyFlow:174-177, 303-318",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "It feels like the menu glitches for anyone shopping between rounds."
+  },
+  {
+   "id": "MATCH-19",
+   "kind": "polish",
+   "title": "Match audio beds are thin placeholders (no results/vote bed; lobby reuses battle loop)",
+   "detail": "Music: one APM \"Up For Anything - Lite\" loop plays for the whole 10-minute round, the lobby track is the same sample at 0.5 volume and 0.92 pitch, and Ended / Results / the vote are silent apart from stingers. Every match-flow cue reuses generic library samples (READY = \"Round One\", flag events reuse Alert/Tick/Chime/Cymbal). Pick a dedicated lobby loop, a results/vote bed and 2-3 battle tracks that rotate, plus distinct flag stingers per event for your team versus the enemy.",
+   "evidence": "StarterPlayer...AudioController.MusicDirector:5-10, 30-46; ReplicatedStorage.Shared.Config.AudioConfig:134-157, 237-263, 282-287",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Audio carries the round's energy; silence during the 30 s results and vote feels dead."
+  },
+  {
+   "id": "MATCH-20",
+   "kind": "polish",
+   "title": "Stale or misleading mode text shown to players",
+   "detail": "Loading-screen tip 1 is \"Ink the ground: the team with the most turf wins.\" while no Turf War exists. ModeCatalog PlayersLabel says \"4v4\" for TDM/CTF, but rounds are 5v5 or 10v10. The lobby GAMEMODES plate says \"Soon\". Rewrite the tips for TDM/CTF, or add Turf War (MATCH-13), and fix the labels.",
+   "evidence": "ReplicatedFirst.LoadingScreen:642-648; ReplicatedStorage.Shared.Modes.ModeCatalog:40, 52, 68; StarterPlayer...LobbyController.Screens.LobbyScreen.Hud:56",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers are told about a mode they can't play."
+  }
+ ],
+ "assets": [
+  {
+   "type": "UI",
+   "name": "Mode intro / rules card on deploy",
+   "trigger": "Once per round per player, as the deploy splat wipe opens (and when a new round starts for deployed players)",
+   "look_or_sound": "Ink-splat panel: mode name, one-line goal, team ink swatch, time left and score; for CTF two extra lines of carrier rules. Stamps in, holds 3 s, dries away.",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "MATCH-3; ModeCatalog.Description unused by the live HUD"
+  },
+  {
+   "type": "UI",
+   "name": "Lobby current-round card + next-round countdown",
+   "trigger": "Always in the lobby above SPAWN; switches to \"Next round in N s\" during Results/Vote/Loading",
+   "look_or_sound": "Mode icon + map name, clock, team scores in ink colours, humans/bots per team",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "MATCH-4; LobbyFlow:384-401"
+  },
+  {
+   "type": "UI",
+   "name": "Top bar: mode + \"First to N!\" + clock + team scores",
+   "trigger": "Whole round",
+   "look_or_sound": "GameplayHUDNew top bar (Figma 965:1066)",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayScreen:654-664; StarterGui.UI.GameplayHUDScreen Layout=GameplayHUDNew"
+  },
+  {
+   "type": "UI",
+   "name": "Time call-outs, final 10-1 countdown, OVERTIME / TIME'S UP pill",
+   "trigger": "60 s / 30 s left, last 10 s, tie at time, round end",
+   "look_or_sound": "Sliding call-out, a stamped number in a red ring, ink burst at 0",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "MatchHud.Screens.HudCallouts:8-21, 63-77"
+  },
+  {
+   "type": "UI",
+   "name": "CTF objective waypoints (enemy flag, own stand, carriers, dropped flag + return timer)",
+   "trigger": "Whole CTF round; edge-clamped when off screen",
+   "look_or_sound": "Team-ink flag icons with distance in studs; dropped flag shows a shrinking 15 s ring",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "MATCH-8; no flag parts in the GameplayHUDScreen template"
+  },
+  {
+   "type": "UI",
+   "name": "CTF flag-status strip by the score",
+   "trigger": "CTF rounds",
+   "look_or_sound": "Two flag pips per team: Home / Taken (carrier name) / Dropped (countdown)",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "MATCH-8"
+  },
+  {
+   "type": "UI",
+   "name": "CTF carrier banner + drop-reason line",
+   "trigger": "While the local player carries a flag; on a drop with Reason Squid",
+   "look_or_sound": "\"YOU HAVE THE FLAG: walk it home (swimming drops it)\" plus the existing B Drop hint",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "MATCH-10; FlagCarry hint exists (KeyHints), no banner"
+  },
+  {
+   "type": "UI",
+   "name": "Leave-to-lobby control on touch and gamepad",
+   "trigger": "In a round, from the HUD or the pause/settings panel",
+   "look_or_sound": "Lobby button matching the keyboard Lobby [L] row, with the in-combat refusal state",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "MATCH-7; MatchHud:72-77"
+  },
+  {
+   "type": "UI",
+   "name": "Round-end show (MVP shot, team bars, top-5 cards, XP/coins strip, LOBBY)",
+   "trigger": "Results phase, 20.35 s",
+   "look_or_sound": "MVPWinnerScreen, JudgingMeterScreen with \"??\" suspense, Top5PlayersScreen, splat wipes between the parts",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "MatchEndConfig:17-67; CTF/draw/phone not yet verified (match_end/CHANGES.md:173-179)"
+  },
+  {
+   "type": "UI",
+   "name": "Personal result line for every player (rank, K/D/A, points, VICTORY/DEFEAT)",
+   "trigger": "Line-up part of the show, beside the XP strip",
+   "look_or_sound": "\"#7 \u00b7 12/4/3 \u00b7 1,240 pts \u00b7 VICTORY\" in the player's ink",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MATCH-17"
+  },
+  {
+   "type": "UI",
+   "name": "Map vote screen",
+   "trigger": "10 s after the show",
+   "look_or_sound": "MapVotingScreen (Figma Group 333) with voter icons and countdown",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "StarterGui.UI.MapVotingScreen; RotationMachine:827-908"
+  },
+  {
+   "type": "UI",
+   "name": "Deploy refusal notices (round full, loading, round over)",
+   "trigger": "SPAWN refused",
+   "look_or_sound": "Text notice on the lobby for 4 s with the UiError sound",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "LobbyFlow:100-124; no queue or spectate behind \"The round is full\""
+  },
+  {
+   "type": "UI",
+   "name": "Game modes screen (lobby GAMEMODES plate)",
+   "trigger": "Lobby hotbar",
+   "look_or_sound": "RIVALS-style list of mode cards (reference/gamemodes_screen)",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "LobbyScreen.Hud:56 (\"Soon\"); reference/gamemodes_screen/frames"
+  },
+  {
+   "type": "UI",
+   "name": "AFK \"Still there?\" prompt",
+   "trigger": "60-90 s without input while deployed",
+   "look_or_sound": "Centre pill with a 10 s countdown, then return to the lobby",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MATCH-15"
+  },
+  {
+   "type": "VFX",
+   "name": "Deploy splat wipe (lobby to round)",
+   "trigger": "SPAWN accepted",
+   "look_or_sound": "Five team-ink splats cover the screen, then a splat-shaped hole opens onto the spawn (1/4-speed InkSplat)",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "memory spawn-cut.md; LobbyController.startSplatter -> UI.SplatWipe"
+  },
+  {
+   "type": "VFX",
+   "name": "Respawn splat wipe + spawn-protection shimmer",
+   "trigger": "Respawn; 1.6 s SpawnProtected",
+   "look_or_sound": "Same wipe; a puppet flash for the protection time",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "MatchHud:62-65; CharacterVisualConfig:297; PuppetAnimator:749-753"
+  },
+  {
+   "type": "VFX",
+   "name": "Base forcefield panels + shot-blocked ripple",
+   "trigger": "Always (panels); a shot or enemy body hitting a panel",
+   "look_or_sound": "ForceField material with moving stripes; a team-ink ripple ring and a soft zap where shots stop",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "BaseFieldConfig:114-122 (panel look exists); no panel-specific impact found (guess: shots show the generic wall impact)"
+  },
+  {
+   "type": "VFX",
+   "name": "Flag pickup burst / dropped-flag beacon / capture explosion / carrier trail",
+   "trigger": "FlagTaken / FlagDropped (beacon until it returns) / FlagReturned / FlagCaptured",
+   "look_or_sound": "Ink burst in the taker's ink; a tall translucent pillar with a return ring; a big team-ink splash dome at the stand; a dripping trail behind the carrier",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "MATCH-9; FlagCaptured has no FXController handler"
+  },
+  {
+   "type": "Model",
+   "name": "CTF flag (pole + waving banner in team ink)",
+   "trigger": "Standing at home, dropped, or on the carrier's back",
+   "look_or_sound": "Stylised pole with a cloth banner and squid emblem; leans on the carrier's back",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "ObjectiveService.FlagVisual:3-7, 48-55 (Neon block banner)"
+  },
+  {
+   "type": "Model",
+   "name": "Flag stand / capture ring",
+   "trigger": "Each team's base",
+   "look_or_sound": "Raised team-ink ring with a glowing rim and a \"CAPTURE\" decal",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "FlagVisual:48-51 (0.35-transparent cylinder disc)"
+  },
+  {
+   "type": "Model",
+   "name": "Team spawn pads",
+   "trigger": "Spawns and respawns",
+   "look_or_sound": "Team pads tagged SpawnPoint on all 3 maps",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "execute_luau: SpawnPoint=2/2/4 tags per map"
+  },
+  {
+   "type": "Animation",
+   "name": "Results poses (Victory / Defeat / line-up)",
+   "trigger": "MVP shot and top-5 line-up",
+   "look_or_sound": "Procedural KidPoser emotes",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "MatchHud.MatchEndShow:965, 1149, 1242; Shared.Characters.KidPoser:424"
+  },
+  {
+   "type": "Animation",
+   "name": "Flag-carry pose",
+   "trigger": "While carrying a flag",
+   "look_or_sound": "One hand on the pole over the shoulder, gun still usable",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "FlagVisual SetCarried only welds the flag at CarriedOffset (FlagConfig:69); no pose"
+  },
+  {
+   "type": "SFX",
+   "name": "Round flow cues (READY, GO horn, 1-minute alert, final ticks, OVERTIME, TIME'S UP)",
+   "trigger": "MatchService call-outs",
+   "look_or_sound": "APM / Pro Sound Effects library stingers",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:134-143, 237-246; READY/GO only reach Intro, which humans miss (MATCH-3)"
+  },
+  {
+   "type": "SFX",
+   "name": "Flag stingers (taken / dropped / returned / captured, ours vs theirs)",
+   "trigger": "CTF banners",
+   "look_or_sound": "Today: reused Alert, Tick, Chime and Cymbal at different pitches; want distinct good-news and bad-news stingers",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:254-257; AudioCues:40-48"
+  },
+  {
+   "type": "SFX",
+   "name": "Round-end show cues (drumroll, reveal, Victory/Defeat, MVP reveal, line-up pops, XP tick, level up)",
+   "trigger": "ResultsTimeline beats",
+   "look_or_sound": "APM drumroll and cymbal plus library chimes",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:245-263; MatchHud.RoundEnd"
+  },
+  {
+   "type": "SFX",
+   "name": "\"Round ready\" lobby ping",
+   "trigger": "A new round becomes joinable while the player waits in the lobby",
+   "look_or_sound": "Short bright ink-pop plus the SPAWN plate pulse",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "MATCH-4/5; no cue found for Phase -> Round in LobbyFlow"
+  },
+  {
+   "type": "Music",
+   "name": "Battle loops (normal + final minute)",
+   "trigger": "Playing / FinalPhase / overtime",
+   "look_or_sound": "Today: one APM loop for the round plus a rock track for the final minute; want 2-3 rotating tracks",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:155-156, 282-283; MusicDirector:30-38"
+  },
+  {
+   "type": "Music",
+   "name": "Lobby loop",
+   "trigger": "Not deployed",
+   "look_or_sound": "Calm dedicated track (today: the battle sample at half volume, slowed)",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:284-287"
+  },
+  {
+   "type": "Music",
+   "name": "Results / vote bed",
+   "trigger": "Ended / Results / Voting",
+   "look_or_sound": "Upbeat 30 s bed under the show and the vote",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MusicDirector:5-10, 40-46 (silence)"
+  }
+ ],
+ "questions": [
+  "Round length for the test: keep 10:00 to 100 splats (TDM) / 10 captures (CTF), or shorten to something like 5:00 to 50 / 5:00 to 3?",
+  "Should Turf War (the signature inking mode) be in the tester rotation? It needs MaxPlayers fixed and a HUD check. Should FFA, Gun Game or Duel wait for a later test?",
+  "Map pool: keep TestArena (grey-box test map) and TestingMap (10v10, 23 known authoring errors) in the vote, or test on a curated list such as TidewaterPlaza first?",
+  "Testers who are Roblox friends or came together are always put on the same team (up to 5) against bots. For the test, do you want co-op against bots, or PvP with friends split across teams? A per-server switch would let you choose per session.",
+  "After a round ends, should players be redeployed into the next round automatically, or go back to the lobby and press SPAWN (today)?",
+  "A player who leaves with Lobby [L] and doesn't come back currently loses all rewards for that round. Should they be paid for their time played, or just warned?",
+  "Can you set Game Settings Max Players to 20 now? Will testers join through a private server or by joining a friend, so the whole group lands in the same server?",
+  "Bots use human-looking usernames and real avatars. Should bots be labelled (e.g. a BOT tag on the leaderboard and kill feed) during the test, so feedback separates bots from people?",
+  "Respawn pace: keep the 5 s countdown plus 5 s auto grace (10 s if you don't press), or shorten the auto grace for the test?",
+  "Should XP and coins earned in the closed test be wiped before public launch? Should testers get a starting coin grant so they can try the shop?"
+ ]
+}

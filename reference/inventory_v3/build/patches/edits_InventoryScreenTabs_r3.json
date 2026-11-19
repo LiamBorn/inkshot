@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\t\tif fill ~= nil then\n\t\t\tfill.Size = UDim2.fromScale(math.max(fv.v, 0.0001), 1)\n\t\tend",
+  "new_string": "\t\tif fill ~= nil then\n\t\t\t-- centre-anchored (0.5, 0.5 like every part): the bar grows from the track's left end\n\t\t\tlocal w = math.max(fv.v, 0.0001)\n\t\t\tfill.Size = UDim2.fromScale(w, 1)\n\t\t\tfill.Position = UDim2.fromScale(w / 2, 0.5)\n\t\tend"
+ },
+ {
+  "old_string": "\tR.thumb.Position = UDim2.new(0.5, 0, 0, y)",
+  "new_string": "\tR.thumb.Position = UDim2.new(0.5, 0, 0, y + th / 2) -- centre-anchored (0.5, 0.5)"
+ }
+]

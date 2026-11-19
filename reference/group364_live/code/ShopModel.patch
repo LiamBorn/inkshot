@@ -1,0 +1,87 @@
+--- ShopModel.before.lua	2026-10-05 23:16:37
++++ ShopModel.lua	2026-10-05 23:20:05
+@@ -7,9 +7,13 @@
+ 	Modes: "Shop" (from the lobby: every wave H item; Owned = owned weapons, For Sale = the others) and
+ 	"Picker" (from the loadout editor: only the OWNED items that fit the edited slot). Grid entries are
+ 	weapons in their default skin (skins are picked on the card once more than the default exists).
+-	Premium holds premium items once the catalog has some (Pricing.Premium); none exist yet, so it shows
+-	the designer's "?" slots. Prices are injected (Pricing) so the screen reads them from ItemCatalog the way
+-	the catalog provides them; the server (InventoryService) prices and validates every purchase.
++	Premium holds premium items once the catalog has some (Pricing.Premium); none exist yet (the screen's
++	NORMAL CHEST slots are "soon" meanwhile). Prices are injected (Pricing) so the screen reads them from
++	ItemCatalog the way the catalog provides them; the server (InventoryService) prices and validates every
++	purchase.
++	Tabs (Figma Group 364, 2026-10-05): RIFLES / SMGS / SHOTGUNS / SNIPERS / MISC. The game has no SMG yet:
++	the shop leaves a tab no item belongs to out of its tabs (ShopModel.offered) and the screen shows it as
++	"soon"; the Ink Pistol is in MISC (the user's choice).
+ ]]
+ 
+ local LoadoutRules = require(script.Parent.LoadoutRules)
+@@ -19,7 +23,7 @@
+ type Loadout = LoadoutRules.Loadout
+ type SlotName = LoadoutRules.SlotName
+ 
+-export type Category = string -- "Pistols" | "Automatics" | "Shotguns" | "Misc"
++export type Category = string -- "Rifles" | "SMGs" | "Shotguns" | "Snipers" | "Misc"
+ export type Group = "Owned" | "ForSale" | "Premium"
+ export type Mode = "Shop" | "Picker"
+ 
+@@ -64,23 +68,24 @@
+ 
+ local ShopModel = {}
+ 
+-ShopModel.Categories = table.freeze({ "Pistols", "Automatics", "Shotguns", "Misc" } :: { Category })
++ShopModel.Categories = table.freeze({ "Rifles", "SMGs", "Shotguns", "Snipers", "Misc" } :: { Category })
+ ShopModel.TabButtons = table.freeze({
+-	Pistols = "PistolsBtn",
+-	Automatics = "AutomaticsBtn",
++	Rifles = "RiflesBtn",
++	SMGs = "SmgsBtn",
+ 	Shotguns = "ShotgunsBtn",
++	Snipers = "SnipersBtn",
+ 	Misc = "MiscBtn",
+ } :: { [Category]: string })
+-ShopModel.GroupSize = 3 -- slots per group on the designer screen
++ShopModel.RowSize = 3 -- slots per row of the screen's weapon list (the designer's FOR SALE grid)
+ ShopModel.ConfirmWindow = 3 -- seconds a BUY waits for its confirming press
+ ShopModel.PurchaseTimeout = 8 -- seconds without the profile showing the item: failed
+ 
+ -- stylua: ignore
+ local FALLBACK_CATEGORY: { [string]: Category } = {
+-	InkPistol = "Pistols",
+-	InkAK = "Automatics", InkBurstRifle = "Automatics",
++	InkAK = "Rifles", InkBurstRifle = "Rifles",
+ 	InkShotgun = "Shotguns",
+-	InkSniper = "Misc", InkRPG = "Misc", InkGrenade = "Misc",
++	InkSniper = "Snipers",
++	InkPistol = "Misc", InkRPG = "Misc", InkGrenade = "Misc",
+ }
+ 
+ local function isCategory(value: any): boolean
+@@ -157,12 +162,24 @@
+ 	return grid
+ end
+ 
+--- Tabs that have something to show in this mode (the shop shows every tab).
++-- Whether any item of the game belongs to a category (SMGS: none yet, its tab is "soon").
++function ShopModel.offered(category: Category, weapons: { [string]: any }?, sortOrder: ((itemId: string) -> number?)?): boolean
++	for _, id in LoadoutRules.items(weapons, sortOrder) do
++		if ShopModel.categoryOf(id, weapons) == category then
++			return true
++		end
++	end
++	return false
++end
++
++-- Tabs that have something to show in this mode (the shop: every tab some item belongs to).
+ function ShopModel.tabs(data: LobbyData, ctx: Context): { Category }
+ 	local list: { Category } = {}
+ 	for _, category in ShopModel.Categories do
+ 		if ctx.Mode == "Shop" then
+-			table.insert(list, category)
++			if ShopModel.offered(category, ctx.Weapons, ctx.SortOrder) then
++				table.insert(list, category)
++			end
+ 		else
+ 			local grid = ShopModel.grid(data, category, ctx)
+ 			if #grid.Owned > 0 then

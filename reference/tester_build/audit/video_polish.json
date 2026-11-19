@@ -1,0 +1,312 @@
+[
+ {
+  "key": "teach",
+  "duration_s": 49.9,
+  "has_audio": true,
+  "chapters": [
+   {
+    "t": 0,
+    "id": "intro",
+    "title": "Teaching the game"
+   },
+   {
+    "t": 2.4,
+    "id": "F2",
+    "title": "Goal from the splash; CTF cards say Captures"
+   },
+   {
+    "t": 9.7,
+    "id": "U1",
+    "title": "Controls card"
+   },
+   {
+    "t": 18.1,
+    "id": "U3",
+    "title": "Your ink"
+   },
+   {
+    "t": 23.1,
+    "id": "U4",
+    "title": "Contextual tips"
+   },
+   {
+    "t": 35.4,
+    "id": "U5",
+    "title": "G slot greys out when ink is short"
+   },
+   {
+    "t": 42.1,
+    "id": "U6",
+    "title": "Squid and Slide taught on the card and tips"
+   },
+   {
+    "t": 48,
+    "id": "recap",
+    "title": "Recap"
+   }
+  ],
+  "notes": "I re-rendered /Users/liamsantos/Roblox Splatoon/reference/tester_build/videos/teach.mp4. It is 11.2 MB and 49.9 s long, has a 2-channel 48 kHz aac track per afinfo, and every render reported no page errors. The new poster is videos/teach.jpg, taken at 11.2 s. I only edited preview/teach/teach.js; mk.js is unchanged and there is no sfx_teach.py. I rendered stills at every changed moment, looked at them and adjusted before the final render.\n\nFixes:\n1. **U1 controls card (9.7-17.9 s):** each tab still has 6 rows in a 3x2 grid, with the same cells on every tab. Squid is bottom-left; Slide, Grenade and Special are on the right.\n   - PC: Move (WASD) | Shoot \u00b7 Zoom on one mouse icon (\"Left \u00b7 right mouse button\") | SHIFT \"Squid: swim & refill\" (\"Hold it in your ink\") | C Slide | G Grenade | X Special.\n   - GAMEPAD: RT Shoot | L3 Zoom | LT \"Squid: swim & refill\" | LB Slide | RB Grenade | Y Special.\n   - TOUCH: Move | FIRE | SQUID \"Squid: swim & refill\" | new SLIDE thumb button | BOMB | SPECIAL.\n   - To make room I merged Shoot and Zoom on PC and dropped the Jump row from gamepad and touch (Space / A / the Roblox jump button). Every label fits at 36 px.\n   - The U6 \"Rows on the card\" panel now uses the same wording (SHIFT / LT \"Squid: swim & refill\", C / LB \"Slide\") and is 40 px wider.\n2. **Sound tags:** while the HUD is showing (tips, ability_denied, U6 tips) they now sit at y 190, under the enemy roster and clear of the Points 70 card. The three U1 tags stay at y 70 over the card's blurred backdrop. I shortened the 17.3 ui_confirm tag to 0.25 s so it is gone before the HUD fades back in.\n3. **U6 caption:** it now sits mid-right (x 1040-1860, y 330-454). That spot is plain world both during the key-bar zoom and after the camera returns to the full HUD, so it covers neither the roster nor the Points cards. I did not use bottom-left because during the zoom it would cover the \"No new keys on the bar\" note.\n   - I also re-timed the U5 top caption to 35.4-41.2 s (it was 35.1-41.9) so it no longer overlaps the score cards as the camera zooms in and out. Its chapter time moves to 35.4 to match.\n4. **Badge and captions:**\n   - The MOCK-UP pill now sits just under the roster (y about 166 with no zoom, lower during the F2 zoom). It returns to the top corner once a zoom pushes the roster off screen, and drops slightly below the crosshair ring during the U6 zoom.\n   - Captions now use a solid fill, so no HUD art shows through. The bottom boxes span x 14-892 (left) and 1028-1906 (right) down to y 1024. They fully cover the HP bar (measured at x 29-426, y 971-1020), the X and Z slots and the gun slots, so the \"20\" and other stray bits no longer show.\n5. **Chapter titles** are the on-screen caption names. The intro and recap entries are dropped by make_videos_json.py."
+ },
+ {
+  "key": "flow",
+  "duration_s": 53.8,
+  "has_audio": true,
+  "chapters": [
+   {
+    "t": 0,
+    "id": "G1 \u00b7 U18",
+    "title": "Join: tester gate + PLAYTEST watermark"
+   },
+   {
+    "t": 7.2,
+    "id": "K2 \u00b7 U17 \u00b7 G7",
+    "title": "Lobby: Now playing, known issues, Report"
+   },
+   {
+    "t": 16.5,
+    "id": "K3 \u00b7 U2 \u00b7 U3",
+    "title": "Deploy + splash: mode, goal and your ink"
+   },
+   {
+    "t": 21.3,
+    "id": "G6 \u00b7 U1",
+    "title": "Controls card, first deploy"
+   },
+   {
+    "t": 26.7,
+    "id": "U4",
+    "title": "Low-ink tip beside the gauge"
+   },
+   {
+    "t": 30.5,
+    "id": "combat",
+    "title": "Combat feedback"
+   },
+   {
+    "t": 35.7,
+    "id": "splatted",
+    "title": "Splatted (today's screen)"
+   },
+   {
+    "t": 39.6,
+    "id": "K5",
+    "title": "Personal result line"
+   },
+   {
+    "t": 45.2,
+    "id": "U16 \u00b7 G7",
+    "title": "One-tap match rating"
+   },
+   {
+    "t": 50,
+    "id": "recap",
+    "title": "Recap"
+   }
+  ],
+  "notes": "All five fixes are in and the video is re-rendered. The only file changed is /Users/liamsantos/Roblox Splatoon/reference/tester_build/preview/flow/flow.js. mk.js and tools/sfx_flow.py were not touched; the music bed still starts at GO!.\n\n1. Splash vs Points cards (17.2-21 s): the deploy splash is now centred at y 455 and drawn at 0.9 scale (SPLASH_Y / SPLASH_S), so the panel spans about y 320-590. The Points 75 / 70 cards end near y 305 and now stay whole. The panel still crosses the crosshair (any centred splash has to), but it covers about the same height as before. The 3-2-1-GO count moved from y 650 to y 670 (COUNT_Y) so it clears the panel. Only one 1.6x stamp frame at about half alpha touches the Points dots.\n2. music_loop tag: it now appears when the bed actually starts (GO!, 19.56 s) instead of 20.45 s. It sits 76 px under the vo_321go tag and is gone by 21.11 s, before the controls card overlay starts at 21.3 s. HUD_TAG moved from y 580 to y 600 so all match sound tags sit below the lowered splash.\n3. Captions over the HUD (K3, G6, U4, Combat, Splatted, real 17.2-39.6 s) now start at x 456 (CAP_HUD_X) instead of 60. The MAP card and the whole 200/200 HP bar (x 20-424) show cleanly, with no stray '20'. The box sits over the X / G / Z abilities and is clear of 'Ink Shotgun' and the gun slots. Captions before and after (loading, lobby, results, rating) stay at x 60; the results background is blurred, so nothing pokes out there.\n4. G1 caption now reads: \"The gate lets testers in; the build tag shows on loading and lobby screens.\"\n\nChecks: I looked at stills at 4.0, 17.62, 18.6, 19.3, 19.75, 20.35, 21.0, 21.5, 21.65, 24, 28.5, 33, 37.5 and 41 s, plus the poster. Page errors: none for the stills, the frame render and the cue pass. Output is /Users/liamsantos/Roblox Splatoon/reference/tester_build/videos/flow.mp4: 11,030,804 bytes (about 11.0 MB, under 13 MB), 1614 frames, 53.8 s. afinfo shows a 2-channel 48 kHz aac track. The poster at 18.7 s (videos/flow.jpg) shows the lowered splash with the '2' count and both Points cards whole.\n\nChapter times are real on-screen times after the 3.8 s cut (old times of 25.1 s and later minus 3.8). The rating chapter is 45.2 s, the strip's real start, not the 45.0 used before. Chapter ids use the plan item ids where they exist, so make_videos_json.py's ITEM regex keeps them. The ids combat, splatted and recap get blanked by the ITEM regex, and recap is also dropped by SKIP."
+ },
+ {
+  "key": "sfx_match",
+  "duration_s": 65.35,
+  "has_audio": true,
+  "chapters": [
+   {
+    "t": 0,
+    "id": "intro",
+    "title": "Match, movement and UI sounds"
+   },
+   {
+    "t": 2.4,
+    "id": "S3",
+    "title": "Slide sound"
+   },
+   {
+    "t": 4.8,
+    "id": "S11",
+    "title": "Jump pad sound"
+   },
+   {
+    "t": 7.5,
+    "id": "S16",
+    "title": "Enemy-ink squelch"
+   },
+   {
+    "t": 10.4,
+    "id": "S13",
+    "title": "Low-health heartbeat"
+   },
+   {
+    "t": 12.8,
+    "id": "S10",
+    "title": "Ready pings + refusal"
+   },
+   {
+    "t": 15.6,
+    "id": "S4",
+    "title": "Kill-feat stingers"
+   },
+   {
+    "t": 18.5,
+    "id": "S5",
+    "title": "Flag sounds: ours vs theirs"
+   },
+   {
+    "t": 21.1,
+    "id": "S8",
+    "title": "Match flow + 30 s call-out"
+   },
+   {
+    "t": 30.5,
+    "id": "S6-lobby",
+    "title": "Music: lobby loop"
+   },
+   {
+    "t": 35.55,
+    "id": "S6-battle",
+    "title": "Music: battle, then final minute"
+   },
+   {
+    "t": 46.3,
+    "id": "S6-results",
+    "title": "Music: results bed"
+   },
+   {
+    "t": 51.45,
+    "id": "S15",
+    "title": "Announcer voice (OPTIONAL)"
+   },
+   {
+    "t": 54.65,
+    "id": "S14",
+    "title": "Emote wheel + emote sounds"
+   },
+   {
+    "t": 57.75,
+    "id": "S22",
+    "title": "UI kit sounds"
+   },
+   {
+    "t": 60.85,
+    "id": "S12",
+    "title": "Map ambience: Tidewater"
+   },
+   {
+    "t": 63.85,
+    "id": "recap",
+    "title": "Recap: sounds in this video"
+   }
+  ],
+  "notes": "Both fixes are done. The final render is /Users/liamsantos/Roblox Splatoon/reference/tester_build/videos/sfx_match.mp4: 11.9 MB, 65.35 s, one AAC stereo 48 kHz track (afinfo), page errors none on every still and on the render. Poster /Users/liamsantos/Roblox Splatoon/reference/tester_build/videos/sfx_match.jpg is still taken at 9.75 s (S16 card), as before.\n\nFix 1 (S10 ready pings card, 12.8-15.6 s):\n- The lime READY label now sits to the left of each slot, level with its middle, at size 28 with a 0.12 s fade-in. It is on the side away from the key cap, so the X and G caps are never covered.\n- The ready ring is now a lime flash plus a ring that grows from the middle out to the slot edge (radius 12 to 50). It is clipped inside the slot and drawn under the key cap, so it no longer crosses the Tidal Slam / Ink Grenade labels or the caps.\n- Checked stills at 13.3, 13.45, 14.0, 14.3 and 15.1 s. NOT READY (to the right of G) only appears after READY has gone, so the two never meet.\n\nFix 2 (S6 music beds), changed in /Users/liamsantos/Roblox Splatoon/reference/tester_build/tools/sfx_sfx_match.py:\n\n| Bed | Was | Now | Plays |\n|---|---|---|---|\n| Lobby | 3.4 s | 4.79 s: 2 bars at 100 bpm, Cmaj7 to Am7 | 30.7 s |\n| Battle | 4.0 s | 6.0 s: 3 bars of music_loop | 35.6 s, alone for 4.5 s |\n| Riser | 2 s | 1.5 s (3 beats) | 40.1 s, ends on the bar at 41.6 |\n| Final minute | 2.8 s | 4.65 s: B, G, B with the crash on 1 | 41.6 s |\n| Results | 3.4 s | 4.79 s: C F G C chords plus a longer bell melody | 46.4 s |\n\n- A 1.5 s riser was needed for the battle bed to play 4.5 s alone and still have the final-minute track start on the bar.\n- After the first render the lobby bed dipped to about -33 dB between key hits. I lengthened the key decay and re-rendered; the bed now holds between -8 and -15 dB.\n- The beds no longer overlap each other. The mixed track was checked by level per 0.5 s across 30.5-51.5 s.\n- /Users/liamsantos/Roblox Splatoon/reference/tester_build/preview/sfx_match/waves.js was regenerated with make_waves.py.\n\nChanges in /Users/liamsantos/Roblox Splatoon/reference/tester_build/preview/sfx_match/sfx_match.js:\n- The music board now runs 30.5-51.45 s and is drawn from new MUS0/MUS1 constants.\n- Everything after the music board moves by SH = 7.45 s: board times, event times, captions, the UI-kit cursor path and the harbour gull clock. Their timing relative to each other is unchanged.\n- The three S6 captions and the sound-tag lengths were updated.\n- Bar lines now also cover the final-minute bars, and the line at the switch is matched with a tolerance instead of exact float equality.\n- The \"today: cuts in mid-phrase\" marker now sits mid-bar, 0.85 s before the switch.\n- Stills checked at 33.0, 38.0, 40.9, 43.5, 48.8, 53.05, 55.5, 58.7, 61.95 and 64.5 s.\n\nThe total length grew from 57.9 s to 65.35 s, above the ~60 s guideline. Four beds of about 4.5 s each plus the riser need about 20.9 s, and nothing else could be shortened under \"keep everything else as it is\". preview/mk.js, PLAN.md, Studio and other folders were not touched; only port 9959 was used."
+ },
+ {
+  "key": "models",
+  "duration_s": 50.8,
+  "has_audio": false,
+  "chapters": [
+   {
+    "t": 2.3,
+    "id": "MD1",
+    "title": "CTF flag + stand"
+   },
+   {
+    "t": 8.8,
+    "id": "MD2",
+    "title": "Jump pad"
+   },
+   {
+    "t": 15.3,
+    "id": "MD3",
+    "title": "Team spawn pad"
+   },
+   {
+    "t": 21.8,
+    "id": "MD4",
+    "title": "Base gate panel"
+   },
+   {
+    "t": 28.3,
+    "id": "MD5",
+    "title": "Ink Tempest canister"
+   },
+   {
+    "t": 34.8,
+    "id": "MD6",
+    "title": "Practice dummy"
+   },
+   {
+    "t": 41.3,
+    "id": "MD7",
+    "title": "Goo form (D22 option)"
+   }
+  ],
+  "notes": "Fix 1 done. The 'DECISION PREVIEW' banner used to sit at the top-centre (y 82-146) and covered the goo model's tip. It is now a card in the bottom right, in /Users/liamsantos/Roblox Splatoon/reference/tester_build/models/page/models.js, function optionBanner. The card is 118 px tall and its bottom lines up with the MD7 caption (y 902-1020, right margin 60). It shows the gold heading 'DECISION PREVIEW' and the line 'Option for decision D22, not a plan item', is sized to its text, and keeps its old fade timing plus a short slide in from the right. Nothing else changed. I checked stills at 41.6, 41.9, 43.6, 45.0 and 47.5 s, and a frame taken from the final mp4 at 43.5 s. The whole model shows in all of them, with its tip at about y 130-150 and nothing over it. The new card stays clear of the puddle, the caption and the spec card.\n\nFix 2 confirmed after the re-render: 'MOCK-UP \u00b7 MODEL' fits its pill, and 'MODEL' fits its splat on the title card (checked at 1.0 and 1.7 s). One small leftover inside mk.js, which I did not touch: one of the title card's splat droplets slightly overlaps the 'P' of the subtitle 'Placeholder'.\n\nFix 3: no Blender frames were re-rendered.\n\nFinal render: /Users/liamsantos/Roblox Splatoon/reference/tester_build/videos/models.mp4. 1524 frames at 30 fps, 50.8 s, 1920x1080, 10,996,934 bytes (under 13 MB), no audio, page errors none. Poster at 49.8 s (the recap grid): /Users/liamsantos/Roblox Splatoon/reference/tester_build/videos/models.jpg. Only port 9960 was used."
+ },
+ {
+  "key": "fixes",
+  "duration_s": 55.6,
+  "has_audio": true,
+  "chapters": [
+   {
+    "t": 0,
+    "id": "intro",
+    "title": "Fixes testers would hit"
+   },
+   {
+    "t": 2.5,
+    "id": "G1",
+    "title": "Server full"
+   },
+   {
+    "t": 8,
+    "id": "F2",
+    "title": "Goal from the splash"
+   },
+   {
+    "t": 12.6,
+    "id": "F1",
+    "title": "Ghost grenade"
+   },
+   {
+    "t": 18.2,
+    "id": "G4",
+    "title": "Test Bundle popup + SOON slot"
+   },
+   {
+    "t": 23,
+    "id": "G15",
+    "title": "Reset Character"
+   },
+   {
+    "t": 28.2,
+    "id": "U9",
+    "title": "Respawn screen overload"
+   },
+   {
+    "t": 33.8,
+    "id": "G11",
+    "title": "Phone and pad can leave"
+   },
+   {
+    "t": 38.8,
+    "id": "F4",
+    "title": "Smaller join download"
+   },
+   {
+    "t": 43.6,
+    "id": "F3",
+    "title": "Friends split for PvP"
+   },
+   {
+    "t": 48.8,
+    "id": "F13",
+    "title": "True tips"
+   },
+   {
+    "t": 53.4,
+    "id": "END",
+    "title": "Recap: fixes testers would hit"
+   }
+  ],
+  "notes": "I rendered the final video to /Users/liamsantos/Roblox Splatoon/reference/tester_build/videos/fixes.mp4. It is 11.85 MB and 55.6 s long, with an AAC stereo 48 kHz track (checked with afinfo). The poster is videos/fixes.jpg at 32.9 s, the same moment as before. Both the still checks and the full render on port 9962 reported no page errors. The only file I edited is preview/fixes/fixes.js. mk.js, sfx_fixes.py and the other folders are untouched. No segment boundaries moved, so the chapter times are the same as before.\n\n1. F2 (8.0-12.6 s)\n- The caption is now 'Goal from the splash', with the line 'The deploy splash names mode and goal; no new HUD line (your D16 choice)'.\n- The TODAY state is unchanged: the red dashed '?' under the clock, 'What mode? First to what?' and 'No mode or goal on the HUD'. Its timings are 0.1 s earlier and P.F2 went from 2.1 to 1.9, so AFTER gets 2.7 s instead of 2.5 s.\n- AFTER leaves the HUD clock area exactly as drawn, with no line under the clock. The 'TDM \u00b7 First to 50' line, the 'Mode + goal under the clock' chip and the 'hidden in the last 10 s \u00b7 D40' chip are gone.\n- AFTER shows the deploy splash, laid out like the teach video's: a lime splat with a crosshair mark, TEAM DEATHMATCH, 'First team to 50 splats', and 'YOUR INK: LIME' with a swatch and 'Your team paints in this colour', plus the 2.5 s timer bar.\n- Under the splash is the chip 'on every deploy and round intro'. At about 0.95 s a bottom-right inset 'IN CAPTURE THE FLAG / was \"Points\"' slides in, showing the lime and pink score cards reading 'Captures 2' and 'Captures 1'.\n- The F2 cues are ui_error at 0.5, then the wipe, ui_panel_open as the splash lands, footstep_ink for the ink swatch and score_pop for the inset. The old ui_confirm is gone.\n\n2. G11\n- The caption line is now 'SCOREBOARD and LEAVE MATCH rows in Settings: Start on pad, SETTINGS on touch'.\n- The Gamepad row reads 'Start / opens Settings' and the Phone row reads 'SETTINGS / touch button'.\n- The Settings panel still lists SCOREBOARD (NEW) and LEAVE MATCH (NEW). Nothing mentions D-pad Up or a new pad binding.\n\n3. MOCK-UP \u00b7 FIX pill and the G4 caption\n- In F2 the pill sits at y 215, because the 1.35x zoom pushes the roster numbers down to about y 185, so 160 would overlap them. The TODAY/AFTER tag is fixed at y 290 there.\n- In G4 the pill sits at y 178, because at 160 it touched the roster's '1'. The tag is at y 240.\n- The pill fades out and back in over 0.2 s at each cut where it moves, together with the existing dim. Everywhere else it stays at the top.\n- G4 now uses a local caption card with the same look, at x 10, width 752 and fill 0.97. It fully covers the 200/200 HP bar (no stray '20' or lime showing through) and stops before the X Tidal Slam slot, so X, G and the SOON/hidden Z slot all show.\n- The F2 and G11 caption cards were widened to 900 and 1000 px so their longer lines are not squeezed. Nothing sits under them in those segments.\n\n4. F4 is unchanged ('UI pieces every player downloads on join', no join-time claim).\n\n5. The END recap now lists F2 as 'Goal from the splash'.\n\nOne thing outside the brief: at the very start of F1 (12.6-12.8 s) the pill is back at the top and briefly overlaps the roster while the camera zooms toward the bottom. It is faded and dimmed there, and I left F1 as it was. Check stills are in $TMPDIR/fixes_chk/ (r1, r2, r3 and before)."
+ }
+]

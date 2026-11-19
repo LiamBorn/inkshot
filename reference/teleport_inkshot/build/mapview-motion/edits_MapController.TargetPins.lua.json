@@ -1,0 +1,42 @@
+[
+{
+"old_string": "\teverything.\n\tOwner: Chat 13 (private helper of MapController).\n",
+"new_string": "\teverything.\n\t(2026-10-16, Teleporting InkShot D9 / M15) Pin.InCombat: the teammate dealt or took damage in the last 4 s (the\n\tserver's InCombat attribute on its ReplicatedStorage.Combatants record, Keys.CombatantAttributes.InCombat; a\n\tmissing attribute reads false). It comes from Record.InCombat when the caller filled it, else the snapshot's\n\tInCombat reader, else TargetPins.readInCombat (the replicated record): the one read outside the snapshot.\n\tOwner: Chat 13 (private helper of MapController).\n"
+},
+{
+"old_string": "local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)\n\n",
+"new_string": "local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)\nlocal Keys = require(ReplicatedStorage.Shared.Types.Keys)\n\n"
+},
+{
+"old_string": "\tRespawnAt: number?,\n}\n",
+"new_string": "\tRespawnAt: number?,\n\tInCombat: boolean?, -- (2026-10-16) nil: read through the snapshot's InCombat (or TargetPins.readInCombat)\n}\n"
+},
+{
+"old_string": "\tNow: number, -- server time, for respawn countdowns\n}\n",
+"new_string": "\tNow: number, -- server time, for respawn countdowns\n\tInCombat: ((id: number) -> boolean)?, -- (2026-10-16) a combatant's InCombat; nil = TargetPins.readInCombat\n}\n"
+},
+{
+"old_string": "\tValid: boolean, -- picking it now is expected to work\n}\n",
+"new_string": "\tValid: boolean, -- picking it now is expected to work\n\tInCombat: boolean?, -- (2026-10-16) alive and in combat (the map's red pulse); the base never\n}\n"
+},
+{
+"old_string": "\t\treturn \"SuperJump\" .. index\n\tend\n\treturn nil\nend\n\nfunction TargetPins.isJumpState(state: number): boolean\n",
+"new_string": "\t\treturn \"SuperJump\" .. index\n\tend\n\treturn nil\nend\n\n-- (2026-10-16) Whether combatant `id`'s replicated record says it is in combat (attribute InCombat, written by the\n-- server's DamageService; missing = false).\nfunction TargetPins.readInCombat(id: number): boolean\n\tlocal folder = ReplicatedStorage:FindFirstChild(Keys.Instances.CombatantsFolder)\n\tlocal record = if folder ~= nil then folder:FindFirstChild(tostring(id)) else nil\n\treturn record ~= nil and record:GetAttribute(Keys.CombatantAttributes.InCombat) == true\nend\n\nfunction TargetPins.isJumpState(state: number): boolean\n"
+},
+{
+"old_string": "\tlocal pins: { Pin } = {}\n\tfor index, record in TargetPins.teammates(snapshot.Records, snapshot.LocalId, teamId) do\n",
+"new_string": "\tlocal pins: { Pin } = {}\n\tlocal readInCombat = snapshot.InCombat or TargetPins.readInCombat\n\tfor index, record in TargetPins.teammates(snapshot.Records, snapshot.LocalId, teamId) do\n"
+},
+{
+"old_string": "\t\tlocal targetable = record.Alive and not jumping\n\t\ttable.insert(pins, {\n",
+"new_string": "\t\tlocal targetable = record.Alive and not jumping\n\t\tlocal inCombat = record.InCombat\n\t\tif inCombat == nil then\n\t\t\tinCombat = readInCombat(record.Id)\n\t\tend\n\t\ttable.insert(pins, {\n"
+},
+{
+"old_string": "\t\t\tValid = (canJump and targetable) or (planning and record.Alive),\n\t\t})\n",
+"new_string": "\t\t\tValid = (canJump and targetable) or (planning and record.Alive),\n\t\t\tInCombat = record.Alive and inCombat == true,\n\t\t})\n"
+},
+{
+"old_string": "\t\t\tValid = canJump,\n\t\t})\n",
+"new_string": "\t\t\tValid = canJump,\n\t\t\tInCombat = false,\n\t\t})\n"
+}
+]

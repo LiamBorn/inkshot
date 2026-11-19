@@ -1,0 +1,596 @@
+{
+ "key": "WEAPONS",
+ "area": "WEAPONS: weapons, shooting, projectiles, damage, hit registration, ADS zoom, ink tank and recharge, grenade and RPG utility",
+ "now": [
+  "Seven Ivory weapons are live, and every one has a hand-held model in ReplicatedStorage.WeaponModels with a Grip and Muzzle (checked in Studio). Primaries: Ink AK (34 dmg, 10 shots/s, 30 rounds), Ink Burst Rifle (40 dmg, 3-round bursts), Ink Shotgun (8 x 16 pellets, falloff 13-36 studs), Ink Sniper (hitscan charge: 120 body, 210 head). Secondary: Ink Pistol (semi-auto, 32 dmg). Utility: Ink RPG (150 direct hit plus splash) or Ink Grenade (140 to 40 blast). Numbers are in ReplicatedStorage.Shared.Config.WeaponConfig:198-630 and SubWeaponConfig:64-134. The old Roller, Slosher and Splatling are marked Retired.",
+  "Firing is server-authoritative. WeaponService:20-28 checks every shot in order: schema, sequence, clock, controls, rate, muzzle (with the origin lead from the 2026-10-12 live fix), ink, then the gun's own rules. Victims are rewound by up to 0.3 s for lag (NetworkConfig:32). The client predicts tracers, impacts and ammo at once (WeaponController, ArsenalPredictor). TriggerGate stops a gun firing on after a death. Shots go dead straight across each gun's Range (WeaponConfig:54-65).",
+  "Damage: 200 HP (PlayerConfig:21). Hit zones multiply head x1.75 and limb x0.8 (WeaponConfig:150-155). Friendly fire is off and you never damage yourself (TeamService:209-212). Health regenerates 44 HP/s after 1.3 s. Spawn protection and the base shelter block hits and send the attacker an 'immune' hit (DamageModel:14-17, 41-47).",
+  "Ammo and recharge: shots spend magazine rounds, and reloads draw from the 100-ink tank. The gun in hand refills one round at a time 0.5 s after the last shot (Arsenal.TopUp:314-350, run on the server in WeaponService:1951-1966). R reloads, an empty magazine reloads by itself, and a respawn refills everything. A grenade costs 50 ink and has a 10 s cooldown (SubWeaponConfig:25, :71; record attribute GrenadeLockedUntil).",
+  "Hit feedback exists end to end. Each confirmed hit (CombatFeedback, DamageModel:725-761) drives: a hit tick, a head ding or an immune sound (AudioCues:83-99); white, gold or red crosshair ticks and tint (CrosshairRig:7-11, GameplayScreen:5039-5058); one damage number per enemy (CombatTextScreen); an enemy health bar; and hit or immune sparks (FXConfig:447-463). A kill adds the kill sound, kill banner, coins and the red tick.",
+  "Every gun has an aim-down-sights zoom block, and the server tracks zoom accuracy (WeaponConfig Zoom blocks; Shared.Weapons.Zoom). Each weapon class has its own crosshair (CrosshairConfig). Quick melee is on F (70 dmg, 0.9 s cooldown, WeaponService.Melee), gun inspect is on V, and the kill-unlocked passives are live (WeaponTuning).",
+  "VFX come from the commSplats2 pack: ink trails, impacts, globs, a muzzle shot riding the visible barrel tip (barrel tips measured for all 6 guns at ShotVfxConfig:806-813), the sniper laser and beam, the pooled rocket with smoke trail and fireball, and the grenade arc preview, danger ring and swell (ProjectileRenderer header).",
+  "Weapon audio is repurposed free library samples (AudioConfig:90-99, :163-191). The AK and Burst Rifle share 'Pop Airy 8'. The Pistol and Shotgun use 'Suction Pop 6' at different pitches. The RPG fires a 'Whoosh Rising'. The Sniper uses 'Water Hose Gun'. Every gun shares one reload pair (Pump plus DryClick).",
+  "Ownership: the AK, Pistol and Grenade are free starters. The Burst Rifle costs 1500 coins, the Shotgun 2000, the Sniper 3000 and the RPG 3500 (ItemCatalog:30-31, :153-154). Bots carry the AK, Burst Rifle, Shotgun or Sniper (BotConfig:589). Rotation rounds are TDM and CTF on 3 maps.",
+  "No weapon errors appeared in the latest Studio console log. Many live checks are still recorded as owed in the notes: the crosshair per gun, inspect, the passives for 4 guns, straight shots seen in a match, and the burst rifle's muzzle shot."
+ ],
+ "findings": [
+  {
+   "id": "WEAPONS-1",
+   "kind": "fix",
+   "title": "Run a live gun-by-gun verification pass before testers",
+   "detail": "Many weapon features were built and checked by specs, but were never played live. Before the build ships, run a scripted pass with every gun on PC, gamepad and phone, with 2 players plus bots. For each gun: fire, land body and head hits, splat an enemy, R reload, empty-magazine reload, top-up refill, zoom, inspect, switch slots, and switch slots mid-reload. Also cover: sniper partial vs full charge, RPG direct hit vs splash and re-arm, the grenade cooldown and its ink refusal, melee, and firing while launched off a jump pad. In each case check that the crosshair ticks, damage numbers and sounds fire. Log results to a checklist.",
+   "evidence": "Owed checks recorded in the notes: memory crosshair-redesign-plan.md ('Live checks still owed: sniper charge, RPG re-arm, shotgun/pistol in hand, hit/kill ticks, gauge low/reload, map-open gate, touch'); gun-inspect-plan.md ('STILL OWED: live playtest of V ... 2-player'); weapons-redesign-plan.md ('Still owed: live checks of the grenade, RPG, Burst Rifle and Sniper passives'); straight-shots.md ('in-match visual check was not done'); muzzle-shot.md ('burst rifle not fired live'); reference/live_audit_2026-10-12/FIXES.md 'Live checks owed after publishing'.",
+   "priority": "P0",
+   "effort": "M",
+   "why_testers": "A single broken gun, a hit that never registers, or a missing tick will ruin first impressions and pollute the balance feedback. Today nobody has confirmed several guns work end to end in a real match.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The gap is real, but the claim overstates it and rates it too high. This is a QA gate, not a code defect, so nothing in it blocks a session by itself. That makes it P1: run it last, as the release check after the P0 fixes. Effort M.\n\nWhat holds up: the notes cited do record live checks still owed. Crosshair: sniper charge, RPG re-arm, shotgun/pistol, hit/kill ticks, gauge, touch. Weapons: grenade, RPG, burst rifle and sniper passives. Straight shots: the in-match visual check. Muzzle shot: the burst rifle never fired live. Live audit: shooting while launched off a jump pad, plus the play-mode suites after publishing. Later work adds more owed checks:\n- gameplay_hud_new/build/lead/CHANGES.md:131-132: G never reached the game, so the 10 s grenade cooldown was checked in specs only.\n- gameplay_new_live/CHANGES.md:172: melee hitting a bot was not seen live.\n- gameplay_new_live/melee/CHANGES.md:186: melee live checks are still owed.\n\nWhat is wrong or stale:\n1. Server-side gun mechanics already have play-mode tests.\n   - ServerStorage.Tests.Weapons.Integration holds ArsenalLive (8 tests), InspectLive (8), WeaponLive (10), ZoomLive (6), WeaponDiagnostics (2) and ProjectileResetLive (1). That is 35 tests.\n   - reference/live_audit_2026-10-12/FIXES.md:45 records 'Weapons/Integration: 35/0' in Play mode on 2026-10-12. That count matches the set with InspectLive in it.\n   - So the 'InspectLive not yet run' line in gun_inspect/CHANGES.md:328 is probably stale. This is inferred from the count, not from a run log.\n2. ServerStorage.Tests.Weapons.Archetypes.Integration.ArchetypesLive.spec already covers burst spacing and damage (:287), RPG direct hit, splash falloff and rate (:395), and sniper server charge and full-charge headshot (:462). Nothing on record shows it was run recently.\n3. 'Never played live' is too strong.\n   - The AK Quick Mag reload was verified live (weapons-redesign-plan.md).\n   - Own muzzle rigs were verified in first and third person (muzzle-shot.md).\n   - The RangeProbe live check passed (straight-shots.md).\n\nWhat is still not covered, and should be the scope of the pass:\n- Client feedback per gun: crosshair ticks, damage numbers, sounds.\n- Phone and gamepad input.\n- Two real players.\n- Everything changed after the last live run on 2026-10-12: melee (10-14), the 10 s grenade and special locks (10-16), LoadoutSelect deploy (10-17).\n- Firing off a jump pad.\n\nSuggested order:\n1. In one playtest, run DevBridge RunTests for Weapons/Integration, Weapons/Archetypes/Integration and QA/Integration/RemoteFuzz.\n2. Then do a manual checklist with 2 clients and bots, covering only the client feedback and device items above.\n\nThe claim's ask to do every action with every gun on every device, with 2 players, is bigger than needed. The automated specs already cover the server mechanics.",
+    "corrected_evidence": "Owed live checks are confirmed in these places:\n- memory crosshair-redesign-plan.md ('Live checks still owed: sniper charge, RPG re-arm\u2026').\n- memory weapons-redesign-plan.md ('Still owed: live checks of the grenade, RPG, Burst Rifle and Sniper passives').\n- memory straight-shots.md ('in-match visual check was not done').\n- memory muzzle-shot.md ('burst rifle not fired live').\n- reference/live_audit_2026-10-12/FIXES.md:50-65 ('Shoot while launching off a jump pad', play-mode suites).\n- reference/gameplay_hud_new/build/lead/CHANGES.md:131-132 (the G press never reached the game; grenade cooldown checked in specs only).\n- reference/gameplay_new_live/CHANGES.md:172 and reference/gameplay_new_live/melee/CHANGES.md:186 (melee live checks owed).\n\nPartly refuted: on 2026-10-12, Play mode ran 'Weapons/Integration: 35/0' (reference/live_audit_2026-10-12/FIXES.md:45). The ServerStorage.Tests.Weapons.Integration specs add up to exactly 35 tests: ArsenalLive 8, InspectLive 8, WeaponLive 10, ZoomLive 6, WeaponDiagnostics 2, ProjectileResetLive 1 (counted in the reference/weapons_redesign/code/mirror copies). So InspectLive most likely ran then.\n\nAlso, ServerStorage.Tests.Weapons.Archetypes.Integration.ArchetypesLive.spec:287/395/462 already covers burst, RPG direct and splash, and sniper charge on the server.\n\nThe remaining gap is client-side feedback (ticks, numbers, SFX), phone and gamepad, 2 real clients, and the features added after 10-12: melee, the grenade and special locks, and LoadoutSelect."
+   }
+  },
+  {
+   "id": "WEAPONS-2",
+   "kind": "add",
+   "title": "Give testers the whole arsenal (tester access flag)",
+   "detail": "Only the AK, Pistol and Grenade are free. The Burst Rifle, Shotgun, Sniper and RPG cost 1500-3500 coins, and a match pays about 100-500. In a few test sessions most testers will never fire 4 of the 7 weapons. Add a server-side tester grant: a group rank, an allow-list, or a TesterAccess attribute that grants the arsenal for the test and can be revoked or reset afterwards. The Studio profile owns everything, so the team never sees the locked path.",
+   "evidence": "ReplicatedStorage.Shared.Config.ItemCatalog:30-31 (prices) and :153-154 (InkGrenade Starter, InkRPG Price 3500). script_grep 'Tester' finds only mode MinPlayers comments: no tester flag exists. Console: 'LiamBorn ... level 14' (owner profile).",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "The test is meant to produce gameplay feedback on every gun. Without access, the Sniper, Shotgun, Burst and RPG get no feedback at all."
+  },
+  {
+   "id": "WEAPONS-3",
+   "kind": "fix",
+   "title": "RPG one-shots on a direct hit with no cooldown",
+   "detail": "The RPG sits in the Utility slot beside a full primary. A direct hit deals 150 plus the blast (DirectSplash, about 85), which splats a 200-HP target in one rocket. Its cycle is only about 2.2 s (1-round magazine, 0.2 s auto-reload delay plus 2.0 s reload, 25 ink). The grenade it competes with has a 10 s cooldown plus 50 ink. The HUD explicitly exempts the RPG from the cooldown. Once testers own it (WEAPONS-2), RPG spam will dominate. Options: share GrenadeCooldown (or 6-8 s), drop DirectSplash so a direct hit is 150, or cut the splash to 70.",
+   "evidence": "ReplicatedStorage.Shared.Config.WeaponConfig:564-568 (comment: 'any direct hit splats'), :575 Slot Utility, :581 Damage 150, :583 Magazine {Size 1, ReloadTime 2.0, InkPerRound 25}, :617 DirectSplash. SubWeaponConfig:25 GrenadeCooldown 10. UIController.MatchHud.Screens.GameplayHUDNew:29 ('the RPG: no cooldown'), :1999-2001.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A free splat every 2 s from a side slot makes matches feel cheap. Testers would report 'RPG broken' instead of the useful feedback.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "The facts check out, but this is a balance choice the owner made on purpose, not a bug. It is also locked behind 3,500 coins, so it only matters if testers get every weapon (WEAPONS-2).\n\nWhat I confirmed:\n- A direct hit always splats. Blaster.burst (Blaster:63-67) only leaves the direct victim out of the splash when DirectSplash ~= true, and the RPG sets it to true (WeaponConfig:617). The blast is centred on the hit point and checks the victim at feet + 2.8, so the distance is about 0-3 studs. That gives lerp(90,25,d/10) of about 70-90, plus the direct 150, for 220-240 damage against MaxHP 200. ArchetypesLive.spec:408 tests this (\"any direct hit splats\").\n- The rocket cycle is about 2.2 s. FireInterval is 1.4 (WeaponConfig:580), which is shorter than AutoReloadDelay 0.2 (WeaponConfig:170) plus ReloadTime 2.0 (WeaponConfig:583). The HotLoader passive (PassiveConfig:86, reload x0.85) cuts this to about 1.9 s. Each rocket costs 25 ink.\n- The RPG has no cooldown on purpose. BombService:37 says \"The Ink RPG is a gun ... never throttled here\", and the HUD skips GrenadeLockedUntil for it (GameplayHUDNew:1999-2001, :1161). The grenade has GrenadeCooldown 10 (SubWeaponConfig:25) and costs 50 ink.\n\nWhy it is weaker than claimed:\n- It is intended. The loadout text says \"A direct hit splats.\" (LoadoutModel:106), and the RPG is Legendary at 3,500 coins with Starter=false (ItemCatalog:154). Only InkAK, InkPistol and InkGrenade are starter items (:148-153), so a fresh tester does not own it.\n- The rocket is slow (82 studs/s, WeaponConfig:587) and has to be pulled out on slot 3. G only switches to slot 3 when the utility is the RPG (SubSpecialController:551-556).\n- Fixing it is a one-line config change.\n\nPriority: P2. Gather tester feedback on it, or raise it to P1 only if the owner adopts WEAPONS-2 (all weapons unlocked for testers). Small correction: the blast on the direct victim is about 70-90, not a flat 85.",
+    "corrected_priority": "P2",
+    "corrected_evidence": "WeaponConfig:564-568 (design comment), :580 FireInterval 1.4, :581 Damage 150, :583 Magazine {1, 2.0, 25}, :587 Speed 82, :617 DirectSplash=true; WeaponConfig:170 AutoReloadDelay 0.2. WeaponService.Archetypes.Blaster:63-67 (the direct victim is kept in the splash only because of DirectSplash). ArchetypesLive.spec:408 (\"any direct hit splats\"). PassiveConfig:86 HotLoader (reload 2.0 -> 1.7). SubWeaponConfig:25 GrenadeCooldown 10; BombService:37 (RPG never throttled); GameplayHUDNew:29, :1999-2001. Gating: ItemCatalog:154 InkRPG Price 3500, Starter=false (starters are only InkAK, InkPistol and InkGrenade, :148-153). Intended: LoadoutModel:106 (\"A direct hit splats.\")."
+   }
+  },
+  {
+   "id": "WEAPONS-4",
+   "kind": "fix",
+   "title": "Shotgun loses to the free AK even at point blank",
+   "detail": "One pump is at most 8 x 16 = 128 to the body, and a full head pattern is 8 x 24 = 192, still under 200 HP. So the shotgun always needs 2 pumps: 0.6 s, and only within 13 studs before falloff. The starter AK splats in 0.5 s (6 x 34) at any range up to its ~109-stud landing point, with no falloff. The 2000-coin shotgun has no niche. Options: a one-pump splat inside ~6-8 studs (e.g. 26 per pellet near), or a 0.45 s pump.",
+   "evidence": "WeaponConfig:446-449 comment ('Two full pumps splat at close range (0.6 s)'), :461 FireInterval 0.6, :462 Damage 16, :464 Zones Head 1.5, :465 Falloff {13, 36, 0.4}, :497 Count 8. AK at :206-210 (Damage 34, FireInterval 0.1). PlayerConfig:21 Max 200.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers who buy or try the shotgun will lose close-range duels to AK users and report it as useless.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "I checked this against the live WIP code (Edit mode) and the claim holds. Each pellet is its own projectile carrying the weapon's full per-pellet Damage (Shooter.Resolve). Nothing caps pellets per victim. No passive or tuning mod raises shotgun damage: its three passives only change the cone, the falloff start and reload. Against 200 HP the shotgun needs two pumps: at most 128 body (8 x 16) or 192 head (8 x 24) per pump. That gives a time-to-kill (TTK) of 0.6 s even at point blank. The AK splats in 0.5 s with 6 body hits, or 0.3 s with 4 heads (head multiplier 1.75, 60 dmg). The AK is free and starter; the shotgun costs 2000 coins. The shotgun also has 6 shells (3 kills per magazine) against the AK's 30 rounds, and loses damage past 13 studs.\n\nOne overstatement: \"no niche\" is not quite true. A single pump does 128 at once, so it finishes any target at 128 HP or less instantly, which is useful for trading and finishing. Even so, a full-HP duel at any range goes to the free AK.\n\nThe UI makes it worse. LoadoutModel:91 gives the shotgun a Damage bar of 0.95 against the AK's 0.45, and the blurb promises \"Brutal up close\". Testers will expect a close-range winner and won't get one.\n\nWhy P1: weapon feel is core to this test. The fix is a one-line config change (effort S), for example a one-pump splat inside about 6-8 studs or a quicker pump. Without it, feedback on the 2000-coin weapon will be dominated by a known imbalance.\n\nUnrelated, found while checking: LoadoutModel:107 says the pistol splats in \"Three hits\", but it does 32 damage, so it needs 7 body hits or 4 heads. That text is stale.",
+    "corrected_evidence": "ReplicatedStorage.Shared.Config.WeaponConfig:446-449 (comment: 'Two full pumps splat at close range (0.6 s)'), :461 FireInterval 0.6, :462 Damage 16, :464 Zones Head 1.5, :465 Falloff {Start 13, End 36, MinScale 0.4}, :466 Magazine Size 6, :497 Pellets.Count 8. AK at :206-210 (FireInterval 0.1, Damage 34, no Falloff field). Head multiplier is 1.75 at WeaponConfig:153, so the AK kills with 4 heads in 0.3 s. ServerScriptService.Server.Services.WeaponService.Archetypes.Shooter:119-134 spawns one projectile per pellet, each with the full definition.Damage, Zones and Falloff. ProjectileService.ResolveRoundDamage:371-387 and Shared.Weapons.HitZones:108-124 apply only falloff x zone, rounded. PlayerConfig:21 Health.Max = 200. PassiveConfig:64-68 has no shotgun damage passive. ItemCatalog:148 (AK Price 0, Starter) and :150 (Shotgun Price 2000). UI expectation: UIController.Menus.Model.LoadoutModel:91 (Damage bar 0.95) and :104 ('Brutal up close')."
+   }
+  },
+  {
+   "id": "WEAPONS-5",
+   "kind": "fix",
+   "title": "Rifles have no falloff; a Burst Rifle head burst kills in 0.14 s at sniper range",
+   "detail": "Since straight shots, the AK, Pistol and Burst Rifle deal full damage to the end of flight (they land at 109, 100 and 128 studs). The sniper reaches 138 and the RPG only 98. The Burst Rifle hits for 70 on the head (40 x 1.75), so one 3-round burst (0.14 s) splats. Zoomed, its cone is 0.56 degrees. It is also the cheapest gun (1500). The AK and Burst Rifle also share a role (mid-range rifle) and a sound. Add Falloff blocks to the AK, Pistol and Burst (e.g. Start ~ Range, End ~1.6x Range, MinScale 0.6-0.7). Consider head x1.5 on the burst so a head burst no longer splats. Give the AK a closer-range identity.",
+   "evidence": "WeaponConfig:54-65 (straight shots; lands AK 109, Pistol 100, Burst 128), :507-561 (Burst: Damage 40, Burst {3, 0.07}, Zoom SpreadScale 0.35), :153 Head multiplier 1.75. No Falloff on the AK/Pistol/Burst (only the shotgun at :465). reference/bullet_drop/CHANGES.md:97-102 lists 'Damage falloff on the AK, Pistol and Burst Rifle' as an open follow-up. ItemCatalog:30.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Cross-map instant deletes from a cheap rifle make the sniper pointless and feel unfair to new players.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "The facts in the code are right, but \"sniper range\" overstates it, and this is balance tuning rather than a broken mechanic.\n\nWhat the code confirms:\n- The AK, Pistol and Burst Rifle have no Falloff block. Shooter.Resolve passes `Falloff = definition.Falloff`, which is nil for them. ProjectileService.ResolveRoundDamage scales damage only when a falloff exists, and no other check caps damage by distance or Range, so every round keeps full damage until the end of its flight.\n- Burst Rifle: 40 body, head x1.75 = 70. Three heads = 210, which is at least the 200 HP every combatant has, so a perfect head burst splats in the 0.14 s span of the burst (3 rounds 0.07 s apart).\n- The head burst is the only one-burst splat. Two heads and a body is 180, and a body burst is 120, so it takes three precise headshots.\n- 210 is exactly the sniper's full-charge head one-shot (120 body / 210 head after a 0.55 s charge).\n\nWhat weakens the claim:\n- The rounds fly straight only to 77 studs, then drop. The dip is about 0.8 stud at 100 studs and grows after that.\n- Bloom widens the zoomed cone during a burst (0.56, 0.67 and 0.78 degrees for rounds 1 to 3).\n- At 100+ studs the round flies about 0.55 s, so three heads on a moving target are rare. Realistically this is a 60-100 stud problem, not the sniper's 138.\n- Bots use the Burst Rifle (BotConfig:589), but player aim assist aims at body height 3.8 (CameraConfig:291) and nothing suggests bots aim for heads. Testers will not be head-burst by bots.\n- The Burst costs 1500 coins, so testers only meet it if they earn or are given coins.\n- The starter AK has the same no-falloff reach (4 heads = 240 in 0.3 s).\n\nSide claims:\n- \"Same sound\" is only partly true. ShootShooter and ShootBurst both play the \"Squirt\" sample, the Burst pitched 0.88 (AudioConfig:163 and :171). A distinct burst sound is worth adding.\n- \"Cheapest gun\" means cheapest paid gun; the AK and Pistol are free starters.\n\nExtra finding: LoadoutModel:105 tells players \"Land a full burst to splat\", which is wrong. A body burst does 120 of 200 HP; only a full head burst splats. Fix that text.\n\nPriority: P2. Testers' feedback should decide the balance. The fix is an S-effort config change: add Falloff blocks, for example Start about Range, End about 1.6x Range, MinScale 0.65. Consider `Zones = { Head = 1.5 }` on the Burst: 60 x 3 = 180, so a head burst no longer splats. Bundle it with the tuning pass if one happens before testers.",
+    "corrected_priority": "P2",
+    "corrected_evidence": "- ReplicatedStorage.Shared.Config.WeaponConfig:54-65: straight shots; landing points AK 109, Pistol 100, Burst 128.\n- WeaponConfig:208: AK `Damage = 34, -- body; flat, no falloff`.\n- WeaponConfig:512-561: Burst Damage 40, Burst {Shots 3, ShotInterval 0.07}, Spread Ground 3.2 / FirstShotScale 0.5 / BloomPerShot 0.2, Zoom SpreadScale 0.35, StraightTime 0.42 = its 77-stud Range.\n- WeaponConfig:465: the shotgun is the only weapon with a Falloff.\n- WeaponConfig:150-155: Head multiplier 1.75.\n- WeaponConfig:382-396: sniper full charge 120 body / 210 head.\n- ReplicatedStorage.Shared.Config.PlayerConfig:21: Health Max 200.\n- ServerScriptService.Server.Services.WeaponService.Archetypes.Shooter:130-134: passes `Falloff = definition.Falloff`, nil for the AK, Pistol and Burst.\n- ServerScriptService.Server.Services.ProjectileService:371-387: falloff applied only when present.\n- ReplicatedStorage.Shared.Weapons.HitZones:107-124: zone multiplier and falloff maths.\n- ReplicatedStorage.Shared.Config.ItemCatalog:147-155: Burst 1500 coins; AK and Pistol free starters.\n- ReplicatedStorage.Shared.Config.AudioConfig:163 vs :171: both cues use the \"Squirt\" sample, Burst pitched 0.88.\n- ReplicatedStorage.Shared.Config.PassiveConfig:59-63: Burst passives only make it stronger (TightGroup spread -25%).\n- StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.LoadoutModel:105: description \"Land a full burst to splat\" is wrong for body hits.\n- /Users/liamsantos/Roblox Splatoon/reference/bullet_drop/CHANGES.md: lists rifle falloff as an open follow-up."
+   }
+  },
+  {
+   "id": "WEAPONS-6",
+   "kind": "polish",
+   "title": "Give each gun its own fire, reload and switch sounds",
+   "detail": "Every gun sound is a repurposed library sample: squirt and suction pops, a whoosh, a water hose. The AK and Burst Rifle play the same sample. All guns share one reload sound (wood 'Pump' plus 'clickfast'), changed only in pitch. The guns look like real Ivory firearms, but they sound like water toys and can't be told apart by ear. Make or license a per-gun set: close fire, distant tail, reload start, reload end, equip, and empty click for each. Keep the ink flavour (a wet layer under a punchy transient) once the owner picks the direction.",
+   "evidence": "ReplicatedStorage.Shared.Config.AudioConfig:90-99 (Squirt 'Pop Airy 8', BlasterShot 'Suction Pop 6', Pump 'Wood Hits Wood Lodge Pole 7', ChargerShot 'Water Hose Gun 1', DryClick 'clickfast.wav'), :163-191 (ShootShooter / ShootBurst both use Squirt; ShootPistol / ShootShotgun both use BlasterShot; one ReloadStart / ReloadEnd / WeaponSwitch for all). Client.Controllers.FXController.FeedbackMap:209-250.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Audio is half of gun feel. Testers will call the shooting 'weak' or 'floaty', and can't hear which gun is shooting at them."
+  },
+  {
+   "id": "WEAPONS-7",
+   "kind": "polish",
+   "title": "Ink tank and grenade ink cost aren't shown on the HUD; refill is never taught",
+   "detail": "For every magazine gun, the crosshair gauge shows the magazine, not the 100-ink tank. The tank only shows when no magazine weapon is in hand. The HUD has no ammo count (AmmoCount=false). The G ability slot shows only the 10 s cooldown, so with under 50 ink it looks ready, but the throw is refused (only the aim arc turns grey). The tank pays every reload, top-up, grenade and RPG round, yet it only appears as the GearRig tank on the character's back. PlayerConfig has SwimHintThreshold 25 for a 'hold squid to refill' hint, but nothing reads it. Add: a tank level on the HUD (e.g. the gauge's drop icon = tank, the bar = magazine); a 'needs ink' state on the G slot; and a swim-to-refill hint for low ink.",
+   "evidence": "UIController.MatchHud.Screens.GameplayScreen:3086-3121 (magazine fraction; tank only in the `else` branch), :3154. StarterGui.UI.GameplayHUDScreen attribute AmmoCount=false (inspected). GameplayHUDNew:1996-2002 and :2059 (G = cooldown only). ReplicatedStorage.Shared.Config.PlayerConfig:36 SwimHintThreshold (script_grep: only this one reference). SubSpecialController header:6-8 (arc grey when ink < cost). Shared.Characters.GearRig header (the back tank).",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "New players won't understand why grenades or reloads fail, or that swimming refills them. That is the core Splatoon loop."
+  },
+  {
+   "id": "WEAPONS-8",
+   "kind": "add",
+   "title": "Weapon balance telemetry and 'ghost hit' tracking for the test",
+   "detail": "Nothing saves per-weapon combat data. AnalyticsService keeps events in memory only (no LogCustomEvent, no store). ShotRejected is consumed only by specs, so hits the client drew but the server refused (Muzzle, FireBurst, ClockSkew, Charge) are invisible except as Security log lines. Per match, record for each player and weapon: shots, hits, head hits, damage, splats, deaths by, time-to-kill samples, rejected shots by reason, and ping. Send them to Roblox AnalyticsService custom events, or a DataStore or webhook log, and add an admin dashboard page.",
+   "evidence": "ServerScriptService.Server.Services.AnalyticsService:1-23 (in-memory Track / GetRecentEvents; script_grep 'LogCustomEvent' finds nothing). ServerScriptService.Server.Services.WeaponService:321 and :765 (ShotRejected fired; only Tests/Security/Integration/ExploitSimulations.spec connects to it). Profile WeaponKills is the only persisted weapon stat (DataService.ProfileSchema:25).",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Balance calls (WEAPONS-3, 4 and 5) and 'my shots don't register' complaints can't be settled from tester opinions alone. Data makes the test worth running."
+  },
+  {
+   "id": "WEAPONS-9",
+   "kind": "fix",
+   "title": "Client doesn't predict the auto top-up, so the gun can run dry early under high ping (plausible)",
+   "detail": "The server tops up the gun in hand from 0.5 s after the last shot. The client's ArsenalPredictor has no top-up rule. It only adopts the server's Ammo once 'settled' (round trip + 0.35 s with no own action), and every shot resets that timer. A player at 200-300 ms who pauses about 0.6-1.0 s and resumes keeps the client's lower count for the whole next burst. Up to one round trip's worth of top-up rounds go missing (about 5 for the AK at 0.3 s). The client then clicks empty and requests an auto reload while the server and the HUD gauge (which reads the server Ammo) still show rounds. Fix: run Arsenal.TopUp in ArsenalPredictor with the predicted ink, or adopt upward server Ammo while unsettled. Also update the stale WeaponController header, which says a part-used magazine never refills. Mark: PLAUSIBLE. Confirm with WeaponController.DevBridge SetLatency 0.25.",
+   "evidence": "ReplicatedStorage.Shared.Weapons.Arsenal:314-350 and ServerScriptService.Server.Services.WeaponService:83-89, :1951-1966 (server top-up). StarterPlayer.StarterPlayerScripts.Client.Controllers.WeaponController.ArsenalPredictor:42 (SETTLE_MARGIN 0.35), :156-158 (IsSettled), :194-212 (Reconcile returns early unless settled; no TopUp anywhere in the module). WeaponController:43-48 (stale 'never reloads by itself'). GameplayScreen:3086-3091 (gauge from the server Ammo).",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Outside testers play on real ping. A gun that randomly 'runs out' and reloads while the gauge shows ammo feels broken.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "corrected_evidence": "The server tops up the gun. WeaponService:1951-1966 runs Arsenal.TopUp every Heartbeat. The rule is in Arsenal:314-350: a round every ReloadTime/Size from LastShot + 0.5 s. The server's LastShot is the back-dated timed.ClientTime from WeaponService:1590.\n\nThe client never runs that rule. A grep for \"TopUp\" finds no client script, and its only call site is WeaponService:1956. ArsenalPredictor.Reconcile (ArsenalPredictor:194-198) returns early unless IsSettled, which needs rtt + SETTLE_MARGIN 0.35 s with no own action (:42, :156-158). SpendRound and NoteShot call Act() on every shot (:173, :186), so a burst never reconciles. Rounds the server adds in the round trip around a resume are lost to the client until the next long pause. At 150 ms or more, they also pile up across 0.4-0.6 s tap pauses, because the client never settles inside those pauses.\n\nWhen the predicted count reaches 0, these run:\n- NoteShot leads to pendingAutoReload, then startReload (WeaponController:1337-1351, :1437-1441). That sends RequestReload.\n- The server accepts the reload because the magazine is only part full (WeaponService:1907-1914, Arsenal.CheckReload). The result is an early reload.\n\nThe gauge reads the server Ammo attribute (GameplayScreen:3086-3091 via MatchHud.Store:277-278), so it still shows rounds left at that moment.\n\nSize of the effect: AK step is 1.6/30 \u2248 0.053 s (WeaponConfig:210). About 2 rounds are lost at 100 ms and about 5 at 250 ms.\n\nThe comments are stale. WeaponController:43-48 and :188-189 say a part-used magazine never refills, and so do :1442-1444 and AutoReload:11. Arsenal:27 says \"the client adopts the published Ammo\", which only happens once settled.",
+    "note": "The claim is confirmed from the code; I found no guard and no later fix. The client simply has no top-up prediction.\n\nThe impact is smaller than claimed and grows with ping:\n- Below about 100 ms, the client settles before the server starts topping up at 0.5 s. Only about rtt/step rounds go missing (1-2 for the AK), and only when the next burst empties the magazine.\n- At 200-300 ms it is clearly visible: an early reload with 4-6 rounds still on the gauge, plus build-up across short tap pauses.\n\nNothing breaks. The server never refuses a shot because of this, since it always holds more rounds than the client, and both sides end the reload full. That makes it P2 for a closed PC playtest, or P1 if many testers play on phone/far from the server.\n\nCorrection to the suggested fix: do NOT \"adopt upward server Ammo while unsettled\". During a burst the server's Ammo is stale and higher than the real count, so the client would fire rounds the server then refuses (NoAmmo). The safe fix (effort S) is in WeaponController.stepArsenal. Run Arsenal.TopUp on the predicted arsenal, i.e. arsenal:Get(), with now(), context.GetInk() and an ink:Spend callback. It uses the same LastShot, SwitchedAt and ReadyAt rules, and the arsenal's existing adoption then corrects any leftover drift. Then fix the stale header comments.\n\nAbout the repro: DevBridge SetLatency only delays outgoing requests, and roundTrip() still reads GetNetworkPing (about 0 in Studio). The settle window is then only 0.35 s, but the missing rounds on resume should still show."
+   }
+  },
+  {
+   "id": "WEAPONS-10",
+   "kind": "add",
+   "title": "No reload or weapon-switch animation in the live game",
+   "detail": "The only in-match reload motion is the first-person ViewGun drop and tilt. First person is Studio-only, so live players (always third person) and every remote player show no reload. There is also no draw motion on a slot switch; the model just swaps with a sound. The lobby Showroom already has 'Draw' and 'Reload' motion keys. Port them to the match puppet: local and remote reload from ReloadEndsAt, draw on ActiveSlot change. This also lets testers read an enemy who is reloading.",
+   "evidence": "StarterPlayer.StarterPlayerScripts.Client.Controllers.CharacterVisualController:981-998 (ReloadEndsAt feeds only ViewGun.step). ReplicatedStorage.Shared.Config.CameraConfig:319 StudioOnly = true (CameraController.FirstPerson:90-92 forces Third outside Studio). LobbyController.Showroom.Motion:27 (Kind Draw / Inspect / Reload) and :126.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Reloads and switches feel unresponsive with no visible action, and an enemy's reload window is invisible."
+  },
+  {
+   "id": "WEAPONS-11",
+   "kind": "polish",
+   "title": "Grenade has no fuse or bounce sound; decide whether it keeps both cooldown and ink cost",
+   "detail": "BombBeep is defined but never played (BombVisuals plays no sounds), and there is no bounce sound. A cooking grenade near you is visual-only: swell and danger ring. The user once rejected a harsh beep, so use a soft wet tick that speeds up. Separately, the grenade now has both a 10 s cooldown (2026-10-16 HUD plan D10) and a 50-ink cost, although on 2026-10-10 the user chose ink as the only limit. Testers may find grenades rarely usable. Confirm the intent.",
+   "evidence": "ReplicatedStorage.Shared.Config.AudioConfig:202 BombBeep (no client source references 'BombBeep' or the alias 'bomb_beep'; execute_luau scan). SubSpecialController.BombVisuals has no cue calls. SubWeaponConfig:110-115 (cosmetic beep intervals), :21-25 GrenadeCooldown 10, :69-71 InkCost 50. Tests.AudioFX CueMapping.spec bans asset 12221990 ('the beep the user complained about'). Memory grenade-limit.md ('user prefers ink as the only limit').",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Without audio, testers get splatted by grenades they never noticed and blame the game."
+  },
+  {
+   "id": "WEAPONS-12",
+   "kind": "fix",
+   "title": "Lag pass on hit registration (ping scale unverified, jump-pad shots unchecked live)",
+   "detail": "Every timing allowance and the origin lead use Player:GetNetworkPing()/2 as one-way latency, and the live audit lists the GetNetworkPing scale as unverified. If it's already one-way, the allowances are halved and more legit shots are refused at real ping. Run a lag session with IncomingReplicationLag 0.15-0.25 plus WeaponController.DevBridge SetLatency with jitter. Measure the rejected-shot rate per gun and reason, sniper full-charge acceptance, pistol semi-auto presses, and shots fired off jump pads. Adjust tolerances from the data.",
+   "evidence": "reference/live_audit_2026-10-12/FINDINGS.md ('GetNetworkPing scale. The code assumes it returns a round trip; unverified'). WeaponService header:39-55 (one-way = GetNetworkPing()/2; origin lead). NetworkConfig:32 MaxLagCompensation 0.3. FIXES.md 'Live checks owed: Shoot while launching off a jump pad'.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "'My shots don't count' is the number-one complaint in Roblox shooters, and outside testers won't have Studio's zero ping.",
+   "verdict": {
+    "real": true,
+    "confidence": "medium",
+    "corrected_priority": "P1",
+    "note": "The claim holds as an open verification gap, but its stated effect is broader than the code supports.\n\n**What the code confirms**\n- Every server latency bound uses one-way = GetNetworkPing()/2: `WeaponService:418-431` and `BombService:250-266`.\n- No spec or note measures Roblox's actual scale. The lag spec `Security.Playtest.NoFalsePositive.spec:24,41` replaces GetNetworkPing with `SetLatencyOverride` (0.9 s simulated), so it never tests the real value.\n- The jump-pad shot check is still owed: `live_fix_shots/CHANGES.md:130-138` and `FIXES.md:54`, with no later record. TestingMap, which has the jump pads, is in rotation (`RotationConfig:72`).\n\n**Where it overstates**\n- **Timing anchors** are clamped, not refused: `FireValidator.Anchor` = max(clientTime, now - allowance), at `FireValidator:145-153`.\n  - The allowance is clamp(oneWay + 0.2, 0, 1.0), with TimingSlack 0.2 at `SecurityConfig:341`.\n  - A halved estimate only bites above about 800 ms round trip. Sniper charges and pistol presses are barely affected.\n- **Rewind** is clamp(oneWay + 0.1, 0, 0.3) (`WeaponService:439-441`, `NetworkConfig:32`). A halved estimate only trims lag compensation between about 400 and 600 ms round trip, or under jitter.\n\n**Where the scale really matters**\n- **The origin carry** (`BombService:268-274` and the WeaponService origin lead, clamp(oneWay + 0.1, 0, 0.35)) decides real refusals (`Weapon.Muzzle` / `Bomb.Origin`).\n  - At 200 ms round trip, the carry drops from 0.2 s to 0.15 s, which is 17.8 to 13.35 studs at a jump-pad launch of 89 studs/s.\n  - `Bomb.Origin` counts as Plausibility evidence (`live_fix_security/CHANGES.md:109`).\n  - The first moments of a launch, before the server has seen any motion, can still be refused whatever the scale.\n- **The anti-cheat ping discount** (`SecurityService:138-145`, GetNetworkPing \u00d7 1000 as ms, starting at 200 ms) would effectively start at about 400 ms real round trip if the value is one-way.\n- **Ping readouts** (`GameplayHUDNew:2159`, `StageMapScreen:791`, `WeaponsScreenV2:1409`) would show half the real ping.\n\n**Recommendation**\n- First, an S-sized check on a live server: compare the server's GetNetworkPing with a RemoteFunction echo round trip.\n- Then an M-sized lag pass focused on `Weapon.Muzzle` / `Bomb.Origin` / `FireBurst` refusals off jump pads and falls, rather than a broad per-gun sweep.\n- It stays P1 because silently rejected hits on real connections hurt core feel, and the live check is still owed.",
+    "corrected_evidence": "WeaponService:418-441 (oneWayLatency = rtt/2; timingAllowance clamp(oneWay+TimingSlack 0.2, 0, MaxClientTimeSkew 1.0); rewindAllowance clamp(oneWay+0.1, 0, MaxLagCompensation 0.3)); FireValidator:145-153 (Allowance + Anchor = max(clientTime, now-allowance): a clamp, not a rejection); SecurityConfig:337-344; BombService:250-274 (same /2 rule, originLead clamp(oneWay+OriginLeadSlack, 0, OriginLeadMax)); SecurityService:138-145 (ping discount reads GetNetworkPing*1000 as ms); Security.Playtest.NoFalsePositive.spec:24,41 (uses SetLatencyOverride, bypasses the real GetNetworkPing); reference/live_audit_2026-10-12/FINDINGS.md:48; reference/live_fix_shots/CHANGES.md:26,130-138 (live checks owed incl. launch-onset sliver); reference/live_audit_2026-10-12/FIXES.md:54; RotationConfig:72 (TestingMap with jump pads in rotation)."
+   }
+  },
+  {
+   "id": "WEAPONS-13",
+   "kind": "polish",
+   "title": "Hit marker waits a full round trip",
+   "detail": "Ticks, the head ding, damage numbers and the crosshair pop all wait for the server's CombatFeedback, while the predicted body splat lands instantly. At 150-250 ms the confirmation visibly trails the hit. Option: a light predicted tick on a predicted body impact (LocalImpact), then the server-confirmed sound and number.",
+   "evidence": "UIController.MatchHud:1778-1794 (hits only from CombatFeedback). AudioController.AudioCues:83-99. WeaponController header:22-23 (the server answers with CombatFeedback later). ProjectileRenderer header:6-9 (local predictions stop at hostile hurtboxes).",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Delayed confirmation reads as input lag on live servers."
+  },
+  {
+   "id": "WEAPONS-14",
+   "kind": "add",
+   "title": "Headshots get no world VFX and no kill-feed mark",
+   "detail": "Head hits change the sound (ding), the crosshair tick (gold) and the damage number (gold), but the world spark is the same HitSpark as a body hit. The kill feed doesn't mark a headshot splat, even though EliminationEvent.Headshot exists (it feeds only coins and quests). Add a small gold pop at the head and a headshot icon in the kill feed.",
+   "evidence": "ReplicatedStorage.Shared.Config.FXConfig:447-455 (one HitSpark recipe). script_grep 'event.Headshot' finds only FXController:692, MatchHud:1804/1825, MatchMachine and quests (no kill feed). DamageModel:705.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Rewarding precision makes gunplay feel skilful and readable for spectators."
+  },
+  {
+   "id": "WEAPONS-15",
+   "kind": "polish",
+   "title": "Gamepad zoom is a left-stick click toggle (left trigger = squid)",
+   "detail": "On pad, RT fires, LT holds squid, and zoom is toggled by clicking L3. Testers used to Roblox and console FPS games expect LT to aim down sights. Consider an 'FPS' pad preset (LT zoom, B or L3 squid), or at least surface the binding in the tutorial or key hints.",
+   "evidence": "ReplicatedStorage.Shared.Config.InputConfig:104-119 (Fire Trigger Right, Squid Trigger Left). Memory gun-zoom-ads.md ('Pad: left-stick click toggles zoom').",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Gamepad testers will press LT to aim and turn into a squid mid-fight."
+  },
+  {
+   "id": "WEAPONS-16",
+   "kind": "add",
+   "title": "Missing sounds: rocket in flight, zoom, top-up and switch",
+   "detail": "There is no in-flight sound for the slow 82 studs/s rocket, so it can't be heard coming. There are also no zoom in/out sound, no top-up refill sound, and the switch sound is the reload pump at a higher pitch. Add a positional rocket hiss loop, soft aim-down-sights in/out, a quiet top-up trickle and per-gun equip sounds.",
+   "evidence": "AudioConfig:163-191 (no Zoom / RocketLoop / TopUp cue; WeaponSwitch = Pump pitched 1.45). FeedbackMap:220-224 (rocket: launch only). WeaponConfig:587 Speed 82.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Audio cues for incoming threats and state changes make fights readable."
+  },
+  {
+   "id": "WEAPONS-17",
+   "kind": "fix",
+   "title": "Bot muzzle shot falls back on about 27% of bot shots",
+   "detail": "Bot shots often miss the barrel hint (barrel nil, or more than MaxGap 6 from the gameplay origin), so the muzzle effect appears at the chest offset instead of the gun tip. The cause hasn't been diagnosed.",
+   "evidence": "Memory muzzle-shot.md ('bots fall back ~27 % of shots (barrel nil or > MaxGap 6), undiagnosed'). ShotVfxConfig:814 HintRadius 1.5.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "In bot matches the effect visibly comes out of the wrong place."
+  },
+  {
+   "id": "WEAPONS-18",
+   "kind": "polish",
+   "title": "Low-capacity guns have no round count",
+   "detail": "With AmmoCount=false, the Sniper (5 rounds), Shotgun (6) and RPG (1) show only a continuous gauge, so players can't tell 1 shot left from 2. Add small round pips under the gauge for guns with 6 or fewer rounds.",
+   "evidence": "StarterGui.UI.GameplayHUDScreen attribute AmmoCount=false. WeaponConfig:398 (Sniper Size 5), :466 (Shotgun Size 6), :583 (RPG Size 1). GameplayScreen:3086-3091.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Knowing your last shot matters most on the slow guns."
+  }
+ ],
+ "assets": [
+  {
+   "type": "VFX",
+   "name": "Ink round trail and head (all shooters, shotgun pellets)",
+   "trigger": "Every local or remote shooter round",
+   "look_or_sound": "Team-ink trail from the commSplats2 pack behind a small ink blob, shedding drips; fades where the round ends",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "Client.Rendering.ProjectileRenderer header:29-36 (ShotVfx)"
+  },
+  {
+   "type": "VFX",
+   "name": "Muzzle shot on the barrel tip",
+   "trigger": "Every gun shot (local, remote, bots)",
+   "look_or_sound": "Splat-flipbook flash, teardrop spikes, swirl ring and a short streak at the visible tip",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "ShotVfxConfig:806-813 (tips for all 6 guns); bots fall back on about 27% of shots (memory muzzle-shot.md)"
+  },
+  {
+   "type": "VFX",
+   "name": "Impact splats (ground, wall, body)",
+   "trigger": "A round hits geometry or a body",
+   "look_or_sound": "Pack ground splat plus ink globs; a body hit plays the burst in the attacker's ink",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ProjectileRenderer header:29-33; FXConfig:441-446 HitSplash"
+  },
+  {
+   "type": "VFX",
+   "name": "Confirmed-hit sparks and immune sparks",
+   "trigger": "CombatFeedback to the attacker (immune when Blocked)",
+   "look_or_sound": "Glowing sparks and teardrops at the hit point; dull grey sparks on protected targets",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXConfig:447-463"
+  },
+  {
+   "type": "VFX",
+   "name": "Headshot pop",
+   "trigger": "A head-zone hit by the local player",
+   "look_or_sound": "Small gold burst and ring at the victim's head, slightly bigger than body sparks",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "FXConfig:447-455 has one HitSpark for every zone"
+  },
+  {
+   "type": "VFX",
+   "name": "Sniper laser sight, charge orb and beam",
+   "trigger": "Charging (seen by others via telegraph) and the release",
+   "look_or_sound": "Thin laser growing with the charge, ink orb at the muzzle, ribbon beam on the shot",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ProjectileRenderer header:17-21, :34-37; Server Charger telegraph:58-82"
+  },
+  {
+   "type": "VFX",
+   "name": "Rocket and fireball explosion",
+   "trigger": "RPG fire, impact or mid-air expiry",
+   "look_or_sound": "Ivory rocket with ink nose, fins, flame and smoke trail; fireball, ink burst, sparks, light and camera shake",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ProjectileRenderer header:24-28; WeaponConfig:613-627"
+  },
+  {
+   "type": "VFX",
+   "name": "Grenade arc, danger ring, swell and blast",
+   "trigger": "Hold G to aim, the fuse after the first floor contact, the blast",
+   "look_or_sound": "Bead arc plus landing ring (grey when ink is short), ground ring filling with the fuse, x1.35 swell, ink blast",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "SubWeaponConfig:110-126; SubSpecialController header:6-11"
+  },
+  {
+   "type": "VFX",
+   "name": "Melee ink smack",
+   "trigger": "F quick melee strike",
+   "look_or_sound": "Team-ink splat and globs on the enemy, a wall or the air",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "WeaponController header:95-103"
+  },
+  {
+   "type": "VFX",
+   "name": "Near-miss streak",
+   "trigger": "An enemy round passes within about 3 studs of the camera",
+   "look_or_sound": "Brief brighter streak or whoosh distortion along the round",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "No near-miss logic in ProjectileRenderer or FXController (header review)"
+  },
+  {
+   "type": "SFX",
+   "name": "Per-gun fire sounds (AK, Burst, Pistol, Shotgun, Sniper, RPG)",
+   "trigger": "Every shot: a 2D local version and a positional remote version",
+   "look_or_sound": "Distinct punchy transient per gun with a wet ink layer; a distant tail for remote shots",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:90-99, :163-175 (AK and Burst share 'Squirt'; Pistol and Shotgun share 'Suction Pop')"
+  },
+  {
+   "type": "SFX",
+   "name": "Per-gun reload (start, end) and empty click",
+   "trigger": "R or auto reload start/finish; trigger pull on an empty magazine",
+   "look_or_sound": "Mag out/in, pump rack, bolt cycle, rocket load; a dry click",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:186-191 (one shared Pump / DryClick, pitch only)"
+  },
+  {
+   "type": "SFX",
+   "name": "Weapon switch / equip",
+   "trigger": "Slot change (1/2/3, wheel, LB/RB)",
+   "look_or_sound": "Short handling clack per gun class",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:189 WeaponSwitch = Pump at pitch 1.45"
+  },
+  {
+   "type": "SFX",
+   "name": "Sniper charge loop and full-charge chime",
+   "trigger": "Holding the sniper trigger; reaching full charge",
+   "look_or_sound": "Rising hum; a clear ping at full",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AudioConfig:176-177"
+  },
+  {
+   "type": "SFX",
+   "name": "Rocket launch, flight hiss and explosion",
+   "trigger": "RPG fire, rocket in flight (positional loop), impact",
+   "look_or_sound": "Thump-whoosh, sizzling hiss that can be heard approaching, deep wet boom",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "AudioConfig:172-173 (launch + boom); no flight loop cue"
+  },
+  {
+   "type": "SFX",
+   "name": "Grenade throw, bounce, fuse tick, explosion",
+   "trigger": "Throw, each bounce, the fuse burning, the blast",
+   "look_or_sound": "Whoosh, wet clunk, soft accelerating tick (not a harsh beep), boom",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "AudioConfig:201-203 (BombBeep never played); BombVisuals has no cue calls"
+  },
+  {
+   "type": "SFX",
+   "name": "Hit marker, headshot ding, immune, kill confirm",
+   "trigger": "CombatFeedback / your splat",
+   "look_or_sound": "Crisp tick, higher ding on head, dull shield thud, satisfying pop for a splat",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AudioConfig:225-231; AudioController.AudioCues:83-99"
+  },
+  {
+   "type": "SFX",
+   "name": "Aim-down-sights in/out",
+   "trigger": "Zoom on/off (RMB, L3, touch ZOOM)",
+   "look_or_sound": "Soft cloth/whoosh in, lighter out",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "No Zoom cue in AudioConfig CUES"
+  },
+  {
+   "type": "SFX",
+   "name": "Top-up / tank refill",
+   "trigger": "Gun refilling after a pause; tank full",
+   "look_or_sound": "Quiet ink trickle while rounds return; RefillFull blip",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "AudioConfig:233 RefillFull exists; top-up (Arsenal.TopUp) is silent"
+  },
+  {
+   "type": "SFX",
+   "name": "Melee swing and hit",
+   "trigger": "F swing, strike on body or wall",
+   "look_or_sound": "Whoosh plus a wet smack",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "MeleeConfig type Sounds {Swing, HitBody, HitWall}"
+  },
+  {
+   "type": "Model",
+   "name": "Seven Ivory weapon models",
+   "trigger": "Held in the hand, lobby displays, death card",
+   "look_or_sound": "Ivory/Dark two-part guns with a Grip at the palm and a Muzzle attachment",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ReplicatedStorage.WeaponModels (7 models, Grip + Muzzle; execute_luau)"
+  },
+  {
+   "type": "Model",
+   "name": "Rocket projectile",
+   "trigger": "RPG shot",
+   "look_or_sound": "Ivory body, ink-coloured nose, fins (pooled parts)",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "ProjectileRenderer:107-115 Rocket type"
+  },
+  {
+   "type": "Model",
+   "name": "Crate / premium weapon skins",
+   "trigger": "Equipped skin on a gun",
+   "look_or_sound": "Unique modelled or textured skins per collection",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "ItemCatalog:52-57 ('PLACEHOLDER ReplicatedStorage.WeaponSkins'); CrateConfig look(colour, material) recolours"
+  },
+  {
+   "type": "Model",
+   "name": "Ink cartridge / shell eject",
+   "trigger": "Reload or each pump/bolt",
+   "look_or_sound": "Small ink canister or shell popping out and dissolving into ink",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "No eject in ProjectileRenderer or ShotVfx headers"
+  },
+  {
+   "type": "UI",
+   "name": "Per-class crosshair with hit / head / kill ticks and tint",
+   "trigger": "Always in a match; ticks on CombatFeedback / splat",
+   "look_or_sound": "Rifle, SMG, Sniper, Explosive, Shotgun and Pistol shapes; white, gold and red ticks",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "MatchHud.Screens.CrosshairRig:7-11; GameplayScreen:5039-5058"
+  },
+  {
+   "type": "UI",
+   "name": "Damage numbers",
+   "trigger": "Each confirmed hit (one number per enemy)",
+   "look_or_sound": "White body, gold head, red on the splat, accumulating",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "MatchHud:1786-1789; StarterGui.UI.CombatTextScreen"
+  },
+  {
+   "type": "UI",
+   "name": "Magazine gauge, NO INK / RELOAD warnings",
+   "trigger": "Always; warnings when empty or unpaid",
+   "look_or_sound": "Team-ink pill bar with a drop icon and bubbles; red pulse when low",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayScreen:3086-3162; Models.InkWarningModel:51-54"
+  },
+  {
+   "type": "UI",
+   "name": "Ink tank meter on the HUD",
+   "trigger": "Always; pulses when the tank can't pay a reload, grenade or RPG round",
+   "look_or_sound": "Separate tank level (e.g. the drop icon fill) next to the magazine bar",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "GameplayScreen:3118-3121 (tank shown only when no magazine)"
+  },
+  {
+   "type": "UI",
+   "name": "Grenade slot 'needs ink' state and swim-to-refill hint",
+   "trigger": "Ink < 50 for G; ink < 25 in kid form",
+   "look_or_sound": "G slot greyed with an ink-drop badge; 'Hold SHIFT to refill' hint",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:1996-2002, :2059; PlayerConfig:36 unused"
+  },
+  {
+   "type": "UI",
+   "name": "Kill feed weapon icons and headshot mark",
+   "trigger": "Every splat",
+   "look_or_sound": "Sketch gun icon; a small head/crosshair badge for headshot splats",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "Kill feed has sketch guns (memory figma-to-roblox-import); no Headshot use in the kill feed"
+  },
+  {
+   "type": "UI",
+   "name": "Round pips for low-capacity guns",
+   "trigger": "Sniper, Shotgun or RPG in hand",
+   "look_or_sound": "1-6 small pips under the gauge",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "GameplayHUDScreen AmmoCount=false"
+  },
+  {
+   "type": "UI",
+   "name": "Sniper scope overlay",
+   "trigger": "Zoomed or fully charged sniper",
+   "look_or_sound": "Soft vignette ring with the bracket crosshair",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "script_grep 'ScopeOverlay' finds nothing; only FOV kick (WeaponConfig:429-442)"
+  },
+  {
+   "type": "UI",
+   "name": "Incoming damage arcs and hurt feedback",
+   "trigger": "DamageTaken",
+   "look_or_sound": "Directional arc in the attacker's ink; hurt sound; low-health edges",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayScreen:5125 (hitCall IncomingShot); AudioCues:101-110"
+  },
+  {
+   "type": "Animation",
+   "name": "Reload (third person, local and remote)",
+   "trigger": "ReloadEndsAt set on the combatant record",
+   "look_or_sound": "Gun dips and tilts, free hand slaps in a new ink cartridge, timed to ReloadTime",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "CharacterVisualController:981-998 (first-person ViewGun only); CameraConfig:319 StudioOnly"
+  },
+  {
+   "type": "Animation",
+   "name": "Weapon draw on slot switch",
+   "trigger": "ActiveSlot change",
+   "look_or_sound": "Quick lower-and-raise during SwitchTime 0.3 s",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "Showroom.Motion:27 has Draw (lobby only)"
+  },
+  {
+   "type": "Animation",
+   "name": "Fire pose and recoil kick",
+   "trigger": "Each shot",
+   "look_or_sound": "Procedural aim pose, per-gun kick, body faces the aim",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "WeaponController header:3-6; WeaponConfig Recoil fields"
+  },
+  {
+   "type": "Animation",
+   "name": "Gun inspect (V)",
+   "trigger": "V / D-pad down / touch INSPECT",
+   "look_or_sound": "Flip and settle of the gun with a camera push-in",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "WeaponController header:73-89 (live check owed)"
+  },
+  {
+   "type": "Animation",
+   "name": "Grenade throw and melee swing",
+   "trigger": "G release; F",
+   "look_or_sound": "Overhand throw; gun-butt swing",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "SubSpecialController header:15; WeaponController header:95-103"
+  }
+ ],
+ "questions": [
+  "For the closed test, should testers get every gun unlocked (a tester flag, reset afterwards), or is earning coins for guns part of what you want tested?",
+  "RPG: should it share the grenade's 10 s cooldown (or a longer re-arm), and should a direct hit still splat in one rocket?",
+  "Grenade: keep both the 10 s cooldown and the 50-ink cost, or go back to ink as the only limit (your 2026-10-10 choice)?",
+  "Shotgun identity: a one-pump splat at very close range, or a faster pump with the current damage?",
+  "Add damage falloff to the AK, Pistol and Burst Rifle, and stop a 3-round Burst Rifle head burst from splatting? What role should each rifle own?",
+  "Gun sound direction: wet 'ink' sounds (Splatoon style) or punchy firearm sounds that match the realistic Ivory models? Is there budget for custom or licensed SFX?",
+  "Gamepad: keep zoom on the L3 click with LT as squid (Splatoon style), or move zoom to LT (FPS style) and squid elsewhere?",
+  "Where should tester combat telemetry go: Roblox custom analytics events, a DataStore log you read in the admin dashboard, or an external sheet or webhook?",
+  "Should hit markers stay server-confirmed (accurate, but late at high ping) or show a quick predicted tick first?",
+  "Is the current speed of fights intended: about 0.5 s to splat with the AK, and health regenerating after 1.3 s (RIVALS-like), or should time-to-kill be slower and closer to Splatoon?"
+ ]
+}

@@ -1,0 +1,569 @@
+{
+ "key": "CHAR",
+ "area": "CHAR: Characters, models and animation (avatar puppets, ink backpack, gun models and holds, first-person gun, locomotion/squid/death/spawn animations, emotes, team outlines, overhead titles)",
+ "now": [
+  "Every combatant is a client-side puppet. Its body is the player's own Roblox R15 avatar: AvatarService builds a cleaned-up template, height-normalised to 5.3 studs, with Back accessories and giant accessories dropped. Bots wear random real users' avatars, or the avatars of the testers' friends. All animation is code keyframes (PuppetAnimator, KidPoser, AvatarRig); the place has 0 Animation instances. Refs: CharacterVisualController:16-26, AvatarService:1-41, AvatarConfig:16-46 and 66-105.",
+  "Animations that exist today: idle/walk/run gait with a two-handed chest carry (IK reach), jump/air/landing squash, the kid-to-squid gesture, squid hop/swim/wall-climb/air arc, aim and recoil, grenade windup/throw, Tidal Slam leap/slam, gun inspect (V, replicated via InspectEndsAt), quick melee gun-butt swing (F, replicated via MeleeAt), slide skid (local player only), flinch on HP loss, death (0.1 s swell, then a pop into the goo burst), spawn pop with a 6 Hz protection flash, Victory/Defeat poses. Refs: PuppetAnimator:61-85 and 632-716, CharacterVisualController:548-611, CharacterVisualConfig:115-305.",
+  "Gear: the InkBackpack mesh (Canister Ivory/Dark/Glass/Liquid) is cloned at boot by WeaponService:2183-2219. Its liquid is tinted with the team ink and its height follows the ink level (Puppet:728-791). ReplicatedStorage.WeaponModels has 7 Ivory guns (InkAK, InkBurstRifle, InkShotgun, InkSniper, InkRPG, InkPistol, InkGrenade), each with Grip and Grip.Muzzle. None has a Grip.Support attachment; the support hand uses a computed point.",
+  "The squid form is code-built from primitives (SquidRig:41-75): an ellipsoid mantle, arrow-head fins, a dark eye mask with eyes, and 6 tentacles in team ink. An unused rigged Ivory squid mesh sits in Workspace.Ivory_Squid_Rigged, with a Squid_Swim_Demo KeyframeSequence in ServerStorage.RBX_ANIMSAVES.",
+  "Team readability: each puppet has one Highlight. Enemies get a red outline (only when in view) plus a red fill flash on your hits. Teammates get a green outline only while hidden behind the map; a visible teammate gets nothing. There's a colour-blind palette. Refs: TeamOutline:1-26 and 96-106. Enemy name and health bar show when aimed at or hurt; teammate bars only when hurt (EnemyBars:1-39). There are no plain overhead names (OverheadTitles:9).",
+  "Titles: 24 cosmetic titles. They show overhead on a billboard sized in studs, on TAB rows, and in the lobby (TitleController, Client.UI.Titles). Developers get the Developer title on load; admins use `title`.",
+  "Emotes: a 6-emote wheel (Wave, Cheer, Dance, Point, Laugh, Salute) on B / D-pad / touch. The server validates them and replicates them through the Player attributes Emote/EmoteAt; every puppet plays them (EmoteConfig:46-68, EmotePoser). They have no sounds and work in match phases only.",
+  "First person: ViewGun does bob, run carry, inertia, inspect and a reload dip, but CameraConfig.FirstPerson.StudioOnly = true (CameraConfig:316-319). Testers outside Studio always play in third person.",
+  "The lobby plate's walkers are unarmed and use the match follow camera (memory lobby-camera). The pedestal fallback still holds a gun.",
+  "No P0 (session-breaking) defect was found in this area; the risks are missing feedback animations, readability, IP look and perf sizing."
+ ],
+ "findings": [
+  {
+   "id": "CHAR-1",
+   "kind": "add",
+   "title": "Third-person reload animation (and a remote reload sound)",
+   "detail": "Live puppets have no reload pose. PuppetAnimator's actions have no Reload. ReloadEndsAt is read only to drop the first-person ViewGun, and first person is Studio-only. Every gun reloads often: magazines of 1-30 rounds, 1.1-2.4 s reloads, auto-reload 0.2 s after the last shot. Meanwhile the character just stands in the hold. Reload sounds play only in 2D for the local player. Proposal: add a PuppetAnimator \"Reload\" action driven by each record's ReloadEndsAt, like the inspect. Reuse Showroom.Motion's Reload keys (tilt the mag toward you, mag out, mag in, charging-handle snap), stretched to Magazine.ReloadTime, through the existing applyGunPose path. A shot or a switch cancels it. Also play ReloadStart/ReloadEnd in 3D on remote puppets, at low volume.",
+   "evidence": "ReplicatedStorage.Shared.Characters.PuppetAnimator:68-85 (no Reload action); StarterPlayerScripts.Client.Controllers.CharacterVisualController:981-998 (ReloadEndsAt -> ViewGun only); ReplicatedStorage.Shared.Config.WeaponConfig:170, 210, 266, 398, 466, 525, 583; LobbyController.Showroom.Motion:13-17, 95-100 (Reload keys exist for the display character); AudioConfig:187-191 (reload cues are local 2D)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Reloading is the most frequent action after shooting. Without a body tell, testers can't read 'he's reloading, push now', and their own reload feels like the gun froze."
+  },
+  {
+   "id": "CHAR-2",
+   "kind": "fix",
+   "title": "Other players' slides are not animated",
+   "detail": "Only the local player's puppet gets the \"Slide\" pose. FXController sends it from MovementController.SlideChanged for localId() only. The server only grants the speed envelope and replicates nothing. Everyone else sees a slider run at up to 38 studs/s (1.6x run speed) in the normal run cycle, which looks like a speed hack. Fix: on a granted RequestSlide, the server writes a record attribute (e.g. SlideAt). CharacterVisualController plays \"Slide\" {Active} for SlideConfig.Duration, exactly like applyMelee/MeleeAt. Add a short skid sound and the ink kick for remote slides too: there's no slide cue in AudioConfig today.",
+   "evidence": "StarterPlayerScripts.Client.Controllers.FXController:2403-2410; ServerScriptService.Server.Services.MovementValidationService:338-354 (grant only, no attribute); CharacterVisualController:558-574 (the MeleeAt pattern to copy); ReplicatedStorage.Shared.Config.SlideConfig:41-47, 72-87",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Slide is a core GameplayNew move (C / LB / touch). Seeing enemies skate in a run cycle reads as lag or cheating and gets reported as a bug.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "Confirmed from the live code (Studio in Edit mode). Only the local client ever poses a slide. FXController:2403-2423 sends PlayAction(localId(), \"Slide\", {Active}) from MovementController.SlideChanged, and its ink kick is playRecipe(\"JumpSplash\", ..., {Local = true}), so it is local-only too. On the server, MovementValidationService.onSlideRequest:342-356 only stores slideGrants[id] and calls validator:GrantSlide. It writes no record attribute, fires no remote and makes no state change. PuppetAnimator:899-900 sets self._sliding only through the \"Slide\" action. A remote puppet therefore keeps its normal gait while it moves faster. CharacterVisualController handles MeleeAt at 558-574 and dispatches it at 596-597, and it has no slide branch. Searches for SlideAt, skid and slide sound found nothing outside the slide pose code and the specs. The slide session's own notes admit the gap: reference/gameplay_new_live/slide/CHANGES.md:88 says \"Third person only for now. Other players don't see the pose yet\", and the follow-ups at 176-182 list \"Pose for other players\" and \"Slide sound. None yet.\" The sound gap affects the local player as well, so no slide plays any SFX for anyone. One part of the claim is overstated: 38.4 studs/s is only the peak. The burst lasts 0.45 s and decays linearly back to 24 (SlideConfig:41-45), and the notes measure about 30.5 studs/s on average. So remote viewers see a brief lurch, not a sustained speed hack. Bots don't call RequestSlide, so the gap only shows in player-vs-player matches. The fix is small (effort S): publish SlideAt on a grant, play \"Slide\" {Active} on remote puppets for Duration, and add one skid SFX plus a non-local ink kick. I'd keep P1, not P2, because the tester bar asks for clear visual and audio feedback on every action and players can slide every 1.6 s.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "StarterPlayer.StarterPlayerScripts.Client.Controllers.FXController:2403-2423 (local-only Slide pose and ink kick, Local = true); ServerScriptService.Server.Services.MovementValidationService:342-356 (grant only, no attribute or broadcast) and 409-415 (RequestSlide handler); ReplicatedStorage.Shared.Characters.PuppetAnimator:899-900 (_sliding set only by the \"Slide\" action); StarterPlayer.StarterPlayerScripts.Client.Controllers.CharacterVisualController:558-574 and 596-597 (MeleeAt pattern to copy, no slide branch); ReplicatedStorage.Shared.Config.SlideConfig:41-47 (0.45 s burst, 1.6x peak with linear decay, so 38.4 is the peak, not a sustained speed) and 72-87 (Fx and Pose documented as local-player only); /Users/liamsantos/Roblox Splatoon/reference/gameplay_new_live/slide/CHANGES.md:88 and 176-182 (known follow-ups: remote pose, slide sound \"None yet\")"
+   }
+  },
+  {
+   "id": "CHAR-3",
+   "kind": "fix",
+   "title": "Avatar pre-warm and puppet pool are sized for 5v5, but TestingMap is 10v10",
+   "detail": "CharacterVisualConfig.Avatar.CacheSize, Prewarm.WarmSize, Pool.Prewarm and MaxPooled are all 12. The spec that guards them uses 2 x RotationConfig.MinTeamSize (5) + 2 = 12. TestingMap sets its own MinTeamSize = 10, which means 20 combatants. On those rounds about 9 bot avatars are cloned and enter the Workspace at the Intro (the config's own note puts that at 10-18 ms each), and puppets get built (2-9 ms each). That brings back the round-start stutter Chat 48 removed, worst on phones. Fix: size these values to 2 x (largest per-map MinTeamSize) + 2 = 22, or derive them, and make the spec read the per-map maximum. PLAUSIBLE: not measured live; check CharacterVisuals stats (UpdateMs, Built) at a TestingMap Intro.",
+   "evidence": "ReplicatedStorage.Shared.Config.CharacterVisualConfig:60-80, 348-354; ServerStorage.Tests.Characters.AvatarCache.spec:347-356; ReplicatedStorage.Shared.Config.RotationConfig:72 (TestingMap MinTeamSize = 10), :86 (MinTeamSize = 5)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A hitch at the start of every 10v10 round is the first thing a tester feels, and phone testers feel it most.",
+   "verdict": {
+    "real": true,
+    "confidence": "medium",
+    "note": "I confirmed this from the code, and it is slightly worse than claimed. I did not measure how big the stutter is.\n\n- **All four sizes are 12.** CharacterVisualConfig:64 (CacheSize), :75 (Prewarm.WarmSize), :352 (Pool.Prewarm) and :353 (MaxPooled). The only guard is AvatarCache.spec:349, which checks `2 * RotationConfig.MinTeamSize + 2` against the global value of 5. It never reads the per-map value.\n- **TestingMap is in the rotation.** RotationConfig:72 gives it MinTeamSize 10, and ServerStorage.Maps.TestingMap exists.\n- **The server stages enough looks; the client throws some away.** The server sizes its prebuilt bot looks per map. RotationMachine:1352-1367 (`_roundBots` / `_nextRoundBots` with the next MapId) is called at vote lock (:900), so AvatarService stages about 20 \"Staged<n>\" templates for a TestingMap round. The client queues all 20 (AvatarPrewarm.Offer/Next, one per 0.1 s). But AvatarKid cache.Warm (AvatarKid:599-603) evicts the OLDEST warm clone once 12 are warm. So clones 1-8 are built, enter the Workspace, and are then dropped.\n- **Those 8 are exactly the ones needed first.** Bots take the oldest staged template first (AvatarPrewarm header, lines 6-9). So the first ~8 bots miss the cache. On a miss, cache.Acquire (AvatarKid:516-522) clones on the spot and the clone then enters the Workspace (3-5 ms + 10-18 ms each in Studio).\n- **Puppets are short too.** maintainCache (CharacterVisualController:794) builds puppets ahead only until Pooled + Active reaches 12. The other ~8 puppets are built at bind time (2-9 ms each). PuppetPool:54 destroys any released puppet beyond 12.\n- **Rough cost:** about 8 x 15-30 ms, so roughly 120-250 ms in Studio when a TestingMap round starts or when the player deploys into it. Phones are probably 2-4x worse. This undoes the stutter fix the user asked for in Chat 48 (2026-10-05).\n- **What weakens it:** I did not measure it live. Bots may stream in a few at a time rather than all binding in one frame. And it only affects 1 of the 3 maps in the rotation.\n\n**Priority:** a short hitch at round start does not ruin a session, but the fix is small (effort S), so it fits before testers as a P1 polish item.\n\n**Fix:**\n- Size WarmSize and Pool.MaxPooled from the largest per-map MinTeamSize: 2 x 10 + 2 = 22.\n- WarmSize can be 22 safely: it is only a ceiling, so 5v5 maps still warm about 12.\n- CacheSize could stay smaller; released clones of departed templates are thrown away anyway.\n- Keep Pool.Prewarm at 12 or make it per map, so 22 puppets are not parked on 5v5 maps, which would cost phone memory.\n- Change AvatarCache.spec:349 to use the largest MinTeamSize across RotationConfig.Maps.\n- Then check the CharacterVisuals stats at a TestingMap Intro: Misses/MaxMissMs and Evicted should be about 0.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "ReplicatedStorage.Shared.Config.CharacterVisualConfig:64, :75, :352-353 (all 12); ServerStorage.Tests.Characters.AvatarCache.spec:349-354 (wanted = 2 x RotationConfig.MinTeamSize + 2, global 5 only); ReplicatedStorage.Shared.Config.RotationConfig:72 (TestingMap MinTeamSize = 10), :86-87; ServerScriptService.Server.Services.RotationService.RotationMachine:900, :1352-1367 (per-map count of staged looks -> ~20 for TestingMap); StarterPlayer.StarterPlayerScripts.Client.Controllers.CharacterVisualController.AvatarKid:599-603 (Warm evicts the oldest warm clone at WarmSize), :516-522 (a miss clones on the spot); CharacterVisualController:1203-1219 (cache/pool built from these values), :794 (puppets built ahead only up to Pool.Prewarm 12); CharacterVisualController.PuppetPool:54 (released puppets beyond MaxPooled are destroyed). Not measured live."
+   }
+  },
+  {
+   "id": "CHAR-4",
+   "kind": "add",
+   "title": "Visible teammates have no marker",
+   "detail": "TeamOutline.style returns \"Off\" for a teammate in plain view. Nobody gets an overhead name unless they have a title. A teammate's bar shows only while they are hurt. Bodies are random real Roblox outfits with no team colour; only the small backpack liquid carries the ink. A new tester can only learn the rule 'no red outline = friend'. Add an always-on, small marker over visible teammates: a team-ink chevron, or their name in team ink, fading with distance. Optionally add a team-ink band on the avatar (glove, armband or pack glow) so allies read from behind. Keep the enemy rules as they are.",
+   "evidence": "StarterPlayerScripts.Client.Controllers.CharacterVisualController.TeamOutline:96-106; TitleController.OverheadTitles:9 ('Nobody else gets a name'); UIController.MatchHud.Screens.EnemyBars:28-33; AvatarConfig:66-105 (bots wear real avatars)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers who have never seen the game will shoot at, or hesitate on, teammates. 'Who is on my team?' is a top first-session complaint in team shooters."
+  },
+  {
+   "id": "CHAR-5",
+   "kind": "fix",
+   "title": "Carried CTF flag is a laggy server placeholder that clips the backpack",
+   "detail": "The carried flag is a set of server-side anchored Parts: a 9-stud white pole plus a neon banner. ObjectiveService re-places them at the server's root CFrame each step, offset (0, 1, 1.2), so they sit inside the 2.7-stud backpack. Because they follow the server copy of the root, the flag probably trails the client-interpolated puppet. That is most visible on the carrier's own back, where the puppet uses client prediction (likely, not verified live). The flag also stays at kid height when the carrier turns squid. CTF is one of the two modes in the rotation. Fix: draw the flag on the client from ObjectiveUpdated, attached to the carrier puppet's back (SquidTop in squid form), with a team-ink banner, a small sway and a carrier highlight; keep the server parts for the dropped and home states only.",
+   "evidence": "ServerScriptService.Server.Services.ObjectiveService:223-238; ObjectiveService.FlagVisual:3-7, 72-74; ReplicatedStorage.Shared.Objectives.FlagConfig:62-70; ReplicatedStorage.Shared.Config.RotationConfig:70-72 (CTF in rotation)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "The flag carrier is the most important character on screen in CTF. A pole stuck through the backpack that lags behind its carrier looks broken.",
+   "verdict": {
+    "real": true,
+    "confidence": "medium",
+    "note": "Mostly confirmed, with one sub-claim refuted. The carried flag is still the server-side placeholder. FlagVisual (lines 3-7) calls itself a placeholder and says clients \"can render a nicer flag from ObjectiveUpdated later\". It is a white 9-stud anchored pole plus a Neon banner (FlagVisual:53-56). ObjectiveService.followCarriers (lines 223-238) runs on every Heartbeat (line 300) and places it at CharacterService:GetRootPart(carrier).CFrame * CarriedOffset (0,1,1.2), which is 1.2 studs behind the root (FlagConfig:69, FlagVisual:72-74). Nothing on the client draws a flag. On the client, CarrierId and ObjectiveUpdated are only read by InputController.FlagCarry, which handles the B-to-drop input and draws nothing. Everyone sees client puppets, not the hidden gameplay character (CharacterService header 19-23). A player's root is client-owned, so on the carrier's own screen the puppet moves at once while the anchored server parts reach them about one round trip later, as un-interpolated CFrame property updates. So trailing or stepping is the expected result, but it was not seen live (inferred). The pole sitting inside the backpack is plausible: the 2.7-stud pack hangs behind the UpperTorso at torsoHalfDepth + 0.08 + packDepth/2 (CharacterVisualConfig:376-386, Puppet:1193-1197), about where a pole 1.2 studs behind the root would stand. The exact overlap was not measured. REFUTED: \"the flag stays at kid height when the carrier turns squid\". Only kid form may carry (ObjectiveService:114, CanCarry = Alive and Form == Kid), and FlagRules:443-445 drops the flag with reason Squid and a 1.5 s pickup cooldown the moment the carrier turns squid. A squid never carries the flag, so the fix's \"SquidTop in squid form\" part is unnecessary. CTF is in rotation on all 3 maps (RotationConfig:70-72). Priority: P1, on the low side. It is not a blocker: the flag is visible, and pickup, drop and capture work with audio cues (AudioCues FlagTaken etc.). But it is the main visual of one of the two modes, and the carrier sees their own back on every carry in third person. Effort M: a client renderer on the puppet's back from ObjectiveUpdated, with team ink, sway and a highlight. Hide the server parts only while the flag is Carried, and keep them for home and dropped.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "ServerScriptService.Server.Services.ObjectiveService:223-238 (followCarriers uses the server root CFrame), :300 (called every Heartbeat), :114 (CanCarry = kid form only); ObjectiveService.FlagVisual:3-7 (self-described placeholder), :53-56 (white pole + Neon banner, anchored), :72-74 (SetCarried = root * CarriedOffset); ReplicatedStorage.Shared.Objectives.FlagConfig:62-70 (CarriedOffset 0,1,1.2); ReplicatedStorage.Shared.Objectives.FlagRules:443-445 (turning squid DROPS the flag, reason Squid, which refutes the squid-height part); ServerScriptService.Server.Services.CharacterService:19-23 (gameplay character hidden, everyone sees the client puppet); ReplicatedStorage.Shared.Config.CharacterVisualConfig:376-386 + Client.Controllers.CharacterVisualController.Puppet:1193-1197 (2.7-stud backpack behind the UpperTorso); Client.Controllers.InputController.FlagCarry (the only client consumer of flag state: input, no rendering); ReplicatedStorage.Shared.Config.RotationConfig:70-72 (CTF on all 3 maps)."
+   }
+  },
+  {
+   "id": "CHAR-6",
+   "kind": "fix",
+   "title": "Squid model and ink-tank look are Splatoon's registered silhouette (IP)",
+   "detail": "The squid form has arrow-head fins, a mantle with an eye mask and tentacles, plus the glass ink-tank backpack and the hold-Shift form change. The IP plan lists these as high risk: the squid character design mark 7,583,228 and patent '986. Outside testers can record and post footage. Decide before the test: (A) the IP plan's recommended Ink Surge (no squid: the avatar slides with an ink spray); (B) Goo Form (a shapeless blob); or (C) keep it for a strictly closed test, with no recording allowed. The unused Ivory_Squid_Rigged mesh is still a squid, so it doesn't fix the risk.",
+   "evidence": "ReplicatedStorage.Shared.Characters.SquidRig:41-75; reference/ip_safe_redesign/PLAN.md lines 31-34, 166, 175, 202, 228-286; Workspace.Ivory_Squid_Rigged + ServerStorage.RBX_ANIMSAVES (unused)",
+   "priority": "P1",
+   "effort": "L",
+   "why_testers": "Testers are the first outside eyes. A takedown or an IP report during the test would end it, and the squid is the most recognisable Splatoon element in the game.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "corrected_evidence": "Confirmed in the live code: ReplicatedStorage.Shared.Characters.SquidRig:3-9 and 41-75 builds the arrow-head fins (FinL/FinR wedges), a Mantle with a Mask and eyes and pupils, and six tentacles. StarterPlayer...CharacterVisualController.Puppet:304 builds that rig into every pooled puppet, and Puppet:6-11 and 25-30 put the ink-tank backpack on every kid. CharacterVisualConfig:370-386 sets the backpack to Workspace.InkBackpack with Canister_Ivory/Dark/Glass/Liquid parts, and the liquid is tinted with the ink and filled to the tank level. Testers can reach the squid by default: ReplicatedStorage.Shared.Config.InputConfig:112-119 binds the \"Squid\" action as a Hold on LeftShift and RightShift, TouchConfig:64 adds a touch button, and UIController.Menus.Model.InkShotLayout:64 shows the hint \"Hold to turn into a squid and swim through your ink.\" Onboarding:49 and Pause:31 (\"Swim (squid)\") also teach it. Nothing replaces it yet: a grep for \"Surge\" finds no movement mode (only RankedConfig's \"Surge\" rank name), and memory/ip-risk-review.md says D1-D9 are still open and nothing is built. Workspace.Ivory_Squid_Rigged and ServerStorage.RBX_ANIMSAVES (with a Squid_Swim_Demo KeyframeSequence) have no script references (a grep for \"Ivory_Squid\" finds 0). One extra detail: Ivory_Squid_Rigged.Ivory_Squid_Ivory is an unanchored MeshPart with CanCollide on, sitting in Workspace at (134.6, 1.1, 844.2), so it ships with the place. Correct PLAN.md lines: 31-34 (summary), 175 (squid model row, H), 202-203 (backpack M, Tentacle Hair / Squid Hoodie M-H), 253-265 (options; B Goo Form is still a form-change button), 267-305 (Ink Surge, XL effort), 307-314 (Goo Form), 364 (backpack \u2192 hip canister) and 435 (decision D1). The cited \"166\" is not a squid row. The trademark number 7,583,228 and patent '986 come from the plan's own research and cannot be checked in code.",
+    "note": "The facts in the claim hold up. Every puppet still builds the code squid (fins, mask, eyes, six tentacles). By default, holding Shift (or using the touch button) turns a tester into it, and the menus teach it as \"Hold to turn into a squid\". Every kid wears the glass ink-tank backpack. None of the redesign options from the IP plan are built. The unused Ivory_Squid_Rigged mesh is still a squid, so it isn't a way out.\n\nFor a tester build, this is a decision for the owner, not a code bug. The real work belongs at P1 or P2 depending on that choice. Keep it at P1 as a decision to make before outside testers join, for two reasons:\n1. Testers can record and post footage of the squid and backpack, which is the risk the plan rates H.\n2. If the owner later picks A or B, feedback on squid movement (the core feel being tested) is mostly wasted, so the choice should come first.\n\nWhat each option costs:\n- C (closed test, no recording, keep the squid): costs nothing, so it is the realistic way to start testing soon.\n- A (Ink Surge): the plan rates it XL, and it touches about 25 movement, server-check, bot, VFX and UI scripts. Building it is P2 / its own project and should not hold the test back.\n- B (Goo Form): about L. It still uses a form-change button, so the plan says to ask counsel.\n\nRelated cleanup worth doing before testers either way:\n- Delete or move Ivory_Squid_Rigged out of Workspace. It is unanchored, has collision on, ships with the place and is used by no script.\n- The backpack can stay for a closed test. If the owner picks A or B, the plan's hip canister replaces it (PLAN.md:364)."
+   }
+  },
+  {
+   "id": "CHAR-7",
+   "kind": "polish",
+   "title": "Run the owed live checks for character features",
+   "detail": "Several character features were built and spec-tested but never checked live: (1) the Weapons/Integration/InspectLive spec and a 2-player inspect check; (2) titles: an overhead close-up, squid form on SquidTop, two players, and low graphics quality, plus whether a title and the enemy-bar name overlap above one head; (3) remote melee, emote and inspect on a second client; (4) a perf capture of the CharacterVisuals folder attributes (UpdateMs, Parts, Active) on a phone in a 10v10 round. Record the results in one checklist before testers arrive.",
+   "evidence": "reference/gun_inspect/CHANGES.md ('Not yet run: Weapons/Integration/InspectLive'); memory titles-plan ('Not yet checked live: a clean overhead close-up, squid SquidTop, two players, low graphics quality'); CharacterVisualController:832-844 (stats attributes)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "These features are on every screen and replicate between clients. A multi-client bug found by testers costs a whole session of feedback."
+  },
+  {
+   "id": "CHAR-8",
+   "kind": "polish",
+   "title": "Hit flinch is not directional",
+   "detail": "When a record's HP drops, CharacterVisualController plays Flinch with only {Amount}. PuppetAnimator can push the torso away from the attacker when given From, but without it every hit knocks the body straight back, wherever the shot came from. Pass From (the CombatFeedback source position, or the attacker's root) so hits read as coming from a side. Optionally add a small stagger step on big hits (RPG, shotgun close).",
+   "evidence": "CharacterVisualController:603-609; ReplicatedStorage.Shared.Characters.PuppetAnimator:698-715",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Directional hit reacts tell both shooter and victim where damage came from: cheap, clearer combat feedback."
+  },
+  {
+   "id": "CHAR-9",
+   "kind": "fix",
+   "title": "Special-ready glow and low-ink cue missing on the worn backpack",
+   "detail": "Puppet.SetSpecialReady switches Neon on the code-built tank's ink part. That tank is hidden whenever the InkBackpack is worn, which is always, and the backpack's liquid keeps SmoothPlastic. So the pack never lights up; only the whole-body Highlight pulse remains. There's also no low-ink blink on the pack (INKWAVE blinks at 3.2 Hz). Fix: drive the backpack liquid's material/colour (Neon pulse at GlowHz) for special-ready, and a blink when ink < 20 %.",
+   "evidence": "StarterPlayerScripts.Client.Controllers.CharacterVisualController.Puppet:572-579 (tank only), :774-781 (backpack liquid SmoothPlastic), :1139-1141 (tank hidden under the backpack); CharacterVisualConfig:376-386",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "In third person your back is always on screen. A glowing pack is the in-world 'special ready / out of ink' signal."
+  },
+  {
+   "id": "CHAR-10",
+   "kind": "add",
+   "title": "Weapon-switch draw animation on live puppets",
+   "detail": "Changing slots (1-4, wheel, LB/RB, grenade G) swaps the held model the same frame, with no motion. Showroom.Motion already has a 0.6 s Draw (the gun swings up from low right with a small overshoot), used only by the lobby display character. Play it on live puppets when Weapon<ActiveSlot> changes, through the same gun-pose path as the inspect.",
+   "evidence": "CharacterVisualController header :9-12 (model = active slot item); LobbyController.Showroom.Motion:13, 79-83",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Instant model pops look unfinished. A draw also shows enemies that you just switched guns."
+  },
+  {
+   "id": "CHAR-11",
+   "kind": "polish",
+   "title": "One generic hold for every gun; no authored support points",
+   "detail": "KidPoser and PuppetAnimator have no per-weapon hold. The RPG (3.3 studs) is carried like the AK, the sniper has no cheek weld, and only the pistol has a listed support point. None of the 7 WeaponModels has a Grip.Support attachment, so the left hand uses a computed point under the barrel. Add Grip.Support attachments to each model and a small per-archetype hold table (rifle chest, pistol two-hand low, RPG shoulder, sniper cheek), including the aim offset.",
+   "evidence": "WeaponModels inspection (7 models, Support=false); CharacterVisualConfig:197-218 (Support.Points only for InkPistol); ReplicatedStorage.Shared.Characters.KidPoser (no weapon-specific branches)",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Distinct silhouettes let players tell an RPG or sniper threat at a glance."
+  },
+  {
+   "id": "CHAR-12",
+   "kind": "polish",
+   "title": "Clipping pass across avatars",
+   "detail": "Known or likely clips: (1) the inspect's first side passes behind the ink tank (gun-inspect preview note); (2) in third person the gun has no wall pull-back, since ViewGun's Clearance is first-person only, so barrels go through walls when hugging cover; (3) long hair, capes and Waist accessories go through the 2.7-stud backpack, because only the Back type is dropped; (4) the CTF flag pole goes through the pack (CHAR-5). Build a 10-avatar sheet (bots' random looks) at idle, run, aim, inspect and emote. Tune Backpack Gap/Lift, add accessory types to DropTypes, and nudge the inspect's FirstSide yaw.",
+   "evidence": "memory gun-inspect-plan ('first side partly behind the ink tank'); CharacterVisualController.ViewGun:16-17; AvatarConfig:36-46; CharacterVisualConfig:376-386",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Clipping is the most screenshotted kind of visual bug in tester feedback."
+  },
+  {
+   "id": "CHAR-13",
+   "kind": "fix",
+   "title": "Source art models left unanchored in Workspace",
+   "detail": "Workspace holds Ivory_Arsenal_Library (14 colliding unanchored mesh parts, 49 studs wide), InkBackpack (4 parts, authored 29 studs tall), Ivory_Squid_Rigged and KoiCrate. They sit next to Workspace.SpawnLocation at about (250, 2.5, 830), inside TidewaterPlaza's bounds (over the sea). They replicate to every client and fall under physics after boot. The only runtime reader is WeaponService.prepareBackpackTemplate. Move them to ServerStorage and point Backpack.Source there, the same as the live audit's Workspace.Model fix.",
+   "evidence": "execute_luau inspection of Workspace (unanchored=14/4/3/3, CanCollide true); ServerScriptService.Server.Services.WeaponService:2183-2219; CharacterVisualConfig:370-378; reference/live_audit_2026-10-12/FINDINGS.md (Workspace.Model precedent)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Less join-time download and replication, and no stray props falling near the default spawn."
+  },
+  {
+   "id": "CHAR-14",
+   "kind": "add",
+   "title": "Emote sounds and lobby emotes",
+   "detail": "The 6 emotes are silent: AudioConfig has no emote cue and EmoteController plays none. They also only work in Intro/Playing/FinalPhase, not on the walkable lobby plate where testers hang out between rounds. Add a short sound per emote (a wave whoosh, cheer pop, a 4-beat loop for Dance, a laugh-like squish, a salute snap) on the SFX bus, positional for other players. Allow the wheel on the lobby plate for LobbyWalk walkers.",
+   "evidence": "ReplicatedStorage.Shared.Config.EmoteConfig:46-53, 64; ReplicatedStorage.Shared.Config.AudioConfig:160-288 (no emote cue); StarterPlayerScripts.Client.Controllers.EmoteController:1-42",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Social moments drive retention in playtests. A silent emote feels like a placeholder."
+  },
+  {
+   "id": "CHAR-15",
+   "kind": "add",
+   "title": "Hidden weapons without models are reachable in Gun Game and rooms",
+   "detail": "SwellRoller, TidebucketSlosher and GyreSplatling are hidden catalog items with no WeaponModels entry. They are still in the Gun Game ladder and in QueueConfig.FallbackWeaponIds. If testers reach Gun Game (a private room or the GAMEMODES plate), they hold the placeholder weapon at those steps. Either hide Gun Game and rooms for the test, or remove these ids from the ladder.",
+   "evidence": "ReplicatedStorage.Shared.Config.GunGameConfig:28-38; ReplicatedStorage.Shared.Config.QueueConfig:355-365; ReplicatedStorage.WeaponModels (7 models only); ItemCatalog:211 (SwellRoller hidden)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "A grey stand-in gun reads as a broken build."
+  },
+  {
+   "id": "CHAR-16",
+   "kind": "fix",
+   "title": "Bots wear real users' and testers' friends' avatars with their real headshots",
+   "detail": "Bots dress as random real Roblox users, or (40 % while humans are present) as the testers' own friends. They show those users' headshots (AvatarUserId) and carry made-up names, with no bot marker. In a test, players may believe they are fighting real people, which skews feedback on difficulty and netcode, or may be confused to see a friend's look on a bot. For the tester build, consider AvatarConfig.Friends.Enabled = false and a small BOT tag in the TAB board / kill feed.",
+   "evidence": "ReplicatedStorage.Shared.Config.AvatarConfig:66-105; ServerScriptService.Server.Services.AvatarService:16-38",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Feedback is only useful if testers know whether they faced bots or humans."
+  },
+  {
+   "id": "CHAR-17",
+   "kind": "add",
+   "title": "Idle fidgets and life when standing still",
+   "detail": "The idle stance is only breathing. INKWAVE had 7 timed fidgets: mask adjust, weapon twirl, shoulder look, stretch, tank tap, toe bounce, ink shake. Add 2-3 short code-keyframe fidgets after 4-8 s idle in the lobby and between fights (a gun check, a tank tap, a shoulder roll), cancelled by any input.",
+   "evidence": "docs/inkwave-review/07-characters-animation-showcase.md \u00a74 Idle; ReplicatedStorage.Shared.Characters.KidPoser (no fidget layer)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "The lobby plate and respawn moments show characters standing still. Small fidgets make the build feel finished."
+  },
+  {
+   "id": "CHAR-18",
+   "kind": "add",
+   "title": "First-person view gun has no arms, recoil kick or draw",
+   "detail": "ViewGun floats the held gun with no hands. Its inputs have no Fire/recoil, switch or throw, so shots don't kick the model and grenades/melee have no first-person motion. First person is Studio-only today (FirstPerson.StudioOnly), so this matters only if first person is opened to testers.",
+   "evidence": "StarterPlayerScripts.Client.Controllers.CharacterVisualController.ViewGun:54-86; ReplicatedStorage.Shared.Config.CameraConfig:316-319",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Only relevant if first person ships to testers; otherwise it can wait until after the first test."
+  }
+ ],
+ "assets": [
+  {
+   "type": "Animation",
+   "name": "Locomotion: idle breath, walk/run gait, two-handed chest carry",
+   "trigger": "Every kid-form frame on the ground",
+   "look_or_sound": "Soft-knee idle, stride cycle 3.4-7.6 studs, lean/bank into turns, gun across the chest with both hands on it while moving",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ReplicatedStorage.Shared.Characters.KidPoser + Gait; CharacterVisualConfig:142-218; reference/walk_anim/CHANGES.md"
+  },
+  {
+   "type": "Animation",
+   "name": "Jump / air / landing squash",
+   "trigger": "Jumped / Landed events (root vertical speed)",
+   "look_or_sound": "Stretch on take-off, tuck at apex, crouch-squash on landing scaled by fall speed",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "CharacterVisualConfig:167-186; PuppetAnimator Events"
+  },
+  {
+   "type": "Animation",
+   "name": "Kid-to-squid transform gesture + squid hop/swim/wall/air",
+   "trigger": "Squid hold (Shift / pad / touch), swimming, wall climbing, swim-jumps",
+   "look_or_sound": "Kid dips and shrinks 0.1 s while the squid pops up with a stretch wobble; hops on dry ground, undulates just under the ink, belly to the wall when climbing",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ReplicatedStorage.Shared.Characters.GestureCurves, SquidPoser; CharacterVisualConfig:115-140, 252-276"
+  },
+  {
+   "type": "Model",
+   "name": "Squid form",
+   "trigger": "Whenever a combatant is in squid form",
+   "look_or_sound": "Team-ink ellipsoid mantle, arrow-head fins, dark eye mask, 6 tentacles (primitives); IP-sensitive silhouette",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "ReplicatedStorage.Shared.Characters.SquidRig:41-75; unused Workspace.Ivory_Squid_Rigged; reference/ip_safe_redesign/PLAN.md \u00a75"
+  },
+  {
+   "type": "Animation",
+   "name": "Aim, fire recoil, aim-hold",
+   "trigger": "Fire / AimStart / AimEnd actions",
+   "look_or_sound": "Gun arm raised along aim pitch/yaw, a recoil spring kick per shot, aim held 0.5 s after the last shot",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "PuppetAnimator:632-642; CharacterVisualConfig:219-223"
+  },
+  {
+   "type": "Animation",
+   "name": "Third-person reload",
+   "trigger": "Record ReloadEndsAt in the future (R, empty magazine auto-reload), for every combatant",
+   "look_or_sound": "Gun tilts toward the body, mag drops out, new mag jolts in, charging-handle snap, back to aim; stretched to the gun's ReloadTime (1.1-2.4 s)",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "PuppetAnimator:68-85 (no Reload); Showroom.Motion:95-100 (keys to reuse)"
+  },
+  {
+   "type": "SFX",
+   "name": "Remote reload sounds",
+   "trigger": "Another combatant starts/finishes a reload",
+   "look_or_sound": "Quiet 3D pump + dry click at the reloading player's gun (today's ReloadStart/ReloadEnd cues, positional)",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "AudioConfig:187-191 (local 2D only)"
+  },
+  {
+   "type": "Animation",
+   "name": "Remote slide skid",
+   "trigger": "Any player's slide (C / LB / SLIDE), seen by other clients",
+   "look_or_sound": "Low skid: knees bent, body tilted back, legs stop striding for 0.45 s",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "FXController:2403-2410 (local only); SlideConfig:80-87"
+  },
+  {
+   "type": "SFX",
+   "name": "Slide skid sound",
+   "trigger": "Slide start (local and remote)",
+   "look_or_sound": "Short wet skid / whoosh with a tail, on the Movement bus",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "AudioConfig:211-222 (no slide cue)"
+  },
+  {
+   "type": "Animation",
+   "name": "Weapon draw on slot switch",
+   "trigger": "Weapon<ActiveSlot> changes (1-4, wheel, LB/RB, G)",
+   "look_or_sound": "0.6 s swing up from low right into the aim with a small overshoot",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "Showroom.Motion:13, 79-83 (display character only)"
+  },
+  {
+   "type": "Animation",
+   "name": "Grenade windup / throw",
+   "trigger": "G hold and release; InkTempest canister throw",
+   "look_or_sound": "Arm cocks back while held, overhand throw 0.42 s with release at 0.14 s",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "PuppetAnimator:643-651; SubSpecialController:218-268, 479-485"
+  },
+  {
+   "type": "Animation",
+   "name": "Quick melee gun-butt swing",
+   "trigger": "F / R3 / touch MELEE (replicated via MeleeAt)",
+   "look_or_sound": "0.25 s wind-up, 0.07 s strike, hold, 0.28 s recover",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ReplicatedStorage.Shared.Characters.MeleeMotion; MeleeConfig:59-65; CharacterVisualController:558-574"
+  },
+  {
+   "type": "Animation",
+   "name": "Gun inspect (V)",
+   "trigger": "V / D-pad down / touch INSPECT (replicated via InspectEndsAt)",
+   "look_or_sound": "3 s: lift, show one side, flip, show the other side, swing back; camera push-in",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "InspectConfig:14-57; InspectMotion; memory gun-inspect-plan (live checks owed)"
+  },
+  {
+   "type": "Animation",
+   "name": "Hit flinch (directional)",
+   "trigger": "HP drops on any combatant",
+   "look_or_sound": "Torso snaps away from the attacker's side, head whips, small stagger on big hits",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "CharacterVisualController:603-609 (no From); PuppetAnimator:698-715"
+  },
+  {
+   "type": "Animation",
+   "name": "Death swell + pop",
+   "trigger": "Combatant splatted (Died event)",
+   "look_or_sound": "Body puffs up 18 % for 0.1 s, then pops into the team-ink goo burst",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "CharacterVisualConfig:300-305; CharacterVisualController:814-815; memory death-vfx-plan"
+  },
+  {
+   "type": "Animation",
+   "name": "Spawn pop + protection flash",
+   "trigger": "Respawn / Spawned",
+   "look_or_sound": "Avatar rises out of the ground with an overshoot pop; white fill flashes at 6 Hz while protected",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "CharacterVisualConfig:293-299; PuppetAnimator:740-758"
+  },
+  {
+   "type": "Animation",
+   "name": "Super Jump flight + Tidal Slam leap/slam",
+   "trigger": "Super Jump launch; Tidal Slam Rise/Slam phases",
+   "look_or_sound": "Squid arc, kid form back at 82 % of the flight; leap rise pose then a dive smash",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "CharacterVisualConfig:356-360, 236-237; SubSpecialController:481-485"
+  },
+  {
+   "type": "Animation",
+   "name": "6 match emotes",
+   "trigger": "Emote wheel (B / D-pad / touch)",
+   "look_or_sound": "Wave, Cheer (hopping fist pumps), Dance (hip sway groove), Point, Laugh, Salute; free hand gestures, gun stays in hand",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "ReplicatedStorage.Shared.Characters.EmotePoser; EmoteConfig:46-53"
+  },
+  {
+   "type": "SFX",
+   "name": "Emote sounds",
+   "trigger": "An emote starts (local and others in earshot)",
+   "look_or_sound": "Wave whoosh, cheer pop, 4-beat dance loop, giggle-squish laugh, salute snap",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "AudioConfig:160-288 (no emote cue)"
+  },
+  {
+   "type": "Animation",
+   "name": "Victory / Defeat results poses",
+   "trigger": "Round-end show / results podium",
+   "look_or_sound": "Victory hops and waves; defeat slump/sway",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "CharacterVisualConfig:307-312; CharacterVisualController:1736"
+  },
+  {
+   "type": "Animation",
+   "name": "Idle fidgets",
+   "trigger": "4-8 s without input (lobby plate, between fights)",
+   "look_or_sound": "Gun check, tank tap, shoulder roll, cancelled by any input",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "docs/inkwave-review/07-characters-animation-showcase.md \u00a74"
+  },
+  {
+   "type": "Animation",
+   "name": "Per-weapon hold profiles",
+   "trigger": "Holding RPG / sniper / pistol",
+   "look_or_sound": "RPG on the shoulder, sniper cheek to the scope, pistol two-hand low ready",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "CharacterVisualConfig:197-218 (one carry anchor for all)"
+  },
+  {
+   "type": "Model",
+   "name": "Player avatars (own R15) and bot avatars",
+   "trigger": "Every combatant's kid form",
+   "look_or_sound": "Player's own Roblox avatar normalised to 5.3 studs; bots wear random real users' or friends' avatars; generated plain avatar / Mannequin fallback",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "AvatarService:1-41; AvatarConfig:16-115"
+  },
+  {
+   "type": "Model",
+   "name": "Ink backpack",
+   "trigger": "Worn by every kid puppet",
+   "look_or_sound": "Ivory canister with glass window; liquid in team ink, height = ink level",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "Workspace.InkBackpack; CharacterVisualConfig:362-386; Puppet:728-791"
+  },
+  {
+   "type": "VFX",
+   "name": "Backpack special-ready glow + low-ink blink",
+   "trigger": "SpecialReady true / ink below ~20 %",
+   "look_or_sound": "Liquid turns neon and pulses at 1.6 Hz; blinks at ~3 Hz when low",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "Puppet:572-579 (only the hidden code tank goes neon)"
+  },
+  {
+   "type": "Model",
+   "name": "7 gun models (AK, Burst Rifle, Shotgun, Sniper, RPG, Pistol, Grenade)",
+   "trigger": "Held in the active slot; kill feed / HUD renders",
+   "look_or_sound": "Ivory/Dark two-tone meshes at hand size with Grip + Muzzle",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ReplicatedStorage.WeaponModels (7 children)"
+  },
+  {
+   "type": "Model",
+   "name": "Grip.Support attachments on every gun",
+   "trigger": "Two-handed hold / reach IK",
+   "look_or_sound": "Authored left-hand point under each handguard",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "WeaponModels inspection: Support=false on all 7"
+  },
+  {
+   "type": "Model",
+   "name": "Swell Roller / Tidebucket Slosher / Gyre Splatling",
+   "trigger": "Gun Game ladder steps, room fallback weapons",
+   "look_or_sound": "Roller drum, bucket, gatling, matching the Ivory style",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "GunGameConfig:28-38; QueueConfig:355-365"
+  },
+  {
+   "type": "Model",
+   "name": "CTF flag carried on the back",
+   "trigger": "A combatant carries a flag",
+   "look_or_sound": "Client-side team-ink banner on a short pole clipped to the backpack, swaying with the run; SquidTop in squid form",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "ObjectiveService.FlagVisual:3-7, 72-74; FlagConfig:62-70"
+  },
+  {
+   "type": "UI",
+   "name": "Team outlines (red enemies, green hidden allies, red hit fill)",
+   "trigger": "Live match phases while deployed",
+   "look_or_sound": "Red outline on enemies in view, green through-wall outline on hidden teammates, solid red flash on your hits; colour-blind palette",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "CharacterVisualController.TeamOutline:1-26; CharacterVisualConfig:87-113"
+  },
+  {
+   "type": "UI",
+   "name": "Visible-teammate marker",
+   "trigger": "A teammate is on screen and not hidden",
+   "look_or_sound": "Small team-ink chevron or name over the head, fading with distance",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "TeamOutline:96-106 (visible ally = Off); OverheadTitles:9"
+  },
+  {
+   "type": "UI",
+   "name": "Enemy / teammate overhead health bars with names",
+   "trigger": "Enemy aimed at or hurt; teammate hurt",
+   "look_or_sound": "Thin bar with name, drain ghost and hit flash",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "UIController.MatchHud.Screens.EnemyBars:1-39"
+  },
+  {
+   "type": "UI",
+   "name": "Overhead titles",
+   "trigger": "Combatant with a TitleId",
+   "look_or_sound": "Animated name plate sized in studs above the head; LOD by distance",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "TitleController.OverheadTitles; TitleMount:42-55"
+  },
+  {
+   "type": "UI",
+   "name": "Emote wheel",
+   "trigger": "B / hold D-pad down / touch EMOTE",
+   "look_or_sound": "6-option radial wheel, pop in 0.16 s",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "EmoteController.EmoteWheel; EmoteConfig:80-122"
+  },
+  {
+   "type": "Animation",
+   "name": "First-person view gun (bob, run carry, inertia, inspect, reload dip)",
+   "trigger": "CameraView First (Studio only)",
+   "look_or_sound": "Gun bottom right, swaying with steps and turns; no arms",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "CharacterVisualController.ViewGun:1-86; CameraConfig:316-319"
+  },
+  {
+   "type": "SFX",
+   "name": "Footsteps, jump, land, squid in/out, swim loop",
+   "trigger": "Footstep / Jumped / Landed / FormChanged events",
+   "look_or_sound": "Dry/wet/enemy-ink steps, suction pop jump, stomp land, kerplunk dive, pop-out",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "AudioConfig:211-222; CharacterVisualController:823-826"
+  },
+  {
+   "type": "SFX",
+   "name": "Inspect handling clicks",
+   "trigger": "Gun inspect beats",
+   "look_or_sound": "Soft weapon handling clicks at 35 % volume, local only",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "InspectConfig:53-57"
+  }
+ ],
+ "questions": [
+  "Squid and IP: for the closed test, do we keep today's squid, ink-tank backpack and hold-Shift transform, or start the IP plan's D1 first (Ink Surge with no squid, or Goo Form)? Can testers record or stream?",
+  "Bots' looks: keep bots in random real users' avatars and in the testers' own friends' avatars, or turn Friends off and/or add a visible BOT tag so feedback separates bots from people?",
+  "Visible teammates: which marker do you want? An always-on name in team ink, a small chevron, a thin permanent green outline, or a team-colour band or glove on the avatar?",
+  "Should first person stay Studio-only for testers? If it opens up, first-person arms, recoil and draw move up to P1.",
+  "Will testers be able to reach Gun Game or private rooms, where the hidden Roller, Slosher and Splatling have no models? Or is the test TDM and CTF rotation only?",
+  "Animation pipeline: keep code keyframes (today's way, no assets), or start authoring Roblox AnimationTracks for reload, draw and per-gun holds? The rigged Ivory squid already has an Animation Editor save."
+ ]
+}

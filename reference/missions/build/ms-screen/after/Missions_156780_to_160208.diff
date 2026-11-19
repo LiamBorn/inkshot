@@ -1,0 +1,143 @@
+--- before/Missions_156780.lua	2026-11-05 07:08:55
++++ code/Missions.lua	2026-11-05 07:25:05
+@@ -570,6 +570,18 @@
+ 	end
+ 	P.SureArt = pick(P.ResetSure, "Art")
+ 	P.SureLabel = pick(P.ResetSure, "Label")
++	-- SURE? (M5) is a hidden state: its pictures and words must hold their visible values when the faders read them (the
++	-- faders skip parts at >= 0.999). Found at 1, the red bar never showed (live playtest 11-05). Its frame stays hidden
++	-- (Step shows it while armed).
++	if P.ResetSure ~= nil then
++		for _, inst in P.ResetSure:GetDescendants() do
++			if (inst:IsA("ImageLabel") or inst:IsA("ImageButton")) and (inst :: any).ImageTransparency >= 0.999 then
++				(inst :: any).ImageTransparency = 0
++			elseif (inst:IsA("TextLabel") or inst:IsA("TextButton")) and (inst :: any).TextTransparency >= 0.999 then
++				(inst :: any).TextTransparency = 0
++			end
++		end
++	end
+ 	-- the import authors the closed tab's ArtOn / Texture / Glow at ImageTransparency 1 and its ArtOff at 0 (the open
+ 	-- tab the other way round): both tabs get each look's visible value, so either look can fade in on either tab (M2;
+ 	-- the faders and the tab glow code draw the open / closed looks). The tab that was open is remembered for its label.
+@@ -1384,6 +1396,12 @@
+ 	for _, timer in self._timers or {} do
+ 		timer.Base = nil -- the time labels moved: re-read their rest spot
+ 	end
++	for _, c in self._counters or {} do
++		-- the layout just wrote the counters' unbumped sizes (touch re-flows them in a full-canvas Coins / Gems): E7's
++		-- bump scales these, never the bind-time ones (a board -> touch switch drew giant icons and digits)
++		c.IconSize = if c.Icon ~= nil then c.Icon.Size else nil
++		c.AmountSize = if c.Amount ~= nil and c.Amount:IsA("GuiObject") then (c.Amount :: GuiObject).Size else nil
++	end
+ 	if not first and was ~= nil and was.Board ~= layout.Board then
+ 		self:_warn("Relayout" .. tostring(layout.Board), "layout " .. (if layout.Board then "board" else "touch") .. " (" .. layout.Device.Name .. ")")
+ 	end
+@@ -1510,7 +1528,15 @@
+ 	at(P.Ring, box(R.cx - R.r, R.cy - R.r, 2 * R.r, 2 * R.r))
+ 	at(P.CountPill, rect(G.pill))
+ 	at(P.ClaimableTag, rect(G.tag))
+-	-- DAILY / RESET: the tab, its label, its timer pill (clock + time) in the tab's own px
++	-- DAILY / RESET: the tab, its label, its timer pill (clock + time) in the tab's own px. The labels are one-line
++	-- boxes (FitLine: the box height is the TextSize) of the plan's sizes, x1.155 twice on touch (Figma-style sizes,
++	-- then TextSize measures the line), centred where the plan's box is: the whole tab height drew RESET ~20 % too big
++	-- and its pill hid the T (rest_tablet / rest_phone: just touching)
++	local LINE = 1.155 * 1.155
++	local function lineBox(b: { number }): Box
++		local lh = b[5] * LINE
++		return box(b[1], b[2] + (b[4] - lh) / 2, b[3], lh)
++	end
+ 	local function tab(prefix: string, T2: any)
+ 		local btn = asGui(P[prefix .. "Btn"])
+ 		if btn == nil then
+@@ -1522,11 +1548,19 @@
+ 			at(obj, box(b[1], b[2], b[3], b[4]))
+ 		end
+ 		inner(P[prefix .. "Art"], { bx[1], bx[2], bx[3], bx[4] })
+-		inner(P[prefix .. "Label"], { T2.lab[1], T2.lab[2], T2.lab[3], T2.lab[4] })
++		at(P[prefix .. "Label"], lineBox(T2.lab))
+ 		inner(P[prefix .. "Pill"], { T2.pill[1], T2.pill[2], T2.pill[3], T2.pill[4] })
+ 		inner(P[prefix .. "Clock"], { T2.clock[1], T2.clock[2], T2.clock[3], T2.clock[3] })
+-		inner(P[prefix .. "Time"], { T2.time[1], T2.time[2], T2.time[3] + 10, T2.time[4] })
+-		inner(P[prefix .. "TimeNext"], { T2.time[1], T2.time[2], T2.time[3] + 10, T2.time[4] })
++		-- the time: the plan's text starts at time[1] (left-aligned, right after the clock); a centred label is centred on
++		-- where the plan's sample "19H 14M" would sit, in a box wide enough for any time
++		local tm = T2.time
++		local tb = lineBox({ tm[1], tm[2], tm[3] + 10, tm[4], tm[5] })
++		local timeObj = asGui(P[prefix .. "Time"])
++		if timeObj ~= nil and timeObj:IsA("TextLabel") and (timeObj :: TextLabel).TextXAlignment == Enum.TextXAlignment.Center then
++			tb = box(tm[1] + textWidth("19H 14M", tb.H) / 2 - tb.W / 2, tb.Y, tb.W, tb.H)
++		end
++		at(P[prefix .. "Time"], tb)
++		at(P[prefix .. "TimeNext"], tb)
+ 		local k = bx[4] / 103
+ 		inner(P[prefix .. "Texture"], { bx[1] + bx[3] - 143 * k, bx[2], 143 * k, 144 * k })
+ 	end
+@@ -1534,7 +1568,7 @@
+ 	tab("Reset", G.reset)
+ 	at(P.ResetSure, rect(G.reset.box))
+ 	at(P.SureArt, rect(G.reset.box))
+-	at(P.SureLabel, box(G.reset.lab[1], G.reset.lab[2], G.reset.lab[3], G.reset.lab[4]))
++	at(P.SureLabel, lineBox(G.reset.lab))
+ 	at(P.BackBtn, rect(G.back.box))
+ 	-- the sub tabs (x0.75 phone / x0.9 tablet)
+ 	local SB = G.sub
+@@ -1893,6 +1927,8 @@
+ 	local itemY = if card.Item ~= nil then card.Item.Y else 0
+ 	local fs = R.chipFs
+ 	local iz = 23 * fs / 20
++	-- touch: one line of amount text (touch sizes are Figma-style: x1.155 in the preview's CSS, x1.155 again for TextSize)
++	local ah = fs * 1.155 * 1.155
+ 	local rightOpen = w - R.chipRight
+ 	local claimLeft = if claimBox ~= nil then claimBox.X else w - 30 - 128
+ 	local rightReady = claimLeft - (if layout.Board then 14 else 12 * G.u + (G.claimSplat[3] / 2) * (R.claim[2] / 46))
+@@ -1904,13 +1940,29 @@
+ 		local parent = cf.Parent
+ 		if parent == nil then
+ 			continue
++		end
++		local amountObj = asGui(chip.Amount)
++		local text = MissionsLayout.fmtK(chip.Amt or 0)
++		if not layout.Board then
++			-- touch: the import's Scale sizes follow the card's aspect (a taller, narrower row) and squeezed the icons, so
++			-- the chip is laid out in card px as the plan's (missions.js): a square icon of iz, the amount 4 px right of
++			-- it, one line centred on the icon. posFor below moves the whole chip to its spot.
++			local tw = math.max(textWidth(text, ah), 4)
++			local cw, ch = iz + 4 + tw, math.max(iz, ah)
++			local cy = (h - ch) / 2
++			place(cf, box(0, cy, cw, ch), boxIn(parent, frame, size))
++			local icon = chip.Icon
++			if icon ~= nil and icon.Parent ~= nil then
++				place(icon, box(0, cy + (ch - iz) / 2, iz, iz), boxIn(icon.Parent :: Instance, frame, size))
++			end
++			if amountObj ~= nil and amountObj.Parent ~= nil then
++				place(amountObj, box(iz + 4, cy + (ch - ah) / 2, tw, ah), boxIn(amountObj.Parent :: Instance, frame, size))
++			end
+ 		end
+ 		local parentBox = boxIn(parent, frame, size)
+ 		local chipBox = boxIn(cf, frame, size)
+ 		local iconBox = if chip.Icon ~= nil then boxIn(chip.Icon, frame, size) else chipBox
+-		local amountObj = asGui(chip.Amount)
+ 		local amountBox = if amountObj ~= nil then boxIn(amountObj, frame, size) else chipBox
+-		local text = MissionsLayout.fmtK(chip.Amt or 0)
+ 		local textW = textWidth(text, amountBox.H)
+ 		-- the amount box keeps its left edge and fits its text
+ 		if amountObj ~= nil and amountObj.Parent ~= nil then
+@@ -3490,6 +3542,18 @@
+ 		if b ~= nil and b.Glow ~= nil then
+ 			local glow = b.Glow :: any
+ 			glow.ImageTransparency = 1 - (1 - b.GlowBase) * v
++		end
++	end
++	-- SURE? and RESET's own art / label (Step's faders): back as authored too, so a Destroy never leaves the rest pose
++	-- (1) on the template for a later bind to read as authored
++	if self._sure ~= nil then
++		fadeTo(self._sure.F, 1, true)
++		fadeTo(self._sure.Art, 1, true)
++		fadeTo(self._sure.Label, 1, true)
++		local sureObj = asGui(P.ResetSure)
++		if sureObj ~= nil then
++			local r = self._rest[sureObj]
++			sureObj.Visible = if r ~= nil then r.Visible else false
+ 		end
+ 	end
+ end

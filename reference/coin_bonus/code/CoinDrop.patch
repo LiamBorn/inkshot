@@ -1,0 +1,146 @@
+--- CoinDrop.before.lua	2026-10-08 18:41:18
++++ new/CoinDrop.lua	2026-10-08 18:41:18
+@@ -9,6 +9,9 @@
+ 	    (2026-10-08, user request: "coins that splat on the ground") each coin's first landing leaves a gold
+ 	    splat on the ground (a decal that pops in, holds and fades; OnLand lets FXController add droplets)
+ 	    and every impact squashes the coin flat for a moment,
++	  * (2026-10-08, user request: "bonus coins for headshot and dominating kills") the pieces a splat's
++	    bonuses earn (KillRewards: Headshot, Dominating!) leave as a second fountain just after the others:
++	    higher, a little bigger, with their own flare (Spawn's `bonus`, CFG.Launch.Bonus),
+ 	  * magnet: once the killer comes within MagnetRadius (after PickupDelay, so the arc plays first)
+ 	    each coin hops and homes into the killer's body, accelerating, with a wider trail; it is
+ 	    collected on reaching the body (OnCollect: the pickup sparkle and a coin tick rising in pitch),
+@@ -62,7 +65,7 @@
+ 	Faded: number,
+ }
+ 
+-export type CoinInfo = { Phase: Phase, Position: Vector3, Age: number }
++export type CoinInfo = { Phase: Phase, Position: Vector3, Age: number, Bonus: boolean }
+ 
+ type Coin = {
+ 	Part: Part,
+@@ -89,6 +92,8 @@
+ 	Fade: number, -- 0..1 while fading
+ 	Splatted: boolean, -- (2026-10-08) its first landing left its ground splat
+ 	Squash: number, -- seconds since its last impact (squash while < Squash.Time)
++	Bonus: boolean, -- (2026-10-08) one of a splat's bonus pieces (the second fountain)
++	Scale: number, -- drawn size (Launch.Bonus.Scale for bonus pieces)
+ }
+ 
+ -- (2026-10-08) A gold splat on the ground where a coin first landed.
+@@ -123,7 +128,7 @@
+ }
+ 
+ export type CoinDrop = {
+-	Spawn: (self: CoinDrop, origin: Vector3, count: number, floorY: number?) -> number,
++	Spawn: (self: CoinDrop, origin: Vector3, count: number, floorY: number?, bonus: number?) -> number,
+ 	Step: (self: CoinDrop, dt: number, target: Vector3?) -> (),
+ 	CollectAll: (self: CoinDrop) -> (),
+ 	Clear: (self: CoinDrop) -> (),
+@@ -199,6 +204,11 @@
+ 	return 1 + cfg.Wide * q, 1 - cfg.Flat * q
+ end
+ 
++-- (2026-10-08) Seconds after the burst when the bonus fountain leaves, behind `base` ordinary pieces.
++function CoinDrop.bonusDelay(base: number): number
++	return math.max(base, 0) * CFG.Launch.Stagger + CFG.Launch.Bonus.Delay
++end
++
+ -- Pitch of the pickup tick for the `chain`-th coin collected in a row (rises, capped).
+ function CoinDrop.chainPitch(chain: number): number
+ 	local sound = CFG.Sound
+@@ -334,6 +344,8 @@
+ 		Fade = 0,
+ 		Splatted = false,
+ 		Squash = math.huge,
++		Bonus = false,
++		Scale = 1,
+ 	}
+ 	setTrailWidth(coin, trailCfg.Width)
+ 	return coin
+@@ -427,9 +439,12 @@
+ 	A burst of `count` coins at `origin` (the victim's chest). `floorY` is the ground height under it
+ 	when known: coins falling further than MaxFall below it count as lost. With no ground under the
+ 	origin (a splat over the sea), the coins hover just below the origin instead of falling.
++	(2026-10-08) The last `bonus` of the `count` pieces are the splat's bonus coins: they leave as a
++	second fountain bonusDelay(count - bonus) s after the burst, higher (Launch.Bonus.UpScale), a little
++	bigger (Scale), with a second flare.
+ 	Returns the coins spawned (0 for a bad origin or count).
+ ]]
+-function CoinDrop.Spawn(self: CoinDrop, origin: Vector3, count: number, floorY: number?): number
++function CoinDrop.Spawn(self: CoinDrop, origin: Vector3, count: number, floorY: number?, bonus: number?): number
+ 	if self._destroyed or typeof(origin) ~= "Vector3" or origin.X ~= origin.X or origin.Y ~= origin.Y or origin.Z ~= origin.Z then
+ 		return 0
+ 	end
+@@ -450,11 +465,24 @@
+ 		end
+ 	end
+ 	local rng = self._rng
++	local extra = if type(bonus) == "number" and bonus == bonus then math.clamp(math.floor(bonus), 0, n) else 0
++	local plain = n - extra
++	local bonusCfg = CFG.Launch.Bonus
+ 	local base = rng:NextNumber() * TAU
++	local bonusBase = rng:NextNumber() * TAU
+ 	for index = 1, n do
+ 		local coin = newCoin(self, origin)
+-		coin.Delay = (index - 1) * CFG.Launch.Stagger
+-		coin.Velocity = CoinDrop.launchVelocity(index, n, base, rng:NextNumber(), rng:NextNumber(), rng:NextNumber())
++		if index <= plain then
++			coin.Delay = (index - 1) * CFG.Launch.Stagger
++			coin.Velocity = CoinDrop.launchVelocity(index, plain, base, rng:NextNumber(), rng:NextNumber(), rng:NextNumber())
++		else
++			local slot = index - plain
++			coin.Bonus = true
++			coin.Scale = bonusCfg.Scale
++			coin.Delay = CoinDrop.bonusDelay(plain) + (slot - 1) * CFG.Launch.Stagger
++			local v = CoinDrop.launchVelocity(slot, extra, bonusBase, rng:NextNumber(), rng:NextNumber(), rng:NextNumber())
++			coin.Velocity = Vector3.new(v.X * bonusCfg.OutScale, v.Y * bonusCfg.UpScale, v.Z * bonusCfg.OutScale)
++		end
+ 		coin.Spin = rng:NextNumber()
+ 		coin.Bob = rng:NextNumber() * TAU
+ 		if floorY ~= nil then
+@@ -467,6 +495,12 @@
+ 		table.insert(self._coins, coin)
+ 	end
+ 	table.insert(self._bursts, newBurst(self, origin, CFG.Flare, "CoinBurst"))
++	if extra > 0 then
++		-- the bonus fountain's own flare, when it leaves
++		local second = newBurst(self, origin, CFG.Flare, "CoinBonusBurst")
++		second.Age = -CoinDrop.bonusDelay(plain)
++		table.insert(self._bursts, second)
++	end
+ 	self._spawned += n
+ 	return n
+ end
+@@ -561,7 +595,7 @@
+ 	coin.Part.CFrame = CFrame.new(coin.Position)
+ 	local width, back = CoinDrop.spinWidth(coin.Spin)
+ 	local k = CFG.Size / CFG.GlowSize
+-	local scale = 1 - coin.Fade
++	local scale = (1 - coin.Fade) * coin.Scale
+ 	local wide, flat = CoinDrop.squash(coin.Squash)
+ 	coin.Art.Size = UDim2.fromScale(k * width * scale * wide, k * scale * flat)
+ 	coin.Art.Position = UDim2.fromScale(0.5, 0.5 + k * scale * (1 - flat) / 2) -- squashed onto its bottom
+@@ -681,7 +715,12 @@
+ 		local flareCfg = burst.Spec
+ 		burst.Age += dt
+ 		local t = burst.Age
+-		if t >= flareCfg.Time then
++		if t < 0 then
++			-- (2026-10-08) a bonus fountain's flare waits for its fountain
++			burst.Flare.ImageTransparency = 1
++			burst.Glow.ImageTransparency = 1
++			b += 1
++		elseif t >= flareCfg.Time then
+ 			burst.Part:Destroy()
+ 			table.remove(self._bursts, b)
+ 		else
+@@ -774,7 +813,7 @@
+ function CoinDrop.GetCoins(self: CoinDrop): { CoinInfo }
+ 	local list: { CoinInfo } = {}
+ 	for _, coin in self._coins do
+-		table.insert(list, { Phase = coin.Phase, Position = coin.Position, Age = coin.Age })
++		table.insert(list, { Phase = coin.Phase, Position = coin.Position, Age = coin.Age, Bonus = coin.Bonus })
+ 	end
+ 	return list
+ end

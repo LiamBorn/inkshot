@@ -1,0 +1,14 @@
+[
+{
+"old": "-- Death screen ticks at 3-2-1 before RespawnAt (INKWAVE hud.js:384) while the local combatant is dead.\n-- (2026-10-11, respawn grace) With the death screen's countdown: before RespawnReadyAt (RESPAWN NOW turns ready);\n-- the automatic respawn (RespawnAt) comes PlayerConfig.Respawn.RespawnNow.AutoGrace s later for a player.\nlocal function cancelRespawnTicks()",
+"new": "-- Death screen ticks at 3-2-1 before RespawnAt (INKWAVE hud.js:384) while the local combatant is dead.\nlocal function cancelRespawnTicks()"
+},
+{
+"old": "\tend\n\tlocal readyAt = record:GetAttribute(ATTR.RespawnReadyAt)\n\tif type(readyAt) ~= \"number\" then\n\t\treadyAt = record:GetAttribute(ATTR.RespawnAt) -- (no grace: an older server)\n\tend\n\tlocal delays = AudioCues.respawnTickDelays(readyAt, Workspace:GetServerTimeNow())\n\tfor _, delay in delays do",
+"new": "\tend\n\tlocal delays = AudioCues.respawnTickDelays(record:GetAttribute(ATTR.RespawnAt), Workspace:GetServerTimeNow())\n\tfor _, delay in delays do"
+},
+{
+"old": "\trecordMaid:Add(record:GetAttributeChangedSignal(ATTR.RespawnAt):Connect(refreshRespawnTicks))\n\trecordMaid:Add(record:GetAttributeChangedSignal(ATTR.RespawnReadyAt):Connect(refreshRespawnTicks)) -- (2026-10-11)\n\trefreshRespawnTicks()",
+"new": "\trecordMaid:Add(record:GetAttributeChangedSignal(ATTR.RespawnAt):Connect(refreshRespawnTicks))\n\trefreshRespawnTicks()"
+}
+]

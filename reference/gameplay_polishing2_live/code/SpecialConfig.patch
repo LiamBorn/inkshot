@@ -1,0 +1,16 @@
+--- SpecialConfig.before.lua	2026-10-07 16:54:37
++++ SpecialConfig.lua	2026-10-07 16:54:37
+@@ -24,6 +24,13 @@
+ 		RemoteFastForward = 0.5, -- seconds a client catches a remote canister/cloud up at most
+ 	},
+ 
++	-- (2026-10-07, user request: "the only way to unlock them is by waiting for the 5 seconds to be counted down")
++	-- the special is locked for Seconds after every spawn and after every use (from the moment it ends), while a
++	-- match is live; record attribute SpecialLockedUntil, the HUD's ability slot 1 counts it down
++	Lock = {
++		Seconds = 5,
++	},
++
+ 	Specials = {
+ 		------------------------------------------------------------------------------------------------
+ 		-- Tidal Slam: leap + ground-pound shockwave. INKWAVE_Weapons.md §E.2 (actor.js:773-846).

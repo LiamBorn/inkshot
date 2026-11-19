@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\t\t\tt.expect(root.Crosshair.InkTank.Fill.Size.Y.Scale).toBeCloseTo(9 / 12, 1e-6)\n\t\t\tt.expect(bottom(root.Crosshair.InkTank.Fill)).toBeCloseTo(1, 1e-6)\n",
+  "new_string": "\t\t\tt.expect(root.Crosshair.InkTank.Fill.Size.Y.Scale).toBeCloseTo(9 / 12, 1e-6)\n\t\t\tt.expect(bottom(root.Crosshair.InkTank.Fill)).toBeCloseTo(1, 1e-6)\n\t\t\t-- (2026-10-12, crosshair redesign) a rig screen's horizontal gauge shows the same share (the old fill above is\n\t\t\t-- still written, hidden)\n\t\t\tlocal rig = (view :: any).Crosshair\n\t\t\tif rig ~= nil then\n\t\t\t\tt.expect(rig.Gauge.Fraction).toBeCloseTo(9 / 12, 0.01)\n\t\t\tend\n"
+ }
+]

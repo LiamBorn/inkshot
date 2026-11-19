@@ -1,0 +1,18 @@
+[
+ {
+  "old": "-- (M1, M2, M9), phones x1.2 (D11, on a drawn clone) and reduced motion (M15). The motion maths have their own cases.\n",
+  "new": "-- (M1, M2, M9), phones x1.2 (D11, on a drawn clone) and reduced motion (M15). The motion maths have their own cases.\n-- (2026-10-20, matchmaking build; reference/matchmaking/build/banner/CHANGES.md) the SPAWN test: SpawnAction\n-- \"Matchmaking\" opens the Gamemodes screen (also between rounds), \"Deploy\" / a missing Gamemodes screen deploy.\n"
+ },
+ {
+  "old": "type Env = { Has: boolean, Focus: boolean }\n",
+  "new": "type Env = { Has: boolean, Focus: boolean, SpawnAction: string? }\n"
+ },
+ {
+  "old": "\t\tFocus = function(): boolean\n\t\t\treturn env.Focus\n\t\tend,\n\t}\nend\n",
+  "new": "\t\tFocus = function(): boolean\n\t\t\treturn env.Focus\n\t\tend,\n\t\t-- (2026-10-20, matchmaking build) LobbyController's SpawnAction: \"Deploy\" unless a case asks for the SPAWN test\n\t\tSpawnAction = function(): string\n\t\t\treturn env.SpawnAction or \"Deploy\"\n\t\tend,\n\t}\nend\n"
+ },
+ {
+  "old": "\t\tt.it(\"badges count real things only (D12): the frame's placeholder 2s never show; 9+; 0 hides; Loadout seen clears\", function()",
+  "new": "\t\t-- (2026-10-20, matchmaking build; reference/matchmaking/PLAN.md §6 D1, code_map/BACKEND.md §E4)\n\t\tt.it(\"the SPAWN test: SpawnAction Matchmaking opens Gamemodes with SPAWN's press, also between rounds; Deploy and a missing screen deploy\", function()\n\t\t\tlocal gui, binder, calls, env = bind()\n\t\t\tenv.SpawnAction = \"Matchmaking\"\n\t\t\tbinder:SetSpawn(\"Ready\", true, \"Press F\")\n\t\t\tt.expect(UiFx.Activate(binder.Spawn)).toBe(true)\n\t\t\tt.expect(calls.Deploys).toBe(0)\n\t\t\tt.expect(calls.Open).toEqual({ \"Gamemodes\" })\n\t\t\tt.expect(binder:Inspect().SpawnQueued).toBe(false)\n\t\t\tbinder:Destroy()\n\t\t\tgui:Destroy()\n\t\t\t-- between rounds: no queued deploy, the screen opens\n\t\t\tlocal gui2, binder2, calls2, env2 = bind()\n\t\t\tenv2.SpawnAction = \"Matchmaking\"\n\t\t\tbinder2:SetSpawn(\"Loading\", false, \"Press F\")\n\t\t\tUiFx.Activate(binder2.Spawn)\n\t\t\tt.expect(calls2.Deploys).toBe(0)\n\t\t\tt.expect(binder2:Inspect().SpawnQueued).toBe(false)\n\t\t\tt.expect(calls2.Open).toEqual({ \"Gamemodes\" })\n\t\t\tbinder2:Destroy()\n\t\t\tgui2:Destroy()\n\t\t\t-- no Gamemodes screen (not registered / rolled back): today's deploy\n\t\t\tlocal gui3, binder3, calls3, env3 = bind()\n\t\t\tenv3.SpawnAction = \"Matchmaking\"\n\t\t\tenv3.Has = false\n\t\t\tbinder3:SetSpawn(\"Ready\", true, \"Press F\")\n\t\t\tUiFx.Activate(binder3.Spawn)\n\t\t\tt.expect(calls3.Deploys).toBe(1)\n\t\t\tt.expect(calls3.Open).toEqual({})\n\t\t\tbinder3:Destroy()\n\t\t\tgui3:Destroy()\n\t\t\t-- the rollback (SpawnAction \"Deploy\", or LobbyController:Spawn({ Direct = true })): today's deploy\n\t\t\tlocal gui4, binder4, calls4, env4 = bind()\n\t\t\tenv4.SpawnAction = \"Deploy\"\n\t\t\tbinder4:SetSpawn(\"Ready\", true, \"Press F\")\n\t\t\tUiFx.Activate(binder4.Spawn)\n\t\t\tt.expect(calls4.Deploys).toBe(1)\n\t\t\tt.expect(calls4.Open).toEqual({})\n\t\t\tbinder4:Destroy()\n\t\t\tgui4:Destroy()\n\t\t\t-- the live template carries a known SpawnAction (\"Matchmaking\" while the test runs, \"Deploy\" / none = rollback)\n\t\t\tlocal value = (template() :: ScreenGui):GetAttribute(\"SpawnAction\")\n\t\t\tt.expect(value == nil or value == \"Matchmaking\" or value == \"Deploy\").toBe(true)\n\t\tend)\n\n\t\tt.it(\"badges count real things only (D12): the frame's placeholder 2s never show; 9+; 0 hides; Loadout seen clears\", function()"
+ }
+]

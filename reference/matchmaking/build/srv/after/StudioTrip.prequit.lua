@@ -1,0 +1,212 @@
+--!strict
+--[[
+	StudioTrip — (matchmaking 2026-10-20, BACKEND.md §F; reference/matchmaking/build/CONTRACT.md "Studio trip")
+	TeleportService does not work in Studio, so the Studio mock adapter only RECORDS a teleport. The trip plays, in this
+	one server, what a real teleport does:
+
+	  * Leave — a matched group's teleport to its reserved server (TeleportData Kind "Match"): the players hear
+	    Notify { Kind = "MatchTrip", Data = { Phase = "Arrive", Hint = <TeleportData> } } (their client covers the
+	    screen with the arrival screen), this server plays a match server (SetRole "Match": Deployment's role override +
+	    ReplicatedStorage ServerRole), the lobby rotation pauses (Suspend = RotationService:SuspendForTests: no results,
+	    rotation bots leave, the classic flow, MatchService idle with its default policy), then a MatchPlaceReceiver
+	    reads the match record from the mock store under that reservation's PrivateServerId and starts the match here.
+	    Players of the same match teleported later (other lobby groups, late joiners) simply arrive into it.
+	  * Return — when the receiver sends everyone back (TeleportData Kind "Return" with a trip-ending Reason: the match
+	    ended, was aborted or never started), the receiver stops, the role goes back to "Lobby", the players hear
+	    Notify { Phase = "Return", Hint } (their client plays the lobby's full opening) and the rotation resumes.
+	  * A player sent back alone ("NotInMatch", "Quit") cannot leave a Studio server: logged only.
+	One trip at a time: a teleport to another reserved server while one runs is refused ("StudioTripBusy"; TeleportWatch
+	retries, then the search starts again). Studio only (MatchmakingService wraps the mock adapter in Studio).
+	Owner: matchmaking build (mm-srv).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+
+export type Hooks = {
+	Suspend: () -> (() -> ()), -- pauses the lobby rotation; returns the resume function (both may yield)
+	SetRole: (role: "Lobby" | "Match") -> (),
+	Notify: (players: { Player }, data: { [string]: any }) -> (),
+	StartReceiver: (privateServerId: string) -> any,
+	StopReceiver: () -> (),
+	Forget: ((player: Player) -> ())?, -- the teleport "worked": nothing for TeleportWatch to retry
+	Spawn: ((fn: () -> ()) -> ())?, -- default task.spawn
+	Log: Log.Logger?,
+}
+
+export type TripState = {
+	Active: boolean,
+	Phase: "Idle" | "Starting" | "Playing" | "Returning",
+	PrivateServerId: string?,
+	MatchId: string?,
+	UserIds: { number },
+	Trips: number, -- trips started since the server booted
+	LastReturn: string?, -- the Reason of the last trip's end
+}
+
+export type StudioTrip = {
+	GetState: (self: StudioTrip) -> TripState,
+	-- DevBridge: plays an arrival / a return without a formed match (the client half's own tests)
+	Arrive: (self: StudioTrip, players: { Player }, hint: any) -> (),
+	Return: (self: StudioTrip, reason: string?) -> boolean,
+}
+
+-- Reasons a receiver sends EVERYONE back with (the trip ends); anything else is a single player.
+local TRIP_ENDS: { [string]: boolean } = {
+	MatchEnded = true,
+	Aborted = true,
+	NoMatchRecord = true,
+	RecordUnavailable = true,
+	NobodyArrived = true,
+	StartFailed = true,
+}
+
+local StudioTrip = {}
+
+StudioTrip.TRIP_ENDS = TRIP_ENDS
+
+--[[
+	Wraps `adapter` (the Studio mock: Reservations, TeleportToReserved, TeleportToPlace) in place and returns the trip.
+	The adapter keeps recording every teleport; FailTeleport still fails it (no trip then).
+]]
+function StudioTrip.wrap(adapter: any, hooks: Hooks): StudioTrip
+	local log = hooks.Log or Log.new("StudioTrip")
+	local spawn: (fn: () -> ()) -> () = hooks.Spawn or function(fn: () -> ())
+		task.spawn(fn)
+	end
+	local toReserved = adapter.TeleportToReserved
+	local toPlace = adapter.TeleportToPlace
+	local state: TripState = { Active = false, Phase = "Idle", PrivateServerId = nil, MatchId = nil, UserIds = {}, Trips = 0, LastReturn = nil }
+	local tripPlayers: { Player } = {}
+	local resume: (() -> ())? = nil
+	local trip = {}
+
+	local function serverIdOf(accessCode: string): string?
+		for _, reservation in adapter.Reservations do
+			if reservation.AccessCode == accessCode then
+				return reservation.PrivateServerId
+			end
+		end
+		return nil
+	end
+
+	local function arrive(players: { Player }, hint: any)
+		for _, player in players do
+			if table.find(tripPlayers, player) == nil then
+				table.insert(tripPlayers, player)
+				table.insert(state.UserIds, player.UserId)
+			end
+			local forget = hooks.Forget
+			if forget ~= nil then
+				forget(player)
+			end
+		end
+		hooks.Notify(players, { Phase = "Arrive", Hint = hint })
+	end
+
+	local function finish(reason: string, hint: any)
+		if not state.Active then
+			return
+		end
+		state.Phase = "Returning"
+		state.LastReturn = reason
+		local players = table.clone(tripPlayers)
+		log:Info("Studio trip %s ends (%s): back to the lobby", tostring(state.MatchId), reason)
+		hooks.StopReceiver()
+		hooks.SetRole("Lobby")
+		hooks.Notify(players, { Phase = "Return", Hint = hint })
+		local resumeRotation = resume
+		resume = nil
+		state.Active = false
+		state.Phase = "Idle"
+		state.PrivateServerId = nil
+		state.MatchId = nil
+		state.UserIds = {}
+		table.clear(tripPlayers)
+		if resumeRotation ~= nil then
+			spawn(function()
+				local ok, problem = pcall(resumeRotation)
+				if not ok then
+					log:Warn("the rotation did not resume after the Studio trip: %s", tostring(problem))
+				end
+			end)
+		end
+	end
+
+	adapter.TeleportToReserved = function(self: any, players: { Player }, placeId: number, accessCode: string, data: any?): (boolean, string?)
+		local isMatch = type(data) == "table" and data.Kind == "Match"
+		local serverId = if isMatch then serverIdOf(accessCode) else nil
+		if isMatch and state.Active and serverId ~= state.PrivateServerId then
+			log:Warn("a Studio trip runs already (%s): the teleport to %s waits", tostring(state.PrivateServerId), tostring(serverId))
+			return false, "StudioTripBusy"
+		end
+		local ok, err = toReserved(self, players, placeId, accessCode, data)
+		if not ok or not isMatch or serverId == nil then
+			return ok, err
+		end
+		if state.Active then
+			arrive(players, data) -- another group of the same match (or a late joiner)
+			return true, nil
+		end
+		state.Active = true
+		state.Phase = "Starting"
+		state.Trips += 1
+		state.PrivateServerId = serverId
+		state.MatchId = if type((data :: any).MatchId) == "string" then (data :: any).MatchId else nil
+		log:Info("Studio trip to %s (match %s) for %d player(s)", serverId, tostring(state.MatchId), #players)
+		arrive(players, data)
+		hooks.SetRole("Match")
+		spawn(function()
+			local ok2, result = pcall(hooks.Suspend)
+			if ok2 then
+				resume = result
+			else
+				log:Warn("the lobby rotation could not be paused for the Studio trip: %s", tostring(result))
+			end
+			if state.Active and state.PrivateServerId == serverId then
+				state.Phase = "Playing"
+				hooks.StartReceiver(serverId)
+			end
+		end)
+		return true, nil
+	end
+
+	adapter.TeleportToPlace = function(self: any, players: { Player }, placeId: number, data: any?): (boolean, string?)
+		local ok, err = toPlace(self, players, placeId, data)
+		if not ok then
+			return ok, err
+		end
+		local reason = if type(data) == "table" and data.Kind == "Return" then data.Reason else nil
+		if state.Active and type(reason) == "string" and TRIP_ENDS[reason] then
+			finish(reason, data)
+		elseif state.Active then
+			for _, player in players do
+				log:Info("Studio trip: user %d would go back to a lobby (%s); a Studio player stays", player.UserId, tostring(reason))
+			end
+		end
+		return true, nil
+	end
+
+	function trip.GetState(_self: StudioTrip): TripState
+		local copy = table.clone(state)
+		copy.UserIds = table.clone(state.UserIds)
+		return copy
+	end
+
+	function trip.Arrive(_self: StudioTrip, players: { Player }, hint: any)
+		hooks.Notify(players, { Phase = "Arrive", Hint = hint })
+	end
+
+	function trip.Return(_self: StudioTrip, reason: string?): boolean
+		if not state.Active then
+			return false
+		end
+		finish(reason or "Manual", { Kind = "Return", FromMatchId = state.MatchId, Reason = reason or "Manual" })
+		return true
+	end
+
+	return trip :: any
+end
+
+return StudioTrip

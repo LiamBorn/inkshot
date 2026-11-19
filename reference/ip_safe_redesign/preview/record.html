@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>InkShot redesign previs</title>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js"}}</script>
+<style>
+@font-face { font-family: Fredoka; src: url(FredokaOne-Regular.ttf); }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #14121c; color: #fff; font-family: Fredoka, sans-serif; }
+#bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 30% 0%, #2a2140 0%, #14121c 60%), #14121c; }
+#title { position: absolute; left: 60px; top: 34px; font-size: 56px; letter-spacing: .5px; }
+#title .n { display: inline-block; min-width: 64px; height: 64px; line-height: 66px; text-align: center; border-radius: 18px; background: #b8fa02; color: #15131d; margin-right: 18px; font-size: 44px; vertical-align: 6px; }
+#tag { position: absolute; right: 60px; top: 50px; font-size: 26px; padding: 10px 20px; border-radius: 999px; background: rgba(255,255,255,.08); color: #d9d3ef; }
+.pane { position: absolute; top: 176px; width: 900px; height: 506px; }
+#L { left: 40px; } #R { left: 980px; }
+.gl, .gl canvas { position: absolute; inset: 0; width: 900px; height: 506px; border-radius: 22px; }
+.frame { position: absolute; inset: -5px; border-radius: 26px; border: 5px solid var(--c); pointer-events: none; }
+.chip { position: absolute; top: -48px; left: 0; font-size: 26px; padding: 6px 18px 4px; border-radius: 12px; background: var(--c); color: var(--t); }
+.hud { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; }
+.beats { position: absolute; top: 708px; width: 900px; font-size: 27px; line-height: 1.25; }
+#BL { left: 40px; } #BR { left: 980px; }
+.beat { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 10px; color: rgba(255,255,255,.34); transition: none; }
+.beat .d { flex: 0 0 auto; width: 14px; height: 14px; margin-top: 10px; border-radius: 50%; background: rgba(255,255,255,.22); }
+.beat.on { color: #fff; } .beat.on .d { background: var(--c); box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 30%, transparent); }
+.beat.done { color: rgba(255,255,255,.6); } .beat.done .d { background: rgba(255,255,255,.5); }
+#foot { position: absolute; left: 60px; right: 60px; top: 990px; font-size: 24px; color: #a59fc0; }
+#prog { position: absolute; left: 0; bottom: 0; height: 8px; background: #b8fa02; }
+/* pane HUD widgets */
+.hbar { position: absolute; width: 270px; padding: 10px 14px; border-radius: 14px; background: rgba(12,10,22,.62); font-size: 18px; }
+.hbar .hl { color: #cfc8e8; margin-bottom: 6px; } .hbar .ht { height: 12px; border-radius: 6px; background: rgba(255,255,255,.14); overflow: hidden; }
+.hbar .hf { height: 100%; border-radius: 6px; } .hbar .hv { position: absolute; right: 14px; top: 10px; color: #fff; }
+.htag { position: absolute; font-size: 20px; padding: 6px 14px 4px; border-radius: 10px; white-space: nowrap; }
+.harc { position: absolute; width: 84px; height: 84px; } .harc .al { position: absolute; left: 0; right: 0; top: 86px; text-align: center; font-size: 16px; color: #e8e4f6; text-shadow: 0 2px 4px #0008; }
+.hpin { position: absolute; transform: translate(-50%, -100%); font-size: 20px; white-space: nowrap; text-shadow: 0 2px 6px #000a; }
+.pin { padding: 6px 12px 4px; border-radius: 12px; background: #b8fa02; color: #15131d; border: 3px solid #fff; }
+.dmg { color: #ff4d6d; font-size: 26px; } .dmg.big { font-size: 34px; }
+.cursor { position: absolute; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 34px solid #fff; transform: rotate(-30deg); filter: drop-shadow(0 3px 4px #0009); }
+.dim { position: absolute; inset: 0; background: #0b0a12; }
+.big { position: absolute; left: 0; right: 0; text-align: center; }
+.banner { position: absolute; left: 50%; top: 140px; transform: translateX(-50%) rotate(-4deg); font-size: 84px; padding: 8px 46px 2px; border-radius: 26px; white-space: nowrap; }
+.sub { position: absolute; left: 50%; top: 262px; transform: translateX(-50%); font-size: 30px; color: #fff; text-shadow: 0 2px 6px #000b; white-space: nowrap; }
+.feed { position: absolute; right: 22px; top: 22px; font-size: 22px; padding: 8px 16px 6px; border-radius: 12px; background: rgba(12,10,22,.7); }
+.feat { position: absolute; left: 50%; top: 360px; transform: translateX(-50%); font-size: 46px; padding: 6px 30px 2px; border-radius: 999px; white-space: nowrap; }
+.tip { position: absolute; left: 22px; right: 22px; bottom: 18px; font-size: 22px; padding: 10px 16px 8px; border-radius: 12px; background: rgba(12,10,22,.7); color: #e8e4f6; }
+.gauge { position: absolute; left: 24px; top: 24px; width: 120px; height: 120px; }
+.gauge .lab { position: absolute; left: 0; right: 0; top: 124px; text-align: center; font-size: 18px; color: #fff; text-shadow: 0 2px 4px #000a; }
+.pop { position: absolute; font-size: 30px; transform: translate(-50%, -50%); text-shadow: 0 2px 6px #000b; white-space: nowrap; }
+</style></head>
+<body>
+<div id="bg"></div>
+<div id="title"><span class="n">1</span><span id="tt"></span></div>
+<div id="tag"></div>
+<div class="pane" id="L"><div class="gl"></div><div class="hud"></div><div class="frame"></div><div class="chip"></div></div>
+<div class="pane" id="R"><div class="gl"></div><div class="hud"></div><div class="frame"></div><div class="chip"></div></div>
+<div class="beats" id="BL"></div><div class="beats" id="BR"></div>
+<div id="foot"></div><div id="prog"></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>

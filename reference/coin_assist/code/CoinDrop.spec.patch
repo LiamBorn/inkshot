@@ -1,0 +1,163 @@
+--- CoinDrop.spec.before.lua	2026-10-08 18:12:19
++++ new/CoinDrop.spec.lua	2026-10-08 18:15:54
+@@ -26,10 +26,12 @@
+ end
+ 
+ type Collected = { Position: Vector3, Chain: number }
++type Landed = { Position: Vector3, Normal: Vector3 }
+ 
+-local function newDrop(ground: CoinDrop.GroundCast?): (CoinDrop.CoinDrop, Folder, { Collected })
++local function newDrop(ground: CoinDrop.GroundCast?): (CoinDrop.CoinDrop, Folder, { Collected }, { Landed })
+ 	local holder = Instance.new("Folder")
+ 	local collected: { Collected } = {}
++	local landed: { Landed } = {}
+ 	local drop = CoinDrop.new({
+ 		Parent = holder,
+ 		Ground = ground,
+@@ -37,8 +39,21 @@
+ 		OnCollect = function(position: Vector3, chain: number)
+ 			table.insert(collected, { Position = position, Chain = chain })
+ 		end,
++		OnLand = function(position: Vector3, normal: Vector3)
++			table.insert(landed, { Position = position, Normal = normal })
++		end,
+ 	})
+-	return drop, holder, collected
++	return drop, holder, collected, landed
++end
++
++local function splatsIn(holder: Instance): { BasePart }
++	local list = {}
++	for _, child in holder:GetChildren() do
++		if child.Name == "CoinSplat" and child:IsA("BasePart") then
++			table.insert(list, child)
++		end
++	end
++	return list
+ end
+ 
+ local function run(drop: CoinDrop.CoinDrop, seconds: number, target: Vector3?)
+@@ -57,7 +72,10 @@
+ 			t.expect(CoinDrop.pieces(ProgressionConfig.Currency.PerSplat)).toBe(
+ 				math.clamp(math.floor(ProgressionConfig.Currency.PerSplat / CFG.CoinsPerPiece + 0.5), 1, CFG.MaxPieces)
+ 			)
+-			t.expect(CoinDrop.pieces(5)).toBe(5)
++			-- (2026-10-08, user request: "add more coins") CoinsPerPiece 0.5: two pieces per coin earned
++			t.expect(CFG.CoinsPerPiece).toBe(0.5)
++			t.expect(CoinDrop.pieces(5)).toBe(10)
++			t.expect(CoinDrop.pieces(3)).toBe(6)
+ 			t.expect(CoinDrop.pieces(0)).toBe(0)
+ 			t.expect(CoinDrop.pieces(-3)).toBe(0)
+ 			t.expect(CoinDrop.pieces(0 / 0)).toBe(0)
+@@ -276,6 +294,80 @@
+ 			holder:Destroy()
+ 		end)
+ 
++		-- (2026-10-08, user request: "coins that splat on the ground")
++		t.it("each coin's first landing splats gold flat on the ground, once; the splats pop in, hold and fade", function()
++			local drop, holder, _, landed = newDrop(flatGround)
++			drop:Spawn(ORIGIN, 5, 0)
++			run(drop, 0.3, nil)
++			t.expect(drop:GetState().Splats).toBe(0) -- still in the air
++			run(drop, 1.7, nil) -- landed and bounced
++			t.expect(drop:GetState().Splats).toBe(5)
++			t.expect(#landed).toBe(5)
++			local splats = splatsIn(holder)
++			t.expect(#splats).toBe(5)
++			for index, part in splats do
++				local decal = part:FindFirstChildOfClass("Decal")
++				t.expect(decal ~= nil).toBe(true)
++				t.expect((decal :: Decal).Texture).toBe(CFG.Splat.Image)
++				t.expect((decal :: Decal).Face).toBe(Enum.NormalId.Top)
++				t.expect(part.CFrame.UpVector:Dot(Vector3.yAxis)).toBeGreaterThan(0.999) -- flat on the floor
++				t.expect(part.Position.Y).toBeCloseTo(CFG.Splat.Lift, 1e-3)
++				t.expect(part.Size.X).toBeGreaterThanOrEqual(CFG.Splat.Size[1] * 0.85)
++				t.expect(part.Size.X).toBeLessThanOrEqual(CFG.Splat.Size[2] * 1.15)
++				t.expect(part.CanCollide).toBe(false)
++				t.expect(part.CanQuery).toBe(false)
++				t.expect(part.CanTouch).toBe(false)
++				t.expect(landed[index].Normal).toBe(Vector3.yAxis)
++				t.expect(landed[index].Position.Y).toBeCloseTo(0, 1e-3)
++			end
++			-- a splat is under the coin that made it, not at the burst
++			local near = 0
++			for _, coin in drop:GetCoins() do
++				for _, part in splats do
++					if Vector3.new(part.Position.X - coin.Position.X, 0, part.Position.Z - coin.Position.Z).Magnitude < 4 then
++						near += 1
++						break
++					end
++				end
++			end
++			t.expect(near).toBe(5)
++			run(drop, CFG.Splat.Grow + CFG.Splat.Hold + CFG.Splat.Fade, nil)
++			t.expect(drop:GetState().Splats).toBe(0)
++			t.expect(#splatsIn(holder)).toBe(0)
++			t.expect(#landed).toBe(5) -- bounces and the rest never splat again
++			holder:Destroy()
++		end)
++
++		t.it("an impact squashes the coin wide and flat, then it springs back", function()
++			local wide, flat = CoinDrop.squash(0)
++			t.expect(wide).toBeCloseTo(1 + CFG.Squash.Wide, 1e-9)
++			t.expect(flat).toBeCloseTo(1 - CFG.Squash.Flat, 1e-9)
++			local midWide, midFlat = CoinDrop.squash(CFG.Squash.Time / 2)
++			t.expect(midWide).toBeGreaterThan(1)
++			t.expect(midWide).toBeLessThan(wide)
++			t.expect(midFlat).toBeLessThan(1)
++			t.expect(midFlat).toBeGreaterThan(flat)
++			for _, age in { CFG.Squash.Time, 10, math.huge, -1, 0 / 0 } do
++				local w, f = CoinDrop.squash(age)
++				t.expect(w).toBe(1)
++				t.expect(f).toBe(1)
++			end
++			-- on a real landing the coin's art is drawn squashed for a moment
++			local drop, holder = newDrop(flatGround)
++			drop:Spawn(ORIGIN, 1, 0)
++			local squashed = false
++			for _ = 1, 120 do
++				drop:Step(DT, nil)
++				for _, d in holder:GetDescendants() do
++					if d.Name == "Art" and d:IsA("ImageLabel") and d.Position.Y.Scale > 0.5 + 1e-3 then
++						squashed = true
++					end
++				end
++			end
++			t.expect(squashed).toBe(true)
++			holder:Destroy()
++		end)
++
+ 		t.it("a splat over the sea (no ground): the coins hover just below the burst", function()
+ 			local drop, holder = newDrop(nil)
+ 			drop:Spawn(ORIGIN, 3, nil)
+@@ -284,6 +376,7 @@
+ 			for _, coin in drop:GetCoins() do
+ 				t.expect(math.abs(coin.Position.Y - (ORIGIN.Y - CFG.HoverDrop))).toBeLessThan(CFG.Bob.Amplitude + 0.05)
+ 			end
++			t.expect(drop:GetState().Splats).toBe(0) -- nothing to splat on
+ 			holder:Destroy()
+ 		end)
+ 
+@@ -341,9 +434,12 @@
+ 			local drop, holder = newDrop(flatGround)
+ 			drop:Spawn(ORIGIN, 5, 0)
+ 			run(drop, 0.2, nil)
++			run(drop, 1.5, nil) -- landed: splats on the ground
++			t.expect(drop:GetState().Splats).toBeGreaterThan(0)
+ 			drop:Clear()
+ 			t.expect(drop:GetState().Live).toBe(0)
+ 			t.expect(drop:GetState().Bursts).toBe(0)
++			t.expect(drop:GetState().Splats).toBe(0)
+ 			t.expect(#holder:GetChildren()).toBe(0)
+ 			t.expect(drop:Spawn(Vector3.new(0 / 0, 0, 0), 5, 0)).toBe(0)
+ 			t.expect(drop:Spawn(ORIGIN, 0, 0)).toBe(0)
+@@ -362,7 +458,8 @@
+ 			t.expect(string.match(CFG.Flare.Image, "^rbxassetid://%d+$")).toBeTruthy()
+ 			local styles = FXConfig.Styles :: any
+ 			local recipes = FXConfig.Recipes :: any
+-			for _, name in { "CoinBurst", "CoinPickup" } do
++			t.expect(string.match(CFG.Splat.Image, "^rbxassetid://%d+$")).toBeTruthy()
++			for _, name in { "CoinBurst", "CoinPickup", "CoinSplat" } do
+ 				local recipe = recipes[name]
+ 				t.expect(recipe).toBeTruthy()
+ 				t.expect(recipe.Critical).toBe(true)

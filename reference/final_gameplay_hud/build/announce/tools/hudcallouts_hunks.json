@@ -1,0 +1,86 @@
+[
+ {
+  "old_string": "\t  HudCallouts.inkName(teamId, palette?) -> string   the palette's ink name (\"Magenta\"); TeamConfig has no helper.\n\t  The match HUD's Store:TeamName(teamId) already reads the team folder's DisplayName (the same name).\n]]",
+  "new_string": "\t  HudCallouts.inkName(teamId, palette?) -> string   the palette's ink name (\"Magenta\"); TeamConfig has no helper.\n\t  The match HUD's Store:TeamName(teamId) already reads the team folder's DisplayName (the same name).\n\t(2026-10-21, FinalGameplayHUD: reference/final_gameplay_hud/build/announce/CHANGES.md; PLAN \u00a77, D10 / D14 / D23) On a\n\tDesign = \"Final\" template (read when it binds) the announcement plate (GameplayHUDNew.Final.Announce, lane A) shares\n\tthis spot: the plate, the call-out, the kill banner and the countdown ring show one at a time, through attributes on\n\tthe Screen frame: this module writes SpotCallout / SpotBanner / SpotCountdown, Announce writes SpotPlate /\n\tSpotPlateFlag. Without Design = \"Final\" nothing below applies.\n\t  - no SpecialPrompt pill: the special's prompt is Announce's lane B; the other notifications (GO!, OVERTIME!, Toast /\n\t    Banner texts) show in the call-out like the time call-outs (Rest alone, centred)\n\t  - :TeamCallout shows nothing (the plate shows the CTF flag lines); :Banner skips \"Splat Streak xN\" (D10)\n\t  - a kill-banner line never starts while a plate is up or the countdown runs, and gives way when a flag plate\n\t    comes in or the countdown starts (one that only just popped in shows again after the plate); the wait behind a\n\t    plate doesn't count toward going stale\n\t  - a call-out waits while a flag plate is up (any other plate gives way to it); a quest call-out waits for any plate\n\t  - the countdown ring waits while a plate, a call-out or a kill-banner line is up, and lands again after\n]]"
+ },
+ {
+  "old_string": "\t_captured: { GuiObject }, -- parts this module captured for Fade (forgotten on Destroy)\n}",
+  "new_string": "\t_captured: { GuiObject }, -- parts this module captured for Fade (forgotten on Destroy)\n\t-- (2026-10-21, FinalGameplayHUD)\n\t_final: boolean, -- the screen's Design is \"Final\" (read when it bound): the plate shares the spot, no pill\n\t_calloutPending: Showing?, -- a call-out waiting for a flag plate to go\n\t_countdownHeld: boolean, -- the ring waited for the spot (it lands again when it comes back)\n\t_plateFreeAt: number, -- the last frame a plate was up (the banner's wait behind it doesn't go stale)\n}"
+ },
+ {
+  "old_string": "function HudCallouts.new(screenRoot: Instance): HudCallouts?\n\tlocal banner = Ui.gui(screenRoot, \"KillBanner\")",
+  "new_string": "-- (2026-10-21, FinalGameplayHUD) The shared spot's attributes on the Screen frame (Announce writes SpotPlate*).\nlocal function plateUp(self: HudCallouts): boolean\n\treturn self._final and self._root:GetAttribute(\"SpotPlate\") == true\nend\n\nlocal function plateFlag(self: HudCallouts): boolean\n\treturn self._final and self._root:GetAttribute(\"SpotPlateFlag\") == true\nend\n\nlocal function setSpot(self: HudCallouts, name: string, value: boolean)\n\tif self._root:GetAttribute(name) ~= value then\n\t\tself._root:SetAttribute(name, value)\n\tend\nend\n\n-- What this module holds of the spot: a call-out (showing, or waiting for a flag plate), a kill-banner line, the\n-- last-10-s countdown.\nlocal function writeSpot(self: HudCallouts)\n\tif not self._final then\n\t\treturn\n\tend\n\tsetSpot(self, \"SpotCallout\", self._calloutShowing ~= nil or self._calloutPending ~= nil)\n\tsetSpot(self, \"SpotBanner\", self._bannerShowing ~= nil)\n\tsetSpot(self, \"SpotCountdown\", self._countdownValue ~= nil)\nend\n\nfunction HudCallouts.new(screenRoot: Instance): HudCallouts?\n\tlocal banner = Ui.gui(screenRoot, \"KillBanner\")"
+ },
+ {
+  "old_string": "\t\t_line = nil,\n\t\t_captured = {},\n\t}\n\tlocal self = setmetatable(fields, HudCallouts)",
+  "new_string": "\t\t_line = nil,\n\t\t_captured = {},\n\t\t_final = false,\n\t\t_calloutPending = nil,\n\t\t_countdownHeld = false,\n\t\t_plateFreeAt = -math.huge,\n\t}\n\tlocal self = setmetatable(fields, HudCallouts)"
+ },
+ {
+  "old_string": "\t-- (2026-10-16, GameplayHUDNew) the new countdown and call-out, each detected on its own part\n\tsetUpNew(self, gui)",
+  "new_string": "\t-- (2026-10-16, GameplayHUDNew) the new countdown and call-out, each detected on its own part\n\tsetUpNew(self, gui)\n\t-- (2026-10-21, FinalGameplayHUD) the Final template: the announcement plate shares the spot, no pill (lane B)\n\tself._final = gui ~= nil and gui:GetAttribute(\"Design\") == \"Final\""
+ },
+ {
+  "old_string": "function HudCallouts.HasPrompt(self: HudCallouts): boolean\n\treturn self._prompt ~= nil\nend",
+  "new_string": "function HudCallouts.HasPrompt(self: HudCallouts): boolean\n\t-- (2026-10-21, FinalGameplayHUD) on Final the call-out shows the notifications\n\treturn self._prompt ~= nil or (self._final and self._callout ~= nil)\nend"
+ },
+ {
+  "old_string": "\tlocal lineKind = kind or \"Feat\"\n\tlocal showing = self._bannerShowing",
+  "new_string": "\tlocal lineKind = kind or \"Feat\"\n\tif self._final and lineKind == \"Streak\" then\n\t\treturn -- (2026-10-21, FinalGameplayHUD D10) the announcement plate shows every streak, the viewer's too\n\tend\n\tlocal showing = self._bannerShowing"
+ },
+ {
+  "old_string": "\tlocal showing = self._bannerShowing\n\tif showing ~= nil and now >= showing.Ends + bannerOut(self, showing) then\n\t\tself._bannerShowing = nil\n\t\tself._bannerFreeAt = now + BANNER_GAP\n\t\tshowing = nil\n\tend\n\t-- (2026-10-06) the time call-out holds the slot: nothing starts until it has gone, and the wait behind it\n\t-- doesn't count toward a line going stale\n\tif showing == nil and now >= self._bannerFreeAt and now >= self._calloutFreeAt then\n\t\twhile #self._bannerQueue > 0 do\n\t\t\tlocal item = table.remove(self._bannerQueue, 1) :: Item\n\t\t\tif now - math.max(item.At, self._calloutFreeAt) <= bannerStale(self) then\n\t\t\t\tshowing = { Text = item.Text, Kind = item.Kind, Started = now, Ends = now + bannerIn(self) + item.Hold, Priority = 0 }\n\t\t\t\tself._bannerShowing = showing\n\t\t\t\tUi.setText(self._bannerTitle, item.Text)\n\t\t\t\tbreak\n\t\t\tend\n\t\tend\n\tend",
+  "new_string": "\tlocal showing = self._bannerShowing\n\t-- (2026-10-21, FinalGameplayHUD D23) the announcement plate and the countdown hold the spot: a line showing gives\n\t-- way (a flag plate cut in: one that only just popped in shows again after it), none starts meanwhile, and the wait\n\t-- behind a plate doesn't count toward going stale\n\tlocal plate = plateUp(self)\n\tif plate then\n\t\tself._plateFreeAt = now\n\tend\n\tlocal held = plate or (self._final and (self._countdownValue ~= nil or self._calloutPending ~= nil))\n\tif showing ~= nil and held and now < showing.Ends then\n\t\tif plate and now - showing.Started < bannerIn(self) + BANNER_REPLAY then\n\t\t\ttable.insert(self._bannerQueue, 1, { Text = showing.Text, Kind = showing.Kind, Hold = HudCallouts.BannerHold, Priority = 0, At = now })\n\t\t\tif #self._bannerQueue > BANNER_QUEUE then\n\t\t\t\ttable.remove(self._bannerQueue)\n\t\t\tend\n\t\tend\n\t\tshowing.Ends = now\n\t\tshowing.Cut = true\n\tend\n\tif showing ~= nil and now >= showing.Ends + bannerOut(self, showing) then\n\t\tself._bannerShowing = nil\n\t\tself._bannerFreeAt = now + BANNER_GAP\n\t\tshowing = nil\n\tend\n\t-- (2026-10-06) the time call-out holds the slot: nothing starts until it has gone, and the wait behind it\n\t-- doesn't count toward a line going stale\n\tif showing == nil and not held and now >= self._bannerFreeAt and now >= self._calloutFreeAt then\n\t\twhile #self._bannerQueue > 0 do\n\t\t\tlocal item = table.remove(self._bannerQueue, 1) :: Item\n\t\t\tif now - math.max(item.At, self._calloutFreeAt, self._plateFreeAt) <= bannerStale(self) then\n\t\t\t\tshowing = { Text = item.Text, Kind = item.Kind, Started = now, Ends = now + bannerIn(self) + item.Hold, Priority = 0 }\n\t\t\t\tself._bannerShowing = showing\n\t\t\t\tUi.setText(self._bannerTitle, item.Text)\n\t\t\t\twriteSpot(self) -- (2026-10-21) at once: the plate looks before its next line\n\t\t\t\tbreak\n\t\t\tend\n\t\tend\n\tend"
+ },
+ {
+  "old_string": "local function stepCountdownNew(self: HudCallouts, countdown: GuiObject, value: number?, now: number)\n\tlocal burstAt = self._burstAt",
+  "new_string": "local function stepCountdownNew(self: HudCallouts, countdown: GuiObject, value: number?, now: number)\n\t-- (2026-10-21, FinalGameplayHUD D23) the ring waits while the plate, a call-out or a kill-banner line is up (no\n\t-- burst meanwhile), and lands again when it comes back\n\tif self._final and (plateUp(self) or self._calloutShowing ~= nil or self._bannerShowing ~= nil) then\n\t\tself._countdownHeld = value ~= nil\n\t\tsetVisible(countdown, false)\n\t\tself._fades[countdown] = nil\n\t\tsetVisible(self._burstRing, false)\n\t\treturn\n\tend\n\tif self._countdownHeld then\n\t\tself._countdownHeld = false\n\t\tself._countdownEntered = now\n\tend\n\tlocal burstAt = self._burstAt"
+ },
+ {
+  "old_string": "local function startCallout(self: HudCallouts, showing: Showing, now: number)\n\t-- (weekly quests) a quest call-out showing gives way and shows again after this one",
+  "new_string": "local function startCallout(self: HudCallouts, showing: Showing, now: number)\n\t-- (2026-10-21, FinalGameplayHUD) a flag line on the announcement plate keeps the spot: the call-out waits for it (the\n\t-- latest waiting wins); any other plate gives way to it (Announce cuts its line when SpotCallout turns on)\n\tif plateFlag(self) then\n\t\tself._calloutPending = showing\n\t\twriteSpot(self)\n\t\treturn\n\tend\n\tself._calloutPending = nil\n\t-- (weekly quests) a quest call-out showing gives way and shows again after this one"
+ },
+ {
+  "old_string": "\t\tline.Ends = now\n\t\tline.Cut = true -- (2026-10-09) out of the call-out's way quickly\n\tend\nend",
+  "new_string": "\t\tline.Ends = now\n\t\tline.Cut = true -- (2026-10-09) out of the call-out's way quickly\n\tend\n\twriteSpot(self) -- (2026-10-21) at once: the plate gives way before its next frame\nend"
+ },
+ {
+  "old_string": "function HudCallouts.TeamCallout(self: HudCallouts, word: string, ink: Color3?, rest: string, now: number)\n\tlocal cleanWord = if type(word) == \"string\" then word else \"\"",
+  "new_string": "function HudCallouts.TeamCallout(self: HudCallouts, word: string, ink: Color3?, rest: string, now: number)\n\tif self._final then\n\t\treturn -- (2026-10-21, FinalGameplayHUD N9) the announcement plate shows the CTF flag lines\n\tend\n\tlocal cleanWord = if type(word) == \"string\" then word else \"\""
+ },
+ {
+  "old_string": "\tif showing == nil and now >= self._calloutFreeAt then\n\t\twhile #self._questQueue > 0 do",
+  "new_string": "\tif showing == nil and now >= self._calloutFreeAt and not plateUp(self) then -- (2026-10-21) not over a plate\n\t\twhile #self._questQueue > 0 do"
+ },
+ {
+  "old_string": "\tlocal callout = self._callout\n\tif callout == nil then\n\t\treturn\n\tend\n\tstepQuest(self, now) -- (weekly quests) frees an ended call-out, holds a quest call-out while its coins land",
+  "new_string": "\tlocal callout = self._callout\n\tif callout == nil then\n\t\treturn\n\tend\n\tlocal pending = self._calloutPending\n\tif pending ~= nil and not plateFlag(self) then\n\t\t-- (2026-10-21, FinalGameplayHUD) the flag plate has gone: the call-out that waited for it starts now\n\t\tlocal hold = pending.Ends - pending.Started\n\t\tpending.Started = now\n\t\tpending.Ends = now + hold\n\t\tstartCallout(self, pending, now)\n\tend\n\tstepQuest(self, now) -- (weekly quests) frees an ended call-out, holds a quest call-out while its coins land"
+ },
+ {
+  "old_string": "-- Queues a small notification (`priority` 0; the special's is 2 and cuts in).\nfunction HudCallouts.Notify(self: HudCallouts, text: string, now: number, hold: number?, priority: number?)\n\tif self._prompt == nil or text == \"\" then\n\t\treturn\n\tend",
+  "new_string": "-- (2026-10-21, FinalGameplayHUD) A notification as a call-out (Rest alone, centred; the latest wins); the same words\n-- again while they show are shown longer.\nlocal function noteCallout(self: HudCallouts, text: string, now: number, hold: number?)\n\tif self._callout == nil then\n\t\treturn\n\tend\n\tlocal seconds = hold or HudCallouts.CalloutHold\n\tlocal showing = self._calloutShowing\n\tif showing ~= nil and showing.Kind == \"Note\" and showing.Text == text and now < showing.Ends then\n\t\tshowing.Ends = math.max(showing.Ends, now + seconds)\n\t\treturn\n\tend\n\tstartCallout(self, { Text = text, Kind = \"Note\", Started = now, Ends = now + calloutIn(self) + seconds, Priority = 0 }, now)\nend\n\n-- Queues a small notification (`priority` 0; the special's is 2 and cuts in).\nfunction HudCallouts.Notify(self: HudCallouts, text: string, now: number, hold: number?, priority: number?)\n\tif self._final then\n\t\t-- (2026-10-21, FinalGameplayHUD D14) no pill: the special's prompt is the announcements' lane B; the other\n\t\t-- notifications show in the call-out\n\t\tif (priority or 0) < 2 and text ~= \"\" then\n\t\t\tnoteCallout(self, text, now, hold)\n\t\tend\n\t\treturn\n\tend\n\tif self._prompt == nil or text == \"\" then\n\t\treturn\n\tend"
+ },
+ {
+  "old_string": "\tif was ~= nil and ready and not was then\n\t\tself:Notify(HudCallouts.specialText(state.SpecialKey), now, HudCallouts.SpecialHold, 2)",
+  "new_string": "\tif was ~= nil and ready and not was and not self._final then -- (2026-10-21) Final: lane B instead\n\t\tself:Notify(HudCallouts.specialText(state.SpecialKey), now, HudCallouts.SpecialHold, 2)"
+ },
+ {
+  "old_string": "\tstepCountdown(self, now, state)\n\tstepCallout(self, now, state)\n\tstepPrompt(self, now, state)\nend",
+  "new_string": "\tstepCountdown(self, now, state)\n\tstepCallout(self, now, state)\n\tstepPrompt(self, now, state)\n\twriteSpot(self) -- (2026-10-21, FinalGameplayHUD) what this module holds of the shared spot\nend"
+ },
+ {
+  "old_string": "\ttable.clear(self._questQueue)\n\ttable.clear(self._questInbox)\n\tself._questShowing = nil\n\tsetVisible(self._questText, false)\n\tsetVisible(self._questReward, false)\nend\n\nexport type Inspection = {",
+  "new_string": "\ttable.clear(self._questQueue)\n\ttable.clear(self._questInbox)\n\tself._questShowing = nil\n\tsetVisible(self._questText, false)\n\tsetVisible(self._questReward, false)\n\t-- (2026-10-21, FinalGameplayHUD) nothing waiting for the spot\n\tself._calloutPending = nil\n\tself._countdownHeld = false\n\tself._plateFreeAt = -math.huge\n\twriteSpot(self)\nend\n\nexport type Inspection = {"
+ },
+ {
+  "old_string": "\tCalloutInk: string?,\n}",
+  "new_string": "\tCalloutInk: string?,\n\t-- (2026-10-21, FinalGameplayHUD; nil without it) a Final template; the call-out waiting for a flag plate; the ring\n\t-- waiting for the spot\n\tFinal: boolean?,\n\tCalloutPending: string?,\n\tCountdownHeld: boolean?,\n}"
+ },
+ {
+  "old_string": "\t\tCalloutInk = if calloutShowing ~= nil and calloutShowing.Ink ~= nil then (calloutShowing.Ink :: Color3):ToHex() else nil,\n\t}\nend",
+  "new_string": "\t\tCalloutInk = if calloutShowing ~= nil and calloutShowing.Ink ~= nil then (calloutShowing.Ink :: Color3):ToHex() else nil,\n\t\tFinal = if self._final then true else nil,\n\t\tCalloutPending = if self._calloutPending ~= nil then (self._calloutPending :: Showing).Text else nil,\n\t\tCountdownHeld = if self._final then self._countdownHeld else nil,\n\t}\nend"
+ },
+ {
+  "old_string": "\tself._questText = nil\n\tself._questReward = nil\nend\n\nreturn HudCallouts",
+  "new_string": "\tself._questText = nil\n\tself._questReward = nil\n\t-- (2026-10-21, FinalGameplayHUD) this module's side of the shared spot\n\tif self._final then\n\t\tfor _, name in { \"SpotCallout\", \"SpotBanner\", \"SpotCountdown\" } do\n\t\t\tself._root:SetAttribute(name, nil)\n\t\tend\n\tend\n\tself._calloutPending = nil\nend\n\nreturn HudCallouts"
+ }
+]

@@ -1,0 +1,128 @@
+[
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Screens.SettingsFinal",
+  "Base": 209820269,
+  "After": 687002191,
+  "Swaps": [
+   [
+    "local UiScale = require(Menus.Parent.Parent.Parent.UI.UiScale) -- Client.UI.UiScale (its FitLine text fitter)\n",
+    "local UiScale = require(Menus.Parent.Parent.Parent.UI.UiScale) -- Client.UI.UiScale (its FitLine text fitter)\nlocal UiRestore = require(Menus.Parent.Parent.Parent.UI.UiRestore) -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) Destroy puts the template back\n",
+    1
+   ],
+   [
+    "local LOBBY_NAME = \"Lobby\"\n",
+    "local LOBBY_NAME = \"Lobby\"\nlocal RUNTIME = \"SettingsRuntime\" -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) on what the bind made (Destroy removes it)\n",
+    1
+   ],
+   [
+    "\tif gui:GetAttribute(\"SettingsBound\") == true then\n\t\terror(\"the SettingsScreen clone is already bound\", 0)\n\tend\n",
+    "\tif gui:GetAttribute(\"SettingsBound\") == true then\n\t\terror(\"the SettingsScreen clone is already bound\", 0)\n\tend\n\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) the template as authored, before this bind changes anything\n\tlocal restoreSnap = UiRestore.capture(gui)\n",
+    1
+   ],
+   [
+    "\tgui:SetAttribute(\"SettingsBound\", true)\n\tself:_relayout(true)\n\treturn self :: SettingsFinal\nend\n",
+    "\tgui:SetAttribute(\"SettingsBound\", true)\n\tself:_relayout(true)\n\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) what the bind made carries RUNTIME (Destroy)\n\tUiRestore.markNew(restoreSnap, RUNTIME)\n\tself._restore = restoreSnap\n\treturn self :: SettingsFinal\nend\n",
+    1
+   ],
+   [
+    "\t\t\tlocal made = Instance.new(\"UIScale\")\n\t\t\tmade.Name = \"ViewScale\"\n",
+    "\t\t\tlocal made = Instance.new(\"UIScale\")\n\t\t\tmade.Name = \"ViewScale\"\n\t\t\tmade:SetAttribute(RUNTIME, true) -- (2026-11-14) a preview's scale: Destroy removes it\n",
+    1
+   ],
+   [
+    "\tself._blank:Destroy()\n\tself.Root:Destroy()\nend\n",
+    "\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) the template as authored again: what this screen made\n\t-- goes, the row prototypes go back into the List, every part's look and place is put back, and the gui is no longer\n\t-- \"already bound\", so a later bind on the same ScreenGui works (it fell back to the classic settings before)\n\tif self._restore ~= nil then\n\t\tUiRestore.restore(self._restore, RUNTIME)\n\t\tself._restore = nil\n\tend\n\tself.Gui:SetAttribute(\"SettingsBound\", nil)\n\tself._blank:Destroy()\n\tself.Root:Destroy()\nend\n",
+    1
+   ]
+  ]
+ },
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.SplattedScreenV2",
+  "Base": 3954081616,
+  "After": 2880858769,
+  "Swaps": [
+   [
+    "local InkSplat = require(script.Parent.Parent.Parent.Parent.Parent.UI.InkSplat)\n",
+    "local InkSplat = require(script.Parent.Parent.Parent.Parent.Parent.UI.InkSplat)\nlocal UiRestore = require(script.Parent.Parent.Parent.Parent.Parent.UI.UiRestore) -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) Destroy puts the template back\n",
+    1
+   ],
+   [
+    "\tlocal ok, built = pcall(build, gui)\n",
+    "\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) the template before the view is built (Destroy puts it\n\t-- back); what the build makes (SplattedScreenParts' drips, falls and flood panels too) is marked RUNTIME at the end\n\tlocal restoreSnap = UiRestore.capture(gui)\n\tlocal ok, built = pcall(build, gui)\n",
+    1
+   ],
+   [
+    "\tself:SetRespawnKey(self._respawnKey)\n\tself:SetLobbyKey(self._lobbyKey)\n\treturn view\nend\n",
+    "\tself:SetRespawnKey(self._respawnKey)\n\tself:SetLobbyKey(self._lobbyKey)\n\tUiRestore.markNew(restoreSnap, RUNTIME) -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8)\n\tlocal selfAny: any = self\n\tselfAny._restore = restoreSnap\n\treturn view\nend\n",
+    1
+   ],
+   [
+    "\t\tfor _, descendant in view.Gui:GetDescendants() do\n\t\t\tif descendant:GetAttribute(RUNTIME) == true then\n\t\t\t\tdescendant:Destroy()\n\t\t\tend\n\t\tend\n\t\tFade.forget(view.Gui)\n",
+    "\t\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) SPAWN's and LOBBY's UiFx handles and the jelly's shine\n\t\t-- go too, and once what this binder made is gone the template is put back as authored (UiRestore), so a later bind\n\t\t-- on the same ScreenGui does not draw a second set of drips, falls and flood panels\n\t\tfor _, button in { view.Button, if view.Lobby ~= nil then view.Lobby.Button else nil } :: { any } do\n\t\t\tlocal handle = if button ~= nil then UiFx.Get(button) else nil\n\t\t\tif handle ~= nil then\n\t\t\t\thandle:Destroy()\n\t\t\tend\n\t\tend\n\t\tif self._jellyShine ~= nil then\n\t\t\tself._jellyShine:Destroy()\n\t\t\tself._jellyShine = nil\n\t\tend\n\t\tfor _, descendant in view.Gui:GetDescendants() do\n\t\t\tif descendant:GetAttribute(RUNTIME) == true then\n\t\t\t\tdescendant:Destroy()\n\t\t\tend\n\t\tend\n\t\tlocal selfAny: any = self\n\t\tlocal snap = selfAny._restore\n\t\tselfAny._restore = nil\n\t\tif snap ~= nil then\n\t\t\tUiRestore.restore(snap)\n\t\tend\n\t\tFade.forget(view.Gui)\n",
+    1
+   ]
+  ]
+ },
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayScreen",
+  "Base": 90158967,
+  "After": 632580712,
+  "Swaps": [
+   [
+    "-- A copy of a designer text frame (Frame { Shadow, Text }) next to it, renamed.\nlocal function copyText(",
+    "-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) RUNTIME marks what this binder makes on the screen\n-- (Destroy removes them; the gui is shared with GameplayHUDNew, whose parts stay); ownScale is Ui.scaleOf that marks a\n-- scale it had to add\nlocal RUNTIME = \"GameplayRuntime\"\nlocal function mark(instance: any): any\n\tinstance:SetAttribute(RUNTIME, true)\n\treturn instance\nend\nlocal function ownScale(object: Instance, name: string): UIScale\n\tlocal had = object:FindFirstChild(name)\n\tlocal scale = Ui.scaleOf(object, name)\n\tif had == nil then\n\t\tmark(scale)\n\tend\n\treturn scale\nend\n\n-- A copy of a designer text frame (Frame { Shadow, Text }) next to it, renamed.\nlocal function copyText(",
+    1
+   ],
+   [
+    "\tcopy.Parent = parent or source.Parent\n",
+    "\tmark(copy)\n\tcopy.Parent = parent or source.Parent\n",
+    1
+   ],
+   [
+    "\t\tInkSplat.layer(root, \"InkFx\", 15)\n",
+    "\t\tlocal hadFx = root:FindFirstChild(\"InkFx\")\n\t\tlocal fx = InkSplat.layer(root, \"InkFx\", 15)\n\t\tif hadFx == nil then\n\t\t\tmark(fx) -- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) made here: Destroy removes it\n\t\tend\n",
+    1
+   ],
+   [
+    "\t\t\tbubble.Parent = fill\n",
+    "\t\t\tmark(bubble)\n\t\t\tbubble.Parent = fill\n",
+    1
+   ],
+   [
+    "\t\tflash.Parent = reticle\n",
+    "\t\tmark(flash)\n\t\tflash.Parent = reticle\n",
+    1
+   ],
+   [
+    "\tlocal strip = self._strip\n\tif strip ~= nil then\n\t\tself._strip = nil\n\t\tpcall(function()\n\t\t\tstrip:Destroy() -- (2026-10-19, Trythis) the strip rows go with the screen\n\t\tend)\n\tend\nend\n",
+    "\tlocal strip = self._strip\n\tif strip ~= nil then\n\t\tself._strip = nil\n\t\tpcall(function()\n\t\t\tstrip:Destroy() -- (2026-10-19, Trythis) the strip rows go with the screen\n\t\tend)\n\tend\n\t-- (2026-11-14, audit client_ui_hud#10; DECISIONS_OVERNIGHT Round 8) what this binder made on the screen goes (the Goal, Toast\n\t-- and Ammo text copies, the InkFx layer it made, the tank's bubbles, the reticle flash, the scales it added), so a\n\t-- later bind on the same ScreenGui does not copy them a second time\n\tfor _, descendant in self._root:GetDescendants() do\n\t\tif descendant.Parent ~= nil and descendant:GetAttribute(RUNTIME) == true then\n\t\t\tdescendant:Destroy()\n\t\tend\n\tend\n\tself._toast = nil\nend\n",
+    1
+   ],
+   [
+    "local scale = Ui.scaleOf(part, \"HudMotion\")",
+    "local scale = ownScale(part, \"HudMotion\")",
+    1
+   ],
+   [
+    "local reticleScale = Ui.scaleOf(reticle, \"HudBloom\")",
+    "local reticleScale = ownScale(reticle, \"HudBloom\")",
+    1
+   ],
+   [
+    "local scale = Ui.scaleOf(part, scaleName)",
+    "local scale = ownScale(part, scaleName)",
+    1
+   ],
+   [
+    "aim.Bloom = Ui.scaleOf(reticle, \"HudBloom\").Scale",
+    "aim.Bloom = ownScale(reticle, \"HudBloom\").Scale",
+    1
+   ],
+   [
+    "local bloom = Ui.scaleOf(reticle, \"HudBloom\")",
+    "local bloom = ownScale(reticle, \"HudBloom\")",
+    1
+   ]
+  ]
+ }
+]

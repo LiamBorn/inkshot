@@ -1,0 +1,546 @@
+[
+ {
+  "lens": "accuracy",
+  "edits": [
+   {
+    "where": "G11 (items.py what)",
+    "problem": "The proposed fix 'hold D-pad Up for the board' contradicts the HUD-5 and MOVE-3 verdicts. D-pad Up is already Slot 2 / Super Jump target 2 (InputConfig:179, :264), and HudKeycaps notes that every pad button is taken. 'Move Settings off Start' also conflicts with the verdicts' recommended pad route: Start opens Settings, and that panel is where the Leave and Score-Board rows would go.",
+    "replacement": "Pad players can't open the scoreboard or leave to the lobby. Phone players can't leave either: L is keyboard only and the touch HUD hides the Lobby row. Pad Start may open Settings and the Roblox menu together. Add Score-Board and LEAVE MATCH rows to the Settings panel (Start opens it on pad, SETTINGS on touch), or show the board inside the open map. Do not use D-pad Up: it is Slot 2 / Super Jump target 2, and every pad button is taken. Check Start on real Xbox and PlayStation pads. If the Roblox menu opens with it, give Settings another way in rather than dropping Start. If a pad binding is added, update Hud.Leaderboard.spec:449 and KeyBindsRuntime.spec:192.",
+    "severity": "high"
+   },
+   {
+    "where": "G16 (items.py what)",
+    "problem": "'Move or delete them' is unsafe. CHAR-13 and the CHAR 'now' note show that CharacterVisualConfig:370-386 sets Backpack.Source to Workspace.InkBackpack, and WeaponService.prepareBackpackTemplate (:2183-2219) clones it at boot. Deleting InkBackpack removes the ink backpack from every player (asset list: P0, 'exists'). MAPS-16's 'referenced only by comments' is wrong on this point.",
+    "replacement": "26 'electronicpingshort' Sounds are saved in SoundService with Playing = true. The sample is banned and bypasses the volume buses: delete them and add a spec that SoundService has no saved Sounds. KoiCrate, Ivory_Squid_Rigged, Ivory_Arsenal_Library and InkBackpack sit unanchored and collidable in Workspace inside Tidewater's bounds. Move them to ServerStorage, but first repoint CharacterVisualConfig's Backpack.Source: WeaponService.prepareBackpackTemplate clones the worn backpack from Workspace.InkBackpack at boot, so deleting it would remove every player's backpack.",
+    "severity": "high"
+   },
+   {
+    "where": "PLAN.src.md \u00a74 intro",
+    "problem": "The intro says the gate items 'decide whether a tester session can happen at all'. The verdicts say otherwise for most of them. TESTER-2/NOTES-2: the bundle card can't charge anyone or softlock. MOVE-3/HUD-5: no softlock on pad. TESTER-9: 'none of this touches a tester's session'. AUDIO-1: the pings are probably never heard live. WEAPONS-1/NET-1/HUD-8: the smoke tests are a QA gate, not a defect. Only G15 is a possible softlock. The sentence 'G6 is made of U1-U4 and the mode fix F2 + splash U2' also names U2 twice.",
+    "replacement": "These {N_GATE} items must be done before the first invite. None is a proven crash or softlock; G15 (Reset Character) is the one possible softlock. They are the access, setup, teaching, feedback and verification work without which a session can't be run fairly or its results can't be read. Most are small. G6 is the umbrella for U1-U4 and the mode fix F2 (all in \u00a75 'Teaching').",
+    "severity": "medium"
+   },
+   {
+    "where": "F4 (items.py pri + what; PLAN.src.md \u00a710 T1)",
+    "problem": "The text blames the ~26 s join on Drafts. Two verdicts refute that link (HUD-4, PARITY-7). Drafts is a Folder, so it is never bound (UiScreens binds only top-level ScreenGuis), and Draft images are never preloaded. The 15.9 s is the cost of binding the 21 live screens, and the live desktop boot bound them in 1.7 s. Both verdicts set the priority to P2. The real cost is unmeasured: replicated instances and phone memory.",
+    "replacement": "pri: P2 (and drop F4 / 'Drafts out of replication' from \u00a710 T1). what: UiTemplateService moves StarterGui.UI, including all 48 parked Drafts (17,041 instances, 73 % of the UI), into ReplicatedStorage, so every client receives them at join. They are never bound or preloaded, so they don't cause the 15.9 s bind or the 26 s Studio join; the live desktop boot bound 21 screens in 1.7 s. Their cost is extra join time and phone memory, unmeasured (a guess: a few seconds and 10-20 MB). The fix is in Relocate: move Drafts to ServerStorage. 'Leave it in StarterGui' doesn't work, because StarterGui also replicates. Also repoint the Studio DevBridge 'Mount' and the specs that fall back to UITemplates.Drafts.",
+    "severity": "medium"
+   },
+   {
+    "where": "G13 (items.py pri/sec + what)",
+    "problem": "The skeptic lowered TESTER-9 to P2: it doesn't touch a tester's session, the wipe can be done at launch, and it doesn't matter at all if testers play in a separate universe. That makes the Gate priority unsupported. The verdict also found a store the item misses: RankedConfig.StoreName 'InkwaveRanked' (ratings plus an OrderedDataStore board). Renaming only DataConfig.StoreName would leave tester ranks in the launch data.",
+    "replacement": "pri: P1 (sec 'tools'; keep it in T1 because it's an S switch and D21 must be decided first). what: Live servers write 'InkwaveProfiles' (profiles, plus the global crate / skin serial counters in the same store) and 'InkwaveRanked' (ratings and an OrderedDataStore leaderboard). Tester coins, levels, quests, serials and ranks would carry into launch. Point both DataConfig.StoreName and RankedConfig.StoreName at playtest stores (one switch), and decide what testers keep (a Playtester title). This doesn't affect a tester's session and could wait for launch. If testers play in a separate universe, nothing carries over.",
+    "severity": "medium"
+   },
+   {
+    "where": "MP2 (items.py what)",
+    "problem": "Several numbers and claims are contradicted by the verdicts. INK-1 measured 963 faces / ~669k cells, not '800k cells', and ink about 2.5-2.7x coarser, not '~4x'. MAPS-3: z-fight flicker is probably not visible (same material, aligned textures). MAPS-2 (P2): the gate balconies are 'ordinary high ground, not a spawn camp'; only the perimeter cap is reachable. INK-2 / MAPS-7: the Cobalt-on-navy contrast is unverified.",
+    "replacement": "There are 6 duplicate parts and 24 coplanar overlaps; with the cylinder, these are the suite's 23 validator errors. Flicker is unlikely (same material, aligned textures). A 57-stud PaintSurface cylinder in mid-map takes no ink. The perimeter wall cap can be reached from the raised pads or by wall swim: set WallSwimmable=false on the perimeter and the raised pads' LaunchHeight to ~30. The gate balconies are ordinary high ground, not a spawn camp. Ink is ~2.5x blurrier than on Tidewater, and every wall is blank on Low: 963 faces / ~670k cells against a 900 / 300k budget, so trim PaintFaces on unreachable faces first. Cobalt on navy and Lime / Lemon on olive may be low contrast (unverified: screenshot all 5 palettes).",
+    "severity": "medium"
+   },
+   {
+    "where": "I1 (items.py what)",
+    "problem": "Every source verdict rates I1's sources P2 for a closed test. The PARITY-12 verdict also flags a conflict: 'fallbacks for 3 pack textures' comes from VFX-17, which says to re-upload three more third-party textures. That would extend the unlicensed re-uploads to five assets. PARITY-5's verdict: the ~230-literal count is unverified, none of the words is a Nintendo mark, and renaming squid / Super Jump words now is wasted work while D1 / D6 may remove those mechanics. Only the 'inkling' line is a cheap pre-test fix.",
+    "replacement": "Before people outside the team see it: add credits for third-party assets (Credits names INKWAVE and the co-founders but no asset or sound creators); get written permission for the two re-uploaded commSplats2 textures, or replace them with our own; keep the Ivory Arsenal licence or receipt on file; fix the one 'inkling' line in the FFA description. For the 3 pack textures with no fallback (swirl, specks, teardrops), ask for permission or make our own; do not re-upload more. The full words pass (splat / Splatted / Super Jump / Squid Form / turf; the ~230-literal count is unverified and specs pin many of them) waits for D1 / D6 (P2): those words name mechanics the IP plan may remove, and the IP review found none of them is a Nintendo mark.",
+    "severity": "medium"
+   },
+   {
+    "where": "C1 (items.py what)",
+    "problem": "'A Burst Rifle head burst splats in 0.14 s at sniper range' was refuted by the WEAPONS-5 verdict. Rounds fly straight only to 77 studs and then drop, bloom widens the cone across the burst, and three heads on a moving target at 100+ studs are rare, so it is a 60-100 stud problem. Bots don't aim for heads. The RPG verdict (P2) also says it matters only because testers get every weapon, which is G5.",
+    "replacement": "The shotgun always needs 2 pumps (128 body / 192 head per pump against 200 HP) and loses to the free AK even point-blank. The AK, Pistol and Burst Rifle have no falloff. A Burst Rifle head burst (3 \u00d7 70) splats in 0.14 s, realistically out to 60-100 studs: rounds fly straight to 77 studs and then drop, and bots don't aim for heads. The RPG one-shots on a direct hit every ~2.2 s, which matters because G5 gives every tester the RPG. Tune these three before testers, leave the rest and measure.",
+    "severity": "medium"
+   },
+   {
+    "where": "K3 (items.py what)",
+    "problem": "It says SPAWN can't be queued and proposes 'or let SPAWN be queued during loading'. That queue already exists. The MATCH-1 verdict cites LobbyController:2059 ('SPAWN queue only while Loading/Waiting'), and memory lobby-hud-motion-plan (10-12) records 'between rounds SPAWN never greys; a press is QUEUED'. MATCH-5, the source, had no skeptic check.",
+    "replacement": "Everyone is sent to the lobby after each round, so the room trickles back as each tester presses SPAWN again. A SPAWN press while the next round loads is already queued (LobbyController:2059, built 10-12); check that it also holds during Results and the vote. Add a 'stay in for the next round' default that redeploys last round's players automatically (D6).",
+    "severity": "medium"
+   },
+   {
+    "where": "F13 (items.py what)",
+    "problem": "The PARITY-6 verdict shows that the hard-coded V2 tip quoted here is rarely seen. LoadingController swaps in Onboarding.TIPS (~6 s), and that list repeats 'Inking fills your special gauge' and 'the team with the most turf wins'. HOW TO PLAY uses the same list. Editing only the quoted string leaves the wrong rule on screen. The WEAPONS-4 and WEAPONS-5 verdicts also found two wrong loadout blurbs that no item covers.",
+    "replacement": "The loading-screen tips are wrong in three lists: Onboarding.TIPS (what the V2 loading screen shows after ~6 s), the LoadingScreen.V2 defaults, and V1 LoadingScreen:645. The wrong lines: 'Inking fills your special gauge' / 'your special charges as you ink' (it is a 5 s / 10 s lock now), 'the team with the most turf wins' (there is no Turf War) and 'THROW A BOMB'. ModeCatalog labels TDM and CTF '4v4', but rounds are 5v5 or 10v10. Two loadout blurbs (LoadoutModel) are wrong: the Pistol says 'Three hits' but needs 7 body or 4 head hits, and the Burst Rifle says 'Land a full burst to splat' but only a full head burst splats. The OnboardingProfile spec may pin the wording.",
+    "severity": "medium"
+   },
+   {
+    "where": "F2 (items.py what)",
+    "problem": "The HUD-1 verdict adds a caveat the item drops. Un-hiding ModeLabel or moving it under the clock would move the phone buttons, because MobileController.modeLabelRect places the touch MAP / SETTINGS column from that frame's rect and TouchLayout checks against it. Also, 'a tester never sees the mode' is slightly overstated: the M map shows the mode name, though not the goal.",
+    "replacement": "GameplayHUDNew hides ModeLabel every frame, and the runtime 'First to N!' text lives inside it, so the HUD never shows how to win. The M map shows only the mode name. Add a new small 'TDM \u00b7 First to 50' line under the clock, and don't un-hide or move ModeLabel: MobileController places the touch MAP / SETTINGS column from its rect, so rerun the TouchLayout spec. In CTF, the Points cards should say 'Captures'.",
+    "severity": "medium"
+   },
+   {
+    "where": "PLAN.src.md \u00a714 Risks, 'Phone performance is unknown' bullet",
+    "problem": "The fallback 'phones go to Low paint' conflicts with the INK-1 verdict. On Low, TestingMap's wall density is 0.73, under MinDensity 0.75, so all 826 wall faces are left undrawn while they stay swimmable. If TestingMap stays in the pool, a Low-paint phone default makes every wall's ink invisible on phones.",
+    "replacement": "**Phone performance is unknown.** If G10 fails, phones go to Low FX (V15), and TestingMap stays at 5v5 or leaves the pool. Default phones to Low paint only after MP2 trims TestingMap's paint faces: on Low today, every TestingMap wall face is left undrawn (INK-1).",
+    "severity": "medium"
+   },
+   {
+    "where": "G6 (items.py what)",
+    "problem": "'Nobody is taught squid, swim, refill...' is overstated, according to the NOTES-6 verdict. The 10 s loading screen shows device-aware tips, including swimming in your own ink to refill. The Settings CONTROLS tab lists every keyboard action, and the HUD has caps for X, G, Z, Tab, F, B and K. What's missing is any in-match prompt, a pad / touch version, and the objective.",
+    "replacement": "No in-match prompt teaches squid, swim-to-refill, slide or Super Jump, and the old HOW TO PLAY never opens in the rotation. The only teaching is the tips on the 10 s loading screen (some of them wrong, see F13) and the PC-only Settings CONTROLS list. Minimum before testers: the controls card on first deploy (U1), the mode objective splash (U2), the 'your ink' banner (U3) and the refill tip (U4).",
+    "severity": "low"
+   },
+   {
+    "where": "N1 (items.py what)",
+    "problem": "The WEAPONS-12 verdict narrows this item. Timing anchors are clamped, not refused, so a wrong ping scale barely affects sniper charges or pistol presses; it bites in the origin carry (Weapon.Muzzle / Bomb.Origin refusals off jump pads and falls). The verdict also recommends an S-size check of the scale first. The item text is too vague to act on.",
+    "replacement": "First (S), on a live server: compare the server's GetNetworkPing with a RemoteFunction echo round trip, since every allowance assumes GetNetworkPing()/2 is one-way. Then (M), run a 150-250 ms lag session focused on Weapon.Muzzle / Bomb.Origin / FireBurst refusals when shooting off jump pads and falls; that origin carry is where the scale matters. Timing anchors are clamped, so sniper charges and pistol presses are barely affected. Add a strafing target at 250 and 400 ms for cross-region testers (NET-14).",
+    "severity": "low"
+   },
+   {
+    "where": "S14 (items.py pri + what)",
+    "problem": "ABIL-11 is P1 with no verdict, yet its only home is this P2 item, which says just 'Silent today.' The substance of ABIL-11 is a silent refusal: picking an emote while moving, in the air or within 1 s closes the wheel and nothing plays. That is a press with no result, which the tester bar rules out.",
+    "replacement": "pri: P1. what: The emote wheel is silent, and a pick made while moving, in the air or within 1 s of the last emote closes the wheel and does nothing. On a refused pick, shake the option and show 'Stand still to emote'. Add the UiOpen / UiClick / UiConfirm cues (they already exist), and sink the mouse wheel while the emote wheel is open.",
+    "severity": "low"
+   },
+   {
+    "where": "G2 (items.py what)",
+    "problem": "'devices enabled (PC, phone, console gamepad)' conflicts with D26 (PC + phone + pad on PC; consoles later) and with CRITIC-13: enable Console only if consoles are tested, because console also needs the maturity label. A gamepad on PC needs no Console device setting.",
+    "replacement": "Replace 'devices enabled (PC, phone, console gamepad)' with: devices enabled (Computer, Phone, Tablet; Console only once consoles are tested, which D26 puts later; a gamepad on PC needs no Console setting).",
+    "severity": "low"
+   },
+   {
+    "where": "PLAN.src.md \u00a71 Summary, 'What stops a tester session' bullet",
+    "problem": "'most of the last two weeks' features were never played live' is too strong. The WEAPONS-1 verdict ('Never played live is too strong') and memory notes record on-screen Studio playtests of LoadoutSelect, InkShot Settings, Teleporting and others. What is true, per NOTES-5 and NET-1, is that every test was Studio Play Solo with bots, and the only published session played no match.",
+    "replacement": "\u2026and most of the last two weeks' features were only checked in Studio Play Solo with bots: never on a published server, on a real phone or pad, or with two real people.",
+    "severity": "low"
+   },
+   {
+    "where": "V6 (items.py what)",
+    "problem": "MAPS-5, one of V6's sources, includes an ownership defect the item drops. The stripe texture 120664693107851 (48 beams) belongs to another account and refused anonymous access in the live audit, so live testers may see no stripes at all. No item covers it.",
+    "replacement": "All panels are the same white for both teams, and nothing reacts when a shot dies on one or an enemy bumps into it. Add a team tint, a hit ripple, and a bump zap with an 'Enemy base' toast. Re-upload the stripe texture (120664693107851) under the group: it is another account's upload and refused anonymous access in the live audit, so live testers may see no stripes.",
+    "severity": "low"
+   },
+   {
+    "where": "S9 (items.py what)",
+    "problem": "'there is no bounce sound' repeats WEAPONS-11, but the dedicated AUDIO area contradicts it. The AUDIO 'now' note says the grenade has throw / bounce / explode sounds (FXController:1452-1465), and AUDIO-10 says 'The grenade has throw, bounce and explode sounds only'.",
+    "replacement": "BombBeep is defined but never played, and rockets and grenades are silent in flight. Add a soft wet fuse tick that speeds up (the user rejected a harsh beep) and a positional flight hiss. A bounce cue already plays (FXController onBombEvent Bounced); restyle it only if it reads wrong.",
+    "severity": "low"
+   },
+   {
+    "where": "AN1 (items.py what)",
+    "problem": "The cross-reference is wrong. S14 is 'Emote and emote-wheel sounds'; the remote reload sound is in S18 ('Reloads per gun class + remote reloads').",
+    "replacement": "Puppets have no reload pose; reloads happen every few seconds and nobody can see them. Plus the remote reload sound (S18).",
+    "severity": "low"
+   },
+   {
+    "where": "N3 (items.py what)",
+    "problem": "'TestingMap needs 20' is wrong. The CHAR-3 claim and verdict both size it at 2 \u00d7 MinTeamSize + 2 = 22. The verdict also quantifies the cost and the safe fix.",
+    "replacement": "The avatar cache, warm set and puppet pool hold 12; TestingMap's 10v10 needs 22 (2 \u00d7 10 + 2). About 8 avatar clones and puppets are therefore built at round start or deploy, a ~120-250 ms hitch in Studio and worse on phones. Raise WarmSize and MaxPooled to 22, keep Pool.Prewarm per map, and make AvatarCache.spec read the largest MinTeamSize.",
+    "severity": "low"
+   },
+   {
+    "where": "N2 (items.py what)",
+    "problem": "The NET-9 verdict narrows the kick. It happens only when a mid-test publish bumps the profile schema. A code-only publish just leaves old servers running old code, so testers keep hitting bugs that are already fixed.",
+    "replacement": "After each publish, run 'Migrate to latest update'. Old servers keep old code, so testers re-report bugs that are already fixed. If the publish bumps the profile schema, an old server also kicks players whose profile a newer server saved. Avoid schema bumps during the test.",
+    "severity": "low"
+   },
+   {
+    "where": "C3 (items.py what)",
+    "problem": "'Reach 2.6 studs misses moving targets' is stated as fact. Both sources call it a guess that needs a playtest (MOVE-7: 'My view (needs a tester playtest)'; ABIL-10: 'this is a guess and should be checked'). The NOTES-8 verdict also says 'never hit a bot live' means untested, not broken.",
+    "replacement": "Reach 2.6 studs with a 0.25 s wind-up probably misses moving targets (a guess until the melee-on-a-bot check in G9). The angles were never tuned by eye, the swing borrows the roller flick sound, and there is no swing arc. Proposed: reach ~5 studs with a small lunge, an ink swing arc, and its own swing / hit sounds.",
+    "severity": "low"
+   },
+   {
+    "where": "G3 (items.py what)",
+    "problem": "The NOTES-14 verdict names the concrete hazard, which the item omits: ~/default.project.json maps the three WIP code roots to stub files, and the Rojo plugin is installed. The last full mirror (10-13, 1345 scripts) is 150+ scripts behind today's 1498. Roblox version history does exist, so the gap is a named known-good version.",
+    "replacement": "There is no git repo, and a Rojo / InkSync sync can overwrite Studio-only edits: ~/default.project.json maps the three WIP code roots to stub files, and the Rojo plugin is installed. Before publishing: keep Rojo disconnected (or move that file), publish and label a place version, take a full script mirror with checksums (the last one, from 10-13, is 150+ scripts behind), pause other sessions' pushes, and publish only from the frozen copy. Every hotfix gets a version note and a diff against the snapshot.",
+    "severity": "low"
+   },
+   {
+    "where": "PLAN.src.md \u00a713 Smoke tests D and F",
+    "problem": "Two checks named in the verdicts are missing. ABIL-1's verdict flags a real interaction risk: the pad B press that closes the emote wheel may reach the grenade binding on release, and B should drop a carried flag. NET-1's verdict says the lag check must watch the Hard Plausibility classes that can still escalate an honest laggy player (Movement.Flight / Teleport, Bomb.Origin / Rate).",
+    "replacement": "D: add '; pad B closing the emote wheel doesn't throw a grenade; B drops a carried flag'. F: change 'only reaches \"Watch\"' to 'only reaches \"Watch\" (watch the hard Movement.Flight / Teleport and Bomb.Origin / Rate classes, which can still escalate)'.",
+    "severity": "low"
+   },
+   {
+    "where": "PLAN.src.md \u00a712 D27",
+    "problem": "'rotate all 6 pairs' is wrong. The audit lists 5 rotating palettes (INK-5, MAPS-7: Tangerine/Cobalt, Bubblegum/Mint, Lemon/Grape, Aqua/Cherry, Lime/Magenta; INK-2 verdict: 'all 5 palettes'). The 6th Figma mode is the colour-blind palette, which doesn't rotate.",
+    "replacement": "| W | **D27 Ink colours** | rotate all 5 pairs \u00b7 rotate safe pairs only \u00b7 lock one pair | \u2605 rotate only pairs without red or green (drops Aqua/Cherry and Bubblegum/Mint, which clash with the red / green outlines) |",
+    "severity": "low"
+   }
+  ]
+ },
+ {
+  "lens": "The owner's own past decisions and taste (memory notes + the change records they point to). These items or \u2605 picks silently reverse something the owner decided or asked for: GameplayHUDNew D8/D9/D13/D14/D16 (10-16), LoadoutSelect D2 (10-17), the magazine gauge and AmmoCount off (10-07), the LOW INK text removed (10-12), the countdown and call-out slot (10-07), Titles D3 (10-12), bots that look like real players (10-03), friends on one team (10-05), TDM to 100 (10-04), TestingMap 10v10 (10-09), passives on (10-13), melee reach (GameplayNew D7, 10-14), one-press L (10-11), SPAWN always pressable (10-12), Reduce Motion ignored and full motion (10-12), first person Studio-only (10-11), the Super Jump rebuilds (10-11, 10-16) and the open IP D5/D6. Each edit says whether to (a) keep the item and say what it reverses or (b) change it.",
+  "edits": [
+   {
+    "where": "plan/items.py F2 (title + what); PLAN.src.md \u00a74 intro sentence",
+    "problem": "(b) change. F2 treats the hidden mode/goal line as a bug and adds 'a small TDM \u00b7 First to 50 line under the clock'. That line is option B of GameplayHUDNew D16, which the owner turned down on 2026-10-16 (\u2605A 'drop it'; build/lead/CHANGES.md: 'the TDM 5v5 / First to 100! line is gone'). F2 is a Gate item, so it would be built first. 'Under the clock' is also where the last-10-s countdown ring sits: centred between the Points cards, which follows the owner's 10-07 request to have it under the scores and in front of everything; it was turned red on 10-16.",
+    "replacement": "items.py F2 title: \"CTF Points cards say 'Captures' (mode and goal come from the splash)\"\nwhat: \"The HUD shows no mode or goal line by your GameplayHUDNew D16 choice (2026-10-16: 'drop it'), so a tester who deploys mid-round must be told another way. Keep the HUD as drawn: the U2 splash names the mode and goal on every deploy and round intro, the map (M) already names the mode, and the Points cards read 'Captures' in CTF. An always-on line under the clock is D16's option B: add it only if the first session shows testers still miss the goal, and hide it while the last-10-s countdown ring is up.\"\nPLAN.src.md \u00a74: \"These {N_GATE} items decide whether a tester session can happen at all. They are mostly small. G6 is made of U1-U4 plus F2 (the CTF 'Captures' label), all in \u00a75 \\\"Teaching\\\".\"",
+    "severity": "high"
+   },
+   {
+    "where": "plan/items.py U8 (title + what); PLAN.src.md \u00a712 D8 row; \u00a72 table 'Bots' row",
+    "problem": "(b) change the pick. U8 and the D8 \u2605 ('neutral bot looks', 'no real people's avatars') reverse the owner's 2026-10-03 request that bots look like real players. Evidence: BotIdentity's realistic usernames, and AvatarConfig's 'Bots wear random REAL Roblox avatars (user request)'. Audit BOTS-1 says so, but the plan dropped that. A smaller change fixes the two real test risks (testers can't tell bots from people; testers' friends' faces appear on bots) and keeps most of the owner's look.",
+    "replacement": "U8 title: \"BOT tags; no friends' faces on bots\"\nwhat: \"Bots have made-up usernames and wear real users' and testers' friends' avatars and headshots, with no marker: your 2026-10-03 request ('bots look like real players'). For tester servers only (one switch), add a BOT chip on the roster, kill feed, TAB board and death card, and turn friends' avatars off (AvatarConfig.Friends.Share = 0), so feedback on difficulty and netcode isn't skewed and no tester sees a friend's face on a bot. Realistic names and random avatars stay. Fully neutral bot looks would reverse your 10-03 request outright: only if you pick D8 A.\"\nD8 row: \"| B | **D8 Bots** | A: BOT tag + neutral looks + Chill first \u00b7 B: BOT tag + friends' avatars off; realistic names and random avatars kept (your 10-03 'look like real players') \u00b7 C: today's look and Fresh | \u2605 B on tester servers (reverses part of your 10-03 request there), Chill \u2192 Fresh, live switch |\"\n\u00a72 row: \"| Bots | \\\"Fresh\\\", made-up names, real users' and friends' avatars, no marker (your 10-03 request) | Chill first, BOT tags, friends' avatars off | D8 |\"",
+    "severity": "high"
+   },
+   {
+    "where": "plan/items.py U5 (title + what); PLAN.src.md \u00a712 D12 row",
+    "problem": "(b) change. U5 brings back three things the owner removed or chose. (1) A 'slim tank meter': the crosshair gauge shows the magazine because the owner asked for that on 2026-10-07 (with a Splatoon video), and the 10-12 rig replaced the old vertical InkTank, so a tank meter is a second gauge. (2) 'Round pips': these undo AmmoCount = false, which hid the round count at the owner's request on 10-07. (3) 'NEEDS INK' text on G: this brings back the low-ink wording removed at the owner's request on 10-12 (InkWarningModel: 'remove the low ink text'). It also goes against the approved 10-11 HUD rule 'Grenade greys out when unaffordable (no notice)'. Separately, the D12 \u2605 carries the same 'needs ink' state, and its RPG re-arm changes the 10-16 GameplayHUDNew \u2605 'RPG: no cooldown' without saying so.",
+    "replacement": "U5 title: \"G slot greys out when ink is short\"\nwhat: \"The G slot looks ready with under 50 ink and the throw is refused silently. Grey the G icon and drain its liquid while ink < InkCost, with no text (your 10-11 rule: greys out when unaffordable, no notice; you removed the LOW INK text on 10-12), and play the existing LowInk cue on a refused throw (S10). The crosshair gauge stays the magazine (your 10-07 ask) and AmmoCount stays off (10-07); refilling is taught by U4. A tank meter or round pips for the Sniper / Shotgun / RPG would undo those choices: ask first.\"\nD12 row: \"| W | **D12 Utility limits** | RPG: 10 s re-arm like the grenade, direct hit 120 \u00b7 as today (RPG with no cooldown, the GameplayHUDNew \u2605 of 10-16) \u00b7 grenade: cooldown + 50 ink (today) or one limit | \u2605 RPG 6-10 s re-arm and no direct one-shot (changes the 10-16 'RPG: no cooldown'); grenade unchanged (10 s + 50 ink, your 10-16 pick), its slot greys out below 50 ink with no text |\"",
+    "severity": "high"
+   },
+   {
+    "where": "plan/items.py U6 (title + what) and C4 (what)",
+    "problem": "(b) change. U6 adds Squid and Slide caps to the key bar, which reverses GameplayHUDNew D14 (2026-10-16, \u2605A, built: 'Reload / Slide / Inspect / Lobby keep working with no hint'). That bar is the owner's Figma row; extra caps are D14's option B. C4's 'cooldown sweep on the C cap' depends on a C cap that D14 left out. The owner has also shown they prefer the plain key-hint look: on 10-11 they had the pill-style key column reverted to the plain one.",
+    "replacement": "U6 title: \"Squid and Slide taught without new HUD caps\"\nwhat: \"The key bar shows Score, Melee, Emote, Menu only, by your GameplayHUDNew D14 choice (2026-10-16: Slide, Inspect, Reload and Lobby work with no hint). Keep the bar as drawn. Squid (Shift / LT) and Slide (C / LB) are rows on the controls card (U1) and one-time tips (U4); a refused slide plays a soft deny tick. Squid / Slide caps on the HUD are D14's option B (a small second hint row bottom-left): only if you choose it after the first session.\"\nC4 what: \"Silent, other players don't see the pose, refusals are silent, not discoverable. Add a skid sound, a replicated pose and skid trail, a soft deny tick on a refused slide, and teach it through U1 / U4 (no C cap on the HUD: GameplayHUDNew D14).\"",
+    "severity": "medium"
+   },
+   {
+    "where": "PLAN.src.md \u00a712, new paragraph right under '\u2605 = recommended\u2026'; \u00a71 Summary bullet '37 decisions are yours'",
+    "problem": "(a) keep the picks but say what they reverse. Eight \u2605 picks reverse a decision the owner made in the last two weeks. The plan names only one of these reversals ('Reduce Motion stays ignored, your 10-12 choice') and is silent on the rest, so the owner can't see what they are being asked to undo.",
+    "replacement": "\u00a712 paragraph: \"**\u2605 picks that change something you decided before.** Each is for tester servers only and comes back with one switch or value (G17): D2 TestingMap 10v10 (your 10-09 request) \u2192 5v5 \u00b7 D5 TDM to 100 (10-04) \u2192 50 \u00b7 D7 friends on one team (10-05) \u2192 split \u00b7 D8 bots that look like real players (10-03) \u2192 BOT tags, friends' avatars off \u00b7 D10 the 10 s special (GameplayHUDNew D9, 10-16) \u2192 30 s \u00b7 D14 melee reach 2.6 (GameplayNew D7, 10-14) \u2192 ~5 \u00b7 D15 the Z and LoadoutSelect SOON slots (10-16, 10-17) \u2192 hidden \u00b7 D32 passives on (10-13) \u2192 off. Items that would have undone a HUD choice of yours were changed instead: F2 (no mode line, GameplayHUDNew D16), U5 (magazine gauge and AmmoCount off, 10-07; no LOW INK text, 10-12), U6 (no extra key hints, GameplayHUDNew D14), U7 (overhead names only with a title, Titles D3).\"\n\u00a71 bullet start: \"- **{N_DEC} decisions are yours (\u00a712).** Each has a recommended pick (\u2605); 8 of them change something you decided before, listed at the top of \u00a712. The ones that change the build first: \u2026\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py F3 (kind + title + what); PLAN.src.md \u00a712 D7 row; \u00a72 'Teams' row",
+    "problem": "(a) keep the split for tester sessions, but say it reverses the owner's 2026-10-05 request ('Friends who join together should be kept on the same team', the FriendLinks / RotationRules header). F3 files that request as a bug (kind 'fix'), and D7's \u2605 makes split the default without saying what it reverses.",
+    "replacement": "F3 kind: \"add\"; title: \"A PvP team split for tester servers\"\nwhat: \"The friends-first team pick (your 2026-10-05 request: friends who join together stay on one team) puts every tester who joined through the host on one side against bots. Add a per-server switch that splits humans evenly (PvP) with bots filling, on for tester sessions only; friends-first stays the default everywhere else.\"\nD7 row: \"| B | **D7 Teams** | friends together vs bots (today, your 10-05 request) \u00b7 split humans evenly \u00b7 per-server switch | \u2605 per-server switch, split on tester servers (reverses your 10-05 rule there only), friends-first elsewhere |\"\n\u00a72 row: \"| Teams | Friends first (your 10-05 request), so a group of testers fights bots together | Humans split evenly on tester servers, bots fill | D7 |\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py C2 (what); PLAN.src.md \u00a712 D10 row; \u00a72 'Specials' row",
+    "problem": "(a) keep 30 s for the test, but say what it reverses, and drop the charge-gauge alternative. The 10 s use lock is the owner's GameplayHUDNew D9 pick (2026-10-16, \u2605A, built). C2's 'or go back to a charge gauge' would undo the owner's 10-07 AbilityBar rule ('the only way to unlock them is by waiting for the 5 seconds to be counted down') and the 10-08 fix that fills the gauge when the lock ends (reference/special_unlock). Neither the item nor the D10 row mentions this. The audit also offered an option that keeps the owner's 10 s (ABIL-3 C: remove the slam's instant kill).",
+    "replacement": "C2 what: \"Every player and bot gets a one-shot Tidal Slam about every 11 s: the 10 s use lock is your GameplayHUDNew D9 pick (2026-10-16). For the test, lengthen it to 30 s (\u2605, one config value, back after the session) or keep your 10 s and take away the slam's instant kill (KillRadius / armour). A paint-charged gauge is not offered: it would undo your 10-07 rule that specials unlock only by waiting out the countdown, and the 10-08 fix.\"\nD10 row: \"| B | **D10 Special pacing** | 10 s lock (today, your 10-16 pick) \u00b7 30 s lock \u00b7 10 s with no instant-kill slam | \u2605 30 s for the test (reverses your 10-16 10 s on tester servers; one value), tuned from telemetry |\"\n\u00a72 row: \"| Specials | One-shot Tidal Slam every ~11 s for everyone (your 10-16 10 s lock) | 30 s use lock for the test | D10 |\"",
+    "severity": "medium"
+   },
+   {
+    "where": "PLAN.src.md \u00a712 D32 row; \u00a72 'Weapons' row",
+    "problem": "(a) keep, but say it reverses the owner's 2026-10-13 instruction 'turn on the passive effects now'. Passives off is recommended as if it were neutral test hygiene.",
+    "replacement": "D32 row: \"| W | **D32 Passives** | on (today: you turned the effects on 10-13) \u00b7 off for the test | \u2605 off on tester servers (WeaponTuning Enabled = false; reverses your 10-13 'turn on the passive effects' there only), so balance feedback is on equal numbers |\"\n\u00a72 row: \"| Weapons | 3 of 7 owned; passives on (your 10-13 call) | All 7 guns + both specials for testers; passives off | D9, D32 |\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py G4 (what); PLAN.src.md \u00a712 D15 row; \u00a72 'Paid content' row",
+    "problem": "(a) keep the hiding for testers, but say what it reverses, and drop the stickers. Hiding the Z 'Rain Cloud SOON' slot reverses GameplayHUDNew D8 (10-16): the owner took \u2605A, 'Z Ability 2, SOON until it ships', over option C, 'Z hidden'. Hiding LoadoutSelect's SOON abilities reverses LoadoutSelect D2 (10-17: Abilities 2-3 SOON). The TEST BUNDLE card is the owner's own entry point (ChestSingle, added 10-08). 'Dim the other coming-soon plates with a small SOON sticker' changes the owner's LobyHUD design.",
+    "replacement": "G4 what: \"The TEST BUNDLE Robux card (your own entry point, 10-08) pops on every join but its product ids are 0. Hide it, the Robux buttons and the lobby chest for testers (one switch). For the test, also hide the HUD's Z 'Rain Cloud SOON' slot and LoadoutSelect's SOON abilities: this reverses GameplayHUDNew D8 (10-16: Z shows SOON; 'Z hidden' was the option you passed on) and LoadoutSelect D2 (10-17), so put each behind a template attribute. Leave the lobby's 'coming soon' plates as you designed them (no new stickers).\"\nD15 row: \"| B | **D15 SOON items** | keep as teaser (your 10-16 / 10-17 picks) \u00b7 hide for testers | \u2605 hide the Z slot and LoadoutSelect's SOON abilities on tester servers (reverses GameplayHUDNew D8 and LoadoutSelect D2 there; one attribute each); lobby plates as designed |\"\n\u00a72 row: \"| Paid content | TEST BUNDLE card, Robux buttons, SOON slots (Z and LoadoutSelect's, your 10-16 / 10-17 picks) | All hidden for testers | D15, D20 |\"",
+    "severity": "medium"
+   },
+   {
+    "where": "PLAN.src.md \u00a712 D2 and D4 rows; plan/items.py MP1 and MP2 (what); \u00a72 'Maps' row",
+    "problem": "D2: (a) keep, but state the reversal. 'TestingMap at 5v5' reverses the owner's 2026-10-09 request for 10v10 TestingMap rounds (RotationConfig: 'MinTeamSize = 10 -- user request 2026-10-09'). MP1/MP2: (b) change. They clean and rename the owner's own map. The notes record the 23 validator errors as 'the user's authoring', and on 10-11 the owner chose to leave TestingMap's scenery alone. Most of the ink problems can be fixed in code or attributes without touching geometry.",
+    "replacement": "D2 row: \"| B | **D2 Server and team size** | 20 per server, 5v5 + bots \u00b7 keep TestingMap 10v10 (your 10-09 request) \u00b7 bigger | \u2605 20 per server; TestingMap at 5v5 until G10 passes (reverses your 10-09 10v10 for now; one MinTeamSize line) |\"\nD4 row: \"| B | **D4 Maps** | Tidewater only \u00b7 Tidewater + TestingMap \u00b7 all three | \u2605 Tidewater + TestingMap (code-side ink fixes; renaming it and any geometry edits are yours, MP2); Test Arena out |\"\nMP1 what: \"Test Arena (grey test room) and 'Testing Map' are in every vote. Tidewater + TestingMap; Test Arena out of the vote. TestingMap's display name is yours to pick.\"\nMP2 what: \"TestingMap is your own build: its 23 validator errors are your authoring, and you left its scenery alone on 10-11. Code-side first, no geometry touched: its own paint budget or NoPaint / PaintFaces on unreachable faces (ink ~4x blurrier, walls blank on Low: 800k cells vs a 300k budget), WallSwimmable = false on the perimeter walls, and no Cobalt / Lemon palettes on this map. The geometry fixes (6 duplicate parts, 24 coplanar overlaps, a PaintSurface cylinder that takes no ink, gate balconies, navy floors) are a list for you to make or approve.\"\n\u00a72 row: \"| Maps | Tidewater Plaza, Test Arena (grey room), Testing Map (10v10 by your 10-09 request, 23 geometry errors from its build) | Tidewater + Testing Map at 5v5 for now; Test Arena out of the vote | D4, D2 |\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py I1 (title + what); PLAN.src.md \u00a712 D22 row",
+    "problem": "(b) change. I1 makes the words pass (splat / Splatted / Super Jump / Squid Form / turf) a P1 'before people outside the team see it'. Since testers are outsiders, this quietly decides IP plan D5 (the kill verb, still unanswered since 10-12). It would also rewrite text the owner drew in Figma, such as SPLATTED BY on the InkShot death card and the Double Splat banners. The owner's own 10-12 research found Splatted, Super Jump and Turf War are not Nintendo marks, and the skeptic downgraded PARITY-5 as not needed for a closed test.",
+    "replacement": "I1 title: \"Outside eyes: credits and permissions\"\nwhat: \"Before people outside the team see it: credits for third-party assets, written permission for the re-uploaded commSplats2 textures and the Ivory Arsenal licence, fallbacks for 3 pack textures. The words pass (splat / Splatted / Super Jump / Squid Form / turf) is your IP plan D5 (kill verb), still open: it rewrites text you drew in Figma (SPLATTED BY, Double Splat), and those words are not Nintendo marks (10-12 research), so it waits for your D5 answer and a public test, not the closed one.\"\nD22 row: \"| B | **D22 Outside eyes (IP)** | nothing \u00b7 credits + permissions (I1) \u00b7 plus the words pass (your IP D5) \u00b7 plus the cheap patent items (I2) \u00b7 plus the squid decision (I3) | \u2605 I1 before any outsider; the words pass and I2 before a public test, after you answer IP D5 / D6; I3 decided before launch; no streaming in the closed test |\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py I2 (title + what)",
+    "problem": "(a) keep as a later item, but stop calling the teammate pick cheap. 'Respawn teammate pick \u2026 cost little to remove' is not small for the owner. It turns off respawn Super Jump planning, which the owner kept and rebuilt after the IP review: Super Jump pins 1-9 on 10-11 and the InkShot Teleporting map, live on 10-16. It is also IP plan D6, which the owner hasn't answered.",
+    "replacement": "I2 title: \"Patent-close rules (after your IP answers)\"\nwhat: \"Victim paint burst on splats; turf medals in TDM/CTF results; slide blocked by enemy ink: small config changes. The respawn teammate pick is not small for you: it turns off Super Jump planning on respawn, which you rebuilt on 10-11 (pins 1-9) and 10-16 (the InkShot Teleporting map). It is IP plan D6, still open, so it waits for your answer.\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py U7 (title + what); PLAN.src.md \u00a712 D28 row",
+    "problem": "(b) change. An always-on name over teammates reverses Titles D3 (2026-10-12, all \u2605 adopted): 'only players with a title show one overhead; nobody else gets a plain name', so that titles stay special and the match view stays clean. It also overlaps the owner's 10-10 answer that a teammate's bar, which carries their name, shows 'only when hurt'. A chevron with no name gives testers the marker without undoing either decision.",
+    "replacement": "U7 title: \"Teammate markers (chevron)\"\nwhat: \"Visible teammates have no outline and no name; bodies are random outfits. A small team-ink chevron over visible teammates, fading with distance and hidden in squid form. No plain name: Titles D3 (2026-10-12) keeps overhead names for players with a title ('titles stay special and the match view stays clean'), and a hurt teammate already shows their name on the bar (your 10-10 'only when hurt').\"\nD28 row: \"| W | **D28 Teammate markers** | chevron in team ink \u00b7 name in team ink (reverses Titles D3, 10-12) \u00b7 thin outline | \u2605 chevron in team ink, no name |\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py U4 (what)",
+    "problem": "(b) change the spot and make the refill tip one-time. 'Small and top-centre' puts tips in the slot the owner gave the last-10-s countdown (10-07: under the scores, ZIndex above everything) and the 1-minute / 30-second call-outs (10-07: they share the banner slot because they are 'more important \u2026 at the top'). A refill tip that fires 'when the gauge runs low' is also close to the LOW INK text the owner removed on 10-12, unless it is clearly once only. Audit HUD-7 already suggested placing it beside the gauge.",
+    "replacement": "\"Once per session each, small, beside the crosshair gauge (not top-centre: that slot is your countdown and call-outs, 10-07): refill ('Hold SHIFT in your ink to refill', the first time ink runs low with no swim, never again once the player has refilled by swimming, so it isn't the LOW INK text you removed on 10-12), enemy ink, first special ready (what X does), first grenade, slide, Super Jump (M), CTF carrier rules. Device keycaps from KeyHints.\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py K3 (what) and K2 (what)",
+    "problem": "(b) change. K3 says SPAWN is disabled while the next map loads and offers to 'let SPAWN be queued during loading'. That queue has been live since 2026-10-12 under the owner's rule 'SPAWN is ALWAYS pressable, no NEXT ROUND / unavailable state' (LobbyScreen.Hud CanQueue, InputRouting SpawnQueue). reference/lobby_hud_live records it verified live: 'a press during Loading / Voting deploys when the next round starts'. K2's 'next round in N s' must not bring a NEXT ROUND state back to SPAWN.",
+    "replacement": "K3 what: \"Everyone is sent to the lobby after each round. A SPAWN press during results, vote or loading already queues and deploys when the next round opens (LIVE since 10-12 with your rule 'SPAWN is always pressable, no NEXT ROUND state'; re-check it after the 10-18 LoadoutSelect change). New: keep deployed players queued for the next round automatically, so the room doesn't trickle back.\"\nK2 what: \"From the lobby you can't see what you would join. Card: mode, map, time left, score, humans + bots per team, and 'next round in N s' during results / vote / loading, with a 'round ready' ping. SPAWN itself stays pressable with no NEXT ROUND state (your 10-12 rule).\"",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py K1 (what); PLAN.src.md \u00a712 D5 row; \u00a72 'Round' row",
+    "problem": "(a) keep, but state it. 'TDM to 100' is the owner's 2026-10-04 decision. RotationConfig records 'user decisions 2026-10-04: first TEAM to 100 splats (500 at first, then 250: rounds ran to the clock at 5 v 5)'. D5 halves it and calls it only 'today'.",
+    "replacement": "K1 what: \"Rounds are 10 min (+ ~45 s between); three rounds take 35-45 min. Tester rounds: 5 min, TDM first to 50, CTF first to 3, 30 s sudden death. TDM 100 is your 2026-10-04 pick (you cut 500 \u2192 250 \u2192 100 because rounds ran to the clock); 50 keeps that reasoning at half the time, on tester servers only.\"\nD5 row: \"| B | **D5 Round length** | 10 min / 100 / 10 (today; TDM 100 is your 10-04 pick) \u00b7 5 min / 50 / 3 \u00b7 3 min (INKWAVE) | \u2605 5 min, TDM 50, CTF 3, 30 s sudden death on tester servers (halves your 10-04 TDM 100 with the round) |\"\n\u00a72 row: \"| Round | 10 min, TDM to 100 (your 10-04 pick), CTF to 10, + ~45 s between rounds | 5 min, TDM to 50, CTF to 3, 30 s sudden death | D5 |\"",
+    "severity": "low"
+   },
+   {
+    "where": "plan/items.py M3 (what); PLAN.src.md \u00a712 D30 row",
+    "problem": "(a) keep, but state the default. M3 and D30 rightly keep Reduce Motion ignored, but they don't say what the new toggle defaults to. The owner asked for the full death animation in the live game (FullMotion, 10-12), then ignored Reduce Motion game-wide (10-12), asked for the SPAWN wipe on every menu open (10-13) and chose the 1/4-speed splat motion. If the toggle defaulted on, it would undo all of that.",
+    "replacement": "M3 what: \"Reduce Motion is ignored game-wide (your 10-12 choice, after asking for the full death animation live). Add our own 'Screen effects' toggle, off by default so everyone gets the full motion you chose (death screen, splat wipes, menu-open wipe), that calms FOV pulses, speed lines, kill flash, splat wipes and screen goo for players who turn it on; Camera Shake stays its own slider.\"\nD30 row: \"| W | **D30 Comfort** | honour Roblox Reduce Motion \u00b7 our own Screen effects toggle | \u2605 our own toggle, off by default (Reduce Motion stays ignored, your 10-12 choice) |\"",
+    "severity": "low"
+   },
+   {
+    "where": "plan/items.py U3 (what)",
+    "problem": "(b) change. 'Keep a small swatch by your score' adds a part to the owner's Figma top bar, against the 10-16 corrections that keep trimming additions. The HUD already shows the player's ink: the crosshair gauge has filled in team ink since 10-12, and the Points splat has been painted in it since 10-16.",
+    "replacement": "\"Team colours change every match. Show 'YOUR INK: LIME' with a swatch at deploy, inside the U2 splash. No extra swatch on the HUD: your crosshair gauge (team ink since 10-12) and your Points splat (team ink since 10-16) already carry it.\"",
+    "severity": "low"
+   },
+   {
+    "where": "plan/items.py U13 (what)",
+    "problem": "(a) keep, but give the reason. '(drop the country)' silently reverses GameplayHUDNew D13 (10-16, \u2605A built: 'v<PlaceVersion> (BETA) \u2022 <country> \u2022 <ping>ms').",
+    "replacement": "\"The version line becomes 'v938 \u00b7 PLAYTEST \u00b7 srv a1b2c3 \u00b7 match 0417 \u00b7 58 FPS \u00b7 42 ms'. It drops the country you kept in GameplayHUDNew D13 (10-16), on tester servers only, because testers' shared screenshots would show where each tester is. Wire the dead 'Show FPS' setting.\"",
+    "severity": "low"
+   },
+   {
+    "where": "PLAN.src.md \u00a712 D14 row; plan/items.py C3 (what)",
+    "problem": "(a) keep, but state it. The 2.6-stud melee reach is GameplayNew D7 (10-14, \u2605A built: 70 damage, 2.6-stud cone, 0.25 s wind-up, 0.9 s cooldown). D14 lists it only as 'today'.",
+    "replacement": "D14 row: \"| W | **D14 Melee** | 2.6 studs, 3 hits (today, your GameplayNew D7 pick of 10-14) \u00b7 ~5 studs + lunge \u00b7 2-hit | \u2605 ~5 studs + small lunge, 3 hits (changes the 10-14 reach; 70 damage, wind-up and cooldown kept) |\"\nC3 what: \"Reach 2.6 studs (your GameplayNew D7 pick, 10-14) misses moving targets; angles were never tuned by eye; it borrows the roller flick sound; no swing arc; never hit a bot live. Reach ~5 studs with a small lunge, an ink swing arc, its own swing / hit sounds.\"",
+    "severity": "low"
+   },
+   {
+    "where": "PLAN.src.md \u00a712 D29 row",
+    "problem": "(a) keep, but make the default clear. '\u2605 all three' reads as making the pad FPS preset (LT zoom) the default. Pad zoom on a left-stick click was the owner's own choice on 2026-10-07 (gun-zoom-ads: 'the user's choice'). M5 offers the preset as an option, so the \u2605 should say the same.",
+    "replacement": "\"| W | **D29 Default controls** | as today \u00b7 phone Toggle Squid on, PC Q as a 2nd squid key, pad FPS preset | \u2605 phone Toggle Squid on and PC Q as a 2nd squid key by default; the pad FPS preset opt-in only (your 10-07 L3-click zoom stays the pad default) |\"",
+    "severity": "low"
+   },
+   {
+    "where": "plan/items.py F11 (what)",
+    "problem": "(b) narrow the wording. 'Or warn before leaving' could bring back a confirm press. On 2026-10-11 the owner asked for L to be one press ('should be instant once u pressed \u2026 not to double click it'), and the Armed / 'Leave?' step was removed.",
+    "replacement": "\"A QUIT MATCH pays nothing, even after 9 minutes. Pay for time played (\u2605), or add a one-line 'leaving forfeits this round's rewards' note on the Lobby row. No confirm press: you made L one press on 10-11.\"",
+    "severity": "low"
+   },
+   {
+    "where": "plan/items.py V4 (what)",
+    "problem": "(b) restore the audit's caveat. Audit VFX-14 said 'The owner has been trimming slime from the HUD, so ask first'; V4 dropped that. The 10-16 corrections removed the gun-select effects, the ability splashes and ready ring, the Points splats (later re-added on the new design) and the slot slime trays.",
+    "replacement": "\"Double / Triple splats look like single kills. The edge flash and punch grow with the chain, with a stinger (S4). Screen-only, no new slime on the HUD; you have been trimming added effects (GameplayHUDNew, 10-16), so show it in a clip and ask before building.\"",
+    "severity": "low"
+   },
+   {
+    "where": "plan/items.py L10 (what)",
+    "problem": "(a) keep as Later, but state it. 'First person for everyone' reverses the owner's 10-11 choice (bug batch #8): the 1st/3rd-person row shows only in Studio, and live games are forced to third person.",
+    "replacement": "\"First person is Studio-only by your 10-11 choice (live games are forced to third person). Opening it to everyone would reverse that and needs arms, recoil and a draw on the view gun: only if you ask.\"",
+    "severity": "low"
+   }
+  ],
+  "new_items": [
+   {
+    "id": "G17",
+    "sec": "gate",
+    "kind": "add",
+    "pri": "Gate",
+    "eff": "S",
+    "title": "One switch for the test-only changes to your earlier picks",
+    "what": "Several \u2605 picks reverse things you chose: TestingMap 10v10 (10-09), TDM to 100 (10-04), friends on one team (10-05), bots that look like real players (10-03), the 10 s special (10-16), the Z and LoadoutSelect SOON slots (10-16 / 10-17), passives on (10-13). Put each one behind a single tester-build attribute read at server start (for example ServerStorage TesterBuild = true). Then the test runs with them, and your choices come back with one flip after the session. List each on the kill-switch sheet (G14) with what it reverses and the date you decided it.",
+    "why": "The owner's recent decisions stay the default. The test-only reversals are visible in one place and can be undone without hunting through configs, the same way every recent feature ships with a rollback switch."
+   }
+  ]
+ },
+ {
+  "lens": "What's missing, read as a senior multiplayer shooter designer and playtest producer. I checked all 277 audit findings and the open audit questions first, so nothing below repeats an existing item under another name. Every finding is used by some item. The gaps sit where the plan shortened its sources (CRITIC-13, CRITIC-1, TESTER-3) or never turned an audit question into an item: whether to test in a separate experience, under-13 testers, voice chat, recording, and the pace of fights. A few gaps are in how the test is run: getting testers into one server, rolling back a build, reproducing bugs, deleting testers' data, and reading the results afterwards. I propose 5 edits and 9 new items.",
+  "edits": [
+   {
+    "where": "G2 (items.py `what`; PLAN.md \u00a74)",
+    "problem": "G2 drops several parts of its sources. From CRITIC-13 it loses (4) a description and thumbnail that say 'closed playtest' with the Discord link, (5) the voice-chat decision and (6) the HttpEnabled check. From CRITIC-12 it loses the check that assets actually load on the published server. Voice matters most: VoiceChatService.EnableDefaultVoice is true, so spatial voice reaches nearby enemies, and the testers' ages are unknown. G2 also says 'console gamepad', which reads as turning on Roblox's Console device. That contradicts D26 \u2605 (consoles later), and the Start / Roblox-menu clash (HUD-16) is still unfixed on console.",
+    "replacement": "On the experience testers use (G17): Maturity questionnaire done; Security > Allow Mesh / Image APIs ON (or every tester gets the decal-fallback ink that mostly disappears); automatic translation OFF for an English test; devices: Computer, Phone and Tablet ON, Console OFF until consoles are in scope (D26; pads on PC need no toggle); private servers and Server fill set (G19); voice chat decided (VoiceChatService.EnableDefaultVoice is on, so spatial voice reaches nearby enemies: \u2605 off for the closed test, Discord for talk); a description and thumbnail that say 'closed playtest' with the Discord social link; HttpEnabled checked (only server code uses it, no player data leaves the game); every new asset uploaded under the group (personal uploads fail live), proven by an asset-load audit (every rbxassetid in AudioConfig / FXConfig / ShotVfxConfig through ContentProvider:PreloadAsync) on the published server before each session.",
+    "severity": "high"
+   },
+   {
+    "where": "G8 (items.py `what`; PLAN.md \u00a74)",
+    "problem": "Weapon, death and K/D records don't say whether the attacker or victim was a bot or a staff member, or which input they used. Bots are Fresh, with a near-instant first shot and 360\u00b0 awareness, and they fill most slots in a session of about 6 humans. Staff already know the game. The per-weapon numbers behind test question 2 would therefore mostly measure bots and staff. Fairness between phone and PC players can't be read at all. Tagging admin-altered rounds alone doesn't fix this.",
+    "replacement": "Today AnalyticsService keeps everything in server memory. Record: the first-session funnel (join \u2192 lobby \u2192 first spawn \u2192 first splat \u2192 first round end), one record per round (mode, map, length, scores, humans, bots, quits, refused deploys), per-weapon shots/hits/splats/refused shots, deaths by cause, movement pull-backs, FPS/ping/device/VFX tier/paint fallback, security events. Tag every combat record with the attacker's and victim's kind (human / bot / staff = admin UserIds) and input (keyboard-mouse / pad / touch), so balance, K/D and time-to-splat can be read humans-only and per input. Send to Roblox custom analytics events plus a DataStore summary. Tag admin-altered rounds.",
+    "severity": "high"
+   },
+   {
+    "where": "G7 (items.py `what`; PLAN.md \u00a74)",
+    "problem": "TESTER-3 said to filter the report text with TextService before showing it in the dashboard; G7 dropped that. Admins reading the U19 inbox in game are other users seeing text a player typed, and Roblox requires that text to be filtered. G7 also gives the tester no report id to quote in Discord, and nothing warns testers not to type personal info.",
+    "replacement": "A Report form (F8, Settings, lobby button; pad and touch reachable): category chips, 1-5 rating, text with a 'don't type personal info' hint, auto-attached context (build, server code, match id, device, FPS, ping, last events). Stored in a DataStore keyed with the UserId (U21) and readable in the admin dashboard; the text goes through TextService filtering before the dashboard shows it (player-typed text shown to other users). The thanks toast shows a short report id the tester can quote in Discord. Client errors are forwarded to the server (rate-limited) and attached.",
+    "severity": "medium"
+   },
+   {
+    "where": "G14 (items.py `what`; PLAN.md \u00a74)",
+    "problem": "CRITIC-1 (d) asked for a schedule and a device matrix with pass bars, and (e) asked for exit criteria. G14 dropped both. Without a device matrix, whether G10 and smoke test B ever see a low-end Android, an iPhone, a Mac trackpad or a PS pad depends on who happens to show up. Without exit criteria, nobody can say when the closed test has passed.",
+    "replacement": "Nothing says what the test should answer or how a session runs. Write: 4-6 test questions and how each is measured, a 'today's tasks' list for testers (shown in game by U22), a staff run-sheet (before / during / after), a known-issues list per build, one sheet of live kill switches (Enabled attributes) with how to flip each, a device matrix saying who brings what (low-end Android, iPhone, iPad, Mac trackpad, Xbox and PS pads on PC) with its pass bars, and exit criteria for the next phase (for example zero softlocks over 3 sessions, phones \u2265 30 FPS, survey fun \u2265 3.5, median session \u2265 40 min).",
+    "severity": "medium"
+   },
+   {
+    "where": "PLAN.src.md \u00a711 'Tester script', step 2",
+    "problem": "Step 2 tells testers 'Try swimming in your ink to refill.' Test question 1 asks whether a new player learns swim-to-refill within their first 2 rounds, and the note-taker is told to watch without helping. The script gives away the very answer the test is meant to measure.",
+    "replacement": "2. Play one round vs Chill bots. (Don't mention refilling here: test question 1 measures whether the game teaches it.)",
+    "severity": "medium"
+   }
+  ],
+  "new_items": [
+   {
+    "id": "G17",
+    "sec": "gate",
+    "kind": "add",
+    "pri": "Gate",
+    "eff": "S",
+    "title": "A separate private 'INKWAVE Playtest' experience",
+    "what": "Testers play a copy, not the WIP experience. Create a private 'INKWAVE Playtest' experience under group 342089293 and publish only the frozen G3 copy into it ('Publish to Roblox As'). WIP (GameId 10768615314) stays the dev place, so parallel sessions and your own live checks can keep publishing there without reaching testers. DataStores are per experience, so G13's separate store comes free (keep the switch as a guard). Custom analytics events, Version History and the G2 settings belong to the test alone. Grant the new experience anything only WIP may use today (personal uploads, per-universe audio permissions, the re-uploaded commSplats2 textures) and turn on its Mesh / Image APIs; the G2 asset-load audit proves it. This answers the audit's open CRITIC question, which no decision covers.",
+    "why": "You check live behaviour by publishing WIP, and several sessions push into the same place. If testers play WIP, any of those publishes reaches the next tester server in the middle of a session. A separate experience also keeps tester profiles, crate serials and analytics out of the experience that will later go public."
+   },
+   {
+    "id": "G18",
+    "sec": "gate",
+    "kind": "add",
+    "pri": "Gate",
+    "eff": "S",
+    "title": "Tester onboarding pack (before they ever join)",
+    "what": "(1) Sign-up: Roblox username, devices (phone model, pad), time zone, age 13+ (Discord's minimum; voice and stored feedback text depend on it). (2) Access: they join the group and staff assign the Playtester role (G1 turns away anyone without it). (3) A Discord with #announcements, #bugs and #feedback, and the session schedule in each tester's time zone. (4) A welcome message covering: what INKWAVE is; how to join the session server (G19); what to bring (device, headphones); what we collect (Report forms and gameplay telemetry, no personal data); the rules (no recording, streaming or sharing the build, per D22; be kind; use Report and Roblox's own abuse report; no enemy call-outs in a shared voice channel); what they keep (Playtester title, D21); and how to leave the program. (5) Join 10 minutes early and check that the PLAYTEST version line shows.",
+    "why": "G1's gate rejects anyone whose role wasn't assigned, so one missed role leaves a tester locked out at session start. D22's 'no streaming' only holds if testers are told. The audit's questions on under-13 testers, an NDA and recording are still unanswered. T5 needs 6+ humans online at the same moment across time zones."
+   },
+   {
+    "id": "G19",
+    "sec": "gate",
+    "kind": "check",
+    "pri": "Gate",
+    "eff": "S",
+    "title": "Everyone in one server, and back into it after a drop",
+    "what": "D2 and the run-sheet assume 'one private server per session'. On the playtest experience, check that a private-server link can be made and opened by a tester while the experience is private (Roblox may not offer private servers there). If it can't, set Server fill to Maximum and have testers join the host. Staff (host, note-taker, triager) take 3 of the 20 slots, so invite at most 17 testers per server. Test a dropped phone: kill the app mid-round, rejoin, and check the tester lands in the same server with team and loadout back (the profile session lock must release). After a hotfix (N2), check that 'Migrate to latest update' keeps the group in one server. Decide whether the experience stays open between sessions; if it does, mark those rounds 'unsupervised' in telemetry.",
+    "why": "Rounds hold 20, and PvP only happens if the testers are together. Without a set join path, testers can end up spread over two half-empty servers fighting bots, and every phone drop costs a tester. Nothing in the plan tests the join or rejoin path."
+   },
+   {
+    "id": "N6",
+    "sec": "perf",
+    "kind": "check",
+    "pri": "Gate",
+    "eff": "S",
+    "title": "Rollback that can't lock testers out (schema-safe)",
+    "what": "An older server kicks any player whose profile a newer build saved (ProfileManager FutureVersion; servers before v11 refuse v11 profiles). So restoring an older version after a profile schema bump would kick every tester who played the newer build, on every server. Rules for the test window: no schema bump (Migrations / ProfileSchema / Types.Player) in a hotfix. If a bump can't be avoided, ship it alone before a session and never roll back past it. Keep a build ledger (PlaceVersion \u2192 frozen .rbxl \u2192 schema version \u2192 known issues). Write the rollback steps in the run-sheet (Version History \u2192 Restore the last good version \u2192 Migrate to latest update \u2192 announce) and rehearse them once in T4 with two accounts.",
+    "why": "Schema bumps are frequent here (v6 \u2192 v12 in nine days). The G14 kill switches only cover features that have an Enabled attribute, so a broken build or a bad migration has no other way back. Version History restore is the only whole-build rollback, and today it would fail exactly when it is needed."
+   },
+   {
+    "id": "U20",
+    "sec": "tools",
+    "kind": "add",
+    "pri": "P1",
+    "eff": "S",
+    "title": "Repro trail on every report",
+    "what": "Each server keeps a trail of notable events for the current match: deploys, splats (killer, victim, weapon, distance), ability and Super Jump use, flag events, security actions, admin commands (AdminService.Audit) and server script errors (needs a server ScriptContext.Error hook; none exists). G8's events already go through AnalyticsService:Track, whose 200-event ring nothing reads (GetRecentEvents has no caller). When a Report is filed, save the last ~3 minutes of the trail with it, keyed by report id, match id and server time. Add a triage template (build \u00b7 report id \u00b7 device \u00b7 steps \u00b7 expected \u00b7 actual \u00b7 how often) and, for each bug, a 'repro in Studio' line naming the map / mode / give / team admin commands that rebuild the moment.",
+    "why": "Most features were never played live, so the first reports will be one-liners like 'I got stuck after a Super Jump'. There is no git and no replay, and the logs die with the server. This trail is the only record of what the server saw at that moment, and the only way to rebuild it in WIP."
+   },
+   {
+    "id": "C7",
+    "sec": "combat",
+    "kind": "add",
+    "pri": "P1",
+    "eff": "S",
+    "title": "Weapon role sheet with target time-to-splat",
+    "what": "A one-page sheet, one row per gun: role (close / mid / long / utility), the range it should win at, the intended time-to-splat there, and today's number from WeaponConfig against 200 HP with regen of 44 HP/s after 1.3 s. Today: AK 0.5 s at any range to ~109 studs, Shotgun 2 pumps (0.6 s) inside 13 studs, Burst Rifle head burst 0.14 s, Sniper 120 body / 210 head, RPG 150 direct. First answer the audit's open pace question: is a 0.5 s AK splat with a 1.3 s regen the speed you want newcomers to meet? After each session, compare G8's humans-only time-to-splat samples by gun and distance with the target ranges. Any gun outside its range becomes the next C1.",
+    "why": "Test question 2 ('is any gun clearly best or useless?') has nothing to measure against today. The AK is free, the fastest at range and every newcomer's starter, so it will dominate picks and survey answers. Without intended targets you can't tell 'the AK is too strong' from 'the AK works as designed'."
+   },
+   {
+    "id": "U21",
+    "sec": "tools",
+    "kind": "add",
+    "pri": "P1",
+    "eff": "S",
+    "title": "Tester data: delete on request, wipe on schedule",
+    "what": "The test creates new stores tied to Roblox users: playtest profiles (G13/G17), Report forms (G7), telemetry summaries (G8) and repro trails (U20). Key every record with the UserId, or keep a per-user index key, so one script can find and delete a player's data while they are offline (resetdata only works on online players). Use it to answer Roblox's Right to Erasure messages within the deadline Roblox gives. Put a retention line in the brief: for example, wipe the playtest stores 90 days after the test, keeping only the Playtester title. Mirror the Report form's 'don't type personal info' hint in the G18 welcome message.",
+    "why": "TESTER-3 keys reports by time and user, so without an index, erasing one tester means scanning the whole store. Roblox requires creators to delete a user's data on request, and this test is where the game's first stores of tester text and telemetry appear."
+   },
+   {
+    "id": "U22",
+    "sec": "tools",
+    "kind": "add",
+    "pri": "P1",
+    "eff": "M",
+    "title": "'Today's tasks' checklist in game",
+    "what": "The \u00a711 tester script exists only on paper. Show it as a 'Today's tasks' card in the lobby (beside the U17 card) and in Settings, so pad and phone players can reach it. The server ticks each task from G8's events: deployed, guns tried (n/7), both specials used, a CTF round played, the flag carried, a Super Jump, left with Lobby, a report sent, a match rated. Reuse QuestService's counting and the QuestToast pop; pay no coins. Leave refilling out of the list so test question 1 still measures the teaching. Send per-tester completion to telemetry.",
+    "why": "Testers forget a spoken script, and the board that holds Quests opens from the keyboard only and only during rounds. Completion also shows coverage: if nobody fired the Sniper, 'no Sniper complaints' means nothing."
+   },
+   {
+    "id": "U23",
+    "sec": "tools",
+    "kind": "add",
+    "pri": "P1",
+    "eff": "S",
+    "title": "Session export and one-page readout",
+    "what": "The run-sheet says 'export telemetry and reports', but nothing can read the stores outside the game. Write one script, run in Studio on the playtest experience, that dumps the session's Report forms, round records, funnel and repro trails as JSON into reference/tester_build/sessions/<date>/ (through the existing localhost bridge). It then fills a one-page readout: the 6 test questions with their numbers, the funnel drop-offs, FPS by device, the top reports by category, the survey results and the bugs triaged into P0 / P1 / P2.",
+    "why": "Creator Hub's custom-event charts only show totals. Per-report detail, the bots-vs-humans split and anything that joins data across stores need the raw records. Without a readout per session, sessions can't be compared, and the next build's priorities get set from memory."
+   }
+  ]
+ },
+ {
+  "lens": "plain language (sections 1, 2, 4, 10, 11, 12 + Gate/P1 'what' text)",
+  "edits": [
+   {
+    "where": "plan/PLAN.src.md \u00a71 Summary: add a new last bullet after the '{N_DEC} decisions are yours' bullet",
+    "problem": "Core terms are never defined, and the plan uses them inconsistently. 'Round' and 'match' are used for the same thing (G10 says '5-6 rounds', \u00a713 says '3 matches'; U16 asks 'How was that match?'). 'Splat' and 'kill' are mixed. The bot levels 'Fresh' and 'Chill' (\u00a72, B1, D8, \u00a711) are never explained, so nobody can tell which one is easy. 'Lock', 'passives', 'pad', 'puppet', 'kill switch' and 'server heartbeat' (the G10 pass mark) also have no gloss. The S/M/L effort scale is first used in \u00a71 and \u00a74 but only defined in \u00a75.",
+    "replacement": "- **Words used here.** *Round* and *match* mean the same thing: one game on one map in one mode (10 min today). To *leave a match* is to go back to the lobby mid-round. *Splat* is the game's word for a kill (*splatted* = killed), and the plan uses both words. *Bots* are computer players with three skill levels: Chill (easy), Fresh (middle; every bot uses it today) and Fierce (hard). A *lock* or *cooldown* is the wait before you can use something again. *Passives* are the 21 per-gun perks. *Pad* = gamepad. *Puppet* = the character model other players see. *Kill switch* = a setting that turns a feature off, or back to its old version, while the game is live. *Server heartbeat* = how many times a second the server updates (60 is full speed). Effort: S = under 2 h, M = half a day to a day, L = several days.",
+    "severity": "high"
+   },
+   {
+    "where": "PLAN \u00a72 table: rows Maps, Round, Bots, Weapons, Specials, Devices (plan/PLAN.src.md)",
+    "problem": "These cells use shorthand the owner has to decode before acting. '23 geometry errors' gives no hint of what they are. 'TDM to 100' leaves out 100 of what. '30 s sudden death' hides that sudden death exists today (up to 60 s, on a tie). 'Fresh' and 'Chill' are unexplained. 'use lock' and 'passives' are jargon. 'PC in Studio only' reads like a platform limit when it means 'only tested there'.",
+    "replacement": "| Maps | Tidewater Plaza, Test Arena (bare grey test room), Testing Map (10v10; the map checker flags 23 errors: overlapping parts that flicker and a cylinder that can't show ink) | Tidewater + a cleaned, renamed Testing Map at 5v5; Test Arena out of the vote | D4 |\n| Round | 10 min; TDM first to 100 splats, CTF first to 10 captures; up to 60 s sudden death on a tie; ~45 s between rounds | 5 min; TDM first to 50, CTF first to 3; sudden death up to 30 s | D5 |\n| Bots | Always middle skill ('Fresh'); they wear real users' avatars; nothing marks them as bots | Easy skill ('Chill') first; a BOT tag on each; made-up neutral looks | D8 |\n| Weapons | 3 of 7 owned | All 7 guns + both specials for testers; passives (per-gun perks) off | D9, D32 |\n| Specials | Everyone, bots too, gets a one-shot Tidal Slam about every 11 s | A 30 s wait after each use, for the test | D10 |\n| Devices | Only tested on PC, in Studio | PC, phone, gamepad on PC; consoles later | D26 |",
+    "severity": "high"
+   },
+   {
+    "where": "plan/items.py G8 'what' (PLAN \u00a74 row G8)",
+    "problem": "This is the densest Gate cell: one long list packed with unexplained jargon. 'AnalyticsService' is the game's own script, not Roblox's. 'funnel', 'movement pull-backs', 'VFX tier/paint fallback', 'security events', 'custom analytics events' and 'Tag admin-altered rounds' all lack a gloss, and the cell never says why tagging matters. Hard to check off.",
+    "replacement": "Today the game's own AnalyticsService script keeps play data only in server memory, so it is lost when the server closes. Keep these: (1) how far each new player gets: join \u2192 lobby \u2192 first spawn \u2192 first splat \u2192 first round end. (2) One record per round: mode, map, length, scores, humans, bots, quits, and deploys the server refused. (3) Per gun: shots, hits, splats, and shots the server refused. (4) Deaths by cause. (5) Movement pull-backs (each time the server snaps a player back). (6) Each player's FPS, ping, device, effects quality level, and whether the paint fell back to its backup look. (7) Anti-cheat events. Send them to Roblox's Creator Hub analytics (custom events) and save a summary in a DataStore. Mark rounds where an admin power was on, so they stay out of the balance numbers.",
+    "severity": "high"
+   },
+   {
+    "where": "plan/items.py G12 'what' (PLAN \u00a74 row G12)",
+    "problem": "'Throttle / Ignore' are internal anti-cheat level names with no explanation. 'keep the scoring' clashes with the game score, when it means the anti-cheat's suspicion scores. The cell also leaves out the impact that makes this a Gate item: a silently ignored player can't shoot, deploy, respawn early or quit.",
+    "replacement": "On live servers the anti-cheat kicks players it suspects. Its two softer steps, Throttle and Ignore, quietly drop a player's actions: an ignored player can't shoot, deploy, respawn early or quit, and nothing on screen says why. For trusted testers: turn kicks off (log only), keep the anti-cheat's suspicion scores and logs, and show a small 'server is limiting your inputs' message whenever it steps in.",
+    "severity": "high"
+   },
+   {
+    "where": "plan/items.py F4 title + 'what' (PLAN \u00a77 Netcode row F4, P1)",
+    "problem": "The cell is a chain of internal names (UiTemplateService, StarterGui.UI, Drafts, ReplicatedStorage, 'UI instances') that doesn't say plainly what goes wrong. The '~26 s' figure was a Studio join, not a live one (NET-8: a live desktop join bound the UI in 1.7 s), so it overstates what testers will see.",
+    "replacement": "Title: Stop sending 17,041 unused draft UI pieces to every player. What: At server start, UiTemplateService (the script that hands the UI to players) copies the whole UI folder into ReplicatedStorage, Drafts included: about 48 old parked screens the game never shows. That is 17,041 of 23,449 UI pieces (73 %), downloaded by every player on join. In Studio, reaching a usable lobby took ~26 s (a live desktop join bound the UI in 1.7 s); phones on mobile data pay the full cost. Fix: at start, move Drafts to ServerStorage before the copy.",
+    "severity": "high"
+   },
+   {
+    "where": "plan/items.py N1 'what' (PLAN \u00a77 Netcode row N1, P1)",
+    "problem": "Three fragments and no instruction. 'All allowances assume GetNetworkPing()/2 is one-way (unverified)' is code-speak, 'cross-region testers' is not a sentence, and the cell never says what to measure or what the risk is.",
+    "replacement": "The server's lag allowances for shots assume Roblox's ping reading (GetNetworkPing) is a round trip, so they halve it. Nobody has checked this. If the reading is already one-way, players at normal ping get more good shots refused. Run a test session with 150-250 ms of added lag and count refused shots per gun, including sniper full charges, pistol taps and shots fired off jump pads. Also check testers far from the server (300-500 ms), where lag rewind stops at 0.3 s. Adjust the allowances from the data.",
+    "severity": "high"
+   },
+   {
+    "where": "plan/PLAN.src.md \u00a71, bullet 'What stops a tester session today\u2026'",
+    "problem": "Eight separate blockers are packed into one sentence joined by semicolons, which is the hardest line in the summary to scan. 'The server holds 60 but rounds hold 20' doesn't say what goes wrong: the 21st player is stuck.",
+    "replacement": "- **What stops a tester session today is mostly around the game, not in it:**\n  - A server lets in 60 players, but a round only fits 20, so the 21st is stuck.\n  - Anyone can join.\n  - A Robux card that can't be bought pops up on every join.\n  - Testers own only 3 of the 7 guns.\n  - Nobody is taught the controls or even told the mode.\n  - There is no way to report a bug, and no play data is kept.\n  - Phone and pad players can't leave a match.\n  - Most of the last two weeks' features were never played live, on a phone, or with two real people.",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/PLAN.src.md \u00a74 intro + plan/items.py G6 'what' + PLAN \u00a710 row T2 'Items' cell",
+    "problem": "G6's parts are given three different ways. The \u00a74 intro lists U2 twice ('U1-U4 and \u2026 splash U2'). G6's own text names U1-U4 but leaves out F2. \u00a710 T2 says 'G6 (U1-U4, U2)' even though F2 is built in T1. The '21 gate items' count also includes G6 on top of its five parts, and nothing says so. 'in the rotation' is unexplained.",
+    "replacement": "\u00a74 intro: These {N_GATE} rows decide whether a tester session can happen at all. Most are small. G6 is a heading, not separate work: it groups the last five rows, U1, F2, U2, U3 and U4 (also listed in \u00a75 'Teaching').\n\nG6 what: Nobody is taught squid, swim, refill, jump, slide or Super Jump, and the old HOW TO PLAY screen never opens during normal play. The minimum before testers is five rows: the controls card on first deploy (U1), the mode + goal line on the HUD (F2), the mode splash (U2), the 'your ink' banner (U3), and the refill tip plus other first-match tips (U4).\n\n\u00a710 T2 Items cell: G6 (U1-U4; F2 is done in T1), G7, G8, U13, U15-U17, U19, K1-K3, F3, U8, G14",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py G2 'what' (PLAN \u00a74 row G2)",
+    "problem": "Six separate settings are run together with semicolons. 'decal-fallback ink' is jargon. 'devices enabled (PC, phone, console gamepad)' conflicts with \u00a72 and D26, which keep consoles for later, and it misreads Roblox's Console device setting as being about gamepads.",
+    "replacement": "Six settings in Creator Hub, on the experience testers use: (1) The Maturity questionnaire is done. (2) Security > Allow Mesh / Image APIs is ON. Without it the game can't draw paint normally and falls back to a backup look where most ink vanishes. (3) Automatic translation is OFF, since the test is in English. (4) Devices: Computer, Phone and Tablet on; Console only once consoles join the test (\u00a72 and D26: consoles later). (5) Private servers are set up. (6) Every new asset is uploaded under the group, because assets uploaded on a personal account fail on live servers.",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py U5 title + 'what' (PLAN \u00a75 Teaching row U5, P1)",
+    "problem": "Here 'round' means bullets ('1-6 round guns', 'round pips'), but everywhere else in the plan it means a match. A quick reader will misread it. 'pips' is also jargon, and the cell never says the 50 ink is the grenade's cost.",
+    "replacement": "Title: Ink you can read: tank meter, G 'needs ink', shot dots. What: The crosshair gauge shows the gun's magazine, not the 100-ink tank. The G (grenade) slot looks ready even with less than the 50 ink a grenade costs. Guns that hold only a few shots (Sniper 5, Shotgun 6, RPG 1) show no shot count. Add a slim tank meter, a greyed G slot that says 'NEEDS INK', and a row of small dots (one per shot left) for the Sniper, Shotgun and RPG.",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py C1 'what' (PLAN \u00a75 Combat row C1, P1)",
+    "problem": "Three balance problems are packed into one sentence of shooter jargon. 'falloff', 'pumps' and 'head burst' are unexplained. 'rifles' actually covers the AK, Pistol and Burst Rifle. 'at sniper range' is vague, and the skeptic called it overstated: the Burst Rifle reaches 128 studs. 'one-shots on a direct hit every ~2.2 s' blurs two facts together. The owner needs this cell to decide D12/D13.",
+    "replacement": "Three guns are out of line. (1) Shotgun: always needs 2 shots to splat, so the free starter AK beats it even point-blank. (2) AK, Pistol and Burst Rifle: full damage at any distance (no damage drop-off); one Burst Rifle burst to the head splats in 0.14 s at up to 128 studs, close to sniper range. (3) RPG: a direct hit always splats, and it can fire again every ~2.2 s. Tune these three before testers; leave the rest and measure.",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py F2 'what' (PLAN \u00a74 row F2, Gate)",
+    "problem": "It is written in code terms ('GameplayHUDNew hides ModeLabel every frame', 'the runtime First to N! lives inside it'), and 'Points cards' isn't explained. The last clause reads like the current state when it is the fix.",
+    "replacement": "The match HUD (GameplayHUDNew) keeps hiding its mode label, and the 'First to N!' goal text sits inside that label, so a tester never sees the mode or how to win. Show a small 'TDM \u00b7 First to 50' line under the clock. In CTF, the two score cards (labelled 'Points' today) should say 'Captures'.",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/PLAN.src.md \u00a711 Staff run-sheet (During, After) + Kill-switch sheet paragraph",
+    "problem": "'triage into P0 / P1 / P2' brings in P0, a level used nowhere else (the plan uses Gate / P1 / P2 / Later), and the run-sheet doesn't say what each bucket means after a session. The run order uses shorthand ('2 humans-only (`bots 0`)'). The kill-switch paragraph opens with a long list of internal attribute names before it says what the sheet is for. It also leaves out the reason it matters (today flipping one means edit, publish, move servers) and uses 'whitelist' and 'MessagingService' with no gloss.",
+    "replacement": "- *During:* three staff jobs. Host: announces, starts rounds, sets bots, watches the Playtest page. Note-taker: watches one first-timer for 10 minutes without helping. Triager: reads Report forms as they come in. Round order: 1 round vs easy (Chill) bots \u2192 2 humans-only rounds (admin command `bots 0`) \u2192 1 CTF round \u2192 free play.\n- *After:* export telemetry and reports; sort each problem into hotfix now / fix before the next session / later; update the known issues; decide: hotfix or next build.\n\n**Kill-switch sheet (G14):** one line for each switch already in the place that turns a feature off or brings back its older version: where it is, what it reverts, and the risk. Today each is a setting edited in Studio, so flipping one mid-session means edit, publish and move servers. Add an admin `flag` command that flips a short approved list of safe switches on every server at once (sent with MessagingService). Switches to list: MeleeConfig.Enabled, SlideConfig.Enabled, EmoteService / EmoteController Enabled, HudNewInput / GameplayNewInput, MatchEndConfig.Enabled, GameplayHUDScreen Layout, SplattedScreen Layout, EquipScreen Version, LoadingScreen Style, CrosshairStyle, MotionStyle, LobbyWalk CameraStyle, UiScreens.OpenWipe Enabled, WeaponTuning Enabled, and the rest.",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/PLAN.src.md \u00a712 rows D6, D12, D30, D33, D37",
+    "problem": "These decision cells are hard to act on. D6 says 'pro-rata', D33 says 'FPS governor' and D37 says 'migrate servers', all without a gloss. D12's options mix RPG and grenade choices in one run-on cell, so it isn't clear which option is which. D30's '10-12' reads like a number range rather than a date.",
+    "replacement": "| W | **D6 Between rounds; leaving** | back to lobby (today) \u00b7 stay queued; pay for time played \u00b7 warn only | \u2605 stay queued for the next round; pay for time played |\n| W | **D12 RPG and grenade limits** | RPG: as today (fires every ~2.2 s; a direct hit always splats) \u00b7 RPG: 10 s re-arm like the grenade, direct hit 120 damage \u00b7 Grenade: as today (10 s cooldown + 50 ink) \u00b7 Grenade: just one of those two limits | \u2605 RPG: 6-10 s re-arm and no one-shot on a direct hit. Grenade: unchanged, plus a 'needs ink' look on its slot (U5) |\n| W | **D30 Comfort** | honour Roblox Reduce Motion \u00b7 our own \"Screen effects\" toggle | \u2605 our own toggle (Reduce Motion stays ignored, as you chose on 2026-10-12) |\n| W | **D33 Phone VFX** | Medium (today) \u00b7 Low by default + automatic step-down when FPS drops | \u2605 Low by default on touch devices; drop one effects level when FPS stays under ~40 for 5 s, and go back up after a minute above 55 |\n| W | **D37 Hotfixes** | wait between sessions \u00b7 publish, then move players to new servers (Creator Hub 'Migrate to latest update') | \u2605 move servers between rounds, after an announcement |",
+    "severity": "medium"
+   },
+   {
+    "where": "plan/items.py AN1 'what' (PLAN \u00a76 Animation row AN1, P1)",
+    "problem": "The cross-reference is wrong: S14 is 'Emote and emote-wheel sounds'. The remote reload sound is S18 ('Reloads per gun class + remote reloads'). 'Puppets' is also unexplained.",
+    "replacement": "Other players' characters show no reload pose. Reloads happen every few seconds, and nobody else can see them. Also covers the sound of other players reloading (S18).",
+    "severity": "low"
+   }
+  ]
+ }
+]

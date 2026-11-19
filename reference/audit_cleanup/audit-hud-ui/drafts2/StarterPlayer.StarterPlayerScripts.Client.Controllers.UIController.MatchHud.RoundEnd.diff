@@ -1,0 +1,40 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.RoundEnd
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.RoundEnd
+@@ -264,8 +264,9 @@
+ 		else "TimesUp"
+ 	local existing = self._sequence
+ 	local sequence: Sequence
+ 	if existing == nil or existing.Key ~= key or existing.Interrupted then
++		self:_interrupt() -- (2026-11-12, audit client_ui_hud#6) the sequence this one replaces is left first (no-op once hidden)
+ 		sequence = newSequence(key, "Ending", matchId, kind)
+ 		-- the callout's clock started with its message (and the sting), a frame or two before this step
+ 		sequence.T = if age ~= nil and age == age then math.clamp(age, 0, 1) else 0
+ 		self._sequence = sequence
+@@ -807,8 +808,12 @@
+ 			else ResultsTimeline.endKindFor(results.Winner.Reason)
+ 		current = newSequence(key, "Results", results.MatchId, kind)
+ 		current.FromEnding = fromEnding
+ 		current.EndingT = if fromEnding and existing ~= nil then existing.T else nil
++		-- (2026-11-12, audit client_ui_hud#6) the sequence this one replaces is left first (its show: camera, world and
++		-- lighting back; a drumroll still rolling stops), before this one makes its own show; FromEnding / EndingT were read
++		-- from it above (the normal Ending -> Results step only notes it Hidden)
++		self:_interrupt()
+ 		current.Judge = JudgeModel.fromResults(results, board.Left.TeamId, function(teamId: number): string
+ 			return store:TeamName(teamId)
+ 		end)
+ 		current.Judged = current.Judge ~= nil and judgeScreen ~= nil
+@@ -827,10 +832,13 @@
+ 		current = existing
+ 		current.Interrupted = false
+ 		if current.Show ~= nil then
+ 			-- (match end) the show does not resume after a hide (it was left: camera, world, lighting back)
++			-- (2026-11-12, audit client_ui_hud#5) the settled board below stands in for it (with its LOBBY); the show's cue list
++			-- goes too, so none of its later cues can play over the board
+ 			note(current, "Shown", "show over")
+-			return NONE
++			current.Show = nil
++			current.Cues = nil
+ 		end
+ 		-- shown again after a hide: the settled board, no cues
+ 		local settledInfo = self:_info(current, board, reduced)
+ 		current.T = math.max(current.T, ResultsTimeline.boardAt(settledInfo) + ResultsTimeline.settledAt(settledInfo))

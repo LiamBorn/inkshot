@@ -1,0 +1,409 @@
+--- before/ProjectileRenderer.lua	2026-10-08 18:18:08
++++ new/ProjectileRenderer.lua	2026-10-08 18:26:06
+@@ -25,6 +25,11 @@
+ 	ink-coloured nose, fins, flame + smoke trail, glow); :PlayExplosion(position, color, radius) plays a
+ 	fireball (ink core, fire, smoke, sparks, ink globs, shockwave ring, light flash) and fires
+ 	Exploded(position, radius) (FXController shakes the camera).
++	Shot VFX (2026-10-08, the user's commSplats2 pack + reference video; ShotVfx, Shared/Config/ShotVfxConfig,
++	reference/shot_vfx/CHANGES.md): an ink round is the pack's trail behind a smaller copy of the old ink blob,
++	shedding ink-mesh drips; the trail fades out where the round ended. :PlayImpact plays the pack's ground
++	splat (or, for a round that hit a body, its burst) + ink-mesh globs instead of the flat droplet;
++	:PlayBeam draws the charger shot as a fading ribbon in the trail's style. Same API, same pooling.
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -42,6 +47,8 @@
+ local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+ local Signal = require(ReplicatedStorage.Shared.Utilities.Signal)
+ local Types = require(ReplicatedStorage.Shared.Types.Core)
++local ShotVfxConfig = require(ReplicatedStorage.Shared.Config.ShotVfxConfig)
++local ShotVfx = require(script.ShotVfx)
+ 
+ type ImpactInfo = Combat.ImpactInfo
+ type HitTarget = WeaponClient.HitTarget
+@@ -68,6 +75,12 @@
+ 	Part: BasePart,
+ 	Rocket: Rocket?, -- "Rocket" kind: the pooled rocket drawn instead of Part
+ 	Alive: boolean,
++	-- (shot VFX) the round's width (drips), whether it was drawn yet (its trail runs from then), the studs
++	-- of flight toward its next drip, and where it ended (the trail's last point)
++	Width: number,
++	Drawn: boolean,
++	DripCounter: number,
++	Finish: Vector3?,
+ }
+ 
+ -- Ink RPG: a pooled rocket. Parts are placed in the rocket frame (-Z = flight direction).
+@@ -104,16 +117,6 @@
+ 	Sphere: boolean, -- Chat 12: explosion (grows uniformly) instead of a flat droplet
+ }
+ 
+--- Chat 12: a charger streak (a stretched cylinder fading out).
+-type Beam = {
+-	Part: BasePart,
+-	Age: number,
+-	Duration: number,
+-	Width: number,
+-	From: Vector3,
+-	To: Vector3,
+-}
+-
+ -- Chat 12: a laser sight following its provider.
+ type Laser = {
+ 	Part: BasePart,
+@@ -133,15 +136,17 @@
+ 	Lasers: number, -- Chat 12: live laser sights
+ 	Rockets: number, -- Ink RPG: live rockets
+ 	Fireballs: number, -- Ink RPG: PlayExplosion calls
++	Vfx: ShotVfx.Stats?, -- (shot VFX) trails / drips / impact particles / ribbons
+ }
+ 
+ local FRAMEWORK = WeaponData.Framework
+ local STEP = FRAMEWORK.SimulationStep
+ local MAX_ROUNDS = 160
+ local MAX_BURSTS = 48
+-local BURST_DURATION = 0.22
+ local ROUND_STRETCH = 2.4 -- visual length / width of a round
+ local MIN_ROUND_WIDTH = 0.6
++local HEAD_SCALE = ShotVfxConfig.Head.Scale -- (shot VFX) the ink blob rides at the head of its trail, smaller
++local DRIP = ShotVfxConfig.Drip
+ local DEFAULT_PARAMS: Ballistics.Params = { StraightTime = math.huge, Gravity = 0, Drag = 0, Lifetime = 1 }
+ local HIDDEN_CFRAME = CFrame.new(0, -10000, 0)
+ local FOLDER_NAME = "InkwaveProjectiles"
+@@ -169,13 +174,14 @@
+ local moveParts: { BasePart } = {}
+ local moveCFrames: { CFrame } = {}
+ -- Chat 12 visuals.
+-local beams: { Beam } = {}
+-local beamPool: { BasePart } = {}
+ local lasers: { [string]: Laser } = {}
+-local MAX_BEAMS = 12
+ local MAX_LASERS = 24
+-local BEAM_DURATION = 0.2
+ local EXPLOSION_DURATION = 0.32
++-- (shot VFX) trails, drips, impact particles and charger ribbons
++local vfx: ShotVfx.ShotVfx? = nil
++local vfxTierAge = math.huge
++-- the combatant hit by the round whose impact is playing (PlayImpact plays the body burst for it)
++local impactBody: number? = nil
+ -- Ink RPG visuals.
+ local ROCKET_KIND = "Rocket"
+ local MAX_POOLED_ROCKETS = 12
+@@ -228,6 +234,35 @@
+ 	return current
+ end
+ 
++-- (shot VFX) the client's graphics tier, FXController's rules (GraphicsQuality setting + Roblox level); the
++-- units are read on demand (no Loader dependency: this renderer stays a leaf)
++local function graphicsTier(): string
++	local ok, tier = pcall(function(): string
++		local controllers = script.Parent.Parent:FindFirstChild("Controllers")
++		local fx = controllers and controllers:FindFirstChild("FXController")
++		local qualityModule = fx and fx:FindFirstChild("Quality")
++		local settingsModule = controllers and controllers:FindFirstChild("SettingsController")
++		if qualityModule == nil then
++			return "Medium"
++		end
++		local Quality = require(qualityModule :: ModuleScript) :: any
++		local setting: any = "Auto"
++		if settingsModule ~= nil then
++			local settings = require(settingsModule :: ModuleScript) :: any
++			local okValue, value = pcall(settings.GetValue, settings, "GraphicsQuality")
++			if okValue and value ~= nil then
++				setting = value
++			end
++		end
++		local saved: number? = nil
++		pcall(function()
++			saved = Quality.levelFromSaved(UserSettings():GetService("UserGameSettings").SavedQualityLevel)
++		end)
++		return Quality.resolve(setting, saved)
++	end)
++	return if ok and type(tier) == "string" then tier else "Medium"
++end
++
+ local function configurePart(part: BasePart)
+ 	part.Anchored = true
+ 	part.CanCollide = false
+@@ -240,6 +275,8 @@
+ 	part.CFrame = HIDDEN_CFRAME
+ end
+ 
++local getVfx: () -> ShotVfx.ShotVfx
++
+ local function newRoundPart(): BasePart
+ 	local part = Instance.new("Part")
+ 	part.Name = "Round"
+@@ -247,6 +284,7 @@
+ 	local mesh = Instance.new("SpecialMesh")
+ 	mesh.MeshType = Enum.MeshType.Sphere
+ 	mesh.Parent = part
++	getVfx():DecorateRound(part) -- (shot VFX) the trail it draws while flying
+ 	part.Parent = getFolder()
+ 	return part
+ end
+@@ -268,6 +306,29 @@
+ 	end
+ end
+ 
++getVfx = function(): ShotVfx.ShotVfx
++	local current = vfx
++	if current ~= nil then
++		return current
++	end
++	local created = ShotVfx.new({
++		Parent = getFolder(),
++		ReleaseRound = releaseRoundPart,
++		Camera = function(): Vector3?
++			local camera = Workspace.CurrentCamera
++			return if camera ~= nil then camera.CFrame.Position else nil
++		end,
++		Ground = function(origin: Vector3, displacement: Vector3): Vector3?
++			local hit = getQuery():Cast(origin, displacement)
++			return if hit ~= nil then hit.Position else nil
++		end,
++		Tier = graphicsTier(),
++	})
++	vfx = created
++	vfxTierAge = 0
++	return created
++end
++
+ ------------------------------------------------------------------------------------------------
+ -- Impact bursts
+ ------------------------------------------------------------------------------------------------
+@@ -284,7 +345,7 @@
+ 	mesh.MeshType = Enum.MeshType.Sphere
+ 	mesh.Parent = part
+ 	part.Parent = getFolder()
+-	return { Part = part, Mesh = mesh, Age = 0, Duration = BURST_DURATION, Size = 1, CFrame = HIDDEN_CFRAME, Sphere = false }
++	return { Part = part, Mesh = mesh, Age = 0, Duration = EXPLOSION_DURATION, Size = 1, CFrame = HIDDEN_CFRAME, Sphere = true }
+ end
+ 
+ local function pushBurst(): Burst
+@@ -298,21 +359,9 @@
+ 	if typeof(position) ~= "Vector3" or typeof(normal) ~= "Vector3" or typeof(color) ~= "Color3" or type(size) ~= "number" then
+ 		error("ProjectileRenderer:PlayImpact: expected (Vector3, Vector3, Color3, number)", 2)
+ 	end
+-	local burst = pushBurst()
+-	local up = if normal.Magnitude > 1e-3 then normal.Unit else Vector3.yAxis
+-	-- A flattened droplet lying on the surface (its local Y along the normal).
+-	local lookAxis = if math.abs(up.Y) < 0.99 then Vector3.yAxis else Vector3.xAxis
+-	burst.CFrame = CFrame.fromMatrix(position + up * 0.05, lookAxis:Cross(up).Unit, up)
+-	burst.Age = 0
+-	burst.Duration = BURST_DURATION
+-	burst.Sphere = false
+-	burst.Size = math.max(size, 0.5)
+-	burst.Part.Color = color
+-	burst.Part.Material = Enum.Material.SmoothPlastic
+-	burst.Part.Transparency = 0
+-	burst.Mesh.Scale = Vector3.new(0.3, 0.1, 0.3) * burst.Size
++	-- (shot VFX) the pack's ground splat on the surface (+ ink globs), or its burst where a round hit a body
+ 	counters.Impacts += 1
+-	table.insert(bursts, burst)
++	getVfx():Impact(position, normal, color, math.max(size, 0.5), impactBody ~= nil)
+ end
+ 
+ -- Chat 12: a spherical ink explosion of `radius` studs (blaster bursts).
+@@ -344,19 +393,12 @@
+ 			burst.Part.CFrame = HIDDEN_CFRAME
+ 			table.remove(bursts, index)
+ 			table.insert(burstPool, burst)
+-		elseif burst.Sphere then
++		else
+ 			burst.Mesh.Scale = Vector3.one * burst.Size * (0.3 + 0.7 * math.sqrt(t))
+ 			burst.Part.Transparency = 0.1 + 0.9 * t * t
+ 			table.insert(moveParts, burst.Part)
+ 			table.insert(moveCFrames, burst.CFrame)
+ 			index += 1
+-		else
+-			local grow = 0.35 + 0.65 * math.sqrt(t)
+-			burst.Mesh.Scale = Vector3.new(grow, 0.18 * (1 - t) + 0.04, grow) * burst.Size
+-			burst.Part.Transparency = t * t
+-			table.insert(moveParts, burst.Part)
+-			table.insert(moveCFrames, burst.CFrame)
+-			index += 1
+ 		end
+ 	end
+ end
+@@ -393,41 +435,9 @@
+ 		to = hit.Position
+ 		ProjectileRenderer:PlayImpact(hit.Position, hit.Normal, color, math.max(width * 8, 1.5))
+ 	end
+-	local part: BasePart
+-	if #beams >= MAX_BEAMS then
+-		local oldest = table.remove(beams, 1) :: Beam
+-		part = oldest.Part
+-	else
+-		part = table.remove(beamPool) or newLinePart("Beam")
+-	end
+-	local length = math.max((to - from).Magnitude, 0.05)
+-	local w = math.max(width, 0.05)
+-	part.Size = Vector3.new(w, w, length)
+-	part.Color = color
+-	part.Transparency = 0.05
+-	part.CFrame = lineCFrame(from, to)
++	-- (shot VFX) a ribbon in the trail's style: head at the target, thinning and fading, dripping ink
+ 	counters.Beams += 1
+-	table.insert(beams, { Part = part, Age = 0, Duration = BEAM_DURATION, Width = w, From = from, To = to })
+-end
+-
+-local function stepBeams(dt: number)
+-	local index = 1
+-	while index <= #beams do
+-		local beam = beams[index]
+-		beam.Age += dt
+-		local t = beam.Age / beam.Duration
+-		if t >= 1 then
+-			beam.Part.CFrame = HIDDEN_CFRAME
+-			table.remove(beams, index)
+-			table.insert(beamPool, beam.Part)
+-		else
+-			-- The streak thins as it dissipates (INKWAVE: never swells).
+-			local w = beam.Width * (1 - 0.45 * t)
+-			beam.Part.Size = Vector3.new(w, w, beam.Part.Size.Z)
+-			beam.Part.Transparency = 0.05 + 0.9 * t
+-			index += 1
+-		end
+-	end
++	getVfx():Beam(from, to, color, math.max(width, 0.05))
+ end
+ 
+ function ProjectileRenderer:SetLaser(key: string, provider: WeaponClient.LaserProvider?, color: Color3?, ttl: number?)
+@@ -832,6 +842,8 @@
+ 		HitCombatantId = combatantId,
+ 		Predicted = visual.Predicted,
+ 	}
++	visual.Finish = position -- (shot VFX) the trail ends here
++	impactBody = combatantId
+ 	local callback = visual.OnImpact
+ 	if callback ~= nil then
+ 		-- (Chat 37) the travel direction at the impact rides along (predicted ink smears along it)
+@@ -842,6 +854,7 @@
+ 	else
+ 		ProjectileRenderer:PlayImpact(position, normal, visual.Color, visual.ImpactSize)
+ 	end
++	impactBody = nil
+ end
+ 
+ -- One fixed step with the world/body tests; false once the round is gone.
+@@ -895,6 +908,15 @@
+ 				end
+ 			end
+ 		end
++		-- (shot VFX) an ink-mesh drip falls off the round every DRIP.Every studs (drawn rounds only: a remote
++		-- round's fast-forward drops none)
++		if visual.Drawn and visual.Rocket == nil then
++			visual.DripCounter += length
++			if visual.DripCounter >= DRIP.Every then
++				visual.DripCounter = visual.DripCounter % DRIP.Every
++				getVfx():Drip(current, state.Velocity, visual.Color, visual.Width)
++			end
++		end
+ 	end
+ 	if state.Age >= visual.Params.Lifetime - 1e-9 or current.Y < FRAMEWORK.KillPlaneY then
+ 		local onExpire = visual.OnExpire
+@@ -915,7 +937,8 @@
+ 		visual.Rocket = nil
+ 		releaseRocket(rocket)
+ 	else
+-		releaseRoundPart(visual.Part)
++		-- (shot VFX) the head goes, its trail fades out from where the round ended, then the part is pooled
++		getVfx():RetireRound(visual.Part, visual.Finish or visual.State.Position)
+ 	end
+ end
+ 
+@@ -961,6 +984,10 @@
+ 					table.insert(moveCFrames, cframe * rocket.Offsets[piece])
+ 				end
+ 			else
++				if not visual.Drawn then
++					visual.Drawn = true
++					getVfx():StartTrail(visual.Part, cframe)
++				end
+ 				table.insert(moveParts, visual.Part)
+ 				table.insert(moveCFrames, cframe)
+ 			end
+@@ -988,14 +1015,15 @@
+ 		then takeRocket(color, if velocity.Magnitude > 1e-3 then CFrame.lookAt(origin, origin + velocity) else CFrame.new(origin))
+ 		else nil
+ 	local part = if rocket ~= nil then rocket.Parts[1] else takeRoundPart()
++	local width = math.max(MIN_ROUND_WIDTH, radius * 2)
+ 	if rocket == nil then
+-		local width = math.max(MIN_ROUND_WIDTH, radius * 2)
+ 		local mesh = part:FindFirstChildOfClass("SpecialMesh")
+ 		if mesh ~= nil then
+-			mesh.Scale = Vector3.new(width, width, width * ROUND_STRETCH)
++			mesh.Scale = Vector3.new(width, width, width * ROUND_STRETCH) * HEAD_SCALE
+ 		end
+ 		part.Color = color
+ 		part.Transparency = 0
++		getVfx():PrepareRound(part, radius, color) -- (shot VFX) the trail's width and ink colours
+ 	end
+ 	local visual: Visual = {
+ 		Id = nextId,
+@@ -1020,6 +1048,11 @@
+ 		Part = part,
+ 		Rocket = rocket,
+ 		Alive = true,
++		Width = width * HEAD_SCALE,
++		Drawn = false,
++		-- the first drip after DRIP.First studs of flight, then every DRIP.Every
++		DripCounter = DRIP.Every - DRIP.First,
++		Finish = nil,
+ 	}
+ 	counters.Spawned += 1
+ 	-- Fast-forward remote rounds that already flew for `Age` seconds (a launch delay is spent first).
+@@ -1066,11 +1099,10 @@
+ 		table.insert(burstPool, burst)
+ 	end
+ 	table.clear(bursts)
+-	for _, beam in beams do
+-		beam.Part.CFrame = HIDDEN_CFRAME
+-		table.insert(beamPool, beam.Part)
++	local current = vfx
++	if current ~= nil then
++		current:Clear()
+ 	end
+-	table.clear(beams)
+ 	for key, laser in lasers do
+ 		laser.Part:Destroy()
+ 		lasers[key] = nil
+@@ -1098,6 +1130,7 @@
+ 		Lasers = laserCount,
+ 		Rockets = rocketsLive,
+ 		Fireballs = fireballs,
++		Vfx = if vfx ~= nil then (vfx :: ShotVfx.ShotVfx):GetStats() else nil,
+ 	}
+ end
+ 
+@@ -1115,15 +1148,28 @@
+ 		table.clear(moveCFrames)
+ 		stepVisuals(dt)
+ 		stepBursts(dt)
+-		stepBeams(dt)
+ 		stepLasers()
+ 		stepFlares(dt)
++		-- (shot VFX) fading trails, drips, globs and ribbons; the graphics tier now and then
++		local effects = getVfx()
++		vfxTierAge += dt
++		if vfxTierAge >= ShotVfxConfig.TierRefresh then
++			vfxTierAge = 0
++			effects:SetTier(graphicsTier())
++		end
++		effects:Step(dt, moveParts, moveCFrames)
+ 		if #moveParts > 0 then
+ 			Workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+ 		end
+ 	end)))
+ 	maid:Add(function()
+ 		ProjectileRenderer:Clear()
++		local effects = vfx
++		vfx = nil
++		if effects ~= nil then
++			effects:Destroy()
++		end
++		table.clear(roundPool)
+ 		local current = folder
+ 		folder = nil
+ 		if current ~= nil then

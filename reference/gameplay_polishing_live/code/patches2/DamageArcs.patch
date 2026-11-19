@@ -1,0 +1,81 @@
+--- code/new/DamageArcs.lua	2026-10-06 16:53:28
++++ code/new2/DamageArcs.lua	2026-10-06 19:52:07
+@@ -14,9 +14,10 @@
+ 	scales the arc's size and opacity; a hit pops it. At most DamageArcModel.Max arcs (pooled instances).
+ 	(2026-10-06, Figma Gameplay Polishing) options.Indicator: the designer's incoming-shot arrow (the
+ 	GameplayHUDScreen's IncomingShot.Indicator, an ImageLabel drawn for the top of the ring, tip outward) is
+-	the arc instead of the ink crescent: one copy per source in its own colours, at its design size (its "DW" /
+-	"DH" attributes, design pixels of the 1080 p screen), centred on the ring and turned toward the source the
+-	same way, faded with its ImageTransparency.
++	the arc instead of the ink crescent: one copy per source at its design size (its "DW" / "DH" attributes,
++	design pixels of the 1080 p screen), centred on the ring and turned toward the source the same way, faded
++	with its ImageTransparency. (User request, same day) It wears the attacking team's ink: the arrow art is
++	white (ImageColor3 = the arc's colour) and its "Shine" child, the white highlights, stays untinted on top.
+ 
+ 		DamageArcs.new(screenRoot, options?) -> Overlay   options = { Indicator: ImageLabel? }
+ 		:OnDamage(attackerId?, source, color, amount, now)
+@@ -41,7 +42,8 @@
+ 
+ type Slot = {
+ 	Group: GuiObject, -- the crescent's CanvasGroup, or the indicator copy (an ImageLabel)
+-	Image: ImageLabel?, -- the indicator copy (faded with ImageTransparency)
++	Image: ImageLabel?, -- the indicator copy (faded with ImageTransparency, tinted with the arc's colour)
++	Shine: ImageLabel?, -- its untinted highlights (faded with it)
+ 	Scale: UIScale,
+ 	Inks: { Frame },
+ 	Gradients: { UIGradient },
+@@ -209,6 +211,7 @@
+ 	return {
+ 		Group = group,
+ 		Image = nil,
++		Shine = nil,
+ 		Scale = scale,
+ 		Inks = inks,
+ 		Gradients = gradients,
+@@ -240,10 +243,24 @@
+ 	image.ZIndex = 1
+ 	local scale = Instance.new("UIScale")
+ 	scale.Parent = image
++	-- the designer's untinted highlights over the tinted arrow
++	local shine: ImageLabel? = nil
++	local source = indicator:FindFirstChild("Shine")
++	if source ~= nil and source:IsA("ImageLabel") then
++		local copy = source:Clone()
++		copy.AnchorPoint = Vector2.new(0.5, 0.5)
++		copy.Position = UDim2.fromScale(0.5, 0.5)
++		copy.Size = UDim2.fromScale(1, 1)
++		copy.ImageTransparency = 1
++		copy.ZIndex = image.ZIndex + 1
++		copy.Parent = image
++		shine = copy
++	end
+ 	image.Parent = layer
+ 	return {
+ 		Group = image,
+ 		Image = image,
++		Shine = shine,
+ 		Scale = scale,
+ 		Inks = {},
+ 		Gradients = {},
+@@ -391,6 +408,10 @@
+ 			local key = arc.Color:ToHex()
+ 			if key ~= slot.ColorKey then
+ 				slot.ColorKey = key
++				local arrow = slot.Image
++				if arrow ~= nil then
++					arrow.ImageColor3 = arc.Color -- the attacking team's ink
++				end
+ 				if #slot.Gradients > 0 then
+ 					local sequence = UiFx.ShadeSequence(arc.Color, 0.3)
+ 					for _, gradient in slot.Gradients do
+@@ -411,6 +432,10 @@
+ 				-- the designer's arrow keeps its design size at mid strength (0.96 .. 1.1, + the pop)
+ 				slot.Scale.Scale = 0.9 + 0.2 * arc.Intensity + POP_SCALE * pop * pop
+ 				image.ImageTransparency = transparency
++				local shine = slot.Shine
++				if shine ~= nil then
++					shine.ImageTransparency = transparency
++				end
+ 			else
+ 				slot.Scale.Scale = 0.82 + 0.3 * arc.Intensity + POP_SCALE * pop * pop;
+ 				(group :: CanvasGroup).GroupTransparency = transparency

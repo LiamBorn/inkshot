@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "\t\tLocalShot: Signal<(ShotSpec)>\n\t\tWeaponChanged: Signal<(WeaponId?)>",
+  "new_string": "\t\tLocalShot: Signal<(ShotSpec)>\n\t\tLocalRecoil: Signal<(Recoil.Kick)>   (2026-11-11, additive; first-person polish) a local round's kick, right\n\t\t                                     after LocalShot (Shared/Weapons/Recoil; not fired for a gun without a profile)\n\t\tWeaponChanged: Signal<(WeaponId?)>"
+ },
+ {
+  "old_string": "\tLocalShot = Signal.new() :: Signal.Signal<ShotSpec>,\n\tWeaponChanged = Signal.new() :: Signal.Signal<string?>,",
+  "new_string": "\tLocalShot = Signal.new() :: Signal.Signal<ShotSpec>,\n\tLocalRecoil = Signal.new() :: Signal.Signal<any>, -- (2026-11-11, first-person polish) the round's Recoil.Kick\n\tWeaponChanged = Signal.new() :: Signal.Signal<string?>,"
+ },
+ {
+  "old_string": "\tWeaponController.LocalShot:Fire(shot)\n\tlocal id = CharacterController:GetCombatantId()\n\tif id ~= nil then\n\t\tCharacterVisualController:PlayAction(id, \"Fire\")\n\t\tif shot.Variant == \"Flick\" or shot.Variant == \"FlickVertical\" then",
+  "new_string": "\tWeaponController.LocalShot:Fire(shot)\n\t-- (2026-11-11, first-person polish: \"Adding recoil to all the weapons\"; reference/fps_polish/CHANGES.md) the round's\n\t-- kick, worked out once (Shared/Weapons/Recoil per gun) for the first-person gun and the puppet (\"Fire\" { Recoil }),\n\t-- the camera and LocalRecoil. nil = recoil profiles off, or a gun without one: WeaponConfig's Recoil as before.\n\t-- Required here: this chunk is at Luau's register limit.\n\tlocal ShotRecoil = require(script.ShotRecoil)\n\tlocal kick = ShotRecoil.kick(shot.WeaponId, shot.Charge, current:IsZoomed(), shot.Seed)\n\tlocal id = CharacterController:GetCombatantId()\n\tif id ~= nil then\n\t\tCharacterVisualController:PlayAction(id, \"Fire\", if kick ~= nil then { Recoil = kick } else nil)\n\t\tif shot.Variant == \"Flick\" or shot.Variant == \"FlickVertical\" then"
+ },
+ {
+  "old_string": "\tlocal recoil = current.Definition.Recoil\n\tif recoil > 0 then\n\t\tCameraController:AddRecoil(recoil)",
+  "new_string": "\tlocal recoil = current.Definition.Recoil\n\tif kick ~= nil then\n\t\tShotRecoil.camera(CameraController, kick)\n\t\tWeaponController.LocalRecoil:Fire(kick)\n\telseif recoil > 0 then\n\t\tCameraController:AddRecoil(recoil)"
+ }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "function InventoryScreen.designOf(gui: Instance?): string\n\tif gui ~= nil and gui:GetAttribute(\"Look\") == \"Pages\" then",
+  "new_string": "function InventoryScreen.designOf(gui: Instance?): string\n\t-- (2026-11-17, INVENTORY tabs build, reference/inventory_v3/build/CHANGES.md) the user's NewInkShot INVENTORY with tabs\n\t-- (Figma 2214:1093): the ScreenGui has a \"Tabs\" frame and Look = \"Tabs\" -> InventoryScreenTabs (checked first; it hides\n\t-- Screen, Minimal, Final and Pages while bound). Rollback = reference/inventory_v3/build/lead/rollback.lua (Look =\n\t-- \"Pages\" with the parked Pages frame back). A missing Tabs frame or binder falls back to Pages, then Final.\n\tif gui ~= nil and gui:GetAttribute(\"Look\") == \"Tabs\" then\n\t\tlocal holder = script.Parent\n\t\tif gui:FindFirstChild(\"Tabs\") ~= nil and holder ~= nil and holder:FindFirstChild(\"InventoryScreenTabs\") ~= nil then\n\t\t\treturn \"Tabs\"\n\t\tend\n\t\tif gui:FindFirstChild(\"Pages\") ~= nil and holder ~= nil and holder:FindFirstChild(\"InventoryScreenPages\") ~= nil then\n\t\t\treturn \"Pages\"\n\t\tend\n\t\tif gui:FindFirstChild(\"Final\") ~= nil then\n\t\t\treturn \"Final\"\n\t\tend\n\tend\n\tif gui ~= nil and gui:GetAttribute(\"Look\") == \"Pages\" then"
+ },
+ {
+  "old_string": "-- \"Pages\" for the FInalInventory pages look (2026-11-11),",
+  "new_string": "-- \"Tabs\" for the INVENTORY tabs look (2026-11-17), \"Pages\" for the FInalInventory pages look (2026-11-11),"
+ }
+]

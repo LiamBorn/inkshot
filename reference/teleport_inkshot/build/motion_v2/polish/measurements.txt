@@ -1,0 +1,51 @@
+motion v2 polish: Edit-mode measurements in Studio (WIP, 2026-10-16), the real modules through FreshRequire.
+BEFORE = polish/before/MapCamera.lua (29477 / 1602042806, served from localhost); AFTER = the live MapCamera (36864 / 2696294044).
+Replays: sim/measure.lua (MapController's order: MapCursor.stepOpen + craneDt, craneSince, craneOrbit, lookPose, blend with the
+turn fed back). Tidewater 16:9, Down +Z. Crane: 16 facings (22.5 deg steps; 0 = the stage shot's way, 180 = toward the own base)
+x 3 spots (own base end (0,4,150), middle, side (80,4,60)) x 3 cursors ((0,0), (1,0), (-0.8,-0.6)), open + 0.3 s hold + close.
+
+== crane BEFORE
+30 fps: worst frame 154.0 deg (side, facing 180) | peak 4620 deg/s | peak accel 140293 deg/s^2 | facing away 733, sideways 1701, the own base 4620 deg/s
+60 fps: worst frame 155.4 deg (own base end, facing 180) | peak 9323 deg/s | peak accel 571434 deg/s^2 | facing away 912, sideways 2203, the own base 9323 deg/s
+144 fps: worst frame 140.7 deg (middle, facing 180) | peak 20264 deg/s | peak accel 2973106 deg/s^2 | facing away 1119, sideways 2747, the own base 20264 deg/s
+== crane AFTER
+30 fps: worst frame 26.9 deg (own base end, facing 180) | peak 808 deg/s | peak accel 7725 deg/s^2 | facing away 203, sideways 471, the own base 808 deg/s
+60 fps: worst frame 13.6 deg | peak 815 deg/s | peak accel 8664 deg/s^2 | facing away 203, sideways 473, the own base 815 deg/s
+144 fps: worst frame 5.7 deg | peak 816 deg/s | peak accel 9239 deg/s^2 | facing away 203, sideways 473, the own base 816 deg/s
+(a half-turn in a 0.42 s crane can't go much slower: smoothstep in time, 1.5 x the mean rate; the cubic-ease weight
+ would peak at ~1530 deg/s / 25.4 deg a frame at 60 fps, sim/crane.txt "euler e")
+
+== crane turn speed along the open factor (k step 0.0025, settled tray at cursor (1, 0), middle spot)
+BEFORE: worst neighbour jump 58.5-72.6 % of the peak; at e 0.85: 76.3 -> 145.0 (x1.90), 68.2 -> 131.2 (x1.92),
+        71.3 -> 136.7 (x1.92), 83.1 -> 157.0 (x1.89), 98.1 -> 182.3 (x1.86) deg/s for facings 0/45/90/135/180
+AFTER:  worst neighbour jump 1.0-1.1 % of the peak; at e 0.85: x0.99 for every facing (142.3 -> 140.9 ... 581.2 -> 576.4)
+
+== heading crossing the half-turn mid-crane (facing the own base exactly, the cursor sweeping -0.6 -> 0.6 through the open)
+BEFORE: worst frame 135.8 / 116.1 / 64.6 deg at 30 / 60 / 144 fps
+AFTER:  worst frame 22.4 / 11.2 / 4.7 deg with the turn fed back (171.9 / 177.7 / 177.8 without it: why craneTurn exists)
+
+== mouse flick edge to edge (x -1 -> +1, min-jerk 0.1 s), the rendered stage pose
+BEFORE: peak 139.1 / 142.3 / 142.9 deg/s, 1777 / 1905 / 2036 deg/s^2 at 30 / 60 / 144 fps; 90 % at 0.33-0.35 s, 99 % at 0.53 s
+AFTER (Slew 2.4): peak 41.7 deg/s (all fps; clip stick ~36), 181 / 184 / 185 deg/s^2; 90 % at 0.87-0.88 s, 99 % at 1.08-1.10 s;
+        never past the goal; 30 vs 144 fps bank gap 0.76 deg (no slew 1.99 deg) (sim/flick.txt)
+normal mouse moves at 60 fps, time to 90 % of the bank goal: 0.3 in 0.3 s and 0.5 in 0.4 s (peak <= 2.34 units/s) +0.000 s;
+        0.5 in 0.25 s +0.017 s; 0.7 in 0.35 s +0.050 s; 0.4 in 0.15 s +0.050 s
+slew candidates (sim/flick.txt): 2.0 -> 34.8 deg/s, t90 1.0 s; 2.4 -> 41.7, 0.88 s; 2.6 -> 45.1, 0.83 s; 3.0 -> 51.9, 0.75 s
+
+== pad: the right stick full right 0.6 s from the centre (MapCursor.stepStick, 1.5 units/s), then released
+BEFORE (mouse one-pole 0.04 s + k256/c32): trail 3.74 / 3.96 / 4.10 deg, within 0.1 deg of the ring 0.333 / 0.317 / 0.319 s
+        (10 / 19 / 46 frames) after the stop, 126-129 deg/s^2
+AFTER (Look.Pad k1024/c64, no one-pole): trail 1.15 / 1.36 / 1.49 deg, settled 0.100 / 0.100 / 0.104 s (3 / 6 / 15 frames),
+        never past the ring, 253-313 deg/s^2 (sim/flick.txt also has omega 24 / 28 / 40)
+
+== rollbacks bit for bit (sim/compare.lua: the before/ module vs the live one, both with the attribute, every number and
+   CFrame component compared with ==, incl. MapController's loop slewAim -> lookGoal -> stepLook(Look.Pad) -> blend(turn))
+LookTuning=V1: 915804 comparisons, 0 differences
+LookStyle=Lean: 905724 comparisons, 0 differences
+LookStyle=Lean + LookTuning=V1: 905724 comparisons, 0 differences
+(NaN / inf inputs are now sanitised in every tuning; no finite input changes)
+
+== optional (4:3 top-left look under the MapName / Description title): NOT changed. Stage points (21 x 21 floor + roof grid)
+inside the DESIGNER_TITLE rect, Tidewater 4:3: rest 30 / 882, top-left look 2 / 882, top 12 / 882 (16:9: 16 / 0 / 6). The
+look moves points OUT of the title compared with the rest pose; the overlap comes from the fit band (FitTop 0.74), which is
+out of scope (sim/title.txt).

@@ -1,0 +1,181 @@
+--- before/Client.Controllers.LobbyController.Showroom.lua	2026-11-04 16:38:06
++++ code/Showroom.lua	2026-11-04 17:52:17
+@@ -57,6 +57,14 @@
+ 	can do with the item (Showroom.viewsFor): a gun it can fire gets all three; a model it can't fire (the grenade: no
+ 	WeaponConfig entry) gets Front and Item Only; no model (the specials) gets Front alone, empty-handed, no test fire.
+ 	Bundles keep every view.
++
++Test Range (2026-11-04, FinalWeapons PLAN §5f, wf-range; reference/final_weapons/build/range/API.md): a try-out opens the
++Test Range (Showroom.Range: a separate client-only hall, dummies, the gun's real numbers) instead of this room while this
++ModuleScript's attribute TryOutScene is not "Room" (Showroom.tryOutScene(); "Room" = the rollback to the grey room).
++Bundles always open the room. OpenArgs.TryOutHooks (the PREVIEW HUD's purchase hooks: BUY in the range) and
++OpenArgs.Loadout (1 / 2 / G / X) are optional. While the range is open, Close / SetFiring / Celebrate / IsOpen / GetState
++/ Destroy reach it, ExitRequested fires on its EXIT, Showroom.describe(room).Range is its Describe(). A range that can't
++open (the module or ReplicatedStorage.TestRange missing) falls back to this room.
+ ]]
+ 
+ local ContentProvider = game:GetService("ContentProvider")
+@@ -105,6 +113,8 @@
+ 	OnCovered: (() -> ())?,
+ 	OnOpened: (() -> ())?,
+ 	ItemArea: (() -> Area?)?, -- Item Only: the HUD's free area (viewport pixels); the gun is fitted into it
++	TryOutHooks: any?, -- (2026-11-04, Test Range) the PREVIEW HUD's purchase hooks: BUY inside the range (R11)
++	Loadout: any?, -- (2026-11-04, Test Range) the selected loadout: 1 / 2 / G / X in the range
+ }
+ 
+ export type CloseArgs = {
+@@ -165,6 +175,17 @@
+ Showroom.StickZoom = 3 -- zoom notches per second at full left-stick deflection
+ Showroom.OpenView = Camera.OpenView :: View -- the view the room opens in (Front; see Camera.OpenView)
+ Showroom.TryOutId = "TryOut" -- (2026-10-15) a try-out request's pseudo-bundle id
++Showroom.TryOutScene = "Range" -- (2026-11-04) what a try-out opens: "Range" (the Test Range) | "Room" (this room)
++
++-- (2026-11-04, Test Range) the try-out scene: this ModuleScript's attribute TryOutScene ("Room" = the rollback), else
++-- Showroom.TryOutScene
++function Showroom.tryOutScene(): string
++	local value = script:GetAttribute("TryOutScene")
++	if value == "Room" or value == "Range" then
++		return value
++	end
++	return Showroom.TryOutScene
++end
+ 
+ -- (2026-10-15, try-out) What the room can do with one item: test fire needs a WeaponConfig gun held in the hands (the
+ -- grenade has no WeaponConfig entry: held, not thrown); holding it needs a WeaponModels model (the specials have none:
+@@ -292,6 +313,7 @@
+ 	local turntable: Turntable.Turntable? = nil
+ 	local destroyed = false
+ 	local stepFailed = false
++	local range: any = nil -- (2026-11-04, Test Range) the range session, created on the first try-out there
+ 	-- input state
+ 	local triggers = { Mouse = false, Pad = false, Api = false }
+ 	local cursor: { Point: Vector2, Screen: boolean }? = nil -- Screen = GUI coordinates (touch), else viewport
+@@ -948,12 +970,65 @@
+ 		end
+ 		fireChanged()
+ 		exitRequested:Fire()
++	end
++
++	-- (2026-11-04, Test Range) a try-out in the range: the session made on first use (a failure keeps the room)
++	local function openRange(args: OpenArgs): boolean
++		if range == nil then
++			local ok, created = pcall(function(): any
++				local Range = require(script.Range) :: any
++				return Range.new({
++					View = deps.View,
++					CharacterVisualController = deps.CharacterVisualController,
++					CameraController = deps.CameraController,
++					OnExit = function()
++						if not destroyed then
++							exitRequested:Fire()
++						end
++					end,
++					OnChanged = function()
++						if range ~= nil then
++							state.Open = range:IsOpen()
++						end
++						fireChanged()
++					end,
++				})
++			end)
++			if not ok or created == nil then
++				warn("[Showroom] the Test Range is not available (" .. tostring(created) .. "): the try-out opens the room")
++				return false
++			end
++			range = created
++		end
++		local list = args.Items or {}
++		state.Open = true
++		state.BundleId = nil
++		state.TryOut = true
++		state.Index = 1
++		state.Item = list[1]
++		state.View = "Shoulder"
++		openArgs = args
++		local ok, opened = pcall(function(): boolean
++			return range:Open(args) == true
++		end)
++		if not ok or not opened then
++			if not ok then
++				warn("[Showroom] the Test Range failed to open: " .. tostring(opened))
++			end
++			state.Open = false
++			return false
++		end
++		return true
+ 	end
+ 
+ 	function self.Open(_self: Showroom, args: OpenArgs)
+-		if destroyed or phase ~= "Closed" then
++		if destroyed or phase ~= "Closed" or (range ~= nil and range:GetPhase() ~= "Closed") then
+ 			return
+ 		end
++		-- (2026-11-04, Test Range) a try-out opens the range unless TryOutScene says "Room" (or the range can't open)
++		if args.TryOut == true and args.BundleId == nil and Showroom.tryOutScene() == "Range" and openRange(args) then
++			return
++		end
+ 		items = table.clone(args.Items or {})
+ 		state.Open = true
+ 		state.BundleId = args.BundleId
+@@ -1015,6 +1090,18 @@
+ 
+ 	function self.Close(_self: Showroom, args: CloseArgs?)
+ 		local request: CloseArgs = args or {}
++		-- (2026-11-04, Test Range) a try-out in the range closes there (its wipe); the room's state follows
++		if range ~= nil and range:GetPhase() ~= "Closed" then
++			range:Close({
++				OnCovered = request.OnCovered,
++				OnClosed = function()
++					state.Open = false
++					safe(request.OnClosed, "Close OnClosed")
++					fireChanged()
++				end,
++			})
++			return
++		end
+ 		if phase == "Closed" then
+ 			-- nothing open: the caller's swaps happen at once (the stub's behaviour)
+ 			safe(request.OnCovered, "Close OnCovered")
+@@ -1081,6 +1168,10 @@
+ 	end
+ 
+ 	function self.SetFiring(this: Showroom, on: boolean)
++		if range ~= nil and range:GetPhase() ~= "Closed" then
++			range:SetFiring(on) -- (2026-11-04, Test Range)
++			return
++		end
+ 		if not state.Open then
+ 			return
+ 		end
+@@ -1120,6 +1211,10 @@
+ 	end
+ 
+ 	function self.Celebrate(_self: Showroom)
++		if range ~= nil and range:GetPhase() ~= "Closed" then
++			range:Celebrate() -- (2026-11-04, Test Range)
++			return
++		end
+ 		if not state.Open or frames == nil then
+ 			return
+ 		end
+@@ -1150,6 +1245,11 @@
+ 		if destroyed then
+ 			return
+ 		end
++		if range ~= nil then
++			pcall(function()
++				range:Destroy() -- (2026-11-04, Test Range)
++			end)
++		end
+ 		local running = transition
+ 		transition = nil
+ 		if running ~= nil then
+@@ -1220,6 +1320,8 @@
+ 			OpenArgs = if openArgs ~= nil then (openArgs :: OpenArgs).BundleId or (if (openArgs :: OpenArgs).TryOut then Showroom.TryOutId else nil) else nil,
+ 			TryOut = state.TryOut, -- (2026-10-15)
+ 			Views = table.clone(views),
++			TryOutScene = Showroom.tryOutScene(), -- (2026-11-04, Test Range)
++			Range = if range ~= nil and range:GetPhase() ~= "Closed" then range:Describe() else nil,
+ 		}
+ 	end
+ 

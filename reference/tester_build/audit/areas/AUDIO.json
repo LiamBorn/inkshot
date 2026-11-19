@@ -1,0 +1,550 @@
+{
+ "key": "AUDIO",
+ "area": "AUDIO: SFX for every gameplay action, UI sounds, music and match stingers, announcer call-outs, 3D positional mix, volume settings",
+ "now": [
+  "The engine is complete and runs on the client. Client.Controllers.AudioController:271-321 builds SoundService.InkAudio at runtime, with SoundGroup buses Master > SFX / UI / Music / Weapons / Movement and a 'Glue' compressor on SFX, Weapons and Movement. On top of that: pooled voices with per-cue caps, MinGap merge windows and a 48-voice / 24-loop cap (AudioController:343-548), loops with fades, music crossfade (SetMusic :759), Duck (:788), and HoldMusic for the loading screen. Studio has a DevBridge with Trace and VerifyCatalog. Specs live in ServerStorage.Tests.AudioFX (AudioBuses, AudioMath, CueMapping, CoinDrop, SamplePreload).",
+  "The catalogue is ReplicatedStorage.Shared.Config.AudioConfig: 100 cues on only 57 samples. By source: 40 Pro Sound Effects, 11 APM Music, 4 classic Roblox .wav, 1 built-in, 1 DailySoundsFX. All are free Creator Store library sounds, so none is INKWAVE's own sound; the PLAN.md \u00a74.13 plan to render the original synth into WAVs was not carried out. Many samples are reused: Whoosh x7, Tick x5, Squirt / Cymbal / Chime / SplatBig / UiClick x4. 99 of the 100 cues are referenced in code. The only one never played is BombBeep (AudioConfig:202).",
+  "Covered in a match, with library sounds: every gun's shot through FeedbackMap.shotCues (FXController.FeedbackMap:209-250, with Shotgun / Rocket / Pistol / BurstRifle variants from WeaponConfig Sound). Also reload start / end and weapon switch (WeaponController:1352/1375/1434), empty click, the sniper charge loop and full chime, and the RPG boom (WeaponController:2085). Paint impacts, wall hits and body squish (FXController:835/907/1307). Melee swing / hit (WeaponController:1107-1184), gun inspect (:984), grenade throw / bounce / explode (FXController:1452-1465), Tidal Slam and Ink Tempest (:1467-1507), Super Jump (MapController:611-640), coins (FXController:1848).",
+  "Movement is covered on the Movement bus. Footsteps change with the ink underfoot (dry, own ink, enemy ink: FXController:1719). Also jump / land, squid in / out, the dive splash, swim and climb loops, and the enemy-ink sizzle loop (FXController:1101-1264, :1638).",
+  "Combat and match audio comes from server messages (AudioController.AudioCues). That covers: hit marker / headshot / immune tick, hurt, kill confirm, and splatted-self, which ducks the music to 0.45 for 2.2 s. Also: ally down, death-screen 3-2-1 ticks (AudioController:955-1016), the Ready / Go / 1-minute / 10..1 / Overtime / Time's Up call-outs, and the CTF / Duel / GunGame banners (AudioCues:30-48). The round-end show plays MvpReveal, drumroll, reveal cymbal, Victory / Defeat / Draw jingle, line-up pops, XP ticks and LevelUp from its timeline (UIController.MatchHud.Models.ResultsTimeline:483-520).",
+  "Music (AudioController.MusicDirector:30-47, AudioConfig:155-156/282-287): APM 'Up For Anything - Alt4, Lite' loops while Playing. It switches to APM 'Recre Rock' at the 1-minute call-out or in overtime. The lobby plays the same battle sample slowed to 0.92. Intro, Ended and Results are silent, so the 17.5 s match-end show has stingers only.",
+  "Positional mix: remote shots, impacts, footsteps, explosions, storms and charger loops play 3D. They use pooled Attachments on one anchor part (Workspace.InkAudioEmitters) with InverseTapered roll-off from 12 to 240 studs, and are culled beyond that (AudioController:440-509). Your own actions, combat feedback and UI play 2D. There is no reverb (SoundService.AmbientReverb = NoReverb) and no map ambience (no Sound in Workspace).",
+  "Volume: the InkShot Settings AUDIO section has 6 sliders: Master, Weapons, Movement, Effects, Music and Interface (UIController.Menus.Model.InkShotLayout:117-123; SettingsConfig:40-57). They apply live through SettingsController.Changed (AudioController:1206-1218) with a v^1.5 taper. The SplitBuses attribute is the rollback. The defaults (Music 0.6 x bus gain 0.6 x Master taper) put music fairly low.",
+  "SoundService holds 26 saved Sound instances, all rbxasset://sounds/electronicpingshort.wav, Volume 0.5, Playing = true, Archivable (execute_luau count). No game script creates them: only AudioController makes Sounds, and it creates them at runtime. The project's notes say none of the recent audio work has been listened to in a live playtest (reference/coin_sound/CHANGES.md 'Not heard in a playtest'; reference/settings_inkshot/build/audio/CHANGES.md 'Nothing is playtested yet')."
+ ],
+ "findings": [
+  {
+   "id": "AUDIO-1",
+   "kind": "fix",
+   "title": "Remove the 26 stray electronic-ping Sounds saved in SoundService",
+   "detail": "SoundService has 26 child Sounds. Each is rbxasset://sounds/electronicpingshort.wav, Volume 0.5, Playing = true, Archivable = true, with no SoundGroup. They will be saved and published with the place. SoundService replicates, and a Sound saved with Playing = true normally starts on load, so every client would probably hear a stack of electronic pings on join. Those pings ignore the volume sliders, and AudioConfig:85 says this sample is 'banned outright'. No game script creates them: only AudioController calls Instance.new('Sound'), and its voices go to SoundService.InkAudio at runtime. So something in Studio, likely a plugin or tool run in Edit mode, is leaking them and the count may keep growing. Fix: delete them before publishing, find the tool that makes them, and add a spec that SoundService has no saved Sound children. Whether they really auto-play needs one join test to confirm.",
+   "evidence": "execute_luau (read-only, Edit): SoundService children = 26 x Sound, SoundId rbxasset://sounds/electronicpingshort.wav, IsPlaying=true, Archivable=true; ReplicatedStorage.Shared.Config.AudioConfig:85; only StarterPlayer...Controllers.AudioController contains Instance.new(\"Sound\") outside tests",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A burst of loud pings on joining, outside the volume settings, is the first thing a tester would hear and makes the build feel broken.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "The defect is real. The stray Sounds exist, they are saved with the place, and no game script makes them. The harm is less certain. Each one is a short ping (about 0.3 s) that does not loop. In a live server the server probably finishes them within the first second, and a client joining several seconds later would then get Playing=false and hear nothing. A Studio Play Solo, where the client joins almost at once, is the likeliest place to hear a stack of 26 pings. So \"every client hears pings on join\" is unconfirmed and probably overstated. Even if they are never heard, they are clutter that would ship with the place, they use a sample the project bans (AudioConfig:85, CueMapping.spec:352), and they would skip the InkAudio volume buses. Deleting them before publishing takes minutes, so P1 (effort S) stands as a pre-publish item. The source is still a guess. Nothing in the place's scripts makes them. The likeliest cause is a Studio plugin or tool running in Edit mode, perhaps the built-in Assistant/MCP plugin that runs these tool calls, but this is unproven. The proposed spec (no saved Sound children directly under SoundService) is cheap and would catch a regrowth. Whether the count is growing cannot be told from one snapshot.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "Checked read-only with execute_luau in Edit mode, 2026-10-18. SoundService has exactly 26 children and all are Sounds. Every one is named \"Sound\", with SoundId rbxasset://sounds/electronicpingshort.wav, Volume 0.5, Playing=true, IsPlaying=true, Looped=false, TimePosition 0, Archivable=true, SoundGroup=nil, PlayOnRemove=false, and no attributes, tags or children. A scan of every service's descendants finds no other Sound with this id anywhere (all 26 are in SoundService). SoundService.InkAudio does not exist in Edit, because AudioController builds it at runtime. script_grep \"electronicping\" finds only ReplicatedStorage.Shared.Config.AudioConfig:85 (the \"banned outright\" comment) and ServerStorage.Tests.AudioFX.CueMapping.spec:352 (the spec that bans it). script_grep Instance.new(\"Sound\") finds only AudioController:345 (named after the cue, parented to voices2D, given a bus SoundGroup), :1074 (\"Verify_\" plus the sample name, destroyed after the check), :1119 (\"Preload_\", never parented) and one test (Avatars.TemplateBuilder.spec:115, parented to a head). None of them can make an unnamed electronic-ping Sound in SoundService. No script calls PlayLocalSound, and the only other built-in sound in use is MenuSounds volume_slider.ogg. Not verified: whether the pings are actually heard on join. That needs one Play Solo or live join test."
+   }
+  },
+  {
+   "id": "AUDIO-2",
+   "kind": "polish",
+   "title": "Give each gun its own punchy shot sound (today: shared library squirts)",
+   "detail": "Every gun's shot is a generic PSE pop. The Ink AK, the main primary, plays 'Pop Airy 8' at volume 0.55. The Burst Rifle, Dualies and Splatling cues use the same sample at other pitches. Pistol and Shotgun reuse 'Suction Pop 6', with a wood-hit 'Pump' as the shotgun rack. The sniper is 'Water Hose Gun 1'. The RPG is a rising whoosh plus a suction pop, and its boom is 'Food Valley 13'. Nothing has a transient or body, and the guns are hard to tell apart by ear, enemies' included. Build a small per-gun set: a body or click transient, the ink squirt layer, and a short tail, with 3-4 variants each. Rocket and sniper also need distinct far-distance versions.",
+   "evidence": "ReplicatedStorage.Shared.Config.AudioConfig:90-99 (samples), :163-191 (weapon cues); StarterPlayer.StarterPlayerScripts.Client.Controllers.FXController.FeedbackMap:209-250",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers judge gunfeel first. Weak, same-sounding shots make the weapons feel cheap and make enemy weapons impossible to recognise by sound."
+  },
+  {
+   "id": "AUDIO-3",
+   "kind": "polish",
+   "title": "Stronger hit marker, headshot and kill-confirm sounds, plus a combo pitch climb",
+   "detail": "The hit marker is 'Ping Pong Ball Bouncing On Wood Paddle 3', a dull wooden tick. The headshot is the same sample at 1.55x pitch, and the kill confirm is 'Balloon Pop 1'. AudioCues.combatFeedback always uses pitch 1, so the 1.5-semitone hit-combo climb from PLAN.md \u00a74.13 was never built. Pick a crisp, short hit tick, a clearly different headshot 'ding', and a heavier kill thump layered with a short sting. Add the combo climb, reset after about 0.6 s without a hit.",
+   "evidence": "AudioConfig:124 (HitTick), :127 (KillConfirm), :225-230 (cues); StarterPlayer...Controllers.AudioController.AudioCues:83-99; PLAN.md \u00a74.13 'Playback' (hit-marker combo)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Hit confirmation is the core feedback loop of a shooter. If testers can't hear clearly that they hit or got a kill, they will report the guns as unreliable."
+  },
+  {
+   "id": "AUDIO-4",
+   "kind": "add",
+   "title": "Slide (C) has no sound",
+   "detail": "The slide-start handler shows speed lines, kicks up ink and plays the Slide pose, but plays no cue. Add a 'SlideStart' cue on the Movement bus: a fabric or ink skid whoosh, 2D for you and positional for others. Optionally add a short loop while the slide lasts. Remote slides need a source event, or a check on the puppet's Slide action.",
+   "evidence": "StarterPlayer.StarterPlayerScripts.Client.Controllers.FXController:2403-2423 (SlideChanged handler: SpeedLines:Burst + playRecipe JumpSplash, no play()); MovementController:1150 SlideChanged:Fire(true)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A core movement key that makes no sound feels unresponsive, and the target is that every action has audio feedback."
+  },
+  {
+   "id": "AUDIO-5",
+   "kind": "add",
+   "title": "Kill feats (Double / Triple Splat, Revenge, ...) need a stinger",
+   "detail": "The 'important feed' banner can take over (Double -> Triple Splat), but HudCallouts has no audio at all. The only sound is the per-kill balloon pop, so a triple kill sounds like three single kills. Map each feat kind to a short stinger, rising in pitch or adding layers per chain step, and play it from the banner's take-over moment.",
+   "evidence": "StarterPlayer...UIController.MatchHud.Screens.HudCallouts:8-10, :1215, :1346 (KillBanner / chain take-over), no PlayCue/AudioController/Sound reference in the module (read-only source scan)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Multi-kills are the big 'feel good' moment. A silent banner falls flat and testers miss the feat."
+  },
+  {
+   "id": "AUDIO-6",
+   "kind": "polish",
+   "title": "Make CTF flag stingers good-news vs bad-news for the listener's team",
+   "detail": "AudioCues.banner maps FlagTaken / FlagDropped / FlagReturned / FlagCaptured to one cue each and ignores the TeamId the mode sends. So 'we took their flag' and 'they took ours' play the same 'Alert' hit, and both teams hear the same Cymbal on a capture. CTF is one of the two modes in rotation on every map. Pick a variant from TeamId against the local team: a bright ally version and a darker, alarm-like enemy version.",
+   "evidence": "StarterPlayer...AudioController.AudioCues:40-48, :75-81; ServerScriptService.Server.Modes.CaptureTheFlagMode:181 (Announce Banner with TeamId); ReplicatedStorage.Shared.Config.RotationConfig:70-72 (TDM + CTF)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Without good/bad sounds, testers can't tell by ear when their own flag is being stolen, so a core CTF mechanic is unreadable."
+  },
+  {
+   "id": "AUDIO-7",
+   "kind": "add",
+   "title": "Choose real music: lobby, battle, final minute, results bed, intro riser",
+   "detail": "Today: battle = APM 'Up For Anything - Alt4, Lite'; final = APM 'Recre Rock'. The lobby is the battle sample slowed to 0.92, so it sounds like a detuned battle track. Intro is silent, and music stops at Ended, so the whole MVP / judge / top-5 show (about 17.5 s) runs over silence plus stingers. Needed: a lobby loop, a battle loop, a final-minute lift, a short results bed under the show (ducked under the drumroll and jingle), and a countdown riser into Go. MusicDirector only needs track names added for Intro and Results.",
+   "evidence": "AudioConfig:155-156, :282-287 (MusicLobby = loop(\"MusicBattle\", ..., 0.92)); StarterPlayer...AudioController.MusicDirector:30-47; AudioController:916-918 (SetMusic(nil) at Ended)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Music sets the mood across a whole session. A detuned lobby track and a silent end show make the build feel unfinished."
+  },
+  {
+   "id": "AUDIO-8",
+   "kind": "add",
+   "title": "Listen-through pass and catalogue check in a real playtest before testers",
+   "detail": "The notes say the recent audio work was never listened to in a live playtest. Run a checklist playtest: (1) the DevBridge 'VerifyCatalog' command (AudioController:1068) to confirm all 57 samples load, including the third-party DailySoundsFX coin id 130378474223829 on a published server; (2) trigger each of the 100 cues once and note the levels; (3) a 10v10 TestingMap match to check the mix and the 48-voice cap (Stats Dropped / Stolen); (4) move each of the 6 sliders and confirm the right sounds react. Record the results in reference/<audio>/CHANGES.md.",
+   "evidence": "reference/coin_sound/CHANGES.md ('Not heard in a playtest'); reference/settings_inkshot/build/audio/CHANGES.md ('Nothing is playtested yet'); AudioConfig MaxVoices = 48; StarterPlayer...AudioController:1068 verifyCatalog",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A broken asset id or a mix that is far too loud or quiet would make whole actions silent or painful, and testers would report it as a bug."
+  },
+  {
+   "id": "AUDIO-9",
+   "kind": "add",
+   "title": "'30 Seconds Left!' call-out is silent",
+   "detail": "The HUD shows call-outs at 60 s and 30 s, but the server only announces OneMinuteLeft and the 10..1 Countdown, so only the 1-minute one has a sound. Play the 'Alert' cue at pitch 1.1 when HudCallouts fires the 30 s mark, or add a ThirtySecondsLeft server call-out mapped in AudioCues.CALLOUTS.",
+   "evidence": "StarterPlayer...MatchHud.Screens.HudCallouts:164-165 (Marks {60, 30}); ServerScriptService.Server.Services.MatchService.MatchMachine:3140-3150 (only OneMinuteLeft + Countdown); AudioCues:30-38",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Audio timing cues tell players to push the objective without looking at the timer."
+  },
+  {
+   "id": "AUDIO-10",
+   "kind": "add",
+   "title": "Grenade fuse warning beep (cue exists, never played)",
+   "detail": "BombBeep is defined (Tick sample, pitch 1.3) but nothing references it. The grenade has throw, bounce and explode sounds only. Play a positional 2-3 beep pattern from landing until the explosion, so players can hear a grenade near them.",
+   "evidence": "AudioConfig:202 (BombBeep); source scan: BombBeep is the only unreferenced cue; StarterPlayer...Controllers.FXController:1452-1465 (onBombEvent: Thrown / Bounced / Exploded)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "A grenade that kills without warning feels unfair. A beep gives counter-play."
+  },
+  {
+   "id": "AUDIO-11",
+   "kind": "add",
+   "title": "Ready pings for the grenade / ability cooldowns, and a quest-complete sting",
+   "detail": "Only the Special has a ready cue (SpecialReady sparkle). The G grenade's 10 s cooldown ending is silent. The Quest Completed toast is shown with Sound = false and relies on the coin pickups. Add a soft 'ready' tick on the UI bus for cooldowns, and a short success sting under the quest toast.",
+   "evidence": "StarterPlayer...Controllers.FXController:926 (onSpecialReady only); StarterPlayer...Controllers.QuestController:196 (UiScreens:Show(..., { Sound = false })); memory gameplay-hud-new-plan (10 s X/G cooldowns)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Players learn their cooldowns by ear, so they don't have to keep looking at the HUD."
+  },
+  {
+   "id": "AUDIO-12",
+   "kind": "polish",
+   "title": "Jump pads need their own launch sound",
+   "detail": "A pad launch fires MovementController.Jumped(false), so it plays the same small 'Jump' suction pop as a normal jump. The 40-stud launch deserves a bouncy whoosh, plus a positional version for other players launching.",
+   "evidence": "StarterPlayer...Controllers.MovementController:635-646 (pad launch -> Jumped:Fire(false)); FXController:1244 (onLocalJumped plays \"Jump\"); ReplicatedStorage.Shared.Config.JumpPadConfig (no sound fields)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Pads are a key route on TestingMap. A distinct sound teaches testers what happened."
+  },
+  {
+   "id": "AUDIO-13",
+   "kind": "add",
+   "title": "Rocket and grenade flight sound",
+   "detail": "RPG rockets and grenades in flight make no sound until they bounce or explode, so an incoming rocket can't be heard. Add a positional whoosh or hiss loop on ProjectileRenderer rockets (AudioController:StartLoop with handle:Set({ Position }) each frame), stopped on Exploded.",
+   "evidence": "StarterPlayer...Controllers.FXController:2427-2431 (ProjectileRenderer.Exploded only shakes); no StartLoop for projectiles in FXController (StartLoop calls only at :1369 ChargerCharge, :1488 StormRain, :1638 local loops)",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Hearing danger coming is basic shooter readability."
+  },
+  {
+   "id": "AUDIO-14",
+   "kind": "add",
+   "title": "Map ambience and light reverb",
+   "detail": "No map plays an ambient bed: no Sound in Workspace, and SoundService.AmbientReverb = NoReverb. Between fights the match is dead silent apart from music. Add one ambient loop per map (wind, harbour, crowd hum) on its own bus with a slider, and a mild reverb preset per map.",
+   "evidence": "execute_luau: Sound count Workspace = 0, SoundService.AmbientReverb = NoReverb; PLAN.md \u00a74.13 catalogue lists world ambience (gulls, harbour)",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Ambience makes the maps feel like places, and quiet stretches otherwise feel empty or broken."
+  },
+  {
+   "id": "AUDIO-15",
+   "kind": "add",
+   "title": "Low-health warning sound",
+   "detail": "The only damage audio is Hurt per hit (0.25 s gap). Nothing tells you by ear that you are nearly splatted. Add a heartbeat or ink-gurgle loop under about 30% HP, plus a gentle low-pass on the SFX bus (an EqualizerSoundEffect on SFX) that releases on heal or respawn.",
+   "evidence": "StarterPlayer...AudioController.AudioCues:101-110 (damageTaken -> Hurt only); AudioConfig:228",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Helps new players learn to retreat. Without it, deaths feel sudden."
+  },
+  {
+   "id": "AUDIO-16",
+   "kind": "add",
+   "title": "Emote wheel and emotes are silent",
+   "detail": "EmoteController and EmoteWheel have no audio references. Add wheel open / hover / select UI cues and a short positional sound per emote.",
+   "evidence": "Source scan: StarterPlayer...Controllers.EmoteController and .EmoteWheel contain no AudioController / Sound / Cue reference",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Emotes are the social part of a test session. A silent emote feels unfinished."
+  },
+  {
+   "id": "AUDIO-17",
+   "kind": "fix",
+   "title": "Sounds outside the InkAudio buses ignore the volume sliders (lobby walker, menu fallback)",
+   "detail": "Guess, not yet confirmed. The lobby plate walker is a Humanoid with its state machine on (LobbyWalk only disables a few states), and StarterPlayerScripts has no RbxCharacterSounds override. Roblox's default footstep and jump sounds therefore probably play in the lobby, outside the InkAudio buses, so Master / Effects don't affect them. In matches this is fine (EvaluateStateMachine = false). The MenuSounds fallback also uses Master x Sfx and ignores Interface (UiVolume). Fix: add an empty RbxCharacterSounds, or route walker steps through AudioController, and have MenuSounds follow UiVolume.",
+   "evidence": "StarterPlayer...Controllers.LobbyController.LobbyWalk:461-479; StarterPlayer.StarterPlayerScripts children = only Folder 'Client'; ReplicatedStorage.Shared.Movement.CharacterRig:198 (match rigs: EvaluateStateMachine=false); StarterPlayer...UIController.Menus.MenuSounds:64-67",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers who mute effects still hearing footsteps will report the settings as broken."
+  },
+  {
+   "id": "AUDIO-18",
+   "kind": "polish",
+   "title": "Switch music on the bar with a riser (final minute, lobby to battle)",
+   "detail": "SetMusic crossfades for 1.2 s at any moment, so the switch to the final track can land mid-phrase. PLAN.md \u00a74.13 asks for switches on the next bar with a riser. Store BPM per track in AudioConfig, delay the swap to the next bar (240/BPM s) from the voice's TimePosition, and play a riser cue over the gap.",
+   "evidence": "StarterPlayer...Controllers.AudioController:759-785 (SetMusic: immediate crossfade); PLAN.md \u00a74.13 'Music switches land on the next bar, with a riser'",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "A small polish that makes the final minute feel like a deliberate escalation."
+  },
+  {
+   "id": "AUDIO-19",
+   "kind": "add",
+   "title": "Announcer voice for the key match beats (optional)",
+   "detail": "Every call-out (Ready, Go, 1 minute, Overtime, Time's Up, Victory / Defeat) is an APM music hit or a tick. There is no voice. A small set of announcer lines would make objectives and results clearer, especially for testers who don't read the banners. This needs voice recording or licensing, plus audio uploads, which have a quota.",
+   "evidence": "StarterPlayer...AudioController.AudioCues:30-48 (callouts -> music cues); AudioConfig:135-142 (APM stings)",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Voice call-outs explain the match to first-time players without them having to read the HUD."
+  },
+  {
+   "id": "AUDIO-20",
+   "kind": "add",
+   "title": "Crate opening show is silent (lobby)",
+   "detail": "The whole crate drop / open / reveal sequence (Client.Crates.CrateShow, CrateReveal, CrateFx, CrateInk) has no sound. Add a landing thud, a latch creak, a rarity-coloured reveal sting and a dupe-refund coin. This is outside gameplay, so do it after the first test unless crates are in the tester build.",
+   "evidence": "Source scan: StarterPlayer.StarterPlayerScripts.Client.Crates.* and Controllers.CrateController.* contain no AudioController / Sound / Cue reference",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "If testers get crates, a silent reveal undercuts the reward moment."
+  }
+ ],
+ "assets": [
+  {
+   "type": "SFX",
+   "name": "Gun shots (Ink AK, Pistol, Shotgun, Burst Rifle, Sniper, RPG, Roller flick, Slosher, Splatling)",
+   "trigger": "Every shot: 2D for your own gun, positional for others (FXController onLocalShot :1530 / remote ShotFired :1434)",
+   "look_or_sound": "Per-gun layered shot: mechanical transient + wet ink squirt + short tail; 3-4 variants each; distinct far version for sniper / RPG",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:90-99, :163-191 (PSE 'Pop Airy 8' / 'Suction Pop 6' shared)"
+  },
+  {
+   "type": "SFX",
+   "name": "Reload start / end, weapon switch, empty click",
+   "trigger": "Reload begins / completes, slot change, firing with an empty tank",
+   "look_or_sound": "Mag-out / mag-in clicks pitched to the reload time, quick holster swish, dry click",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:186-191; WeaponController:1352/1375/1434"
+  },
+  {
+   "type": "SFX",
+   "name": "Sniper charge loop + full-charge chime",
+   "trigger": "Holding fire on the Ink Sniper; positional for enemy chargers",
+   "look_or_sound": "Rising hum that ends in a bright 'ready' ping",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:176-177; FXController:1369"
+  },
+  {
+   "type": "SFX",
+   "name": "Rocket / grenade flight loop",
+   "trigger": "While an RPG rocket or a grenade is in the air (positional, follows the projectile)",
+   "look_or_sound": "Hissing whoosh with a slight doppler",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "No projectile StartLoop in FXController"
+  },
+  {
+   "type": "SFX",
+   "name": "Explosions (RPG, grenade, Tidal Slam)",
+   "trigger": "Exploded / Slam events (positional)",
+   "look_or_sound": "Wet ink blast: low thump + splatter tail",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:93 (PSE 'Food Valley 13'), :168/:173/:203/:205"
+  },
+  {
+   "type": "SFX",
+   "name": "Ink impacts on surfaces / walls / bodies",
+   "trigger": "Paint records and body hits (positional)",
+   "look_or_sound": "Small wet splats, a slap on walls, a squish on bodies",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:101-105, :194-198; FeedbackMap:52-70"
+  },
+  {
+   "type": "SFX",
+   "name": "Hit marker / headshot / kill confirm",
+   "trigger": "CombatFeedback for your hits; CombatantEliminated with you as killer",
+   "look_or_sound": "Crisp tick that climbs in pitch on a combo, a bright headshot ding, a heavy kill thump + sting",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:124/127, :225-230; AudioCues:83-99"
+  },
+  {
+   "type": "SFX",
+   "name": "Hurt / splatted / ally down / immune",
+   "trigger": "DamageTaken, own elimination (with music duck), teammate eliminated, hitting a shielded target",
+   "look_or_sound": "Wet hurt splat, gooey splat-out, low bubble for an ally, shield clank",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:125-129, :227-231"
+  },
+  {
+   "type": "SFX",
+   "name": "Low-health heartbeat / muffle",
+   "trigger": "Local HP under about 30% until healed or respawned",
+   "look_or_sound": "Soft heartbeat or ink gurgle loop + low-pass on effects",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "AudioCues:101-110 (Hurt only)"
+  },
+  {
+   "type": "SFX",
+   "name": "Footsteps (dry / own ink / enemy ink), jump, land",
+   "trigger": "Gait steps, jump, landing; positional for others",
+   "look_or_sound": "Light shoe steps, wetter on ink, a sticky squelch on enemy ink; pop on jump, thud on landing scaled by speed",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:117-121, :217-221; FXController:1719"
+  },
+  {
+   "type": "SFX",
+   "name": "Slide",
+   "trigger": "Slide start (C) and while sliding",
+   "look_or_sound": "Skid / ink-slick whoosh, short loop while it lasts",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "FXController:2403-2423 (no play)"
+  },
+  {
+   "type": "SFX",
+   "name": "Jump pad launch",
+   "trigger": "Standing on a JumpBoost pad (MovementController pad launch)",
+   "look_or_sound": "Springy 'boing' + air whoosh",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "MovementController:646 -> generic Jump cue"
+  },
+  {
+   "type": "SFX",
+   "name": "Squid in / out, dive splash, swim and climb loops, enemy-ink sizzle",
+   "trigger": "Form changes, diving, swimming in own ink, standing in enemy ink",
+   "look_or_sound": "Plunk in, pop out, underwater swish loop, sizzle loop",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:114-122, :212-222"
+  },
+  {
+   "type": "SFX",
+   "name": "Grenade throw / bounce / fuse beep / explode",
+   "trigger": "Bomb events (G)",
+   "look_or_sound": "Throw whoosh, bounce splat, 2-3 warning beeps after landing, blast",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "FXController:1452-1465; BombBeep unused (AudioConfig:202)"
+  },
+  {
+   "type": "SFX",
+   "name": "Specials (Tidal Slam, Ink Tempest) + special ready / activate",
+   "trigger": "Special charged, activated (X), slam impact, storm rain / thunder",
+   "look_or_sound": "Sparkle on ready, power-up rise on use, deep slam, rain loop + thunder",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:107-112, :204-209, :234; FXController:926, :1467-1507"
+  },
+  {
+   "type": "SFX",
+   "name": "Ability / grenade cooldown ready",
+   "trigger": "The G grenade cooldown ends",
+   "look_or_sound": "Soft UI 'ready' tick",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "Only SpecialReady exists (FXController:926)"
+  },
+  {
+   "type": "SFX",
+   "name": "Super Jump launch / land",
+   "trigger": "Teleport from the stage map; positional for others",
+   "look_or_sound": "Rising launch whoosh, splash landing",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "MapController:611-640; FXConfig SuperJumpLaunch/Land"
+  },
+  {
+   "type": "SFX",
+   "name": "Melee swing / hit, gun inspect",
+   "trigger": "F melee, V inspect",
+   "look_or_sound": "Swipe whoosh, body squish / wall slap; inspect foley",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "WeaponController:984, :1107-1184 (MeleeConfig / InspectConfig Sounds)"
+  },
+  {
+   "type": "SFX",
+   "name": "Coin pickup / coin splat",
+   "trigger": "Splat coins reaching the player; coin landing",
+   "look_or_sound": "Bright 0.5 s coin pickup, pitch rising along a quick run",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "AudioConfig:147, :261; FXController:1840-1848"
+  },
+  {
+   "type": "SFX",
+   "name": "Kill-feat stingers (Double / Triple Splat, Revenge, ...)",
+   "trigger": "HudCallouts KillBanner line or chain take-over",
+   "look_or_sound": "Short stinger escalating per chain step",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "HudCallouts:8-10, :1215 (no audio)"
+  },
+  {
+   "type": "SFX",
+   "name": "CTF flag stingers, ally / enemy variants",
+   "trigger": "Banner FlagTaken / Dropped / Returned / Captured, by TeamId",
+   "look_or_sound": "Bright ally version, alarm-like enemy version",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "AudioCues:40-48, :75-81"
+  },
+  {
+   "type": "SFX",
+   "name": "Match call-outs: Ready, Go, 1 minute, 30 seconds, 10..1, Overtime, Time's Up",
+   "trigger": "Server Notify Callout (MatchMachine) and HUD marks",
+   "look_or_sound": "Clear hits / horn, ticking final count, end sting",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "AudioCues:30-38; 30 s mark silent (HudCallouts:164)"
+  },
+  {
+   "type": "SFX",
+   "name": "Results show stingers (MVP reveal, drumroll, reveal, Victory / Defeat / Draw, line-up pops, XP ticks, level up)",
+   "trigger": "ResultsTimeline.showCues during the round end",
+   "look_or_sound": "Cymbal hit, snare roll, reveal crash, win and lose jingles, card pops, ticks",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "ResultsTimeline:483-520; AudioConfig:135-148 (APM)"
+  },
+  {
+   "type": "SFX",
+   "name": "Quest completed sting",
+   "trigger": "QuestToast shows",
+   "look_or_sound": "Short bright success jingle under the coin eruption",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "QuestController:196 (Sound = false)"
+  },
+  {
+   "type": "SFX",
+   "name": "Emote wheel + emote sounds",
+   "trigger": "B wheel open / select, emote plays",
+   "look_or_sound": "UI ticks for the wheel; a short positional sound per emote",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "EmoteController / EmoteWheel: no audio references"
+  },
+  {
+   "type": "UI",
+   "name": "UI kit sounds (hover, click, confirm, back, error, open / close, splat wipe in / clear, vote tick / lock)",
+   "trigger": "Menus, Equip / Loadout screens, SPAWN wipe, map vote",
+   "look_or_sound": "Soft wooden clicks, swishes, a wet splat for the wipe",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:150-153, :265-279; UiFx / UiScreens:745"
+  },
+  {
+   "type": "Music",
+   "name": "Lobby loop",
+   "trigger": "Player not deployed (Deployed == false)",
+   "look_or_sound": "Calm, upbeat lounge loop, different from the battle track",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "AudioConfig:287 (battle sample at 0.92)"
+  },
+  {
+   "type": "Music",
+   "name": "Battle loop",
+   "trigger": "Phase Playing",
+   "look_or_sound": "Energetic loop (about 150 BPM), seamless",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:155, :282 (APM 'Up For Anything - Alt4, Lite')"
+  },
+  {
+   "type": "Music",
+   "name": "Final-minute / overtime track + riser",
+   "trigger": "1-minute call-out, FinalPhase, overtime; bar-synced switch",
+   "look_or_sound": "Higher-intensity lift of the battle theme with a riser into it",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:156, :283 (APM 'Recre Rock'); AudioController:759-785"
+  },
+  {
+   "type": "Music",
+   "name": "Intro countdown riser",
+   "trigger": "Intro phase into Go",
+   "look_or_sound": "Short build-up that lands on the Go horn",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MusicDirector:30-37 (Intro = silence)"
+  },
+  {
+   "type": "Music",
+   "name": "Results / match-end bed",
+   "trigger": "Ended / Results phases under the MVP, judge and top-5 show",
+   "look_or_sound": "Light bed ducked under the drumroll and jingle, ending in the win / lose sting",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "AudioController:916-918; MusicDirector:42-47"
+  },
+  {
+   "type": "SFX",
+   "name": "Map ambience + reverb",
+   "trigger": "Always while on a map",
+   "look_or_sound": "Wind / harbour / distant crowd loop per map, mild reverb",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "No Sound in Workspace; SoundService.AmbientReverb = NoReverb"
+  },
+  {
+   "type": "SFX",
+   "name": "Announcer voice lines",
+   "trigger": "Ready, Go, 1 minute, Overtime, Victory / Defeat, flag events",
+   "look_or_sound": "Energetic announcer, short lines",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "AudioCues:30-48 (music hits only)"
+  },
+  {
+   "type": "SFX",
+   "name": "Crate drop / open / reveal (lobby)",
+   "trigger": "Crate show on the lobby plate",
+   "look_or_sound": "Landing thud, latch creak, rarity sting, refund coin",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "Client.Crates.*: no audio references"
+  },
+  {
+   "type": "Other",
+   "name": "Volume settings (Master, Weapons, Movement, Effects, Music, Interface)",
+   "trigger": "InkShot Settings, AUDIO section",
+   "look_or_sound": "Six sliders applied live through SoundGroup buses",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "InkShotLayout:117-123; SettingsConfig:40-57; AudioController:1206-1218"
+  }
+ ],
+ "questions": [
+  "What sound direction do you want for the Ivory arsenal guns: soft ink-squirt pops (Splatoon-like, as today), or punchy real-gun shots with an ink layer (RIVALS-like)?",
+  "Where should the tester build's sounds come from: keep the free Roblox library placeholders, render INKWAVE's original synth sounds (PLAN.md \u00a74.13), or buy or commission a sound pack? Audio uploads have a monthly cap.",
+  "Which music do you want for lobby, battle, final minute and results? Keep APM library tracks, pick new Creator Store tracks, or use original music? Should the 17.5 s match-end show have a music bed?",
+  "Do you want an announcer voice for Ready / Go / 1 minute / Victory, or are stingers enough for the first test?",
+  "May the 26 'electronicpingshort' Sounds in SoundService be deleted? Do you know which Studio plugin or tool might be creating them?",
+  "Should CTF flag sounds and kill-feat stingers differ for good news vs bad news, for example an alarm when your own flag is taken?",
+  "Are crates, emotes and the lobby part of the tester build? That decides whether their missing sounds count before the first test."
+ ]
+}

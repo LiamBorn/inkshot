@@ -1,0 +1,42 @@
+[
+ {
+  "old_string": "\t(RenderState.InspectShown = false hides it too); MobileController connects its Activated (an Inspect press).\n\tOwner: Chat 23 (private helper of MobileController).\n",
+  "new_string": "\t(RenderState.InspectShown = false hides it too); MobileController connects its Activated (an Inspect press).\n\t(2026-10-14, GameplayNew HUD) EmoteButton and BoardButton, INSPECT's look with \"EMOTE\" / \"BOARD\", where the layout has\n\tthem (below the live map card, TouchLayout); shown like INSPECT while RenderState.ExtrasShown is true.\n\tMobileController connects their Activated (an Emote press; InputController:ToggleBoard). Built only when View.new\n\tgets `extras` (TouchConfig.HudExtras).\n\tOwner: Chat 23 (private helper of MobileController).\n"
+ },
+ {
+  "old_string": "\tInspectShown: boolean?,\n}\n\n",
+  "new_string": "\tInspectShown: boolean?,\n\tExtrasShown: boolean?, -- (2026-10-14, GameplayNew) EMOTE and BOARD show (with the full controls, the map closed)\n}\n\n-- (2026-10-14, GameplayNew) a word button in INSPECT's look (EMOTE, BOARD)\ntype WordButton = { Button: TextButton, Stroke: UIStroke, Label: TextLabel, Text: string }\n\n"
+ },
+ {
+  "old_string": "\t_inspectText: string,\n\t_buttons: { [string]: ButtonParts },\n",
+  "new_string": "\t_inspectText: string,\n\tEmoteButton: TextButton?, -- (2026-10-14, GameplayNew) MobileController wires them\n\tBoardButton: TextButton?,\n\t_extras: { [string]: WordButton }, -- (2026-10-14, GameplayNew) Emote / Board\n\t_buttons: { [string]: ButtonParts },\n"
+ },
+ {
+  "old_string": "local INSPECT_TEXT = \"INSPECT\" -- (2026-10-10, gun inspect) the INSPECT button's text when no touch name is given\n\n",
+  "new_string": "local INSPECT_TEXT = \"INSPECT\" -- (2026-10-10, gun inspect) the INSPECT button's text when no touch name is given\nlocal EXTRA_TEXT: { [string]: string } = { Emote = \"EMOTE\", Board = \"BOARD\" } -- (2026-10-14, GameplayNew) the defaults\n\n"
+ },
+ {
+  "old_string": "-- (2026-10-10, gun inspect) `inspectText`: the INSPECT button's text (the Inspect action's touch name), default INSPECT\nfunction View.new(parent: Instance, labels: { [string]: string }, mapText: string, inspectText: string?): TouchView\n",
+  "new_string": "-- (2026-10-14, GameplayNew) A real button in INSPECT's look (taps are processed by the GUI, not the router).\nlocal function wordButton(name: string, parent: Instance, text: string): WordButton\n\tlocal button = make(\"TextButton\", {\n\t\tName = name,\n\t\tText = \"\",\n\t\tAutoButtonColor = false,\n\t\tBackgroundColor3 = INK,\n\t\tBackgroundTransparency = BUTTON_IDLE,\n\t\tBorderSizePixel = 0,\n\t\tActive = true,\n\t\tSelectable = false,\n\t\tVisible = false, -- Render shows it\n\t\tZIndex = 4,\n\t\tParent = parent,\n\t}) :: TextButton\n\tmake(\"UICorner\", { CornerRadius = UDim.new(0.25, 0), Parent = button })\n\treturn { Button = button, Stroke = stroke(button, STROKE_IDLE), Label = label(button, text, 6), Text = text }\nend\n\n-- (2026-10-10, gun inspect) `inspectText`: the INSPECT button's text (the Inspect action's touch name), default INSPECT\n-- (2026-10-14, GameplayNew) `extras`: the EMOTE / BOARD buttons' texts (\"\" = the default); nil = no such buttons\nfunction View.new(\n\tparent: Instance,\n\tlabels: { [string]: string },\n\tmapText: string,\n\tinspectText: string?,\n\textras: { Emote: string, Board: string }?\n): TouchView\n"
+ },
+ {
+  "old_string": "\n\tlocal fields: ViewFields = {\n",
+  "new_string": "\n\t-- (2026-10-14, GameplayNew) EMOTE and BOARD\n\tlocal extraButtons: { [string]: WordButton } = {}\n\tif extras ~= nil then\n\t\tlocal texts: { [string]: string } = { Emote = extras.Emote, Board = extras.Board }\n\t\tfor key, text in texts do\n\t\t\textraButtons[key] = wordButton(key .. \"Button\", root, if text ~= \"\" then text else EXTRA_TEXT[key])\n\t\tend\n\tend\n\n\tlocal fields: ViewFields = {\n"
+ },
+ {
+  "old_string": "\t\t_inspectText = inspectWord,\n\t\t_buttons = buttons,\n",
+  "new_string": "\t\t_inspectText = inspectWord,\n\t\tEmoteButton = if extraButtons.Emote ~= nil then extraButtons.Emote.Button else nil,\n\t\tBoardButton = if extraButtons.Board ~= nil then extraButtons.Board.Button else nil,\n\t\t_extras = extraButtons,\n\t\t_buttons = buttons,\n"
+ },
+ {
+  "old_string": "\tset(self, self._inspectStroke, \"Thickness\", strokeWidth)\nend\n",
+  "new_string": "\tset(self, self._inspectStroke, \"Thickness\", strokeWidth)\n\t-- (2026-10-14, GameplayNew) EMOTE / BOARD where the layout has them\n\tfor key, extra in self._extras do\n\t\tlocal rect = if key == \"Emote\" then layout.EmoteButton else layout.BoardButton\n\t\tif rect ~= nil then\n\t\t\tplaceRect(self, extra.Button, rect)\n\t\t\tset(self, extra.Label, \"TextSize\", fitText(extra.Text, rect.Width))\n\t\t\tset(self, extra.Stroke, \"Thickness\", strokeWidth)\n\t\tend\n\tend\nend\n"
+ },
+ {
+  "old_string": "\tset(self, self._inspectStroke, \"Transparency\", if inspectPressed then 0 else STROKE_IDLE)\nend\n",
+  "new_string": "\tset(self, self._inspectStroke, \"Transparency\", if inspectPressed then 0 else STROKE_IDLE)\n\n\t-- (2026-10-14, GameplayNew) EMOTE / BOARD: like INSPECT, where the layout has them\n\tfor key, extra in self._extras do\n\t\tlocal placed = (if key == \"Emote\" then layout.EmoteButton else layout.BoardButton) ~= nil\n\t\tlocal down = state.Pressed[key] == true\n\t\tset(self, extra.Button, \"Visible\", placed and not mapOnly and not state.MapOpen and state.ExtrasShown == true)\n\t\tset(self, extra.Button, \"BackgroundTransparency\", if down then BUTTON_PRESSED else BUTTON_IDLE)\n\t\tset(self, extra.Stroke, \"Transparency\", if down then 0 else STROKE_IDLE)\n\tend\nend\n"
+ },
+ {
+  "old_string": "\tend\n\tif self._base.Visible then\n",
+  "new_string": "\tend\n\tfor key, extra in self._extras do -- (2026-10-14, GameplayNew)\n\t\tlocal button = extra.Button\n\t\tif button.Visible then\n\t\t\trects[key .. \"Button\"] = Rect.new(button.AbsolutePosition, button.AbsolutePosition + button.AbsoluteSize)\n\t\tend\n\tend\n\tif self._base.Visible then\n"
+ }
+]

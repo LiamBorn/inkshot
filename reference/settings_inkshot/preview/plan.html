@@ -1,0 +1,164 @@
+  <section class="facts" aria-label="At a glance">
+    <div class="fact"><div class="k">Your frames</div><div class="v">InkShotSettings1–4</div><div class="s">Splatoon UI › InkShot: General, Crosshair, Controls, Credits</div></div>
+    <div class="fact"><div class="k">Opening</div><div class="v">A list dropdown, about 0.7 s</div><div class="s">Rows unroll from the top, 35 ms apart</div></div>
+    <div class="fact"><div class="k">Buttons</div><div class="v">All of them work</div><div class="s">Mouse, keys, gamepad and touch, with a "no dead buttons" test</div></div>
+    <div class="fact"><div class="k">Status</div><div class="v">Plan only</div><div class="s">Figma and the WIP place unchanged</div></div>
+  </section>
+
+  <h2 id="videos">Videos</h2>
+  <p>Four recordings of the preview above at 1920×1080. Captions say what each moment shows. The videos start after the opening splat wipe the game already plays (decision D14), so the dropdown is easy to see.</p>
+  <div class="videos">
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_general.jpg" src="../videos/settings_general.mp4"></video>
+      <div class="cap"><b>GENERAL</b><span>22 s · opening dropdown, sliders, OFF / ON, FOV, audio, graphics, RESET, RESET ALL, close</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_crosshair.jpg" src="../videos/settings_crosshair.mp4"></video>
+      <div class="cap"><b>CROSSHAIR</b><span>17.5 s · the live crosshair preview while you change size, colour and outline</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_controls.jpg" src="../videos/settings_controls.mp4"></video>
+      <div class="cap"><b>CONTROLS</b><span>18.5 s · rebinding keys, a clash, Esc and Backspace, RESET ALL</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_match.jpg" src="../videos/settings_match.mp4"></video>
+      <div class="cap"><b>In a match</b><span>12 s · K over the game, CREDITS widens the list, Esc closes</span></div></div>
+  </div>
+
+  <h2 id="summary">The plan in short</h2>
+  <ul class="tight">
+    <li><strong>Your frames replace today's Settings panel in place.</strong> K, the lobby gear, the HUD "Settings [K]" key, the touch SETTINGS button and gamepad Start already open it, in the lobby and in a match. Same screen, same layer, same routes, so nothing else in the game moves. Today's panel stays in Drafts as the rollback.</li>
+    <li><strong>Opening is a list dropdown.</strong> The tabs drop in one by one, the list unrolls from the top row by row, the info panel slides in from the right and RESET ALL rises in. Closing folds the list back up from the bottom.</li>
+    <li><strong>Every button works</strong>: tabs, the red X, sliders, OFF / ON, key boxes, RESET, RESET ALL and scrolling, by mouse, keyboard, gamepad and touch.</li>
+    <li><strong>Most of your rows are new to the game.</strong> Aiming Sensitivity, Aiming FOV Scale, Toggle Aim, the Weapons and Movement volumes, the whole CROSSHAIR tab (it restyles the real match crosshair, with a live copy in the info panel) and key rebinding, which the game doesn't have yet.</li>
+    <li><strong>A few things in the frames need a fix first</strong> (C1–C12 below): no selected-tab look, OFF and ON both lit, knobs covering their max number, rows the game doesn't have (Drop, Interact, Aim on Q), misspelt credits, and 12 settings players have today that the frames leave out.</li>
+  </ul>
+
+  <h2 id="frames">Your four frames</h2>
+  <div class="figs">
+    <figure><img alt="Figma frame InkShotSettings1, the GENERAL tab" src="art/fig_general.jpg"><figcaption>InkShotSettings1 · GENERAL</figcaption></figure>
+    <figure><img alt="Figma frame InkShotSettings2, the CROSSHAIR tab" src="art/fig_crosshair.jpg"><figcaption>InkShotSettings2 · CROSSHAIR</figcaption></figure>
+    <figure><img alt="Figma frame InkShotSettings3, the CONTROLS tab" src="art/fig_controls.jpg"><figcaption>InkShotSettings3 · CONTROLS</figcaption></figure>
+    <figure><img alt="Figma frame InkShotSettings4, the CREDITS tab" src="art/fig_credits.jpg"><figcaption>InkShotSettings4 · CREDITS</figcaption></figure>
+  </div>
+  <p class="note">Shared in every frame: 4 black tabs with icons, the red X, the scrolling list (black headers, translucent grey rows with a light lip), the info panel with a description and RESET, RESET ALL, and the version line. Text is Fredoka Bold, which becomes FredokaOne in Roblox as in every import so far.</p>
+
+  <h2 id="fixes">Fixes to draw in a Build copy first (C1–C12)</h2>
+  <p>Your four groups stay untouched. The build copies them into one "InkShotSettings · Build" frame and draws these. The preview already shows all of them.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>What</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>C1</td><td class="wrap">One shared layout: frames 2–4's positions for every tab (tabs at x 356, X at 1597, list at 357, info panel at 1148).</td><td class="wrap">Frame 1 sits 41 px further right, and frame 2's X is outside its frame. In the game it's one screen, so tabs mustn't jump.</td></tr>
+      <tr><td>C2</td><td class="wrap">A selected-tab look (D1): a lighter face and a white underline that slides between tabs.</td><td class="wrap">All four tabs are drawn the same.</td></tr>
+      <tr><td>C3</td><td class="wrap">An "unchosen" pill: the side that isn't picked turns grey, its label at 55 %.</td><td class="wrap">OFF and ON are both lit in every frame.</td></tr>
+      <tr><td>C4</td><td class="wrap">The knob stays inside the track and the max number is always shown.</td><td class="wrap">Aiming FOV Scale has no max, and Red / Green / Blue show "255:55" where the knob covers "255".</td></tr>
+      <tr><td>C5</td><td class="wrap">Rename the X layer from "Reset All" to "Close"; shrink its 213 px gloss to the 50 px button.</td><td class="wrap">The import names parts after layers, and the code finds the X by name.</td></tr>
+      <tr><td>C6</td><td class="wrap">Credits: "@NightkillerYT" → "@NightKillerYT", "LiamBorn" → "@LiamBorn", row layers renamed to their text, a LICENSES section with the INKWAVE MIT notice.</td><td class="wrap">The licence notice must ship; today's Credits screen has it.</td></tr>
+      <tr><td>C7</td><td class="wrap">Rows for the settings players already have (D3): Invert Camera Y, Toggle Squid, Camera Shake; Master, Effects, Interface volumes; a GRAPHICS header with Quality, Show FPS, Colour-Blind Inks; Aim Assist and the controller / touch speeds on their device. One new part: the 4-pill choice row.</td><td class="wrap">Otherwise players lose 12 settings that work today.</td></tr>
+      <tr><td>C8</td><td class="wrap">CONTROLS rows that match the game (D9, D10): COMBAT Shoot, Aim, Reload, Melee, Grenade, Inspect · MOVEMENT Squid Form, Jump, Crouch / Slide (C / LCTRL) · EQUIPMENT Primary 1, Secondary 2, Utility 3, Special 4 / Q · INTERFACE Emote B, Map M, Score-Board TAB, Lobby L, Free Cursor ALT. Wide keycaps, a listening box and a red clash box.</td><td class="wrap">The game has no drop or interact action; Q is the Special and SHIFT is squid, and the input system refuses two actions on one key.</td></tr>
+      <tr><td>C9</td><td class="wrap">Info texts written for this game, one per row.</td><td class="wrap">The frames' texts mention Battle Royale, Ranked, chests and dropped weapons.</td></tr>
+      <tr><td>C10</td><td class="wrap">The game's real numbers (D2): sensitivity 0.2–3, Field of View 65–100 with 82 as default, volumes 0–100, crosshair defaults equal to today's crosshair.</td><td class="wrap">Saved settings and tests keep working; nobody's crosshair changes until they touch it.</td></tr>
+      <tr><td>C11</td><td class="wrap">A States board: tab hover / selected, row hover and focus, held knob, pressed pill, listening box, clash box, "SURE?", toast.</td><td class="wrap">The import reads states from hidden layers.</td></tr>
+      <tr><td>C12</td><td class="wrap">A phone version (D16): list full width, the info panel as a slide-up sheet.</td><td class="wrap">The info panel doesn't fit beside the list on a phone.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="buttons">Every button, and what makes it work</h2>
+  <h3>The panel's own buttons</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Button</th><th>Mouse / touch</th><th>Keyboard</th><th>Gamepad</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td>4 tabs</td><td>click / tap</td><td>Q / E</td><td>LB / RB</td><td class="wrap">switches tab; the list rebuilds and unrolls</td></tr>
+      <tr><td>Red X</td><td>click / tap</td><td>Esc, K</td><td>B, Start</td><td class="wrap">folds the list up and closes; a pending save is sent</td></tr>
+      <tr><td>RESET</td><td>click / tap</td><td>R on a row</td><td>X</td><td class="wrap">the row in the info panel glides back to its default</td></tr>
+      <tr><td>RESET ALL</td><td>click twice</td><td>–</td><td>Y twice</td><td class="wrap">"SURE?" for 2.5 s, then the whole tab glides back (D11)</td></tr>
+      <tr><td>List / scrollbar</td><td>wheel, drag</td><td>↑ / ↓</td><td>d-pad</td><td class="wrap">smooth scroll; the focused row scrolls into view</td></tr>
+      <tr><td>Slider</td><td>drag, click the track</td><td>← / →</td><td>← / →</td><td class="wrap">sets the value live; saved 1 s after the last change</td></tr>
+      <tr><td>OFF / ON, choice pills</td><td>click / tap</td><td>← / →, Enter</td><td>← / →, A</td><td class="wrap">picks a side</td></tr>
+      <tr><td>Key box</td><td>click</td><td>Enter</td><td>–</td><td class="wrap">listens for a key for 5 s</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>GENERAL</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Row</th><th>Setting</th><th>How it takes effect</th></tr></thead>
+    <tbody>
+      <tr><td>Camera Sensitivity</td><td>today's mouse speed (pad and touch show their own)</td><td class="wrap">as today</td></tr>
+      <tr><td>Aiming Sensitivity</td><td><span class="tag new">new</span> 0.2–3</td><td class="wrap">multiplies the camera speed while zoomed</td></tr>
+      <tr><td>Third Person Camera</td><td>today's camera view (ON = third person)</td><td class="wrap">as today; Studio-only unless D4 = B</td></tr>
+      <tr><td>Field of View</td><td>today's FOV, 65–100</td><td class="wrap">as today</td></tr>
+      <tr><td>Aiming FOV Scale</td><td><span class="tag new">new</span> 0–1</td><td class="wrap">scales each gun's zoom; the zoomed camera speed stays matched; aim accuracy on the server doesn't change</td></tr>
+      <tr><td>Toggle Aim</td><td><span class="tag new">new</span></td><td class="wrap">ON lets a right click latch the zoom (controllers and touch already work that way)</td></tr>
+      <tr><td>Weapons, Movement</td><td><span class="tag new">new</span> 0–100</td><td class="wrap">two new sound channels; shots, reloads and switches go to Weapons; steps, jumps, swims and squid sounds go to Movement</td></tr>
+      <tr><td>Master, Effects, Music, Interface</td><td>today's volumes</td><td class="wrap">as today</td></tr>
+      <tr><td>Invert Y, Toggle Squid, Camera Shake, Quality, Show FPS, Colour-Blind Inks</td><td>today's settings</td><td class="wrap">as today, now in your row style</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>CROSSHAIR</h3>
+  <ul class="tight">
+    <li>Eight new saved settings: dot, bar thickness, bar length, red, green, blue, outline on / off, outline transparency.</li>
+    <li>They restyle every gun's crosshair (D5): dot, thickness, colour and outline on all six styles; bar length on the cross styles. The sniper brackets and shotgun ring keep their shapes, and the red "on target" tint still shows.</li>
+    <li>The preview box in the info panel runs the real match crosshair over the scene picture, so what you see is what you get. It pops on every change.</li>
+  </ul>
+
+  <h3>CONTROLS: key rebinding</h3>
+  <ul class="tight">
+    <li><strong>Picking a key:</strong> click a box and it listens for 5 s. Esc cancels; Backspace clears the spare box. While it listens, the panel's own keys (Q / E, Backspace, Enter, arrows) are caught first, so pressing Q binds Q instead of switching tabs. Esc, K and Roblox's own keys (F9, F11, the Windows / ⌘ key) are refused with a "RESERVED" note.</li>
+    <li><strong>A key that's already used (D8):</strong> it moves to the new action. The action that had it flashes red; if it's left with no key, its default comes back when free ("T moved from Reload · Reload is back on R"), otherwise it shows "NO KEY".</li>
+    <li><strong>Saved with your profile</strong> through a new request with its own server checks (known actions, real key names, two keys each). Every key hint on screen (HUD caps, key bar, lobby hints) updates at once.</li>
+    <li><strong>Keyboard and mouse only</strong> (D7). On a controller the tab shows the pad layout; on touch it explains the buttons. A <code>Rebind.Enabled</code> switch turns it all off.</li>
+  </ul>
+
+  <h3>CREDITS</h3>
+  <p>Your rows with the spelling fixed, plus LICENSES with the INKWAVE MIT notice. Rows light up on hover; nothing else is clickable. The tab hides the info panel and RESET ALL and widens the list.</p>
+
+  <h2 id="motion">Motion and effects</h2>
+  <p>All of these are in the preview and the videos. None use ink or slime. In the game they are built from size, position, scale, rotation and colour tweens, because the screen's own fade owns transparency.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Moment</th><th>What you see</th></tr></thead>
+    <tbody>
+      <tr><td>Open (dropdown)</td><td class="wrap">The world dims (blurred in a match). Tabs drop in 0.05 s apart with a little overshoot; the X pops in with a quarter spin; <strong>the list unrolls from the top, each row growing from nothing to full height in 0.2 s, 35 ms after the one above</strong>; the info panel slides in from the right; RESET pops; RESET ALL rises. About 0.7 s in all.</td></tr>
+      <tr><td>Tab switch</td><td class="wrap">The tab squashes and pops, the white underline slides to it, the old rows lift away and the new ones unroll; the info header slides out up and in from below. To CREDITS the info panel slides out and the list widens.</td></tr>
+      <tr><td>Row hover / focus</td><td class="wrap">The row lightens, a white bar grows on its left edge, the label slides right; the info panel switches to it. The focused row has a soft pulsing outline.</td></tr>
+      <tr><td>Slider</td><td class="wrap">The knob grows while held, the fill and number follow, it pops back on release; a click on the track glides the knob there.</td></tr>
+      <tr><td>OFF / ON</td><td class="wrap">The picked pill squashes and pops, its colour comes back while the other goes grey, and a white shine sweeps across it.</td></tr>
+      <tr><td>Key box</td><td class="wrap">A blinking white ring, "•••" and a shrinking 5 s bar; the new key pops in; a clash flashes the other box red twice.</td></tr>
+      <tr><td>RESET / RESET ALL</td><td class="wrap">The row flashes white and glides back. RESET ALL turns into a glowing "SURE?", then a wave runs down the tab and a toast confirms it.</td></tr>
+      <tr><td>Close</td><td class="wrap">The X turns on hover; the list folds up from the bottom, the info panel slides out, the tabs lift away. About 0.4 s.</td></tr>
+      <tr><td>Sounds</td><td class="wrap">The menu's existing clicks: tab, toggle, slider tick, key captured, clash, reset, close, on the Interface volume.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="decisions">Decisions</h2>
+  <p><span class="star">★</span> marks the recommendation. The preview and videos show the ★ choices. "Go with the recommendations" picks all of them.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Question</th><th>Options</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td>Selected tab</td><td class="wrap"><span class="star">★ A</span> lighter face + sliding white underline · B white tab, black text · C red tab (red already means RESET / close)</td></tr>
+      <tr><td>D2</td><td>Numbers for settings that exist</td><td class="wrap"><span class="star">★ A</span> the game's ranges: sensitivity 0.2–3, FOV 65–100 (82), volumes 0–100 · B your frame's numbers: FOV 60–90 with 70 is a much wider view than today (about 102° across), and every player's saved value would need converting</td></tr>
+      <tr><td>D3</td><td>The 12 settings the frames leave out</td><td class="wrap"><span class="star">★ A</span> keep them as rows in GENERAL, in your style · B drop them · C a 5th tab "MORE"</td></tr>
+      <tr><td>D4</td><td>Third Person Camera row</td><td class="wrap"><span class="star">★ A</span> Studio-only, as you decided on 2026-10-11 (live players stay in third person) · B allow first person in live games</td></tr>
+      <tr><td>D5</td><td>Crosshair settings vs the per-gun crosshairs</td><td class="wrap"><span class="star">★ A</span> restyle all six and keep their shapes · B one cross for every gun once you change anything</td></tr>
+      <tr><td>D6</td><td>Crosshair defaults</td><td class="wrap"><span class="star">★ A</span> today's crosshair (dot 3, bar 3, length 8, white, outline 0.2) · B your frame's (length 9)</td></tr>
+      <tr><td>D7</td><td>Who can rebind</td><td class="wrap"><span class="star">★ A</span> keyboard and mouse; controllers see their layout · B controllers too (much bigger job)</td></tr>
+      <tr><td>D8</td><td>A key that's already used</td><td class="wrap"><span class="star">★ A</span> it moves; the other action gets its default back if free · B swap the two keys · C refuse it</td></tr>
+      <tr><td>D9</td><td>What can be rebound</td><td class="wrap"><span class="star">★ A</span> the 20 rows of C8; WASD, Esc, K and Super Jump 1–9 stay fixed · B WASD too</td></tr>
+      <tr><td>D10</td><td>Drop, Interact, Aim on Q, Slide on SHIFT</td><td class="wrap"><span class="star">★ A</span> removed or changed as in C8 · B keep Drop / Interact as greyed "coming soon" rows</td></tr>
+      <tr><td>D11</td><td>RESET ALL</td><td class="wrap"><span class="star">★ A</span> the tab you're on, after "SURE?" · B every tab</td></tr>
+      <tr><td>D12</td><td>Credits</td><td class="wrap"><span class="star">★ A</span> your rows + LICENSES (INKWAVE MIT notice) · B keep today's Credits text</td></tr>
+      <tr><td>D13</td><td>Version line</td><td class="wrap"><span class="star">★ A</span> live: game version, your country and your ping (Roblox can't tell the game which region its server is in) · B hide it</td></tr>
+      <tr><td>D14</td><td>The SPAWN splat wipe on open (live since 2026-10-13)</td><td class="wrap"><span class="star">★ A</span> keep it as you asked then; the dropdown starts as the wipe opens · B no wipe for Settings (opens in 0.7 s instead of about 2.5 s, no ink at all) · C the short 0.9 s wipe</td></tr>
+      <tr><td>D15</td><td>In a match</td><td class="wrap"><span class="star">★ A</span> light blur + dim; the match keeps going behind the panel · B no blur</td></tr>
+      <tr><td>D16</td><td>Phones</td><td class="wrap"><span class="star">★ A</span> list full width, info panel as a slide-up sheet · B no info panel on phones</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="build">How it gets built (only when you say so)</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Step</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>M0 Figma</td><td class="wrap">Copy the four groups into "InkShotSettings · Build" and draw C1–C12 plus the States board. Your groups stay as they are.</td></tr>
+      <tr><td>M1 Import</td><td class="wrap">Import the Build frame into Studio (Drafts) with the Figma import skill: one prototype per row kind, tabs, info panel, preview box; checked at 11 screen sizes.</td></tr>
+      <tr><td>M2 Data</td><td class="wrap">13 new saved settings, the saved key binds and their save request, with server checks and tests.</td></tr>
+      <tr><td>M3 Systems</td><td class="wrap">Four parts that can run in parallel sessions, each with an off switch: zoom (aim speed, FOV scale, toggle aim), audio (Weapons and Movement channels), crosshair (settings + live preview), input (rebinding and key-hint refresh).</td></tr>
+      <tr><td>M4 Binder</td><td class="wrap">A new Settings binder with the motion, behind the existing one, so today's panel stays as the fallback and every open route keeps working.</td></tr>
+      <tr><td>M5 Go live</td><td class="wrap">The go-live skill swaps the screen in (same name, the screen count stays 21), with swap / rollback scripts and a change record.</td></tr>
+      <tr><td>M6 Tests</td><td class="wrap">New: the panel (including "no dead buttons"), rebinding, sound channels, crosshair settings. Updated: the settings, input, zoom and key-hint tests.</td></tr>
+      <tr><td>M7 Playtest</td><td class="wrap">Lobby and match: every button by click and keys; rebind Reload to T and reload with it; a new crosshair on every gun; Weapons volume while firing; toggle aim; rejoin keeps everything; touch and pad through device overrides.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Risks: rebinding touches the input core (a frozen config and seven tests that pin keys), so it ships behind its own switch; moving sounds to new channels shifts the mix a little; other sessions edit the HUD and input files, so every push re-checks the live source first. Studio wasn't connected while this was planned, so the code facts come from yesterday's local copies and get re-checked live before any edit.</p>

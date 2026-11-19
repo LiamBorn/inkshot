@@ -1,0 +1,22 @@
+		t.it("shows hit pops for the viewer's hits and clears them when the viewer is splatted", function()
+			local f = fixture()
+			step(f.Hud, 0.1)
+			f.Events:Fire("CombatFeedback", { VictimId = 7, Amount = 125, Killed = true, Blocked = false, Position = Vector3.new(0, 1, 0) })
+			task.wait()
+			step(f.Hud, 0.2)
+			local pops = f.Hud:Inspect().HitPops
+			t.expect(pops.Damage).toEqual({ "+125p" })
+			t.expect(pops.CritDamage).toBe(1)
+			t.expect(pops.Words).toContain("Crit!")
+			t.expect(pops.Words).toContain("Kill!")
+			-- the viewer is splatted: the pops go with the death screen
+			f.Events:Fire("CombatantEliminated", elimination(3, 8))
+			task.wait()
+			step(f.Hud, 0.1)
+			local dead = f.Hud:Inspect()
+			t.expect(dead.HitPops.Damage).toEqual({})
+			t.expect(dead.HitPops.Words).toEqual({})
+			t.expect(dead.Errors).toEqual({})
+			teardown(f)
+		end)
+

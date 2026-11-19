@@ -1,0 +1,18 @@
+[
+  {
+    "old_string": "\t  :Step(frame, info)   frame = GameplayScreen.FrameInfo; info { Visible, MapOpen, BoardOpen, LobbyText?, LobbyTone? }\n",
+    "new_string": "\t  :Step(frame, info)   frame = GameplayScreen.FrameInfo; info { Visible, MapOpen, BoardOpen, LobbyText?, LobbyTone?,\n\t                       InspectActive?, InspectStartedAt?, InspectRefusedAt? } ((2026-11-10, weapon inspect) the local\n\t                       gun inspect for the key row's Inspect pill, on frame.Now's clock: Trythis reads them)\n\t  :LastPill() -> \"Inspect\" | \"Lobby\" | nil   (2026-11-10, weapon inspect D2) the key row's last pill (Trythis:LastPill:\n\t                       the KeyBar's LastPill switch); nil without the key hints. MatchHud's Lobby key reads it\n"
+  },
+  {
+    "old_string": "export type StepInfo = { Visible: boolean, MapOpen: boolean, BoardOpen: boolean?, LobbyText: string?, LobbyTone: string? }\n",
+    "new_string": "export type StepInfo = {\n\tVisible: boolean,\n\tMapOpen: boolean,\n\tBoardOpen: boolean?,\n\tLobbyText: string?,\n\tLobbyTone: string?,\n\t-- (2026-11-10, weapon inspect) the local gun inspect for the key row's Inspect pill (Trythis), on frame.Now's clock\n\tInspectActive: boolean?,\n\tInspectStartedAt: number?,\n\tInspectRefusedAt: number?,\n}\n"
+  },
+  {
+    "old_string": "function GameplayHUDNew.Reset(self: GameplayHUDNew)\n\tself._hp = 1\n",
+    "new_string": "-- (2026-11-10, weapon inspect D2; reference/weapon_inspect/build/hud/CHANGES.md) The key row's last pill on this screen:\n-- \"Inspect\" or \"Lobby\" (Trythis:LastPill: the KeyBar's LastPill switch; \"Lobby\" on a template without the Inspect pill),\n-- nil without the key hints' binder. MatchHud's Lobby key reads it: L leaves a running match only beside the Lobby pill.\nfunction GameplayHUDNew.LastPill(self: GameplayHUDNew): string?\n\tlocal try = self._try\n\tif try == nil or type(try.LastPill) ~= \"function\" then\n\t\treturn nil\n\tend\n\treturn try:LastPill()\nend\n\nfunction GameplayHUDNew.Reset(self: GameplayHUDNew)\n\tself._hp = 1\n"
+  },
+  {
+    "old_string": "\t\tout.KeyCount = t.HintCount -- (2026-10-29, old HUD cleanup stage 5) no Time / Cards / Leading: the top bar went\n",
+    "new_string": "\t\tout.KeyCount = t.HintCount -- (2026-10-29, old HUD cleanup stage 5) no Time / Cards / Leading: the top bar went\n\t\tout.LastPill = t.LastPill -- (2026-11-10, weapon inspect) \"Inspect\" | \"Lobby\"\n"
+  }
+]

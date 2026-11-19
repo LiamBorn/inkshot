@@ -1,0 +1,945 @@
+--!strict
+--[[
+	LobbyWalk — the walkable lobby (2026-10-12, user: "Create a lobby for when a player loads into the game they will
+	have a little base plate for them to walk around in"; a SHARED plate, the lobby menu staying on screen, plain
+	walking / running / jumping). LobbyController's lobby view: the same interface as LobbyView (it replaces it in
+	LobbyController and wraps it).
+
+	* Walk mode (the server's plate is there: Workspace.<LobbyPlateConfig.FolderName>, attribute LobbyPlateReady):
+	  every walker on the plate (LobbyPlateService: one per lobby player, the local one steered by this client) wears
+	  that player's avatar as a CharacterVisualController display puppet (the local one holds the selected loadout's
+	  primary, as on the pedestal); the puppets run, stop and jump from their walker's motion (PuppetAnimator reads
+	  the anchor's speed; DisplayPuppet:SetState KidGround / KidAir). Other players have a name tag. The camera
+	  follows the local walker (WalkCamera: drag with either mouse button / a finger on the open 3D area, the right
+	  stick, the wheel), the lobby menu stays where it is.
+	  Controls: WASD / arrows + Space, the gamepad's left stick + A (only while no menu button is selected: the stick
+	  moves the menu selection then), touch: a thumbstick on the left of the screen + JUMP (WalkTouch).
+	* The pedestal (no plate: LobbyPlateConfig.Enabled off, or not streamed in yet): LobbyView's shot exactly as before;
+	  it switches to walking as soon as the plate is there (checked every PlateCheck s).
+	View calls in walk mode: SetTurnEnabled = walking and camera input allowed (lobby screen, no menu over it, not
+	deploying); SetAvatarVisible(false) = the editor / shop show their own preview: the local avatar steps out (far
+	below) and stops; Suspend / Resume = the weapon showroom has the camera (no camera writes, no input); Turn(dx) =
+	a scripted camera drag; Stop = the deploy (the walker goes on the server).
+	The quest coin eruption (FXController LobbyAnchor) reads Workspace.InkLobbyStage.PedestalTop: walk mode keeps an
+	invisible part of that name at the local avatar's feet, so the coins burst from the walking avatar.
+	Titles (the titles build's TitleController reads LobbyView.current():GetAvatar() for the pedestal): GetAvatar() has the
+	same shape here (the local walking puppet; the pedestal's in pedestal mode), LobbyWalk.current() is the running walk
+	view and view:GetWalkers() lists every walker's { UserId, Local, Puppet, Root } (other players' titles). A player
+	with a title (Player attribute TitleId, not nil / "") gets no name tag here: their title is their label.
+	(admin dashboard 2026-10-14, movement helper) The admin Movement Speed / Super Jump powers (Player attributes AdminSpeed /
+	AdminJump, Shared/Movement/AdminScale) also drive the local walker: walk speed x AdminSpeed, jump height x AdminJump
+	(applyAdminScale, every steer; cosmetic, the walker is a display puppet). Without them the config values stand.
+	Owner: lobby plate (2026-10-12; reference/lobby_plate/CHANGES.md).
+]]
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local LobbyPlateConfig = require(ReplicatedStorage.Shared.Config.LobbyPlateConfig)
+local AdminScale = require(ReplicatedStorage.Shared.Movement.AdminScale)
+
+local LobbyView = require(script.Parent.LobbyView)
+local WalkCamera = require(script.WalkCamera)
+local WalkTouch = require(script.WalkTouch)
+
+type Look = LobbyView.Look
+type Deps = LobbyView.Deps
+type View = LobbyView.View
+
+local CONFIG = LobbyPlateConfig
+local ID = CharacterState.Id
+
+local LobbyWalk = {}
+
+local currentView: any = nil
+-- The view while it walks on the plate (nil in pedestal mode or off the lobby): titles over the walking avatars.
+function LobbyWalk.current(): any
+	return currentView
+end
+
+LobbyWalk.Tuning = table.freeze({
+	RenderName = "InkwaveLobbyWalk",
+	-- before CameraController / CharacterVisualController (Camera + 1): the puppets' anchors and the camera are set
+	-- when they read them this frame
+	Priority = Enum.RenderPriority.Camera.Value - 1,
+	FolderName = "InkLobbyStage", -- client only: the name tags and the PedestalTop marker (FXController's LobbyAnchor)
+	MarkerName = "PedestalTop",
+	MarkerDrop = 0.04, -- the marker sits this far under the feet (LobbyView's PedestalTop: the coins' anchor + 3.2)
+	HiddenDrop = 600, -- studs the local avatar moves down while a screen shows its own preview
+	PlateCheck = 0.5, -- seconds between looks for the plate while the pedestal stands in
+	GroundProbe = 0.9, -- studs below a remote walker's feet that still count as standing
+	StickDeadzone = 0.2,
+	TagFont = Enum.Font.FredokaOne,
+	TagTextSize = 20,
+})
+
+local T = LobbyWalk.Tuning
+local DROP = CONFIG.Walker.RootSize.Y / 2 + CONFIG.Walker.HipHeight -- root centre to feet
+
+-- (admin dashboard 2026-10-14) The local walker's walk speed x AdminSpeed and jump height x AdminJump (AdminScale: nil =
+-- the config value). Writes only on a change.
+function LobbyWalk.applyAdminScale(humanoid: Humanoid, player: Player?)
+	local speed, jump = AdminScale.forPlayer(player)
+	local walk = CONFIG.Walker.WalkSpeed * (speed or 1)
+	if math.abs(humanoid.WalkSpeed - walk) > 1e-3 then
+		humanoid.WalkSpeed = walk
+	end
+	local height = CONFIG.Walker.JumpHeight * (jump or 1)
+	if math.abs(humanoid.JumpHeight - height) > 1e-3 then
+		humanoid.JumpHeight = height
+	end
+end
+
+-- (titles build, 2026-10-12) a player wearing a title shows it instead of the name tag
+local TITLE_ATTRIBUTE: string = (Keys.PlayerAttributes :: any).TitleId or "TitleId"
+
+local FORWARD_KEYS = { Enum.KeyCode.W, Enum.KeyCode.Up }
+local BACK_KEYS = { Enum.KeyCode.S, Enum.KeyCode.Down }
+local LEFT_KEYS = { Enum.KeyCode.A, Enum.KeyCode.Left }
+local RIGHT_KEYS = { Enum.KeyCode.D, Enum.KeyCode.Right }
+
+-- The plate under `container` (Workspace) once the server marked it ready.
+function LobbyWalk.plateIn(container: Instance): Model?
+	local plate = container:FindFirstChild(CONFIG.FolderName)
+	if plate ~= nil and plate:IsA("Model") and plate:GetAttribute(CONFIG.ReadyAttribute) == true then
+		return plate
+	end
+	return nil
+end
+
+-- Where a walker's puppet stands: under its root by `drop`, facing the root's flat look.
+function LobbyWalk.feetFrame(rootCFrame: CFrame, drop: number): CFrame
+	local yaw = WalkCamera.yawOf(rootCFrame.LookVector, 0)
+	return CFrame.new(rootCFrame.Position - Vector3.new(0, drop, 0)) * CFrame.Angles(0, yaw, 0)
+end
+
+export type Keys = { Forward: boolean, Back: boolean, Left: boolean, Right: boolean }
+
+-- The move input (x right, y forward, length <= 1) from the keys, the left stick and the touch stick.
+function LobbyWalk.moveInput(keys: Keys, stick: Vector2, touch: Vector2): Vector2
+	local x = (if keys.Right then 1 else 0) - (if keys.Left then 1 else 0)
+	local y = (if keys.Forward then 1 else 0) - (if keys.Back then 1 else 0)
+	local move = Vector2.new(x, y) + stick + touch
+	local length = move.Magnitude
+	return if length > 1 then move / length else move
+end
+
+-- The walker's world move direction for a move input and the camera's yaw.
+function LobbyWalk.worldMove(move: Vector2, yaw: number): Vector3
+	local forward, right = WalkCamera.basis(yaw)
+	return right * move.X + forward * move.Y
+end
+
+type Entry = {
+	Model: Model,
+	Local: boolean,
+	UserId: number?,
+	CombatantId: number?,
+	Root: BasePart?,
+	Humanoid: Humanoid?,
+	Puppet: any?,
+	PuppetKey: string?,
+	Tag: BillboardGui?,
+	Grounded: boolean,
+	Prepared: boolean,
+	Connections: { RBXScriptConnection },
+}
+
+local function numberAttribute(instance: Instance, name: string): number?
+	local value = instance:GetAttribute(name)
+	return if type(value) == "number" then value else nil
+end
+
+-- Whether the player with `userId` wears a title (TitleController draws that over their walker instead).
+local function hasTitle(userId: number?): boolean
+	local player = if userId ~= nil then Players:GetPlayerByUserId(userId) else nil
+	local value = if player ~= nil then player:GetAttribute(TITLE_ATTRIBUTE) else nil
+	return value ~= nil and value ~= ""
+end
+
+local function anyDown(keys: { Enum.KeyCode }): boolean
+	for _, key in keys do
+		if UserInputService:IsKeyDown(key) then
+			return true
+		end
+	end
+	return false
+end
+
+-- The gamepad's sticks (x right, y up), deadzoned.
+local function padSticks(): (Vector2, Vector2)
+	if not UserInputService.GamepadEnabled then
+		return Vector2.zero, Vector2.zero
+	end
+	local left, right = Vector2.zero, Vector2.zero
+	for _, input in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+			left = Vector2.new(input.Position.X, input.Position.Y)
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			right = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end
+	if left.Magnitude < T.StickDeadzone then
+		left = Vector2.zero
+	end
+	if right.Magnitude < T.StickDeadzone then
+		right = Vector2.zero
+	end
+	return left, right
+end
+
+function LobbyWalk.new(deps: Deps): View
+	local pedestal = LobbyView.new(deps)
+	local mode: "Off" | "Pedestal" | "Walk" = "Off"
+	local look: Look = {}
+	local avatarVisible = true
+	local walkEnabled = false
+	local suspended = false
+	local bound = false
+	local plate: Model? = nil
+	local entries: { [Model]: Entry } = {}
+	local localModel: Model? = nil
+	local lingering: Entry? = nil -- the local avatar whose walker went (a deploy): it stands still until Stop
+	local camera = WalkCamera.new(CONFIG.Camera :: any, CONFIG.SpawnFacing)
+	local cameraAimed = false -- the camera has been put behind this visit's local walker
+	local touch: WalkTouch.Touch? = nil
+	local stage: Folder? = nil
+	local marker: Part? = nil
+	local plateConnections: { RBXScriptConnection } = {}
+	local connections: { RBXScriptConnection } = {}
+	local dragInput: InputObject? = nil
+	local dragLast = Vector2.zero
+	local checkAt = 0
+	local lastStep = os.clock()
+	local moving = false
+	local probe = RaycastParams.new()
+	probe.FilterType = Enum.RaycastFilterType.Include
+	probe.IgnoreWater = true
+	local self = {} :: View
+
+	local localUserId = Players.LocalPlayer and Players.LocalPlayer.UserId or 0
+
+	local function canWalk(): boolean
+		return mode == "Walk" and walkEnabled and avatarVisible and not suspended and UserInputService:GetFocusedTextBox() == nil
+	end
+
+	local function lookKey(entry: Entry): string
+		if not entry.Local then
+			return tostring(entry.CombatantId)
+		end
+		return table.concat({ tostring(look.CombatantId or entry.CombatantId), tostring(look.WeaponId), tostring(look.SkinId) }, "|")
+	end
+
+	local function destroyPuppet(entry: Entry)
+		local puppet = entry.Puppet
+		if puppet ~= nil then
+			entry.Puppet = nil
+			pcall(function()
+				puppet:Destroy()
+			end)
+		end
+	end
+
+	local function setState(entry: Entry)
+		local puppet = entry.Puppet
+		if puppet ~= nil and type(puppet.SetState) == "function" then
+			local state = if entry.Grounded then ID.KidGround else ID.KidAir
+			pcall(function()
+				puppet:SetState(state)
+			end)
+		end
+	end
+
+	local function standFrame(entry: Entry): CFrame?
+		local root = entry.Root
+		if root == nil then
+			return nil
+		end
+		local frame = LobbyWalk.feetFrame(root.CFrame, DROP)
+		if entry.Local and not avatarVisible then
+			frame -= Vector3.new(0, T.HiddenDrop, 0)
+		end
+		return frame
+	end
+
+	local function buildPuppet(entry: Entry)
+		destroyPuppet(entry)
+		local frame = standFrame(entry)
+		if frame == nil then
+			return
+		end
+		local options: { [string]: any } = {
+			CFrame = frame,
+			UserId = entry.UserId,
+			CombatantId = if entry.Local then (look.CombatantId or entry.CombatantId) else entry.CombatantId,
+			WeaponId = if entry.Local then look.WeaponId else nil,
+			Skin = if entry.Local then look.SkinId else nil,
+			Color = look.Color,
+			Emote = "None",
+		}
+		local ok, result = pcall(function(): any
+			return deps.CharacterVisualController:CreateDisplayPuppet(options :: any)
+		end)
+		if ok then
+			entry.Puppet = result
+			entry.PuppetKey = lookKey(entry)
+			setState(entry)
+		else
+			warn("[LobbyWalk] display puppet failed: " .. tostring(result))
+		end
+	end
+
+	local function buildTag(entry: Entry)
+		local root = entry.Root
+		local folder = stage
+		if entry.Local or root == nil or folder == nil or entry.Tag ~= nil then
+			return
+		end
+		local name = entry.Model:GetAttribute(CONFIG.Attributes.DisplayName)
+		local tag = Instance.new("BillboardGui")
+		tag.Name = "Tag_" .. entry.Model.Name
+		tag.Adornee = root
+		tag.Size = UDim2.fromOffset(240, 34)
+		tag.StudsOffsetWorldSpace = Vector3.new(0, CONFIG.NameTag.Height, 0)
+		tag.MaxDistance = CONFIG.NameTag.MaxDistance
+		tag.LightInfluence = 0
+		tag.AlwaysOnTop = false
+		local label = Instance.new("TextLabel")
+		label.Name = "Name"
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = T.TagFont
+		label.TextSize = T.TagTextSize
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.Text = if type(name) == "string" then name else entry.Model.Name
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(20, 18, 30)
+		stroke.Thickness = 2
+		stroke.Parent = label
+		label.Parent = tag
+		tag.Enabled = not hasTitle(entry.UserId)
+		tag.Parent = folder
+		entry.Tag = tag
+	end
+
+	-- the humanoid states a lobby walker never needs (its owner's client runs them)
+	local function prepare(entry: Entry)
+		local humanoid = entry.Humanoid
+		if not entry.Local or entry.Prepared or humanoid == nil then
+			return
+		end
+		entry.Prepared = true
+		for _, state in {
+			Enum.HumanoidStateType.Climbing,
+			Enum.HumanoidStateType.Swimming,
+			Enum.HumanoidStateType.Seated,
+			Enum.HumanoidStateType.FallingDown,
+			Enum.HumanoidStateType.Ragdoll,
+			Enum.HumanoidStateType.Dead,
+		} do
+			pcall(function()
+				humanoid:SetStateEnabled(state, false)
+			end)
+		end
+	end
+
+	-- the walker's parts may arrive after the model: look again until they are there
+	local function resolve(entry: Entry)
+		local model = entry.Model
+		if entry.Root == nil or (entry.Root :: BasePart).Parent ~= model then
+			local root = model:FindFirstChild("HumanoidRootPart")
+			entry.Root = if root ~= nil and root:IsA("BasePart") then root else nil
+		end
+		if entry.Humanoid == nil then
+			entry.Humanoid = model:FindFirstChildOfClass("Humanoid")
+		end
+		if entry.Root ~= nil then
+			if entry.Puppet == nil then
+				buildPuppet(entry)
+			end
+			buildTag(entry)
+			prepare(entry)
+		end
+	end
+
+	local function dropLingering()
+		local entry = lingering
+		if entry ~= nil then
+			lingering = nil
+			destroyPuppet(entry)
+		end
+	end
+
+	-- `keepLocal`: the server removed the walker (a deploy: its ink is closing in): the local avatar stays where it
+	-- stood, unchanged, until Stop or a new walker
+	local function removeEntry(model: Instance, keepLocal: boolean?)
+		local entry = entries[model :: Model]
+		if entry == nil then
+			return
+		end
+		entries[model :: Model] = nil
+		if entry.Local and keepLocal == true and entry.Puppet ~= nil then
+			dropLingering()
+			lingering = entry
+		else
+			destroyPuppet(entry)
+		end
+		if entry.Tag ~= nil then
+			entry.Tag:Destroy()
+		end
+		for _, connection in entry.Connections do
+			connection:Disconnect()
+		end
+		if localModel == model then
+			localModel = nil
+		end
+	end
+
+	local function addEntry(child: Instance)
+		if not child:IsA("Model") or entries[child] ~= nil then
+			return
+		end
+		local userId = numberAttribute(child, CONFIG.Attributes.UserId)
+		local entry: Entry = {
+			Model = child,
+			Local = userId ~= nil and userId == localUserId,
+			UserId = userId,
+			CombatantId = numberAttribute(child, CONFIG.Attributes.CombatantId),
+			Root = nil,
+			Humanoid = nil,
+			Puppet = nil,
+			PuppetKey = nil,
+			Tag = nil,
+			Grounded = true,
+			Prepared = false,
+			Connections = {},
+		}
+		entries[child] = entry
+		if entry.Local then
+			localModel = child
+			cameraAimed = false
+			dropLingering()
+		end
+		table.insert(entry.Connections, child:GetAttributeChangedSignal(CONFIG.Attributes.CombatantId):Connect(function()
+			entry.CombatantId = numberAttribute(child, CONFIG.Attributes.CombatantId)
+			if entry.Root ~= nil and entry.PuppetKey ~= lookKey(entry) then
+				buildPuppet(entry) -- the avatar of the combatant that now exists
+			end
+		end))
+		local player = if entry.UserId ~= nil and not entry.Local then Players:GetPlayerByUserId(entry.UserId) else nil
+		if player ~= nil then
+			table.insert(entry.Connections, player:GetAttributeChangedSignal(TITLE_ATTRIBUTE):Connect(function()
+				local tag = entry.Tag
+				if tag ~= nil then
+					tag.Enabled = not hasTitle(entry.UserId)
+				end
+			end))
+		end
+		resolve(entry)
+	end
+
+	local function detach()
+		for _, connection in plateConnections do
+			connection:Disconnect()
+		end
+		table.clear(plateConnections)
+		local models: { Model } = {}
+		for model in entries do
+			table.insert(models, model)
+		end
+		for _, model in models do
+			removeEntry(model)
+		end
+		dropLingering()
+		plate = nil
+		localModel = nil
+	end
+
+	local function attach(model: Model)
+		detach()
+		plate = model
+		local blockers: { Instance } = {}
+		for _, name in { "Base", "Props" } do
+			local folder = model:FindFirstChild(name)
+			if folder ~= nil then
+				table.insert(blockers, folder)
+			end
+		end
+		probe.FilterDescendantsInstances = blockers
+		local walkers = model:FindFirstChild(CONFIG.WalkersName)
+		if walkers ~= nil then
+			table.insert(plateConnections, walkers.ChildAdded:Connect(addEntry))
+			table.insert(plateConnections, walkers.ChildRemoved:Connect(function(child: Instance)
+				removeEntry(child, true)
+			end))
+			for _, child in walkers:GetChildren() do
+				addEntry(child)
+			end
+		end
+	end
+
+	local function stopMoving()
+		local entry = if localModel ~= nil then entries[localModel] else nil
+		local humanoid = if entry ~= nil then entry.Humanoid else nil
+		if moving and humanoid ~= nil then
+			humanoid:Move(Vector3.zero, false)
+			humanoid.Jump = false
+		end
+		moving = false
+	end
+
+	-- the local walker follows the controls (camera-relative)
+	local function steer()
+		if not canWalk() then
+			stopMoving()
+			return
+		end
+		local entry = if localModel ~= nil then entries[localModel] else nil
+		local humanoid = if entry ~= nil then entry.Humanoid else nil
+		if humanoid == nil then
+			return
+		end
+		local selected = GuiService.SelectedObject ~= nil
+		local left = padSticks()
+		local keys: Keys = {
+			Forward = anyDown(FORWARD_KEYS),
+			Back = anyDown(BACK_KEYS),
+			Left = anyDown(LEFT_KEYS),
+			Right = anyDown(RIGHT_KEYS),
+		}
+		local touchMove = if touch ~= nil then touch.Move else Vector2.zero
+		local move = LobbyWalk.moveInput(keys, if selected then Vector2.zero else left, touchMove)
+		LobbyWalk.applyAdminScale(humanoid, Players.LocalPlayer) -- (admin dashboard 2026-10-14)
+		humanoid:Move(LobbyWalk.worldMove(move, camera.Yaw), false)
+		moving = true
+		local jump = UserInputService:IsKeyDown(Enum.KeyCode.Space)
+			or (not selected and UserInputService.GamepadEnabled and UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonA))
+			or (touch ~= nil and touch.Jump)
+		if jump then
+			humanoid.Jump = true
+		end
+	end
+
+	local function writeCamera(dt: number)
+		local current = Workspace.CurrentCamera
+		if current == nil then
+			return
+		end
+		if walkEnabled and avatarVisible then
+			local _, right = padSticks()
+			if right ~= Vector2.zero then
+				WalkCamera.stick(camera, right.X, right.Y, dt)
+			end
+		end
+		local entry = if localModel ~= nil then entries[localModel] else nil
+		local root = if entry ~= nil then entry.Root else nil
+		local target: Vector3? = nil
+		if root ~= nil and root.Parent ~= nil then
+			if not cameraAimed then
+				cameraAimed = true
+				camera.Yaw = WalkCamera.yawOf(root.CFrame.LookVector, camera.Yaw)
+				camera.Pitch = CONFIG.Camera.Pitch
+				camera.Focus = nil
+			end
+			target = root.Position - Vector3.new(0, DROP - CONFIG.Camera.FocusHeight, 0)
+		elseif camera.Focus == nil then
+			target = CONFIG.Origin + Vector3.new(0, CONFIG.Camera.FocusHeight, 0) -- no walker yet: the spawn pad
+		end
+		if target ~= nil then
+			WalkCamera.follow(camera, target, dt) -- (no walker any more: the camera holds where it is)
+		end
+		local full, focus = WalkCamera.pose(camera)
+		local hit = Workspace:Raycast(focus, full.Position - focus, probe)
+		local distance = WalkCamera.pull(camera, if hit ~= nil then hit.Distance else nil)
+		current.CameraType = Enum.CameraType.Scriptable
+		current.FieldOfView = CONFIG.Camera.Fov
+		current.CFrame = WalkCamera.at(camera, distance)
+		current.Focus = CFrame.new(focus)
+	end
+
+	local function step()
+		if mode ~= "Walk" then
+			return
+		end
+		local now = os.clock()
+		local dt = math.clamp(now - lastStep, 0, 0.1)
+		lastStep = now
+		local current = plate
+		if current == nil or current.Parent == nil then
+			-- the plate went away (rollback at runtime): the pedestal again
+			local wasLook = look
+			self:Stop()
+			self:Start(wasLook)
+			return
+		end
+		for _, entry in entries do
+			resolve(entry)
+			local root = entry.Root
+			local puppet = entry.Puppet
+			if root == nil or root.Parent == nil or puppet == nil then
+				continue -- a walker on its way out keeps its last pose until it is removed
+			end
+			local frame = standFrame(entry) :: CFrame
+			local grounded: boolean
+			if entry.Local then
+				local humanoid = entry.Humanoid
+				grounded = humanoid == nil or humanoid.FloorMaterial ~= Enum.Material.Air
+			else
+				local feet = root.Position - Vector3.new(0, DROP, 0)
+				grounded = Workspace:Raycast(feet + Vector3.new(0, 0.5, 0), Vector3.new(0, -(0.5 + T.GroundProbe), 0), probe) ~= nil
+			end
+			pcall(function()
+				puppet:SetCFrame(frame)
+			end)
+			if grounded ~= entry.Grounded then
+				entry.Grounded = grounded
+				setState(entry)
+			end
+			if entry.Local and marker ~= nil then
+				(marker :: Part).CFrame = frame * CFrame.new(0, -T.MarkerDrop, 0)
+			end
+		end
+		steer()
+		if touch ~= nil then
+			touch:SetVisible(canWalk())
+		end
+		if not suspended then
+			writeCamera(dt)
+		end
+	end
+
+	local function bind()
+		if not bound then
+			RunService:BindToRenderStep(T.RenderName, T.Priority, step)
+			bound = true
+		end
+	end
+
+	local function unbind()
+		if bound then
+			RunService:UnbindFromRenderStep(T.RenderName)
+			bound = false
+		end
+	end
+
+	local function startWalk(model: Model)
+		mode = "Walk"
+		lastStep = os.clock()
+		cameraAimed = false
+		camera.Focus = nil
+		local folder = Instance.new("Folder")
+		folder.Name = T.FolderName
+		local part = Instance.new("Part")
+		part.Name = T.MarkerName
+		part.Size = Vector3.new(1, 0.1, 1)
+		part.Transparency = 1
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.CFrame = CFrame.new(CONFIG.Origin)
+		part.Parent = folder
+		folder.Parent = Workspace
+		stage = folder
+		marker = part
+		attach(model)
+		local player = Players.LocalPlayer
+		local gui = if player ~= nil then player:FindFirstChildOfClass("PlayerGui") else nil
+		if touch == nil and UserInputService.TouchEnabled and gui ~= nil then
+			touch = WalkTouch.new(gui)
+		end
+		pcall(function()
+			deps.CameraController:SetMode("Scripted")
+		end)
+		currentView = self
+		bind()
+		step()
+	end
+
+	local function stopWalk()
+		if currentView == self then
+			currentView = nil
+		end
+		stopMoving()
+		unbind()
+		dragInput = nil
+		detach()
+		if touch ~= nil then
+			touch:SetVisible(false)
+		end
+		if stage ~= nil then
+			stage:Destroy()
+			stage = nil
+			marker = nil
+		end
+	end
+
+	function self.Start(_self: View, newLook: Look)
+		if mode ~= "Off" then
+			self:SetLook(newLook)
+			return
+		end
+		look = table.clone(newLook)
+		pedestal:SetLook(newLook)
+		local model = LobbyWalk.plateIn(Workspace)
+		if model ~= nil then
+			startWalk(model)
+		else
+			mode = "Pedestal"
+			checkAt = os.clock() + T.PlateCheck
+			pedestal:Start(newLook)
+		end
+	end
+
+	function self.SetLook(_self: View, newLook: Look)
+		local before = look
+		look = table.clone(newLook)
+		pedestal:SetLook(newLook)
+		if mode ~= "Walk" then
+			return
+		end
+		local entry = if localModel ~= nil then entries[localModel] else nil
+		if entry ~= nil and entry.Root ~= nil and entry.PuppetKey ~= lookKey(entry) then
+			buildPuppet(entry)
+		end
+		local color = newLook.Color
+		if color ~= nil and color ~= before.Color then
+			for _, other in entries do
+				local puppet = other.Puppet
+				if puppet ~= nil then
+					pcall(function()
+						puppet:SetColor(color)
+					end)
+				end
+			end
+		end
+	end
+
+	function self.SetAvatarVisible(_self: View, visible: boolean)
+		avatarVisible = visible
+		pedestal:SetAvatarVisible(visible)
+		if not visible then
+			stopMoving()
+			dragInput = nil
+		end
+	end
+
+	function self.SetTurnEnabled(_self: View, enabled: boolean, buttons: boolean?)
+		walkEnabled = enabled
+		pedestal:SetTurnEnabled(enabled, buttons)
+		if not enabled then
+			stopMoving()
+			dragInput = nil
+		end
+	end
+
+	function self.Turn(_self: View, dx: number)
+		if mode == "Walk" then
+			WalkCamera.drag(camera, dx, 0)
+		else
+			pedestal:Turn(dx)
+		end
+	end
+
+	-- (weapon showroom) the room has the camera: no camera writes and no input until Resume
+	function self.Suspend(_self: View)
+		if suspended then
+			return
+		end
+		suspended = true
+		pedestal:Suspend()
+		stopMoving()
+		dragInput = nil
+	end
+
+	function self.Resume(_self: View)
+		if not suspended then
+			return
+		end
+		suspended = false
+		pedestal:Resume()
+		lastStep = os.clock()
+	end
+
+	function self.Stop(_self: View)
+		suspended = false
+		if mode == "Walk" then
+			stopWalk()
+			pcall(function()
+				deps.CameraController:SetMode("Follow")
+			end)
+		elseif mode == "Pedestal" then
+			pedestal:Stop()
+		end
+		mode = "Off"
+	end
+
+	function self.IsActive(_self: View): boolean
+		return mode ~= "Off"
+	end
+
+	function self.GetState(_self: View): { [string]: any }
+		local entry = if localModel ~= nil then entries[localModel] else nil
+		local root = if entry ~= nil then entry.Root else nil
+		local walkers, puppets = 0, 0
+		for _, other in entries do
+			walkers += 1
+			if other.Puppet ~= nil then
+				puppets += 1
+			end
+		end
+		local state: { [string]: any } = {
+			Mode = mode,
+			Active = mode ~= "Off",
+			Walkers = walkers,
+			Puppets = puppets,
+			LocalWalker = entry ~= nil,
+			Position = if root ~= nil then tostring(root.Position - CONFIG.Origin) else nil,
+			Grounded = if entry ~= nil then entry.Grounded else nil,
+			Moving = moving,
+			WalkEnabled = walkEnabled,
+			TurnEnabled = walkEnabled,
+			AvatarVisible = avatarVisible,
+			Suspended = suspended,
+			CameraBound = bound and not suspended,
+			CameraYaw = math.deg(camera.Yaw),
+			CameraPitch = math.deg(camera.Pitch),
+			CameraDistance = camera.Distance,
+			Touch = touch ~= nil,
+			WeaponId = look.WeaponId,
+			SkinId = look.SkinId,
+		}
+		if mode ~= "Walk" then
+			state.Pedestal = pedestal:GetState()
+		end
+		return state
+	end
+
+	-- (titles) the local avatar while it shows: the walking puppet, or the pedestal's in pedestal mode
+	function self.GetAvatar(_self: View): { Puppet: any, Form: string, Ink: Color3? }?
+		if mode == "Pedestal" then
+			local ok, avatar = pcall(function(): any
+				return (pedestal :: any):GetAvatar()
+			end)
+			return if ok then avatar else nil
+		end
+		if mode ~= "Walk" or suspended or not avatarVisible then
+			return nil
+		end
+		local entry = if localModel ~= nil then entries[localModel] else lingering
+		if entry == nil or entry.Puppet == nil then
+			return nil
+		end
+		return { Puppet = entry.Puppet, Form = "Kid", Ink = look.Color }
+	end
+
+	-- (titles) every walker on the plate with its puppet (UserId nil = a walker without the attribute)
+	;(self :: any).GetWalkers = function(_self: View): { { UserId: number?, Local: boolean, Puppet: any, Root: BasePart? } }
+		local list = {}
+		if mode ~= "Walk" then
+			return list
+		end
+		for _, entry in entries do
+			table.insert(list, { UserId = entry.UserId, Local = entry.Local, Puppet = entry.Puppet, Root = entry.Root })
+		end
+		return list
+	end
+
+	function self.Destroy(_self: View)
+		self:Stop()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		table.clear(connections)
+		if touch ~= nil then
+			touch:Destroy()
+			touch = nil
+		end
+		pedestal:Destroy()
+	end
+
+	-- the pedestal stands in until the plate is there
+	table.insert(connections, RunService.Heartbeat:Connect(function()
+		if mode ~= "Pedestal" or suspended or os.clock() < checkAt then
+			return
+		end
+		checkAt = os.clock() + T.PlateCheck
+		local model = LobbyWalk.plateIn(Workspace)
+		if model ~= nil then
+			pedestal:Stop()
+			startWalk(model)
+		end
+	end))
+
+	-- camera drags (either mouse button, or a finger the thumbstick did not take) and the wheel, on the open 3D area
+	-- only: anything a GUI took (the lobby's buttons) never moves the camera
+	local function cameraInput(): boolean
+		return mode == "Walk" and walkEnabled and avatarVisible and not suspended
+	end
+	table.insert(connections, UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed or not cameraInput() then
+			return
+		end
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch then
+			local viewport = if Workspace.CurrentCamera ~= nil then Workspace.CurrentCamera.ViewportSize else Vector2.new(1920, 1080)
+			if touch ~= nil and touch:Claim(input, viewport) then
+				return
+			end
+			if dragInput == nil then
+				dragInput = input
+				dragLast = Vector2.new(input.Position.X, input.Position.Y)
+			end
+		elseif (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.MouseButton2) and dragInput == nil then
+			dragInput = input
+			dragLast = UserInputService:GetMouseLocation()
+		end
+	end))
+	table.insert(connections, UserInputService.InputChanged:Connect(function(input: InputObject, processed: boolean)
+		if touch ~= nil and touch:Changed(input) then
+			return
+		end
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.MouseWheel then
+			if not processed and cameraInput() then
+				WalkCamera.zoom(camera, -input.Position.Z * CONFIG.Camera.WheelStep)
+			end
+			return
+		end
+		local held = dragInput
+		if held == nil then
+			return
+		end
+		local position: Vector2? = nil
+		if kind == Enum.UserInputType.MouseMovement and held.UserInputType ~= Enum.UserInputType.Touch then
+			position = UserInputService:GetMouseLocation()
+		elseif kind == Enum.UserInputType.Touch and input == held then
+			position = Vector2.new(input.Position.X, input.Position.Y)
+		end
+		if position ~= nil then
+			local delta = position - dragLast
+			dragLast = position
+			WalkCamera.drag(camera, delta.X, delta.Y)
+		end
+	end))
+	table.insert(connections, UserInputService.InputEnded:Connect(function(input: InputObject)
+		if touch ~= nil and touch:Ended(input) then
+			return
+		end
+		local held = dragInput
+		if held ~= nil and (input == held or (held.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType == held.UserInputType)) then
+			dragInput = nil
+		end
+	end))
+
+	return self
+end
+
+return LobbyWalk

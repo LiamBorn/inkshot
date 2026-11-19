@@ -1,0 +1,160 @@
+--- before/Client.Controllers.LobbyController.Showroom.TestFire.lua	2026-11-04 16:38:06
++++ code/Showroom.TestFire.lua	2026-11-04 17:52:17
+@@ -19,6 +19,10 @@
+ 	  f:SetWeapon(itemId?)  f:SetTrigger(down)  f:Reload() -> boolean  f:Cancel()
+ 	  f:Step(dt, aim) -> { Gun.Event }   (aim = the world point the shots go to)
+ 	  f:GetGun() -> Gun?  f:GetFovKick() -> number  f:Destroy()
++	(2026-11-04, FinalWeapons Test Range, wf-range) Optional context hooks, nil in the room (nothing changes there):
++	HitTargets (the targets rounds can hit: ProjectileRenderer's HitTargets), CastTargets(from, to) -> (point?, id?) (a
++	target on the sniper's beam before the wall stops it there), OnHit(hit) (every round / rocket / beam impact and
++	every rocket blast: Kind, Position, Normal, Direction, CombatantId, From, Charge, Definition).
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -72,8 +76,24 @@
+ 	OnShot: (charge: number?) -> (), -- the character's Fire action and the camera recoil
+ 	OnBlast: (position: Vector3) -> (), -- a rocket blast (camera shake)
+ 	Now: () -> number,
++	-- (2026-11-04, Test Range; optional, nil in the room) targets, the beam's target test, every hit reported
++	HitTargets: (() -> { any })?,
++	CastTargets: ((from: Vector3, to: Vector3) -> (Vector3?, number?))?,
++	OnHit: ((hit: Hit) -> ())?,
+ }
+ 
++-- (2026-11-04, Test Range) one impact or blast reported to Context.OnHit
++export type Hit = {
++	Kind: "Round" | "Rocket" | "Beam" | "Blast",
++	Position: Vector3,
++	Normal: Vector3?,
++	Direction: Vector3?, -- the travel direction at the impact
++	CombatantId: number?, -- a target from HitTargets / CastTargets (nil = the world)
++	From: Vector3, -- where the shot left
++	Charge: number?,
++	Definition: any,
++}
++
+ export type TestFire = {
+ 	SetWeapon: (self: TestFire, itemId: string?) -> (),
+ 	SetTrigger: (self: TestFire, down: boolean) -> (),
+@@ -147,6 +167,27 @@
+ 		end
+ 	end
+ 
++	-- (2026-11-04, Test Range) a hit to the context's OnHit (nil in the room: nothing)
++	local function report(kind: string, info: any, travel: Vector3?, from: Vector3, charge: number?, def: any)
++		local onHit = context.OnHit
++		if onHit == nil then
++			return
++		end
++		local ok, problem = pcall(onHit :: any, {
++			Kind = kind,
++			Position = info.Position,
++			Normal = info.Normal,
++			Direction = travel,
++			CombatantId = info.HitCombatantId,
++			From = from,
++			Charge = charge,
++			Definition = def,
++		})
++		if not ok then
++			warn("[Showroom] OnHit failed: " .. tostring(problem))
++		end
++	end
++
+ 	-- the match's impact: the renderer's droplet, the paint splat FX + sound (the blast plays its own), our wall splat
+ 	local function impact(position: Vector3, normal: Vector3, def: any, diameter: number, paintFx: boolean)
+ 		stats.Impacts += 1
+@@ -164,7 +205,7 @@
+ 		splat(position, diameter)
+ 	end
+ 
+-	local function blast(position: Vector3, def: any)
++	local function blast(position: Vector3, def: any, from: Vector3?)
+ 		stats.Blasts += 1
+ 		local ink = context.GetInk()
+ 		local block = def.Blaster
+@@ -182,6 +223,9 @@
+ 			})
+ 		end)
+ 		context.OnBlast(position)
++		if from ~= nil then
++			report("Blast", { Position = position }, nil, from, nil, def) -- (2026-11-04, Test Range) the splash
++		end
+ 	end
+ 
+ 	local function shotCues(def: any, shot: Gun.Shot)
+@@ -197,23 +241,41 @@
+ 		local width = params.BeamWidth * (0.5 + 0.5 * math.clamp(charge, 0, 1))
+ 		local finish = from + direction * range
+ 		local room = context.GetRoom()
++		local hit: RaycastResult? = nil
+ 		if room ~= nil then
+ 			local query = RaycastParams.new()
+ 			query.FilterType = Enum.RaycastFilterType.Include
+ 			query.FilterDescendantsInstances = { room }
+-			local hit = Workspace:Raycast(from, direction * range, query)
++			hit = Workspace:Raycast(from, direction * range, query)
+ 			if hit ~= nil then
+ 				finish = hit.Position
+-				-- the beam's own droplet comes from PlayBeam; the paint FX and our splat here
+-				local ink = context.GetInk()
+-				local splatRadius = params.EndSplatRadius * (0.6 + 0.4 * math.clamp(charge, 0, 1))
+-				pcall(function()
+-					visuals().FX:Play("PaintImpact", { Position = hit.Position, Normal = hit.Normal, Radius = splatRadius, Color = ink, Local = true })
+-				end)
+-				splat(hit.Position, Splats.diameter(def, "Charge", charge))
+-				stats.Impacts += 1
+ 			end
+ 		end
++		-- (2026-11-04, Test Range) a target on the beam before the wall stops it there (CastTargets is nil in the room)
++		local struck: number? = nil
++		local cast = context.CastTargets
++		if cast ~= nil then
++			local ok, at, combatantId = pcall(cast :: any, from, finish)
++			if ok and typeof(at) == "Vector3" then
++				finish = at
++				struck = if type(combatantId) == "number" then combatantId else 0
++			end
++		end
++		if struck ~= nil then
++			report("Beam", { Position = finish, Normal = -direction, HitCombatantId = struck }, direction, from, charge, def)
++			stats.Impacts += 1
++		elseif hit ~= nil then
++			local wall = hit :: RaycastResult
++			-- the beam's own droplet comes from PlayBeam; the paint FX and our splat here
++			local ink = context.GetInk()
++			local splatRadius = params.EndSplatRadius * (0.6 + 0.4 * math.clamp(charge, 0, 1))
++			pcall(function()
++				visuals().FX:Play("PaintImpact", { Position = wall.Position, Normal = wall.Normal, Radius = splatRadius, Color = ink, Local = true })
++			end)
++			splat(wall.Position, Splats.diameter(def, "Charge", charge))
++			report("Beam", { Position = wall.Position, Normal = wall.Normal }, direction, from, charge, def)
++			stats.Impacts += 1
++		end
+ 		pcall(function()
+ 			visuals().Renderer:PlayBeam(from, finish, context.GetInk(), width)
+ 		end)
+@@ -243,16 +305,19 @@
+ 				Color = ink,
+ 				Predicted = false,
+ 			}
++			data.HitTargets = context.HitTargets -- (2026-11-04, Test Range) the dummies; nil in the room
+ 			if rocket then
+-				data.OnImpact = function(info: any)
++				data.OnImpact = function(info: any, travel: Vector3?)
++					report("Rocket", info, travel, from, nil, def)
+ 					impact(info.Position, info.Normal, def, Splats.diameter(def, "Rocket", nil), false)
+-					blast(info.Position, def)
++					blast(info.Position, def, from)
+ 				end
+ 				data.OnExpire = function(position: Vector3)
+-					blast(position, def)
++					blast(position, def, from)
+ 				end
+ 			else
+-				data.OnImpact = function(info: any)
++				data.OnImpact = function(info: any, travel: Vector3?)
++					report("Round", info, travel, from, nil, def)
+ 					impact(info.Position, info.Normal, def, diameter, true)
+ 				end
+ 			end

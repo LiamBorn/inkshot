@@ -1,0 +1,108 @@
+/* The 1920x1080 stage: the user's Figma AdminPanel drawn in HTML, over real game captures.
+   Sizes are the Figma's (design px). Fredoka One stands in for the Figma's Fredoka Bold: it is the face Roblox has. */
+.stagewrap { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; border-radius: 14px; background: #000; outline: none; }
+.stagewrap:focus-visible { outline: 3px solid #7eff60; outline-offset: 3px; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; color: #fff;
+  font-family: "Fredoka One", "FredokaLocal", "Nunito", sans-serif; user-select: none; -webkit-user-select: none; overflow: hidden; }
+#stage * { box-sizing: border-box; }
+.abs { position: absolute; left: 0; top: 0; }
+.bg { position: absolute; inset: 0; background: #1a2a44 center / cover no-repeat; }
+.scrim { position: absolute; inset: 0; background: #05070d; opacity: 0; pointer-events: none; }
+
+/* ---- HUD entry points (drawn over the capture) */
+.adminbtn { position: absolute; width: 104px; height: 104px; transform-origin: 50% 50%; }
+.adminbtn svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.adminbtn .glow { position: absolute; inset: 6px; border-radius: 50%; box-shadow: 0 0 0 4px #ffd84a, 0 0 26px 6px rgba(255, 216, 74, 0.7); opacity: 0; }
+.adminkey { position: absolute; width: 60px; text-align: center; font-size: 30px; line-height: 34px; color: #fff;
+  -webkit-text-stroke: 5px #20202e; paint-order: stroke fill; }
+.badge { position: absolute; min-width: 34px; height: 34px; border-radius: 17px; background: #ff2a3c; color: #fff; font-size: 21px; line-height: 34px;
+  text-align: center; padding: 0 8px; box-shadow: 0 0 0 3px #fff; opacity: 0; }
+.adminrow { position: absolute; height: 48px; display: flex; align-items: center; gap: 10px; transform-origin: 100% 50%; }
+.adminrow .t { font-size: 33px; line-height: 48px; color: #fff; -webkit-text-stroke: 6px #1d1d2b; paint-order: stroke fill; }
+.adminrow .cap { width: 48px; height: 48px; border-radius: 10px; background: #fff; color: #1b1b28; font-size: 30px; line-height: 46px; text-align: center;
+  box-shadow: 0 0 0 3px #1d1d2b, 0 4px 0 3px #1d1d2b; }
+.adminrow .chip { height: 30px; border-radius: 15px; padding: 0 12px; background: #b8ff2e; color: #102000; font-size: 19px; line-height: 30px;
+  box-shadow: 0 0 0 3px #1d1d2b; opacity: 0; }
+
+/* ---- the panel */
+.panel { position: absolute; inset: 0; pointer-events: none; }
+.plate { position: absolute; width: 428px; height: 68px; border-radius: 10px; background: rgba(0, 0, 0, 0.8); transform-origin: 50% 50%; }
+.plate .tint { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; }
+.plate .accent { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #44ff00; transform-origin: 50% 50%; transform: scaleY(0); }
+.plate .shine { position: absolute; top: -10px; bottom: -10px; width: 110px; left: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.16) 50%, rgba(255,255,255,0)); transform: translateX(-200px) skewX(-18deg); }
+.plate .title { position: absolute; left: 18px; top: 1px; font-size: 27px; line-height: 30px; white-space: nowrap; color: #fff; }
+.plate .sub { position: absolute; left: 18px; top: 27px; font-size: 17px; line-height: 20px; white-space: nowrap; color: #9a9a9a; }
+.plate.target { box-shadow: inset 0 0 0 2px rgba(184, 255, 46, 0.55); }
+.plate .pend { position: absolute; right: 7px; top: 6px; width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.25); border-top-color: #fff; opacity: 0; }
+.plate .tag { position: absolute; right: 30px; top: 6px; font-size: 12px; line-height: 16px; padding: 0 7px; border-radius: 8px; background: rgba(255,255,255,0.14); color: #cfd6e4; letter-spacing: 0.04em; }
+
+/* toggle: the Figma's white pill with a red (off) and green (on) square */
+.tog { position: absolute; left: 316px; top: 14px; width: 85px; height: 40px; background: #fff; border-radius: 5px; }
+.sq { position: absolute; top: 5px; width: 30px; height: 30px; border-radius: 5px; }
+.sq.r { left: 8px; background: #ff000e; }
+.sq.g { left: 49px; background: #44ff00; }
+.ring { position: absolute; width: 30px; height: 30px; border-radius: 9px; border: 3px solid #44ff00; opacity: 0; pointer-events: none; }
+
+/* slider */
+.track { position: absolute; left: 18px; top: 53px; width: 326px; height: 7px; border-radius: 11px; background: #000; box-shadow: 0 0 0 1.5px #000; }
+.fill { position: absolute; left: 18px; top: 53px; height: 7px; border-radius: 11px; background: linear-gradient(90deg, #dafa19, #6af105); box-shadow: 0 0 0 1.5px #fff; }
+.knob { position: absolute; top: 50px; width: 7px; height: 14px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px #000; transform-origin: 50% 50%; }
+.val { position: absolute; left: 354px; top: 46px; width: 60px; font-size: 15px; line-height: 20px; color: #fff; transform-origin: 0 50%; }
+
+/* white controls */
+.wbox { position: absolute; top: 14px; height: 40px; background: #fff; border-radius: 5px; color: #000; font-size: 15px; line-height: 40px; transform-origin: 50% 50%; }
+.dd { left: 265px; width: 136px; }
+.dd .lab { position: absolute; left: 6px; top: 0; width: 104px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform-origin: 50% 50%; }
+.dd .arw { position: absolute; right: 6px; top: 12px; width: 15px; height: 15px; transform-origin: 50% 50%; }
+.btn { text-align: center; white-space: nowrap; }
+.btn.dim { background: rgba(255,255,255,0.35); color: rgba(0,0,0,0.55); }
+.stepper { left: 251px; width: 150px; display: flex; }
+.stepper .m, .stepper .p { width: 36px; text-align: center; font-size: 22px; transform-origin: 50% 50%; }
+.stepper .n { flex: 1; text-align: center; border-left: 1px solid #ddd; border-right: 1px solid #ddd; transform-origin: 50% 50%; }
+.confirm { left: 291px; width: 110px; text-align: center; overflow: hidden; }
+.confirm.armed { background: #ff000e; color: #fff; }
+.confirm .drain { position: absolute; left: 0; bottom: 0; height: 4px; background: rgba(255,255,255,0.75); }
+.input { left: 176px; width: 153px; color: #8b8b8b; padding-left: 9px; white-space: nowrap; overflow: hidden; }
+
+/* dropdown list */
+.ddlist { position: absolute; width: 250px; background: #fff; border-radius: 8px; color: #000; padding: 6px 0; transform-origin: 50% 0;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); overflow: hidden; }
+.ddlist .hd { height: 24px; font-size: 12px; line-height: 26px; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8a8a; padding: 0 14px; }
+.ddlist .it { height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 16px; white-space: nowrap; }
+.ddlist .it img { width: 50px; height: 30px; object-fit: contain; background: #232c3f; border-radius: 6px; padding: 2px 5px; }
+.ddlist .it.hov { background: #dafa19; }
+.ddlist .it.cur::after { content: ""; margin-left: auto; width: 10px; height: 10px; border-radius: 50%; background: #44ff00; box-shadow: 0 0 0 2px #1a3a00; }
+.ddlist .it.flash { background: #44ff00; }
+
+/* tab rail + close */
+.tab { position: absolute; width: 100px; height: 68px; border-radius: 10px; background: rgba(0, 0, 0, 0.8); color: #fff; transform-origin: 50% 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 15px; line-height: 16px; }
+.tab svg { width: 28px; height: 28px; display: block; }
+.tab.face { background: transparent; }
+.tab.on { color: #000; }
+.tabhl { position: absolute; width: 100px; height: 68px; border-radius: 10px; background: #fff; }
+.closep { position: absolute; width: 100px; height: 68px; border-radius: 10px; background: rgba(0, 0, 0, 0.8); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 5px; font-size: 15px; line-height: 16px; transform-origin: 50% 50%; }
+.kc { display: inline-block; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 6px; background: #fff; color: #15151f; font-size: 18px;
+  line-height: 28px; text-align: center; box-shadow: 0 3px 0 #8d93a6; }
+
+/* feedback */
+.toast { position: absolute; left: 960px; top: 0; height: 46px; border-radius: 23px; background: rgba(8, 10, 16, 0.92); display: flex; align-items: center;
+  gap: 11px; padding: 0 20px 0 8px; font-size: 19px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
+.toast .ic { width: 31px; height: 31px; border-radius: 50%; display: grid; place-items: center; }
+.toast .ic svg { width: 17px; height: 17px; }
+.toast.ok .ic { background: #44ff00; color: #0b2000; }
+.toast.err .ic { background: #ff000e; color: #fff; }
+.keytoast { position: absolute; left: 40px; top: 84px; height: 46px; border-radius: 23px; background: rgba(8, 10, 16, 0.86); display: flex; align-items: center;
+  gap: 10px; padding: 0 18px; font-size: 19px; opacity: 0; transform-origin: 0 50%; }
+.cursor { position: absolute; left: 0; top: 0; z-index: 50; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
+.caption { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); max-width: 1500px; background: rgba(6, 8, 14, 0.84); color: #fff;
+  padding: 12px 24px; border-radius: 14px; font: 700 27px/1.3 "Nunito", system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity 0.15s; }
+.caption.on { opacity: 1; }
+.endcard { position: absolute; inset: 0; display: none; place-items: center; background: rgba(5, 8, 14, 0.62); }
+.endcard.on { display: grid; }
+.endcard .box { background: #121c2e; border: 1px solid rgba(210,225,255,0.18); border-radius: 18px; padding: 28px 36px; max-width: 980px; text-align: center; }
+.endcard .ec-title { font-size: 44px; }
+.endcard .ec-sub { font: 600 24px/1.45 "Nunito", system-ui, sans-serif; color: #c6d2e8; margin-top: 10px; }
+.endcard button { margin-top: 18px; font: 800 22px "Nunito", system-ui, sans-serif; background: #7eff60; color: #102000; border: 0; border-radius: 999px; padding: 12px 26px; cursor: pointer; }

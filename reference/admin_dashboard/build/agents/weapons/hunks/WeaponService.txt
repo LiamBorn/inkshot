@@ -1,0 +1,313 @@
+@@@OLD
+	Owner: Chat 07 (archetype behaviours: Chat 12; wave H slots / magazines: Chat 32).
+@@@NEW
+	Admin powers (2026-10-14, admin dashboard; reference/admin_dashboard/PLAN.md §5.2 N1 / N2 / N11, D11 A), each a
+	no-op without its AdminService.Powers flag:
+	  InfInk    a magazine weapon's magazine in hand is filled before the arsenal check (a running reload of it ends)
+	            and the round comes straight back after the shot: no reload starts (the tank: CharacterService).
+	  FireRate  the spacing a shot owes (FireValidator.CheckRate / CommitShot) is / Powers.Scale(id, "FireRate"); a
+	            lowered rate applies FIRE_RATE_EASE s late (shots already fired at the old cadence are not refused).
+	  Explosive :AdminBlast(ownerId, centre, options?) = the Ink RPG's blast (WeaponConfig InkRPG.Blaster: ServerKit.Splash
+	            lerp(90, 25, d / 10), feet + 2.8, line of sight; a burst splat r 11 below; the record attribute
+	            AdminBlast = "seq|x|y|z" makes every client play the RPG's fireball). The archetypes' context.Projectiles
+	            wraps ProjectileService: an Explosive owner's rounds blast where they land (a combatant or the world; once
+	            per shot for pellets and globs) and a hitscan blasts at its hit point. Never for a Blaster (the RPG
+	            already explodes). Server only.
+	Owner: Chat 07 (archetype behaviours: Chat 12; wave H slots / magazines: Chat 32).
+@@@END
+@@@OLD
+local WeaponTypes = require(script.WeaponTypes)
+@@@NEW
+local WeaponTypes = require(script.WeaponTypes)
+local ServerKit = require(script.Archetypes.Common.ServerKit) -- (2026-10-14, admin dashboard N2) AdminBlast
+local Powers = require(script.Parent.AdminService.Powers) -- (2026-10-14, admin dashboard) pure: requires only Players
+@@@END
+@@@OLD
+	Passives: { [string]: { string } }?,
+}
+@@@NEW
+	Passives: { [string]: { string } }?,
+	-- (2026-10-14, admin dashboard N11) the admin fire rate last seen (Until: when a lowered rate takes over)
+	AdminFireRate: { Scale: number, Until: number? }?,
+}
+@@@END
+@@@OLD
+		return if player ~= nil then timingAllowance(player) else 0
+	end,
+}
+@@@NEW
+		return if player ~= nil then timingAllowance(player) else 0
+	end,
+}
+
+------------------------------------------------------------------------------------------------
+-- (2026-10-14, admin dashboard N2 / D11 A) The Explosive power: the Ink RPG's blast where a shot lands
+------------------------------------------------------------------------------------------------
+
+local ADMIN_BLAST = (function(): { [string]: any }
+	local rpg: any = WeaponData.Get("InkRPG")
+	local block: any = if rpg ~= nil then rpg.Blaster else nil
+	local function pick(name: string, fallback: number): number
+		local value = if type(block) == "table" then block[name] else nil
+		return if type(value) == "number" then value else fallback
+	end
+	return table.freeze({
+		SplashRadius = pick("SplashRadius", 10),
+		SplashDamageNear = pick("SplashDamageNear", 90),
+		SplashDamageFar = pick("SplashDamageFar", 25),
+		SplashCentreOffset = pick("SplashCentreOffset", 2.8),
+		BurstPaintRadius = pick("BurstPaintRadius", 11),
+		BurstPaintProbe = pick("BurstPaintProbe", 16),
+		BurstPaintLift = pick("BurstPaintLift", 0.8),
+		BurstLosLift = pick("BurstLosLift", 0.5),
+		Attribute = "AdminBlast", -- combatant record: "seq|x|y|z" (WeaponController plays the RPG's fireball there)
+		Tags = table.freeze({ "Splash" }),
+		Dedupe = 1, -- s: the rounds of one shot (pellets, slosh globs) landing within this blast once
+	})
+end)()
+local adminBlasts = { Seq = 0, Shots = {} :: { [string]: number }, Size = 0 }
+
+-- One blast per shot: the first of its rounds to land claims it, the others of that shot are skipped.
+local function claimBlast(key: string, time: number): boolean
+	local shots = adminBlasts.Shots
+	local last = shots[key]
+	if last ~= nil and time - last < ADMIN_BLAST.Dedupe then
+		return false
+	end
+	if last == nil then
+		adminBlasts.Size += 1
+		if adminBlasts.Size > 128 then
+			for other, at in shots do
+				if time - at >= ADMIN_BLAST.Dedupe then
+					shots[other] = nil
+					adminBlasts.Size -= 1
+				end
+			end
+		end
+	end
+	shots[key] = time
+	return true
+end
+
+--[[
+	The Explosive power's blast at `centre`, credited to `ownerId`: the Ink RPG's numbers (WeaponConfig InkRPG.Blaster):
+	splash damage lerp(90, 25, d / 10) to hostile living victims whose feet + 2.8 lie within 10 studs with a clear line
+	(ServerKit.Splash: SourceKind "Weapon", tag "Splash", through ProjectileService:ApplyDamage, so friendly fire,
+	protection and One Shot all apply), a burst splat r 11 on the ground found within 16 studs below it
+	(ServerKit.PaintBelow, like the RPG's), and the RPG's fireball on every client (the owner's record attribute
+	AdminBlast). Server only: no remote reaches it. options: WeaponId (the kill feed's weapon; default "InkRPG"), Time
+	(the victims' rewind time; default now), LosFrom (line of sight origin; default centre).
+	Returns victimId -> damage requested ({} for an unknown owner).
+]]
+function WeaponService:AdminBlast(
+	ownerId: CombatantId,
+	centre: Vector3,
+	options: { WeaponId: string?, Time: number?, LosFrom: Vector3? }?
+): { [number]: number }
+	if type(ownerId) ~= "number" then
+		error("WeaponService:AdminBlast: ownerId must be a CombatantId", 2)
+	end
+	if typeof(centre) ~= "Vector3" or centre ~= centre or centre.Magnitude == math.huge then
+		error("WeaponService:AdminBlast: centre must be a finite Vector3", 2)
+	end
+	local combatant = CharacterService:GetCombatant(ownerId)
+	if combatant == nil then
+		return {}
+	end
+	local opts = options or {}
+	local paintOwner = combatant.PaintOwnerId
+	if type(paintOwner) == "number" and paintOwner > 0 then
+		ServerKit.PaintBelow(
+			context,
+			{ OwnerId = paintOwner, CombatantId = ownerId, Kind = "Weapon" },
+			centre + Vector3.yAxis * ADMIN_BLAST.BurstPaintLift,
+			ADMIN_BLAST.BurstPaintRadius,
+			ADMIN_BLAST.BurstPaintProbe + ADMIN_BLAST.BurstPaintLift
+		)
+	end
+	local applied = ServerKit.Splash(context, {
+		OwnerId = ownerId,
+		WeaponId = opts.WeaponId or "InkRPG",
+		Center = centre,
+		Radius = ADMIN_BLAST.SplashRadius,
+		Near = ADMIN_BLAST.SplashDamageNear,
+		Far = ADMIN_BLAST.SplashDamageFar,
+		CentreOffset = ADMIN_BLAST.SplashCentreOffset,
+		Time = opts.Time or now(),
+		LosFrom = opts.LosFrom or centre,
+		Tags = ADMIN_BLAST.Tags,
+	})
+	local record = combatant.Record
+	if record ~= nil then
+		adminBlasts.Seq += 1
+		record:SetAttribute(ADMIN_BLAST.Attribute, string.format("%d|%.2f|%.2f|%.2f", adminBlasts.Seq, centre.X, centre.Y, centre.Z))
+	end
+	return applied
+end
+
+local function safeBlast(ownerId: CombatantId, centre: Vector3, options: { [string]: any })
+	local ok, problem = pcall(WeaponService.AdminBlast, WeaponService, ownerId, centre, options :: any)
+	if not ok then
+		log:Error("AdminBlast failed for combatant %s: %s", tostring(ownerId), tostring(problem))
+	end
+end
+
+-- A round of an Explosive owner (not a Blaster's: those explode already) blasts where it lands, once per shot.
+local function explosiveRound(spec: any): any
+	local ownerId = if type(spec) == "table" then spec.OwnerId else nil
+	if type(ownerId) ~= "number" or not Powers.Has(ownerId, "Explosive") then
+		return spec
+	end
+	local definition: any = WeaponData.Get(spec.WeaponId)
+	if definition ~= nil and definition.Blaster ~= nil then
+		return spec
+	end
+	local key = string.format("%d:%s:%s", ownerId, tostring(spec.Seed), tostring(spec.WeaponId))
+	local function blast(projectile: any, centre: Vector3, losFrom: Vector3)
+		if not claimBlast(key, now()) then
+			return
+		end
+		local sim = if type(projectile) == "table" then projectile.Sim else nil
+		local time = if type(sim) == "table" and type(sim.SimTime) == "number" then sim.SimTime - (sim.ViewDelay or 0) else now()
+		safeBlast(ownerId, centre, { WeaponId = spec.WeaponId, Time = time, LosFrom = losFrom })
+	end
+	local wrapped = table.clone(spec)
+	local onCombatant = spec.OnHitCombatant
+	local onWorld = spec.OnHitWorld
+	wrapped.OnHitCombatant = function(projectile: any, victimId: number, position: Vector3): boolean?
+		local keep = if onCombatant ~= nil then onCombatant(projectile, victimId, position) else nil
+		if keep ~= true then
+			blast(projectile, position, position)
+		end
+		return keep
+	end
+	wrapped.OnHitWorld = function(projectile: any, impact: any): boolean?
+		local keep = if onWorld ~= nil then onWorld(projectile, impact) else nil
+		if keep ~= true then
+			blast(projectile, impact.Position, impact.Position + impact.Normal * ADMIN_BLAST.BurstLosLift)
+		end
+		return keep
+	end
+	return wrapped
+end
+
+-- The archetypes' projectiles: ProjectileService, with an Explosive owner's rounds and hitscans blasting where they land.
+context.Projectiles = setmetatable({
+	Spawn = function(_self: any, spec: any): number
+		return ProjectileService:Spawn(explosiveRound(spec))
+	end,
+	Hitscan = function(_self: any, ownerId: CombatantId, origin: Vector3, direction: Vector3, maxDistance: number, radius: number, viewDelay: number?): any
+		local hit = ProjectileService:Hitscan(ownerId, origin, direction, maxDistance, radius, viewDelay)
+		if hit ~= nil and type(ownerId) == "number" and Powers.Has(ownerId, "Explosive") then
+			local record = records[ownerId]
+			local definition: any = if record ~= nil then record.Runtime.Definition else nil
+			if definition == nil or definition.Blaster == nil then
+				local normal = hit.Normal
+				safeBlast(ownerId, hit.Position, {
+					WeaponId = if definition ~= nil then definition.Id else nil,
+					Time = now() - math.clamp(viewDelay or 0, 0, NetworkConfig.MaxLagCompensation),
+					LosFrom = if normal ~= nil then hit.Position + normal * ADMIN_BLAST.BurstLosLift else hit.Position,
+				})
+			end
+		end
+		return hit
+	end,
+}, { __index = ProjectileService }) :: any
+@@@END
+@@@OLD
+local function submitFire(combatantId: CombatantId, player: Player?, request: any): (boolean, string?)
+@@@NEW
+-- (2026-10-14, admin dashboard N1) Infinite Ink: fills the magazine in hand (ending its reload) when it needs it.
+local function keepLoaded(combatantId: CombatantId, record: Record)
+	local arsenal = record.Arsenal
+	local slot = if arsenal ~= nil then Arsenal.GetSlot(arsenal) else nil
+	local magazine = if slot ~= nil then slot.Magazine else nil
+	if arsenal == nil or slot == nil or magazine == nil then
+		return
+	end
+	local reload = arsenal.Reload
+	if slot.Ammo < (magazine :: Magazine.Params).Size or (reload ~= nil and reload.Slot == slot.Index) then
+		WeaponService:_SetAmmo(combatantId, math.huge)
+	end
+end
+
+-- (2026-10-14, admin dashboard N11) The admin fire rate of a shot (Powers FireRate, 1 when off). A lowered rate takes
+-- over FIRE_RATE_EASE s after the first shot that sees it: the client's AdminFireRate attribute trails the server by a
+-- round trip, so shots already fired at the old cadence are neither refused nor reported.
+local FIRE_RATE_EASE = 1
+local function adminFireScale(combatantId: CombatantId, record: Record, time: number): number
+	local scale = Powers.Scale(combatantId, "FireRate")
+	local held = record.AdminFireRate
+	if held == nil and scale == 1 then
+		return 1
+	end
+	if held ~= nil and scale == held.Scale then
+		held.Until = nil
+		return scale
+	end
+	if held == nil or scale > held.Scale then
+		record.AdminFireRate = if scale ~= 1 then { Scale = scale, Until = nil } else nil
+		return scale
+	end
+	local untilTime = held.Until
+	if untilTime == nil then
+		untilTime = time + FIRE_RATE_EASE
+		held.Until = untilTime
+	end
+	if time < untilTime then
+		return held.Scale
+	end
+	record.AdminFireRate = if scale ~= 1 then { Scale = scale, Until = nil } else nil
+	return scale
+end
+
+local function submitFire(combatantId: CombatantId, player: Player?, request: any): (boolean, string?)
+@@@END
+@@@OLD
+	-- Wave H (Chat 32): the weapon must be in hand (switch over, no reload) with a round in the magazine.
+	local arsenal = record.Arsenal
+	if arsenal ~= nil then
+		local ready, why = Arsenal.CheckFire(arsenal, timed.ClientTime, TIMING_SLACK)
+@@@NEW
+	-- Wave H (Chat 32): the weapon must be in hand (switch over, no reload) with a round in the magazine.
+	local arsenal = record.Arsenal
+	-- (2026-10-14, admin dashboard N1) Infinite Ink: the magazine in hand is always full (a running reload of it ends)
+	local infiniteInk = arsenal ~= nil and Arsenal.UsesMagazine(arsenal) and Powers.Has(combatantId, "InfInk")
+	if infiniteInk then
+		keepLoaded(combatantId, record)
+	end
+	if arsenal ~= nil then
+		local ready, why = Arsenal.CheckFire(arsenal, timed.ClientTime, TIMING_SLACK)
+@@@END
+@@@OLD
+	local interval = if behaviour.FireInterval ~= nil then behaviour.FireInterval(definition, fire, runtime) else definition.FireInterval
+	local rateOk, rateReason = FireValidator.CheckRate(entry, fire.ClientTime, time, interval)
+@@@NEW
+	local interval = if behaviour.FireInterval ~= nil then behaviour.FireInterval(definition, fire, runtime) else definition.FireInterval
+	interval /= adminFireScale(combatantId, record, time) -- (2026-10-14, admin dashboard N11) the admin fire rate
+	local rateOk, rateReason = FireValidator.CheckRate(entry, fire.ClientTime, time, interval)
+@@@END
+@@@OLD
+	if arsenal ~= nil then
+		local autoAt = Arsenal.Fire(arsenal, timed.ClientTime)
+		if autoAt ~= nil then
+			autoReload(combatantId, record, autoAt)
+		end
+		publishArsenal(combatantId, record)
+	end
+@@@NEW
+	if arsenal ~= nil then
+		local autoAt = Arsenal.Fire(arsenal, timed.ClientTime)
+		if infiniteInk then
+			-- (2026-10-14, admin dashboard N1) Infinite Ink: the round comes straight back, no reload starts
+			local slot = Arsenal.GetSlot(arsenal)
+			local magazine = if slot ~= nil then slot.Magazine else nil
+			if slot ~= nil and magazine ~= nil then
+				slot.Ammo = (magazine :: Magazine.Params).Size
+			end
+		elseif autoAt ~= nil then
+			autoReload(combatantId, record, autoAt)
+		end
+		publishArsenal(combatantId, record)
+	end
+@@@END

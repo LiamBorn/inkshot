@@ -1,0 +1,169 @@
+/* GameplayNew stage: 1920x1080 design pixels, scaled to fit. Every look comes from the Figma group
+   (Splatoon UI > Gameplay HUD > GameplayNew, node 753:492): jelly-splat roster cards, the black score pill,
+   the clock, the bottom-left player plate with its two-fill health bar, the tapered gun slots, the key bar
+   and the key column. Figma "outside" text strokes are drawn as a doubled -webkit-text-stroke under the fill. */
+.stagewrap { position: relative; width: 100%; overflow: hidden; border-radius: 14px; background: #0b1426; outline: none; }
+.stagewrap:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  font-family: "FredokaLocal", "Fredoka One", "Fredoka", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+#stage .abs { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
+#stage .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.bg { background-size: cover; background-position: center; }
+.vignette { opacity: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(255, 0, 0, 0) 55%, rgba(220, 0, 20, 0.55) 100%); }
+.speedlines { opacity: 0; background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(255, 255, 255, 0) 0deg 5deg, rgba(255, 255, 255, 0.5) 5.4deg 5.9deg, rgba(255, 255, 255, 0) 6.3deg 11deg);
+  -webkit-mask: radial-gradient(ellipse 60% 55% at 50% 52%, transparent 45%, #000 85%); mask: radial-gradient(ellipse 60% 55% at 50% 52%, transparent 45%, #000 85%); }
+
+/* outlined text: Figma strokes are OUTSIDE strokes, so the CSS stroke is twice as wide and painted under the fill */
+.ot { white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 6px #0a0712; line-height: 1; }
+/* gradient text: the element paints the black outline (+ a black fill under it); ::after lays the gradient fill on top */
+.grad { color: #0a0712; position: relative; }
+.grad::after { content: attr(data-t); position: absolute; left: 0; top: 0; width: 100%; height: 100%; text-align: inherit; white-space: nowrap;
+  background-image: var(--g); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; }
+
+/* roster card (Group 457..461): splat 108x108, rank #n (24, stroke 2.7), HP bar 81x7 at (13,101), score (32, stroke 3.6) */
+.rcard { width: 108px; height: 150px; }
+.rcard .splat { position: absolute; left: -11px; top: -11px; width: 130px; height: 130px; pointer-events: none; }
+.rcard .drop { position: absolute; width: 10px; height: 10px; pointer-events: none; }
+.rcard .well { position: absolute; left: 35px; top: 36px; width: 37px; height: 37px; border-radius: 50%; overflow: hidden;
+  background: linear-gradient(#0b0816, #191430); box-shadow: 0 0 0 2px #0a0712, inset 0 0 0 2px rgba(207, 200, 234, 0.25); }
+.rcard .well img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rcard .well .count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; opacity: 0; -webkit-text-stroke-width: 4px; }
+.rcard .rank { position: absolute; left: 20px; top: 4px; width: 26px; text-align: center; font-size: 24px; line-height: 29px; -webkit-text-stroke-width: 5.4px;
+  text-shadow: 0 2px 0 #0a0712; }
+.rcard .score { position: absolute; left: 22px; top: 108px; width: 64px; text-align: center; font-size: 32px; line-height: 39px; -webkit-text-stroke-width: 7.2px;
+  text-shadow: 0 2px 0 #0a0712; }
+.rcard .hpb { position: absolute; left: 13px; top: 101px; width: 81px; height: 7px; border-radius: 11px; background: #000; box-shadow: 0 0 0 1.5px #000; overflow: hidden; }
+.rcard .hpb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 11px; background: linear-gradient(90deg, #dafa19, #6af105);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
+.rcard .hpb i.trail { background: #f4ffd0; box-shadow: none; }
+.rcard.me .well { box-shadow: 0 0 0 2px #0a0712, 0 0 0 4.5px #fff; }
+
+/* score pill (Rectangle 6: 176x46 black r31), digits Fredoka 55 with a 3 px outside stroke + 10 px black glow */
+.scorepill { width: 176px; height: 46px; border-radius: 31px; background: #000; }
+.digit { font-size: 55px; line-height: 67px; -webkit-text-stroke-width: 6px; filter: drop-shadow(0 0 5px #000); text-align: center; }
+.digit.g { --g: linear-gradient(#c8fb4a, #aeee22 50%, #6fbf0a); }
+.digit.p { --g: linear-gradient(#ff8af0, #ff47e7 50%, #f603d6); }
+.dash { font-size: 55px; line-height: 67px; width: 23px; text-align: center; -webkit-text-stroke-width: 6px; }
+.scorelbl { font-size: 16px; line-height: 19px; text-align: center; width: 60px; -webkit-text-stroke-width: 0; }
+.clockic { width: 41px; height: 41px; filter: drop-shadow(0 0 2.5px #000); }
+.time { font-size: 35px; line-height: 42px; -webkit-text-stroke-width: 5px; filter: drop-shadow(0 0 2.5px #000); text-align: center; width: 80px; }
+.time.warm { color: #ffb02e; } .time.hot { color: #ff4646; }
+.tlbtn { width: 105px; height: 25px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px #000, 0 2px 0 2px #000; color: #000;
+  font-size: 16px; display: grid; place-items: center; line-height: 1; }
+.mode { font-size: 25px; line-height: 30px; -webkit-text-stroke-width: 5px; }
+.mode.tdm { --g: linear-gradient(#ffe100, #ff7700); }
+
+/* player plate: Pfp 100x100 + HP 460x55 (both black 0 -> 1 gradients with a grey 0 -> 1 edge, r8) */
+.darkplate { border-radius: 8px; background: linear-gradient(90deg, rgba(0, 0, 0, 0), #000); box-shadow: inset 0 0 0 2px rgba(110, 110, 110, 0.55); }
+.darkplate.v { background: linear-gradient(rgba(0, 0, 0, 0), #000); }
+.pfp { width: 100px; height: 100px; overflow: hidden; }
+.pfp img { position: absolute; left: 8px; top: 6px; width: 84px; height: 88px; object-fit: cover; border-radius: 6px; }
+.pfp .flash { position: absolute; inset: 0; border-radius: 8px; background: #ff2a3c; mix-blend-mode: multiply; opacity: 0; }
+.pname { font-size: 20px; line-height: 24px; -webkit-text-stroke-width: 0; filter: drop-shadow(0 0 2.5px #000) drop-shadow(0 0 2.5px #000); }
+.crit { font-size: 16px; line-height: 19px; width: 170px; text-align: right; -webkit-text-stroke-width: 3px; --g: linear-gradient(#ff4646, #d90000); filter: drop-shadow(0 0 2.5px #000); }
+.hbar { width: 322px; height: 15px; border-radius: 14.4px; background: linear-gradient(90deg, #0d0a18, #1b1631); box-shadow: 0 0 0 2.88px #0a0712, 0 3.6px 0 2.88px rgba(0, 0, 0, 0.5);
+  overflow: hidden; }
+.hbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 14.4px; overflow: hidden; }
+.hbar .fill.trail { background: #e0ff92; }
+.hbar .fill.main { background: linear-gradient(#c8fb4a, #aeee22 45%, #6fbf0a); }
+.hbar .fill .gloss { position: absolute; left: 13px; right: 12px; top: 5px; height: 4.32px; border-radius: 2.16px; background: rgba(255, 255, 255, 0.6); }
+.hpnum { width: 118px; height: 35px; border-radius: 7px; background: #fff; }
+.hpnum .cur { position: absolute; right: 73px; top: 4px; font-size: 22px; line-height: 27px; -webkit-text-stroke-width: 4px; --g: linear-gradient(#dafa19, #6af105); text-align: right; }
+.hpnum .cur.low { --g: linear-gradient(#ffd23a, #ff8a00); }
+.hpnum .cur.crit { --g: linear-gradient(#ff4646, #d90000); }
+.hpnum .sl { position: absolute; left: 49px; top: 6px; font-size: 20px; line-height: 24px; color: #000; }
+.hpnum .max { position: absolute; left: 66px; top: 6px; font-size: 20px; line-height: 24px; color: #000; }
+
+/* gun slots: Rectangle 9754 (tapered; black 0 -> 0.98 down, grey edge); the selected slot is 128 tall, the rest 115 */
+.slot { width: 128px; height: 128px; }
+.slot svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.slot .render { position: absolute; left: 6px; top: 10px; width: 116px; height: 104px; object-fit: contain; pointer-events: none; }
+.slot .badge { position: absolute; left: 4px; top: 5px; width: 22px; height: 22px; border-radius: 2px; background: #000; box-shadow: 0 0 2px 1px rgba(0, 0, 0, 0.9);
+  display: grid; place-items: center; font-size: 15px; line-height: 1; }
+.slot .shine { position: absolute; left: 0; top: 0; width: 128px; height: 128px; opacity: 0; mix-blend-mode: screen;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%) no-repeat; background-size: 260% 100%; }
+.slot .render.icon { filter: brightness(0) invert(1); padding: 10px; box-sizing: border-box; }
+.slot .lock { position: absolute; left: 0; right: 0; top: 34px; text-align: center; font-size: 46px; line-height: 1; -webkit-text-stroke-width: 8px; opacity: 0; }
+.slot .ready { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 17px; line-height: 1; -webkit-text-stroke-width: 4px; color: #fff; opacity: 0; }
+.slot.sel .badge { box-shadow: 0 0 2px 1px rgba(0, 0, 0, 0.9), 0 0 0 2px #fff; }
+.wname { font-size: 35px; line-height: 42px; -webkit-text-stroke-width: 6px; text-align: right; }
+
+/* key bar (Rectangle 3: 494x50) and the key column (Fredoka 30 labels, 46 px key caps, white -> #dedaf0) */
+.keybar { width: 494px; height: 50px; }
+.kb { font-size: 18px; line-height: 22px; white-space: nowrap; -webkit-text-stroke-width: 0; filter: drop-shadow(0 0 5px #000); }
+.cap { height: 25px; min-width: 25px; border-radius: 4px; background: #fff; color: #000; box-shadow: 0 0 0 2px #000, 0 2px 0 2px #000;
+  display: grid; place-items: center; font-size: 15px; line-height: 1; padding: 0 4px; box-sizing: border-box; }
+.kbgroup { height: 25px; display: flex; align-items: center; gap: 13px; }
+.krow { height: 46px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.krow .lbl { font-size: 30px; line-height: 36px; -webkit-text-stroke-width: 6.6px; text-shadow: 0 2px 0 #0a0712; }
+.krow .bigcap { width: 46px; height: 46px; border-radius: 10px; background: linear-gradient(#fff, #dedaf0); color: #000;
+  box-shadow: 0 0 0 3px #0a0712, 0 3px 0 3px #000; display: grid; place-items: center; font-size: 26px; line-height: 1; position: relative; overflow: hidden; }
+.krow .bigcap .sweep, .cap .sweep { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10, 7, 18, 0.55); height: 0; }
+.cap { position: relative; overflow: hidden; }
+.krow.dim .lbl { opacity: 0.45; }
+.hot .krow:hover .lbl, .krow.hover .lbl { color: #fffbd6; }
+.pad .bigcap, .pad .cap { border-radius: 50%; }
+
+/* touch: the key caps hide and each row / key becomes a round tap button */
+.touch .bigcap, .touch .cap.k { display: none; }
+.touch .krow .lbl { padding: 2px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); -webkit-text-stroke-width: 5px; }
+.touch .kbgroup .kb { padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+
+/* clickable on PC when the cursor is free, always on touch */
+.live .clk { pointer-events: auto; cursor: pointer; }
+
+/* effects */
+.fxdrop { position: absolute; left: 0; top: 0; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), inset 2px 3px 0 rgba(255, 255, 255, 0.35); }
+.inkring { position: absolute; left: 0; top: 0; border-radius: 50%; border: 10px solid; box-sizing: border-box; }
+.smack { position: absolute; left: 0; top: 0; width: 220px; height: 220px; border-radius: 50%; }
+
+/* overlays that stand for live screens the frame does not change (drawn as labelled outlines, not their real art) */
+.ghost { position: absolute; border: 3px dashed rgba(255, 255, 255, 0.75); border-radius: 14px; background: rgba(6, 10, 22, 0.35);
+  display: grid; place-items: center; text-align: center; font-size: 20px; color: rgba(255, 255, 255, 0.92); -webkit-text-stroke: 4px #05070c; paint-order: stroke fill;
+  line-height: 1.15; padding: 6px; box-sizing: border-box; white-space: normal; }
+.ghost.solid { border-style: solid; background: rgba(6, 10, 22, 0.78); }
+.ghosts .ghost.keep { opacity: 1; }
+.ghost.keep { opacity: 0; transition: opacity 0.2s; }
+
+/* emote wheel (new) */
+.wheel { position: absolute; left: 960px; top: 540px; width: 0; height: 0; }
+.wheel .hub { position: absolute; left: -92px; top: -92px; width: 184px; height: 184px; border-radius: 50%; background: rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 3px rgba(110, 110, 110, 0.7); display: grid; place-items: center; font-size: 30px; -webkit-text-stroke: 6px #0a0712; paint-order: stroke fill; }
+.wheel .opt { position: absolute; width: 150px; height: 64px; margin: -32px 0 0 -75px; border-radius: 18px; background: rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 2px rgba(110, 110, 110, 0.7); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 24px;
+  -webkit-text-stroke: 5px #0a0712; paint-order: stroke fill; }
+.wheel .opt .cap { height: 26px; min-width: 26px; -webkit-text-stroke: 0; }
+.wheel .opt.on { box-shadow: 0 0 0 4px #fff; background: rgba(30, 30, 30, 0.9); }
+
+.cursor { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 6px 4px; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5)); display: none; }
+.toast { position: absolute; left: 960px; top: 262px; transform: translateX(-50%); padding: 8px 20px; border-radius: 12px; background: rgba(4, 6, 14, 0.88);
+  font-size: 26px; opacity: 0; pointer-events: none; white-space: nowrap; }
+.toast b { color: #c8fb4a; font-weight: normal; }
+.caption { position: absolute; left: 50px; top: 300px; width: 560px; padding: 16px 20px; border-radius: 16px; background: rgba(4, 6, 14, 0.86);
+  font-size: 27px; line-height: 1.3; white-space: normal; opacity: 0; transition: opacity 0.15s; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85); }
+.caption.on { opacity: 1; }
+.endcard { position: absolute; inset: 0; display: none; place-items: center; background: rgba(4, 8, 18, 0.6); pointer-events: auto; }
+.endcard.on { display: grid; }
+.endcard .ec-title { font-size: 62px; text-align: center; -webkit-text-stroke: 7px #05070c; paint-order: stroke fill; }
+.endcard .ec-sub { font-size: 28px; max-width: 1150px; text-align: center; margin: 18px auto 30px; color: #eef1f8; line-height: 1.35; white-space: normal;
+  -webkit-text-stroke: 4px #05070c; paint-order: stroke fill; }
+.endcard .ec-btn { display: block; margin: 0 auto; font: 40px "FredokaLocal", "Fredoka One", system-ui, sans-serif; color: #fff; cursor: pointer;
+  padding: 14px 54px; border: 0; border-radius: 12px; background: linear-gradient(#85ff7c, #008902); box-shadow: 0 0 0 4px #05070c, 0 7px 0 4px #05070c;
+  -webkit-text-stroke: 5px #05070c; paint-order: stroke fill; }
+.endcard .ec-btn:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .ghost.keep { transition: none; } }
+
+/* additions from the plan: the goal line (C5), the splatted X (live R3a), the kept Lobby row, touch buttons, ALT chip */
+.goal { width: 160px; text-align: center; font-size: 18px; line-height: 22px; -webkit-text-stroke-width: 4.5px; color: #fff; }
+.rcard .xmark { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; line-height: 1; color: #fff; opacity: 0;
+  -webkit-text-stroke-width: 6px; }
+.krow.kept .lbl { color: #fff; }
+.touchl { opacity: 0; }
+.tbtn { position: absolute; border-radius: 50%; display: grid; place-items: center; text-align: center; color: #fff; background: rgba(8, 10, 22, 0.5);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.75); font-family: inherit; line-height: 1; -webkit-text-stroke: 3px #05070c; paint-order: stroke fill; }
+.tbtn.add { box-shadow: inset 0 0 0 3px #ffd84a; color: #ffe98a; }
+.tbtn.stick { background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35); font-size: 20px; }
+.altchip { position: absolute; left: 960px; top: 1004px; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: rgba(4, 6, 14, 0.85);
+  font-size: 20px; opacity: 0; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+.altchip .cap { height: 24px; font-size: 13px; padding: 0 6px; }
+.toastnote { display: none; }

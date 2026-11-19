@@ -1,0 +1,22 @@
+[
+ {
+  "old_string": "\tshop-systems, 2026-11-04; RequestClaimMission / RequestMissionsReset: Missions build, ms-systems, 2026-11-04;\n\tRequestSetFavorite: FinalWeapons FAVORITE, 2026-11-08).\n]]",
+  "new_string": "\tshop-systems, 2026-11-04; RequestClaimMission / RequestMissionsReset: Missions build, ms-systems, 2026-11-04;\n\tRequestSetFavorite: FinalWeapons FAVORITE, 2026-11-08; RequestStorePurchase Kind \"Offer\" + gifts of deals / packs and\n\tRequestGiftCheck: Shop v2, shop2-server, 2026-11-11).\n]]"
+ },
+ {
+  "old_string": "\tRecipientUserId only with a bundle (as before). StoreService checks the ids, today's deals and ownership.\n]]\nlocal storePurchaseFields = Schema.table({\n\tKind = Schema.string({ oneOf = { \"Buy\", \"Gift\", \"Pack\", \"Deal\" } }),\n\tBundleId = Schema.optional(id()),",
+  "new_string": "\tRecipientUserId only with a bundle (as before). StoreService checks the ids, today's deals and ownership.\n\t(Shop v2, shop2-server, 2026-11-11; reference/shop_v2/build/CONTRACT.md \u00a74.7) + { Kind = \"Offer\", OfferId } (CRATES &\n\tBOOSTS bought with gems), and a Gift names exactly one of BundleId / DealId / PackId (gifts of deals and packs, D34;\n\tRecipientUserId as before). Offers are never gifted (a Gift with an OfferId is refused here).\n]]\nlocal storePurchaseFields = Schema.table({\n\tKind = Schema.string({ oneOf = { \"Buy\", \"Gift\", \"Pack\", \"Deal\", \"Offer\" } }),\n\tBundleId = Schema.optional(id()),"
+ },
+ {
+  "old_string": "\tDealId = Schema.optional(id()),\n\tRecipientUserId = Schema.optional(Schema.number({ min = -MAX_USER_ID, max = MAX_USER_ID, integer = true })),\n})\nlocal STORE_ID_FIELDS = { \"BundleId\", \"PackId\", \"DealId\" }\nlocal STORE_ID_OF_KIND: { [string]: string } = { Buy = \"BundleId\", Gift = \"BundleId\", Pack = \"PackId\", Deal = \"DealId\" }\nlocal function storePurchase(value: any): (boolean, string?)",
+  "new_string": "\tDealId = Schema.optional(id()),\n\tOfferId = Schema.optional(id()), -- (Shop v2)\n\tRecipientUserId = Schema.optional(Schema.number({ min = -MAX_USER_ID, max = MAX_USER_ID, integer = true })),\n})\nlocal STORE_ID_FIELDS = { \"BundleId\", \"PackId\", \"DealId\", \"OfferId\" }\nlocal STORE_ID_OF_KIND: { [string]: string } = { Buy = \"BundleId\", Gift = \"BundleId\", Pack = \"PackId\", Deal = \"DealId\", Offer = \"OfferId\" }\nlocal GIFT_ID_FIELDS: { [string]: boolean } = { BundleId = true, DealId = true, PackId = true } -- (Shop v2)\nlocal function storePurchase(value: any): (boolean, string?)"
+ },
+ {
+  "old_string": "\tlocal kind: string = value.Kind\n\tlocal needed = STORE_ID_OF_KIND[kind]",
+  "new_string": "\tlocal kind: string = value.Kind\n\tif kind == \"Gift\" then\n\t\t-- (Shop v2) exactly one of BundleId / DealId / PackId; never an OfferId\n\t\tlocal named = 0\n\t\tfor _, field in STORE_ID_FIELDS do\n\t\t\tif value[field] ~= nil then\n\t\t\t\tif not GIFT_ID_FIELDS[field] then\n\t\t\t\t\treturn false, field .. \": not allowed with Kind Gift\"\n\t\t\t\tend\n\t\t\t\tnamed += 1\n\t\t\tend\n\t\tend\n\t\tif named ~= 1 then\n\t\t\treturn false, \"exactly one of BundleId, DealId, PackId\"\n\t\tend\n\t\treturn true, nil\n\tend\n\tlocal needed = STORE_ID_OF_KIND[kind]"
+ },
+ {
+  "old_string": "\t-- (Shop build, 2026-11-04) or buy a gem pack / a daily deal (storePurchase above: exactly the id its Kind needs)\n\tRequestStorePurchase = storePurchase,\n\t-- (weapons screen build, 2026-10-13, helper S) the passives of one weapon (InventoryService checks the weapon, the",
+  "new_string": "\t-- (Shop build, 2026-11-04) or buy a gem pack / a daily deal (storePurchase above: exactly the id its Kind needs)\n\t-- (Shop v2, 2026-11-11) or a CRATES & BOOSTS offer for gems (Kind \"Offer\"), or gift a deal / pack\n\tRequestStorePurchase = storePurchase,\n\t-- (Shop v2, shop2-server, 2026-11-11) the Shop gift picker: which players in this server own the item (StoreService\n\t-- answers Notify GiftCheck; an unknown id is answered with nobody and reported)\n\tRequestGiftCheck = Schema.table({ Kind = Schema.string({ oneOf = { \"Bundle\", \"Deal\", \"Pack\" } }), Id = id() }),\n\t-- (weapons screen build, 2026-10-13, helper S) the passives of one weapon (InventoryService checks the weapon, the"
+ }
+]

@@ -1,0 +1,454 @@
+<title>FinalSettings Motion Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a single reading column (videos run wider), section rhythm set by the game's own panel look: dark rows on the
+   InkShot blue, green = recommended. Display = Fredoka (the game's typeface), body = Nunito Sans, data = JetBrains Mono. */
+:root {
+  --bg: #eef3fa; --surface: #ffffff; --row: #f4f7fb; --line: #d6deea; --fg: #121722; --fg2: #4a5466; --fg3: #75809a;
+  --blue: #1f6fc0; --blue-band: #2f8cdd; --green: #1d9a3c; --green-bg: #e3f6e7; --ink: #151a24; --amber: #a25b00; --amber-bg: #fff1dc;
+  --red: #c22e45; --red-bg: #fde6ea; --shadow: 0 1px 2px rgba(18, 23, 34, .06), 0 6px 18px rgba(18, 23, 34, .06);
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0c121c; --surface: #141c29; --row: #182232; --line: #263248; --fg: #e9eef7; --fg2: #a9b4c8; --fg3: #7d89a0;
+  --blue: #6fb3f2; --blue-band: #1d5f9e; --green: #5fe07a; --green-bg: #12301b; --ink: #0b0f16; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0c121c; --surface: #141c29; --row: #182232; --line: #263248; --fg: #e9eef7; --fg2: #a9b4c8; --fg3: #7d89a0;
+  --blue: #6fb3f2; --blue-band: #1d5f9e; --green: #5fe07a; --green-bg: #12301b; --ink: #0b0f16; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+.band { background: var(--blue-band); color: #fff; }
+.band .wrap { padding-block: 44px 40px; }
+.eyebrow { font: 700 13px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+h1 { font: 700 clamp(34px, 6vw, 56px)/1.05 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 62ch; font-size: 18px; margin: 0; opacity: .95; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.fact { background: rgba(0, 0, 0, .22); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; }
+section { margin-top: 56px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 70ch; margin: 0 0 18px; }
+p { max-width: 70ch; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+a { color: var(--blue); }
+
+/* videos */
+.hero-video { margin-top: 18px; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); background: #000; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.vcard .meta { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 6px; }
+.cap { padding: 10px 16px 14px; color: var(--fg2); font-size: 15px; background: var(--surface); }
+
+/* tables */
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, .tw { font-family: var(--mono); font-size: 13.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td .tw { white-space: normal; }
+.grp td { background: var(--row); font: 600 15px var(--display); color: var(--fg); }
+.pill { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.ok { background: var(--green-bg); color: var(--green); }
+.new { background: var(--amber-bg); color: var(--amber); }
+.sys { background: var(--red-bg); color: var(--red); }
+.star { color: var(--green); font-weight: 800; }
+
+/* lists + cards */
+.kept { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.kept li { background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kept b { display: block; font: 600 16px var(--display); margin-bottom: 2px; }
+.kept .when { font: 600 12px var(--mono); color: var(--fg3); }
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.dev { background: var(--surface); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+.dev h3 { margin: 0 0 4px; }
+.dev .rule { font: 600 13px var(--mono); color: var(--blue); margin-bottom: 8px; }
+.dev ul { margin: 0; padding-left: 18px; color: var(--fg2); font-size: 15px; }
+pre { background: var(--ink); color: #dfe7f3; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.55 var(--mono); }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps li { counter-increment: s; background: var(--surface); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; box-shadow: var(--shadow); }
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--blue-band); color: #fff; font: 700 15px/28px var(--display); text-align: center; }
+.note { color: var(--fg2); font-size: 15px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.shot { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 0; }
+.shot img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.shot figcaption { padding: 12px 16px 14px; font-size: 15px; color: var(--fg2); }
+.shot figcaption b { color: var(--fg); font: 600 17px var(--display); display: block; margin-bottom: 2px; }
+@media (max-width: 760px) { .shots { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .vgrid { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · Settings · plan, 2 Nov 2026 · ★ picks applied · ink splats · textures · corner splats · 4 pages · selected-tab splat</div>
+    <h1>FinalSettings in Roblox</h1>
+    <p class="lede">How the four settings pages you designed (General, Audio, Graphics, Controls) will look, animate and scale in the game. All 22 recommended picks are in your Figma pages and in these videos, the screen splashes ink the way your HUD and death screen do, the panel and the open tab carry a little halftone texture from ui-resources.com, and green splats from your Map Voting screen peek out round the panel, with one on the selected tab. The Account page was dropped on 2 Nov at your request.</p>
+    <p class="lede"><b>Built and live in WIP (2 Nov):</b> <code>StarterGui.UI.SettingsScreen</code> is now this design (<code>Design = "Final"</code>), with the four pages, the motion, the ink, the splats and the five new settings. Today's InkShot screen is parked for a one-step rollback (<code>build/coordinator/rollback.lua</code>). The record is <code>reference/final_settings/build/coordinator/CHANGES.md</code>.</p>
+    <div class="facts">
+      <span class="fact"><b>7</b>videos</span>
+      <span class="fact"><b>4</b>pages</span>
+      <span class="fact"><b>0.7 s</b>open after the wipe</span>
+      <span class="fact"><b>≤ 0.3 s</b>every tween</span>
+      <span class="fact"><b>5</b>device layouts</span>
+      <span class="fact"><b>22</b>picks applied</span>
+      <span class="fact"><b>10</b>ink splat moments</span>
+      <span class="fact"><b>2</b>halftone textures</span>
+      <span class="fact"><b>4 + 1</b>corner splats + tab splat</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="watch">
+    <h2>Watch it</h2>
+    <p class="sub">Rendered frame by frame from the real Figma art, in FredokaOne (the font Fredoka becomes in Roblox), with the game's default values, all the ★ picks and the ink splats. The captions in each video name the motion.</p>
+    <div class="hero-video"><video id="v-tour" controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video></div>
+    <div class="cap"><b>Tour</b> <span class="dur">14.5 s</span> — Lobby → gear → your SPAWN wipe → the page drops in → every tab (the splat on the selected tab lands on each one) → hover → BACK closes it.</div>
+    <div class="vgrid">
+      <div class="vcard"><video id="v-half" controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+        <div class="meta"><h3>Tour at half speed <span class="dur">29.0 s</span></h3><p>The same tour slowed down, so you can study the open and tab motions.</p></div></div>
+      <div class="vcard"><video id="v-controls" controls playsinline preload="metadata" poster="videos/controls.jpg" src="videos/controls.mp4"></video>
+        <div class="meta"><h3>Controls <span class="dur">22.6 s</span></h3><p>Slider drag, toggle (with the SHOW FPS counter), picker, the crosshair preview redrawing as you drag, a scrolling Audio page, the SAVE toast, and RESET → SURE? → defaults.</p></div></div>
+      <div class="vcard"><video id="v-keys" controls playsinline preload="metadata" poster="videos/keys.jpg" src="videos/keys.mp4"></video>
+        <div class="meta"><h3>Key binds <span class="dur">12.8 s</span></h3><p>Rebinding in the 18-key list, a key that's already used, a reserved key, scrolling to the end, and Aim Mode.</p></div></div>
+      <div class="vcard"><video id="v-console" controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+        <div class="meta"><h3>Console / TV <span class="dur">21.4 s</span></h3><p>Safe area, Start, the focus ring, D-pad, A, ◀ ▶, LB / RB, pad binds, and Y / X / B.</p></div></div>
+      <div class="vcard"><video id="v-phone" controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+        <div class="meta"><h3>Phone <span class="dur">15.6 s</span></h3><p>The touch layout: tap to open, swipe to scroll, steppers, tabs, slider, tap feedback, close.</p></div></div>
+      <div class="vcard"><video id="v-scaling" controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+        <div class="meta"><h3>Scaling <span class="dur">17.6 s</span></h3><p>The same screen on PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV.</p></div></div>
+    </div>
+  </section>
+
+  <section id="pages-now">
+    <h2>Your four pages, with the picks and textures</h2>
+    <p class="sub">The same art as your Figma pages, textures included, drawn the way Roblox draws it. Long pages scroll; the two shots on the right are the rows below the fold. The rail has four tabs from the same top with the same spacing, and ends after Controls.</p>
+    <div class="shots">
+      <figure class="shot"><img src="stills/general.jpg" alt="General page with the picks" loading="lazy"><figcaption><b>General</b>AUTO / LOW / MEDIUM / HIGH, Music at 60, InkShot, SAVE, the version line. Language is hidden until a second language exists.</figcaption></figure>
+      <figure class="shot"><img src="stills/audio.jpg" alt="Audio page with the picks" loading="lazy"><figcaption><b>Audio</b>Master, Music, Sound Effects, Weapons, Movement and UI Sounds, then Hit Sounds and Mute In Background. Announcer is hidden until voice lines exist.</figcaption></figure>
+      <figure class="shot"><img src="stills/graphics.jpg" alt="Graphics page with the picks" loading="lazy"><figcaption><b>Graphics</b>Quality, Field of View (65–100°), Shadows, Particles, Colorblind Inks as a toggle, UI Scale.</figcaption></figure>
+      <figure class="shot"><img src="stills/graphics_crosshair.jpg" alt="Graphics page scrolled to the crosshair section" loading="lazy"><figcaption><b>Graphics, scrolled</b>The Crosshair section you already have in the game: a live preview, dot, width, length, red / green / blue, outline.</figcaption></figure>
+      <figure class="shot"><img src="stills/controls.jpg" alt="Controls page with the picks" loading="lazy"><figcaption><b>Controls</b>Sensitivity and Aim Sensitivity (0.20–3.00), Invert Camera, Aim Mode, Aim Zoom, Toggle Squid.</figcaption></figure>
+      <figure class="shot"><img src="stills/controls_binds.jpg" alt="Controls page scrolled to the key binds" loading="lazy"><figcaption><b>Controls, scrolled</b>All 18 of today's key binds with their real keys. On a pad they show the controller button; on touch they're hidden.</figcaption></figure>
+    </div>
+    <p class="note">In Figma: General is FinalSettings <code>1467:618</code>, edited in place (Language hidden, not deleted). Audio <code>1508:44</code>, Graphics <code>1508:229</code> and Controls <code>1508:522</code> were rebuilt, with the extra rows in a masked list.</p>
+    <p class="note"><b>Account is out (2 Nov, your request).</b> Its tab is hidden on the four pages and the Account frame <code>1508:941</code> is left alone in Figma. Gone with it: Profile and COPY ID, Streamer Mode, Redeem Code and Credits, plus the hidden Party Invites, Public Stats and Tutorial rows. The videos and stills from before are kept in <code>videos/v9_with_account/</code> and <code>page/stills_with_account/</code>.</p>
+  </section>
+
+  <section id="reference">
+    <h2>What your recording does</h2>
+    <p class="sub">Measured frame by frame from your Mamba menu recording (2936 × 1834, 60 fps, 11.25 s). The plan copies its pace and its stagger.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Moment</th><th>What happens</th><th>Measured</th></tr></thead>
+      <tbody>
+        <tr><td>Click a nav tab</td><td>The old content disappears and the background colour switches, in the same frame</td><td class="num">instant</td></tr>
+        <tr><td>Settings opens</td><td>Tabs fade in one after another with a small slide, the dark panel fades up, then the rows appear top to bottom and RESET / SAVE come last</td><td class="num">tabs ~50 ms apart<br>panel ~200 ms<br>rows ~40 ms apart<br>~0.6 s in all</td></tr>
+        <tr><td>Hover RESET / SAVE</td><td>The button grows and its glow brightens</td><td class="num">~5 %, ~100 ms</td></tr>
+        <tr><td>Leave to another tab</td><td>The panel fades out, then the new screen's cards fade in staggered</td><td class="num">~100 ms</td></tr>
+        <tr><td>Close the menu</td><td>The menu fades out, then the HUD panels slide back in from the edges</td><td class="num">~150 ms</td></tr>
+      </tbody></table></div>
+    <p class="note">No bounces, loops or idle motion anywhere in it.</p>
+  </section>
+
+  <section id="kept">
+    <h2>Your earlier picks it keeps</h2>
+    <p class="sub">Where the new pages leave out a live setting, decision D12 keeps it. One pick is affected by your 2 Nov Account drop, and it is marked below.</p>
+    <ul class="kept">
+      <li><span class="when">10-13</span><b>SPAWN wipe on open</b>Opening plays your splat wipe (<code>OpenWipe</code>). Closing has no wipe.</li>
+      <li><span class="when">10-15</span><b>The list drops down</b>Opening is a list dropdown, so the rows drop in from above.</li>
+      <li><span class="when">10-15 → replaced 2 Nov</span><b>Ink in Settings (you asked for it)</b>Your 10-15 rule was no slime in Settings. On 2 Nov you asked for ink splats, so they're in, behind one switch (<code>InkFx</code>, D25). Drips stay out.</li>
+      <li><span class="when">10-15 · D2</span><b>The game's units</b>Volumes 0–100 (Music defaults to 60), Field of View 65–100°, sensitivity 0.20–3.00.</li>
+      <li><span class="when">10-15 · D11</span><b>RESET needs SURE?</b>The first press arms SURE?; the second resets this page.</li>
+      <li><span class="when">10-15 · D13</span><b>Version line</b>The version line shows the country.</li>
+      <li><span class="when">10-15 · D12 → affected 2 Nov</span><b>The MIT notice</b>It was to ship in the Credits row, which was on the Account page. With that page dropped, this screen no longer shows it, so it needs another home before release. That's still open.</li>
+      <li><span class="when">10-12</span><b>Reduce Motion ignored</b>Every motion plays on your Player too.</li>
+      <li><span class="when">10-11</span><b>No Aim Assist on PC</b>On a pad, Aim Assist takes Aim Mode's row.</li>
+    </ul>
+  </section>
+
+  <section id="look">
+    <h2>How it looks in Roblox</h2>
+    <p class="sub">The importer draws your Figma pages with FredokaOne at 1.155 × the Figma size. That's about 6 % wider than Fredoka Bold, and the SemiBold descriptions come out a little heavier. The rough panels, tabs and buttons are uploaded pictures; the ones that stretch use 9-slice. Each green element gets its own glow picture so the glow can tween, because Roblox has no drop shadows.</p>
+    <pre>SettingsScreen  (ScreenGui · DisplayOrder 57 · IgnoreGuiInset · DeviceSafeInsets)
+├ Background      pattern art, fills the whole screen (also outside the board on 21:9 / 4:3)
+└ Board           1920 × 1080, centred, scaled, AnchorPoint 0.5 / 0.5
+  ├ PatternFade   the soft blue areas behind the panel and the tabs
+  ├ Rail          4 tabs (Active art, Inactive art, Label, Arrow), the selected-tab splat + BACK
+  ├ Panel         panel art + Header (Title, Subtitle, Divider)
+  │ └ List        ScrollingFrame + UIListLayout: the 6 Figma rows, plus extras where a page has them
+  ├ Footer        Version line, RESET, SAVE, Toast
+  └ FocusRing     gamepad only</pre>
+    <h3>Copy fixes the videos already show</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>In Figma now</th><th>Becomes</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>"Tune how Breakout looks…"</td><td>"Tune how InkShot looks…"</td><td>The game's name</td></tr>
+        <tr><td>LOW · LOW · HIGH</td><td>AUTO · LOW · MEDIUM · HIGH</td><td>Graphics Quality defaults to Auto (D4)</td></tr>
+        <tr><td>Dropdown "LOW"</td><td>ENGLISH</td><td>Placeholder text</td></tr>
+        <tr><td>Green "RESET"</td><td>SAVE</td><td>Your earlier version (Group 530) had RESET / SAVE</td></tr>
+        <tr><td>VERSION 1.0.4 • LIAM</td><td>The live version and country line</td><td>Your D13</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section id="pages">
+    <h2>Every setting, page by page</h2>
+    <p class="sub">The final rows with the picks. Checked against the game's settings code (<code>SettingsConfig</code>, 2026-10-29 mirror).
+      <span class="pill ok">exists</span> a live field does the work ·
+      <span class="pill new">small</span> new, client-side only ·
+      <span class="pill sys">server</span> needs server work.
+      Hidden rows (Language, Announcer) come back when their systems exist. The Account rows went with that page on 2 Nov.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Row</th><th>Control</th><th>Game field</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="4">GENERAL · 5 rows</td></tr>
+        <tr><td>Music · Sound Effects</td><td>slider 0–100</td><td><code>MusicVolume</code> 0.6 · <code>SfxVolume</code> 0.85</td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Camera Shake</td><td>toggle</td><td><code>CameraShake</code> (on = 1, off = 0)</td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Show FPS</td><td>toggle</td><td><code>ShowFps</code> + a new counter</td><td><span class="pill new">small</span></td></tr>
+        <tr><td>Graphics Quality</td><td>AUTO · LOW · MEDIUM · HIGH</td><td><code>GraphicsQuality</code> (Auto)</td><td><span class="pill ok">exists</span></td></tr>
+        <tr class="grp"><td colspan="4">AUDIO · 8 rows</td></tr>
+        <tr><td>Master · Music · Sound Effects</td><td>slider</td><td><code>MasterVolume</code> 0.8 · Music · SFX</td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Weapons · Movement · UI Sounds</td><td>slider</td><td><code>WeaponsVolume</code> 1 · <code>MovementVolume</code> 1 · <code>UiVolume</code> 0.85</td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Hit Sounds · Mute In Background</td><td>toggle</td><td>new (the hit cues exist; window focus → duck Master)</td><td><span class="pill new">small</span></td></tr>
+        <tr class="grp"><td colspan="4">GRAPHICS · 6 rows + Crosshair section (9 rows)</td></tr>
+        <tr><td>Graphics Quality · Field Of View</td><td>picker · slider 65–100</td><td><code>GraphicsQuality</code> · <code>FieldOfView</code> 82</td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Shadows · Particles · UI Scale</td><td>toggle · picker · slider 80–120</td><td>new (GlobalShadows, FXConfig override, a UIScale per screen)</td><td><span class="pill new">small</span></td></tr>
+        <tr><td>Colorblind Inks</td><td>toggle</td><td><code>ColorblindInks</code></td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Crosshair: preview, Dot, Width, Length, Red, Green, Blue, Outline, Outline Opacity</td><td>live preview + sliders + toggle</td><td><code>CrosshairDot</code> 3 · <code>Width</code> 3 · <code>Length</code> 8 · <code>R/G/B</code> 255 · <code>Outline</code> · <code>OutlineT</code> 0.2</td><td><span class="pill ok">exists</span></td></tr>
+        <tr class="grp"><td colspan="4">CONTROLS · 6 rows + Key Binds (18)</td></tr>
+        <tr><td>Sensitivity · Aim Sensitivity</td><td>slider 0.20–3.00</td><td>the current device's sensitivity · <code>AimSensitivity</code></td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Invert Camera · Aim Mode (keyboard) / Aim Assist (pad)</td><td>toggle · picker / toggle</td><td><code>InvertY</code> · <code>ToggleAim</code> / <code>AimAssist</code></td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Aim Zoom · Toggle Squid</td><td>slider 0–1 · toggle</td><td><code>AimFovScale</code> 1 · <code>ToggleSquid</code></td><td><span class="pill ok">exists</span></td></tr>
+        <tr><td>Shoot, Aim, Reload, Melee, Grenade, Inspect, Squid Form, Jump, Crouch / Slide, Primary, Secondary, Utility, Special, Emote, Map, Score-Board, Lobby, Free Cursor</td><td>key caps (pad: button glyphs)</td><td>KeyBinds, as shipped (LMB, RMB, R, F, G, V, LShift, Space, C, 1, 2, 3, Q, B, M, Tab, L, LAlt)</td><td><span class="pill ok">exists</span></td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section id="motion">
+    <h2>Every tween</h2>
+    <p class="sub">All of these are TweenService, written as time · EasingStyle EasingDirection · delay. A row "fades" through one helper that tweens every descendant's Text / Image / Background / UIStroke transparency back to its saved value. There are no CanvasGroups, so text stays crisp and no texture memory is spent.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo</th></tr></thead>
+      <tbody>
+        <tr><td class="num">M1</td><td><b>Open</b> (at <code>OnReveal</code>, after the SPAWN wipe)</td><td>Tabs 1–4 fade, X −26 → 0<br>Panel fades, UIScale 0.97 → 1<br>Header fades, Y −10 → 0<br>Rows drop in: fade, Y −16 → 0<br>BACK slides in X −30 → 0 · footer UIScale 0.9 → 1</td><td class="tw">0.16 / 0.24 s Cubic Out · 50, 100, 150, 200 ms<br>0.22 / 0.28 s Cubic Out · 80 ms<br>0.18 / 0.24 s Cubic Out · 160 ms<br>0.17 / 0.24 s Cubic Out · 210 + 40 ms × row<br>0.26 s Cubic Out · 430 ms · Back Out · 470 ms</td></tr>
+        <tr><td class="num">M2</td><td><b>Tab switch</b></td><td>New tab grows 117.7 → 144.1 px, art cross-fades, arrow slides in; the other tabs restack · pop 1 → 1.05 → 1<br>Old title and rows fade out, Y −12 × direction<br>New title and rows fade in, Y 16 × direction → 0; the list jumps to the top</td><td class="tw">0.23 s Cubic Out · 0.30 s sine bump<br>0.09 s Quad In<br>0.16 / 0.23 s Cubic Out · 90 + 35 ms × row</td></tr>
+        <tr><td class="num">M3</td><td><b>Hover</b> (mouse)</td><td>Row #262626 → #303030<br>Buttons and options UIScale 1 → 1.05, glow brightens<br>Inactive tab: label to white, nudges 8 px, art lightens</td><td class="tw">0.12 s Quad Out</td></tr>
+        <tr><td class="num">M4</td><td><b>Press</b> (click, tap, A)</td><td>UIScale 1 → 0.94 → 1</td><td class="tw">0.07 s Quad Out, then 0.17 s Back Out</td></tr>
+        <tr><td class="num">M5</td><td><b>Slider</b></td><td>Knob grows ×1.34 with a green glow while hovered or held; the fill follows the pointer and the value counts<br>◀ ▶: ±5 per press, repeating after 0.4 s every 0.08 s; the value pops ×1.12</td><td class="tw">0.12 s<br>0.16 s Cubic Out</td></tr>
+        <tr><td class="num">M6</td><td><b>Toggle</b></td><td>Knob slides with a squash (X scale up to 1.24); pill #1A1A1A ↔ #49F365; ON / OFF cross-fade; turning on flashes the glow</td><td class="tw">0.24 s Cubic Out · flash 0.42 s</td></tr>
+        <tr><td class="num">M7</td><td><b>Picker</b></td><td>The new pick grows 112 × 45 → 141 × 56 and turns green; the old one shrinks; neighbours re-flow · label 17 → 26 px · pop ×1.08</td><td class="tw">0.23 s Cubic Out · 0.28 s bump</td></tr>
+        <tr><td class="num">M8</td><td><b>Stepper</b> (touch)</td><td>Label slides ±80 % with a fade; the arrows dim at the ends; nudge 0.96</td><td class="tw">0.24 s Cubic Out</td></tr>
+        <tr><td class="num">M9</td><td><b>Dropdown</b></td><td>The list unrolls, upward when there's no room below; items appear as it unrolls; the highlight glides; the arrow turns 180° · picking closes it and pops the new label</td><td class="tw">0.20 s Cubic Out · 0.14 s · 0.16 s Cubic In + 0.24 s bump</td></tr>
+        <tr><td class="num">M10</td><td><b>Rebind</b></td><td>The key face sinks 4 px; "PRESS A KEY" and a green glow pulse until a key comes (5 s timeout); the new key pops ×1.15<br>Already used: the other cap shakes ±7 px and glows red, then shows its spare · reserved: the same shake, and it keeps listening</td><td class="tw">0.07 / 0.14 s · 1.4 Hz · 0.26 s bump<br>0.30 s shake · 0.60 s glow</td></tr>
+        <tr><td class="num">M11</td><td><b>Save</b></td><td>Press + glow pulse; a toast rises in the footer's empty middle, holds 1.6 s, then fades</td><td class="tw">0.52 s · 0.24 s Back Out · 0.20 s Cubic In</td></tr>
+        <tr><td class="num">M12</td><td><b>Reset</b></td><td>First press: label → SURE?, red art · second press: rows go back to their defaults 40 ms apart · SURE? disarms after 3 s</td><td class="tw">0.14 s · sliders 0.38 s Cubic Out</td></tr>
+        <tr><td class="num">M13</td><td><b>Close</b></td><td>Rows fold up from the bottom (fade, Y −12, 22 ms apart), then the whole screen fades and shrinks to 0.985 — about 0.3 s in all, no wipe</td><td class="tw">0.11 s Cubic In · 0.17 s Cubic In · 120 ms</td></tr>
+        <tr><td class="num">M14</td><td><b>Focus ring</b> (pad)</td><td>Glides to the new target's position and size; starts on row 1</td><td class="tw">0.15 s Cubic Out</td></tr>
+        <tr><td class="num">M15</td><td><b>Scroll</b></td><td>Wheel and D-pad pages tween CanvasPosition; touch uses native momentum; the list's edges fade while rows are hidden there</td><td class="tw">0.42–0.52 s Cubic Out</td></tr>
+      </tbody></table></div>
+    <p class="note">M16–M18 (Copy ID, Streamer Mode, Redeem) were Account moments and went with that page on 2 Nov. Their numbers stay free, so M1–M15 keep theirs.</p>
+    <h3>The helper, in Luau</h3>
+    <pre>local TweenService = game:GetService("TweenService")
+local function tween(obj, ms, style, dir, goal, delayMs)
+	local info = TweenInfo.new(ms / 1000, Enum.EasingStyle[style], Enum.EasingDirection[dir], 0, false, (delayMs or 0) / 1000)
+	local t = TweenService:Create(obj, info, goal)
+	t:Play()
+	return t
+end
+
+-- M1: the list drops in, 40 ms apart
+for i, row in rows do
+	local home = row.Position
+	row.Position = home + UDim2.fromOffset(0, -16)
+	Fade.set(row, 1)                                  -- every descendant transparent
+	local d = 210 + 40 * (i - 1)
+	tween(row, 240, "Cubic", "Out", { Position = home }, d)
+	Fade.to(row, 0, 170, "Cubic", "Out", d)           -- back to each descendant's saved transparency
+end</pre>
+    <p class="note">The whole table lives as data in one <code>SettingsMotion</code> module, so every time can be tuned in one place. Nothing runs while the screen is idle.</p>
+  </section>
+
+  <section id="effects">
+    <h2>Ink splat effects</h2>
+    <p class="sub">The same ink your HUD and death screen use: the game's <code>InkSplat</code> kit, its five splat pictures, and its landing curves (<code>ui_motion/PLAN.md</code>). Splats land fast with one small overshoot and throw droplets, which stick and then dry. The ink runs at your quarter speed (TimeScale 4, D23). Buttons, knobs and pickers still answer at full speed. The ink is the settings green; red is for "no" (D24). Every splat is <b>scaled down to 0.6×</b> the kit's size at your request (D26), with smaller, fewer droplets.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>When</th><th>The splat</th><th>InkSplat kit</th></tr></thead>
+      <tbody>
+        <tr><td class="num">I1</td><td><b>Opening</b> (after the SPAWN wipe)</td><td>Two splats land behind the panel 0.05 s apart, darker green then green, shaped to the panel so only a thin rim of ink peeks out. Then the splat on the selected tab lands on the open tab with 6 droplets, and stays.</td><td class="tw">Flash (Panel preset)<br>lands 0.23 · holds 0.30 · fades 0.35 (×4)<br>Tab splat: Land (Stamp)</td></tr>
+        <tr><td class="num">I2</td><td><b>Tab switch</b></td><td>The splat on the selected tab jumps to the new tab and lands there: ×1.6 → ×0.96 → ×1, turned up to 6° and settling straight, with 6 droplets. There's no second splat any more.</td><td class="tw">Land (Stamp), 0.04 s after the switch<br>Punch on the tab</td></tr>
+        <tr><td class="num">I3</td><td><b>Button press</b> (SAVE, RESET, BACK…)</td><td>A small splat bursts behind the button (×0.35 → ×1, then spreads to ×1.12 while it fades) with 5–6 droplets. BACK and SURE? are red.</td><td class="tw">Press · Burst</td></tr>
+        <tr><td class="num">I4</td><td><b>Hover</b> (mouse) and gamepad select</td><td>2 small droplets flick off the button or tab once</td><td class="tw">Flecks / Flick</td></tr>
+        <tr><td class="num">I5</td><td><b>Toggle on</b></td><td>The knob bursts a small splat and 5 droplets as it lands on ON. Off stays plain.</td><td class="tw">Burst at the knob</td></tr>
+        <tr><td class="num">I6</td><td><b>Picker / stepper</b></td><td>The new option lands on a small splat with 5 droplets; a stepper flicks 2</td><td class="tw">Land (Splat) · Flick</td></tr>
+        <tr><td class="num">I7</td><td><b>Slider release</b></td><td>A small dot of ink plops under the knob with 2 droplets</td><td class="tw">Land (Dot)</td></tr>
+        <tr><td class="num">I8</td><td><b>Key rebind</b></td><td>The new key lands on a green splat. A key that was taken, or a reserved key, bursts red.</td><td class="tw">Land · Burst (red)</td></tr>
+        <tr><td class="num">I9</td><td><b>Save toast</b></td><td>The toast lands like a splat (from ×0.2, turned) over a small darker-then-green flash with 8 droplets, and dries away after 1.6 s</td><td class="tw">Land (Splat) + Flash + Dry</td></tr>
+        <tr><td class="num">I10</td><td><b>Closing</b></td><td>Closing dries: the contents fade, then everything shrinks to ×0.85 and fades, the ink included, on every device. (The phone video used to leave splats over the lobby; that's fixed. Its redeem-code part went with the Account page.)</td><td class="tw">Dry</td></tr>
+      </tbody></table></div>
+    <p class="note"><b>New on 2 Nov, at your request: the splat on the selected tab is the tab splat now.</b> Before, I1 and I2 each landed a second splat under the tab that faded away. Now the one splat on the selected tab lands with the kit's Stamp preset and stays until the next switch. At your quarter-speed ink it slams down in about 0.3 s and settles by about 0.7 s.</p>
+    <p class="note">The counts above are for High graphics; Medium uses fewer and Low none, as the kit does. One number, <code>InkFx.Size</code>, sets how big every splat is (0.6 now, 1 = full size). With <code>InkFx = false</code> the screen goes back to the plain motion. The earlier videos are kept in <code>videos/v2_picks_no_ink/</code> (no ink) and <code>videos/v3_ink_full_size/</code> (full-size ink).</p>
+    <h3>The other effects</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Effect</th><th>Where</th><th>In Roblox</th></tr></thead>
+      <tbody>
+        <tr><td class="num">E1</td><td><b>SPAWN splat wipe</b> (kept)</td><td>Opening, from the lobby or a match</td><td><code>UiScreens.OpenWipe</code> as today; the stagger and I1 start at <code>OnReveal</code></td></tr>
+        <tr><td class="num">E2</td><td><b>Green glow</b></td><td>Active tab, ON toggles, the selected option, SAVE</td><td>A glow picture behind each; ImageTransparency tweens on hover, press and flash</td></tr>
+        <tr><td class="num">E3</td><td><b>Pop and squash</b></td><td>Tab, picker, key cap, toggle knob, every press</td><td>UIScale sine bumps (the kit's Punch / Press)</td></tr>
+        <tr><td class="num">E4</td><td><b>Listening pulse</b></td><td>A key cap waiting for a key</td><td>Glow + text transparency at 1.4 Hz</td></tr>
+        <tr><td class="num">E5</td><td><b>Deny shake</b></td><td>Key already used, reserved key</td><td>±7 px shake (3 swings) + red glow + red description, with I8</td></tr>
+        <tr><td class="num">E6</td><td><b>Toast</b></td><td>Save</td><td>A green banner in the footer's empty middle, with I9</td></tr>
+        <tr><td class="num">E7</td><td><b>Count-ups</b></td><td>Slider values</td><td>The number follows the value every frame</td></tr>
+        <tr><td class="num">E8</td><td><b>Soft list edges</b></td><td>Any page with hidden rows</td><td>UIGradient transparency on the list's top / bottom + a thin scroll bar</td></tr>
+        <tr><td class="num">E9</td><td><b>Focus ring glow</b></td><td>Pad</td><td>White 4 px ring + green glow, gliding</td></tr>
+        <tr><td class="num">E11</td><td><b>UI sounds</b> (D17)</td><td>Hover, click, toggle, slider ticks, save, deny</td><td>Short cues on the UI bus; a splat sound on I2 / I3 / I9</td></tr>
+      </tbody></table></div>
+    <p class="note">The numbers match the plan file, which the build uses. E10, the Streamer fade on the Profile row, went with the Account page.</p>
+  </section>
+
+  <section id="textures">
+    <h2>Textures on the frames</h2>
+    <p class="sub">Your references add a little texture to flat panels, and two halftone textures from <a href="https://ui-resources.com/">ui-resources.com</a> do the same here. Each is white on clear and sits faintly over its frame, so the colours and text stay the same. They're on your Figma pages, in the preview and in every video.</p>
+    <div class="shots">
+      <figure class="shot"><img src="stills/tex_tabs.jpg" alt="The open green tab with bold halftone dots at its right end" loading="lazy"><figcaption><b>Open tab</b>Bold halftone at the green tab's right end, like the Quest Giver's name banner.</figcaption></figure>
+      <figure class="shot"><img src="stills/tex_corner.jpg" alt="The panel's top-right corner with fine halftone dots" loading="lazy"><figcaption><b>Panel corner</b>Fine halftone in the top-right corner, like the Confirm box's dot corner.</figcaption></figure>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Texture</th><th>Where</th><th>Strength</th><th>Like your reference</th></tr></thead>
+      <tbody>
+        <tr><td><b>Halftone, fine</b><br>"Corner Halftone" by Akie</td><td>Top-right corner of the main panel, under the rows</td><td class="tw">10 %</td><td>The dot corner of the Confirm box</td></tr>
+        <tr><td><b>Halftone, bold</b><br>"Halftone" by amz</td><td>The right end of the green (open) tab</td><td class="tw">25 %</td><td>The Quest Giver's green name banner</td></tr>
+      </tbody></table></div>
+    <p class="note">Removed at your 2 Nov asks: the scratch grunge (over the panel, rows and dark tabs) and then the diagonal stripes (header band, rows, dark tabs, buttons, slider fills and toggles). Rows, buttons, fills and toggles are flat again. Left out from the start: the Store's checkerboard.</p>
+    <h3>In Figma and Roblox</h3>
+    <ul>
+      <li><b>Figma:</b> each page has two texture groups: "Panel Texture" (just above the panel) and "Tab Texture" (on the open tab). Each holds a "Shape" mask that clips the halftone to the frame's rough edge. Hide them to go flat. The sources and their credits are in the "Settings Textures (ui-resources.com)" frame under the pages.</li>
+      <li><b>Roblox:</b> the panel and tabs are already pictures, because of their rough jelly edges, so the import bakes the halftone into those pictures. There's nothing extra to upload. Turning them off means re-importing those pictures without the texture groups (hide them in Figma first); there is no runtime switch, because they're part of the pictures.</li>
+    </ul>
+    <p class="note">Licence: ui-resources.com is a free community library but states no licence (its Terms page is missing). Credit amz and Akie wherever the game's credits end up (the Credits row went with the Account page), and check with them before a paid release if you want to be sure. The videos with stripes and grunge are kept in <code>videos/v8_with_grunge/</code> and the very first, untextured ones in <code>videos/v6_before_textures/</code>.</p>
+  </section>
+
+  <section id="splats">
+    <h2>Splats round the frame</h2>
+    <p class="sub">This is the white voter splat from your Map Voting screen ("image 6"), tinted the settings green. It's set round the frame the way your Raid Shop, Quest Giver and Confirm references set theirs: some splats peek out from behind the panel's edges and one sits on the border. Those four are static and appear with the panel. Since 2 Nov a fifth rides the selected tab (below). They're on your Figma pages, in the preview and in every video.</p>
+    <div class="shots">
+      <figure class="shot"><img src="stills/splat_top.jpg" alt="A green splat peeking out behind the panel's top-left corner" loading="lazy"><figcaption><b>Top-left</b>Peeks out from behind the panel's corner, beside the open tab (like the splat behind the Quest Giver's tag).</figcaption></figure>
+      <figure class="shot"><img src="stills/splat_bottom.jpg" alt="A green splat peeking out below the panel's bottom-right corner" loading="lazy"><figcaption><b>Bottom-right</b>Drips out below the corner, under SAVE (like the Raid Shop's bottom corners).</figcaption></figure>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Splat</th><th>Where</th><th>Size · turn</th><th>Layer</th></tr></thead>
+      <tbody>
+        <tr><td><b>Top left</b></td><td>The panel's top-left corner</td><td class="tw">190 px · 18°</td><td>Behind the panel</td></tr>
+        <tr><td><b>Top right</b></td><td>The panel's top edge, above the halftone corner</td><td class="tw">130 px · 75°</td><td>Behind the panel</td></tr>
+        <tr><td><b>Bottom right</b></td><td>Below the panel's bottom-right corner</td><td class="tw">190 px · 32°</td><td>Behind the panel</td></tr>
+        <tr><td><b>Bottom left</b></td><td>On the border at the bottom-left corner</td><td class="tw">120 px · 40°</td><td>On top of the panel</td></tr>
+        <tr><td><b>Selected tab</b> <span class="pill new">2 Nov</span></td><td>On the left of the selected tab: centre 8 px in from its left edge and 66 px down from its top. It moves with the selection.</td><td class="tw">147 px · 9°</td><td>Behind the tabs, clipped to the board</td></tr>
+      </tbody></table></div>
+    <p class="note">The four corner splats stay inside the 1920 × 1080 board, so the import's board scaling doesn't change. On phones the panel nearly fills the screen, so only the edges of the splats show. The old rail splat under the Account tab became the selected-tab splat.</p>
+    <h3>The splat on the selected tab (new, 2 Nov, your request)</h3>
+    <div class="shots">
+      <figure class="shot"><img src="stills/splat_tab_land.jpg" alt="The splat landing on the Audio tab as the tab turns green" loading="lazy"><figcaption><b>Landing on a new tab</b>A tab switch moves the splat to the new tab, where it lands with the kit's Stamp preset and 6 droplets. Here it shows through the tab while the green art fades in.</figcaption></figure>
+      <figure class="shot"><img src="stills/splat_tab.jpg" alt="The splat at rest on the left end of the open Controls tab" loading="lazy"><figcaption><b>At rest</b>Behind the open tab, so only its left end shows: a splash on the tab's left edge. Here it's on Controls, the last of the four tabs.</figcaption></figure>
+    </div>
+    <ul>
+      <li><b>Where:</b> the same Map Voting splat, 147 px, turned 9° (Roblox <code>Rotation = -9</code>), centred 8 px in from the tab's left edge and 66 px down from its top. It reaches past the board's left edge, and Figma's "Board Clip" mask cuts it there; the preview clips it the same way, so it looks the same on 21:9 and on a TV.</li>
+      <li><b>Motion:</b> it follows its tab while the rail restacks. On a tab switch it jumps to the new tab 0.04 s later and lands there (×1.6 → ×0.96 → ×1, turned up to 6°, 6 droplets). On open it lands on the open tab and stays. It replaces the second splat that I1 and I2 used to land under the tab.</li>
+    </ul>
+    <h3>In Figma and Roblox</h3>
+    <ul>
+      <li><b>Figma:</b> each splat is a group (a "Splat Shape" mask holding the 1254 px Map Voting image, over an "Ink" rectangle in #49F365), so you can recolour it by changing the Ink fill. The groups are "Splats Behind", "Splats On Border" (in SettingsMain) and "Splats Rail" (in SideBar, under the tabs, with its "Board Clip" mask; it holds the selected-tab splat).</li>
+      <li><b>Roblox:</b> one ImageLabel per splat, using the same image the Map Voting screen already uploads, with ImageColor3 #49F365, a Rotation, and a ZIndex just below the panel (or just above it for the border one). The selected-tab splat is <code>Rail.SelectedSplat</code>, under the tabs: the screen moves it and the ink lands it.</li>
+      <li><b>Switch:</b> <code>SettingsMotion.CornerSplats = false</code> removes them.</li>
+    </ul>
+    <p class="note">The videos before the splats are kept in <code>videos/v7_before_splats/</code> and the stills in <code>page/stills_before_splats/</code>.</p>
+  </section>
+
+  <section id="scaling">
+    <h2>Console, PC and mobile</h2>
+    <p class="sub">One rule for the board, from the importer's <code>--board</code>: scale = min(W / 1920, H / 1080), centred, AnchorPoint 0.5 / 0.5, DeviceSafeInsets. The background art fills the whole screen, so 21:9 and 4:3 never show bars. Touch devices get their own layout made from the same art.</p>
+    <div class="devices">
+      <div class="dev"><h3>PC 16:9</h3><div class="rule">board 100 % at 1080p</div><ul><li>Mouse hover (M3), wheel scrolls</li><li>Q / E switch tabs, Backspace goes back (Esc opens Roblox's menu), Enter selects</li></ul></div>
+      <div class="dev"><h3>Ultrawide 21:9</h3><div class="rule">board centred</div><ul><li>The background fills the sides</li><li>Nothing stretches</li></ul></div>
+      <div class="dev"><h3>Console / TV</h3><div class="rule">board × 0.92 · IsTenFootInterface()</div><ul><li>Everything sits inside the TV's safe area</li><li>LB / RB on the rail, B on BACK, X on RESET, Y on SAVE</li><li>Pad binds show fixed glyphs; Aim Assist replaces Aim Mode</li><li>Descriptions 15 → 18 px, subtitles 17 → 20 px on TV (D14)</li></ul></div>
+      <div class="dev"><h3>Tablet</h3><div class="rule">touch · ≥ 500 pt tall · canvas 800 px tall</div><ul><li>Rail 290 px, all six rows fit</li><li>Pickers become ◀ ▶ steppers</li><li>BACK and the footer stay put</li></ul></div>
+      <div class="dev"><h3>Phone</h3><div class="rule">touch · &lt; 500 pt tall · canvas 507 px tall</div><ul><li>Rail 208 px, below the Roblox top bar</li><li>Rows 72 px ≈ 55 pt; the list scrolls with faded edges</li><li>Steppers; no subtitle or version line</li><li>Smallest text ≈ 14 pt (descriptions 18 px)</li><li>Under 1000 px of canvas width (iPhone SE class): titles only</li></ul></div>
+    </div>
+    <h3>Gamepad</h3>
+    <p>The screen opens with row 1 focused. ▲ / ▼ move between rows, and ▼ from the last row reaches RESET / SAVE. ◀ / ▶ change the focused row: a slider moves ±5, a picker or stepper ±1, a toggle flips. A presses toggles, buttons and dropdowns. LB / RB change page and the focus lands on that page's row 1. Y saves, X resets (then SURE?), and B closes, or first closes an open dropdown. Pad key rows are read-only. Today's <code>Menus</code> already binds Back, Q / E / LB / RB, ← / → and ↑ / ↓ / Enter, so the graph re-uses them.</p>
+    <h3>Touch</h3>
+    <p>Each control's hit area is the whole row, at least 44 pt. Press feedback starts on touch-down. Sliders drag from anywhere on the track. Key binds are hidden on touch (D15).</p>
+  </section>
+
+  <section id="decisions">
+    <h2>Decisions</h2>
+    <p class="sub">All <span class="star">★</span> picks are applied, in your Figma pages and in the videos (D23–D26 came with the ink splats, D27 with the textures, D28 with the corner splats). The other options stay listed in case you change your mind.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr></thead>
+      <tbody>
+        <tr><td class="num">D1</td><td>How does it open?</td><td><span class="star">★</span> Your SPAWN wipe, then the reference stagger with the rows dropping in (≈ 0.7 s after the reveal)</td><td><code>OpenWipe.Style = "Reveal"</code> (0.9 s wipe) · no wipe, stagger only</td></tr>
+        <tr><td class="num">D2</td><td>Motion pace</td><td><span class="star">★</span> The reference pace, ≤ 300 ms each</td><td>InkSplat TimeScale 4 (your 10-09 quarter speed, made for splats)</td></tr>
+        <tr><td class="num">D3</td><td>Units</td><td><span class="star">★</span> The game's units (your D2); the Figma pages show placeholder numbers</td><td>Everything as 0–100</td></tr>
+        <tr><td class="num">D4</td><td>Graphics Quality options</td><td><span class="star">★</span> AUTO + LOW / MEDIUM / HIGH</td><td>3 options, with Auto hidden</td></tr>
+        <tr><td class="num">D5</td><td>Camera Shake</td><td><span class="star">★</span> Toggle (on = 1, off = 0)</td><td>A 0–100 slider</td></tr>
+        <tr><td class="num">D6</td><td>Colorblind</td><td><span class="star">★</span> Toggle; one palette exists</td><td>A dropdown with new palettes (new art)</td></tr>
+        <tr><td class="num">D7</td><td>Language</td><td><span class="star">★</span> Hidden until a second language exists</td><td>Show ENGLISH only</td></tr>
+        <tr><td class="num">D8</td><td>Announcer</td><td><span class="star">★</span> Hidden until voice lines exist</td><td>Show it now (does nothing)</td></tr>
+        <tr><td class="num">D9</td><td>Party Invites</td><td>No longer needed: the row was on the Account page, which you dropped on 2 Nov</td><td>—</td></tr>
+        <tr><td class="num">D10</td><td>Tutorial</td><td>No longer needed: the row was on the Account page, which you dropped on 2 Nov</td><td>—</td></tr>
+        <tr><td class="num">D11</td><td>Account systems</td><td>Dropped with the Account page on 2 Nov, at your request (it was ★ Streamer Mode and Redeem Codes now, a COPY ID box, Public Stats later)</td><td>—</td></tr>
+        <tr><td class="num">D12</td><td>Live settings the new pages leave out</td><td><span class="star">★</span> Extra rows under the first six on the matching page (lists scroll): Audio + Weapons / Movement / UI volumes · Controls + Aim Zoom, Toggle Squid, Aim Assist (pad / touch) and all 18 binds · Graphics + a Crosshair section (8 rows + a live preview row). Its Account + Credits part went with the Account page.</td><td>A 5th CROSSHAIR tab</td></tr>
+        <tr><td class="num">D13</td><td>Phone layout</td><td><span class="star">★</span> The touch layout in the phone video</td><td>The plain scaled board (text ≈ 9 pt)</td></tr>
+        <tr><td class="num">D14</td><td>Console</td><td><span class="star">★</span> 92 % board, glyphs, focus ring, bigger descriptions on TV</td><td>100 % board (BACK would sit outside the safe area)</td></tr>
+        <tr><td class="num">D15</td><td>Binds on pad and touch</td><td><span class="star">★</span> Pad shows fixed glyphs; touch hides binds</td><td>Add EDIT TOUCH BUTTONS later</td></tr>
+        <tr><td class="num">D16</td><td>Saving</td><td><span class="star">★</span> Keep today's auto-save (1 s); SAVE confirms with the toast</td><td>Explicit save + "Discard changes?" on BACK</td></tr>
+        <tr><td class="num">D17</td><td>UI sounds</td><td><span class="star">★</span> Hover tick (30 %), click, toggle, a slider tick every 5, save chime, deny buzz</td><td>Silent</td></tr>
+        <tr><td class="num">D18</td><td>Show FPS</td><td><span class="star">★</span> Build the counter: top-left, under the Roblox top bar</td><td>Remove the row</td></tr>
+        <tr><td class="num">D19</td><td>Toast placement</td><td><span class="star">★</span> The footer's empty middle (covers no row)</td><td>Above the panel</td></tr>
+        <tr><td class="num">D20</td><td>Close</td><td><span class="star">★</span> Fold + fade in 0.3 s, no wipe</td><td>Fade only</td></tr>
+        <tr><td class="num">D21</td><td>Focus ring look</td><td><span class="star">★</span> White 4 px + green glow</td><td>A green ring</td></tr>
+        <tr><td class="num">D22</td><td>Copy fixes</td><td><span class="star">★</span> The five above</td><td>Keep the Figma text</td></tr>
+        <tr><td class="num">D23</td><td>Ink pace</td><td><span class="star">★</span> Your InkSplat TimeScale 4 (quarter speed) for the ink only; controls stay fast</td><td>TimeScale 2 (splats clear twice as fast) · TimeScale 1</td></tr>
+        <tr><td class="num">D24</td><td>Ink colour</td><td><span class="star">★</span> The settings green (#49F365) and red (#FF3D5E) for "no"</td><td>The player's own ink, like the SPAWN wipe</td></tr>
+        <tr><td class="num">D28</td><td>Corner splats</td><td><span class="star">★</span> On: four green Map Voting splats round the panel (three behind it, one on its border) and, since your later 2 Nov ask, one on the selected tab</td><td>Your team's ink colour instead of green · corners only (three) · off (<code>SettingsMotion.CornerSplats = false</code>)</td></tr>
+        <tr><td class="num">D27</td><td>Textures</td><td><span class="star">★</span> On: fine halftone in the panel corner and bold halftone on the open tab (your 2 Nov ask; the grunge and stripes were removed the same day)</td><td>Stronger (×1.5) · stripes or grunge back · off (re-import without them)</td></tr>
+        <tr><td class="num">D26</td><td>Splat size</td><td><span class="star">★</span> 0.6× the kit's size (scaled down at your 2 Nov request), with fewer, smaller droplets</td><td>1× (full size) · 0.4× (even subtler)</td></tr>
+        <tr><td class="num">D25</td><td>Ink switch</td><td><span class="star">★</span> <code>InkFx = true</code>. This replaces your 10-15 "no slime in Settings" at your 2 Nov request.</td><td><code>false</code> = the plain motion</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section id="build">
+    <h2>Building it, when you say go</h2>
+    <ol class="steps">
+      <li><b>Import.</b> Import FinalSettings 1467:618 with the Figma importer (<code>--board</code>) into Drafts. Take the row prototypes from it plus the Controls page (key cap). Export each green glow as its own picture. The Account page isn't imported.</li>
+      <li><b>Binder.</b> A new <code>SettingsFinal</code> binder sits behind the settings facade (<code>Design = "Final"</code>). It builds rows from a tab list the way today's InkShot screen does, and binds every row through <code>SettingsBinding</code>. Today's screen stays as the rollback (<code>Design = "InkShot"</code>).</li>
+      <li><b>Motion and ink.</b> <code>SettingsMotion</code> (the tween table) and <code>Fade</code> (the transparency helper). The ink calls the game's <code>Client.UI.InkSplat</code> kit (<code>Land</code>, <code>Punch</code>, <code>Burst</code>, <code>Flecks</code>, <code>Dry</code>, its backing splats and droplet pool) with <code>InkFx</code> as the switch.</li>
+      <li><b>Small systems.</b> Show FPS counter, Hit Sounds, Mute In Background, Shadows, Particles and UI Scale.</li>
+      <li><b>Server work.</b> None now. Language and Announcer stay hidden until their systems exist (D7, D8). Streamer Mode and redeem codes went with the Account page.</li>
+      <li><b>Go live</b> with swap and rollback scripts, specs, a playtest and a change record.</li>
+      <li><b>Checks.</b> The importer's 11 screen sizes, Studio's iPhone 14 / iPhone SE / iPad / 1080p / 21:9 emulation, Studio's gamepad emulation and your own Player, where Reduce Motion is on. Specs cover every row type, the focus graph, used and reserved keys, SURE? timing and each page's defaults.</li>
+    </ol>
+  </section>
+
+  <section id="files">
+    <h2>Files</h2>
+    <p class="note">Everything is in <code>reference/final_settings/</code>:</p>
+    <ul class="note">
+      <li><code>PLAN.md</code> is this plan.</li>
+      <li><code>videos/</code> holds the full-quality videos and posters; <code>videos/v9_with_account/</code> and <code>page/stills_with_account/</code> keep the versions from before the Account drop and the selected-tab splat.</li>
+      <li><code>preview/</code> is the engine that renders them (<code>settings.js</code>, <code>demos.js</code>, and the exported Figma art).</li>
+      <li><code>source/</code> holds your recording and its frame sheets.</li>
+      <li><code>textures/</code> holds the textures (<code>prepared/</code>; the unused grunge stays there), the originals from ui-resources.com (<code>ui-resources/</code>) and <code>SOURCES.md</code>, which says who made each one, plus <code>prepared/splat_vote.png</code>, the Map Voting splat at full size.</li>
+      <li><code>tools/render_videos.sh</code> re-renders every video.</li>
+    </ul>
+  </section>
+</main>

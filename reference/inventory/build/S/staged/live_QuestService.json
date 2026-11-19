@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "\tAdditive: :Ensure(player) -> (ok, why?), :GetTracker() (specs), :DevCommand(options) (Studio DevBridge \"Quests\").\n\n",
+  "new_string": "\tAdditive: :Ensure(player) -> (ok, why?), :GetTracker() (specs), :DevCommand(options) (Studio DevBridge \"Quests\").\n\t(InkShot Inventory build, helper S, 2026-10-13) :RerollWith(player, index, pay) -> (ok, why?): the Quest Reroll\n\tconsumable (ConsumableService): a different quest in an unfinished slot and pay(profile) in the same write\n\t(QuestTracker.RerollWith). A completion also gives the slot's consumable (QuestTracker, ConsumableConfig.QuestRewards)\n\tand the QuestComplete Notify then carries it as Data.Item.\n\n"
+ },
+ {
+  "old_string": "\t\tRotation = rotation,\n\t\tOnCompleted = function(player: any, index: number, slot: Slot, week: number)\n\t\t\tlog:Info(\"%s (%d): quest %d complete (%s), +%d %s\", player.Name, player.UserId, index, slot.Text, slot.Reward.Amount, slot.Reward.Kind)\n\t\t\tQuestService.Completed:Fire(player, index, slot)\n\t\t\tNet.Server.FireAll(\"Notify\", QuestTracker.notifyPayload(player.UserId, deployedIdOf(player), index, slot, week))\n\t\tend,\n",
+  "new_string": "\t\tRotation = rotation,\n\t\tOnCompleted = function(player: any, index: number, slot: Slot, week: number, item: string?)\n\t\t\tlog:Info(\n\t\t\t\t\"%s (%d): quest %d complete (%s), +%d %s%s\",\n\t\t\t\tplayer.Name,\n\t\t\t\tplayer.UserId,\n\t\t\t\tindex,\n\t\t\t\tslot.Text,\n\t\t\t\tslot.Reward.Amount,\n\t\t\t\tslot.Reward.Kind,\n\t\t\t\tif item ~= nil then \" + 1 \" .. item else \"\"\n\t\t\t)\n\t\t\tQuestService.Completed:Fire(player, index, slot)\n\t\t\t-- (Inventory build) item: the consumable the completion gave (Data.Item)\n\t\t\tNet.Server.FireAll(\"Notify\", QuestTracker.notifyPayload(player.UserId, deployedIdOf(player), index, slot, week, item))\n\t\tend,\n"
+ },
+ {
+  "old_string": "\nfunction QuestService:Redraw(player: Player): (boolean, string?)\n",
+  "new_string": "\n-- (Inventory build) The Quest Reroll consumable: a different quest in the unfinished slot `index` (progress 0) and\n-- pay(profile) (ConsumableService takes the consumable; a returned reason cancels it) in the same write.\nfunction QuestService:RerollWith(player: Player, index: number, pay: (profile: any) -> string?): (boolean, string?)\n\tif tracker == nil then\n\t\treturn false, \"NotReady\"\n\tend\n\treturn tracker:RerollWith(player, index, pay)\nend\n\nfunction QuestService:Redraw(player: Player): (boolean, string?)\n"
+ }
+]

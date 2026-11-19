@@ -1,0 +1,30 @@
+--- CoinDrop.spec.before.lua	2026-10-08 19:08:12
++++ new/CoinDrop.spec.lua	2026-10-08 19:08:28
+@@ -6,6 +6,7 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local StarterPlayer = game:GetService("StarterPlayer")
+ 
++local AudioConfig = require(ReplicatedStorage.Shared.Config.AudioConfig)
+ local FXConfig = require(ReplicatedStorage.Shared.Config.FXConfig)
+ local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+@@ -528,6 +529,19 @@
+ 	end)
+ 
+ 	t.describe("CoinDrop config", function()
++		t.it("(2026-10-08) a pickup plays the coin pickup cue: a short bright coin on the UI bus", function()
++			local cue = (AudioConfig.Cues :: any)[CFG.Sound.Cue]
++			t.expect(CFG.Sound.Cue).toBe("CoinPickup")
++			t.expect(cue ~= nil).toBe(true)
++			t.expect(cue.Bus).toBe("UI")
++			t.expect(cue.Loop).toBeNil()
++			t.expect(cue.Max).toBeGreaterThanOrEqual(4) -- a quick run of pickups overlaps
++			local sample = (AudioConfig.Samples :: any)[cue.Sample]
++			t.expect(sample ~= nil).toBe(true)
++			t.expect(string.match(sample.Id, "^rbxassetid://%d+$")).toBeTruthy()
++			t.expect(CFG.Sound.Volume).toBeGreaterThan(0)
++		end)
++
+ 		t.it("uses the uploaded coin art and fixed-gold particle styles for its recipes", function()
+ 			t.expect(string.match(CFG.Image, "^rbxassetid://%d+$")).toBeTruthy()
+ 			t.expect(string.match(CFG.GlowImage, "^rbxassetid://%d+$")).toBeTruthy()

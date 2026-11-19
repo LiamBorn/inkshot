@@ -1,0 +1,27 @@
+--- Store.before.lua	2026-10-07 17:00:31
++++ Store.lua	2026-10-07 17:00:31
+@@ -48,6 +48,7 @@
+ 	Assists: number,
+ 	SpecialCharge: number,
+ 	SpecialReady: boolean,
++	SpecialLockedUntil: number, -- (2026-10-07) ServerTime the special stays locked until (0: never locked)
+ 	SpecialId: string,
+ 	WeaponId: string,
+ 	SubWeaponId: string,
+@@ -186,6 +187,7 @@
+ 		Assists = 0,
+ 		SpecialCharge = 0,
+ 		SpecialReady = false,
++		SpecialLockedUntil = 0,
+ 		SpecialId = "",
+ 		WeaponId = "",
+ 		SubWeaponId = "",
+@@ -247,6 +249,8 @@
+ 		return set("SpecialCharge", math.clamp(num(value) or 0, 0, 1))
+ 	elseif name == ATTR.SpecialReady then
+ 		return set("SpecialReady", value == true)
++	elseif name == ATTR.SpecialLockedUntil then
++		return set("SpecialLockedUntil", num(value) or 0)
+ 	elseif name == ATTR.SpecialId then
+ 		return set("SpecialId", str(value) or "")
+ 	elseif name == ATTR.WeaponId then

@@ -1,0 +1,334 @@
+--- received/CombatTextScreen.lua	2026-10-08 20:20:02
++++ CombatTextScreen.lua	2026-10-08 20:25:45
+@@ -12,9 +12,13 @@
+ 	                  NumberHold seconds fades out (the user's reference video 1). Blocked hits show nothing.
+ 	  PointsFeed      the coins a splat by the viewer earns (Shared/Modes/KillRewards: what the match payout adds):
+ 	                  KillRow "+5p  Eliminated <name>" on the slime splash, BonusRow1-2 "+3p Headshot" / "+5p
+-	                  Dominating!" when earned. The splash wipes in from the left, the line slams in, the bonus rows
+-	                  drop in one after another, then the top number counts up to the total; it holds and fades
+-	                  (reference video 2). A new splat starts it over. (2026-10-08) An assist by the viewer shows
++	                  Dominating!" when earned. (2026-10-08, the user's reference video 3) The line decodes left to
++	                  right as the splash wipes in (white letters, a few dark flickering ones ahead of them), the
++	                  number flashes yellow and pops, the bonus rows pop in one after another and decode too, and
++	                  the top number counts up to the total from the start; it holds and fades. A new splat starts
++	                  it over. A label never reaches past the MaxRight attribute (its row's, else the feed's; feed widths
++	                  from the feed's left edge; its text scales down instead), so a long name can't run into
++	                  Settings, the gun list or off screen. (2026-10-08) An assist by the viewer shows
+ 	                  "+3p  Assisting" on the KillRow (KillRewards.forAssist), no bonus rows, same animation.
+ 	The authored parts are templates; numbers are pooled copies under DamageNumbers (placed in pixels).
+ 	  CombatTextScreen.new(gui)   :SetLocate(fn?)   :OnHit(victimId?, damage, zone?, world?, blocked, killed, now)
+@@ -69,6 +73,13 @@
+ 	LabelHome: UDim2?,
+ 	LabelText: string,
+ 	Faders: { Fader },
++	-- (2026-10-08) the decoding label: its plain text, split in graphemes, how many are drawn, and its widest box
++	Text: string,
++	Graphemes: { string },
++	Drawn: string, -- what the label shows now ("" = not written yet)
++	MaxWidth: number?, -- the label's widest box (its parent's widths): its right edge at the feed's MaxRight
++	PointsColor: Color3?, -- the number's authored colour (it flashes yellow)
++	Popped: boolean, -- this row's pop played (bonus rows pop as they come in)
+ }
+ 
+ type Feed = {
+@@ -118,6 +129,17 @@
+ CombatTextScreen.KillOut = 0.25
+ CombatTextScreen.FeedHold = 3.4 -- s the points feed stays (from its start)
+ CombatTextScreen.FeedFade = 0.35
++-- (2026-10-08, the user's reference video 3) the entrance
++CombatTextScreen.FeedReveal = 0.2 -- s the kill line takes to decode, left to right (the splash wipes in with it)
++CombatTextScreen.FeedRowStart = 0.1 -- s before the first bonus row pops in
++CombatTextScreen.FeedRowGap = 0.045 -- s between the bonus rows
++CombatTextScreen.FeedRowReveal = 0.12 -- s a bonus row takes to decode
++CombatTextScreen.FeedCount = 0.6 -- s the top number counts up (from the start)
++CombatTextScreen.FeedMaxRight = 1.2 -- default for the feed's MaxRight attribute (feed widths from its left edge)
++local REVEAL_DARK = 3 -- letters ahead of the white ones, still dark (decoding)
++local DARK_INKS = { Color3.fromRGB(10, 7, 18), Color3.fromRGB(64, 58, 92) } -- they flicker between these
++local FLASH_COLOR = Color3.fromRGB(255, 226, 64) -- the number's flash as the line comes in
++local FLASH_TIME = 0.18
+ CombatTextScreen.HeadLift = 2.6 -- studs above the enemy's position: its head
+ local NUMBER_OFFSET = Vector2.new(46, -16) -- px at 1080p: right of the head, like the reference
+ local STYLE_TEMPLATES: { [Style]: string } = { White = "WhiteHit", Gold = "GoldHit", Red = "RedHit" }
+@@ -161,6 +183,87 @@
+ 	return 1 - v * v * v
+ end
+ 
++local function escapeRich(text: string): string
++	return (string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
++end
++
++local function graphemesOf(text: string): { string }
++	local list: { string } = {}
++	for first, last in utf8.graphemes(text) do
++		table.insert(list, string.sub(text, first, last))
++	end
++	return list
++end
++
++-- `node`'s left edge and width in `root` widths (scale sizes; anchors honoured).
++local function spanIn(root: Instance, node: Instance): (number, number)
++	local chain: { GuiObject } = {}
++	local current: Instance? = node
++	while current ~= nil and current ~= root do
++		if current:IsA("GuiObject") then
++			table.insert(chain, 1, current)
++		end
++		current = current.Parent
++	end
++	local left, width = 0, 1
++	for _, item in chain do
++		local w = item.Size.X.Scale * width
++		left += item.Position.X.Scale * width - w * item.AnchorPoint.X
++		width = w
++	end
++	return left, width
++end
++
++--[[
++	(2026-10-08, the user's reference video 3) Draws a row's label decoding: `shown` letters in their authored white,
++	the next REVEAL_DARK dark (flickering with `tick`), the rest not drawn. The whole text stays laid out (only
++	MaxVisibleGraphemes changes), so the scaled text keeps its size while it decodes. `shown` >= the length = done.
++]]
++local function drawLabel(row: FeedRow, shown: number, tick: number)
++	local label = row.Label
++	if label == nil then
++		return
++	end
++	local count = #row.Graphemes
++	local done = shown >= count
++	local key = if done then "done" else string.format("%d|%d", shown, tick % 2)
++	if key == row.Drawn then
++		return
++	end
++	row.Drawn = key
++	local visible = if done then -1 else math.min(shown + REVEAL_DARK, count)
++	local plain = escapeRich(row.Text)
++	for _, child in label:GetChildren() do
++		if not child:IsA("TextLabel") then
++			continue
++		end
++		child.RichText = true
++		if child.Name == "Text" and not done then
++			local parts = table.create(count)
++			for index, grapheme in row.Graphemes do
++				local text = escapeRich(grapheme)
++				if index > shown and index <= shown + REVEAL_DARK then
++					local ink = DARK_INKS[((index + tick) % 2) + 1]
++					text = string.format('<font color="#%s">%s</font>', ink:ToHex(), text)
++				end
++				parts[index] = text
++			end
++			child.Text = table.concat(parts)
++		else
++			child.Text = plain
++		end
++		child.MaxVisibleGraphemes = visible
++	end
++end
++
++-- Sets a row's label text (plain; drawn hidden until it decodes).
++local function setRowText(row: FeedRow, text: string)
++	row.Text = text
++	row.Graphemes = graphemesOf(text)
++	row.Drawn = ""
++	drawLabel(row, 0, 0)
++end
++
+ ------------------------------------------------------------------------------------------------
+ -- Construction
+ ------------------------------------------------------------------------------------------------
+@@ -171,14 +274,35 @@
+ 	end
+ 	local points = Ui.find(row, "Points") or Ui.find(row, "Line.Points")
+ 	local label = Ui.gui(row, "Label") or Ui.gui(row, "Line.Label")
++	local text = Ui.getText(label)
++	local pointsText = Ui.textLabel(points)
++	-- (2026-10-08) the label's widest box: its right edge at the feed's MaxRight (feed widths from its left edge)
++	local maxWidth: number? = nil
++	local feedRoot = row.Parent
++	if label ~= nil and feedRoot ~= nil and label.Parent ~= nil then
++		-- a row's own MaxRight (a row level with something on the right) wins over the feed's
++		local maxRight = row:GetAttribute("MaxRight") or feedRoot:GetAttribute("MaxRight")
++		local limit = if type(maxRight) == "number" then maxRight else CombatTextScreen.FeedMaxRight
++		local parentLeft, parentWidth = spanIn(feedRoot, label.Parent :: Instance)
++		local labelLeft = label.Position.X.Scale - label.Size.X.Scale * label.AnchorPoint.X
++		if parentWidth > 0 then
++			maxWidth = math.max(label.Size.X.Scale, (limit - parentLeft) / parentWidth - labelLeft)
++		end
++	end
+ 	return {
+ 		Row = row,
+ 		Home = row.Position,
+ 		Points = points,
+ 		Label = label,
+ 		LabelHome = if label ~= nil then label.Size else nil,
+-		LabelText = Ui.getText(label),
++		LabelText = text,
+ 		Faders = fadersOf(row),
++		Text = text,
++		Graphemes = graphemesOf(text),
++		Drawn = "",
++		MaxWidth = maxWidth,
++		PointsColor = if pointsText ~= nil then pointsText.TextColor3 else nil,
++		Popped = false,
+ 	}
+ end
+ 
+@@ -241,7 +365,7 @@
+ 			ArtHome = if art ~= nil then { Position = art.Position, Size = art.Size } else nil,
+ 			ArtWidth = if art ~= nil then art.Size.X.Scale else 0,
+ 			Line = line,
+-			LineScale = if line ~= nil then Ui.scaleOf(line, "FeedSlam") else nil,
++			LineScale = nil, -- (2026-10-08) no slam: the line decodes in place (reference video 3)
+ 			LineWidth = if line ~= nil then line.Size.X.Scale else 1,
+ 			Bonus = bonus,
+ 			Active = false,
+@@ -462,12 +586,13 @@
+ local function fitLabel(row: FeedRow, text: string): number
+ 	local label = row.Label
+ 	local home = row.LabelHome
+-	Ui.setText(label, text)
++	setRowText(row, text)
+ 	if label == nil or home == nil or row.LabelText == "" then
+ 		return 0
+ 	end
+ 	local ratio = math.clamp(textWidth(text) / textWidth(row.LabelText), 0.25, 2.5)
+-	local width = home.X.Scale * ratio
++	-- (2026-10-08) never past the feed's MaxRight: a longer text scales down in the box instead
++	local width = math.min(home.X.Scale * ratio, row.MaxWidth or math.huge)
+ 	-- left-aligned labels keep their left edge
+ 	local left = label.Position.X.Scale - label.Size.X.Scale / 2
+ 	label.Size = UDim2.new(width, home.X.Offset, home.Y.Scale, home.Y.Offset)
+@@ -503,6 +628,7 @@
+ 	local kill = feed.Kill
+ 	if kill ~= nil then
+ 		Ui.setText(kill.Points, pointsText(reward.Splat))
++		kill.Popped = false
+ 		local grow = fitLabel(kill, KillRewards.Labels.Splat .. " " .. victimName)
+ 		-- the splash grows with the line (its left edge stays; drawn by stepFeed)
+ 		local home = feed.ArtHome
+@@ -519,6 +645,8 @@
+ 			Ui.setText(row.Points, pointsText(line.Amount))
+ 			fitLabel(row, line.Label)
+ 			fade(row.Faders, 1)
++			row.Popped = false
++			row.Row.Position = row.Home
+ 		end
+ 	end
+ 	feed.BonusCount = count
+@@ -554,6 +682,7 @@
+ 	local kill = feed.Kill
+ 	if kill ~= nil then
+ 		Ui.setText(kill.Points, pointsText(reward.Total))
++		kill.Popped = false
+ 		local grow = fitLabel(kill, KillRewards.Labels.Assist)
+ 		local home = feed.ArtHome
+ 		if home ~= nil then
+@@ -581,45 +710,63 @@
+ 		return
+ 	end
+ 	local out = if t > outAt then (t - outAt) / CombatTextScreen.FeedFade else 0
+-	-- the splash wipes in from the left (0-0.16 s)
++	local reveal = CombatTextScreen.FeedReveal
++	local tick = math.floor(t * 30) -- the decoding letters' flicker
++	-- (2026-10-08, the user's reference video 3) the splash wipes in from the left while the line decodes
+ 	local kill = feed.Kill
+ 	local art, home = feed.Art, feed.ArtHome
+-	if art ~= nil and home ~= nil and t < 0.25 then
++	if art ~= nil and home ~= nil and t < reveal + 0.1 then
+ 		-- a share of the splash's width, its left edge where the designer put it
+-		local share = if reduced then 1 else 0.08 + 0.92 * easeOut(t / 0.16)
++		local share = if reduced then 1 else 0.08 + 0.92 * easeOut(t / reveal)
+ 		local width = feed.ArtWidth * share
+ 		local left = home.Position.X.Scale - home.Size.X.Scale / 2
+ 		art.Size = UDim2.new(width, 0, home.Size.Y.Scale, home.Size.Y.Offset)
+ 		art.Position = UDim2.new(left + width / 2, 0, home.Position.Y.Scale, home.Position.Y.Offset)
+ 	end
+-	-- the line slams in (0.05-0.23 s); the kill row's texts and splash fade in with it
+ 	if kill ~= nil then
+-		local appear = if reduced then 1 else math.clamp((t - 0.02) / 0.08, 0, 1)
++		-- the kill row is there at once (no slam): its label decodes left to right
++		local appear = if reduced then 1 else math.clamp(t / 0.04, 0, 1)
+ 		fade(kill.Faders, math.max(1 - appear, out))
+-	end
+-	local slam = feed.LineScale
+-	if slam ~= nil then
+-		local u = math.clamp((t - 0.05) / 0.18, 0, 1)
+-		slam.Scale = if reduced then 1 else 1 + 0.7 * (1 - easeOut(u))
+-	end
+-	-- the bonus rows drop in, one after another
++		local u = if reduced then 1 else math.clamp(t / reveal, 0, 1)
++		drawLabel(kill, if u >= 1 then math.huge else math.floor(#kill.Graphemes * u), tick)
++		-- the number flashes yellow and pops as the line comes in
++		local points = kill.Points
++		if not kill.Popped then
++			kill.Popped = true
++			if points ~= nil and points:IsA("GuiObject") and not reduced then
++				Ui.pop(points, 1.35, 0.25)
++			end
++		end
++		if kill.PointsColor ~= nil then
++			local flash = if reduced then 1 else math.clamp(t / FLASH_TIME, 0, 1)
++			Ui.setTextColor(points, if flash >= 1 then kill.PointsColor :: Color3 else FLASH_COLOR:Lerp(kill.PointsColor :: Color3, flash))
++		end
++	end
++	-- the bonus rows pop in one after another, decoding too
+ 	local shownRows = 0
+-	for index, row in feed.Bonus do
++	for _, row in feed.Bonus do
+ 		if not row.Row.Visible then
+ 			continue
+ 		end
+ 		shownRows += 1
+-		local start = 0.22 + 0.12 * (shownRows - 1)
+-		local u = if reduced then 1 else math.clamp((t - start) / 0.16, 0, 1)
+-		local drop = (1 - easeOut(u)) * 0.12 -- of the feed's height
+-		row.Row.Position = UDim2.new(row.Home.X.Scale, row.Home.X.Offset, row.Home.Y.Scale - drop, row.Home.Y.Offset)
+-		fade(row.Faders, math.max(1 - u, out))
++		local start = CombatTextScreen.FeedRowStart + CombatTextScreen.FeedRowGap * (shownRows - 1)
++		local appear = if reduced then 1 elseif t >= start then math.clamp((t - start) / 0.05, 0, 1) else 0
++		fade(row.Faders, math.max(1 - appear, out))
++		local u = if reduced then 1 else math.clamp((t - start) / CombatTextScreen.FeedRowReveal, 0, 1)
++		drawLabel(row, if u >= 1 then math.huge else math.floor(#row.Graphemes * u), tick)
++		if t >= start and not row.Popped then
++			row.Popped = true
++			local points = row.Points
++			if points ~= nil and points:IsA("GuiObject") and not reduced then
++				Ui.pop(points, 1.3, 0.2)
++			end
++		end
+ 	end
+-	-- the top number counts up to the total once the rows are in
++	-- the top number counts up to the total from the start
+ 	if kill ~= nil and feed.Total > feed.From then
+-		local start = 0.27 + 0.12 * feed.BonusCount
+-		local u = if reduced then 1 else math.clamp((t - start) / 0.55, 0, 1)
+-		local value = math.floor(feed.From + (feed.Total - feed.From) * easeOut(u) + 0.5)
++		local u = if reduced then 1 else math.clamp((t - 0.04) / CombatTextScreen.FeedCount, 0, 1)
++		local eased = 1 - (1 - u) * (1 - u)
++		local value = math.floor(feed.From + (feed.Total - feed.From) * eased + 0.5)
+ 		if value ~= feed.Shown then
+ 			feed.Shown = value
+ 			Ui.setText(kill.Points, pointsText(value))
+@@ -674,7 +821,7 @@
+ 	if feed ~= nil then
+ 		for _, row in feed.Bonus do
+ 			if row.Row.Visible then
+-				table.insert(bonus, Ui.getText(row.Points) .. " " .. Ui.getText(row.Label))
++				table.insert(bonus, Ui.getText(row.Points) .. " " .. row.Text)
+ 			end
+ 		end
+ 	end
+@@ -686,7 +833,11 @@
+ 		Numbers = numbers,
+ 		FeedShown = feed ~= nil and feed.Root.Visible,
+ 		FeedPoints = if feed ~= nil and feed.Kill ~= nil then Ui.getText((feed.Kill :: FeedRow).Points) else nil,
+-		FeedLabel = if feed ~= nil and feed.Kill ~= nil then Ui.getText((feed.Kill :: FeedRow).Label) else nil,
++		FeedLabel = if feed ~= nil and feed.Kill ~= nil then (feed.Kill :: FeedRow).Text else nil,
++		-- (2026-10-08) how far the kill line has decoded (-1 = all of it) and where its label ends (feed widths)
++		FeedReveal = if feed ~= nil and feed.Kill ~= nil and (feed.Kill :: FeedRow).Label ~= nil
++			then (Ui.textLabel((feed.Kill :: FeedRow).Label) :: TextLabel).MaxVisibleGraphemes
++			else nil,
+ 		FeedBonus = bonus,
+ 		FeedTotal = if feed ~= nil then feed.Total else nil,
+ 	}

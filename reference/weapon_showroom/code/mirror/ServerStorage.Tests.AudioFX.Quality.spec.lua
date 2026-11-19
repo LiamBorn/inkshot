@@ -1,0 +1,109 @@
+--!strict
+-- LOD selection: GraphicsQuality / Roblox saved graphics level -> tier, and what each tier allows.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+local FXConfig = require(ReplicatedStorage.Shared.Config.FXConfig)
+local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+
+local Quality = require(StarterPlayer.StarterPlayerScripts.Client.Controllers.FXController.Quality)
+
+return function(t: TestKit.Context)
+	t.describe("resolve", function()
+		t.it("an explicit GraphicsQuality setting wins", function()
+			t.expect(Quality.resolve("Low", 10)).toBe("Low")
+			t.expect(Quality.resolve("Medium", 1)).toBe("Medium")
+			t.expect(Quality.resolve("High", nil)).toBe("High")
+		end)
+
+		t.it("Auto follows the Roblox graphics level 1..10", function()
+			t.expect(Quality.resolve("Auto", 1)).toBe("Low")
+			t.expect(Quality.resolve("Auto", 3)).toBe("Low")
+			t.expect(Quality.resolve("Auto", 4)).toBe("Medium")
+			t.expect(Quality.resolve("Auto", 7)).toBe("Medium")
+			t.expect(Quality.resolve("Auto", 8)).toBe("High")
+			t.expect(Quality.resolve("Auto", 10)).toBe("High")
+		end)
+
+		t.it("Auto with Roblox on Automatic (no level) uses the configured default", function()
+			t.expect(Quality.resolve("Auto", nil)).toBe(FXConfig.AutoQuality.Default)
+			t.expect(Quality.resolve("Auto", nil, { Default = "High", LowMax = 3, MediumMax = 7 })).toBe("High")
+			t.expect(Quality.resolve(nil, nil, { Default = "bogus", LowMax = 3, MediumMax = 7 })).toBe("Medium")
+		end)
+
+		t.it("reads the saved level from the Roblox enum", function()
+			t.expect(Quality.levelFromSaved(Enum.SavedQualitySetting.Automatic)).toBeNil()
+			t.expect(Quality.levelFromSaved(Enum.SavedQualitySetting.QualityLevel1)).toBe(1)
+			t.expect(Quality.levelFromSaved(Enum.SavedQualitySetting.QualityLevel10)).toBe(10)
+			t.expect(Quality.levelFromSaved("QualityLevel5")).toBeNil()
+		end)
+	end)
+
+	t.describe("tier parameters", function()
+		t.it("every tier exists and more quality never means fewer effects", function()
+			local low, medium, high = Quality.params("Low"), Quality.params("Medium"), Quality.params("High")
+			for _, key in { "CountScale", "EffectsPerFrame", "ImpactDistance", "EffectDistance", "WakeDistance", "MaxWakes", "WakeRate", "MaxBanks", "MinQuality" } do
+				t.expect((medium :: any)[key] >= (low :: any)[key]).toBe(true)
+				t.expect((high :: any)[key] >= (medium :: any)[key]).toBe(true)
+			end
+			t.expect(low.ScreenGrade).toBe(false)
+			t.expect(low.Blur).toBe(false)
+			t.expect(high.Blur).toBe(true)
+			t.expect(Quality.params("nonsense")).toBe(medium)
+		end)
+
+		t.it("scales particle counts but keeps at least one for a line that emits", function()
+			t.expect(Quality.scaleCount(22, 1)).toBe(22)
+			t.expect(Quality.scaleCount(22, 0.35)).toBe(8)
+			t.expect(Quality.scaleCount(1, 0.35)).toBe(1)
+			t.expect(Quality.scaleCount(0, 1)).toBe(0)
+			t.expect(Quality.scaleCount(5, 0)).toBe(0)
+			t.expect(Quality.scaleCount(0 / 0, 1)).toBe(0)
+		end)
+
+		t.it("skips recipe lines above the tier", function()
+			t.expect(Quality.lineAllowed(nil, Quality.params("Low"))).toBe(true)
+			t.expect(Quality.lineAllowed(2, Quality.params("Low"))).toBe(false)
+			t.expect(Quality.lineAllowed(2, Quality.params("Medium"))).toBe(true)
+			t.expect(Quality.lineAllowed(3, Quality.params("Medium"))).toBe(false)
+			t.expect(Quality.lineAllowed(3, Quality.params("High"))).toBe(true)
+		end)
+
+		t.it("culls by distance except for local effects", function()
+			t.expect(Quality.inRange(50, 90)).toBe(true)
+			t.expect(Quality.inRange(120, 90)).toBe(false)
+			t.expect(Quality.inRange(500, 90, true)).toBe(true)
+			t.expect(Quality.inRange(0 / 0, 90)).toBe(false)
+		end)
+	end)
+
+	t.describe("config integrity", function()
+		t.it("every recipe line names a style and every style has valid sequences", function()
+			local styles = FXConfig.Styles :: { [string]: any }
+			for name, recipe in FXConfig.Recipes :: { [string]: any } do
+				t.expect(#recipe.Lines > 0).toBe(true)
+				for _, line in recipe.Lines do
+					if styles[line.Style] == nil then
+						t.fail(string.format("recipe %s uses unknown style %s", name, tostring(line.Style)))
+					end
+					t.expect(line.Count >= 0).toBe(true)
+					t.expect(line.Speed[1] <= line.Speed[2]).toBe(true)
+				end
+			end
+			for name, style in styles do
+				for _, key in { "Size", "Transparency" } do
+					local points = style[key]
+					t.expect(points[1][1]).toBe(0)
+					t.expect(points[#points][1]).toBe(1)
+				end
+				t.expect(style.Lifetime[1] <= style.Lifetime[2]).toBe(true)
+				t.expect(string.sub(style.Texture, 1, 10)).toBe("rbxasset:/")
+				t.expect((Enum.ParticleOrientation :: any)[style.Orientation]).never.toBeNil()
+				if name == "Ring" or name == "RingLarge" then
+					t.expect(style.Acceleration).toBe(Vector3.zero) -- rings keep lying on the surface
+				end
+			end
+		end)
+	end)
+end

@@ -1,0 +1,54 @@
+motion v2 polish 2: Edit-mode measurements in Studio (WIP, 2026-10-16), the real modules (loadstring of the saved copies
+with a stub `script` for the attributes; MapCursor / PlayerConfig / CameraConfig through FreshRequire). Raw output in sim/.
+Versions: look-at = pre-polish (polish/before), Turn = the polish build (polish/fix1/before), Arc = fix round 1 (polish2/before,
+live before this round), Framed = polish 2 (polish2/after = live).
+
+== crane motion (sim/crane_grid.txt): Tidewater 16:9 Down +Z, 16 facings x 3 spots x 3 cursors x gameplay pitch -60/-30/-12/0/+30/+66,
+   open + 0.3 s hold + close, MapController's order (stepOpen + craneDt, settle, orbit, lookPose, blend with the turn fed back)
+                       look-at              Turn            Arc               Framed
+worst frame 30/60/144  154.5/158.2/141.9    31.9/16.0/6.7   51.5/28.5/12.0    35.1/17.7/7.5 deg
+peak 30/60/144         4635/9491/20429      957/960/963     1545/1708/1733    1052/1060/1084 deg/s
+peak accel 30/60/144   143k/603k/3.01M      9.2k/10.4k/11.6k 27.9k/33.5k/36.2k 16.4k/23.7k/24.9k deg/s^2
+60 fps, pitch -12      155.4 deg, 9323      13.6, 815       13.5, 813         16.2, 972
+60 fps way/side/base   2728/3263/9491       570/732/960     1589/1686/1708    626/1060/960 deg/s
+(Arc's worst is a gameplay view looking 66 degrees up: 28.5 degrees a frame at 60 fps; Framed blends that pitch evenly.)
+
+== framing during the open (sim/framing_step85.txt), 60 fps, k 0.25..1, 3 spots x facings x cursors (0,0)/(1,0)
+whole box on screen     look-at          Turn             Arc              Framed
+Tidewater way/side/base 72.5/70.2/70.8%  26.1/25.0/23.7%  66.3/53.5/33.3%  73.0/67.1/30.7%
+TestArena way/side/base 73.7/70.2/66.7%  25.8/24.6/23.7%  60.0/48.2/31.3%  73.2/66.7/29.8%
+centre off screen, k>=0.4, way + sideways: look-at 0/630, Turn 60/630 (Tidewater) 55/630 (TestArena), Arc 0/630, Framed 0/630
+stage-centre y (NDC), Framed Tidewater: way k .25-.4 -0.37..0.68, .4-.6 -0.09..0.38, .6-.8 0.04..0.17, .8-1 0.09..0.13;
+   sideways -2.33..0.62 / -0.31..0.40 / -0.09..0.19 / 0.07..0.13 (look-at: -0.76..0.63 / -0.06..0.43 / 0.05..0.18 / 0.09..0.13 way)
+own base: no continuous crane can frame it early (a half-turn needs ~0.25 s at <= 22 deg a frame); look-at did it by flipping.
+
+== speed along the open factor (dense, k step 0.0025, settled tray at (1, 0), facings 0/45/90/135/180, pitch -12 and +66)
+across e 0.85: look-at x1.86-1.93, Turn x0.99, Arc x0.97-0.99, Framed x0.98-1.00
+worst neighbour jump: look-at 58-79 % of the peak, Turn 1.0-1.1 %, Arc 1.1-1.7 %, Framed 0.9-2.1 %
+
+== Super Jump launch close (sim/launch.txt), 24 facings x 12 landings x 2 cursors (576 closes per row)
+Turn (polish, no seed)    60 fps: 56 closes over direct + 60, 25 over + 120, worst extra 220.4 deg
+Arc unseeded / seeded     60 fps: 56 / 0 over + 60; seeded worst extra 29.3 / 26.7 / 24.2 deg at 30 / 60 / 144 fps
+Framed unseeded           60 fps: 56 over + 60, 25 over + 120, worst extra 220.4 deg (the scenario bites)
+Framed seeded             0 over + 60 at 30 / 60 / 144 fps; worst extra 37.8 / 34.7 / 32.1 deg; worst frame (with the flight
+                          camera's own turn) 43.7 / 22.2 / 9.5 deg (Arc 34.4 / 17.3 / 7.2)
+
+== the mouse (sim/mouse.txt): Tidewater 16:9, MapController's path (aim slew 2.4, lookGoal, stepLook with the source's springs)
+                                    before (Look's own k256/c32/0.04)   after (Look.Mouse k1024/c64/0)
+clip cursor trace (20 Hz, <= 2.1/s)  lag 142/146/153 ms (30/60/144 fps)   42/50/56 ms
+  RMS to the cursor's own bank       2.97/3.15/3.25 deg                   0.99/1.17/1.28 deg
+sine sweep 0.6 sin(pi t), 60 fps    lag 150 ms                            50 ms
+flick edge to edge in 0.1 s         peak 41.7 deg/s, 181-185 deg/s^2      41.8 deg/s, 290-301 deg/s^2
+                                    90 % 0.87-0.88 s, 99 % 1.08-1.10 s    90 % 0.76-0.77 s, 99 % 0.88-0.90 s; never past
+jitter +-3 px every frame            bank p-p 0.0001 deg (60 fps)          0.0037 deg (60 fps), 0.0009 (144); cursor's own 0.109
+pad (Look.Pad, unchanged; sim/pad.txt): trail 1.15/1.36/1.49 deg, settled 0.100 s after the stick stops, never past the ring;
+   the mouse's springs on the same stick: before 3.74/3.96/4.10 deg and 0.32-0.33 s, after = the pad's
+
+== rollbacks (sim/compare.txt; sim/compare2.lua: every number and CFrame component with ==, MapController's look path per source
+   Mouse / Pad / Touch / Dev: Old's inline choice vs aimFor / lookFilter)
+LookTuning=V1, LookStyle=Lean, both: 2,125,426 comparisons each against Arc and against Turn, 0 differences; against the
+pre-polish module 1 difference each: the Crane.Path field ("LookAt"), which did not exist then.
+
+== optional E (crane reversal): not built. Ramping the crane's dk/dt through 0 over 0.07 s at a release mid-open leaves the crane
+0.186 of open factor above the map's (the map closes 0.206 in the ramp, the crane 0.020), so it would come down about 63 ms after
+the UI (cameraK > openFactor, against fix round 1's no-strobe invariant and its spec). It needs a catch-up that changes CloseTime.

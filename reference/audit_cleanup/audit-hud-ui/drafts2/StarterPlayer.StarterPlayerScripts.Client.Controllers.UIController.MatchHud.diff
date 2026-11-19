@@ -1,0 +1,13 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud
+@@ -1370,9 +1370,9 @@
+ 		KeyBinds.Changed:Connect(function()
+ 			self._keysDevice = nil
+ 			local gameplay = self._screens.Gameplay
+ 			if gameplay ~= nil then
+-				(gameplay :: any)._device = nil -- its _stepDevice writes the key caps again next frame
++				gameplay:RefreshKeys() -- (2026-11-12, audit client_ui_hud#56) GameplayScreen writes its key caps again next frame
+ 			end
+ 		end) :: any
+ 	)
+ 	-- (2026-10-21, DeathScreenFinal D11) pad Y / TRIANGLE presses the death screen's LOBBY while it shows one. Y is the

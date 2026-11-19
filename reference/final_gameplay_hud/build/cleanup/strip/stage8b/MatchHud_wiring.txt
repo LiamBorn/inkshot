@@ -1,0 +1,41 @@
+ok   before    6 -> after    6  nearest change   64 lines  (top level)                  GameplayHUDScreen + CombatTextScreen   while the viewer is deployed in
+ok   before   51 -> after   51  nearest change   19 lines  (top level)                  (Chat 40) The death flow: a splat hides the match HUD (GameplayHUDScre
+ok   before  158 -> after  163  nearest change   19 lines  (top level)                  local CombatTextScreen = require(script.Screens.CombatTextScreen)
+ok   before  282 -> after  287  nearest change   29 lines  (top level)                  CombatText: CombatTextScreen.CombatTextScreen?,
+ok   before  666 -> after  671  nearest change  160 lines  MatchHud.SetSource           if screens.CombatText ~= nil then
+ok   before  667 -> after  672  nearest change  159 lines  MatchHud.SetSource           screens.CombatText:Reset()
+ok   before  872 -> after  873  nearest change   20 lines  MatchHud._bindScreens        local combatText = screens.CombatText :: any
+ok   before  873 -> after  874  nearest change   21 lines  MatchHud._bindScreens        if combatText ~= nil and type(combatText.SetPointsFeedEnabled) == "fun
+ok   before  874 -> after  875  nearest change   22 lines  MatchHud._bindScreens        combatText:SetPointsFeedEnabled(false)
+ok   before  918 -> after  919  nearest change   66 lines  MatchHud._bindScreens        try(SCREENS.CombatTextScreen, function(gui: ScreenGui)
+ok   before  919 -> after  920  nearest change   67 lines  MatchHud._bindScreens        local combatText = CombatTextScreen.new(gui)
+ok   before  921 -> after  922  nearest change   69 lines  MatchHud._bindScreens        combatText:SetLocate(function(combatantId: number): Vector3?
+ok   before  928 -> after  929  nearest change   76 lines  MatchHud._bindScreens        screens.CombatText = combatText
+ok   before  931 -> after  932  nearest change   79 lines  MatchHud._bindScreens        if hudGui ~= nil and hudGui:GetAttribute("Layout") == "GameplayHUDNew"
+ok   before  932 -> after  933  nearest change   80 lines  MatchHud._bindScreens        (combatText :: any):SetPointsFeedEnabled(false)
+ok   before 1928 -> after 1911  nearest change  446 lines  MatchHud._swapToRound        self._instant[SCREENS.CombatTextScreen] = true
+ok   before 2096 -> after 2079  nearest change  614 lines  MatchHud._onEvent            if screens.CombatText ~= nil then
+ok   before 2098 -> after 2081  nearest change  616 lines  MatchHud._onEvent            screens.CombatText:OnHit(feedback.VictimId, damage, feedback.Zone, wor
+ok   before 2135 -> after 2118  nearest change  653 lines  MatchHud._onEvent            if localId ~= nil and event.KillerId == localId and event.VictimId ~= 
+ok   before 2139 -> after 2122  nearest change  657 lines  MatchHud._onEvent            if screens.CombatText ~= nil then
+ok   before 2140 -> after 2123  nearest change  658 lines  MatchHud._onEvent            screens.CombatText:OnKill(event.VictimId, victimName, reward, now, sto
+ok   before 2146 -> after 2129  nearest change  664 lines  MatchHud._onEvent            elseif KillRewards.isAssist(event, localId) and (screens.CombatText ~=
+ok   before 2150 -> after 2133  nearest change  668 lines  MatchHud._onEvent            if screens.CombatText ~= nil then
+ok   before 2151 -> after 2134  nearest change  669 lines  MatchHud._onEvent            screens.CombatText:OnAssist(event.VictimId, reward, now, store:InkColo
+ok   before 2160 -> after 2143  nearest change  678 lines  MatchHud._onEvent            -- next to the enemy): the points feed at the side (CombatText OnKill 
+ok   before 2336 -> after 2319  nearest change  573 lines  (top level)                  CombatTextScreen hide, only the death screen shows (the stage map can 
+ok   before 2357 -> after 2340  nearest change  552 lines  MatchHud.wanted              [SCREENS.CombatTextScreen] = hud,
+ok   before 3020 -> after 3002  nearest change   98 lines  MatchHud.Step                local combatText = screens.CombatText
+ok   before 3021 -> after 3003  nearest change   99 lines  MatchHud.Step                if combatText ~= nil then
+ok   before 3022 -> after 3004  nearest change  100 lines  MatchHud.Step                stepScreen(self, "CombatText", function()
+ok   before 3024 -> after 3006  nearest change  102 lines  MatchHud.Step                combatText:Step({ Dt = frame.Dt, Now = frame.Now, Camera = frame.Camer
+ok   before 3261 -> after 3243  nearest change  339 lines  MatchHud.Inspect             CombatText = if screens.CombatText ~= nil then screens.CombatText:Insp
+32 CombatText lines, 0 not byte-identical in place
+  (top level)                    lines 5, nearest change 19 lines
+  MatchHud.SetSource             lines 2, nearest change 159 lines
+  MatchHud._bindScreens          lines 9, nearest change 20 lines
+  MatchHud._swapToRound          lines 1, nearest change 446 lines
+  MatchHud._onEvent              lines 9, nearest change 614 lines
+  MatchHud.wanted                lines 1, nearest change 552 lines
+  MatchHud.Step                  lines 4, nearest change 98 lines
+  MatchHud.Inspect               lines 1, nearest change 339 lines

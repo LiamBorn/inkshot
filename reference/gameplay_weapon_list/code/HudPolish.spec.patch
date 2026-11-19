@@ -1,0 +1,37 @@
+--- received/HudPolish.spec.lua	2026-10-08 17:39:04
++++ HudPolish.spec.lua	2026-10-08 17:40:55
+@@ -711,14 +711,28 @@
+ 			t.expect((screen:FindFirstChild("Callout") :: GuiObject).ZIndex > (screen:FindFirstChild("KillBanner") :: GuiObject).ZIndex).toBe(true)
+ 			-- (user request) no "Map M" hint at the bottom right; the card's TAB / MAP bar at 0.7 of Figma's 187 x 50
+ 			t.expect((screen:FindFirstChild("Actions") :: Instance):FindFirstChild("MapKey")).toBeNil()
+-			-- (2026-10-08, user request, GameplayPolishing2.0) the bottom-right corner: the gun-in-hand plate (Figma's
+-			-- 320 x 102 at (1564, 722)) and under it the Grenade / Leaderboard bar, its right end on the plate's; the
+-			-- old hint row (Reload) is hidden (InkWarning still copies its key cap); the slot column's caps keep
+-			-- Settings' right edge (the column shows on touch only, as a row)
++			-- (2026-10-08, user requests, GameplayPolishing2.0) the bottom-right corner: the plate's list of guns (three
++			-- 320 x 102 slots, the plate - Figma's 320 x 102 - on the one in hand) and under it the Grenade / Leaderboard
++			-- bar, its right end on the list's; the old hint row (Reload) is hidden (InkWarning still copies its key
++			-- cap); the slot column's caps keep Settings' right edge (the column shows on touch only, as a row)
+ 			local plate = rectOf("WeaponPanel") :: Rect
+ 			t.expect(plate.Width).toBeCloseTo(320, 0.5)
+-			t.expect(plate.Height).toBeCloseTo(102, 0.5)
+-			t.expect(plate.Min.X).toBeCloseTo(1564, 0.5)
++			t.expect(plate.Max.X).toBeCloseTo(1884, 0.5)
++			local highlight = rectOf("WeaponPanel.Highlight") :: Rect
++			t.expect(highlight.Width).toBeCloseTo(320, 0.5)
++			t.expect(highlight.Height).toBeCloseTo(102, 0.5)
++			local previous: Rect? = nil
++			for index = 1, 3 do
++				local slot = rectOf("WeaponPanel.Slot" .. index) :: Rect
++				t.expect(slot.Height).toBeCloseTo(102, 0.5)
++				if previous ~= nil then
++					t.expect(slot.Min.Y >= (previous :: Rect).Max.Y - 0.5).toBe(true) -- stacked, not overlapping
++				end
++				local gun = rectOf("WeaponPanel.Slot" .. index .. ".Gun") :: Rect
++				local key = rectOf("WeaponPanel.Slot" .. index .. ".Key") :: Rect
++				t.expect(key.Min.X >= gun.Max.X).toBe(true) -- the key right of the gun
++				previous = slot
++			end
+ 			local keyBar = rectOf("KeyBar") :: Rect
+ 			t.expect(keyBar.Max.X).toBeCloseTo(plate.Max.X, 1.5)
+ 			t.expect(keyBar.Height).toBeCloseTo(50, 0.5)

@@ -1,0 +1,420 @@
+<title>FinalGameplayHUD Motion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column; each HUD part = a video beside its motion table (stacked on phones). Colours are the HUD's own:
+   the dark panel navy, team lime (you) and team pink (them), coin gold for the recommended pick. Dark-first, light variant below.
+   Same family as the Trythis plan page (2026-10-19). */
+:root {
+  --bg: #120f24; --panel: #1b1634; --panel-2: #231d42; --line: #2f2856; --fg: #f3f1fb; --muted: #aaa4c8;
+  --lime: #b6f52c; --pink: #ff5fd9; --gold: #ffd84a; --chip: #2a2350; --orange: #ff9a2e;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f5f3fb; --panel: #ffffff; --panel-2: #f0edf9; --line: #dcd6ef; --fg: #191431; --muted: #5c5580;
+  --lime: #3f7a00; --pink: #b80f93; --gold: #8a5d00; --chip: #ebe7f7; --orange: #a14d00; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f5f3fb; --panel: #ffffff; --panel-2: #f0edf9; --line: #dcd6ef; --fg: #191431; --muted: #5c5580;
+  --lime: #3f7a00; --pink: #b80f93; --gold: #8a5d00; --chip: #ebe7f7; --orange: #a14d00; color-scheme: light; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.01em; }
+h2 { font-size: clamp(24px, 3vw, 32px); }
+h3 { font-size: 19px; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--lime); }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+.muted { color: var(--muted); }
+.lede { font-size: 18px; color: var(--muted); max-width: 72ch; }
+header { display: grid; gap: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--chip); border-radius: 999px; padding: 4px 12px; font: 600 13px/1.6 var(--body); letter-spacing: 0.02em; }
+.chip.you { color: var(--lime); } .chip.them { color: var(--pink); }
+figure { margin: 0; display: grid; gap: 10px; }
+figure img, video { width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; border-radius: 14px; background: #0b0816; border: 1px solid var(--line); }
+figcaption { font-size: 14px; color: var(--muted); }
+section { display: grid; gap: 20px; }
+.sechead { display: grid; gap: 8px; }
+.eyebrow { font: 800 12px/1 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.part { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.part > * { min-width: 0; }
+@media (max-width: 860px) { .part { grid-template-columns: 1fr; } }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 800 12px/1.3 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--panel-2); }
+td.k { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; width: 1%; }
+td b { font-weight: 800; }
+.live { font: 700 11px/1 var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--lime); border: 1px solid currentColor; border-radius: 6px; padding: 2px 5px; margin-left: 4px; white-space: nowrap; }
+.new { font: 700 11px/1 var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--orange); border: 1px solid currentColor; border-radius: 6px; padding: 2px 5px; margin-left: 4px; white-space: nowrap; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; display: grid; gap: 12px; align-content: start; }
+ul, ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.sw { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 50%; vertical-align: -0.1em; margin-right: 4px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+li { max-width: 72ch; }
+.star { color: var(--gold); font-weight: 800; white-space: nowrap; }
+td.rec { min-width: 240px; } td.alt { min-width: 220px; color: var(--muted); }
+.feature { display: grid; gap: 12px; }
+footer { font-size: 14px; color: var(--muted); display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 24px; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<main class="wrap">
+  <header>
+    <span class="eyebrow">Gameplay HUD · motion plan · 2026-10-21 · edited 2026-10-27</span>
+    <h1>FinalGameplayHUD Motion</h1>
+    <p class="lede">How every part of your Figma frame <b>FinalGameplayHUD</b> (Splatoon UI › InkShot) moves when it replaces today's match HUD: the clock with its mode, the Points splats, the top 10, the tag counter, the announcement line with splat streaks, the coin feed, the currency pill, and today's abilities and gun cards in one shared motion. Ink and goo effects are in, as you asked. Every video is a mock-up drawn at the frame's exact sizes and colours. Every 10-21 pick was chosen, and the HUD has been <b>live in WIP since 10-21</b>. <b>New on 10-27:</b> your frame NewPolishedGameplay swaps in the <b>XP Feed</b> and <b>NewCrossHair</b>; their motion, three videos and decisions come first below. Nothing from the 10-27 edit is built yet.</p>
+    <div class="chips"><span class="chip">Live in WIP since 10-21</span><span class="chip">10-27 edit: XP Feed + NewCrossHair</span><span class="chip">11 videos</span><span class="chip">12 open decisions</span><span class="chip mono">Figma 1309:12</span><span class="chip you">lime = your team</span><span class="chip them">pink = the other team</span></div>
+  </header>
+
+  <section class="feature" id="polish">
+    <div class="sechead"><span class="eyebrow">10-27 edit · every recommended pick · not built</span><h2>The finished look: XP Feed and NewCrossHair</h2>
+      <p class="muted">Your new frame <b>NewPolishedGameplay</b> (Splatoon UI › InkShot, <code>1309:12</code>) drops the orange coin line and puts the <b>XP Feed</b> in its spot, and adds <b>NewCrossHair</b> round the screen centre. So the XP Feed replaces the coin line you called “the Splatted” (the kill feed at the bottom left stays as drawn), and NewCrossHair replaces today's crosshair (the ink arc stays). Below is what the HUD will look like once every recommended pick (D31-D42) is built: a 26-second round at full size with no captions. It covers the match start, your splats (a headshot, an assist, an aimed Dominating, a shotgun splat), Ink Form with the arc turning with the crosshair, their comeback and the last 10 seconds. Then the same on a phone, and each part close up. The parts this edit leaves alone look as they do in the game today.</p></div>
+    <video controls muted loop playsinline preload="metadata" poster="videos/poster_polish_final.jpg" src="videos/polish_final.mp4"></video>
+    <figure>
+      <img src="art/phone_still_polish.jpg" alt="The finished HUD on a wide phone screen: the map with SETTINGS, INSPECT, EMOTE and BOARD buttons at the top left; the clock and both Points splats over six player cards (you 4th, with a gold glow); the tag counter, four kill feed rows and the coin pill on the right; the new crosshair in the middle, a thin ring with a dot, four diagonal spread lines and the lime ink arc beside the ring; two XP lines, a skull with [+5 Coins] Kill and a target with [+3 Coins] Headshot, above the three ability slots and the gun cards at the bottom centre; round touch buttons at the bottom right and a move stick at the bottom left." width="1920" height="1080">
+      <figcaption>On a phone (D29): the XP Feed keeps its newest two lines and rises with the touch ability row; NewCrossHair and the ink arc stay centred.</figcaption>
+    </figure>
+    <div class="pair">
+      <figure>
+        <img src="art/figma_polished.jpg" alt="Your NewPolishedGameplay frame from Figma: the map at the top left, the clock and both Points splats with seven player cards and the orange announcement plate at the top, the tag counter at the top right, the currency pill on the right; in the middle the new crosshair: a thin white ring with a dot, four short white diagonal lines far out at the corners of a wide box, and the pink ink arc beside the ring; under it two XP lines: a skull with [+75 Coins] Kill and a target with [+25 Coins] Headshot; the kill feed at the bottom left and the gun cards and key hints at the bottom right." width="1920" height="1080">
+        <figcaption>Your frame as drawn. The orange coin line is gone; the XP Feed and NewCrossHair are new.</figcaption>
+      </figure>
+      <figure>
+        <img src="art/polish_compare.jpg" alt="Four zoomed panels. Top: the Figma XP Feed lines, a skull with [+75 Coins] Kill and a target with [+25 Coins] Headshot, next to the preview's lines reading [+5 Coins] Kill and [+3 Coins] Headshot in the same off-white letters with a thin dark outline. Bottom: the Figma crosshair, a thin ring with a dot, four diagonal lines and a pink ink arc, next to the preview's identical crosshair with a lime ink arc." width="1920" height="817" style="aspect-ratio: 1920 / 817">
+        <figcaption>The preview at rest against the drawing. The numbers are today's payouts (D34), and the arc shows your team's ink.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="polish-crosshair">
+    <div class="sechead"><span class="eyebrow">10-27 · replaces the crosshair</span><h2>NewCrossHair</h2>
+      <p class="muted">As drawn: a thin 58 px ring at 48 % white, an 8 px dot, and four round-capped spread lines at ±177 / ±56 px, the four sides of a diamond, spread wide. It keeps today's crosshair rules (bloom speeds, hit colours, enemy red, the squid tilt). <b>10-27, you:</b> the ink arc now sits where your frame draws it, clear of the ring, and turns with the crosshair in Ink Form. Video zoomed 2×.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_polish_crosshair.jpg" src="videos/polish_crosshair.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">H1</td><td>Lands (match start, respawn)</td><td>The ring <b>draws itself</b> clockwise from 12 o'clock, the dot pops, the four lines <b>fly in</b> from further out, one after another.</td></tr>
+          <tr><td class="k">H2</td><td>Firing</td><td>Every shot <b>kicks the lines out</b> along their diagonals and flicks the dot; they settle back when you stop (today's bloom speeds). The aim point never moves.</td></tr>
+          <tr><td class="k">H3</td><td>Each gun</td><td>The drawing is the rifle's rest. The pistol sits tighter, the SMG a little wider, the shotgun ×1.3 with a hard kick per blast. A switch shrinks the lines away where they are and grows them back at the new gun's rest, so they never cross the ink arc.</td></tr>
+          <tr><td class="k">H4</td><td>A hit</td><td>The lines <b>snap in</b> and back and the ring flashes white; a <b>headshot</b> flashes everything <b>gold</b> and pops the dot.</td></tr>
+          <tr><td class="k">H5</td><td>Your splat</td><td>The lines <b>close into a diamond</b> that frames the ring and the ink arc, flash <b>red</b> and spring back out; the ring pops; a <b>ring of your ink</b> bursts from outside the diamond and droplets fly off its lines.</td></tr>
+          <tr><td class="k">H6</td><td>An enemy under your aim</td><td>Everything tints <b>red</b> (today's hover rule); a hit still flashes white.</td></tr>
+          <tr><td class="k">H7</td><td>Aiming (right mouse)</td><td>The lines <b>glide in to half</b> the spread and the ring tightens; firing kicks half as much.</td></tr>
+          <tr><td class="k">H8</td><td>Ink Form (squid) <span class="new">10-27</span></td><td>Dims to 30 %, the lines <b>burst out</b>, and it <b>tilts 20°</b> toward the way you swim (today's rule). <b>The ink arc turns with it</b> and stays at full strength while it refills.</td></tr>
+          <tr><td class="k">H9</td><td>Sniper charge · RPG re-arm</td><td>Sniper: the lines close in as it charges and the <b>ring fills</b> clockwise. RPG: the ring <b>refills</b> clockwise while it re-arms. (Not in the videos.)</td></tr>
+          <tr><td class="k">H10</td><td>Hidden</td><td>Map open, splatted, inspect, Super Jump: hidden as today; a respawn plays H1.</td></tr>
+          <tr><td class="k">H11</td><td>The ink arc <span class="new">10-27</span></td><td>Sits where your frame draws it, <b>17 px clear of the ring</b> (its old spot overlapped the new ring). Nothing touches it: the ring's splat pop, the aiming lines, the splat diamond and a gun switch all keep clear.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="polish-xp">
+    <div class="sechead"><span class="eyebrow">10-27 · replaces the coin line</span><h2>XP Feed</h2>
+      <p class="muted">As drawn: an off-white icon and “[+N Coins] Reason” in Fredoka, white fading to warm white, with a thin dark outline and a hard shadow; lines 35.5 px apart, centred over the ability row. It sits 60 px higher than drawn so the newest line clears the ability icons. Video zoomed 1.45×.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_polish_xp_feed.jpg" src="videos/polish_xp_feed.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">XP1</td><td>A reward</td><td>The line takes the bottom slot once the older lines have stepped out of it (they never overlap). Its icon <b>stamps in</b> (×1.6 → 1 with a small turn); the words <b>wipe in</b> left to right with a 14 px slide; the number <b>counts up from 0 in gold</b>, then turns the drawn white with a punch; one glint crosses the words.</td></tr>
+          <tr><td class="k">XP2</td><td>Ink</td><td>A small <b>blot of your team's ink</b> splats on under the icon and throws 4 droplets, then dries away by 0.6 s. No drips.</td></tr>
+          <tr><td class="k">XP3</td><td>One splat's lines</td><td>Kill, then Headshot, then Dominating, <b>0.18 s apart</b>, so they stack one by one.</td></tr>
+          <tr><td class="k">XP4</td><td>Icons</td><td>Headshot: the target <b>spins in</b> a quarter turn and its dot pulses gold. Dominating: the crown drops in and flashes gold. Assist: the + badge pops. Kill: the skull stamps.</td></tr>
+          <tr><td class="k">XP5</td><td>Stack</td><td><b>Newest at the bottom</b>; older lines step up a row on a spring (as drawn, Kill sits above its Headshot).</td></tr>
+          <tr><td class="k">XP6</td><td>Leaving</td><td><b>3 s after the newest line</b>, they leave oldest first: fade, rise 10 px, shrink a little.</td></tr>
+          <tr><td class="k">XP7</td><td>Limit</td><td>Four lines at most; a fifth pushes the oldest out.</td></tr>
+          <tr><td class="k">XP8</td><td>Coins</td><td>3-5 coins fly from the number to the <b>currency pill</b>, which slides in, counts up and leaves 3.5 s later, as now.</td></tr>
+          <tr><td class="k">XP9</td><td>Map open · phones</td><td>Hidden while the big map is open (live rule); on phones, the newest 2 lines, raised with the touch ability row.</td></tr>
+        </tbody></table></div>
+    </div>
+    <p class="muted">The numbers are today's payouts (Kill 5, Headshot +3, Dominating +5 for the splat that makes a 3-streak, Assist 3); the drawing's 75 / 25 read as samples. Dominating and Assist have no drawn icon yet, so the preview draws a crown and a small skull with a + badge.</p>
+  </section>
+
+  <section id="polish-decisions">
+    <div class="sechead"><span class="eyebrow">10-27 · open</span><h2>Decisions for the edit</h2>
+      <p class="muted"><span class="star">★</span> marks my recommendation, and it's what the videos show. None is chosen yet.</p></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>Question</th><th>Recommended</th><th>Other choice</th></tr></thead>
+      <tbody>
+        <tr><td class="k">D31</td><td>What the XP Feed replaces</td><td class="rec"><span class="star">★</span> The coin line (the orange “Splatted” line your frame drops); the bottom-left kill feed stays as drawn</td><td class="alt">Also replace the bottom-left kill feed (no kill feed)</td></tr>
+        <tr><td class="k">D32</td><td>Where it sits</td><td class="rec"><span class="star">★</span> Raised 60 px so its newest line clears the ability icons (the coin line's rule)</td><td class="alt">As drawn (its lower line sits on the ability icons)</td></tr>
+        <tr><td class="k">D33</td><td>Order</td><td class="rec"><span class="star">★</span> Newest at the bottom, older lines step up (as drawn)</td><td class="alt">Newest on top</td></tr>
+        <tr><td class="k">D34</td><td>Words and numbers</td><td class="rec"><span class="star">★</span> Today's payouts: +5 Kill, +3 Headshot, +5 Dominating, +3 Assist</td><td class="alt">The drawing's 75 / 25 (an economy change)</td></tr>
+        <tr><td class="k">D35</td><td>Icons for Dominating and Assist (not drawn)</td><td class="rec"><span class="star">★</span> A crown, and a small skull with a + badge, in the same off-white style (redraw them in Figma if you like)</td><td class="alt">Reuse the skull for both</td></tr>
+        <tr><td class="k">D36</td><td>Count-up colour</td><td class="rec"><span class="star">★</span> Gold while counting, then the drawn white</td><td class="alt">White throughout</td></tr>
+        <tr><td class="k">D37</td><td>Ink under the icon</td><td class="rec"><span class="star">★</span> A small blot of your ink + 4 droplets, no drips</td><td class="alt">None (flat)</td></tr>
+        <tr><td class="k">D38</td><td>Which guns get NewCrossHair</td><td class="rec"><span class="star">★</span> Every gun: each class shows in where the lines rest and how hard they kick; the sniper charge and RPG re-arm show in the ring</td><td class="alt">Rifle, pistol and SMG only; the sniper, shotgun and RPG keep today's crosshairs</td></tr>
+        <tr><td class="k">D39</td><td>Hit feedback</td><td class="rec"><span class="star">★</span> The lines move (snap in on a hit, a diamond on a splat) and flash white / gold / red</td><td class="alt">Colour flashes only</td></tr>
+        <tr><td class="k">D40</td><td>Aiming</td><td class="rec"><span class="star">★</span> Lines in to half, ring a little smaller</td><td class="alt">No change when aiming</td></tr>
+        <tr><td class="k">D41</td><td>Squid</td><td class="rec"><span class="star">★</span> Today's squid rule on the new parts (dim, burst out, 20° tilt); the ink arc turns with it (decided, you 10-27)</td><td class="alt">Hide the crosshair while swimming</td></tr>
+        <tr><td class="k">D42</td><td>Rollback</td><td class="rec"><span class="star">★</span> One switch each: the crosshair's style (“New”, or today's “Rig”) and the coin feed's style (“XP”, or today's “Goo” line)</td><td class="alt">—</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="feature" id="final">
+    <div class="sechead"><span class="eyebrow">Every pick chosen · 10-21</span><h2>The final look</h2>
+      <p class="muted">The whole HUD as chosen on 10-21 and built that evening (before the 10-27 edit above): a 24-second round at full size with no captions, then the same HUD on a phone.</p></div>
+    <video controls muted loop playsinline preload="metadata" poster="videos/poster_look.jpg" src="videos/final_look.mp4"></video>
+    <figure>
+      <img src="art/phone_still.jpg" alt="The final HUD on a wide phone screen: the round map with M MAP at the top left with SETTINGS and INSPECT buttons beside it and EMOTE and BOARD under it; the clock and both Points splats at the top centre over six player cards (you 4th, marked in yellow); the orange announcement plate reading LIAMBORN IS ON A 5 SPLAT STREAK with the name in lime and the 5 in yellow; the Tidal Slam ready banner below it; the crosshair and ink arc in the middle; one coin line reading 8 Splatted Eva_cookie24!; the three ability slots above the three gun cards at the bottom centre; the tag counter, four kill feed rows and the coin pill on the right; round touch buttons for melee, slide, zoom, reload, bomb, special (lit), squid, fire and jump at the bottom right; a faint move stick and the HP bar at the bottom left." width="1920" height="1080">
+      <figcaption>Phones (D29): the HUD is fit to the phone's height, and each part keeps its own edge. The top 10 shows the top 5 + you, and the coin feed shows only its main line. The abilities, gun row and kill feed sit at today's touch spots, and the key hints and gun name hide, as today. The coin pill rises clear of the touch buttons. The buttons are today's, drawn simply. Team inks come from the match palette in the game; the preview uses lime and pink.</figcaption>
+    </figure>
+  </section>
+
+  <div class="pair">
+    <figure>
+      <img src="art/figma_final.jpg" alt="The FinalGameplayHUD frame from Figma: a round minimap with an M MAP plate at the top left; a dark clock panel reading 01:51 TDM between a lime and a pink Points splat, each showing 75; a row of seven ink splat player cards ranked 1st to 7th with a trophy on 1st and kill counts; a tag counter reading 19 and 2 Streak at the top right; an orange goo plate reading LIAMBORN IS ON A 5 KILL STREAK right under the cards; a coin pill reading 100,460 on the right; an orange goo coin line reading 915 Tagged Eva! with smaller bonus lines under it; four dark kill feed strips at the bottom left; three gun cards and key hints at the bottom right." width="1920" height="1080">
+      <figcaption>The frame as drawn (the two Points splats and your new Announcement plate sit on the page above the group and are added back here).</figcaption>
+    </figure>
+    <figure>
+      <img src="art/preview_still.jpg" alt="The preview at rest: the same layout drawn by the motion preview, with ten player cards (you are 4th, marked in yellow), the announcement LIAMBORN IS ON A 5 SPLAT STREAK on its orange goo plate right under the cards, a coin line reading 13 Splatted Eva_cookie24! with Dominating and Headshot bonus lines, the currency pill, the kill feed above the HP bar at the bottom left, today's three ability cards at the bottom centre and the live gun cards at the bottom right." width="1920" height="1080">
+      <figcaption>The preview at rest: today's HP bar, ability row, gun cards and key hints are drawn in, and the kill feed sits above the HP bar.</figcaption>
+    </figure>
+  </div>
+
+  <figure>
+    <img src="art/scale_compare.jpg" alt="Your reference screenshot next to the plan's preview at the same width: the clock, the Kill Streak counter, the player cards, the coin lines, the currency pill, the kill feed and the ability slots take about the same space in both." width="1940" height="631" style="aspect-ratio: 1940 / 631">
+    <figcaption>Sizes matched to your screenshot (left) on 10-21: clock and Points ×0.9, top 10 ×0.85, coin feed and the ability pop-up ×0.8, currency pill ×0.85, kill feed ×0.92; the Kill Streak counter and ability slots already matched. The announcement plate keeps its Figma size (685 × 99), as you asked later that day.</figcaption>
+  </figure>
+
+  <section id="points11">
+    <div class="sechead"><span class="eyebrow">Your list</span><h2>Your 11 points, and where each one is</h2></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>You asked</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td class="k">1</td><td>Animate, tween and add effects to everything; ink and goo welcome</td><td>The shared goo kit (drips, sprays, jelly, the plates' wiggle giggle, ink rings, count-ups) is used in every new part below; the ability row and gun cards stay as live</td></tr>
+        <tr><td class="k">2</td><td>Use the current abilities, with their current cooldown and animation</td><td><a href="#abilities">Abilities</a>: the row exactly as in the game today: the 10 s dark-liquid cooldown and today's motion</td></tr>
+        <tr><td class="k">3</td><td>The same motion as the weapons</td><td><a href="#abilities">Gun cards</a>: they keep their live motion too, so both rows move as they do today</td></tr>
+        <tr><td class="k">4</td><td>Announce streaks every 5 splats, in your own words</td><td><a href="#announce">Announcements</a>: "<b>LIAMBORN IS ON A 5 SPLAT STREAK</b>" on your Figma Announcement plate (your sample says KILL; your "splat" wording is kept)</td></tr>
+        <tr><td class="k">5</td><td>Money earned above the abilities, like the video, with ink</td><td><a href="#coins">Coin feed</a>: the orange goo plate, count-up and stacked bonus lines</td></tr>
+        <tr><td class="k">6</td><td>Currency pill only when coins are awarded</td><td><a href="#coins">Currency pill</a>: hidden at rest, slides in with the coins, leaves after</td></tr>
+        <tr><td class="k">7</td><td>Top right: your kills and your streak</td><td><a href="#announce">Tag counter</a></td></tr>
+        <tr><td class="k">8</td><td>The clock shows the mode and the time left</td><td><a href="#top">Clock + mode</a></td></tr>
+        <tr><td class="k">9</td><td>Points animate when a team scores</td><td><a href="#top">Points splats</a></td></tr>
+        <tr><td class="k">10</td><td>Top 10 only; you as the 10th with your real place when lower</td><td><a href="#top">Top 10</a></td></tr>
+        <tr><td class="k">11</td><td>Ability available → the video's notification</td><td><a href="#abilities">The ready banner</a>: "<b>Tidal Slam ready! [X]</b>" on the orange goo plate behind the "Splatted" line</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="feature" id="match">
+    <div class="sechead"><span class="eyebrow">The same round, with captions</span><h2>Everything together</h2>
+      <p class="muted">A 24-second round: the match start, two of your splats with coins and your 5 Splat Streak, the special coming ready, their comeback and a new 1st, then the last 10 seconds.</p></div>
+    <video controls muted loop playsinline preload="metadata" poster="videos/poster_match.jpg" src="videos/final_match.mp4"></video>
+  </section>
+
+  <section id="top">
+    <div class="sechead"><span class="eyebrow">Points 8, 9, 10</span><h2>Clock, Points splats, top 10</h2>
+      <p class="muted">The top of the screen. Video zoomed 1.25×; the match start is in the intro video under it.</p></div>
+    <div class="part">
+      <div class="feature">
+        <video controls muted loop playsinline preload="metadata" poster="videos/poster_top.jpg" src="videos/final_top.mp4"></video>
+        <video controls muted loop playsinline preload="metadata" poster="videos/poster_intro.jpg" src="videos/final_intro.mp4"></video>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">C1</td><td>Match start</td><td>The clock panel drops in; the mode (<b>TDM</b>, <b>CTF</b>, <b>FFA</b>) stamps in and its target icon spins once.</td></tr>
+          <tr><td class="k">C2</td><td>Each second</td><td>Only the digits that change roll up.</td></tr>
+          <tr><td class="k">C3-C4</td><td>1:00 / last 10 s</td><td>Yellow at 1:00, red at 0:10, with a kick <span class="live">live</span>. In the last 10 s the panel's edge pulses red and the icon wobbles; the countdown ring moves into the announcement spot so it no longer covers the cards (it waits while an announcement plate is up).</td></tr>
+          <tr><td class="k">C5</td><td>Overtime</td><td>The mode flips to <b>OVERTIME</b> and the clock counts up from +0:00.</td></tr>
+          <tr><td class="k">S1</td><td>Points: match start</td><td>Each splat slides out from under the clock and splats on; "Points" stamps in and the score counts up from 0.</td></tr>
+          <tr><td class="k">S2</td><td>Points: a team scores</td><td>Its splat <b>jelly-squashes</b> and flashes, the number rolls up and <b>punches ×1.38</b> with a wobble, it <b>throws ink drops and sprays droplets</b>, and <b>3 drips</b> slide off its bottom.</td></tr>
+          <tr><td class="k">S3-S4</td><td>Leading / tie</td><td>The leader's splat grows a little and breathes like jelly (this replaces the Leading! badge); a tie puts both back.</td></tr>
+          <tr><td class="k">R1</td><td>Top 10: match start</td><td>Cards pop in from 1st outward; the trophy drops onto the 1st card.</td></tr>
+          <tr><td class="k">R2-R3</td><td>A splat / rank change</td><td>The killer's card punches and its count pops with a spray; cards slide to their new places and the climber hops; rank labels flip.</td></tr>
+          <tr><td class="k">R4</td><td>A new 1st</td><td>The trophy <b>jumps in an arc</b> to the new leader and lands with sparkles; "<b>OTTOLU12 TOOK 1ST!</b>"</td></tr>
+          <tr><td class="k">R5</td><td>You below 10th</td><td>The <b>10th card is you, labelled with your real place</b> ("13th"); climbing back in, your card slides to its rank. Your label is yellow with a ▼ over your card.</td></tr>
+          <tr><td class="k">R6-R7</td><td>Splatted / respawn</td><td>Grey, ✕, droop; colour back with a pop and an ink ring <span class="live">live</span>.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="announce">
+    <div class="sechead"><span class="eyebrow">Points 4, 7</span><h2>Tag counter and announcements</h2>
+      <p class="muted">Your kills and streak at the top right, and the announcement plate right under the top 10, as your Figma Announcement draws it. Video zoomed 1.12×.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_streaks.jpg" src="videos/final_streaks.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">K1</td><td>Match start</td><td>The tag counter slides in from the right; its icon spins in; the kills count up.</td></tr>
+          <tr><td class="k">K2</td><td>You splat someone</td><td>The kills roll up and punch; the icon <b>kicks a quarter turn</b>; the streak line counts up and pops.</td></tr>
+          <tr><td class="k">K3</td><td>Every 5th in a row</td><td>The streak line flashes gold, a <b>shine crosses the panel</b> and two sparkles twinkle; no drips or droplets.</td></tr>
+          <tr><td class="k">K4</td><td>You're splatted</td><td>The streak line sinks and fades, then reads "0 Streak" dimmed.</td></tr>
+          <tr><td class="k">N1-N3</td><td>Any announcement</td><td>Your Figma <b>Announcement</b> plate at its size (685 × 99): the coin line's orange goo plate with one outlined line in capitals, its names and numbers in colour (below). The plate and its words <b>move as one</b>, calmly: a gentle pop, a small wiggle as it lands (settled in about half a second), the droplets nudge out, the words fade in; it holds 2.2 s, then <b>dries away</b>.</td></tr>
+          <tr><td class="k">N4</td><td>Any player, every 5 splats</td><td>"<b>EVA_COOKIE24 IS ON A 5 SPLAT STREAK</b>": the name in their team's ink, the number in yellow; 10, 15, 20 … read the same.</td></tr>
+          <tr><td class="k">N5</td><td>Your own streak</td><td>The same plate with your name; the tag counter does the celebrating (K3).</td></tr>
+          <tr><td class="k">N7</td><td>A new 1st</td><td>"<b>EVA_COOKIE24 TOOK 1ST!</b>" (the name in their ink, 1ST in yellow) while the trophy jumps across the cards, at most one every 6 s.</td></tr>
+          <tr><td class="k">N9</td><td>Flag events (CTF)</td><td>"<b>PINK TOOK YOUR FLAG!</b>" on the same plate: PINK in pink, YOUR FLAG in your team's ink; plus dropped / returned / captured.</td></tr>
+        </tbody></table></div>
+    </div>
+    <figure>
+      <img src="art/announcement_compare.jpg" alt="Two strips on the same sky: on top, your Figma Announcement plate, an orange goo splat with droplets and the white outlined words LIAMBORN IS ON A 5 KILL STREAK; below, the preview's plate at the same size and spot reading LIAMBORN IS ON A 5 SPLAT STREAK." width="1450" height="564" style="aspect-ratio: 1450 / 564">
+      <figcaption>Your Announcement plate in Figma (top) and in the preview (bottom), same size and spot, right under the top 10. The preview adds your colours (the name in its team's ink, the number in yellow) and keeps point 4's "splat" where your sample says KILL (D9). One line at a time: flag events first, then your streak, then other streaks and new 1sts. Ability banners keep their own row, so they never wait behind these.</figcaption>
+    </figure>
+    <div class="panel">
+      <h3>Colours in the notifications (your 10-21 pick)</h3>
+      <ul>
+        <li><span class="sw" style="background:#a2f00c"></span><span class="sw" style="background:#fd3ae4"></span>A player's name, or a team word (PINK), in that team's ink; <b>YOUR FLAG</b> in yours.</li>
+        <li><span class="sw" style="background:#ffde36"></span>The numbers that count in yellow: the streak (5, 10 …) and <b>1ST</b>.</li>
+        <li><span class="sw" style="background:linear-gradient(90deg,#ffffff,#9c9c9c,#e0e0e0)"></span><span class="sw" style="background:linear-gradient(90deg,#70ff91,#00bc2c,#70ff91)"></span><span class="sw" style="background:linear-gradient(90deg,#6efff3,#0095ff,#6efff3)"></span><span class="sw" style="background:linear-gradient(90deg,#ff00ee,#9900ff,#ff00ee)"></span><span class="sw" style="background:linear-gradient(90deg,#ffea00,#ff8000,#ffea00)"></span>An ability's name in its rarity's gradient (the game's Common, Uncommon, Rare, Epic, Legendary looks), with a ring of that colour round its icon. Tidal Slam is Rare.</li>
+        <li>On the coin line, the splatted player's name in their team's ink.</li>
+        <li>Everything else stays white, with the dark outline.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="coins">
+    <div class="sechead"><span class="eyebrow">Points 5, 6</span><h2>Coin feed and currency pill</h2>
+      <p class="muted">The coin feed sits right above the ability row (raised 60 px so its faded lines clear the ability art); the currency pill only shows while coins come in. Video zoomed 1.45×.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_coins.jpg" src="videos/final_coins.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">M1</td><td>A reward</td><td>The orange plate and its line <b>move as one</b>: a gentle pop and a small wiggle as it lands, the droplets nudge out; the coin pops a little; the amount <b>counts up</b> with a white smear; the reason fades in, the splatted player's name in their team's ink. No drips.</td></tr>
+          <tr><td class="k">M2</td><td>A bonus (Headshot, Dominating)</td><td>It <b>drops in on top</b> of the bonus stack; the big amount <b>counts up to the new total</b> (the video's look); the plate and its line pulse together.</td></tr>
+          <tr><td class="k">M3</td><td>A new reward</td><td>The last one shrinks into the faded history lines (42 % and 22 %, as drawn).</td></tr>
+          <tr><td class="k">M4</td><td>Leaving</td><td>Bonus lines fade bottom-up; the plate <b>dries away</b> with its line.</td></tr>
+          <tr><td class="k">M5</td><td>Coins fly</td><td>3-6 coins arc to the currency pill, spinning.</td></tr>
+          <tr><td class="k">B1-B2</td><td>Currency pill</td><td><b>Hidden at rest</b>; slides in from the right as coins start flying, with a shine.</td></tr>
+          <tr><td class="k">B3</td><td>Coins land</td><td>The balance <b>counts up in yellow</b> (the video's look), then pops white; the coin spins and bumps.</td></tr>
+          <tr><td class="k">B4</td><td>Leaving</td><td>3.5 s after its count ends it slides back out.</td></tr>
+        </tbody></table></div>
+    </div>
+    <p class="muted">The numbers are today's payouts: Splat 5, Headshot +3, Dominating +5 (the 3rd splat in a row), Assist 3. They are paid at match end as now; the pill shows your balance plus what this round has earned so far.</p>
+  </section>
+
+  <section id="abilities">
+    <div class="sechead"><span class="eyebrow">Points 2, 3, 11</span><h2>Abilities (as in the game today) and the ready banner</h2>
+      <p class="muted">You asked to keep the previous cooldown and today's animation, so the ability row stays exactly as it is in the game: your 10-16 look, with the dark liquid cooldown and no splash, rings or droplets. The only new thing is the video's notification when a lock ends. The gun cards keep their live motion too; the video ends with them switching. Zoomed 1.3×, with the real 10 s cooldown.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_abilities.jpg" src="videos/final_abilities.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">A1</td><td>Match start / respawn</td><td>The slots land with the HUD's entrance, growing in with a small turn; the key letters pop after <span class="live">live</span>.</td></tr>
+          <tr><td class="k">A2</td><td>Use</td><td>A small press; <b>dark liquid floods the slot</b> and shows <b>10</b> <span class="live">live</span>.</td></tr>
+          <tr><td class="k">A3</td><td>Cooling</td><td>The liquid drains with the time left, its surface <b>sloshes</b> on every tick and three bubbles rise; the number counts 10 … 1; the icon is hidden, the key and name dim <span class="live">live</span>.</td></tr>
+          <tr><td class="k">A4</td><td>Pressed while cooling, or Z (SOON)</td><td>The slot shakes and the number flashes red; the G hint shakes too <span class="live">live</span>.</td></tr>
+          <tr><td class="k">A5</td><td>Ready</td><td>The last liquid drains and the <b>icon comes back with a light shine</b> <span class="live">live</span>.</td></tr>
+          <tr><td class="k">N8</td><td>The ready banner (point 11) <span class="new">new</span></td><td>The video's notification on the <b>"Splatted" background</b>: the ability's <b>icon in a dark circle</b> ringed in its <b>rarity's colour</b>, "<b>Tidal Slam ready!</b>" with the name in its rarity's gradient, and the key cap on the coin line's <b>orange goo plate</b>. Plate, icon, words and key <b>move as one</b> with the announcement's calm pop and small wiggle; the icon and key pop a little (no spin), the words fade in; it dries away like the coin line, with no drips. It replaces today's "Special Ability! Press X" pill.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="feed">
+    <div class="sechead"><span class="eyebrow">Moved</span><h2>Kill feed, bottom left</h2>
+      <p class="muted">The frame's slanted strips with "Attacker » Victim", just above your HP bar (which stays where you put it on 10-18), newest at the bottom. Video zoomed 1.9×.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_feed.jpg" src="videos/final_feed.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">F1</td><td>New row</td><td>The strip wipes in from the left, the attacker slides, the » pops, the victim stamps in, a shine crosses it.</td></tr>
+          <tr><td class="k">F2</td><td>Stack</td><td>Older rows step up; past five, the oldest leaves.</td></tr>
+          <tr><td class="k">F3</td><td>Leaving</td><td>After 8 s a row slides out left and fades <span class="live">live timing</span>.</td></tr>
+          <tr><td class="k">F4</td><td>Your splat / your elimination</td><td>Gold row / red row with a small pop (your 10-16 pick); names in team inks, yours yellow; FredokaOne (your 10-19 fix).</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="kept">
+    <div class="sechead"><span class="eyebrow">Unchanged or moved</span><h2>What else happens to today's HUD</h2></div>
+    <div class="cols">
+      <div class="panel"><h3>Moved</h3><ul>
+        <li><b>Map</b> to the top left as drawn, with its live motion (spring-in sweep, the big-map fly) and the frame's dark M MAP plate.</li>
+        <li><b>Countdown ring</b> (last 10 s) into the announcement spot, off the cards.</li>
+      </ul></div>
+      <div class="panel"><h3>Kept as live</h3><ul>
+        <li>The gun cards and the weapon name (your 10-19 / 10-20 fixes).</li>
+        <li>The HP bar, the crosshair rig and ink arc, the key hints (Settings shows K), the version line.</li>
+        <li>Call-outs: GO!, 1 MINUTE LEFT!, your Double Splat banners, QUEST COMPLETE!</li>
+      </ul></div>
+      <div class="panel"><h3>Corners, as drawn</h3><ul>
+        <li><b>10 px</b> on every corner of the Clock, Kill Streak, Coins, each Kill Feed strip and the M MAP plate, round even on the slanted sides; glosses and shines stay inside.</li>
+        <li><b>5 px</b> on the key caps and the gun cards' key badges (as live).</li>
+        <li>In Roblox these slanted panels become 9-slice pictures, because UICorner only rounds rectangles; the strip still stretches with the names.</li>
+      </ul></div>
+      <div class="panel"><h3>Retired</h3><ul>
+        <li>The Trythis timer pill, score pills, tug-of-war meter and Leading! badges.</li>
+        <li>The 10 + 10 cards with HP bars (now one top-10 row).</li>
+        <li>Today's "[+5 Coins] Kill" lines and the "Special Ability! Press X" pill.</li>
+      </ul></div>
+    </div>
+    <p class="muted">On 10-16 you asked for no added slime. Today you invited ink and goo, so it's in, behind one switch (<code>GooFx = false</code>) for the flat look.</p>
+  </section>
+
+  <section id="decisions">
+    <div class="sechead"><span class="eyebrow">Chosen 10-21</span><h2>Decisions</h2>
+      <p class="muted">Every recommended pick is chosen (you, 10-21), and it is what the videos show. D31-D42 for the 10-27 edit are open, under “Decisions for the edit” above.</p></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>Question</th><th>✓ Chosen</th><th>Not chosen</th></tr></thead>
+      <tbody>
+        <tr><td class="k">D1</td><td>Bottom-left layout</td><td class="rec">HP bar stays; the kill feed sits just above it; map top left</td><td class="alt">The feed exactly as drawn and the HP bar moves up</td></tr>
+        <tr><td class="k">D2</td><td>Kill feed font</td><td class="rec">FredokaOne (your 10-19 fix)</td><td class="alt">Nunito ExtraBold as drawn</td></tr>
+        <tr><td class="k">D3</td><td>Kill feed colours</td><td class="rec">Team inks, you yellow; gold / red rows for your splats / deaths</td><td class="alt">As drawn: dark rows, cyan and pink-red names</td></tr>
+        <tr><td class="k">D4</td><td>Feed order</td><td class="rec">Newest at the bottom</td><td class="alt">Newest on top</td></tr>
+        <tr><td class="k">D5</td><td>Gun picture in a row</td><td class="rec">As drawn: names and » only</td><td class="alt">Keep the gun sketch</td></tr>
+        <tr><td class="k">D6</td><td>Top-10 order and number</td><td class="rec">Kills (today's roster order)</td><td class="alt">The TAB board's score and order</td></tr>
+        <tr><td class="k">D7</td><td>Marking you</td><td class="rec">Yellow rank label + a yellow ▼</td><td class="alt">Yellow kill count</td></tr>
+        <tr><td class="k">D8</td><td>Leading!</td><td class="rec">Retired: the leader's Points splat grows and breathes</td><td class="alt">Keep the Leading! splat</td></tr>
+        <tr><td class="k">D9</td><td>Streak wording</td><td class="rec">"&lt;NAME&gt; IS ON A &lt;N&gt; SPLAT STREAK": your Figma sentence with point 4's "splat"</td><td class="alt">As drawn: "… KILL STREAK" · add tier words over the plate</td></tr>
+        <tr><td class="k">D10</td><td>Your own streak</td><td class="rec">The same plate as everyone's; the tag counter celebrates it; no duplicate KillBanner line</td><td class="alt">A gold medal beside the plate (not in the drawing)</td></tr>
+        <tr><td class="k">D11</td><td>Where streaks come from</td><td class="rec">A small server Streak value, right for players who join mid-round</td><td class="alt">Client only (a late joiner starts from 0)</td></tr>
+        <tr><td class="k">D12</td><td>"&lt;Name&gt; took 1st!"</td><td class="rec">Yes, at most every 6 s</td><td class="alt">No</td></tr>
+        <tr><td class="k">D13</td><td>Ability banners</td><td class="rec">"&lt;Ability&gt; ready!" for the special and the grenade</td><td class="alt">Also "activated!" on use · special only</td></tr>
+        <tr><td class="k">D14</td><td>Banner row</td><td class="rec">Its own row, replacing the Special pill</td><td class="alt">Queued with the announcements</td></tr>
+        <tr><td class="k">D15</td><td>Coin feed spot</td><td class="rec">As drawn, raised 60 px</td><td class="alt">Exactly as drawn (it touches the ability art)</td></tr>
+        <tr><td class="k">D16</td><td>Coin wording</td><td class="rec">"Splatted &lt;Name&gt;!", "Headshot!", "Dominating!", "Assist!"</td><td class="alt">"Tagged &lt;Name&gt;!" as drawn</td></tr>
+        <tr><td class="k">D17</td><td>Coin amounts</td><td class="rec">Today's payouts</td><td class="alt">New bonuses for feats (an economy change)</td></tr>
+        <tr><td class="k">D18</td><td>The pill's number</td><td class="rec">Balance + this round's coins</td><td class="alt">The real balance only</td></tr>
+        <tr><td class="k">D19</td><td>When the pill shows</td><td class="rec">Only while coins come in</td><td class="alt">Always</td></tr>
+        <tr><td class="k">D20</td><td>Coins fly to the pill</td><td class="rec">Yes</td><td class="alt">No</td></tr>
+        <tr><td class="k">D21</td><td>Clock format</td><td class="rec">"01:51" as drawn</td><td class="alt">"1:51" as today</td></tr>
+        <tr><td class="k">D22</td><td>Overtime</td><td class="rec">OVERTIME + the clock counting up</td><td class="alt">"+0:00" as today</td></tr>
+        <tr><td class="k">D23</td><td>Countdown ring</td><td class="rec">Into the announcement spot; it waits while a plate is up</td><td class="alt">Where it is, over the middle cards</td></tr>
+        <tr><td class="k">D24</td><td>Mode icon</td><td class="rec">The frame's target icon for every mode</td><td class="alt">One icon per mode (new art)</td></tr>
+        <tr><td class="k">D25</td><td>Ink colours</td><td class="rec">From the match palette</td><td class="alt">Fixed lime / pink</td></tr>
+        <tr><td class="k">D26</td><td>Goo</td><td class="rec">On, with a switch for flat</td><td class="alt">Flat only</td></tr>
+        <tr><td class="k">D27</td><td>Announcement look</td><td class="rec">Decided: your Figma Announcement plate (1213:823) as drawn and at its size, in the ability banner's motion</td><td class="alt">—</td></tr>
+        <tr><td class="k">D30</td><td>Coloured words</td><td class="rec">Decided: names and team words in their team's ink, streak numbers and 1ST in yellow, ability names in their rarity</td><td class="alt">—</td></tr>
+        <tr><td class="k">D28</td><td>Points splat sides</td><td class="rec">Your team on the left in your ink</td><td class="alt">Lime always left</td></tr>
+        <tr><td class="k">D29</td><td>Phones</td><td class="rec">Top 5 + you; the main coin line only; abilities, guns and kill feed at today's touch spots; the coin pill above the touch buttons (<a href="#final">see the phone</a>)</td><td class="alt">Same as PC, scaled</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section id="build">
+    <div class="sechead"><span class="eyebrow">Built 10-21 · the 10-27 edit after you approve</span><h2>How it was built, and the edit</h2>
+      <p class="muted">Steps 1-7 were done on 10-21 (record: <code>build/CHANGES.md</code>). Steps 8-10 are the 10-27 edit and wait for your go-ahead.</p></div>
+    <ol>
+      <li>Re-check the code map in Studio (it was read with Studio closed).</li>
+      <li>Import the new Figma parts into Drafts: clock, both Points splats, the top-10 card and trophy, tag counter, goo coin plate, the Announcement plate (stretchable), currency pill, kill strip, M MAP plate. Ink parts become team-tintable pictures.</li>
+      <li>A new template (<code>Design = "Final"</code>) from today's, swapping the Trythis top bar for the new parts and moving the map and kill feed.</li>
+      <li>A new binder child (<code>GameplayHUDNew.Final</code>) with the shared goo kit, hooked to coins, flag events, streaks, lock ends and the countdown.</li>
+      <li>Small server changes: a Streak value per player, and the overtime start time.</li>
+      <li>Kill feed anchor options (bottom left, rows growing up), ability motion A1-A9, the currency number.</li>
+      <li>Specs, an Edit preview, TDM and CTF playtests, a one-step rollback to today's HUD, and a change log.</li>
+      <li><span class="new">10-27</span> <b>XP Feed:</b> import its parts (the two icons plus the crown and assist badge); native words with a gradient, outline and a shadow copy laid out like the words; a new binder on today's coin-reward hook, built from the coin-line code the HUD used before 10-21; the currency pill and flying coins stay; a style switch back to today's orange line.</li>
+      <li><span class="new">10-27</span> <b>NewCrossHair:</b> a “New” style inside today's crosshair rig, so it keeps today's spread, hit, enemy and squid rules, plus aiming, the splat diamond and the ring fill; ring, dot and lines as Roblox frames with soft glow pictures; the ink arc unchanged; a style switch back to today's rig.</li>
+      <li><span class="new">10-27</span> Specs for both, an Edit preview and a TDM playtest.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>Plan files: <code>reference/final_gameplay_hud/</code> (PLAN.md, code_map/MAP.md, preview/, videos/). Figma: Splatoon UI › InkShot › FinalGameplayHUD <code>1059:1884</code>, inside NewPolishedGameplay <code>1309:12</code> since 10-27 (XP Feed <code>1244:2</code>, NewCrossHair <code>1308:2</code>).</span>
+    <span>The videos are a browser mock-up of the motion at the frame's values; the ability cards come from a live capture and the grenade card is redrawn.</span>
+  </footer>
+</main>

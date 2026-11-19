@@ -1,0 +1,10 @@
+[
+{
+"old": "\t\t-- RESPAWN NOW on the splatted screen (UIController MatchHud SplattedScreen -> RequestRespawnNow ->\n\t\t-- MatchService RespawnNowRules): a splatted player may skip the rest of the respawn timer once MinDelay\n\t\t-- seconds have passed since the splat, unless less than MinRemaining seconds are left anyway. The\n\t\t-- button turns green exactly then (the client reads the same value). (Chat 40, user 2026-10-04: usable\n\t\t-- with 2-3 s left of the wave H modes' 5 s timer -> from 2.5 s after the splat.)\n\t\tRespawnNow = {",
+"new": "\t\t-- RESPAWN NOW on the splatted screen (UIController MatchHud SplattedScreen -> RequestRespawnNow ->\n\t\t-- MatchService RespawnNowRules). (2026-10-11, user request: \"it should auto respawn you when you didn't click\n\t\t-- respawn after the timer reached 0 seconds ... after 5 seconds\") The respawn delay (the mode's\n\t\t-- RespawnRules.Delay, else Time) is the death screen's countdown: when it reaches 0 the button turns ready and\n\t\t-- the server allows the request from exactly then (the record's RespawnReadyAt). A PLAYER who does not press it\n\t\t-- is respawned automatically AutoGrace seconds later (RespawnAt = RespawnReadyAt + AutoGrace; RespawnService\n\t\t-- Adapter.autoGrace); bots, and everyone while Enabled is false, respawn at the ready time. A request with at\n\t\t-- most MinRemaining seconds left before the automatic respawn is refused (it happens anyway). (Chat 40's early\n\t\t-- window, usable from MinDelay = 2.5 s into the 5 s timer, is gone: the countdown now ends when you may go.)\n\t\tRespawnNow = {"
+},
+{
+"old": "\t\t\tEnabled = true,\n\t\t\tMinDelay = 2.5,\n\t\t\tMinRemaining = 0.3,",
+"new": "\t\t\tEnabled = true,\n\t\t\tAutoGrace = 5,\n\t\t\tMinRemaining = 0.3,"
+}
+]

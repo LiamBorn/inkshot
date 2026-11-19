@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "\t    ignores a day that is not newer than the stored one and addSeen drops the older Shop keys.\n\n",
+  "new_string": "\t    ignores a day that is not newer than the stored one and addSeen drops the older Shop keys.\n\t  * (2026-11-11, FinalInventory pages build, inv2-data; reference/final_inventory_v2/build/CONTRACT.md §4.2) ... or\n\t    \"Title:<Id>\" of a Shared/Config/TitleConfig title (the Inventory's one-time shine on a title card, D16).\n\n"
+ },
+ {
+  "old_string": "local PassiveConfig: any = require(ReplicatedStorage.Shared.Config.PassiveConfig) -- its helpers are untyped\nlocal Arsenal = require(script.Parent.Arsenal)\n",
+  "new_string": "local PassiveConfig: any = require(ReplicatedStorage.Shared.Config.PassiveConfig) -- its helpers are untyped\nlocal TitleConfig = require(ReplicatedStorage.Shared.Config.TitleConfig) -- (2026-11-11, pages build) \"Title:<Id>\"\nlocal Arsenal = require(script.Parent.Arsenal)\n"
+ },
+ {
+  "old_string": "local SHOP_PREFIX = \"Shop:\" -- (Shop build, D18) the last Shop visit: \"Shop:<UTC day>\"\n\n",
+  "new_string": "local SHOP_PREFIX = \"Shop:\" -- (Shop build, D18) the last Shop visit: \"Shop:<UTC day>\"\nlocal TITLE_PREFIX = \"Title:\" -- (2026-11-11, FinalInventory pages build) a title card the Inventory showed\n\n"
+ },
+ {
+  "old_string": "\tend\n\treturn Passives.shopDay(key) ~= nil -- (Shop build, D18) the last Shop visit\n",
+  "new_string": "\tend\n\t-- (2026-11-11, FinalInventory pages build) the Inventory's one-time shine on a title card\n\tif string.sub(key, 1, #TITLE_PREFIX) == TITLE_PREFIX then\n\t\treturn TitleConfig.IsTitle(string.sub(key, #TITLE_PREFIX + 1))\n\tend\n\treturn Passives.shopDay(key) ~= nil -- (Shop build, D18) the last Shop visit\n"
+ }
+]

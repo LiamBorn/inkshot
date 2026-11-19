@@ -1,0 +1,223 @@
+--- code/received/GameplayScreen.lua	2026-10-06 16:52:09
++++ code/new/GameplayScreen.lua	2026-10-06 17:15:16
+@@ -35,6 +35,16 @@
+ 	the root (HealthBar); fills may be centre-anchored (they still grow from the bottom / left); an authored
+ 	Crosshair.AmmoSlot places the ammo text; the slots' key caps show the slot keys; a goal written in
+ 	capitals stays in capitals; text copies of the gradient "+Np" label are plain.
++	(2026-10-06, Figma Gameplay Polishing, user request) The screen's extra pieces:
++	  Minimap          the map card (bottom left): the corner minimap (MapController's MinimapView, mounted with
++	                   :MountMinimap) on its MapScreen; Keycap.Key = the key that holds the map (the designer's
++	                   TAB while Tab is bound to Map, else the Map key; hidden on touch, where the card itself
++	                   is the MAP button: MobileController)
++	  KillBanner, Countdown, Callout, SpecialPrompt   hidden here, driven by Screens/HudCallouts (MatchHud)
++	  EnemyHealthbar, IncomingShot                    looks only (hidden): Screens/EnemyBars copies the bar over
++	                                                  enemies, Screens/DamageArcs the arrow around the crosshair
++	  Device layouts   a part of the screen with a "TouchPosition" (UDim2) attribute moves there on touch (and
++	                   takes "TouchSize" when set), back to its authored place on PC / pad
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -54,6 +64,7 @@
+ local UiFx = require(script.Parent.Parent.Parent.Parent.Parent.UI.UiFx)
+ local WeaponIcon = require(script.Parent.Parent.WeaponIcon)
+ local RotationConfig = require(ReplicatedStorage.Shared.Config.RotationConfig)
++local InputConfig = require(ReplicatedStorage.Shared.Config.InputConfig)
+ local CombatTypes = require(ReplicatedStorage.Shared.Types.Combat)
+ 
+ type Store = Store.Store
+@@ -80,6 +91,9 @@
+ local POINTS_HOLD = 1.1
+ local GHOST_DELAY = 0.35
+ local INK_LOW = InkWarningModel.LowFraction -- (Chat 38) the gauge pulses red with the LOW INK message
++-- (2026-10-06, Gameplay Polishing) parts other modules show (HudCallouts) or copy (EnemyBars, DamageArcs)
++local RUNTIME_PARTS = { "KillBanner", "Countdown", "Callout", "SpecialPrompt", "EnemyHealthbar", "IncomingShot" }
++local MINIMAP_INSET = Vector2.new(0.9, 0.94) -- the minimap inside the card's screen (clear of its round corners)
+ 
+ export type FrameInfo = {
+ 	Dt: number,
+@@ -135,6 +149,15 @@
+ 	StateKey: string,
+ }
+ 
++-- (2026-10-06) a part that moves on touch ("TouchPosition" / "TouchSize" attributes)
++type DeviceLayout = {
++	Frame: GuiObject,
++	Position: UDim2,
++	Size: UDim2,
++	TouchPosition: UDim2,
++	TouchSize: UDim2,
++}
++
+ type Side = {
+ 	Box: GuiObject?,
+ 	Blob: ImageLabel?,
+@@ -211,6 +234,12 @@
+ 		_killText: string,
+ 		_killReady: boolean,
+ 		_loadoutColumn: { [string]: any }?,
++		_deviceLayouts: { DeviceLayout },
++		_minimap: GuiObject?,
++		_minimapKey: GuiObject?,
++		_minimapLabel: GuiObject?,
++		_minimapLabelHome: UDim2?,
++		_minimapContent: GuiObject?,
+ }
+ 
+ local GameplayScreen = {}
+@@ -280,6 +309,25 @@
+ end
+ 
+ -- The weapon of slot 1-3 (wave H Weapon* attributes; before Chat 32: primary = WeaponId, utility = SubWeaponId).
++-- (2026-10-06) Tab holds the map on keyboards (InputConfig's Map action): the card shows the designer's "TAB".
++local function mapOnTab(): boolean
++	for _, action in InputConfig.Actions do
++		if action.Name == "Map" then
++			return table.find(action.Keys, Enum.KeyCode.Tab) ~= nil
++		end
++	end
++	return false
++end
++local MAP_ON_TAB = mapOnTab()
++
++-- The minimap card's key cap: "TAB" on keyboards while Tab holds the map, else the Map key ("" on touch).
++function GameplayScreen.mapKeyText(device: Device): string
++	if device == "KeyboardMouse" and MAP_ON_TAB then
++		return "TAB"
++	end
++	return KeyHints.text("Map", device)
++end
++
+ function GameplayScreen.slotWeapon(entry: Combatant, slot: number): string?
+ 	local id = entry.Weapons[slot]
+ 	if id ~= nil and id ~= "" then
+@@ -571,8 +619,38 @@
+ 		_killText = "",
+ 		_killReady = false,
+ 		_loadoutColumn = nil,
++		_deviceLayouts = {},
++		_minimap = Ui.gui(root, "Minimap"),
++		_minimapKey = Ui.gui(root, "Minimap.Keycap"),
++		_minimapLabel = Ui.gui(root, "Minimap.Pill.Label"),
++		_minimapLabelHome = nil,
++		_minimapContent = nil,
+ 	}
+ 	local self = setmetatable(fields, GameplayScreen)
++	local mapLabel = self._minimapLabel
++	if mapLabel ~= nil then
++		self._minimapLabelHome = mapLabel.Position
++	end
++	-- (2026-10-06, Gameplay Polishing) the parts other modules drive start hidden; parts with a touch place
++	for _, name in RUNTIME_PARTS do
++		local part = Ui.gui(root, name)
++		if part ~= nil then
++			part.Visible = false
++		end
++	end
++	for _, child in root:GetChildren() do
++		local touchPosition = child:GetAttribute("TouchPosition")
++		if child:IsA("GuiObject") and typeof(touchPosition) == "UDim2" then
++			local touchSize = child:GetAttribute("TouchSize")
++			table.insert(self._deviceLayouts, {
++				Frame = child,
++				Position = child.Position,
++				Size = child.Size,
++				TouchPosition = touchPosition,
++				TouchSize = if typeof(touchSize) == "UDim2" then touchSize else child.Size,
++			})
++		end
++	end
+ 
+ 	-- Goal text: the designer's GoalLabel, else a copy of the mode text under the mode name.
+ 	local mode = self._mode
+@@ -1327,9 +1405,33 @@
+ 	if text ~= nil then
+ 		Ui.setText(toast, string.upper(text))
+ 		Ui.pop(toast, 1.2, 0.3)
++	end
++end
++
++-- (2026-10-06) The corner minimap (MapController's MinimapView root) on the map card's screen; nil unmounts it.
++function GameplayScreen.MountMinimap(self: GameplayScreen, content: GuiObject?)
++	local previous = self._minimapContent
++	if previous ~= nil and previous ~= content and previous.Parent ~= nil then
++		previous.Parent = nil
+ 	end
++	self._minimapContent = content
++	local card = self._minimap
++	if content == nil or card == nil then
++		return
++	end
++	local holder = Ui.gui(card, "MapScreen") or card
++	content.AnchorPoint = Vector2.new(0.5, 0.5)
++	content.Position = UDim2.fromScale(0.5, 0.5)
++	content.Size = UDim2.fromScale(MINIMAP_INSET.X, MINIMAP_INSET.Y)
++	content.ZIndex = 1
++	content.Parent = holder
+ end
+ 
++-- (2026-10-06) The map card (nil when the screen has none).
++function GameplayScreen.GetMinimapFrame(self: GameplayScreen): GuiObject?
++	return self._minimap
++end
++
+ -- "+Np" by the crosshair when the viewer's score grows.
+ function GameplayScreen.ShowPoints(self: GameplayScreen, gain: number, now: number)
+ 	local points = self._points
+@@ -1568,6 +1670,26 @@
+ 			end
+ 		end
+ 	end
++	-- (2026-10-06) parts with a touch place (the map card top left, the special's bar back down, the prompt
++	-- above the loadout row) and the map card's key cap
++	for _, layout in self._deviceLayouts do
++		layout.Frame.Position = if touch then layout.TouchPosition else layout.Position
++		layout.Frame.Size = if touch then layout.TouchSize else layout.Size
++	end
++	local mapKey = self._minimapKey
++	if mapKey ~= nil then
++		local text = GameplayScreen.mapKeyText(device)
++		mapKey.Visible = text ~= ""
++		local label = mapKey:FindFirstChild("Key")
++		if text ~= "" and label ~= nil and label:IsA("TextLabel") then
++			label.Text = text
++		end
++		-- no key cap (touch, where the card itself is the MAP button): "MAP" centres in its pill
++		local mapLabel, home = self._minimapLabel, self._minimapLabelHome
++		if mapLabel ~= nil and home ~= nil then
++			mapLabel.Position = if text == "" then UDim2.new(0.5, 0, home.Y.Scale, home.Y.Offset) else home
++		end
++	end
+ 	-- Touch: the loadout sits bottom-centre, away from the move stick (left half) and the action buttons.
+ 	local loadout = self._loadout
+ 	local home = self._loadoutHome
+@@ -1662,6 +1784,8 @@
+ 	Killstreak: number,
+ 	KillstreakText: string?,
+ 	Hints: { [string]: string },
++	MapKey: string?, -- (2026-10-06) the map card's key cap as shown (nil when hidden)
++	MinimapMounted: boolean,
+ }
+ 
+ function GameplayScreen.Inspect(self: GameplayScreen): Inspection
+@@ -1725,10 +1849,21 @@
+ 		Killstreak = self._killShown,
+ 		KillstreakText = if self._killLabel ~= nil and (self._killLabel :: GuiObject).Visible then Ui.getText(self._killLabel) else nil,
+ 		Hints = hints,
++		MapKey = if self._minimapKey ~= nil and (self._minimapKey :: GuiObject).Visible
++			then Ui.getText(Ui.find(self._minimapKey, "Key"))
++			else nil,
++		MinimapMounted = self._minimapContent ~= nil and self._minimap ~= nil
++			and (self._minimapContent :: GuiObject):IsDescendantOf(self._minimap :: GuiObject),
+ 	}
+ end
+ 
+ function GameplayScreen.Destroy(self: GameplayScreen)
++	-- (2026-10-06) the minimap belongs to MapController: never destroyed with the screen
++	local content = self._minimapContent
++	if content ~= nil and self._minimap ~= nil and content:IsDescendantOf(self._minimap :: GuiObject) then
++		content.Parent = nil
++	end
++	self._minimapContent = nil
+ 	for _, connection in self._connections do
+ 		connection:Disconnect()
+ 	end

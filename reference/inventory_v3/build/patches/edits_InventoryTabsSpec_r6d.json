@@ -1,0 +1,10 @@
+[
+ {
+  "old": "\t\t\twant(\"hits (5 tabs + X, CONTENTS, INSPECT, 3 chips, 2 plus)\", count, 13)\n",
+  "new": "\t\t\twant(\"hits (5 tabs + X, the button, CONTENTS, INSPECT, 3 chips, 2 plus)\", count, 14)\n"
+ },
+ {
+  "old": "\t\tit(\"the X closes (Back); every device lays out; Destroy cleans up\", function()\n",
+  "new": "\t\tit(\"UiFx stands down on this screen's buttons: one ring, no tap area on top (2026-11-18 r6d)\", function()\n\t\t\tlocal UiFxModule = StarterPlayer.StarterPlayerScripts.Client:FindFirstChild(\"UI\")\n\t\t\tUiFxModule = if UiFxModule ~= nil then UiFxModule:FindFirstChild(\"UiFx\") else nil\n\t\t\tlocal UiFx = if UiFxModule ~= nil then (require(UiFxModule :: ModuleScript) :: any) else nil\n\t\t\tlocal r = rig()\n\t\t\topen(r)\n\t\t\tlocal b = r.Binder\n\t\t\tlocal rec = b:_recOf(b:Inspect().Selected)\n\t\t\tif UiFx ~= nil and rec ~= nil then\n\t\t\t\tUiFx.Button(rec.inst) -- what UiScreens' DescendantAdded does once a card joins the screen\n\t\t\tend\n\t\t\tlocal sio = if rec ~= nil then rec.inst.SelectionImageObject else nil\n\t\t\twant(\"the card keeps the screen's empty selection box\", sio ~= nil and sio.Name == \"NoSelectionBox\", true)\n\t\t\tlocal close = b.R.close\n\t\t\tif UiFx ~= nil then\n\t\t\t\tUiFx.Button(close)\n\t\t\tend\n\t\t\twant(\"the X keeps its empty selection box\", close.SelectionImageObject ~= nil and close.SelectionImageObject.Name == \"NoSelectionBox\", true)\n\t\t\twant(\"no UiFx tap area on the X\", close:FindFirstChild(\"UiFxHitArea\"), nil)\n\t\t\tdone(r)\n\t\tend)\n\t\tit(\"the X closes (Back); every device lays out; Destroy cleans up\", function()\n"
+ }
+]

@@ -1,0 +1,245 @@
+# Missions build, session ms-import: FinalChallanges import + the runtime template
+
+2026-11-04, session **ms-import** ("Missions build: Figma import + template") of the Missions build (lead: "Missions page
+design plan"; contract `../CONTRACT.md` sections 0 and 2).
+
+**The user asked** (via the lead): "Look at the entire plan and implement it into Studio. 1. Make sure to import this
+frame from Figma into Studio, make sure its scaled for all devices Mobile, Console, and PC. 2. Make sure all the features
+that are from the plan are working with Studio."
+
+This session's part:
+1. import the user's Figma group **FinalChallanges `1598:407`** (file `6bTQxv11dp3IMSu63qjgwm`, page InkShot) with
+   `figma-roblox-ui-import --board` into **`StarterGui.UI.Drafts.MissionsScreen_Import`**;
+2. build the runtime template **`StarterGui.UI.Drafts.PassScreen_Missions`** (CONTRACT section 2) with `template.lua`.
+
+Neither is live. The live `UI.PassScreen` is untouched; the lead swaps (CONTRACT section 1).
+
+## 1. The Figma frame (read only)
+
+- FinalChallanges is a GROUP at (−10759, 11337), 1922 × 1105.9. Its board is the `Base Color` rect, 1920 × 1080 at
+  (−10757, 11342) (D21): the Reward Panel's art spills 2 px left, 5 px up and 21 px down past it. Every top-level part was
+  moved by (−2, −5) in `fix_plan.py`, so the board origin is the Base Color corner.
+- **The user's frame was not edited.** The planner's sprite sheet and a Kit frame (white copies of the green banners
+  without their glows, the progress arc made a full ring, the card shape) were built on my own TEMP page
+  "TEMP import sheet (delete me)" `1691:38`, exported at 2×, and that page was deleted by id. Figma lock
+  `reference/admin_dashboard/build/.figma_lock` held 17:44–17:49, released. The group's bounds and 7 children were re-read
+  afterwards: unchanged.
+- No page-level overlays sit on the group.
+- Hidden layers came in as hidden parts: `Claimed (state)` (8 ×), `Sure (state)`, the 7 extra ClaimButtons, and
+  `Splat Bottom Right` in every ClaimButton.
+- Facts read from the file and used below: the ring's `Progress` is an arc from 12 o'clock (startingAngle −π/2) sweeping
+  341.05° = 18/19, innerRadius 0.795, gradient #FF6A88 (top) → #E8264E (bottom), glow DS 17.3 #F3496E @ 0.6; `Track` is a
+  full ring (innerRadius 0.795) #2A2A2A; the card is a polygon (0,0) (1128.96,0) (1145.28,14.4) (1145.28,76.8) (0,76.8);
+  the pattern is `Pattern Shade` #000000 through an alpha mask (`6ba19f3d`, alpha ≤ 47/255).
+
+## 2. The import: `Drafts.MissionsScreen_Import`
+
+Built by `build.lua` (42,275 bytes, checksum 1381142162; Studio HTTP to this Mac is blocked, so it was pasted in two
+pieces held in `_G.msimport` and checked by length + checksum before `loadstring`) and `post_build_final.lua`.
+
+- **Result:** Frame 89 (+ Screen and Board = 91), ImageButton 15, ImageLabel 88, TextLabel 63; every GuiObject
+  AnchorPoint 0.5, 0.5 (0 off); no missing pictures.
+- ScreenGui: `Enabled` false, `IgnoreGuiInset` true, `ScreenInsets` None (the template's setting), `ZIndexBehavior`
+  Sibling, Scaler LocalScript (the importer's), attributes DesignWidth / DesignHeight / Figma / Note.
+- Tree (names are the game's words; the user's Figma calls several non-buttons "WeeklyButton"):
+
+```
+MissionsScreen_Import
+  Screen
+    BaseColor (#FFC85C), Pattern        full screen, under the Board (post-build; Pattern Crop)
+    Board (16:9, aspect-locked)
+      SplatsBehind > SplatTL, SplatTR, SplatBR
+      Menu
+        RewardPanel > Panel, SplatsOnBorder, Rail (the clipped DAILY splat), NextReward > NextLabel, NextName,
+                      Ring > Track, Arc, Portrait, PortraitRing, CountPill > Art, Label, ClaimableTag > Tag > Art, Label,
+                      PeriodTabs > DailyBtn > Art, Texture, Label, TimerPill > Pill, Clock, Time;
+                                   ResetBtn > Art, Label, Sure (hidden) > Art, Label, TimerPill > ...
+        SubTabs > ChallengesBtn > TabSplat, ArtOn, Texture, Label; RewardsBtn > ArtOff, Label
+        List > Special > SpecialTag, SpecialRow1, SpecialRow2; Daily > DailyTag, DailyRow1 .. DailyRow6
+               each row: Card, (ReadyStripe), Title, Progress > Bar, Fill, Count, Chips > Coin / Gem > Amount, Icon,
+                         ClaimBtn (hidden but DailyRow1) > Art, Label, Claimed (hidden) > Art, Label, Check, Splat (hidden)
+      BackBtn > Art, Label
+      Gems / Coins > Holder, PlusBtn > Holder, Icon, Amount, Icon
+```
+
+- `fix_plan.py`: the board shift; card titles widened to 750 px from their left edge, counts to 130 px, chip amounts to
+  44 / 64 px (real quest lines are longer than the Figma samples).
+- The cards are one 1159 × 91 picture each (card + shadow), capped at 1024 px wide by Roblox's limit, so their edges are
+  a little soft at 1080p. The runtime template uses crisp 9-slice cards instead (section 3).
+
+## 3. The runtime template: `Drafts.PassScreen_Missions`
+
+Built by **`template.lua`** (generated by `make_template.py` from the import's plan, so every box is the Figma box; 27,425
+bytes, checksum 1874419092; one ChangeHistory recording, pcall'd; refuses to overwrite unless
+`_G.MS_TEMPLATE_REPLACE = true` and the old one has `BuiltBy = "ms-import"`). The full tree with every part's board box
+is **`template_tree.txt`**.
+
+ScreenGui: `Version = "Missions"`, `DesignWidth` 1920, `DesignHeight` 1080, `Enabled` false, `IgnoreGuiInset` true,
+`ScreenInsets` None, `ResetOnSpawn` false, `ZIndexBehavior` Sibling, `DisplayOrder` = the live PassScreen's (0),
+attributes `Figma`, `BuiltBy = "ms-import"`, `Note`. No Scaler: the Board scales by its UIScale (Minimal needs no
+Scaler either: it has no FitLine / BaseThickness parts).
+
+```
+PassScreen_Missions
+  Minimal                 a copy of today's UI.PassScreen.Minimal, unchanged (the Shop topic's coming-soon)
+  Missions (Frame)        full screen
+    Background (Frame)    #FFC85C, full screen > Pattern (white mask picture, ImageColor3 #000000 = Pattern Shade, Crop)
+    Board (Frame)         Size = 1920 x 1080 OFFSET, centred; UIScale "Fit" (Scale 1 here: MissionsLayout sets it);
+                          UIAspectRatioConstraint 16:9. Every child below is Scale of its parent, AnchorPoint 0.5, 0.5
+      SplatsBehind        full board > SplatTL, SplatTR, SplatBR
+      Left                full board layer (pin it by moving its X) > RewardPanel, SplatBL, Rail (clips) > DailySplat,
+                          NextLabel, NextName, Ring, CountPill > Art, Label, ClaimableTag > Glow, Art, Label,
+                          DailyBtn, ResetBtn, BackBtn
+      Centre              full board layer > SubTabs > TabSplat, RewardsBtn, ChallengesBtn; List (clips) > Challenges,
+                          Rewards (ScrollingFrames, empty)
+      Right               full board layer > Coins, Gems (each > Holder, PlusBtn > Holder, Icon, Amount, Icon)
+      FlyLayer            full board, empty
+      FocusRing           hidden; white 4 px UIStroke (Outer) + UICorner 8 > Glow (9-slice green glow)
+      Templates           hidden > SectionTag, Card, Splat, Drop, FlyCoin, FlyGem
+```
+
+Notes for the binder (ms-screen) and the ink (ms-ink):
+- **Board:** 1920 × 1080 offset px under `UIScale "Fit"`. Until MissionsLayout sets `Fit.Scale` the board draws at 100 %
+  (in Studio's small viewport it overflows). Left / Centre / Right / SplatsBehind / FlyLayer / Templates are full-board
+  layers, so their children's Scale positions are board fractions; pinning a column on 21:9 = moving its layer.
+- **Glows (E2)** are white blurred copies of each shape (sigma = the Figma drop shadow's radius / 2), tinted, at rest
+  `ImageTransparency` 0.61 (the preview's 0.39 alpha; hover 0.21): DailyBtn.Glow, ChallengesBtn.Glow, ClaimBtn.Glow,
+  ClaimableTag.Glow (green), BackBtn.Glow (red #FF3D5E), Ring.Glow (pink #F3496E, 0.4 = Figma's 0.6),
+  SectionTag.Glow (1 = off; the DAILY look shows it). The closed tab's Glow / ArtOn / Texture are at
+  `ImageTransparency` 1 and its ArtOff at 0; the open tab the other way round.
+- **Green arts are white pictures tinted #49F365** (DailyBtn.Art, ArtOn, ClaimBtn.Art, SectionTag.ArtDaily), so a press
+  can recolour them; BACK and SURE? are white tinted #FF3D5E; RESET's and the closed tab's dark arts keep their black
+  drop shadow baked (not tintable).
+- **Tab halftones (D14):** `DailyBtn.Texture`, `*Btn.Texture` are their own ImageLabels (the Figma `Tab Texture` export,
+  25 % baked in). `Textures = false` = hide them.
+- **Splats** use MapVotingScreen's white splat `rbxassetid://104354803303416` with `ImageColor3` #49F365 and
+  `Rotation` = −(Figma turn): SplatTL 18, SplatTR −75, SplatBR −28.6 (Crop), SplatBL 40, DailySplat −9 (in the Rail
+  clip = Figma's 440 × 1080 Board Clip), TabSplat −9 at the open tab's left end (tab x + 8, y + 34), CLAIM's
+  `ClaimBtn.Splat` −29.2 (Crop, hidden), at (2.8, 28.1) in the 128 × 46 button, on top of its art (I11). `SplatBL` sits in
+  Left as the contract says; on 21:9 it should move with the centred list (plan: the four corner splats frame the list).
+- **The ring:** `Ring > Glow, Track, ArcLeft > Half, ArcRight > Half, Portrait, PortraitRing`. Each Half is the full pink
+  ring (gradient baked: #FF6A88 top → #E8264E bottom, as Figma) inside a clipping half frame, with a UIGradient whose
+  Transparency is 0 to 0.5 then 1 (the cut). For progress p (0..1, clockwise from 12 o'clock):
+  `ArcRight.Half.UIGradient.Rotation = 180 * clamp(2p, 0, 1)` and
+  `ArcLeft.Half.UIGradient.Rotation = 180 + 180 * clamp(2p - 1, 0, 1)`. The template is at 18/19 (180 and 341.05).
+- **CountPill** is a Frame > Art (the white pill with its shadow), Label; **ClaimableTag** > Glow, Art, Label.
+- **TimerPill** is the #131313 pill itself (UICorner 0.5) > Clock, Time.
+- **ResetBtn.Sure** (hidden) > Art (red), Label "SURE?", between Label and TimerPill.
+- **SubTabs:** both buttons have the open tab's box (306 × 75 at y 95; BOARD.sub.act) and hold Glow, ArtOff (the dark
+  306 × 70 panel + shadow, 5 px lower), ArtOn, Texture, Label. REWARDS' label sits 3 px lower (Figma's closed look).
+- **List** = the preview's clip (646, 190, 1205 × 890 board px, `Box` attribute); Challenges / Rewards are empty
+  ScrollingFrames (Selectable false, 4 px bar). Place cards in their canvas from BOARD.slots.
+- **Templates** carry `Box = Rect(x0, y0, x1, y1)` in board px (where the Figma part sits). Their Scale sizes are of the
+  1920 × 1080 Templates layer: set Size / Position when placing a clone (e.g. a Card in the List: 1145.3 × 76.8).
+  - `SectionTag` is the SPECIAL look (289 × 40.1: Art + gold label). The DAILY look: size the clone 287 × 38, hide Art,
+    show ArtDaily, set Glow 0.61, label white; Glow and ArtDaily are in Scale of 287 × 38. The label is 0.576 of the box
+    height (23.1 px at 40.1): use 0.608 at 38 to keep Figma's 23.1.
+  - `Card` is the claimable row (DailyRow1) at 1145.3 × 76.8: Shadow (9-slice, black, 0.7), Face (9-slice white tinted
+    #282828; hover #343434 via ImageColor3), Stripe (green, ready), Title, Bar (#151515, corner 1.92) > Fill (Scale 1 =
+    full; UIGradient green; UICorner; UIShadow "FullGlow" = the full bar's DS 7.7 glow), Count, Chips > Gem, Coin (each >
+    Icon, Amount; at the chipPosReady spots), ClaimBtn (visible, as the claimable row) > Glow, Art, Label, Claimed
+    (hidden) > Art, Label "CLAIMED", Check, Splat (hidden).
+  - `Splat` (white, Fit), `Drop` (a white 12 px dot picture), `FlyCoin` / `FlyGem` (the chip icons, 23 px; the gem
+    turned 15° as in Figma).
+- No UIScale / Pop objects were added (the binder adds its own, one per part).
+
+## 4. Pictures → asset ids
+
+55 uploads: 38 import pictures (88 planned, merged by prepare.py) + 17 template pictures (`make_kit_art.py`).
+`uploads.json` has all of them; `assets.json` maps every planned picture (merged ones too) to its id.
+
+| Key | Asset id | Used by |
+|---|---|---|
+| R1 | 78746194294985 | draft Pattern (black, 1024 × 576) |
+| R2 / R3 / R4 | 132336280736171 / 105730876961330 / 101415277940431 | draft SplatTL / TR / BR |
+| R5 | 111920266275112 | RewardPanel (panel + shadow, 539 × 1024) |
+| R6 | 140129424769424 | draft SplatsOnBorder |
+| R7 | 108878439066773 | draft Rail (clipped DAILY splat) |
+| R8 | 124179407732636 | Ring.Track (white ring, tint #2A2A2A) |
+| R9 | 117326313839027 | draft Ring.Arc (18/19 arc + glow) |
+| R10 | 102181377715742 | Ring.Portrait (the Koi Crate well) |
+| R11 | 135380154446277 | CountPill.Art |
+| R12 | 70993932226919 | ClaimableTag.Art |
+| R13 | 104582963256333 | draft DailyBtn.Art (glow baked) |
+| R14 | 105189623157443 | DailyBtn.Texture |
+| R15 (= R18) | 72489922024373 | TimerPill.Clock (white) |
+| R16 | 93904025305877 | ResetBtn.Art (dark + shadow) |
+| R17 | 103626554416573 | ResetBtn.Sure.Art (white, tint #FF3D5E) |
+| R19 | 91652869881944 | draft ChallengesBtn.TabSplat |
+| R20 | 96250145801813 | draft ChallengesBtn.ArtOn (glow baked) |
+| R21 | 107791399129748 | sub tab Texture |
+| R22 | 114347067808344 | sub tab ArtOff (dark + shadow) |
+| R23 | 130085061113089 | SectionTag.Art (SPECIAL) |
+| R24 (= R30) / R38 (= R45 R52 R59 R66 R73) | 133746126955878 / 94756067980072 | draft cards (1024 wide) |
+| R25 (= R31 R39 … R88) | 93848657319439 | coin icon (chips, counter, FlyCoin) |
+| R26 (= R33 R41 …) | 84218499474239 | draft ClaimBtn.Art (glow baked) |
+| R27 / R28 / R29 | 112298606582394 / 93429679852520 / 137690952043220 | Claimed.Art (white) / Check (white) / draft CLAIM splat |
+| R32 (= R40 R47 …) | 92952297424384 | gem chip icon (FlyGem) |
+| R37 | 119988427658341 | draft DAILY CHALLENGES tag (glow baked) |
+| R80 | 117076414121023 | BackBtn.Art (white, tint #FF3D5E) |
+| R81 / R85 | 138792083254063 / 84243658160584 | Gems / Coins Holder (white, tint #0E0E0E, 0.1) |
+| R82 / R86 | 98687008227841 / 121092416302821 | Gems / Coins PlusBtn.Holder |
+| R83 (= R87) | 127302833953004 | PlusBtn.Icon (white, tint #1A1A1A) |
+| R84 | 136366662359174 | Gems.Icon (counter gem) |
+| Pattern | 130992972436629 | template Background.Pattern (white mask, tint #000000) |
+| DailyArt / DailyGlow | 104495792049283 / 103701677397458 | DailyBtn.Art / Glow |
+| SubArt / SubGlow | 119407366330131 / 92933197338034 | sub tabs ArtOn / Glow |
+| ClaimArt / ClaimGlow | 103018382137121 / 138720211252602 | ClaimBtn.Art / Glow |
+| TagDailyArt / TagDailyGlow | 129502299985252 / 81967304893484 | SectionTag.ArtDaily / Glow |
+| ClaimableGlow | 109539436826298 | ClaimableTag.Glow |
+| BackGlow | 137615041491623 | BackBtn.Glow |
+| RingArc / RingGlow | 90670005145881 / 71205134894891 | Ring halves / Ring.Glow |
+| CardFace / CardShadow | 116881267200651 / 93627026196236 | Card.Face / Shadow (9-slice, SliceScale 0.5) |
+| FocusGlow | 119348465160369 | FocusRing.Glow (9-slice) |
+| Drop | 98598567041576 | Templates.Drop |
+| (Map Voting) | 104354803303416 | every splat (MapVotingScreen's own; not re-uploaded) |
+
+## 5. Checks
+
+See `CHANGES.md` (results with dates). Summary (2026-11-04, Studio Edit mode):
+
+| Check | Result |
+|---|---|
+| Draft probe, 11 sizes (667 × 375 … 3840 × 2160) | off screen: `Menu` only (the designed 2 / 5 / 21 px spill, D21); no new overlaps; section error vs Figma 0.00 px; 63 texts, none squeezed |
+| Draft inner check | 255 / 255 parts; worst 2.00 px = `Pattern` only (made full screen on purpose); every Board part ≤ 0.5 px; no blank pictures |
+| Draft visual compare | Studio layout dump redrawn (`render_dump.py draft`) vs Figma: mean diff 6.19 / 255, no missing pictures (`check/compare_draft.jpg`) |
+| Template build | `Frame=33, ImageButton=8, ImageLabel=58, ScrollingFrame=2, TextLabel=21` + Minimal (76); 0 anchors off 0.5 |
+| Template check, 1080p | 119 nodes, worst 0.01 px, none missing, no blank pictures, 14 texts none squeezed |
+| Template check, 11 sizes | board centred, error 0.00 px; parts worst ≤ 0.02 px; Background fills the screen |
+| Template visual (local) | `redraw_template.py` (the same node list, populated like the binder will) vs Figma: mean diff 6.87 (`check/template_compare.jpg`) |
+
+Studio can't GetAsync from this Mac and draws nothing while in the background, so the visual compares are redraws
+of Studio's own numbers: `dump_layout.lua` (set `_G.msimport.dumpTarget = "template"` for the template) leaves JSON
+in `_G.msimport.dump`; compact it (drop default fields, 2 decimals) before reading it back; `render_dump.py <tag>`.
+
+## 6. Not done here (owed by others)
+
+- **Binding, motion, ink, systems:** ms-screen (binder + MissionsLayout's `Fit.Scale` + motion), ms-ink (splats,
+  drops, fly icons), ms-systems (data). Neither Drafts screen has a script of its own beyond the draft's importer
+  `Scaler`.
+- **The swap** of `Drafts.PassScreen_Missions` in for `UI.PassScreen`: the lead (CONTRACT section 1).
+- **On-screen look in a playtest:** every Studio check here is numbers plus redraws (Studio draws nothing in the
+  background). Worth a look when it is live: the glows' strength, the ring at other progress values (0, 1/4, 1/2,
+  3/4, 1 through the two UIGradient rotations), the 9-slice card edges at phone sizes, Minimal vs Missions visibility
+  (Minimal is `Visible = true` as copied).
+- `SplatBL` sits in `Left` as the contract says; on 21:9 the plan wants it to frame the centred list (move it with
+  Centre if that reads better).
+- The import draft keeps its 1024 px-capped card pictures (soft edges at 1080p); the template's cards are 9-slices.
+
+## 7. Files
+
+| File | What |
+|---|---|
+| `make_params.py` → `params.json` | the planner's names / moves / skips / keeps |
+| `planner_tree.min.js`, `planner_sheet.min.js` | the planner as pasted (comments stripped) |
+| `rects.txt`, `plan_part1.lua`, `gen_plan.py` → `plan_raw.lua` | the sheet rects and the stored plan (hash MATCH 19567 / 2405762748) |
+| `fix_plan.py` → `plan_fixed.lua`, `prepare.json` → `plan.lua`, `final/`, `pieces.json` | the skill's prepare step |
+| `make_kit_art.py` → `kit/`, `kit/kit_art.json` | the template's own pictures from the Kit export |
+| `uploads.json`, `assets.json` | asset ids |
+| `build.lua` (`build_p1.lua`, `build_p2.lua`) | the import builder (pasted in 2 pieces) |
+| `post_build_final.lua`, `probe_async.lua`, `inner_inline.lua` | the draft's post-build and checks (the inner check ran from the plan table pasted as `_G.msimport.planSrc`) |
+| `dump_layout.lua`, `render_dump.py` → `check/dump_draft.json`, `check/render_draft.png`, `check/compare_draft.jpg` | Studio layout dump → local redraw + Figma comparison |
+| `make_template.py` + `template_head.lua` → `template.lua`, `template_tree.txt` | the runtime template builder |
+| `make_template_check.py` → `template_check.lua` | the template's layout checks |
+| `redraw_template.py` → `check/` | the local redraw + Figma comparison |
+| `figma/figma_group.png`, `dl/` | Figma renders and the raw downloads (sheet, kit, group export, raw images) |

@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "HudPolished.PlusColors = table.freeze({ Coins = Color3.fromRGB(255, 216, 74), Gems = Color3.fromRGB(127, 227, 255) } :: { [string]: Color3 })\n",
+  "new_string": "HudPolished.PlusColors = table.freeze({ Coins = Color3.fromRGB(255, 216, 74), Gems = Color3.fromRGB(127, 227, 255) } :: { [string]: Color3 })\n-- (2026-11-04, Shop build D11; reference/shop/build/CONTRACT.md §4.6) the coin / gem \"+\" open the Shop at CURRENCY PACKS\n-- through Controllers.ShopController (required lazily, so the HUD never depends on it). false (no ShopController, or the\n-- live Shop isn't the Final design) = today's shake + \"Soon!\"\nfunction HudPolished.openShopAtPacks(): boolean\n\tlocal ok, opened = pcall(function(): boolean\n\t\tlocal controllers = script:FindFirstAncestor(\"Controllers\")\n\t\tlocal module = if controllers ~= nil then controllers:FindFirstChild(\"ShopController\") else nil\n\t\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\t\treturn false\n\t\tend\n\t\tlocal shop = require(module) :: any\n\t\treturn type(shop.OpenAtPacks) == \"function\" and shop:OpenAtPacks() == true\n\tend)\n\treturn ok and opened == true\nend\n"
+ },
+ {
+  "old_string": "\t\tbind(row.Add, row.Hover, nil, function()\n\t\t\trow.PressAt = pressTime(row.PressAt)\n\t\t\t-- (M9) shake + Soon!; the gems bubble sits to the right (the coins row is above it)\n",
+  "new_string": "\t\tbind(row.Add, row.Hover, nil, function()\n\t\t\trow.PressAt = pressTime(row.PressAt)\n\t\t\t-- (2026-11-04, Shop build D11) the Shop opens at CURRENCY PACKS; without the Final Shop: today's Soon!\n\t\t\tif HudPolished.openShopAtPacks() then\n\t\t\t\treturn\n\t\t\tend\n\t\t\t-- (M9) shake + Soon!; the gems bubble sits to the right (the coins row is above it)\n"
+ }
+]

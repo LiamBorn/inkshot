@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "-- The gem counter: the profile's, or a just-granted pack's total until the profile has it (GemsHold s at most).\nlocal function gemsShown(data: any, clock: number): number?\n\tlocal hold = gemsHold\n",
+  "new_string": "-- The gem counter: the profile's, or a just-granted pack's total until the profile has it (GemsHold s at most).\n-- (lead, 2026-11-05 live playtest) While a purchase is pending the counter keeps its old total, even when the profile\n-- already has the new gems: the profile reached the client ~1.2 s before the store's answer, so the counter counted up\n-- at once and the landing gems (E6 / E7) counted again (570 -> 1,070 -> 1,385 -> 1,070). The binder counts them in.\nlocal function gemsShown(data: any, clock: number): number?\n\tlocal p = pending\n\tif p ~= nil and readGems(data) > p.GemsBefore then\n\t\treturn p.GemsBefore\n\tend\n\tlocal hold = gemsHold\n"
+ }
+]

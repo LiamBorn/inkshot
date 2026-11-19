@@ -1,0 +1,36 @@
+[Perf] Client r4-before-lobby-idle: 20.0 s, 1178 frames (58.9 fps), 1 player(s)   (2026-11-13 12:49:4xZ, studio a07c2427, Studio in the background: render steps ~15/s)
+  frame ms: avg 16.965 p50 16.639 p95 20.530 p99 37.061 max 85.103
+  measured work ms/frame: avg 2.062 p50 1.591 p95 5.185 p99 9.074 max 18.803
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PassController                         9.30     1.00      0.158     0.158     2.689
+    TitleController                        3.41     0.25      0.058     0.232     6.063
+    AdminDashboardController               2.72     1.00      0.046     0.046     2.707
+    EquipController                        1.60     1.00      0.027     0.027     0.276
+    ShopController                         0.80     1.00      0.014     0.014     0.875
+    QuestController                        0.60     1.00      0.010     0.010     0.526
+    LobbyController                        0.50     0.25      0.008     0.034     0.327
+    MatchmakingController                  0.16     0.25      0.003     0.011     0.049
+    PartyController                        0.15     0.25      0.003     0.010     0.049
+    InventoryController                    0.09     0.25      0.002     0.006     0.027
+    GamemodesController                    0.04     0.25      0.001     0.003     0.038
+    UpdateListController                   0.03     0.25      0.000     0.002     0.014
+  (other labels: PaintRenderer 0.653, Recv.PaintSplatBatch 0.262, CharacterVisualController 0.203, FXController 0.127,
+   MapController 0.115 ms/f ...; the background CTF round with bots runs on the server)
+
+Screens (second pass, opened by the flow's route names; 10 s each; ms/call = per rendered frame for render-step labels):
+r4-before-weapons (52.9 fps): LobbyController 0.892 ms/call (steps the Weapons binder), PassController 0.265, AdminDashboardController 0.093, EquipController 0.046, ShopController 0.044, QuestController 0.018, TitleController 0.065/call
+r4-before-shop (56.5 fps): LobbyController 1.092 ms/call (steps the Shop page binder), PassController 0.255, AdminDashboardController 0.091, EquipController 0.043, ShopController 0.036, TitleController 0.080/call, QuestController 0.013
+r4-before-inventory (57.5 fps): InventoryController 0.955 ms/call (InventoryScreenPages), PassController 0.221, TitleController 0.360/call, AdminDashboardController 0.089, EquipController 0.047, QuestController 0.031, ShopController 0.018, LobbyController 0.040/call
+r4-before-pass (55.8 fps): PassController 0.456 ms/frame (Missions shown; Heartbeat), AdminDashboardController 0.127, TitleController 0.296/call, ShopController 0.068 (max 29.3 ms), EquipController 0.039, QuestController 0.014, LobbyController 0.037/call
+r4-before-party (58.4 fps): PartyController 0.184 ms/call (PartyScreen shown), PassController 0.191, TitleController 0.253/call, AdminDashboardController 0.068, EquipController 0.039, ShopController 0.017, QuestController 0.012, LobbyController 0.037/call
+r4-before-gamemodes (58.4 fps): GamemodesController 0.795 ms/call (Gamemodes shown), PassController 0.201, TitleController 0.449/call, AdminDashboardController 0.081, EquipController 0.037, ShopController 0.020, QuestController 0.013, LobbyController 0.037/call
+r4-before-updatelist (56.9 fps): UpdateListController 0.288 ms/call (Update List shown), PassController 0.253, TitleController 0.388/call, AdminDashboardController 0.094, EquipController 0.046, ShopController 0.026, QuestController 0.015, LobbyController 0.043/call
+
+Fit check (item 3, viewport 1464x640): weapons toast 652x24 "Comes with the KOI SKIN BUNDLE (Shop)" 378 px fits; bundle card Title 207x31
+"KOI SKIN BUNDLE" 216 px -> 0.96 ("TEST BUNDLE" 180 fits); gift toast Message 279x25 with a 20-char buyer: 0.54 -> 0.51; no LockName part
+in the live Weapons cards.
+
+r4-before-range (13:56:4xZ, studio e52500d5, Weapons -> TEST, RoomOpen=true; 24.6 fps: the background round's PaintRenderer
+4.5 ms/f loaded this run): Showroom.Range 1.736 ms/call (per rendered frame), LobbyController 2.164 ms/call (the lobby's
+step with the range open), PassController 0.335, AdminDashboardController 0.230, ShopController 0.155, TitleController
+0.199/call, EquipController 0.045, QuestController 0.014 ms per frame.

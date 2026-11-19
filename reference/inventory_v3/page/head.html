@@ -1,0 +1,200 @@
+<title>Inventory Tabs Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column led by the videos, in the INVENTORY frame's world (the same family as the WEAPONS plan page):
+   a navy band like the screen's scrim, white chips like its tabs, green as "★ recommended". Display Luckiest Guy (the
+   frame's face), body Nunito Sans, numbers JetBrains Mono. */
+:root {
+  --bg: #f4f5fb; --surface: #ffffff; --row: #eceef7; --line: #d9dcec; --fg: #12131f; --fg2: #474a63; --fg3: #73778f;
+  --band: #06061a; --band-2: #17183f; --band-fg: #ffffff; --green: #49f365; --rec-ink: #11702c; --rec-bg: #e2f8e7;
+  --gold: #8a6100; --gold-bg: #fff2d1; --sys: #8a1d90; --sys-bg: #f7e3f8; --link: #2f3fb8;
+  --code-bg: #0b0b22; --code-fg: #e6e8fb;
+  --shadow: 0 1px 2px rgba(18, 19, 31, .06), 0 8px 22px rgba(18, 19, 31, .09);
+  --display: "Luckiest Guy", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0b1a; --surface: #14152b; --row: #1b1d38; --line: #2b2e52; --fg: #eef0fb; --fg2: #bfc3de; --fg3: #9094b4;
+  --band: #05051a; --band-2: #1a1c4a; --band-fg: #ffffff; --green: #49f365; --rec-ink: #7dfb93; --rec-bg: #10301a;
+  --gold: #f4c25a; --gold-bg: #33270d; --sys: #e59af0; --sys-bg: #2f1433; --link: #a9b4ff;
+  --code-bg: #08081c; --code-fg: #e6e8fb;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .32); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b0b1a; --surface: #14152b; --row: #1b1d38; --line: #2b2e52; --fg: #eef0fb; --fg2: #bfc3de; --fg3: #9094b4;
+  --band: #05051a; --band-2: #1a1c4a; --band-fg: #ffffff; --green: #49f365; --rec-ink: #7dfb93; --rec-bg: #10301a;
+  --gold: #f4c25a; --gold-bg: #33270d; --sys: #e59af0; --sys-bg: #2f1433; --link: #a9b4ff;
+  --code-bg: #08081c; --code-fg: #e6e8fb;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .32); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 80px; }
+.band { background: linear-gradient(180deg, var(--band-2), var(--band)); color: var(--band-fg); }
+.band .wrap { padding-block: 40px 36px; }
+.chip { display: inline-block; font: 400 14px/1 var(--display); letter-spacing: .03em; background: #fff; color: #05050c; border-radius: 4px; padding: 6px 9px 3px;
+  box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.5), 0 2px 0 rgba(0,0,0,.45); }
+.eyebrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 700 13px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; opacity: .92; }
+h1 { font: 400 clamp(34px, 6vw, 60px)/1.02 var(--display); letter-spacing: .01em; margin: 16px 0 12px; text-wrap: balance; }
+.lede { max-width: 72ch; font-size: 18px; margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fact { background: rgba(255, 255, 255, .08); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font: 400 21px var(--display); margin-right: 6px; color: var(--green); }
+.note { margin-top: 22px; background: rgba(255, 255, 255, .07); border-left: 4px solid var(--green); border-radius: 10px; padding: 14px 16px; max-width: 82ch; font-size: 15px; }
+.note p { margin: 0 0 6px; max-width: none; } .note p:last-child { margin-bottom: 0; }
+.note code { background: rgba(255,255,255,.12); color: inherit; padding: 1px 5px; border-radius: 4px; }
+.band a { color: var(--green); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 14px; font-weight: 700; }
+nav.toc a { color: var(--band-fg); opacity: .85; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.3); }
+section { margin-top: 56px; scroll-margin-top: 16px; }
+h2 { font: 400 30px/1.15 var(--display); letter-spacing: .01em; margin: 0 0 8px; text-wrap: balance; }
+h3 { font: 800 19px/1.3 var(--body); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 74ch; margin: 0 0 18px; }
+p, li { max-width: 78ch; }
+code { font-family: var(--mono); font-size: .86em; background: var(--row); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--link); }
+.star { color: var(--rec-ink); font-weight: 800; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vcard { margin: 0; background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+.vcard figcaption { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 8px; }
+.hero-video { margin-top: 18px; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.gallery { display: grid; gap: 18px; margin-top: 16px; }
+.gallery.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gallery.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gallery figure { margin: 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
+.gallery img { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.gallery figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.wideimg { margin: 14px 0 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+.wideimg img { display: block; width: 100%; max-width: 100%; }
+.wideimg figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+th { font: 800 11.5px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tr.grp td { border-top: 2px solid var(--line); }
+td.id { font: 700 13px var(--mono); white-space: nowrap; color: var(--fg2); }
+td.tw { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+td.rec { background: var(--rec-bg); }
+.pill { display: inline-block; font: 800 11px/1 var(--body); letter-spacing: .04em; padding: 4px 7px; border-radius: 999px; white-space: nowrap; background: var(--row); color: var(--fg2); }
+.pill.ok { background: var(--rec-bg); color: var(--rec-ink); } .pill.new { background: var(--gold-bg); color: var(--gold); } .pill.sys { background: var(--sys-bg); color: var(--sys); }
+.sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.code { overflow-x: auto; background: var(--code-bg); color: var(--code-fg); border-radius: 12px; margin: 14px 0; box-shadow: var(--shadow); }
+.code pre { margin: 0; padding: 16px 18px; font: 12.5px/1.55 var(--mono); }
+.code code { background: none; padding: 0; color: inherit; font-size: inherit; }
+ol.steps li { margin-bottom: 8px; }
+li.d1 { margin-left: 22px; list-style: circle; } li.d2 { margin-left: 44px; list-style: square; }
+ul.picks { margin: 18px 0 4px; padding-left: 22px; } ul.picks li { margin-bottom: 8px; }
+footer { margin-top: 60px; color: var(--fg3); font-size: 14px; }
+@media (max-width: 760px) { .vgrid, .gallery.g2, .gallery.g3 { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+</style>
+
+
+<header class="band"><div class="wrap">
+  <div class="eyebrow"><span class="chip">PLAN</span> InkShot · INVENTORY (ALL · CRATES · EFFECTS · EMOTES · NAME TAG) · 17 Nov 2026 · ★ picks applied · nothing built</div>
+  <h1>Your INVENTORY screen in Roblox</h1>
+  <p class="lede">How your INVENTORY frame (NewInkShot, "Teleporting") will look, move and scale in the game. INVENTORY in the lobby
+  opens it behind your SPAWN wipe, the lobby blurs, and the title, tabs, cards, item info and button arrive one after another in
+  about 0.6 s. Hovering a card pops your gold outline over it; clicking selects it, grows it into the outline and rolls its name in.
+  Your avatar stands centre stage doing the selected emote, wearing the selected name tag or playing the selected effect.
+  Locked items stay blacked out with no button, and the empty frames hold nothing and don't react. Crates show their odds and
+  the amounts you can open; your coins and gems stay in the corner.</p>
+  <p class="lede"><strong>No ink:</strong> today you removed every ink splat from the WEAPONS plan, so this one starts without them.
+  Buttons squash when pressed, grow under the pointer, and labels and counts roll.</p>
+  <div class="facts">
+    <span class="fact"><b>6</b>videos</span><span class="fact"><b>17</b>motions</span>
+    <span class="fact"><b>0.6 s</b>open after the wipe</span><span class="fact"><b>≤ 0.3 s</b>every tween</span>
+    <span class="fact"><b>5</b>device layouts</span><span class="fact"><b>29</b>★ picks applied</span>
+  </div>
+  <div class="note">
+    <p><strong>Plan only.</strong> Nothing in the game or Studio changed.</p>
+    <p><strong>★ picks applied (17 Nov, "Add the ★ picks").</strong> Every recommendation below is now the plan, and your frame
+    carries them: the game's own name DANCE, your character on the stage over the blurred lobby, your coin and gem pills, and,
+    hidden until an item needs them, the CONTENTS pill, the odds panel, the amount chips, INSPECT and the count splat. The
+    videos were re-rendered; the first round is kept.</p>
+    <p><strong>One reversal to know about (D19).</strong> On 11-11 you asked the Pages inventory to turn pages when a page is full.
+    Your new frame draws a scroll bar, so this look scrolls. The switch <code>Pages = true</code> brings page turns back here; the
+    live Pages look keeps its pages either way.</p>
+    <p><strong>What the game has today (the code map).</strong> NAME TAG is your titles (live, EQUIP works). CRATES and boosts are
+    live. EMOTES are the six wheel emotes everyone has (Wave, Cheer, Dance, Point, Laugh, Salute; DEFAULT DANCE is Dance), so
+    owning, locking and equipping emotes is a new system, and so is the whole EFFECTS tab (D15). UNEQUIP is ready on the servers
+    and only needs the screen to send it.</p>
+    <p><strong>Your earlier picks it keeps that the frame would have dropped:</strong> skins in ALL (11-11), the count splat on
+    every card (11-11), crate odds through CONTENTS (your 11-12 audit call), only usable amounts (11-04), the Legendary shine,
+    your coin and gem pills.</p>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#watch">Videos</a><a href="#picks">With the ★ picks</a><a href="#look">The tabs</a><a href="#check">Your frame vs the preview</a><a href="#1-the-pace-no-recording-this-time-the-me">The pace</a>
+    <a href="#2-your-earlier-picks-this-plan-keeps">Picks kept</a><a href="#3-how-it-will-look-in-roblox">In Roblox</a><a href="#4-the-screen-element-by-element">Every element</a>
+    <a href="#5-motion-every-tween">Every tween</a><a href="#6-scaling-pc-console-tablet-and-phone">Console, PC, mobile</a><a href="#7-building-it-when-you-say-go">Building it</a>
+    <a href="#8-decisions-all-chosen-2026-11-17-the-vi">Decisions</a><a href="#9-files">Files</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">Rendered frame by frame from your frame's own art, in the fonts Roblox will use. Captions name each motion (M#, §5 below). Re-rendered 17 Nov with the ★ picks; the first round is kept.</p>
+  <div class="hero-video"><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video>
+    <figcaption><h3>The tour<span class="dur">20.4 s</span></h3><p>Lobby → INVENTORY → the open on EMOTES → hover pops your outline → a locked emote (no button, your avatar previews it) → UNEQUIP / EQUIP → CRATES (the amounts pop in) → the Koi Crate → CONTENTS (its odds) → OPEN (x7 → x6) → NAME TAG → EQUIP Frost Glint (your name in that look over your head) → EFFECTS → close.</p></figcaption></figure></div>
+  <div class="vgrid">
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <figcaption><h3>Half speed<span class="dur">40.8 s</span></h3><p>The same tour, slow enough to read every tween.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/controls.jpg" src="videos/controls.mp4"></video>
+      <figcaption><h3>Every control<span class="dur">17.4 s</span></h3><p>Hover and press on each control, the empty slots staying still, a locked item, a boost's amounts and USE (x2 → x1, toast), ALL scrolling to a skin (INSPECT + UNEQUIP), UNEQUIP an effect.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <figcaption><h3>Console<span class="dur">12.6 s</span></h3><p>TV, 92 % title-safe, pad glyphs, the focus ring, ◀ ▶, A, X, RB / LB tabs, B close.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <figcaption><h3>Phone<span class="dur">12.6 s</span></h3><p>In a phone's frame: the lobby, INVENTORY, the one-screen phone layout, taps, EQUIP, a tab, drag-scroll, close.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <figcaption><h3>Scaling<span class="dur">13.0 s</span></h3><p>The same screen on PC 16:9, ultrawide 21:9, tablet 4:3 (touch hit frames drawn), phone 19.5:9 and a TV.</p></figcaption></figure>
+  </div>
+</section>
+
+<section id="picks">
+  <h2>Your frame, with the ★ picks</h2>
+  <p class="sub">NewInkShot › Teleporting 2214:1093, still 1920 × 1080. Your own layers are untouched apart from the DANCE copy; the new layers are grouped and named, and the state layers stay hidden until an item needs them (never deleted).</p>
+  <figure class="wideimg"><img src="stills/figma_picks.jpg" alt="Your Figma frame before and after the picks: DEFAULT DANCE becomes DANCE, the blurred lobby and your character fill the middle, the coin and gem pills sit bottom-left"><figcaption>Top: your frame in the first round. Bottom: with the picks.</figcaption></figure>
+  <ul class="picks">
+    <li><strong>D20 · the game's own name:</strong> DEFAULT DANCE → DANCE, on the card and in the item info.</li>
+    <li><strong>D9 · your character centre stage:</strong> a new group, "World (preview only · D9)", sits over your sky Background, which is still there (hide the group to see it). It holds the blurred lobby, the 22 % scrim and your character doing the Dance. The import skips it: in the game the real lobby blurs behind and a ViewportFrame draws your character.</li>
+    <li><strong>D23 · coins and gems:</strong> the lobby's two pills bottom-left; "+" opens the Shop's packs.</li>
+    <li><strong>D24 · CONTENTS</strong> (crates only) and its <strong>odds panel</strong> over the stage; <strong>D25 · amounts</strong> (x1 · x5 · x7 on a Koi Crate, x1 chosen); <strong>D26 · INSPECT</strong> (skins only, in the chips' spot); <strong>D12 · the count splat</strong> (crates, boosts, skins and titles; never emotes). These are hidden at rest.</li>
+    <li><strong>D13:</strong> Figma keeps your Rubik for the description; the game draws it in Builder Sans Bold.</li>
+    <li>The other picks are code, data or motion with no layer of their own. The videos already showed them.</li>
+  </ul>
+  <figure class="wideimg"><img src="stills/figma_states.jpg" alt="The frame with its hidden state layers switched on: the Koi Crate odds panel over the stage, the CONTENTS pill, the x1 x5 x7 chips, and a count splat on a card corner"><figcaption>The hidden state layers, switched on for this picture and hidden again: the odds panel, CONTENTS and the chips. The count splat is a template shown on a card's corner; in the game only crates, boosts, skins and titles wear it. INSPECT takes the chips' spot on a skin.</figcaption></figure>
+</section>
+
+<section id="look">
+  <h2>The tabs</h2>
+  <p class="sub">Each tab as the game would show it (stills from the preview). What fills the tabs follows the decisions below (D4–D8, D12, D14–D16, D24–D28).</p>
+  <div class="gallery g2">
+    <figure><img src="stills/emotes.jpg" alt="EMOTES tab: DANCE selected and equipped, two locked emotes, three empty slots, the avatar dancing"><figcaption><strong>EMOTES</strong> (your frame's state): DANCE selected and equipped, your avatar doing it; two locked emotes and three empty slots.</figcaption></figure>
+    <figure><img src="stills/locked.jpg" alt="A locked emote selected: gold outline over a dark card, no button"><figcaption><strong>A locked emote selected:</strong> your outline moves to it, the button hides, the line says where it comes from, and your avatar previews it.</figcaption></figure>
+    <figure><img src="stills/all.jpg" alt="ALL tab"><figcaption><strong>ALL:</strong> everything you own in your 11-11 order (crates, boosts, skins, titles), then emotes and effects; the grid scrolls.</figcaption></figure>
+    <figure><img src="stills/crates.jpg" alt="CRATES tab"><figcaption><strong>CRATES:</strong> crates by value, then boosts, each with its count splat; the picture takes the stage; CONTENTS, the usable amounts and OPEN.</figcaption></figure>
+    <figure><img src="stills/effects.jpg" alt="EFFECTS tab"><figcaption><strong>EFFECTS:</strong> the selected effect plays once on your avatar.</figcaption></figure>
+    <figure><img src="stills/tags.jpg" alt="NAME TAG tab"><figcaption><strong>NAME TAG:</strong> your titles, best rarity first; your name in the selected look floats over your avatar; Tidal Wave is locked (a Missions reward).</figcaption></figure>
+    <figure><img src="stills/contents.jpg" alt="CONTENTS: the Koi Crate's odds over the stage"><figcaption><strong>CONTENTS:</strong> the Koi Crate's odds over the stage, each tier with how many of its skins you own.</figcaption></figure>
+    <figure><img src="stills/skin.jpg" alt="A skin in ALL with INSPECT and UNEQUIP"><figcaption><strong>A skin in ALL:</strong> the gun wearing it takes the stage; INSPECT opens your try-out room.</figcaption></figure>
+    <figure><img src="stills/phone.jpg" alt="Phone layout"><figcaption><strong>Phone:</strong> one screen; the grid left, your avatar centre, the item right.</figcaption></figure>
+    <figure><img src="stills/console.jpg" alt="Console layout"><figcaption><strong>Console:</strong> 92 % title-safe with LB / RB, X and B glyphs.</figcaption></figure>
+  </div>
+</section>
+
+<section id="check">
+  <h2>Your frame vs the preview</h2>
+  <p class="sub">Top: your Figma frame with the picks. Bottom: the preview drawing the same state. Mean difference 1.27 / 255 inside your rounded window (the first round, before the picks, measured 0.45). The visible differences are the window's grey edge, which the game doesn't draw, and the description, in Builder Sans Bold because Roblox has no Rubik.</p>
+  <figure class="wideimg"><img src="stills/figma_vs_preview.jpg" alt="Figma frame with the picks above the preview"><figcaption>NewInkShot › Teleporting 2214:1093, exported 17 Nov with the ★ picks.</figcaption></figure>
+</section>
+
+<!--PLAN-->
+
+<footer>Plan files: <code>reference/inventory_v3/</code> (PLAN.md, preview/, videos/). Recorder ports 9211 / 9212.</footer>
+</main>

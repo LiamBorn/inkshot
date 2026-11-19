@@ -1,0 +1,63 @@
+/* Map voting mock-up: a 1920 x 1080 stage = a background (#bg: the Figma baseplate, a blurred game frame, a still) under
+   the vote screen (#ui) and the plan captions (#cap). Layout values are the Figma group MapVoting (Splatoon UI > InkShot,
+   1259:419). The game draws Fredoka Bold as FredokaOne, which runs ~7 % wider, so text sizes are x0.93. */
+@font-face { font-family: "FredokaLocal"; src: url("fonts/FredokaOne-Regular.ttf") format("truetype"); font-display: block; }
+html, body { margin: 0; background: #000; overflow: hidden; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #6aa8e0; }
+#bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; transform-origin: 50% 50%; }
+#tint { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #0b0816; opacity: 0; pointer-events: none; }
+#ui, #cap { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.abs { position: absolute; }
+.f { font-family: "FredokaLocal", "Fredoka", system-ui, sans-serif; font-weight: 400; }
+
+/* the vote screen */
+.mv { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.mv .layer { position: absolute; transform-origin: 50% 50%; }
+.mv img { position: absolute; display: block; user-select: none; }
+.panelbg { position: absolute; background: rgba(39, 39, 39, 0.5); border-radius: 10px; }
+.card { position: absolute; width: 393px; height: 210px; transform-origin: 50% 50%; }
+.card .clip { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 8px; overflow: hidden; }
+.card .face { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 8px;
+  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.55); }
+.card .rim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 8px; box-sizing: border-box;
+  border: 3px solid rgba(0, 0, 0, 0.85); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.4); }
+.card .sel { position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 10px; box-sizing: border-box; opacity: 0; }
+.card .glint { position: absolute; top: -40px; width: 90px; height: 300px; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.32) 50%, rgba(255,255,255,0) 100%); transform: rotate(18deg); opacity: 0; }
+.card .dim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 8px; background: #0b0816; opacity: 0; }
+
+/* Figma text: Fredoka Bold 48 white, 3.4 px outside stroke #0A0A14 95 % (a 6.8 px stroke under the fill), shadow 0 / 3.4 at 45 % */
+.ttl { position: absolute; white-space: nowrap; color: #fff; text-align: center; -webkit-text-stroke: 6.8px rgba(10, 10, 20, 0.95);
+  paint-order: stroke fill; filter: drop-shadow(0 3.4px 0 rgba(0, 0, 0, 0.45)); transform-origin: 50% 55%; }
+.tag { position: absolute; white-space: nowrap; color: #fff; -webkit-text-stroke: 5px rgba(10, 10, 20, 0.95); paint-order: stroke fill;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); transform-origin: 0% 50%; }
+/* gradient words: an outline / shadow copy under a background-clip copy */
+.gx { position: absolute; white-space: nowrap; }
+.gx > span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.gx > .g { color: transparent; -webkit-background-clip: text; background-clip: text; background-image: var(--g); }
+
+.badge { position: absolute; width: 77px; height: 77px; transform-origin: 50% 50%; }
+.badge .sp { left: 0; top: 0; width: 77px; height: 77px; }
+.badge .hd { position: absolute; border-radius: 50%; overflow: hidden; }
+.badge .hd img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.badge .ring { position: absolute; border-radius: 50%; box-sizing: border-box; }
+.drop { position: absolute; border-radius: 50%; }
+
+/* plan captions (the earlier plan videos' look) */
+.capbox { position: absolute; left: 28px; top: 28px; width: 900px; border-radius: 20px; background: rgba(12, 14, 30, 0.86);
+  box-shadow: inset 0 0 0 3px var(--c); padding: 18px 22px 18px 18px; box-sizing: border-box; opacity: 0; }
+.capbox .chip { display: inline-block; vertical-align: middle; height: 42px; line-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--c);
+  color: #16182a; font-size: 24px; }
+.capbox .tt { display: inline-block; vertical-align: middle; margin-left: 16px; color: #fff; font-size: 34px; line-height: 42px; -webkit-text-stroke: 0; }
+.capbox .ln { margin-top: 10px; color: rgba(255, 255, 255, 0.9); font: 700 24px/1.25 "Avenir Next", "Helvetica Neue", system-ui, sans-serif; }
+.badgeMk { position: absolute; right: 24px; top: 22px; height: 40px; border-radius: 20px; background: rgba(12, 14, 30, 0.72); color: #fff; font-size: 20px;
+  line-height: 41px; padding: 0 20px 0 42px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); }
+.badgeMk i { position: absolute; left: 16px; top: 13px; width: 15px; height: 15px; border-radius: 50%; background: var(--c); }
+.title { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(8, 10, 24, 0.72); opacity: 0; }
+.title .big { position: absolute; left: 340px; top: 430px; font-size: 74px; color: #fff; -webkit-text-stroke: 10px #0a0a12; paint-order: stroke fill; white-space: nowrap; }
+.title .sub { position: absolute; left: 344px; top: 532px; width: 1300px; font: 700 30px/1.3 "Avenir Next", "Helvetica Neue", system-ui, sans-serif; color: rgba(255, 255, 255, 0.88); }
+.title .cat { position: absolute; left: 344px; top: 380px; height: 40px; line-height: 42px; padding: 0 16px; border-radius: 12px; background: var(--c); color: #16182a; font-size: 26px; }
+.title .foot { position: absolute; left: 0; width: 1920px; top: 990px; text-align: center; font: 700 22px "Avenir Next", "Helvetica Neue", system-ui, sans-serif; color: rgba(255, 255, 255, 0.6); }
+.note { position: absolute; padding: 6px 14px; border-radius: 12px; background: rgba(12, 14, 30, 0.82); color: #fff; font-size: 22px; white-space: nowrap;
+  box-shadow: inset 0 0 0 2px var(--c); }
+.cursor { position: absolute; width: 34px; height: 46px; transform-origin: 4px 4px; }
+.pad { position: absolute; padding: 8px 16px; border-radius: 14px; background: rgba(12, 14, 30, 0.82); color: #fff; font-size: 24px; white-space: nowrap; box-shadow: inset 0 0 0 2px #35d6ff; }

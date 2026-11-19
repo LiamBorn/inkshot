@@ -1,0 +1,44 @@
+--- ProgressionConfig.before.lua	2026-10-07 16:54:37
++++ ProgressionConfig.lua	2026-10-07 16:54:37
+@@ -36,6 +36,10 @@
+ 	PerAssist: number,
+ 	PerMedal: number,
+ 	PerLevelUp: number,
++	-- (2026-10-07, Gameplay Polishing) kill bonuses (Shared/Modes/KillRewards): a splat whose finishing hit was a
++	-- head hit, and the splat that brings the killer's streak to KillBonuses.DominatingStreak
++	PerHeadshot: number,
++	PerDominating: number,
+ }
+ 
+ -- Partial per-mode overrides (keys of XpRates / CurrencyRates).
+@@ -76,6 +80,8 @@
+ 	PerAssist = 0,
+ 	PerMedal = 20,
+ 	PerLevelUp = 150,
++	PerHeadshot = 3,
++	PerDominating = 5,
+ }
+ 
+ local MODE_OVERRIDES: { [string]: RateOverride } = {
+@@ -87,6 +93,12 @@
+ 	Xp = XP,
+ 	Currency = CURRENCY,
+ 	CurrencyMax = 1000000000,
++
++	-- (2026-10-07, Gameplay Polishing) "Dominating!": the splat that makes the killer's streak (splats in a row
++	-- without being splatted) reach this count earns Currency.PerDominating (once per streak)
++	KillBonuses = {
++		DominatingStreak = 3,
++	},
+ 	TotalXpMax = 1000000000000,
+ 
+ 	-- Sanity caps on the per-match numbers MatchService reports (defence against upstream bugs).
+@@ -95,6 +107,8 @@
+ 		Kills = 200,
+ 		Deaths = 200,
+ 		Assists = 200,
++		Headshots = 200,
++		Dominations = 200,
+ 		Medals = 16,
+ 		MedalIdLength = 32,
+ 	},

@@ -1,0 +1,32 @@
+--- received/GameplayScreen.lua	2026-10-10 09:36:23
++++ new/GameplayScreen.lua	2026-10-10 09:38:57
+@@ -600,7 +600,10 @@
+ end
+ 
+ -- (2026-10-09) The HP number's box in the health bar (scale of the bar): was 0.16 x 1.15, taller than the bar.
+-GameplayScreen.HealthTextSize = Vector2.new(0.11, 0.72)
++GameplayScreen.HealthTextSize = Vector2.new(0.13, 0.86) -- (2026-10-10) a little bigger again (was 0.11 x 0.72)
++-- (2026-10-10, user request: "make it a little transparent, and remove the stroke") the HP number: plain white digits,
++-- a little see-through, no outline and no drop shadow
++GameplayScreen.HealthTextTransparency = 0.25
+ GameplayScreen.HealthPulse = HEALTH_PULSE
+ 
+ function GameplayScreen.healthColor(fraction: number): Color3
+@@ -1180,6 +1183,17 @@
+ 				if label:IsA("TextLabel") then
+ 					label.TextXAlignment = Enum.TextXAlignment.Right
+ 					label.ZIndex = 5 + (if label.Name == "Text" then 1 else 0)
++					-- (2026-10-10) no outline, no shadow copy; the digits a little see-through
++					for _, stroke in label:GetChildren() do
++						if stroke:IsA("UIStroke") then
++							stroke.Enabled = false
++						end
++					end
++					if label.Name == "Shadow" then
++						label.Visible = false
++					else
++						label.TextTransparency = GameplayScreen.HealthTextTransparency
++					end
+ 				end
+ 			end
+ 			self._healthText = value

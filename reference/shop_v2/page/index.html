@@ -1,0 +1,320 @@
+<title>Shop v2 Motion Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (videos wider), the family of the 11-04 Shop plan page: the shop's purple band, light cards,
+   green = ★ recommended. Display = Fredoka (the game's face), body = Nunito Sans, data = JetBrains Mono. */
+:root {
+  --bg: #f7f2fb; --surface: #ffffff; --row: #f1e8f8; --line: #e3d3ef; --fg: #1b1424; --fg2: #54476a; --fg3: #857798;
+  --band: #6d27b0; --band2: #ffc25a; --green: #1d9a3c; --green-bg: #e3f6e7; --ink: #140f1b; --amber: #8f5200; --amber-bg: #fff0d6;
+  --red: #c22e45; --red-bg: #fde6ea; --link: #6d27b0; --gift: #9b10c8; --shadow: 0 1px 2px rgba(27, 20, 36, .06), 0 6px 18px rgba(27, 20, 36, .08);
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #130e19; --surface: #1c1524; --row: #241b2e; --line: #3a2d4a; --fg: #f3edf9; --fg2: #c6b8d8; --fg3: #9787ab;
+  --band: #4f1c82; --band2: #ffc25a; --green: #5fe07a; --green-bg: #12301b; --ink: #0c0811; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #d6a8ff; --gift: #e08cff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #130e19; --surface: #1c1524; --row: #241b2e; --line: #3a2d4a; --fg: #f3edf9; --fg2: #c6b8d8; --fg3: #9787ab;
+  --band: #4f1c82; --band2: #ffc25a; --green: #5fe07a; --green-bg: #12301b; --ink: #0c0811; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #d6a8ff; --gift: #e08cff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+.band { background: var(--band); color: #fff; }
+.band .wrap { padding-block: 44px 40px; }
+.eyebrow { font: 700 13px/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+h1 { font: 700 clamp(34px, 6vw, 56px)/1.05 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 68ch; font-size: 18px; margin: 0 0 10px; opacity: .97; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.fact { background: rgba(0, 0, 0, .24); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; color: var(--band2); }
+section { margin-top: 56px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 72ch; margin: 0 0 18px; }
+p { max-width: 72ch; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+a { color: var(--link); }
+.hero-video { margin-top: 18px; border-radius: 14px 14px 0 0; overflow: hidden; box-shadow: var(--shadow); background: #000; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.vcard .meta { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.vcard.wide { grid-column: 1 / -1; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 6px; }
+.cap { padding: 10px 16px 14px; color: var(--fg2); font-size: 15px; background: var(--surface); border-radius: 0 0 14px 14px; box-shadow: var(--shadow); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, .tw { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+td.num { white-space: nowrap; }
+.grp td { background: var(--row); font: 600 15px var(--display); color: var(--fg); }
+.pill { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.ok { background: var(--green-bg); color: var(--green); }
+.new { background: var(--amber-bg); color: var(--amber); }
+.sys { background: var(--red-bg); color: var(--red); }
+.star { color: var(--green); font-weight: 800; }
+.kept { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.kept li { background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kept b { display: block; font: 600 16px var(--display); margin-bottom: 2px; }
+.kept .when { font: 600 12px var(--mono); color: var(--fg3); }
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.dev { background: var(--surface); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+.dev h3 { margin: 0 0 4px; }
+.dev .rule { font: 600 13px var(--mono); color: var(--link); margin-bottom: 8px; }
+.dev ul { margin: 0; padding-left: 18px; color: var(--fg2); font-size: 15px; }
+pre { background: var(--ink); color: #efe6fa; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.55 var(--mono); }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps li { counter-increment: s; background: var(--surface); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; box-shadow: var(--shadow); }
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--band); color: #fff; font: 700 15px/28px var(--display); text-align: center; }
+.note { color: var(--fg2); font-size: 15px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.shot { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.wide { grid-column: 1 / -1; }
+.shot figcaption { padding: 12px 16px 14px; font-size: 15px; color: var(--fg2); }
+.shot figcaption b { color: var(--fg); font: 600 17px var(--display); display: block; margin-bottom: 2px; }
+.callout { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; margin-top: 16px; border-left: 5px solid var(--band2); }
+.callout b { font-family: var(--display); font-weight: 600; }
+.needs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; margin-top: 16px; }
+.needs div { background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.needs b { display: block; font: 600 17px var(--display); margin-bottom: 4px; }
+.needs p { margin: 0; color: var(--fg2); font-size: 15px; }
+@media (max-width: 760px) { .shots, .vgrid { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · Shop · plan, 11 Nov 2026 · your reworked FinalShop: specific items, gem &amp; coin packs, gift buttons · ★ picks applied</div>
+    <h1>The new Shop in Roblox</h1>
+    <p class="lede"><b>Newest (11 Nov): every recommended pick is applied.</b> All twenty ★ choices are now the plan. FinalShop in Figma gained the scroll bar and the new pop-ups as editable hidden states: the gem confirm with its odds, the gift picker (a player who already owns the item reads OWNED), the two toasts and the "not enough gems" bubble. The buy video now ends with the coin "+" pointing at COIN PACKS.</p>
+    <p class="lede">Your <b>FinalShop</b> as you rebuilt it today: the KOI skin bundle up front, three skins in DAILY DEALS, crates and a boost in CRATES &amp; BOOSTS for gems, then a second screen with GEM PACKS and COIN PACKS, and a gift button beside every price. The videos show it opening from the lobby, scrolling down to the packs, buying with Robux and with gems, gifting, and every layout: PC, ultrawide, TV, tablet and phone.</p>
+    <p class="lede">The motion keeps the live Shop's numbers (built 5 Nov) and adds what the new frame needs: the page scroll, the second screen dropping in, gifting, the gem purchase with its odds, and the Legendary shine on the orange cards. Nothing in the game changed.</p>
+    <div class="facts">
+      <div class="fact"><b>7</b>videos</div>
+      <div class="fact"><b>2</b>screens, one page</div>
+      <div class="fact"><b>17</b>prices, 17 gift buttons</div>
+      <div class="fact"><b>0.65 s</b>to open after the wipe</div>
+      <div class="fact"><b>≤ 0.3 s</b>every tween</div>
+      <div class="fact"><b>20</b>new decisions with ★</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>Watch it</h2>
+  <p class="sub">1920 × 1080 at 30 fps, drawn from your Figma art (plates, faces, items, piles, the gift button and the Featured card exported from the frame) in FredokaOne and Montserrat Black, what Fredoka and Montserrat become in Roblox. Every number in the plan is the value these videos use.</p>
+  <div class="hero-video"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video></div>
+  <div class="cap"><b>Tour</b> <span class="dur">19.0 s</span>: the SHOP tab and your SPAWN wipe, the shop drops in, hovering lifts each card and grows its gift button, the mouse wheel scrolls the page down to GEM PACKS and COIN PACKS (they drop in the first time you see them, the orange cards shine), back up, BACK.</div>
+  <div class="vgrid">
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/buy.jpg" src="videos/buy.mp4"></video>
+      <div class="meta"><h3>Buying <span class="dur">29.0 s</span></h3><p>Lotus for Robux → ✓ OWNED · Cosmic Vault Crate for gems: our confirm with the odds, the gems leave your counter for the crate, a toast with OPEN · not enough gems: shake, "Need 300 more gems", the page scrolls to GEM PACKS · a gem pack (+3,000) · a coin pack (+12,000) · the gem "+" → GEM PACKS, the coin "+" → COIN PACKS.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/gift.jpg" src="videos/gift.mp4"></video>
+      <div class="meta"><h3>Gifting <span class="dur">17.0 s</span></h3><p>The gift button bursts purple, the picker opens (players in this server, or search any username), pick SplatQueen, Roblox's prompt, "Gift sent!" · then the same for the Featured bundle.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <div class="meta"><h3>Console / TV <span class="dur">14.0 s</span></h3><p>92 % in the TV-safe area; the ring starts on the Featured price with A / X / Y beside it; ▼ from the last row scrolls the page; RB / LB jump sections; A buys a gem pack; B closes.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <div class="meta"><h3>Phone <span class="dur">20.0 s</span></h3><p>Your sideways row with all five sections: tap a price (cancel), swipe to the crates, buy one with gems, the gem "+" jumps to GEM PACKS, a gift button, BACK.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <div class="meta"><h3>Tour at half speed <span class="dur">38.0 s</span></h3><p>The same tour slowed down, to study each tween and splat.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <div class="meta"><h3>Scaling <span class="dur">17.2 s</span></h3><p>PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV.</p></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>With the picks (11 Nov)</h2>
+  <p class="sub">What the ★ choices add to your frame, drawn in Figma itself (FinalShop, edited in place, nothing deleted). The pop-ups are <b>hidden states</b> in a new group, <b>Picks · States</b>: switch one on to see it; the build imports them from there. The scroll bar is shown, on the right edge of the first screen, as fixed as BACK and the counters.</p>
+  <div class="shots">
+    <figure class="shot"><img src="stills/figma_state_gem_confirm.jpg" alt="The gem confirm state in Figma" loading="lazy"><figcaption><b>Buying with gems (D36)</b>BUY WITH GEMS: the crate on its Epic tile, 600 gems, the five odds rows, CANCEL / BUY.</figcaption></figure>
+    <figure class="shot"><img src="stills/figma_state_gift_picker.jpg" alt="The gift picker state in Figma" loading="lazy"><figcaption><b>The gift picker (D37, D41)</b>Search any username, then the players in this server. RexTheRoller already owns Lotus, so his row is dimmed and reads OWNED.</figcaption></figure>
+    <figure class="shot"><img src="stills/figma_state_toast_notenough.jpg" alt="The crate toast and the not-enough bubble in Figma" loading="lazy"><figcaption><b>After a buy (D39) and when you're short (D40)</b>"+1 Cosmic Vault Crate · added to your Inventory" with OPEN; the "Need 300 more gems" bubble over the price.</figcaption></figure>
+    <figure class="shot"><img src="stills/figma_state_gift_sent.jpg" alt="The gift sent toast in Figma" loading="lazy"><figcaption><b>Gift sent</b>"Gift sent to SplatQueen!", and if they're offline it waits in their gift inbox.</figcaption></figure>
+  </div>
+  <p class="note">The first round's videos are kept for going back (<code>videos/v1_before_picks/</code>). Re-rendered this round: Buying, Gifting and Phone.</p>
+</section>
+
+<section>
+  <h2>Your frame and the preview</h2>
+  <p class="sub">The two screens of FinalShop as Figma draws them (left) and as the preview draws them (right). The counters show live numbers and BACK stays on screen while the page scrolls; everything else is your frame, part for part.</p>
+  <div class="shots">
+    <figure class="shot wide"><img src="stills/figma_vs_preview_top.jpg" alt="The first screen in Figma and in the preview" loading="lazy"><figcaption><b>Screen 1</b>The KOI bundle, DAILY DEALS and CRATES &amp; BOOSTS.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/figma_vs_preview_bottom.jpg" alt="The second screen in Figma and in the preview" loading="lazy"><figcaption><b>Screen 2 (scrolled)</b>GEM PACKS and COIN PACKS, four packs and a wide Best Value card each.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>The new moments</h2>
+  <p class="sub">What the new frame adds on top of the live Shop. Each is drawn in your frame's look: the dark rough panel of your headers, yellow headings and prices, purple for gifts.</p>
+  <div class="shots">
+    <figure class="shot"><img src="stills/gem_confirm.jpg" alt="The BUY WITH GEMS confirm with the odds" loading="lazy"><figcaption><b>Buying with gems (M16)</b>Our confirm: the crate, its price in gems and the five odds rows (Roblox requires odds before paying for random items). BUY spends the gems.</figcaption></figure>
+    <figure class="shot"><img src="stills/toast.jpg" alt="The toast after buying a crate" loading="lazy"><figcaption><b>Where it went</b>"+1 Cosmic Vault Crate · added to your Inventory", with OPEN (crates) or USE (boosts).</figcaption></figure>
+    <figure class="shot"><img src="stills/gift_picker.jpg" alt="The gift picker" loading="lazy"><figcaption><b>Gifting (M15)</b>The live gift picker's choices (players in this server, or any username), in your frame's look.</figcaption></figure>
+    <figure class="shot"><img src="stills/clicked.jpg" alt="Clicked prices in their SelectedBuy look" loading="lazy"><figcaption><b>Clicked prices</b>Your SelectedBuy (tilt, halftone, yellow splat on the left end), here on the Featured, Lotus, Cosmic Vault and Quest Reroll prices; the gift squares stay put beside them.</figcaption></figure>
+    <figure class="shot"><img src="stills/owned.jpg" alt="Bought items show OWNED" loading="lazy"><figcaption><b>✓ OWNED</b>A bought skin or bundle keeps its card with a dark ✓ OWNED price.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_tv.jpg" alt="The TV layout" loading="lazy"><figcaption><b>TV</b>92 % inside the title-safe area (dashed).</figcaption></figure>
+    <figure class="shot wide"><img src="stills/rest_phone.jpg" alt="The phone row at the start" loading="lazy"><figcaption><b>Phone, start of the row</b>The Featured card, then DAILY DEALS. Names 19.5 px, subtitles 18.2 px (≈ 14 pt); prices and gift squares 58 px (44 pt).</figcaption></figure>
+    <figure class="shot wide"><img src="stills/rest_phone_crates.jpg" alt="The phone row at the crates" loading="lazy"><figcaption><b>Phone, swiped</b>CRATES &amp; BOOSTS with the gem prices and the x5 splat, then GEM PACKS.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/rest_phone_packs.jpg" alt="The phone row at the packs" loading="lazy"><figcaption><b>Phone, further</b>GEM PACKS with the wide Best Value card, then COIN PACKS.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>What the game needs for it</h2>
+  <p class="sub">From a read-only code map of today's WIP place (every Shop module is still exactly the 5 Nov build). The parts that work today can ship first; the rest show SOON, and their gift buttons stay hidden until they work (your 4 Nov hide-until-usable rule).</p>
+  <div class="needs">
+    <div><b><span class="pill sys">new system</span> The page scrolls</b><p>The live Shop is one fixed 1920 × 1080 board on PC and console; only touch scrolls. The two-screen page needs a vertical scroll area with BACK and the counters outside it.</p></div>
+    <div><b><span class="pill sys">new system</span> Spending gems</b><p>Nothing spends gems yet. Crates and boosts for gems need one server request that checks, takes the gems and adds the item in one save (the Missions claim already works this way).</p></div>
+    <div><b><span class="pill sys">new system</span> Odds before paying</b><p>Crates bought with gems that were bought with Robux count as paid random items: the confirm shows the odds, and players where these are restricted don't see crate offers.</p></div>
+    <div><b><span class="pill sys">new system</span> Coin packs</b><p>No coin packs exist: rows, products, a grant into your coins, a coin flight and a counter hold.</p></div>
+    <div><b><span class="pill sys">new system</span> Gifting beyond bundles</b><p>Gifts work today for bundles only (any Roblox user; offline players get it from their gift inbox). Skins, packs and crates need their own gift products and inbox entries.</p></div>
+    <div><b><span class="pill new">client</span> 17 prices, rarity colours</b><p>The live binder has exactly 3 deals + 3 packs and colours cards by column. Cards will be cloned per section and coloured by rarity.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Your earlier picks it keeps</h2>
+  <ul class="kept">
+    <li><span class="when">13 Oct · 6 Nov</span><b>The SPAWN wipe on open</b>At Speed 3 (≈ 0.8 s); no wipe on close.</li>
+    <li><span class="when">15 Oct</span><b>A list dropdown</b>Cards drop in from above, 35 ms apart.</li>
+    <li><span class="when">4 Nov · D7</span><b>Prices rest flat</b>The SelectedBuy look appears only on a click and stays while Roblox's prompt is open.</li>
+    <li><span class="when">4 Nov · Missions</span><b>Splats at the left end, on a click, in the button's colour</b>Yellow for prices, red for BACK; the new gift square bursts purple from its centre.</li>
+    <li><span class="when">4 Nov · D25 / D26</span><b>Cards lift and press</b>The face lifts off its plate on hover and presses in on a click.</li>
+    <li><span class="when">4 Nov · D29</span><b>The old price on the corner</b>1,149 on the price's top-right corner, turned 8°; it now sits in the gap before the gift.</li>
+    <li><span class="when">4 Nov · D11</span><b>"+" points at the packs</b>Now each "+" points at its own row: gems at GEM PACKS, coins at COIN PACKS.</li>
+    <li><span class="when">4 Nov · D12</span><b>Phones scroll one row sideways</b>Extended to all five sections.</li>
+    <li><span class="when">4 Nov · hide-until-usable</span><b>No grey disabled buttons</b>Actions that don't work yet stay hidden, then pop in.</li>
+    <li><span class="when">8 Nov</span><b>The Legendary shine</b>CardShine on every Legendary card: here the orange ones (the Featured panel and the coin packs).</li>
+    <li><span class="when">12 Oct</span><b>Reduce Motion ignored</b>Every motion plays for everyone.</li>
+    <li><span class="when">11 Nov</span><b>Your new frame</b>Specific items, the rarity cards, gem prices on crates, the pack sections and the gift buttons, as you made them.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>How it looks in Roblox</h2>
+  <p class="sub">FredokaOne at 1.155 × the Figma size; plates and faces as pictures per rarity colour (so the face can lift off its plate); rough shapes as 9-slice pictures; live text, prices, gift buttons and counters. The background stays put while the page scrolls.</p>
+<pre>ShopScreen (Menu layer, DisplayOrder 43, IgnoreGuiInset, DeviceSafeInsets)
+├ Background          Base Color #C05CFF + Pattern, fixed (★ D32)
+└ Board               1920 × 1080, centred, scaled
+  ├ Page              ScrollingFrame Y, content 1920 × 2160, bar 10 px white 55 %
+  │ ├ SplatsBehind    six corner splats
+  │ ├ Featured        Base, Shine, KoiAK, KoiPistol, tags, texts, Timer, Price (Buy, OldPrice −8°, −30 %), Gift
+  │ ├ DailyDeals      Header, Refresh, Card ×3
+  │ ├ CratesBoosts    Header, Card ×3 (gem prices, "x5")
+  │ ├ GemPacks        Header, Card ×4 + wide Best Value
+  │ └ CoinPacks       Header, Card ×4 + wide Best Value (shine)
+  ├ Left / Right      BACK · coins, gems (+, +N / −N)   (pinned on wide screens)
+  ├ FlyLayer          gems and coins in flight, droplets
+  ├ Pop               GemConfirm, GiftPicker, Toast, Bubble
+  └ FocusRing         gamepad, with A / X / Y</pre>
+  <div class="tbl"><table>
+    <tr><th>In your frame</th><th>Becomes</th><th>Why</th></tr>
+    <tr><td>KOI · SKIN BUNDLE</td><td>The live bundle's own title (rename TEST BUNDLE to KOI)</td><td>One name everywhere</td></tr>
+    <tr><td>Golden Carp · Lotus · Stencil</td><td>Today's three deals (UTC rotation)</td><td>They change at midnight UTC</td></tr>
+    <tr><td>Skin and pile pictures</td><td>Skin renders (or live 3D previews until renders exist); the piles as uploaded pictures</td><td>No skin pictures exist in code yet</td></tr>
+    <tr><td>999,999 · 999,999</td><td>Your coins and gems</td><td>Live counters</td></tr>
+    <tr><td>Prices</td><td>Each product's own Robux price</td><td>Product ids are 0 today (SOON live)</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Every tween</h2>
+  <p class="sub">Every control ≤ 0.3 s; cards 35 ms apart; the first screen is in ≈ 0.65 s after the wipe. M1–M12 keep the live Shop's numbers; M13–M17 are new.</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Moment</th><th>What moves</th><th>Timing</th></tr>
+    <tr><td class="num">M1</td><td>Open</td><td>Featured slides in, its two Koi skins pop, tags and texts drop 30 ms apart, 1,149 tips onto the corner and is struck, −30 % stamps, price and gift pop; headers slide; cards drop 35 ms apart (face settles, item pops, tag, x5, price, gift)</td><td class="tw">0.22 Cubic Out · skins 0.26 Back Out · cards 0.15 Cubic Out · gift 0.20 Back Out</td></tr>
+    <tr><td class="num">M2</td><td>Hover / pad focus</td><td>face (−3, −3), item −6 px +4 %, price +6 %, gift +8 %</td><td class="tw">0.12 Quad Out</td></tr>
+    <tr><td class="num">M3</td><td>Press</td><td>squash 0.94; face +3, +3; yellow splat from the price's left end; gift: purple, centred</td><td class="tw">0.06 In → 0.14 Back Out</td></tr>
+    <tr><td class="num">M4</td><td>Buy (Robux)</td><td>SelectedBuy (−2.15°, halftone, splat), label 45 % while Roblox's prompt is open; skin / bundle → ✓ OWNED; pack → gems / coins fly</td><td class="tw">0.14 Back Out · fly 0.52 InOut Cubic, 40 ms apart</td></tr>
+    <tr><td class="num">M5–M7</td><td>SOON · timers · daily refresh</td><td>as built 5 Nov</td><td class="tw">0.25 shake · 0.18 roll · 0.09 + 0.16 flip</td></tr>
+    <tr><td class="num">M8</td><td>"+" points at the packs</td><td>the page scrolls to the section, the header pops and wears its green splat, the prices bump</td><td class="tw">0.52 Cubic Out (touch 0.56) · splat 2.2 s</td></tr>
+    <tr><td class="num">M9</td><td>Close</td><td>the visible cards fold up bottom-first, then everything fades</td><td class="tw">0.09 In, 20 ms apart · 0.20 Cubic In</td></tr>
+    <tr><td class="num">M10–M12</td><td>Touch · touch scroll · focus ring</td><td>as built 5 Nov; the ring now carries A / X / Y glyphs</td><td class="tw">ring 0.12 Cubic Out</td></tr>
+    <tr class="grp"><td colspan="4">New</td></tr>
+    <tr><td class="num">M13</td><td>The page scrolls</td><td>wheel 180 px a notch; ▼ from the last row or RB to the next section; drag the bar 1:1</td><td class="tw">0.18 Cubic Out a notch · 0.32 Cubic Out a section</td></tr>
+    <tr><td class="num">M14</td><td>The second screen drops in</td><td>the first time a section scrolls into view: header slides, cards drop 35 ms apart (as M1)</td><td class="tw">0.15 Cubic Out</td></tr>
+    <tr><td class="num">M15</td><td>Gift</td><td>purple burst → picker pops → pick → Roblox's prompt → the gift pops, purple burst + yellow dot, toast "Gift sent to …"</td><td class="tw">pop 0.22 Back Out · close 0.12 In</td></tr>
+    <tr><td class="num">M16</td><td>Buy with gems</td><td>SelectedBuy → our confirm with the odds → BUY: the counter counts down ("−600"), 5 gems fly into the item, it pops; toast with OPEN / USE</td><td class="tw">count 0.4 s · fly 0.48 InOut Cubic, 40 ms apart · toast in 0.22 Back Out, out after 2.6 s</td></tr>
+    <tr><td class="num">M17</td><td>Not enough gems</td><td>shake ±7 px, grey flick, bubble "Need N more gems", then M8 to GEM PACKS</td><td class="tw">0.25 shake · bubble 0.20 Back Out, 1.4 s</td></tr>
+  </table></div>
+  <h3>New ink and effects</h3>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>What</th><th>Where</th></tr>
+    <tr><td class="num">I15 · I16</td><td>Purple gift bursts (pressed · sent, + a yellow dot)</td><td>the gift squares</td></tr>
+    <tr><td class="num">I17 · I18</td><td>A blue dot as the gems land · a grey flick when you're short</td><td>the item · the price</td></tr>
+    <tr><td class="num">E14</td><td>Legendary shine (CardShine: 0.8 s pass every 2 s, 20°, staggered 0.12 s)</td><td>the Featured panel, the coin packs</td></tr>
+    <tr><td class="num">E15 · E16</td><td>Coins fly to the counter · gems fly from the counter into an item</td><td>coin packs · gem prices</td></tr>
+    <tr><td class="num">E17 · E18</td><td>Toasts: "+1 … added to your Inventory" · "Gift sent to …"</td><td>bottom-centre</td></tr>
+    <tr><td class="num">E19</td><td>The scroll bar</td><td>the right edge (pinned right on wide screens)</td></tr>
+  </table></div>
+  <p class="note">Left out on purpose: idle motion other than the shine, bounces on whole panels, drips, a moving background, parallax.</p>
+</section>
+
+<section>
+  <h2>Console, PC and mobile</h2>
+  <div class="devices">
+    <div class="dev"><h3>PC 16:9</h3><div class="rule">1920 × 1080 board, page 2160 tall</div><ul><li>your frame exactly</li><li>the wheel scrolls (180 px a notch)</li><li>PageDown / PageUp jump a section</li></ul></div>
+    <div class="dev"><h3>Ultrawide 21:9</h3><div class="rule">edge pins (D13)</div><ul><li>the page stays centred</li><li>BACK left; coins, gems and the scroll bar right</li></ul></div>
+    <div class="dev"><h3>Console / TV</h3><div class="rule">× 0.92 title-safe</div><ul><li>the ring starts on the Featured price</li><li>A buy · X gift · Y inspect · B back</li><li>▼ scrolls, RB / LB jump sections</li></ul></div>
+    <div class="dev"><h3>Tablet</h3><div class="rule">your D12 row × 1.3</div><ul><li>one row, five sections, sideways</li><li>cards 292 × 390</li></ul></div>
+    <div class="dev"><h3>Phone</h3><div class="rule">844 × 390 pt</div><ul><li>the same row: Featured 392 × 366, cards 225 × 300, wide 480 × 300</li><li>text ≥ 14 pt; prices and gift squares 44 pt</li><li>the includes line wraps in 3 lines</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>Decisions</h2>
+  <p class="sub"><b>Decided 11 Nov: every ★ below is the plan</b> (you: "Show what the plan looks like with the recommended picks"). D1–D29 are the 4 Nov plan's (kept).</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr>
+    <tr><td class="num">D30</td><td>The page</td><td><span class="star">★</span> One two-screen page that scrolls, as your frame</td><td>two tabs (ITEMS / CURRENCY) · packs on their own screen</td></tr>
+    <tr><td class="num">D31</td><td>CRATES &amp; BOOSTS prices</td><td><span class="star">★</span> Gems, as your frame (crate value ÷ 10; your "gems buy crates")</td><td>Robux · coins</td></tr>
+    <tr><td class="num">D32</td><td>The background</td><td><span class="star">★</span> Stays put while the cards scroll</td><td>scrolls with the page</td></tr>
+    <tr><td class="num">D33</td><td>The second screen</td><td><span class="star">★</span> Drops in the first time you see it</td><td>already in place</td></tr>
+    <tr><td class="num">D34</td><td>Gift buttons</td><td><span class="star">★</span> On every card; each shows once its item can be gifted (the bundle first), hidden until then</td><td>all now with SOON · bundles only</td></tr>
+    <tr><td class="num">D35</td><td>Showing there's more below</td><td><span class="star">★</span> The scroll bar (+ wheel, ▼, PageDown)</td><td>a "▼ GEM &amp; COIN PACKS" chip · snap to sections</td></tr>
+    <tr><td class="num">D36</td><td>Buying with gems</td><td><span class="star">★</span> Our confirm with the odds for crates; crates hidden where paid random items are restricted</td><td>one tap for boosts · odds on the card</td></tr>
+    <tr><td class="num">D37</td><td>The gift picker</td><td><span class="star">★</span> The live picker (players here + username search; offline → gift inbox), in your look</td><td>friends only · usernames only</td></tr>
+    <tr><td class="num">D38</td><td>The Legendary shine</td><td><span class="star">★</span> On the orange cards (Featured + coin packs), staggered</td><td>Featured + Best Value only · off</td></tr>
+    <tr><td class="num">D39</td><td>After a gem purchase</td><td><span class="star">★</span> A toast with OPEN (crates) / USE (boosts)</td><td>toast only · nothing</td></tr>
+    <tr><td class="num">D40</td><td>Not enough gems</td><td><span class="star">★</span> Shake + "Need N more gems" + scroll to GEM PACKS</td><td>a small gem-pack pop-up</td></tr>
+    <tr><td class="num">D41</td><td>Gifting to someone who owns it</td><td><span class="star">★</span> Their row reads OWNED and can't be picked</td><td>allow it and refund gems</td></tr>
+    <tr><td class="num">D42</td><td>Phones and tablets</td><td><span class="star">★</span> Your D12 row, five sections</td><td>a vertical page with sideways rows</td></tr>
+    <tr><td class="num">D43</td><td>Gamepad sections</td><td><span class="star">★</span> RB / LB jump sections; the page follows the ring</td><td>D-pad only</td></tr>
+    <tr><td class="num">D44</td><td>The "+" buttons</td><td><span class="star">★</span> Each points at its own row</td><td>both to GEM PACKS (today)</td></tr>
+    <tr><td class="num">D45</td><td>Coin packs</td><td><span class="star">★</span> Robux products, as your frame (coins = gems × 10)</td><td>a gems → coins exchange</td></tr>
+    <tr><td class="num">D46</td><td>Prices</td><td><span class="star">★</span> Yours to set; the frame's: R$ 99 / 219 / 479 / 899 / 1,799 for both pack rows, 300 / 600 / 250 gems</td><td>another ladder</td></tr>
+    <tr><td class="num">D47</td><td>Card colours</td><td><span class="star">★</span> By rarity (your new item design)</td><td>by column (today)</td></tr>
+    <tr><td class="num">D48</td><td>The NEW tag</td><td><span class="star">★</span> A deal you haven't seen before; EPIC / LEGENDARY stay</td><td>new skins for 7 days · no NEW</td></tr>
+    <tr><td class="num">D49</td><td>Street Paint and Koi crates</td><td><span class="star">★</span> Not in the Shop for now (your frame shows Neon Arcade + Cosmic Vault)</td><td>add them (150 / 500 gems)</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Building it, when you say go</h2>
+  <ol class="steps">
+    <li><b>Import</b> FinalShop with its 2160-tall board, then the runtime template: the scrolling Page with BACK and the counters outside it, and one Card template (small, wide) cloned per section.</li>
+    <li><b>A new binder</b> behind the same switch (Version "ShopPage"; today's "ShopFinal" stays the rollback): the sections from data, 17 prices, gift buttons, gem prices, the x5 splat, the shine, M13–M17, the 17-card pad graph and section jumps.</li>
+    <li><b>ShopMotion and ShopLayout</b> gain the new rows and switches, the board-mode scroll, and two more sections in the touch row.</li>
+    <li><b>Small client work:</b> rarity colours, the NEW rule, the coin "+", the coin counter hold, our gem confirm, the gift picker inside the Shop.</li>
+    <li><b>New systems, one at a time:</b> buying with gems (+ the odds and PolicyService check), coin packs, two more gem packs, gifting beyond bundles, and your product ids and prices.</li>
+    <li><b>Go live</b> with the usual swap, specs and playtest; the parts that work ship first, the rest show SOON.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Files</h2>
+  <p class="note"><code>reference/shop_v2/</code>: <code>PLAN.md</code>, <code>source/CODEMAP.md</code> (the read-only code map), <code>preview/shopv2.js</code> (the engine) and <code>demos.js</code>, <code>preview/art/</code> (the exported Figma art), <code>videos/</code>, <code>page/</code>. Recorder ports 9393 / 9394. The 4 Nov plan stays in <code>reference/shop/</code>.</p>
+</section>
+
+</main>

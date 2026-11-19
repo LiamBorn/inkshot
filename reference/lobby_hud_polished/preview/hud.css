@@ -1,0 +1,64 @@
+/* LobbyHUDNewPolished preview: the Figma group (Splatoon UI > InkShot > LobbyHUDNewPolished 1256:83) and the
+   Leaderboard over it (1443:69), drawn the way Roblox will draw them: the exported Figma layers plus Roblox's own font
+   files (FredokaOne = Figma "Fredoka Bold", LuckiestGuy, Montserrat). Nothing here animates by itself: hud.js writes
+   every transform from the kit clock. */
+@font-face { font-family: "MontserratX"; font-weight: 800; src: url("../kit/fonts/Montserrat-Black.ttf"); }
+@font-face { font-family: "LuckiestGuy"; src: url("../kit/fonts/LuckiestGuy-Regular.ttf"); }
+
+.hp-view { position: absolute; overflow: hidden; background: #0b0d13; }
+.hp-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.hp-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.hp-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.hp-sec { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; }
+.hp-g { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.hp-img { position: absolute; display: block; max-width: none; user-select: none; pointer-events: none; }
+.hp-txt { position: absolute; white-space: nowrap; color: #fff; paint-order: stroke fill; user-select: none; }
+.hp-fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+.hp-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.hp-scrim { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(10, 7, 18, 0), rgba(10, 7, 18, .32)); }
+
+/* the shared "Soon!" ink bubble (Client.UI.SoonBubble, live since 10-19) */
+.hp-soon { position: absolute; padding: 5px 13px 7px; border-radius: 18px; background: linear-gradient(#2b2449, #110d22);
+  box-shadow: inset 0 0 0 3px #0a0712, 0 3px 0 rgba(10, 7, 18, .45); font-family: "FredokaOne"; font-size: 24px; color: #ffe240;
+  -webkit-text-stroke: 5px #0a0712; paint-order: stroke fill; white-space: nowrap; transform-origin: 50% 100%; }
+.hp-soon:after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top-color: #110d22; border-bottom: 0; }
+
+/* stand-in screens (live captures; the plan does not change them) */
+.hp-menu { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.hp-standin { position: absolute; padding: 6px 14px; border-radius: 8px; background: rgba(0, 0, 0, .55); color: #c9cdd6;
+  font: 700 16px "Builder Sans", system-ui; letter-spacing: .02em; }
+
+/* Roblox's own top bar (drawn by Roblox, not the game): shown so the layout is checked against it */
+.hp-rbx { position: absolute; border-radius: 12px; background: rgba(18, 18, 21, .62); }
+.hp-rbx svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+/* lobby walk touch controls (LobbyWalk.WalkTouch, live since 10-12): the JUMP button low on the right */
+.hp-jump { position: absolute; border-radius: 50%; background: rgba(12, 14, 24, .38); box-shadow: inset 0 0 0 4px rgba(178, 240, 44, .55); }
+
+/* 44 pt touch areas / TV safe area (shown on purpose in the phone and console videos) */
+.hp-hit { position: absolute; border: 3px dashed rgba(255, 226, 64, .95); border-radius: 10px; box-sizing: border-box; }
+.hp-safe { position: absolute; border: 3px dashed rgba(255, 220, 90, .9); box-sizing: border-box; }
+
+/* scaling video: device frames on a backdrop */
+.hp-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #0b0d13 75%); }
+.hp-device { position: absolute; box-shadow: 0 30px 70px rgba(0, 0, 0, .55), 0 0 0 4px #2b2c33; border-radius: 6px; overflow: hidden; }
+.hp-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 21px; letter-spacing: .06em; color: #aab3c8; text-transform: uppercase; white-space: nowrap; }
+.hp-devlabel small { display: block; font-weight: 500; font-size: 16px; letter-spacing: .02em; text-transform: none; color: #7d869b; margin-top: 3px; }
+
+/* demo chrome: captions top-left (under Roblox's top bar), key pops bottom-right, tag bottom-right */
+#caption { left: 36px; top: 84px; bottom: auto; max-width: 560px; background: rgba(8, 10, 16, .8); font-size: 21px; }
+#caption small { font-size: 15.5px; }
+#keypop { left: auto; right: 36px; top: auto; bottom: 26px; transform: none; }
+#tag { left: 0; right: 0; margin: 0 auto; width: max-content; top: 18px; bottom: auto; }
+body.cap-top #caption { left: 0; right: 0; margin: 0 auto; width: max-content; top: 12px; max-width: 1600px; text-align: center; padding: 8px 18px; }
+body.cap-top #caption small { display: inline; margin-left: 10px; }
+body.cap-low #caption { top: auto; bottom: 150px; }
+.hp-soon.right { transform-origin: 0 50%; }
+.hp-soon.right:after { left: -8px; bottom: auto; top: 50%; margin: -7px 0 0 0; border: 7px solid transparent; border-right-color: #2b2449; border-left: 0; }
+/* top bar name pill (Figma "Description": white, radius 15 -> 12 at 24 px, Fredoka Bold 15 black, a pointer up) */
+.hp-tip { position: absolute; transform: translateX(-50%); pointer-events: none; }
+.hp-tip i { position: absolute; left: 50%; top: 0; margin-left: -7.5px; width: 0; height: 0; border-left: 7.5px solid transparent; border-right: 7.5px solid transparent; border-bottom: 8px solid #fff; }
+.hp-tip b { position: absolute; left: 50%; top: 7.8px; transform: translateX(-50%); min-width: 100px; height: 24.2px; line-height: 24.2px; padding: 0 14px; border-radius: 12.1px; background: #fff; color: #000;
+  font: 400 15px "FredokaOne"; text-align: center; white-space: nowrap; box-sizing: border-box; }
+.hp-soon.below { transform-origin: 50% 0; }
+.hp-soon.below:after { bottom: auto; top: -8px; border: 7px solid transparent; border-bottom-color: #2b2449; border-top: 0; }

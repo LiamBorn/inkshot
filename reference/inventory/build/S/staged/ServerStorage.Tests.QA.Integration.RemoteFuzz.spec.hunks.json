@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\tRequestMarkSeen = { Fields = { field(\"Keys\", \"table\", { \"QaNoSuch:Key\" }) } },\n}\n",
+  "new_string": "\tRequestMarkSeen = { Fields = { field(\"Keys\", \"table\", { \"QaNoSuch:Key\" }) } },\n\t-- (2026-10-13, InkShot Inventory build, helper S) CrateService. Persisted (it spends crates): two independent invalid\n\t-- fields, an unknown crate (refused Unknown by the handler, reported) and Count 99 (refused by the validator), so no\n\t-- single mutation can open anything.\n\tRequestOpenCrate = { Fields = { field(\"CrateId\", \"string\", \"QaNoSuchCrate\"), field(\"Count\", \"int\", 99) } },\n\t-- (Inventory build) ConsumableService. Persisted (it spends an item): an unknown item (refused Unknown, reported) and\n\t-- Slot 99 (refused by the validator); no field mutation can name a real item.\n\tRequestUseItem = { Fields = { field(\"ItemId\", \"string\", \"QaNoSuchItem\"), field(\"Slot\", \"int\", 99, true) } },\n}\n"
+ }
+]

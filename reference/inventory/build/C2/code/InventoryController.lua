@@ -1,0 +1,1279 @@
+--!strict
+--[[
+	InventoryController — the InkShot Inventory on the client (InkShot Inventory build, helper C2, 2026-10-13;
+	reference/inventory/build/CONTRACT.md "C2", PLAN.md §3, §6). The screen's look and motion are helper C1's binder
+	(child InventoryScreen, with InventoryModel / Motion); this controller feeds it, sends the requests and runs the
+	hand-off to the live crate show. The pure rules live in the child Flow.
+
+	  * Data: Net PlayerDataSync (listened in Init, so the first view is not missed): view.Crates, view.Consumables,
+	    view.Boosts (unix until), view.Inventory.Coins (else Currency), skins owned from view.Inventory.Items[].SkinId,
+	    view.Quests (Quest Reroll's slot). Missing fields are tolerated (schema < 10: no consumables yet).
+	  * Notify: "CrateResult" / "UseItemResult" (helper S: { Kind, Text, Data = { Ok, Reason?, ... } }) and "CrateShow"
+	    (the local player's own: that opening's end = StartAt + CrateMath.times(#Items, best, CrateId).End + 2 s with
+	    2+ crates (the results strip) or + 0.5 s; clock = workspace:GetServerTimeNow()).
+	  * Screen: UiScreens' "InventoryScreen" (Keys.UiScreens names it once registered), bound when UiScreens binds it
+	    (at Start or later: UiScreens.Bound / Ready), never an error when it never comes; until it is registered the
+	    Studio DevBridge "Mount" clones StarterGui.UI.Drafts.InventoryScreen into PlayerGui. The binder is required
+	    lazily (script:FindFirstChild("InventoryScreen")), so the controller boots without it.
+	  * Shown -> binder:PlayEntrance once the screen is in view (the open wipe's hole opens: its hold is over; at once
+	    without a wipe); Hidden -> binder:Reset; every frame while shown binder:Step(dt), and SetState once a second (the
+	    boost timers' Now).
+	  * OPEN ×N (actions.Open): RequestOpenCrate { CrateId, Count } (pcall: before the remote exists -> "OpenRefused");
+	    the crate's count (and the coins) stay on what was shown until the return (Flow hold). CrateResult refused ->
+	    binder:Feedback("OpenRefused", id, notice). CrateResult Ok -> binder:Throw(id); Flow.wipeDelay later (covered
+	    as the crates start) UiScreens.OpenWipe covers and, under the cover, UiScreens:Hide(InventoryScreen, None) (the
+	    lobby flow still thinks the Inventory is the screen); the show plays on the plate. At showEnd - coverTime
+	    UiScreens:Show(InventoryScreen, { Wipe = true }): OnPresent (under the cover) releases the held count,
+	    OnReveal plays binder:PlayEntrance() + binder:PunchCount(id). No return when the player deployed meanwhile, the
+	    lobby moved to another screen, or the Inventory was not on screen at the CrateResult.
+	  * USE (actions.Use): RequestUseItem { ItemId, Slot? } (Quest Reroll without a slot: the first unfinished quest);
+	    UseItemResult Ok -> binder:Feedback("Used", id), refused -> binder:Feedback("UseRefused", id, notice).
+	  * NEW = items whose count rose since the join (Flow tracker), cleared by actions.Seen and by OPEN / USE.
+	  * actions.Back -> LobbyController:Back() when it exists, else UiScreens:Hide(InventoryScreen).
+	Public: :Open() (LobbyController:OpenScreen("Inventory") when it exists, else UiScreens:Show)   :Back()
+	        :CloseCard() -> boolean (Esc / B: true = the open card is closing, stop there; false = go Back)
+	        :CycleTab(+1 / -1) (Q / E, LB / RB)
+	        :GetBadge() -> number   .BadgeChanged: Signal<(number)>   :GetState() -> State   :Inspect()
+	        :RequestOpen(id, n) / :RequestUse(id, slot?) / :MarkSeen(id) (the binder's actions)
+	        :HandleProfile(view) / :HandleNotify(payload) / :Step(dt, now?) (specs; the live ones come from Net and
+	        RenderStepped)   :UseEnv(partial?) / :UseBinder(binder?) / :Stop() (specs)
+	Studio only (a running client): InventoryController.DevBridge (BindableFunction): "State", "Mount" (clone the Drafts
+	template into PlayerGui when the screen isn't registered yet), "Unmount", "Open", "Close" (the card first, else Back),
+	"Press" { Path } (a button
+	under the screen, e.g. "Screen.Stage.BackBtn"), "FakeData" { Crates?, Consumables?, Boosts? } (nil = the server's
+	again), "Notify" <payload> (as if the server sent it), "FakeOpen" { CrateId, Count } (the whole OPEN hand-off on a
+	local preview show: no server, nothing spent).
+	Nothing yields in require, Init or Start.
+	Owner: InkShot Inventory build, helper C2, 2026-10-13.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local Workspace = game:GetService("Workspace")
+
+local CrateConfig = require(ReplicatedStorage.Shared.Config.CrateConfig)
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+local Net = require(ReplicatedStorage.Shared.Networking.Net)
+local Signal = require(ReplicatedStorage.Shared.Utilities.Signal)
+
+local UiScreens = require(script.Parent.UiScreens)
+local OpenWipe = require(script.Parent.UiScreens.OpenWipe)
+
+local Flow = require(script.Flow)
+
+type Callback = () -> ()
+
+export type Env = {
+	UserId: () -> number?,
+	Clock: () -> number, -- server time (workspace:GetServerTimeNow())
+	Unix: () -> number, -- State.Now: unix seconds, server-synced (the boosts' until)
+	InLobby: () -> boolean, -- the player's Deployed attribute is not true
+	Fire: (name: string, payload: any) -> (boolean, string?), -- Net.Client.Fire, never an error
+	Show: (options: { [string]: any }) -> boolean, -- the Inventory screen (UiScreens, or the Studio mount)
+	Hide: (options: { [string]: any }?) -> boolean,
+	IsShown: () -> boolean,
+	Revealed: () -> boolean, -- the shown screen is in view (no open wipe still covering it)
+	Wipe: (onCovered: Callback, onReveal: Callback?) -> boolean, -- UiScreens.OpenWipe over the InkSplatterScreen
+	CoverTime: () -> number, -- SplatWipe.coverTime()
+	LobbyScreen: () -> string?, -- LobbyController:GetScreen()
+	Lobby: () -> any, -- the LobbyController module (nil when it can't be required)
+}
+
+type Opening = {
+	CrateId: string,
+	Count: number,
+	SentAt: number,
+	Phase: string, -- "Sent" | "Away" | "Returning"
+	Hold: Flow.Hold?,
+	SessionId: string?,
+	StartAt: number?,
+	ShowEnd: number?,
+	WipeAt: number?, -- the wipe-away starts (nil: the Inventory was not on screen)
+	WipeStarted: boolean,
+	Covered: boolean,
+	WasShown: boolean,
+	ScreenAtOpen: string?,
+	FinishBy: number?,
+	Throw: number?,
+}
+
+type PendingUse = { ItemId: string, Slot: number?, SentAt: number }
+
+local InventoryController = {
+	Name = "InventoryController",
+	Dependencies = { "UiScreens" } :: { string },
+	BadgeChanged = Signal.new() :: Signal.Signal<number>,
+}
+
+-- The screen's name in UiScreens (= its template's name in StarterGui.UI; Keys.UiScreens names it once registered).
+InventoryController.ScreenName = ((Keys.UiScreens :: any).InventoryScreen or "InventoryScreen") :: string
+InventoryController.FlowScreen = "Inventory" -- LobbyFlow's screen id (LobbyController:OpenScreen)
+InventoryController.ResultTimeout = 10 -- s without a CrateResult / UseItemResult: refused "Timeout"
+InventoryController.ShowFallback = 40 -- s after StartAt (or the send) when no show end is known at all
+InventoryController.ReturnGrace = 3 -- s after the return wipe's cover time: the opening ends anyway
+InventoryController.EntranceTimeout = 3 -- s after Shown: the entrance plays even if no reveal was seen
+InventoryController.Tick = 1 -- s between SetStates while shown (the boost timers)
+InventoryController.MaxShows = 6 -- own CrateShows remembered (matching a CrateResult that came second)
+
+local log = Log.new("InventoryController")
+
+local connections: { any } = {}
+local bridge: BindableFunction? = nil
+local listening = false
+local started = false
+local warned: { [string]: boolean } = {}
+
+local synced: Flow.Synced = Flow.readView(nil)
+local fake: any = nil
+local tracker: Flow.Tracker = Flow.newTracker()
+local state: Flow.State = Flow.buildState(synced, { Now = 0 })
+local badge = 0
+local opening: Opening? = nil
+local pendingUse: PendingUse? = nil
+local shows: { Flow.ShowRecord } = {}
+local lastResult: any = nil
+local lastUse: any = nil
+local history: { string } = {}
+
+local binder: any = nil
+local binderOverride: any = nil
+local boundGui: ScreenGui? = nil
+local shown = false
+local pendingEntrance: { Deadline: number }? = nil
+local nextTick = 0
+
+-- the Studio mount (DevBridge "Mount": the Drafts template before the screen is registered)
+type Mount = { Gui: ScreenGui, Unbind: Callback, Shown: boolean }
+local mount: Mount? = nil
+
+local envOverride: { [string]: any } = {}
+
+local function warnOnce(key: string, message: string)
+	if not warned[key] then
+		warned[key] = true
+		log:Warn("%s", message)
+	end
+end
+
+local function note(entry: string)
+	table.insert(history, entry)
+	if #history > 40 then
+		table.remove(history, 1)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Environment (the real one; specs swap parts with :UseEnv)
+------------------------------------------------------------------------------------------------
+
+local function serverNow(): number
+	local ok, now = pcall(function(): number
+		return Workspace:GetServerTimeNow()
+	end)
+	return if ok and type(now) == "number" then now else os.time()
+end
+
+local lobbyModule: any = nil
+local lobbyLooked = false
+local function lobby(): any
+	if lobbyLooked then
+		return lobbyModule
+	end
+	lobbyLooked = true
+	local module = script.Parent:FindFirstChild("LobbyController")
+	if module ~= nil and module:IsA("ModuleScript") then
+		local ok, result = pcall(require, module)
+		lobbyModule = if ok then result else nil
+	end
+	return lobbyModule
+end
+
+local function registeredGui(): ScreenGui?
+	return UiScreens:Get(InventoryController.ScreenName)
+end
+
+local function currentGui(): ScreenGui?
+	local m = mount
+	if m ~= nil then
+		return m.Gui
+	end
+	return registeredGui()
+end
+
+local onShown: () -> ()
+local onHidden: () -> ()
+
+local function inkSplatterScreen(): ScreenGui?
+	return UiScreens:Get(Keys.UiScreens.InkSplatterScreen)
+end
+
+local function wipe(onCovered: Callback, onReveal: Callback?): boolean
+	local ok, result = pcall(OpenWipe.Open, inkSplatterScreen(), onCovered, onReveal)
+	if not ok then
+		warnOnce("Wipe", "the open wipe failed: " .. tostring(result))
+		return false
+	end
+	return result == true
+end
+
+local function mountShow(m: Mount, options: { [string]: any }): boolean
+	if m.Shown then
+		return true
+	end
+	m.Shown = true
+	local present = function()
+		if mount == m and m.Shown then
+			m.Gui.Enabled = true
+			local onPresent = options.OnPresent
+			if type(onPresent) == "function" then
+				task.spawn(onPresent)
+			end
+		end
+	end
+	local reveal: Callback? = nil
+	if type(options.OnReveal) == "function" then
+		local given = options.OnReveal
+		reveal = function()
+			if mount == m and m.Shown then
+				given()
+			end
+		end
+	end
+	local wiped = options.Wipe ~= false and wipe(present, reveal)
+	if not wiped then
+		present()
+		if reveal ~= nil then
+			task.spawn(reveal)
+		end
+	end
+	onShown()
+	return true
+end
+
+local function mountHide(m: Mount): boolean
+	if not m.Shown then
+		return false
+	end
+	m.Shown = false
+	m.Gui.Enabled = false
+	onHidden()
+	return true
+end
+
+local DEFAULT_ENV: Env = {
+	UserId = function(): number?
+		local player = Players.LocalPlayer
+		return if player ~= nil then player.UserId else nil
+	end,
+	Clock = serverNow,
+	Unix = function(): number
+		return math.floor(serverNow())
+	end,
+	InLobby = function(): boolean
+		local player = Players.LocalPlayer
+		return player ~= nil and player:GetAttribute(Keys.PlayerAttributes.Deployed) ~= true
+	end,
+	Fire = function(name: string, payload: any): (boolean, string?)
+		local ok, result = pcall(Net.Client.Fire, name, payload)
+		if not ok then
+			return false, tostring(result)
+		end
+		return result ~= false, nil
+	end,
+	Show = function(options: { [string]: any }): boolean
+		local m = mount
+		if m ~= nil then
+			return mountShow(m, options)
+		end
+		return UiScreens:Show(InventoryController.ScreenName, options :: any)
+	end,
+	Hide = function(options: { [string]: any }?): boolean
+		local m = mount
+		if m ~= nil then
+			return mountHide(m)
+		end
+		return UiScreens:Hide(InventoryController.ScreenName, options :: any)
+	end,
+	IsShown = function(): boolean
+		local m = mount
+		if m ~= nil then
+			return m.Shown
+		end
+		return UiScreens:IsShown(InventoryController.ScreenName)
+	end,
+	Revealed = function(): boolean
+		local gui = currentGui()
+		if gui == nil or not gui.Enabled then
+			return false
+		end
+		local handle = OpenWipe.GetHandle()
+		if handle ~= nil then
+			local phase = handle:GetPhase()
+			return phase == "Clearing" or phase == "Done"
+		end
+		return true
+	end,
+	Wipe = wipe,
+	CoverTime = function(): number
+		local ok, seconds = pcall(function(): number
+			local SplatWipe = require(script.Parent.Parent.UI.SplatWipe) :: any
+			return SplatWipe.coverTime()
+		end)
+		return if ok and type(seconds) == "number" and seconds > 0 then seconds else Flow.CoverTime
+	end,
+	LobbyScreen = function(): string?
+		local controller = lobby()
+		if controller == nil or type(controller.GetScreen) ~= "function" then
+			return nil
+		end
+		local ok, screen = pcall(controller.GetScreen, controller)
+		return if ok and type(screen) == "string" then screen else nil
+	end,
+	Lobby = lobby,
+}
+
+local env: Env = DEFAULT_ENV
+
+local function rebuildEnv()
+	local merged = table.clone(DEFAULT_ENV) :: any
+	for key, value in envOverride do
+		merged[key] = value
+	end
+	env = merged :: Env
+end
+
+------------------------------------------------------------------------------------------------
+-- The binder (helper C1's InventoryScreen) through pcalls: it may not exist yet, and one bad call never stops the
+-- controller
+------------------------------------------------------------------------------------------------
+
+local function call(method: string, ...: any): any
+	local target = binder
+	if target == nil then
+		return nil
+	end
+	local fn = target[method]
+	if type(fn) ~= "function" then
+		warnOnce("Missing" .. method, "the Inventory binder has no :" .. method .. "()")
+		return nil
+	end
+	local ok, result = pcall(fn, target, ...)
+	if not ok then
+		warnOnce("Call" .. method, "binder:" .. method .. " failed: " .. tostring(result))
+		return nil
+	end
+	return result
+end
+
+local function holdOf(): Flow.Hold?
+	local current = opening
+	return if current ~= nil then current.Hold else nil
+end
+
+local function refresh()
+	local merged = Flow.merge(synced, fake)
+	state = Flow.buildState(merged, {
+		Hold = holdOf(),
+		New = tracker.New,
+		Busy = opening ~= nil,
+		Now = env.Unix(),
+	})
+	if binder ~= nil then
+		call("SetState", state)
+		if mount == nil then
+			local default = call("GetDefault")
+			pcall(function()
+				UiScreens:SetDefaultSelection(InventoryController.ScreenName, default)
+			end)
+		end
+	end
+	local value = Flow.badge(state)
+	if value ~= badge then
+		badge = value
+		InventoryController.BadgeChanged:Fire(value)
+	end
+end
+
+local function feedback(kind: string, itemId: string, reason: string?)
+	note(kind .. ":" .. itemId .. (if reason ~= nil then ":" .. reason else ""))
+	call("Feedback", kind, itemId, reason)
+end
+
+local function rawCount(id: string): number
+	local merged = Flow.merge(synced, fake)
+	local crates = merged.Crates or {}
+	local consumables = merged.Consumables or {}
+	return (crates :: any)[id] or (consumables :: any)[id] or 0
+end
+
+local function clearNew(id: string)
+	if Flow.markSeen(tracker, id, rawCount(id)) then
+		refresh()
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Data
+------------------------------------------------------------------------------------------------
+
+local function observeAll()
+	local merged = Flow.merge(synced, fake)
+	Flow.observe(tracker, "Crate", merged.Crates)
+	Flow.observe(tracker, "Consumable", merged.Consumables)
+end
+
+function InventoryController:HandleProfile(view: any)
+	if type(view) ~= "table" then
+		return
+	end
+	synced = Flow.readView(view)
+	observeAll()
+	refresh()
+end
+
+------------------------------------------------------------------------------------------------
+-- OPEN ×N and the hand-off to the crate show (PLAN §6)
+------------------------------------------------------------------------------------------------
+
+function InventoryController:RequestOpen(itemId: any, n: any): (boolean, string)
+	if type(itemId) ~= "string" or not Flow.isCrate(itemId) then
+		return false, "Unknown"
+	end
+	local id = itemId :: string
+	local wanted = math.clamp(math.floor(tonumber(n) or 1), 1, CrateConfig.MaxOpen)
+	clearNew(id)
+	local function refuse(reason: string): (boolean, string)
+		feedback("OpenRefused", id, Flow.notice("Open", reason))
+		return false, reason
+	end
+	if opening ~= nil then
+		return refuse("Busy")
+	end
+	if not env.InLobby() then
+		return refuse("NotInLobby")
+	end
+	local have = state.Crates[id] or 0
+	if have < wanted then
+		return refuse("NotEnough")
+	end
+	local sent, problem = env.Fire("RequestOpenCrate", { CrateId = id, Count = wanted })
+	if not sent then
+		warnOnce("FireOpen", "RequestOpenCrate could not be sent: " .. tostring(problem))
+		return refuse("Unavailable")
+	end
+	opening = {
+		CrateId = id,
+		Count = wanted,
+		SentAt = env.Clock(),
+		Phase = "Sent",
+		Hold = { CrateId = id, Count = have, Coins = state.Coins },
+		SessionId = nil,
+		StartAt = nil,
+		ShowEnd = nil,
+		WipeAt = nil,
+		WipeStarted = false,
+		Covered = false,
+		WasShown = false,
+		ScreenAtOpen = nil,
+		FinishBy = nil,
+		Throw = nil,
+	}
+	note(string.format("open:%s x%d", id, wanted))
+	refresh()
+	return true, "Sent"
+end
+
+local function finish(current: Opening, why: string)
+	if opening ~= current then
+		return
+	end
+	opening = nil
+	note("opening:" .. why)
+	refresh()
+end
+
+function InventoryController:HandleCrateResult(data: any, text: any): (boolean, string)
+	local current = opening
+	if current == nil or current.Phase ~= "Sent" then
+		return false, "Stale"
+	end
+	if type(data) ~= "table" then
+		return false, "Invalid"
+	end
+	if data.CrateId ~= nil and data.CrateId ~= current.CrateId then
+		return false, "Other"
+	end
+	lastResult = data
+	if data.Ok ~= true then
+		opening = nil
+		feedback("OpenRefused", current.CrateId, Flow.notice("Open", data.Reason, text))
+		refresh()
+		return true, "Refused"
+	end
+	local now = env.Clock()
+	current.Phase = "Away"
+	current.SessionId = if type(data.SessionId) == "string" then data.SessionId else nil
+	current.StartAt = if type(data.StartAt) == "number" then data.StartAt else nil
+	current.ShowEnd = Flow.matchShow(shows, current.SessionId, current.CrateId, current.Count, now) or Flow.endFromResult(data)
+	current.ScreenAtOpen = env.LobbyScreen()
+	current.WasShown = env.IsShown()
+	if current.WasShown then
+		local seconds = call("Throw", current.CrateId)
+		current.Throw = if type(seconds) == "number" then seconds else nil
+		current.WipeAt = now + Flow.wipeDelay(current.StartAt, now, env.CoverTime())
+	end
+	note("away:" .. tostring(current.SessionId))
+	refresh()
+	return true, "Away"
+end
+
+-- The local player's own CrateShow (any opening, also admin ones): remembered; the opening it belongs to learns
+-- its end.
+function InventoryController:HandleCrateShow(data: any): (boolean, string)
+	if type(data) ~= "table" or type(data.SessionId) ~= "string" then
+		return false, "Invalid"
+	end
+	local userId = env.UserId()
+	if userId == nil or data.UserId ~= userId then
+		return false, "Other"
+	end
+	local endAt = Flow.showEnd(data)
+	if endAt == nil then
+		return false, "Invalid"
+	end
+	local n = if type(data.Items) == "table" then #data.Items else 1
+	local crateId = if type(data.CrateId) == "string" then data.CrateId else nil
+	table.insert(shows, { SessionId = data.SessionId, CrateId = crateId, Count = n, End = endAt :: number, At = env.Clock() })
+	while #shows > InventoryController.MaxShows do
+		table.remove(shows, 1)
+	end
+	local current = opening
+	if current ~= nil then
+		local same = if current.SessionId ~= nil
+			then current.SessionId == data.SessionId
+			else current.CrateId == crateId and current.Count == n
+		if same then
+			current.SessionId = data.SessionId
+			current.ShowEnd = endAt
+			return true, "Matched"
+		end
+	end
+	return true, "Seen"
+end
+
+-- The wipe-away: the ink covers, and under the cover the Inventory goes (no transition: the lobby flow keeps it as
+-- its screen, so the lobby HUD stays away while the show runs).
+local function startAwayWipe(current: Opening)
+	current.WipeStarted = true
+	local function covered(fade: boolean)
+		if opening ~= current or current.Covered then
+			return
+		end
+		current.Covered = true
+		note("covered")
+		env.Hide(if fade then { Sound = false } else { Transition = "None", Sound = false })
+	end
+	local wiped = env.Wipe(function()
+		covered(false)
+	end, nil)
+	if not wiped then
+		covered(true) -- no wipe (switched off / another transition): the screen fades away instead
+	end
+end
+
+local function screenUnchanged(current: Opening): boolean
+	return env.LobbyScreen() == current.ScreenAtOpen
+end
+
+local function beginReturn(current: Opening, now: number)
+	current.Phase = "Returning"
+	current.FinishBy = now + env.CoverTime() + InventoryController.ReturnGrace
+	if not current.WasShown then
+		finish(current, "noReturn:notShown")
+		return
+	end
+	if not env.InLobby() then
+		finish(current, "noReturn:deployed")
+		return
+	end
+	if not screenUnchanged(current) then
+		finish(current, "noReturn:screen")
+		return
+	end
+	if env.IsShown() then
+		finish(current, "noReturn:shown") -- back already (e.g. opened again): nothing to return to
+		return
+	end
+	local crateId = current.CrateId
+	note("return")
+	local showing = env.Show({
+		Wipe = true,
+		OnPresent = function()
+			-- under the cover: the count is the server's again (the punch shows the drop)
+			if opening == current and current.Hold ~= nil then
+				current.Hold = nil
+				refresh()
+			end
+		end,
+		OnReveal = function()
+			if opening == current then
+				current.Hold = nil
+				refresh()
+				call("PlayEntrance")
+				call("PunchCount", crateId)
+				finish(current, "returned")
+			end
+		end,
+	})
+	if not showing then
+		finish(current, "noReturn:show")
+	end
+end
+
+local function stepOpening(current: Opening, now: number)
+	if not env.InLobby() then
+		finish(current, "deployed") -- deployed meanwhile: no return (CrateController already cut the show)
+		return
+	end
+	if current.Phase == "Sent" then
+		if now > current.SentAt + InventoryController.ResultTimeout then
+			opening = nil
+			feedback("OpenRefused", current.CrateId, Flow.notice("Open", "Timeout"))
+			refresh()
+		end
+		return
+	end
+	if current.Phase == "Away" then
+		local wipeAt = current.WipeAt
+		if wipeAt ~= nil and not current.WipeStarted and now >= wipeAt then
+			startAwayWipe(current)
+		end
+		local endAt = current.ShowEnd
+			or (if current.StartAt ~= nil then (current.StartAt :: number) + InventoryController.ShowFallback else nil)
+			or current.SentAt + InventoryController.ShowFallback
+		if (wipeAt == nil or current.WipeStarted) and now >= Flow.returnAt(endAt, env.CoverTime()) then
+			beginReturn(current, now)
+		end
+	elseif current.Phase == "Returning" then
+		if current.FinishBy ~= nil and now > (current.FinishBy :: number) then
+			finish(current, "returnTimeout")
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- USE
+------------------------------------------------------------------------------------------------
+
+function InventoryController:RequestUse(itemId: any, slot: any): (boolean, string)
+	if type(itemId) ~= "string" then
+		return false, "Unknown"
+	end
+	local id = itemId :: string
+	clearNew(id)
+	local function refuse(reason: string): (boolean, string)
+		feedback("UseRefused", id, Flow.notice("Use", reason))
+		return false, reason
+	end
+	if pendingUse ~= nil then
+		return false, "Busy" -- one at a time (a double press): no notice
+	end
+	local item = Flow.consumableItems()[id]
+	if item == nil then
+		return refuse("Unknown")
+	end
+	if (state.Consumables[id] or 0) <= 0 then
+		return refuse("NotEnough")
+	end
+	local chosen: number? = if type(slot) == "number" then math.floor(slot) else nil
+	if item.Kind == "QuestReroll" and chosen == nil then
+		local pick, why = Flow.rerollSlot(synced.Quests)
+		if pick == nil then
+			return refuse(why or "NoQuests")
+		end
+		chosen = pick
+	end
+	local sent, problem = env.Fire("RequestUseItem", { ItemId = id, Slot = chosen })
+	if not sent then
+		warnOnce("FireUse", "RequestUseItem could not be sent: " .. tostring(problem))
+		return refuse("Unavailable")
+	end
+	pendingUse = { ItemId = id, Slot = chosen, SentAt = env.Clock() }
+	note("use:" .. id .. (if chosen ~= nil then "@" .. chosen else ""))
+	return true, "Sent"
+end
+
+function InventoryController:HandleUseResult(data: any, text: any): (boolean, string)
+	local current = pendingUse
+	if current == nil then
+		return false, "Stale"
+	end
+	if type(data) ~= "table" then
+		return false, "Invalid"
+	end
+	if data.ItemId ~= nil and data.ItemId ~= current.ItemId then
+		return false, "Other"
+	end
+	pendingUse = nil
+	lastUse = data
+	if data.Ok == true then
+		feedback("Used", current.ItemId, nil)
+		return true, "Used"
+	end
+	feedback("UseRefused", current.ItemId, Flow.notice("Use", data.Reason, text))
+	return true, "Refused"
+end
+
+function InventoryController:MarkSeen(itemId: any)
+	if type(itemId) == "string" then
+		clearNew(itemId)
+	end
+end
+
+function InventoryController:HandleNotify(payload: any)
+	if type(payload) ~= "table" then
+		return
+	end
+	local kind = payload.Kind
+	if kind == "CrateResult" then
+		InventoryController:HandleCrateResult(Flow.payloadData(payload), payload.Text)
+	elseif kind == "UseItemResult" then
+		InventoryController:HandleUseResult(Flow.payloadData(payload), payload.Text)
+	elseif kind == "CrateShow" then
+		InventoryController:HandleCrateShow(payload.Data)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Screen
+------------------------------------------------------------------------------------------------
+
+local ACTIONS = {
+	Back = function()
+		InventoryController:Back()
+	end,
+	Open = function(itemId: string, n: number)
+		InventoryController:RequestOpen(itemId, n)
+	end,
+	Use = function(itemId: string, slot: number?)
+		InventoryController:RequestUse(itemId, slot)
+	end,
+	Seen = function(itemId: string)
+		InventoryController:MarkSeen(itemId)
+	end,
+}
+
+local function unbind()
+	if binder ~= nil and binderOverride == nil then
+		call("Destroy")
+	end
+	binder = binderOverride
+	boundGui = nil
+	shown = false
+	pendingEntrance = nil
+end
+
+local function bind(gui: ScreenGui?)
+	if gui == nil or (gui == boundGui and binder ~= nil) then
+		return
+	end
+	if binderOverride ~= nil then
+		binder = binderOverride
+		boundGui = gui
+		refresh()
+		return
+	end
+	local module = script:FindFirstChild("InventoryScreen")
+	if module == nil or not module:IsA("ModuleScript") then
+		warnOnce("NoBinder", "InventoryController.InventoryScreen (the binder) is missing: the Inventory stays empty")
+		return
+	end
+	local okRequire, Screen = pcall(require, module)
+	if not okRequire or type(Screen) ~= "table" or type((Screen :: any).bind) ~= "function" then
+		warnOnce("BadBinder", "InventoryController.InventoryScreen did not load: " .. tostring(Screen))
+		return
+	end
+	if binder ~= nil then
+		unbind()
+	end
+	local ok, result = pcall((Screen :: any).bind, gui, ACTIONS)
+	if not ok or result == nil then
+		warnOnce("Bind", "could not bind the Inventory screen: " .. tostring(result))
+		return
+	end
+	binder = result
+	boundGui = gui
+	note("bound:" .. gui.Name)
+	refresh()
+	if env.IsShown() then
+		onShown()
+	end
+end
+
+onShown = function()
+	shown = true
+	refresh()
+	local current = opening
+	if current ~= nil and current.Phase == "Returning" then
+		pendingEntrance = nil -- the return plays its own entrance at the reveal (+ the count punch)
+		return
+	end
+	pendingEntrance = { Deadline = env.Clock() + InventoryController.EntranceTimeout }
+end
+
+onHidden = function()
+	shown = false
+	pendingEntrance = nil
+	call("Reset")
+end
+
+------------------------------------------------------------------------------------------------
+-- The frame step
+------------------------------------------------------------------------------------------------
+
+function InventoryController:Step(dt: number, now: number?)
+	local t = if now ~= nil then now else env.Clock()
+	local current = opening
+	if current ~= nil then
+		stepOpening(current, t)
+	end
+	local use = pendingUse
+	if use ~= nil and t > use.SentAt + InventoryController.ResultTimeout then
+		pendingUse = nil
+		feedback("UseRefused", use.ItemId, Flow.notice("Use", "Timeout"))
+	end
+	local waiting = pendingEntrance
+	if waiting ~= nil and binder ~= nil and shown then
+		if env.Revealed() or t >= waiting.Deadline then
+			pendingEntrance = nil
+			call("PlayEntrance")
+		end
+	end
+	if shown and binder ~= nil then
+		call("Step", dt)
+		if t >= nextTick then
+			nextTick = t + InventoryController.Tick
+			refresh() -- the boost timers' Now
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Studio DevBridge
+------------------------------------------------------------------------------------------------
+
+local function findTemplate(): ScreenGui?
+	local name = InventoryController.ScreenName
+	local instances = Keys.Instances :: any
+	local roots = {
+		ReplicatedStorage:FindFirstChild(instances.UiTemplates or "UITemplates"),
+		StarterGui:FindFirstChild(instances.StarterUi or "UI"),
+	}
+	for _, root in roots do
+		if root ~= nil then
+			local drafts = root:FindFirstChild("Drafts")
+			local found = (if drafts ~= nil then drafts:FindFirstChild(name) else nil) or root:FindFirstChild(name)
+			if found ~= nil and found:IsA("ScreenGui") then
+				return found
+			end
+		end
+	end
+	return nil
+end
+
+local function doMount(): (boolean, string)
+	if registeredGui() ~= nil then
+		bind(registeredGui())
+		return true, "Registered"
+	end
+	if mount ~= nil then
+		return true, "Mounted"
+	end
+	local player = Players.LocalPlayer
+	local playerGui = if player ~= nil then player:FindFirstChildOfClass("PlayerGui") else nil
+	local template = findTemplate()
+	if playerGui == nil or template == nil then
+		return false, if template == nil then "NoTemplate" else "NoPlayerGui"
+	end
+	local CloneScreen = require(script.Parent.UiScreens.ScreenCloner) :: any
+	local order = 30
+	pcall(function()
+		local policy = UiScreens.Policy :: any
+		local rule = policy.Screens[InventoryController.ScreenName]
+		order = if rule ~= nil then policy.displayOrder(InventoryController.ScreenName) else policy.Layers.Menu.DisplayOrder + 8
+	end)
+	local gui = CloneScreen.CloneScreen(template, nil, order) :: ScreenGui
+	gui.Name = InventoryController.ScreenName .. "Mount"
+	gui.Parent = playerGui
+	local attachment = (UiScreens.Scale :: any).Attach(gui)
+	local unbindText = (UiScreens.BigText :: any).Bind(gui)
+	UiScreens.Fx.BindAll(gui)
+	mount = {
+		Gui = gui,
+		Shown = false,
+		Unbind = function()
+			pcall(function()
+				attachment:Destroy()
+			end)
+			pcall(unbindText)
+			gui:Destroy()
+		end,
+	}
+	bind(gui)
+	return true, "Mounted"
+end
+
+local function doUnmount()
+	local m = mount
+	if m == nil then
+		return
+	end
+	if m.Shown then
+		mountHide(m)
+	end
+	if boundGui == m.Gui then
+		unbind()
+	end
+	mount = nil
+	m.Unbind()
+	bind(registeredGui())
+end
+
+local function findPath(root: Instance, path: string): Instance?
+	local node: Instance? = root
+	for part in string.gmatch(path, "[^%.]+") do
+		node = if node ~= nil then node:FindFirstChild(part) else nil
+	end
+	return node
+end
+
+-- The whole OPEN hand-off on a local preview show (CrateController.previewPayload, StartAt = now + MenuLead): the
+-- held count, the throw, both wipes, the return and the punch, without the server (nothing is spent).
+local function fakeOpen(args: any): { [string]: any }
+	local options = if type(args) == "table" then args else {}
+	local crateId = if type(options.CrateId) == "string" then options.CrateId else "StreetPaint"
+	local n = math.clamp(math.floor(tonumber(options.Count) or 1), 1, CrateConfig.MaxOpen)
+	local savedFire = envOverride.Fire
+	envOverride.Fire = function(): (boolean, string?)
+		return true, nil
+	end
+	rebuildEnv()
+	local sent, why = InventoryController:RequestOpen(crateId, n)
+	envOverride.Fire = savedFire
+	rebuildEnv()
+	if not sent then
+		return { Ok = false, Reason = why }
+	end
+	local okShow, data = pcall(function(): any
+		local CrateController = require(script.Parent.CrateController) :: any
+		local payload = CrateController.previewPayload({ CrateId = crateId, Count = n })
+		if payload == nil then
+			return nil
+		end
+		payload.StartAt = env.Clock() + ((CrateConfig :: any).MenuLead or 1.6)
+		CrateController:HandleShow(payload)
+		return payload
+	end)
+	local show = if okShow then data else nil
+	if show ~= nil then
+		InventoryController:HandleCrateShow(show)
+	end
+	local startAt = if show ~= nil then show.StartAt else env.Clock() + 1.6
+	InventoryController:HandleCrateResult({
+		Ok = true,
+		CrateId = crateId,
+		Count = n,
+		SessionId = if show ~= nil then show.SessionId else nil,
+		StartAt = startAt,
+		End = if show ~= nil then nil else startAt + 8,
+	}, "")
+	return { Ok = true, Show = show ~= nil, State = InventoryController:Inspect() }
+end
+
+local function installDevBridge()
+	if not RunService:IsStudio() or not RunService:IsRunning() then
+		return
+	end
+	local existing = script:FindFirstChild("DevBridge")
+	if existing ~= nil then
+		existing:Destroy()
+	end
+	local bindable = Instance.new("BindableFunction")
+	bindable.Name = "DevBridge"
+	bindable.OnInvoke = function(command: any, argument: any): any
+		if command == "Mount" then
+			local ok, how = doMount()
+			return { Ok = ok, How = how, State = InventoryController:Inspect() }
+		elseif command == "Unmount" then
+			doUnmount()
+		elseif command == "Open" then
+			InventoryController:Open()
+		elseif command == "Close" then
+			if not InventoryController:CloseCard() then
+				InventoryController:Back()
+			end
+		elseif command == "Press" then
+			local gui = currentGui()
+			local path = if type(argument) == "table" then argument.Path else argument
+			local target = if gui ~= nil and type(path) == "string" then findPath(gui, path) else nil
+			if target == nil then
+				return { Ok = false, Reason = "NotFound" }
+			end
+			UiScreens.Fx.Activate(target)
+			return { Ok = true }
+		elseif command == "FakeData" then
+			fake = if type(argument) == "table" then argument else nil
+			observeAll()
+			refresh()
+		elseif command == "Notify" then
+			InventoryController:HandleNotify(argument)
+		elseif command == "FakeOpen" then
+			return fakeOpen(argument)
+		elseif command ~= "State" then
+			error("InventoryController DevBridge: unknown command " .. tostring(command), 0)
+		end
+		return InventoryController:Inspect()
+	end
+	bindable.Parent = script
+	bridge = bindable
+end
+
+------------------------------------------------------------------------------------------------
+-- Lifecycle and public API
+------------------------------------------------------------------------------------------------
+
+function InventoryController:Init()
+	if listening then
+		return
+	end
+	listening = true
+	local function listen(name: string, handler: (any) -> ())
+		local ok, connection = pcall(Net.Client.On, name, handler)
+		if ok then
+			table.insert(connections, connection)
+		else
+			log:Warn("cannot listen to %s: %s", name, tostring(connection))
+		end
+	end
+	listen("PlayerDataSync", function(view: any)
+		InventoryController:HandleProfile(view)
+	end)
+	listen("Notify", function(payload: any)
+		InventoryController:HandleNotify(payload)
+	end)
+end
+
+function InventoryController:Start()
+	if started then
+		return
+	end
+	started = true
+	local name = InventoryController.ScreenName
+	bind(registeredGui())
+	table.insert(connections, UiScreens.Bound:Connect(function(boundName: string)
+		if boundName == name and mount == nil then
+			bind(registeredGui())
+		end
+	end))
+	table.insert(connections, UiScreens.Ready:Connect(function()
+		if mount == nil then
+			bind(registeredGui())
+		end
+	end))
+	table.insert(connections, UiScreens.Shown:Connect(function(shownName: string)
+		if shownName == name and mount == nil then
+			onShown()
+		end
+	end))
+	table.insert(connections, UiScreens.Hidden:Connect(function(hiddenName: string)
+		if hiddenName == name and mount == nil then
+			onHidden()
+		end
+	end))
+	if Players.LocalPlayer ~= nil and RunService:IsRunning() then
+		table.insert(connections, RunService.RenderStepped:Connect(function(dt: number)
+			InventoryController:Step(dt)
+		end))
+		-- (CONTRACT "C2") the screen exists only once the coordinator registers it: a late bind, never an error
+		task.spawn(function()
+			local gui = UiScreens:WaitFor(name, 60)
+			if gui ~= nil and mount == nil then
+				bind(gui)
+			end
+		end)
+	end
+	installDevBridge()
+end
+
+-- LobbyController:OpenScreen("Inventory") when the lobby has it (the flow owns the screen stack), else UiScreens.
+function InventoryController:Open(): boolean
+	local controller = env.Lobby()
+	if mount == nil and controller ~= nil and type(controller.OpenScreen) == "function" then
+		local ok, result = pcall(controller.OpenScreen, controller, InventoryController.FlowScreen)
+		if ok then
+			return result ~= false
+		end
+		warnOnce("OpenScreen", "LobbyController:OpenScreen failed: " .. tostring(result))
+	end
+	return env.Show({})
+end
+
+-- actions.Back: LobbyController:Back() when it exists (the flow pops its stack), else the screen just hides.
+function InventoryController:Back(): boolean
+	local controller = env.Lobby()
+	if mount == nil and controller ~= nil and type(controller.Back) == "function" then
+		local ok, result = pcall(controller.Back, controller)
+		if ok then
+			return result ~= false
+		end
+		warnOnce("Back", "LobbyController:Back failed: " .. tostring(result))
+	end
+	return env.Hide(nil)
+end
+
+-- (C1's note, 2026-10-13) Esc / gamepad B on the Inventory: the open card closes first. Returns true when a card was
+-- open (and is now closing): the caller stops there; false = nothing to close, go Back. Never calls Back itself, so
+-- LobbyController's back handling can call it first without a loop.
+function InventoryController:CloseCard(): boolean
+	if binder == nil or not shown then
+		return false
+	end
+	if call("IsCardOpen") == true then
+		call("CloseCard")
+		return true
+	end
+	return false
+end
+
+-- (C1's note) Q / E or LB / RB on the Inventory: the next / previous tab (direction +1 / -1).
+function InventoryController:CycleTab(direction: number): boolean
+	if binder == nil or not shown then
+		return false
+	end
+	call("CycleTab", if direction < 0 then -1 else 1)
+	return true
+end
+
+function InventoryController:GetBadge(): number
+	return badge
+end
+
+function InventoryController:GetState(): Flow.State
+	return table.clone(state)
+end
+
+function InventoryController:GetBinder(): any
+	return binder
+end
+
+function InventoryController:Inspect(): { [string]: any }
+	local current = opening
+	local now = env.Clock()
+	return {
+		Started = started,
+		Screen = InventoryController.ScreenName,
+		Bound = binder ~= nil,
+		Gui = if boundGui ~= nil then (boundGui :: ScreenGui).Name else nil,
+		Mounted = mount ~= nil,
+		Shown = shown,
+		EntrancePending = pendingEntrance ~= nil,
+		Badge = badge,
+		State = state,
+		Known = synced.Known,
+		Fake = fake ~= nil,
+		Opening = if current ~= nil
+			then {
+				CrateId = current.CrateId,
+				Count = current.Count,
+				Phase = current.Phase,
+				Held = current.Hold ~= nil,
+				SessionId = current.SessionId,
+				WasShown = current.WasShown,
+				Covered = current.Covered,
+				WipeIn = if current.WipeAt ~= nil then (current.WipeAt :: number) - now else nil,
+				ReturnIn = if current.ShowEnd ~= nil then Flow.returnAt(current.ShowEnd :: number, env.CoverTime()) - now else nil,
+				ScreenAtOpen = current.ScreenAtOpen,
+			}
+			else nil,
+		PendingUse = if pendingUse ~= nil then (pendingUse :: PendingUse).ItemId else nil,
+		LastResult = lastResult,
+		LastUse = lastUse,
+		Shows = #shows,
+		History = table.clone(history),
+		Binder = if binder ~= nil then call("Inspect") else nil,
+	}
+end
+
+-- Specs / previews: replace parts of the environment (nil = the real one again).
+function InventoryController:UseEnv(partial: { [string]: any }?)
+	envOverride = if partial ~= nil then table.clone(partial) else {}
+	rebuildEnv()
+end
+
+-- Specs: a stand-in binder (nil = C1's InventoryScreen again). Bound at once to a placeholder gui.
+function InventoryController:UseBinder(stand: any)
+	binderOverride = stand
+	binder = stand
+	boundGui = nil
+	if stand ~= nil then
+		refresh()
+	end
+end
+
+-- Specs: the screen came into view / went away (what UiScreens.Shown / Hidden do live).
+function InventoryController:SetShown(value: boolean)
+	if value then
+		onShown()
+	else
+		onHidden()
+	end
+end
+
+-- Specs: everything back to the start.
+function InventoryController:Stop()
+	for _, connection in connections do
+		pcall(function()
+			connection:Disconnect()
+		end)
+	end
+	table.clear(connections)
+	if bridge ~= nil then
+		(bridge :: BindableFunction):Destroy()
+		bridge = nil
+	end
+	if mount ~= nil then
+		local m = mount :: Mount
+		mount = nil
+		m.Unbind()
+	end
+	if binder ~= nil and binderOverride == nil then
+		call("Destroy")
+	end
+	binder = nil
+	binderOverride = nil
+	boundGui = nil
+	shown = false
+	pendingEntrance = nil
+	nextTick = 0
+	synced = Flow.readView(nil)
+	fake = nil
+	tracker = Flow.newTracker()
+	opening = nil
+	pendingUse = nil
+	table.clear(shows)
+	table.clear(history)
+	table.clear(warned)
+	lastResult = nil
+	lastUse = nil
+	listening = false
+	started = false
+	envOverride = {}
+	rebuildEnv()
+	state = Flow.buildState(synced, { Now = 0 })
+	badge = 0
+end
+
+return InventoryController

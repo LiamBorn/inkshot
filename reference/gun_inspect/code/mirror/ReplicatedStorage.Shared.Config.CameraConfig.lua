@@ -1,0 +1,281 @@
+--!strict
+--[[
+	CameraConfig — third-person camera rig: placement, follow springs, collision probe, FOV, recoil,
+	shake, mode blends, spectate (death cam; wave H values by Chat 40) / overview, aim ray and aim assist.
+	Units: studs, degrees, seconds. Spring stiffness values (Omega) are rad/s, smoothing rates
+	(Lambda / Smoothing / Rate) are 1/s for damp(a, b, lambda, dt) = lerp(a, b, 1 - exp(-lambda*dt)).
+
+	Starting values are INKWAVE @ 53b9aa3 (src/game/cameraRig.js, src/game/physics.js,
+	src/game/player.js) converted at 4 studs per metre, radians to degrees. Every number and its
+	source line: Documentation/Reference/INKWAVE_Movement.md §14.
+	Owner: Chat 02.
+]]
+
+local Immutable = require(script.Parent.Parent.Core.Immutable)
+
+return Immutable.deepFreeze({
+	-- Boom = distance from the pivot back to the lens (cameraRig.js:54,370-383).
+	Boom = {
+		Kid = 18,
+		Squid = 16.4,
+		Submerged = 16.4, -- swimming or wall-swimming (still squid form)
+		WantSmoothing = 6, -- damp lambda on the wanted length
+		ChargeShorten = 2.4, -- per unit of weapon charge (callers: SetBoomModifier("Charge", -2.4 * charge))
+		SwimExtra = 1.4, -- added while submerged, ramping with horizontal speed ...
+		SwimExtraStartSpeed = 24, -- ... from this speed (studs/s)
+		SwimExtraFullSpeed = 48, -- ... to this speed
+		FlightExtra = 4.8, -- super-jump flight (SetFlightMode)
+		Min = 1.8,
+		InOmega = 22, -- pulling in: omega = InOmega + InOmegaDeep * deep
+		InOmegaDeep = 26,
+		DeepRange = 4, -- deep = clamp((boom - hard) / DeepRange, 0, 1)
+		OutOmega = 3.6, -- easing back out
+		-- INKWAVE lets the lens trail up to 6.4 studs past the centre-ray limit (hidden by its see-through
+		-- dither). We keep the lens on the near side of the line of sight: it never clips through walls.
+		MaxPastHard = 0,
+	},
+
+	Pivot = {
+		KidHeight = 7.4, -- above the feet
+		SquidHeight = 5.2,
+		SubmergedHeight = 4.6,
+		HeightOmega = 11,
+		LensLift = 0.6, -- lens (and look target) sit this far above the pivot line
+	},
+
+	-- Over-the-shoulder slide when the boom is forced short (cameraRig.js:394-401).
+	Shoulder = {
+		MaxOffset = 2.2,
+		StartBoom = 11.2, -- slide starts below this boom ...
+		FullBoom = 4, -- ... and is complete at this boom (smoothstep)
+		WallClearance = 1,
+		Smoothing = 8,
+	},
+
+	-- Pitch in degrees, positive looks up (player.js:88, cameraRig.js:51, main.js:462).
+	Pitch = {
+		Min = -60.160568,
+		Max = 65.890146,
+		Initial = -5.729578,
+		Respawn = -6.875494,
+	},
+
+	-- Follow springs (cameraRig.js:300-348).
+	Follow = {
+		HorizontalOmega = 30,
+		FlightHorizontalOmega = 20,
+		FeedForward = 0.72, -- share of the spring lag cancelled by velocity feed-forward
+		StrafeLookAheadTime = 0.045, -- seconds of lateral velocity
+		StrafeLookAheadMax = 1.28,
+		StrafeLookAheadOmega = 3.2,
+		SnapDistance = 24, -- teleports (Manhattan XZ or vertical) snap the springs
+		VerticalVelocitySmoothing = 30,
+		VerticalVelocityClamp = 120,
+		GroundedOmega = 13, -- grounded or wall swimming
+		GroundedLead = 0.5,
+		FlightOmega = 16, -- super-jump flight / specials
+		FlightLead = 0.85,
+		FallingOmega = 15, -- dropping below the take-off height
+		FallingLead = 0.8,
+		HopOmega = 7.5, -- ordinary jump: keeps the horizon calm
+		HopLead = 0.25,
+		FallBelowTakeoff = 1,
+		-- Landing dip: an under-damped spring kicked on landings faster than MinSpeed (studs/s).
+		DipMinSpeed = 16,
+		DipImpulsePerSpeed = 0.045,
+		DipMaxImpulse = 1.8,
+		DipOmega = 13,
+		DipZeta = 0.82,
+		DipMin = -1.2,
+		DipMax = 0.48,
+		-- The camera's own ground probe under the subject (a spherecast; Roblox adaptation).
+		GroundProbeRadius = 0.9,
+		GroundProbeTolerance = 0.75,
+		MaxFrameDt = 0.1, -- longer frames (hitches) are clamped
+	},
+
+	-- Soft cylinder probe of 15 rays parallel to the boom (physics.js:13-15,283-302).
+	Collision = {
+		ProbeRadius = 2.48,
+		Padding = 1.2, -- each hit limits the boom to hitDistance - Padding
+		InnerRingCount = 6,
+		InnerRingScale = 0.5,
+		InnerRingWeight = 0.75,
+		OuterRingCount = 8,
+		OuterRingScale = 1,
+		OuterRingWeight = 0.4,
+		OuterRingPhase = 22.345354, -- degrees (0.39 rad)
+		FloorNormalY = 0.6, -- centre-ray hits steeper than this are floors: never go under them
+		-- Roblox additions (not in INKWAVE): the pivot is pulled back to the subject if it would sit in
+		-- geometry, and a final pivot -> lens segment test keeps the lens in front of any surface the
+		-- probe rays missed (thin geometry, lens lift, shoulder slide).
+		SafetyMargin = 0.5,
+		ExclusionRefreshInterval = 0.25, -- seconds between rebuilds of the character exclusion list
+		-- Keep the lens off floors just under it (cameraRig.js:387-391).
+		LensFloorProbeAbove = 0.8,
+		LensFloorProbeDepth = 1.2,
+		LensFloorIgnoreBelowPivot = 2.4, -- only floors lower than pivot - this (not wall tops at head height)
+		LensFloorClearance = 0.96,
+		LensFloorRiseOmega = 34,
+		LensFloorFallOmega = 7,
+	},
+
+	-- The FieldOfView setting (Shared/Config/SettingsConfig: default 82, 65..100) is the HORIZONTAL fov
+	-- at a 16:9 reference ("Hor+"); Roblox FieldOfView is vertical:
+	-- v = 2 * atan(tan(h / 2) / ReferenceAspect) (cameraRig.js:186-189).
+	Fov = {
+		ReferenceAspect = 16 / 9,
+		KickToVertical = 0.8, -- kicks are in INKWAVE kick units; vertical degrees = kick * 0.8
+		KickSmoothing = 5, -- positive kicks
+		ZoomSmoothing = 8, -- negative kicks (zoom)
+		SwimKickStartSpeed = 24, -- submerged: kick = clamp((speed - 24) * 0.275, 0, 7)
+		SwimKickPerSpeed = 0.275,
+		SwimKickMax = 7,
+		FlightKick = 6,
+		TakeoffKick = 1.2, -- airborne and rising faster than TakeoffMinVerticalSpeed
+		TakeoffMinVerticalSpeed = 8,
+		-- Charger zoom for callers (SetFovKick("Charge", -zoom)): zoom = charge * 6, 14 at full charge.
+		ChargeZoomPerCharge = 6,
+		ChargeZoomFull = 14,
+		ChargeZoomFullThreshold = 0.99,
+		SpectateKick = -6,
+		SpectateKickSmoothing = 3,
+		SpectateZoomSmoothing = 6,
+		OverviewKick = -12,
+		OverviewKickSmoothing = 2,
+		MinVertical = 1, -- Roblox FieldOfView limits
+		MaxVertical = 120,
+	},
+
+	-- Zoom (2026-10-07; WeaponController while a gun is aimed down the sights, Shared/Weapons/Zoom): the weapon's
+	-- FOV kick and boom go through SetFovKick / SetBoomModifier like a charge, and look input is scaled by
+	-- SetLookScale. GetZoomLookScale(kick) matches the narrower FOV: lerp(1, tan(zoomed / 2) / tan(fov / 2),
+	-- LookMatch) of the vertical FOVs, so the crosshair keeps its on-screen speed while zoomed.
+	Zoom = {
+		LookMatch = 1, -- 1 = fully FOV-matched look, 0 = unchanged
+		LookSmoothing = 8, -- damp lambda of the look scale (the zoom FOV eases with Fov.ZoomSmoothing = 8 too)
+	},
+
+	-- Visual recoil: pitch-only kick on an exact critically damped spring (cameraRig.js:100-102,403-410).
+	Recoil = {
+		ImpulseGain = 3151.267873, -- degrees/s of kick velocity per unit of AddRecoil (55 rad/s)
+		MaxVelocity = 171.887339, -- degrees/s (3 rad/s)
+		Omega = 22,
+		MinKick = -0.572958, -- degrees (-0.01 rad)
+		MaxKick = 2.005352, -- degrees (+0.035 rad)
+	},
+
+	-- Trauma shake (cameraRig.js:104-111,200-212).
+	Shake = {
+		FullRadius = 16, -- full strength within this distance of the camera ...
+		FalloffRange = 88, -- ... fading to nothing over this distance
+		InputScale = 0.75,
+		FeedRate = 14, -- pending trauma fed in per second
+		DecayRate = 2.1, -- per second
+		NoiseRate = 13,
+		Pitch = 0.802141, -- degrees at full intensity
+		Yaw = 0.572958,
+		Roll = 0.458366,
+		Translation = 0.1, -- studs
+		MinIntensity = 0.0005,
+		Phase = 37.5, -- fixed noise phase (INKWAVE seeds it randomly; any value works)
+	},
+
+	-- Pose blends between modes, easeInOut cubic (cameraRig.js:154-165).
+	Blend = {
+		ToSpectate = 0.55,
+		SpectateToFollow = 0.7,
+		ScriptedToFollow = 0.6,
+		ToOverview = 1.2,
+		OtherToFollow = 0.45,
+	},
+
+	-- Death cam (wave H, Chat 40; replaces INKWAVE cameraRig.js:413-436): a short look at the splat spot (the
+	-- cut-in), an eased swing behind the KILLER, then a smooth third-person follow behind and above them looking
+	-- where they look, with the gameplay camera's collision probe. No killer (or a lost one): a slow orbit of
+	-- the given spot. Spots are root positions (the splat point, a killer's last position).
+	Spectate = {
+		HoldTime = 0.7, -- seconds on the splat spot ...
+		HoldLookRate = 7,
+		SwingTime = 0.65, -- ... then an eased swing to the killer (or to the orbit), longer for far ones:
+		SwingPerStud = 0.004, -- + this per stud between the camera and the killer ...
+		SwingMax = 1.2, -- ... up to this
+		LostSwingTime = 0.9, -- the killer was lost: eased swing from the follow pose to the orbit
+		LookHeight = 2, -- the look point above a spot
+		FollowBoom = 18, -- pivot -> lens (the probe shortens it near walls, as in the gameplay camera)
+		-- pivot above the killer's feet: their chest sits mid-screen, clear of the death card at the bottom
+		FollowPivotHeight = 2.6,
+		FollowPitch = -15, -- degrees: from above, looking down their aim
+		FollowYawRate = 3.2, -- damp rate toward the killer's facing (smooth turns)
+		FollowPlanarRate = 20, -- damp rate of the pivot's horizontal position (replication jitter)
+		FollowHeightRate = 9, -- damp rate of the pivot height (jumps, swims, climbs)
+		FollowSnapDistance = 40, -- a jump farther than this (super jump, respawn) snaps the pivot
+		OrbitRadius = 20,
+		Height = 10, -- orbit lens above the look point
+		OrbitRate = 9, -- degrees/s: a slow orbit
+		PositionRate = 3, -- orbit lens smoothing
+		WatchLookRate = 4.5, -- orbit look smoothing
+		OcclusionPullIn = 0.12, -- occluded: move the hit point this share toward the look point
+		MinPlanarOffset = 0.4,
+	},
+
+	-- End-of-match crane (cameraRig.js:462-473; INKWAVE_Systems.md §3 "judge").
+	Overview = {
+		Offset = Vector3.new(0, 248, -72), -- from the map centre
+		LookOffset = Vector3.new(0, 0, 12),
+		Omega = 1.9,
+	},
+
+	-- Super-jump flight choreography (cameraRig.js:351-360).
+	Flight = {
+		YawRate = 3.5, -- dampAngle toward the landing direction ...
+		MinTurnDistance = 4, -- ... when the landing is at least this far away horizontally
+		PitchRate = 4,
+		PitchStart = -17.188734, -- degrees (-0.3 rad) ...
+		PitchEnd = -42.971835, -- ... to (-0.75 rad) as progress goes 0.35 -> 0.85
+		PitchRampStart = 0.35,
+		PitchRampLength = 0.5,
+		LandSettleTime = 0.45,
+		LandPitchThreshold = -11.459156, -- degrees (-0.2 rad): steeper views settle ...
+		LandPitch = -9.167325, -- ... toward this (-0.16 rad)
+		LandPitchRate = 7,
+	},
+
+	-- Aim ray, crosshair point and bullet magnetism (player.js:148-191).
+	Aim = {
+		RayLength = 280,
+		StartHeight = 5.2, -- the ray starts level with feet + this, so nothing between camera and player blocks it
+		OnTargetReach = 136,
+		OnTargetMargin = 0.8, -- crosshair counts as on a body within hurtbox radius + this
+		MagnetFeetMargin = 0.8,
+		MagnetHeadMargin = 0.48,
+	},
+
+	-- Aim assist (player.js:117-146). Friction slows look near a target; tracking carries a share of
+	-- the target's angular motion while the player engages. No snapping.
+	AimAssist = {
+		-- Strength per active device (INKWAVE: pad = settings.aimAssist; mouse only if opted in, which our
+		-- settings never allow). Touch (INKWAVE has none): 0.8, decided by Chat 23 (drag aiming on glass
+		-- is coarser than a stick; friction + tracking only, never snapping).
+		GamepadStrength = 1,
+		TouchStrength = 0.8,
+		KeyboardMouseStrength = 0,
+		DefaultWeaponRange = 48, -- studs (12 m) until WeaponController sets SetAimAssistRange
+		MaxRange = 128, -- min(MaxRange, weaponRange * RangeScale + RangeExtra)
+		RangeScale = 1.15,
+		RangeExtra = 8,
+		CameraRangeExtra = 16, -- candidates farther than maxRange + this from the camera are skipped
+		MinDistance = 2,
+		KidAimHeight = 3.8, -- aim point above the feet
+		SquidAimHeight = 1.2,
+		ConeWidth = 4, -- cone = clamp(atan2(ConeWidth, distance), ConeMin, ConeMax): about one body width
+		ConeMin = 2.5, -- degrees
+		ConeMax = 10,
+		ScorePerStud = 0.0025, -- score = angle / cone + distance * ScorePerStud
+		ClosenessScale = 1.3,
+		FrictionMin = 0.58, -- look speed x lerp(1, FrictionMin, closeness * strength)
+		TrackingShare = 0.42,
+		TrackingPitchScale = 0.7,
+		EngageMoveThreshold = 0.2,
+	},
+})

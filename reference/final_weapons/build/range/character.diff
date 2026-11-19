@@ -1,0 +1,44 @@
+--- before/Client.Controllers.LobbyController.Showroom.Character.lua	2026-11-04 16:38:06
++++ code/Showroom.Character.lua	2026-11-04 17:52:17
+@@ -21,6 +21,9 @@
+ 	  c:Spawn(feet, item, color) -> boolean   c:SetItem(item)   c:Play(kind, duration?)   c:Cancel()   c:IsPlaying(kind?)
+ 	  c:SetAimTarget(point?)   c:SetTrigger(down)   c:Fire()   c:SetHidden(hidden)   c:Step(dt) -> Motion.Pose
+ 	  c:GetMuzzle() -> (Vector3?, Vector3?)   c:GetChest() -> Vector3   c:GetFocus() -> Vector3   c:Destroy()
++	(2026-11-04, FinalWeapons Test Range, wf-range) c:SetFeet(feet) moves the character (the walker: its facing is the
++	feet's look; the puppet's run animation follows the anchor's motion); c:SetAirborne(air) = DisplayPuppet:SetState
++	KidAir / KidGround (jumps and the Super Jump landing). The room never calls them.
+ ]]
+ 
+ local Players = game:GetService("Players")
+@@ -69,6 +72,8 @@
+ 	SetTrigger: (self: Character, down: boolean) -> (),
+ 	Fire: (self: Character) -> (),
+ 	SetHidden: (self: Character, hidden: boolean) -> (),
++	SetFeet: (self: Character, feet: CFrame) -> (), -- (2026-11-04, Test Range) the walker moves it
++	SetAirborne: (self: Character, air: boolean) -> (), -- (2026-11-04, Test Range) KidAir / KidGround
+ 	SetColor: (self: Character, color: Color3) -> (),
+ 	Step: (self: Character, dt: number) -> Motion.Pose,
+ 	GetMuzzle: (self: Character) -> (Vector3?, Vector3?),
+@@ -201,6 +206,22 @@
+ 		hidden = value
+ 	end
+ 
++	-- (2026-11-04, Test Range) the walker's feet and facing (the next Step places the puppet there)
++	function self.SetFeet(_self: Character, at: CFrame)
++		feet = at
++		facing = Character.yawPitch(at.LookVector)
++	end
++
++	-- (2026-11-04, Test Range) the kid on the ground or in the air (the animator times jumps and landings)
++	function self.SetAirborne(_self: Character, air: boolean)
++		local ok, ids = pcall(function(): any
++			return (require(ReplicatedStorage.Shared.Types.CharacterState) :: any).Id
++		end)
++		if ok and type(ids) == "table" then
++			call("SetState", if air then ids.KidAir else ids.KidGround)
++		end
++	end
++
+ 	function self.SetColor(_self: Character, ink: Color3)
+ 		color = ink
+ 		call("SetColor", ink)

@@ -1,0 +1,30 @@
+[
+ {
+  "old_string": "local ServerStorage = game:GetService(\"ServerStorage\")\n",
+  "new_string": "local ServerStorage = game:GetService(\"ServerStorage\")\nlocal StarterGui = game:GetService(\"StarterGui\")\n"
+ },
+ {
+  "old_string": "\treturn node\n",
+  "new_string": "\treturn node\nend\n\n-- the template: the live UI.WeaponShopScreen once it is the Final design (the lead's swap), else the draft\n-- Drafts.WeaponShopScreen_Final, else nil (the specs then bind ShopFinal.StandIn's code-built tree)\nlocal function template(): ScreenGui?\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n\tlocal live = if ui ~= nil then ui:FindFirstChild(\"WeaponShopScreen\") else nil\n\tif live ~= nil and live:IsA(\"ScreenGui\") and live:GetAttribute(\"Version\") == \"ShopFinal\" then\n\t\treturn live\n\tend\n\treturn StandIn.template()\nend\n\nlocal function freshGui(standIn: boolean?): ScreenGui\n\tlocal source = if standIn then nil else template()\n\tif source ~= nil then\n\t\tlocal copy = source:Clone()\n\t\tcopy.Archivable = false\n\t\treturn copy\n\tend\n\treturn StandIn.build()\n"
+ },
+ {
+  "old_string": "\tlocal gui = if o.StandIn then StandIn.build() else StandIn.clone()\n",
+  "new_string": "\tlocal gui = freshGui(o.StandIn)\n"
+ },
+ {
+  "old_string": "\t\t\tlocal template = StandIn.template() or r.Gui\n\t\t\tlocal authored = find(template, \"Screen.Board.Featured\")\n",
+  "new_string": "\t\t\tlocal source = template() or r.Gui\n\t\t\tlocal authored = find(source, \"Screen.Board.Featured\")\n"
+ },
+ {
+  "old_string": "\t\t\tlocal template = StandIn.template()\n\t\t\tif template ~= nil then\n\t\t\t\tlocal authored = find(template, \"Screen.Board.Featured\")\n\t\t\t\tt.expect(find(r.Gui, \"Screen.Board.Featured\").Position).toBe(authored.Position)\n\t\t\t\tt.expect(find(r.Gui, \"Screen.Board.Featured.Price.OldPrice\").Rotation).toBe(find(template, \"Screen.Board.Featured.Price.OldPrice\").Rotation)\n",
+  "new_string": "\t\t\tlocal source = template()\n\t\t\tif source ~= nil then\n\t\t\t\tlocal authored = find(source, \"Screen.Board.Featured\")\n\t\t\t\tt.expect(find(r.Gui, \"Screen.Board.Featured\").Position).toBe(authored.Position)\n\t\t\t\tt.expect(find(r.Gui, \"Screen.Board.Featured.Price.OldPrice\").Rotation).toBe(find(source, \"Screen.Board.Featured.Price.OldPrice\").Rotation)\n"
+ },
+ {
+  "old_string": "\t\t\tlocal template = StandIn.template()\n\t\t\tif template == nil then\n\t\t\t\treturn\n\t\t\tend\n\t\t\tfor _, d in template:GetDescendants() do\n",
+  "new_string": "\t\t\tlocal source = template()\n\t\t\tif source == nil then\n\t\t\t\treturn\n\t\t\tend\n\t\t\tfor _, d in source:GetDescendants() do\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(template.Enabled).toBe(false)\n",
+  "new_string": "\t\t\tt.expect(source.Enabled).toBe(false)\n"
+ }
+]

@@ -1,0 +1,192 @@
+/* GameplayHUDNew stage: 1920x1080 design pixels, scaled to fit. Every look comes from the Figma group
+   (Splatoon UI > InkShot > GameplayHUDNew, node 965:1066): jelly-splat roster cards on a black bar, the black clock pill,
+   the two tilted Points cards with the ringed countdown, the call-out line, the incoming-shot arc, the MAP card + HP bar,
+   the coins feed, three ability slots (X / G / Z) with cooldowns, three gun slots with the rarity-coloured name, the key hints
+   and the version line. Figma "outside" text strokes are drawn as a doubled -webkit-text-stroke under the fill. */
+.stagewrap { position: relative; width: 100%; overflow: hidden; border-radius: 14px; background: #0b1426; outline: none; }
+.stagewrap:focus-visible { box-shadow: 0 0 0 3px var(--accent, #7cc4ff); }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  font-family: "FredokaLocal", "Fredoka One", "Fredoka", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+#stage .abs { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
+#stage .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#stage .cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.bg { background-size: cover; background-position: center; }
+.bg.figma { background-size: 104% 104%; }
+.vignette { opacity: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(255, 0, 0, 0) 55%, rgba(220, 0, 20, 0.55) 100%); }
+
+/* outlined text: Figma strokes are OUTSIDE strokes, so the CSS stroke is twice as wide and painted under the fill */
+.ot { white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 6px #0a0712; line-height: 1; }
+.grad { color: #0a0712; position: relative; }
+.grad::after { content: attr(data-t); position: absolute; left: 0; top: 0; width: 100%; height: 100%; text-align: inherit; white-space: nowrap;
+  background-image: var(--g); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; }
+.ctr { text-align: center; }
+
+/* top: black bar 1399x27, pill 176x60, clock + time (35, stroke 2.5) */
+.topbar { width: 1399px; height: 27px; border-radius: 14px; background: #000; }
+.toppill { width: 176px; height: 60px; border-radius: 30px; background: #000; }
+.clockic { width: 44px; height: 47px; }
+.time { font-size: 35px; line-height: 58px; width: 90px; -webkit-text-stroke-width: 5px; filter: drop-shadow(0 0 2.5px #000); }
+.time.warm { color: #ffd23f; }
+.time.hot { color: #ff4b4b; }
+
+/* roster card (Group 457): jelly splat 108x108, rank #n (24, stroke 2.7), HP bar 81x7 at (13,101), kills (32, stroke 3.6) */
+.rcard { width: 108px; height: 150px; }
+.rcard .splat { position: absolute; pointer-events: none; }
+.rcard .well { position: absolute; left: 36.5px; top: 36.5px; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; opacity: 0.98;
+  background: linear-gradient(#0b0816, #191430); box-shadow: 0 0 0 2.5px #0a0712; }
+.rcard .well img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rcard .rank { position: absolute; left: 6px; top: 4px; width: 56px; text-align: center; font-size: 24px; line-height: 29px; -webkit-text-stroke-width: 5.4px;
+  text-shadow: 0 2px 0 #0a0712; }
+.rcard .kills { position: absolute; left: 14px; top: 108px; width: 80px; text-align: center; font-size: 32px; line-height: 39px; -webkit-text-stroke-width: 7.2px;
+  text-shadow: 0 2px 0 #0a0712; }
+.rcard .hpb { position: absolute; left: 13px; top: 101px; width: 81px; height: 7px; border-radius: 11px; background: #000; box-shadow: 0 0 0 1.5px #000; overflow: hidden; }
+.rcard .hpb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 11px; background: linear-gradient(90deg, #dafa19, #6af105);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
+.rcard .hpb i.trail { background: #f4ffd0; box-shadow: none; }
+.rcard .xmark { position: absolute; left: 30px; top: 18px; width: 48px; height: 48px; opacity: 0; }
+.rcard.me .well { box-shadow: 0 0 0 2.5px #0a0712, 0 0 0 5px #fff; }
+.rcard.dead .splat, .rcard.dead .well { filter: grayscale(1) brightness(0.7); }
+
+/* Points splats (Group 492 / 493): jelly splat body + 4 droplets + "Points" (30) + score (35), tilted 7 deg */
+.pcard { width: 215px; height: 148px; }
+.pcard img { position: absolute; }
+.pcard .plbl { position: absolute; width: 140px; text-align: center; font-size: 30px; line-height: 42px; -webkit-text-stroke-width: 7.2px; text-shadow: 0 2px 0 #0a0712; }
+.pcard .pnum { position: absolute; width: 120px; text-align: center; font-size: 35px; line-height: 48px; -webkit-text-stroke-width: 7.2px; text-shadow: 0 2px 0 #0a0712; }
+/* Leading! badge (Group 479 at the top-left, -13 deg): drawn in CSS so it can wear either team's gradient */
+.lead { width: 184px; height: 98px; }
+.lead .lbody { position: absolute; left: 4.5px; top: 19px; width: 175px; height: 60px; border-radius: 19px; }
+.lead .ltxt { position: absolute; left: 0; top: 29px; width: 184px; text-align: center; font-size: 32px; line-height: 39px; -webkit-text-stroke-width: 7.2px; text-shadow: 0 2px 0 #0a0712; }
+.g-green { background: linear-gradient(#e1ff98, #afff00 50%, #72cc00); }
+.g-pink { background: linear-gradient(#ff8af0, #ff47e7 50%, #f603d6); }
+
+/* countdown (Group "Countdown"): glow ring 175 + "10" (100, stroke 8) */
+.cdn { width: 175px; height: 175px; }
+.cdn img { position: absolute; left: -19px; top: -19px; width: 213.33px; height: 213.33px; }
+.cdn .big { position: absolute; left: 0; top: 26px; width: 175px; text-align: center; font-size: 100px; line-height: 121px; -webkit-text-stroke-width: 16px; filter: drop-shadow(0 4px 0 #0a0712); }
+.cdn .big.hot { color: #ffd0d0; }
+
+/* call-out ("Pink" gradient + "Took Your Flag!" white, Fredoka 75, soft glow) */
+.callout { width: 1920px; height: 100px; text-align: center; font-size: 75px; line-height: 100px; white-space: nowrap; }
+.callout span { display: inline-block; }
+.callout .team { background-image: var(--g); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px var(--glow)); }
+.callout .rest { color: #fff; filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.55)) drop-shadow(0 3px 0 rgba(10, 7, 18, 0.35)); }
+
+/* coins feed (XP Feed): icon + "[+N Coins] Reason" (21.7, white -> #f1e2d8, 28 % black stroke) */
+.xpl { height: 34px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.xpl img { width: 34px; height: 33px; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.45)); }
+.xpl .t { font-size: 21.7px; line-height: 26px; color: #fff; background: linear-gradient(#ffffff, #f1e2d8); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.55)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.xpl .t b { font-weight: normal; }
+
+/* MAP card + HP bar (Group 462): 400x50 track #2e2e2e, trail #b9fd81, fill #9afb4a, "200/200" (25) */
+.mapcard { width: 196px; height: 322.67px; }
+.mapcard img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.mapcard svg { position: absolute; left: 10px; top: 29px; width: 177px; height: 284px; }
+.hp { width: 400px; height: 50px; background: #2e2e2e; border-radius: 4px; overflow: hidden; }
+.hp i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 3px 3px 0; }
+.hp i.trail { background: #b9fd81; }
+.hp i.fill { background: #9afb4a; }
+.hp i.fill::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 9px; border-radius: 4px; background: rgba(255, 255, 255, 0.28); }
+.hp .hptxt { position: absolute; left: 13px; top: 10px; font-size: 25px; line-height: 30px; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.7)); white-space: nowrap; }
+
+/* ability slots (WeaponSlot1 x3): 110x110 dark, key letter (20), cooldown overlay + number (35), name (12, rarity gradient) */
+.aslot { width: 110px; height: 110px; }
+.aslot .clip { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; } /* the liquid stays inside the slot; the icon does not */
+.aslot .base, .wslot .base { position: absolute; inset: 0; border-radius: 5px; background: linear-gradient(rgba(52, 53, 58, 0.8), rgba(14, 14, 16, 0.88));
+  box-shadow: inset 0 0 0 3px rgba(102, 102, 102, 0.18), inset 0 -3px 0 rgba(102, 102, 102, 0.55); }
+/* oversized (user, 2026-10-16, like the RIVALS reference): the icon is bigger than its slot and pokes out over the top */
+.aslot .icon { position: absolute; left: -8px; top: -34px; width: 126px; height: 116px; object-fit: contain; transform-origin: 50% 75%;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 4px rgba(0, 0, 0, 0.35)); }
+.aslot .cd { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 5px 5px; background: linear-gradient(#121214, #050506); }
+.aslot .cd svg { position: absolute; left: 0; top: -9px; width: 110px; height: 10px; overflow: visible; }
+.aslot .cd i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+.aslot .num { position: absolute; left: 0; top: 34px; width: 110px; text-align: center; font-size: 35px; line-height: 42px; -webkit-text-stroke-width: 6px;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6)); }
+.aslot .num.no { color: #ff5a5a; }
+/* the key letter, the count and SOON are drawn in front of the oversized icon, outlined so they read over it */
+.aslot .key { position: absolute; right: 7px; top: 2px; font-size: 21px; line-height: 24px; -webkit-text-stroke-width: 5px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6)); }
+.aslot .aname { position: absolute; left: 0; top: 81px; width: 110px; text-align: center; font-size: 12px; line-height: 15px; white-space: nowrap;
+  background-image: var(--g); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.aslot .shine, .wslot .shine { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; opacity: 0; }
+.aslot .shine::before, .wslot .shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 34%; left: var(--sx, -40%);
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)); transform: skewX(-14deg); }
+
+/* gun slots (WeaponSlot1-3): 100, or 110 when held (as in the Figma), picture inset, number (20) top-right */
+.wslot { width: 100px; height: 100px; }
+/* oversized (user, 2026-10-16, like the RIVALS reference): the gun is bigger than its slot, tilted up, poking out over the top
+   (only 8 px to the left, so it never covers the next slot's number or the gun name) */
+.wslot .gun { position: absolute; left: -8%; top: -36%; width: 120%; height: 124%; object-fit: contain; transform-origin: 50% 60%; transform: rotate(-12deg);
+  filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.35)); }
+/* slot numbers: on a layer above every slot, outlined, so the oversized guns never cover them */
+.wnum { position: absolute; width: 18px; text-align: center; font-size: 21px; line-height: 24px; -webkit-text-stroke-width: 5px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6)); }
+
+/* gun name (Rarities group): 23.7 Fredoka, three-stop rarity gradient, blurred bar under it */
+.wname { width: 520px; height: 34px; text-align: right; }
+.wname .nm { position: relative; display: inline-block; font-size: 24px; line-height: 34px; white-space: nowrap; }
+.wname .bar { position: absolute; left: 2px; right: 2px; top: 19px; height: 9px; border-radius: 5px; background-image: var(--g); filter: blur(3.5px); opacity: 1; }
+.wname .tx { position: relative; color: rgba(0, 0, 0, 0.28); -webkit-text-stroke: 2.2px rgba(0, 0, 0, 0.28); paint-order: stroke fill; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+.wname .tx::after { content: attr(data-t); position: absolute; left: 0; top: 0; background-image: var(--g); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 0; background-size: 200% 100%; }
+.wname .gl { position: absolute; inset: 0; overflow: hidden; pointer-events: none; -webkit-mask: var(--m); mask: var(--m); }
+
+/* key hints: label (20) + key cap art */
+.khl { display: inline-block; font-size: 20px; line-height: 24px; white-space: nowrap; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.75)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.khl.dim { opacity: 0.45; }
+.kcap { display: block; }
+.kcapw { transform-origin: 50% 80%; }
+.kcapw .cl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: rgba(255, 255, 255, 0.85); }
+.version { width: 520px; text-align: center; font-size: 19px; line-height: 24px; color: rgba(22, 28, 44, 0.55); white-space: nowrap; }
+
+/* fx */
+.drop { position: absolute; left: 0; top: 0; border-radius: 50%; border: 2px solid #0a0712; pointer-events: none;
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.9) 0 16%, rgba(255, 255, 255, 0) 19%), var(--c); }
+.fxsvg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.ringfx { position: absolute; border-radius: 50%; pointer-events: none; }
+
+/* overlays (the live screens these buttons open; drawn as labelled stand-ins) */
+.ghost { position: absolute; border-radius: 14px; background: rgba(6, 10, 22, 0.8); border: 3px solid rgba(255, 255, 255, 0.75);
+  display: grid; place-items: center; text-align: center; font-size: 30px; color: rgba(255, 255, 255, 0.95); -webkit-text-stroke: 4px #05070c; paint-order: stroke fill; opacity: 0; }
+.ghost small { display: block; font-size: 20px; margin-top: 8px; -webkit-text-stroke-width: 3px; }
+.wheel { position: absolute; left: 760px; top: 340px; width: 400px; height: 400px; border-radius: 50%; background: rgba(6, 10, 22, 0.72);
+  border: 3px solid rgba(255, 255, 255, 0.6); opacity: 0; }
+.wheel .opt { position: absolute; width: 112px; height: 50px; margin: -25px 0 0 -56px; border-radius: 25px; background: rgba(255, 255, 255, 0.12);
+  display: grid; place-items: center; font-size: 22px; -webkit-text-stroke: 5px #0a0712; paint-order: stroke fill; }
+.wheel .opt.on { background: #9afb4a; color: #0a0712; -webkit-text-stroke: 0; }
+.wheel .mid { position: absolute; left: 0; right: 0; top: 182px; text-align: center; font-size: 26px; -webkit-text-stroke: 5px #0a0712; paint-order: stroke fill; }
+.smack { position: absolute; left: 0; top: 0; pointer-events: none; }
+.keychip { position: absolute; right: 48px; top: 330px; padding: 8px 18px; border-radius: 14px; background: rgba(4, 6, 14, 0.82); border: 2px solid rgba(255, 255, 255, 0.35);
+  font-size: 26px; line-height: 32px; white-space: nowrap; opacity: 0; font-family: "FredokaLocal", "Fredoka One", system-ui; }
+.keychip .cap { display: inline-block; min-width: 34px; padding: 0 8px; margin-right: 10px; border-radius: 7px; background: #fff; color: #0a0712; text-align: center; }
+.altchip { position: absolute; left: 50%; top: 772px; transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; background: rgba(4, 6, 14, 0.82);
+  font-size: 22px; white-space: nowrap; opacity: 0; }
+.altchip .cap { display: inline-block; padding: 0 8px; margin-right: 6px; border-radius: 6px; background: #fff; color: #0a0712; }
+.cursor { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 6px 4px; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5)); display: none; }
+.caption { position: absolute; left: 48px; top: 330px; width: 560px; padding: 16px 20px; border-radius: 16px; background: rgba(4, 6, 14, 0.86);
+  font-family: "Nunito", system-ui, sans-serif; font-weight: 700; font-size: 25px; line-height: 1.32; color: #fff; opacity: 0; transition: opacity 0.15s; }
+.caption.on { opacity: 1; }
+.caption.right { left: auto; right: 48px; }
+.endcard { position: absolute; inset: 0; display: none; place-items: center; background: rgba(4, 8, 18, 0.6); pointer-events: auto; }
+.endcard.on { display: grid; }
+.endcard > div { max-width: 900px; padding: 34px 40px; border-radius: 22px; background: rgba(6, 10, 22, 0.92); text-align: center; font-family: "Nunito", system-ui, sans-serif; }
+.ec-title { font-family: "FredokaLocal", "Fredoka One", system-ui; font-size: 52px; }
+.ec-sub { margin-top: 10px; font-size: 24px; line-height: 1.4; color: #d7def0; }
+.ec-btn { margin-top: 22px; font: 700 22px "Nunito", system-ui; padding: 10px 26px; border-radius: 999px; border: 0; background: #9afb4a; color: #0a0712; cursor: pointer; }
+.clk { cursor: pointer; pointer-events: auto; }
+.aslot .num.soon { font-size: 22px; top: 42px; letter-spacing: 1px; color: #e4e4e4; -webkit-text-stroke-width: 5px; }
+
+/* kill feed (the live KillFeed pill, Gameplay Polishing 2.0): 380 x 48, killer · white gun sketch · victim, names in team
+   inks on the normal dark pill; your splat = gold pill, you splatted = red pill (D25) */
+.feedrow { width: 380px; height: 48px; box-sizing: border-box; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: linear-gradient(#2a3150, #161b30); border: 2.5px solid rgba(255, 255, 255, 0.5); box-shadow: 0 3px 0 rgba(10, 7, 18, 0.45); transform-origin: 100% 50%; }
+.feedrow .fn { font-size: 23px; line-height: 30px; -webkit-text-stroke-width: 5px; white-space: nowrap; }
+.feedrow .fg { height: 30px; width: 68px; object-fit: contain; filter: brightness(0) invert(1) drop-shadow(0 1px 0 rgba(10, 7, 18, 0.6)); }
+.feedrow.mine { background: linear-gradient(#ffe36b, #ffb31a); border-color: #fff6c4; box-shadow: 0 0 16px rgba(255, 196, 40, 0.65), 0 3px 0 rgba(120, 70, 0, 0.5); }
+.feedrow.mine .fn { color: #1d1230; -webkit-text-stroke-width: 0; }
+.feedrow.mine .fg { filter: brightness(0) opacity(0.85); }
+.feedrow.died { background: linear-gradient(#ff5d67, #d41f35); border-color: #ffd2d6; box-shadow: 0 0 16px rgba(255, 50, 70, 0.6), 0 3px 0 rgba(90, 0, 10, 0.5); }
+.feedrow.died .fn { color: #ffffff; }
+
+/* dropping ink on the incoming-damage goo: teardrop drops in the enemy's ink with a gloss dot, stretching as they fall */
+.idrop { position: absolute; pointer-events: none; transform-origin: 50% 0%; border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.9) 0 13%, rgba(255, 255, 255, 0) 16%), linear-gradient(#ff7cf0, #ff47e7 55%, #d21cbd);
+  box-shadow: inset -2px -3px 0 rgba(120, 0, 110, 0.3), 0 2px 3px rgba(10, 7, 18, 0.25); }

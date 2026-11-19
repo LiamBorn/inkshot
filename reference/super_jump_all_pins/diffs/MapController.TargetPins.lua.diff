@@ -1,0 +1,85 @@
+--- before/MapController.TargetPins.lua	2026-10-11 20:44:40
++++ after/MapController.TargetPins.lua	2026-10-11 21:07:40
+@@ -2,9 +2,11 @@
+ --[[
+ 	TargetPins — which Super Jump pins the tactical map shows and whether each can be picked (pure;
+ 	INKWAVE 53b9aa3 src/ui/diorama.js:78-118, src/game/player.js:103-111):
+-	  * pins 1-3: the local player's first three teammates in combatant order (keys 1-3 / d-pad
+-	    left, up, right), greyed with a respawn countdown while splatted, "↑" while super jumping;
+-	  * pin 4: the own spawn pad ("BASE", key 4 / d-pad down);
++	  * (2026-10-11, user request: "if there is multiple bots like 10 vs 10 u should see them all") pins 1, 2, 3 ...:
++	    EVERY teammate of the local player (players and bots) in combatant order (it was the first three only). Pins
++	    1-9 have the number keys (1-3 the d-pad left, up, right too: InputConfig SuperJump1..SuperJump9); later ones
++	    are picked with the cursor or a tap. Greyed with a respawn countdown while splatted, "↑" while super jumping;
++	  * pin 0 (BaseIndex): the own spawn pad ("BASE", key 0 / d-pad down: SuperJump0; it was pin 4 on key 4);
+ 	  * enemies are never pins.
+ 	A pin can be picked when the local player can super jump (alive, a state with CanSuperJump,
+ 	controls free, no jump or request pending) and the teammate is alive and not mid-jump (the pad is
+@@ -19,8 +21,9 @@
+ local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+ 
+ local STATE = CharacterState.Id
+-local MAX_TEAMMATES = 3
+-local BASE_INDEX = 4
++-- (2026-10-11) every teammate is a pin; pins 1..KEYED_TEAMMATES have a number key, the base is pin 0 (key 0)
++local KEYED_TEAMMATES = 9
++local BASE_INDEX = 0
+ 
+ export type Record = {
+ 	Id: number,
+@@ -41,7 +44,7 @@
+ }
+ 
+ export type Pin = {
+-	Index: number, -- 1..3 teammates, 4 base
++	Index: number, -- (2026-10-11) teammates 1, 2, 3 ... (keys 1-9), 0 the base
+ 	Kind: "Combatant" | "Spawn",
+ 	CombatantId: number?,
+ 	Label: string,
+@@ -61,8 +64,17 @@
+ local TargetPins = {}
+ 
+ TargetPins.BaseIndex = BASE_INDEX
+-TargetPins.MaxTeammates = MAX_TEAMMATES
++TargetPins.KeyedTeammates = KEYED_TEAMMATES
+ 
++-- (2026-10-11) The InputConfig action that picks pin `index` ("SuperJump0" the base, "SuperJump1".."SuperJump9" the
++-- teammates with a number key); nil for the teammates after them (the cursor or a tap picks those).
++function TargetPins.actionOf(index: number): string?
++	if index == BASE_INDEX or (index >= 1 and index <= KEYED_TEAMMATES and index % 1 == 0) then
++		return "SuperJump" .. index
++	end
++	return nil
++end
++
+ function TargetPins.isJumpState(state: number): boolean
+ 	return state == STATE.SuperJumpCharge or state == STATE.SuperJumpTravel
+ end
+@@ -79,7 +91,7 @@
+ 	return record.Alive and info.Alive and info.CanSuperJump
+ end
+ 
+--- The local player's teammates in pin order (by combatant id), at most MaxTeammates.
++-- The local player's teammates in pin order (by combatant id). (2026-10-11) All of them: no cap.
+ function TargetPins.teammates(records: { Record }, localId: number?, teamId: number): { Record }
+ 	local list: { Record } = {}
+ 	if teamId == 0 then
+@@ -93,9 +105,6 @@
+ 	table.sort(list, function(a: Record, b: Record): boolean
+ 		return a.Id < b.Id
+ 	end)
+-	while #list > MAX_TEAMMATES do
+-		table.remove(list)
+-	end
+ 	return list
+ end
+ 
+@@ -148,7 +157,7 @@
+ 	return { Pins = pins, CanJump = canJump, Planning = planning, LocalTeam = teamId }
+ end
+ 
+--- The pin with key `index` (1-4), if shown.
++-- The pin with index `index` (teammates 1, 2, 3 ..., the base 0), if shown.
+ function TargetPins.find(result: Result, index: number): Pin?
+ 	for _, pin in result.Pins do
+ 		if pin.Index == index then

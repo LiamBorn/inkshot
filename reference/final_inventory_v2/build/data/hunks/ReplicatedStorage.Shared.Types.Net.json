@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "-- no answer (the Player attributes Emote / EmoteAt are the result).\nexport type EmoteRequest = { Index: number }\n\n------------------------------------------------------------------------------------------------\n",
+  "new_string": "-- no answer (the Player attributes Emote / EmoteAt are the result).\nexport type EmoteRequest = { Index: number }\n-- (2026-11-11, FinalInventory pages build, inv2-data; reference/final_inventory_v2/build/CONTRACT.md §4.6) TitleService:\n-- wear the owned title TitleId (Shared/Config/TitleConfig; \"\" takes the worn one off; Developer only for developers),\n-- answered on Notify EquipTitleResult.\nexport type EquipTitleRequest = { TitleId: string }\n\n------------------------------------------------------------------------------------------------\n"
+ },
+ {
+  "old_string": "export type UseItemResult = { Ok: boolean, Reason: string?, ItemId: string?, Until: number?, Slot: number? }\n-- (2026-11-04, Missions build, ms-systems) Notify Data of the Missions screen, to the player only:\n",
+  "new_string": "export type UseItemResult = { Ok: boolean, Reason: string?, ItemId: string?, Until: number?, Slot: number? }\n-- (2026-11-11, FinalInventory pages build, inv2-data) \"EquipTitleResult\": the answer to a RequestEquipTitle (to the player\n-- only). Ok: EquippedTitle is saved and the TitleId attributes republished (the PlayerDataSync follows); Reason Malformed |\n-- NotLoaded | UnknownTitle | DevelopersOnly | NotOwned | a DataService:Update reason (the Notify's Text is the line to\n-- show; a refusal re-sends the profile view).\nexport type EquipTitleResult = { Ok: boolean, Reason: string?, TitleId: string? }\n-- (2026-11-04, Missions build, ms-systems) Notify Data of the Missions screen, to the player only:\n"
+ }
+]

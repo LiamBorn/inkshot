@@ -1,0 +1,58 @@
+[
+ {
+  "old_string": "\tNothing shows while the map is open. Switches (attributes on Screen.EnemyInkBorder, read live, absent = on):\n\tHitGoo = false (no hit goo, droplets or squeeze), InkDrops = false (no drops, ooze or breathing).\n\n",
+  "new_string": "\tNothing shows while the map is open. Switches (attributes on Screen.EnemyInkBorder, read live, absent = on):\n\tHitGoo = false (no hit goo, droplets or squeeze; (2026-11-18) nor the drops a hit sends down the side it splashed),\n\tInkDrops = false (no drops, ooze or breathing).\n\t(2026-11-18, the FinalV5 build E1 / D4: reference/gameplay_ui_build/round/CHANGES.md; plan reference/gameplay_ui_plan/PLAN.md\n\t§5a E1) Flash: on a screen with Screen.HitFlash (FinalV5: the video's red edge flash, the white radial picture tinted\n\t#FF283C, over the whole HUD) every hit on the viewer (:Flash, from GameplayScreen:OnDamaged) takes it from where it is\n\tto full in 0.05 s Quad Out, holds 0.12 s and lets it go in 0.26 s Quad Out; a new hit starts it again. Hidden while the\n\tmap is open; Clear hides it. The FinalV5 template turns the goo off (EnemyInkBorder HitGoo = false, D4): the damage\n\tarrows, the low-HP edges and the contrast pulse stay. Without Screen.HitFlash nothing changes.\n\n"
+ },
+ {
+  "old_string": "\t  :Hit(now, angle, damage, ink, reduced?)   angle: radians, 0 = ahead (the top edge), + = clockwise\n\t  :Step(state)                              state = { Now, InInk, BorderAlpha, MapOpen, Reduced, Ink }\n",
+  "new_string": "\t  :Hit(now, angle, damage, ink, reduced?)   angle: radians, 0 = ahead (the top edge), + = clockwise\n\t  :Flash(now)                               (2026-11-18) the red edge flash (only with Screen.HitFlash)\n\t  :Step(state)                              state = { Now, InInk, BorderAlpha, MapOpen, Reduced, Ink }\n"
+ },
+ {
+  "old_string": "\tPure: angleOf, edgePoint, sideOf, mask, tileRamp, envelope, strength, landScale, squeeze, breath, ooze, dropPose,\n\tflingPose, dropCount, hitDrops.\n]]\n",
+  "new_string": "\tPure: angleOf, edgePoint, sideOf, mask, tileRamp, envelope, strength, landScale, squeeze, breath, ooze, dropPose,\n\tflingPose, dropCount, hitDrops, flashAlpha.\n]]\n"
+ },
+ {
+  "old_string": "HitInk.RampSteps = 6\n\n",
+  "new_string": "HitInk.RampSteps = 6\n-- (2026-11-18, FinalV5 E1) the red edge flash: in (Quad Out), held, out (Quad Out), s\nHitInk.FlashIn, HitInk.FlashHold, HitInk.FlashOut = 0.05, 0.12, 0.26\n\n"
+ },
+ {
+  "old_string": "\t_spawned: number,\n}\n",
+  "new_string": "\t_spawned: number,\n\t-- (2026-11-18, FinalV5 E1) Screen.HitFlash and its clock\n\t_flash: ImageLabel?,\n\t_flashAt: number,\n\t_flashFrom: number, -- its alpha when the latest hit restarted it\n\t_flashAlpha: number,\n\t_flashes: number,\n}\n"
+ },
+ {
+  "old_string": "\treturn 1 - math.clamp((age - HitInk.In - HitInk.Hold) / HitInk.Out, 0, 1)\nend\n",
+  "new_string": "\treturn 1 - math.clamp((age - HitInk.In - HitInk.Hold) / HitInk.Out, 0, 1)\nend\n\n-- (2026-11-18, FinalV5 E1) The red edge flash's alpha `age` s after a hit that found it at `from` (0 .. 1): up to full in\n-- FlashIn (Quad Out), held FlashHold, gone over FlashOut (Quad Out).\nfunction HitInk.flashAlpha(age: number, from: number?): number\n\tif age ~= age or age < 0 then\n\t\treturn 0\n\tend\n\tlocal start = math.clamp(if from ~= nil and from == from then from else 0, 0, 1)\n\tif age < HitInk.FlashIn then\n\t\tlocal u = age / HitInk.FlashIn\n\t\treturn start + (1 - start) * (1 - (1 - u) * (1 - u))\n\tend\n\tlocal out = age - HitInk.FlashIn - HitInk.FlashHold\n\tif out <= 0 then\n\t\treturn 1\n\tend\n\tlocal u = math.clamp(out / HitInk.FlashOut, 0, 1)\n\treturn 1 - (1 - (1 - u) * (1 - u))\nend\n"
+ },
+ {
+  "old_string": "\tlocal seed = if options ~= nil then options.Seed else nil\n\tlocal fields: Fields = {\n",
+  "new_string": "\tlocal seed = if options ~= nil then options.Seed else nil\n\t-- (2026-11-18, FinalV5 E1) the red edge flash, when the screen has one (hidden until a hit)\n\tlocal found = if parent ~= nil then parent:FindFirstChild(\"HitFlash\") else nil\n\tlocal flash: ImageLabel? = if found ~= nil and found:IsA(\"ImageLabel\") then found else nil\n\tif flash ~= nil then\n\t\tflash.Visible = false\n\tend\n\tlocal fields: Fields = {\n"
+ },
+ {
+  "old_string": "\t\t_spawned = 0,\n\t}\n",
+  "new_string": "\t\t_spawned = 0,\n\t\t_flash = flash,\n\t\t_flashAt = -math.huge,\n\t\t_flashFrom = 0,\n\t\t_flashAlpha = 0,\n\t\t_flashes = 0,\n\t}\n"
+ },
+ {
+  "old_string": "\tend\n\t-- drops run down / off the splashed side\n\tif on(border, \"InkDrops\") and not reduced and now - self._batchAt >= HitInk.BatchGap then\n\t\tself._batchAt = now\n",
+  "new_string": "\tend\n\t-- drops run down / off the splashed side ((2026-11-18) only with the goo they run off: HitGoo off, none)\n\tif on(border, \"HitGoo\") and on(border, \"InkDrops\") and not reduced and now - self._batchAt >= HitInk.BatchGap then\n\t\tself._batchAt = now\n"
+ },
+ {
+  "old_string": "\t\t\tspawn(self, if item.Slide then \"Slide\" else \"Drop\", now + item.Delay, item.X, item.Y, item.Size, ink)\n\t\tend\n\tend\nend\n\n-- The Redesign border's extra scale: it breathes while in ink (InkDrops) and squeezes in on a hit (HitGoo).\n",
+  "new_string": "\t\t\tspawn(self, if item.Slide then \"Slide\" else \"Drop\", now + item.Delay, item.X, item.Y, item.Size, ink)\n\t\tend\n\tend\nend\n\n-- (2026-11-18, FinalV5 E1) A hit on the viewer: the red edge flash starts again from where it is (nothing without\n-- Screen.HitFlash).\nfunction HitInk.Flash(self: HitInk, now: number)\n\tif self._flash == nil or now ~= now then\n\t\treturn\n\tend\n\tself._flashFrom = HitInk.flashAlpha(now - self._flashAt, self._flashFrom)\n\tself._flashAt = now\n\tself._flashes += 1\nend\n\n-- The Redesign border's extra scale: it breathes while in ink (InkDrops) and squeezes in on a hit (HitGoo).\n"
+ },
+ {
+  "old_string": "\tlocal border = self._border\n\tlocal hitOn, dropsOn = on(border, \"HitGoo\"), on(border, \"InkDrops\")\n",
+  "new_string": "\tlocal border = self._border\n\t-- (2026-11-18, FinalV5 E1) the red edge flash over the HUD (not under the open map)\n\tlocal flash = self._flash\n\tif flash ~= nil then\n\t\tlocal alpha = if state.MapOpen then 0 else HitInk.flashAlpha(now - self._flashAt, self._flashFrom)\n\t\tself._flashAlpha = alpha\n\t\tlocal shown = alpha > 0.002\n\t\tif shown and math.abs(flash.ImageTransparency - (1 - alpha)) > 1e-3 then\n\t\t\tflash.ImageTransparency = 1 - alpha\n\t\tend\n\t\tif flash.Visible ~= shown then\n\t\t\tflash.Visible = shown\n\t\tend\n\tend\n\tlocal hitOn, dropsOn = on(border, \"HitGoo\"), on(border, \"InkDrops\")\n"
+ },
+ {
+  "old_string": "\tself._copy.Visible = false\n\tself._inkSince = nil\n",
+  "new_string": "\tself._copy.Visible = false\n\t-- (2026-11-18, FinalV5 E1) no flash left over\n\tself._flashAt = -math.huge\n\tself._flashFrom = 0\n\tself._flashAlpha = 0\n\tif self._flash ~= nil then\n\t\t(self._flash :: ImageLabel).Visible = false\n\tend\n\tself._inkSince = nil\n"
+ },
+ {
+  "old_string": "\t\tOoze = self._ooze,\n\t}\n",
+  "new_string": "\t\tOoze = self._ooze,\n\t\t-- (2026-11-18, FinalV5 E1) the red edge flash: nil without Screen.HitFlash\n\t\tFlash = if self._flash ~= nil\n\t\t\tthen {\n\t\t\t\tShown = (self._flash :: ImageLabel).Visible,\n\t\t\t\tAlpha = math.floor(self._flashAlpha * 1000 + 0.5) / 1000,\n\t\t\t\tCount = self._flashes,\n\t\t\t\tAt = self._flashAt,\n\t\t\t}\n\t\t\telse nil,\n\t}\n"
+ },
+ {
+  "old_string": "function HitInk.Destroy(self: HitInk)\n\tself._copy:Destroy()\n",
+  "new_string": "function HitInk.Destroy(self: HitInk)\n\tif self._flash ~= nil then\n\t\t(self._flash :: ImageLabel).Visible = false -- (2026-11-18) the template's own part stays, hidden\n\tend\n\tself._copy:Destroy()\n"
+ }
+]

@@ -1,0 +1,905 @@
+--!strict
+-- Hud/HudScreens — the match HUD presenters on DETACHED, script-free copies of the authored designer
+-- screens (StarterGui.UI in Edit, ReplicatedStorage.UITemplates in a playtest; the place is only read),
+-- driven by a Store with fake data: the top-10 kill bar (slot-10 rule, the viewer's yellow number),
+-- scores / timer / mode + goal, the kill feed, ammo text, health, loadout slots and hidden hints; combat
+-- text; the stage map (Teleporting: map name, mode, key bar per device; Group 311 in Drafts: teammates); the
+-- results rows with leavers; the map vote.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local StarterPlayer = game:GetService("StarterPlayer")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local KillRewards = require(ReplicatedStorage.Shared.Modes.KillRewards)
+local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
+local SpecialConfig = require(ReplicatedStorage.Shared.Config.SpecialConfig)
+local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+
+local Controllers = StarterPlayer.StarterPlayerScripts.Client.Controllers
+local MatchHudFolder = Controllers.UIController.MatchHud
+local AbilityBar = require(MatchHudFolder.Screens.AbilityBar)
+local CombatTextScreen = require(MatchHudFolder.Screens.CombatTextScreen)
+local GameplayScreen = require(MatchHudFolder.Screens.GameplayScreen)
+local MapVotingScreen = require(MatchHudFolder.Screens.MapVotingScreen)
+local ResultsScreen = require(MatchHudFolder.Screens.ResultsScreen)
+local StageMapScreen = require(MatchHudFolder.Screens.StageMapScreen)
+local Store = require(MatchHudFolder.Store)
+local WeaponIcon = require(MatchHudFolder.WeaponIcon)
+local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
+local UiFx = require(StarterPlayer.StarterPlayerScripts.Client.UI.UiFx)
+
+local ATTR = Keys.CombatantAttributes
+local LIME = Color3.fromHex("#a6f01a")
+local MAGENTA = Color3.fromHex("#e02cd8")
+
+local function template(name: string): ScreenGui?
+	local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
+	local found = if folder ~= nil then folder:FindFirstChild(name) else nil
+	return if found ~= nil and found:IsA("ScreenGui") then found else nil
+end
+
+local function copy(name: string, host: Instance): ScreenGui?
+	local source = template(name)
+	return if source ~= nil then ScreenCloner.CloneScreen(source, host) else nil
+end
+
+-- 16 participants (8 v 8); the viewer is id 1 with `localKills` kills.
+local function world(localKills: number): Store.Store
+	local store = Store.new()
+	store:SetTeam(1, "Lime", LIME)
+	store:SetTeam(2, "Magenta", MAGENTA)
+	for id = 1, 16 do
+		store:ApplyAttribute(id, ATTR.DisplayName, "P" .. id)
+		store:ApplyAttribute(id, ATTR.TeamId, if id % 2 == 1 then 1 else 2)
+		store:ApplyAttribute(id, ATTR.Kills, if id == 1 then localKills else 30 - id)
+		store:ApplyAttribute(id, ATTR.Deaths, 2)
+	end
+	store:ApplyAttribute(3, ATTR.AvatarUserId, 156)
+	store:ApplyAttribute(4, ATTR.Alive, false)
+	store:SetPlayerAttribute(Keys.PlayerAttributes.CombatantId, 1)
+	store:SetPlayerAttribute(Keys.PlayerAttributes.Deployed, true)
+	for name, value in {
+		[ATTR.HP] = 128,
+		[ATTR.MaxHP] = 200,
+		[ATTR.Ink] = 62,
+		[ATTR.MaxInk] = 100,
+		[ATTR.ActiveSlot] = 2,
+		[ATTR.Ammo] = 9,
+		[ATTR.MagSize] = 12,
+		[ATTR.WeaponPrimary] = "InkAK",
+		[ATTR.WeaponSecondary] = "InkPistol",
+		[ATTR.WeaponUtility] = "InkGrenade",
+		[ATTR.SpecialCharge] = 0.5,
+	} :: { [string]: any } do
+		store:ApplyAttribute(1, name, value)
+	end
+	local now = Workspace:GetServerTimeNow()
+	store:OnMatchState({
+		MatchId = "m1",
+		Phase = "Playing",
+		ModeId = "TeamDeathmatch",
+		MapId = "TidewaterPlaza",
+		MatchEndsAt = now + 125.4,
+		Overtime = false,
+		Data = { ScoreLimit = 500 },
+	})
+	store:OnScores({ MatchId = "m1", Hidden = false, Teams = { { Id = 1, Score = 345 }, { Id = 2, Score = 290 } }, Combatants = {} })
+	return store
+end
+
+local function frame(now: number?): GameplayScreen.FrameInfo
+	return {
+		Dt = 1 / 60,
+		Now = now or 1,
+		ServerNow = Workspace:GetServerTimeNow(),
+		Device = "KeyboardMouse",
+		Camera = Workspace.CurrentCamera,
+	}
+end
+
+return function(t: TestKit.Context)
+	t.describe("GameplayScreen", function()
+		t.it("ranks the top ten with avatars and puts the viewer at #16 in slot 10, in yellow", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			t.expect(gui).never.toBeNil()
+			if gui == nil then
+				return
+			end
+			local store = world(0)
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			screen:Step(frame(1))
+			local view = screen:Inspect()
+			t.expect(#view.Bar).toBe(10)
+			t.expect(view.Bar[1].Rank).toBe("#1")
+			t.expect(view.Bar[1].Kills).toBe("28") -- id 2: 30 - 2
+			t.expect(view.Bar[1].Id).toBe(2)
+			t.expect(view.Bar[2].Avatar).toBe("rbxthumb://type=AvatarHeadShot&id=156&w=150&h=150")
+			t.expect(view.Bar[9].Rank).toBe("#9")
+			t.expect(view.Bar[10].Rank).toBe("#16")
+			t.expect(view.Bar[10].Id).toBe(1)
+			t.expect(view.Bar[10].Local).toBe(true)
+			t.expect(view.Bar[1].Local).toBe(false)
+			t.expect(view.LocalRank).toBe(16)
+			-- the viewer climbs into the top ten: a normal slot
+			store:ApplyAttribute(1, ATTR.Kills, 40)
+			screen:Step(frame(2))
+			local after = screen:Inspect()
+			t.expect(after.Bar[1].Id).toBe(1)
+			t.expect(after.Bar[1].Local).toBe(true)
+			t.expect(after.Bar[10].Rank).toBe("#10")
+			screen:Destroy()
+			host:Destroy()
+		end)
+
+		t.it("puts the kill bar's faces and the slots' guns straight on their blob (no well fill or outline)", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			t.expect(gui).never.toBeNil()
+			if gui == nil then
+				return
+			end
+			local screen = GameplayScreen.new({ Gui = gui, Store = world(0) })
+			screen:Step(frame(1))
+			local wells: { GuiObject } = {}
+			for _, d in gui:GetDescendants() do
+				local parent = d.Parent
+				local inRoster = parent ~= nil and parent.Parent ~= nil and parent.Parent.Name == "Roster"
+				local inSlot = parent ~= nil and string.match(parent.Name, "^Item%dBtn$") ~= nil
+				if d.Name == "Well" and d:IsA("GuiObject") and (inRoster or inSlot) then
+					table.insert(wells, d)
+				end
+			end
+			t.expect(#wells >= 13).toBe(true) -- ten kill-bar slots + three weapon slots
+			for _, well in wells do
+				t.expect(well.BackgroundTransparency).toBe(1)
+				local stroke = well:FindFirstChildOfClass("UIStroke")
+				t.expect(stroke == nil or stroke.Enabled == false).toBe(true)
+			end
+			screen:Destroy()
+			host:Destroy()
+		end)
+
+		t.it("shows mode, goal, scores (viewer's team left), the timer, ammo, health, slots and hints", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local store = world(3)
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			screen:Step(frame(1))
+			local view = screen:Inspect()
+			t.expect(view.Mode).toBe("TEAM DEATHMATCH")
+			t.expect(view.Goal).toBe("FIRST TO 500!") -- (Group 356) the designer's goal label is in capitals
+			t.expect(view.Left.Team).toBe(1)
+			t.expect(view.Left.Score).toBe("345")
+			t.expect(view.Right.Score).toBe("290")
+			t.expect(view.Timer).toBe("2:06")
+			-- (2026-10-07, user request) the live screen shows no ammo count (AmmoCount = false): the ink bar does
+			t.expect(gui:GetAttribute("AmmoCount")).toBe(false)
+			t.expect(view.Ammo).toBeNil()
+			local counted = copy("GameplayHUDScreen", host)
+			if counted ~= nil then
+				counted:SetAttribute("AmmoCount", true)
+				local withCount = GameplayScreen.new({ Gui = counted, Store = store })
+				withCount:Step(frame(1))
+				local perRound = GameplayScreen.inkPerRound("InkPistol")
+				t.expect(withCount:Inspect().Ammo).toBe(if perRound ~= nil then string.format("9 | %d", math.floor(62 / perRound + 1e-6)) else "9")
+				withCount:Destroy()
+			end
+			t.expect(view.Hp).toBe("128")
+			t.expect(view.HpFill).toBeCloseTo(0.64, 1e-6)
+			t.expect(view.Items).toEqual({ "InkAK", "InkPistol", "InkGrenade" })
+			t.expect(view.ActiveSlot).toBe(2)
+			t.expect(view.Hints["Controls.EmoteKey"]).toBe("(hidden)")
+			t.expect(view.Hints["Actions.ScoreboardKey"]).toBe("(hidden)")
+			t.expect(view.Hints["Actions.ReloadKey"]).toBe("R")
+			t.expect(view.Hints["Controls.SettingsKey"]).toBe("K")
+			-- the viewer on team 2: their team moves left
+			store:ApplyAttribute(1, ATTR.TeamId, 2)
+			screen:Step(frame(2))
+			t.expect(screen:Inspect().Left.Score).toBe("290")
+			-- touch: no key hints
+			local touch = frame(3)
+			touch.Device = "Touch"
+			screen:Step(touch)
+			t.expect(screen:Inspect().Hints["Actions.ReloadKey"]).toBe("(hidden)")
+			screen:Destroy()
+			host:Destroy()
+		end)
+
+		-- (2026-10-05) a point pops the scoring team's whole score box: ×1.1 and straight back (the user's reference video)
+		t.it("pops the scoring team's whole score box (×1.1 and straight back), not the other team's", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			UiFx.Configure({ ReducedMotion = false })
+			-- the curve needs TweenService running: Studio's Edit mode pauses it while its view is not drawn
+			local probe = Instance.new("NumberValue")
+			TweenService:Create(probe, TweenInfo.new(0.03, Enum.EasingStyle.Linear), { Value = 1 }):Play()
+			task.wait(0.12)
+			local tweensRun = probe.Value > 0.5
+			probe:Destroy()
+			local store = world(3)
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			screen:Step(frame(1))
+			local bar = (gui:FindFirstChild("Screen") :: any).Top.TopBar
+			t.expect(bar.LimeScore:FindFirstChild("HudPop")).toBeNil() -- the first scores are written without a pop
+			store:OnScores({ MatchId = "m1", Hidden = false, Teams = { { Id = 1, Score = 346 }, { Id = 2, Score = 290 } }, Combatants = {} })
+			screen:Step(frame(2))
+			t.expect(screen:Inspect().Left.Score).toBe("346")
+			local pop = bar.LimeScore:FindFirstChild("HudPop")
+			t.expect(pop ~= nil and pop:IsA("UIScale")).toBe(true)
+			t.expect(bar.MagentaScore:FindFirstChild("HudPop")).toBeNil() -- the other team's box stays still
+			t.expect(bar.LimeScore.Score:FindFirstChild("HudPop")).toBeNil() -- the whole box pops, not the number alone
+			if tweensRun and pop ~= nil and pop:IsA("UIScale") then
+				local peak, started = 1, os.clock()
+				while os.clock() - started < 0.15 do
+					peak = math.max(peak, pop.Scale)
+					task.wait()
+				end
+				t.expect(peak > 1.03 and peak <= GameplayScreen.ScoreBump + 1e-3).toBe(true)
+				task.wait(GameplayScreen.ScoreBumpTime + 0.2)
+				t.expect(pop.Scale).toBeCloseTo(1, 1e-3)
+			end
+			UiFx.ResetConfiguration()
+			screen:Destroy()
+			host:Destroy()
+		end)
+
+		-- (Group 356) white splat art painted in team inks at runtime; the glosses stay white
+		t.it("paints the score splats, their droplets and the kill-bar cards in team inks, never the glosses", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local screen = GameplayScreen.new({ Gui = gui, Store = world(3) })
+			screen:Step(frame(1))
+			-- the middle of the paint (UiFx's light-to-dark shade of the ink), nil when unpainted
+			local function paintOf(image: Instance?): Color3?
+				local gradient = if image ~= nil then image:FindFirstChildOfClass("UIGradient") else nil
+				if gradient == nil then
+					return nil
+				end
+				local keys = gradient.Color.Keypoints
+				return keys[1].Value:Lerp(keys[#keys].Value, 0.5)
+			end
+			local function isInk(color: Color3?, ink: Color3, other: Color3): boolean
+				if color == nil then
+					return false
+				end
+				local function distance(a: Color3, b: Color3): number
+					return (Vector3.new(a.R, a.G, a.B) - Vector3.new(b.R, b.G, b.B)).Magnitude
+				end
+				return distance(color, ink) < distance(color, other)
+			end
+			local root = gui:FindFirstChild("Screen") :: any
+			local bar = root.Top.TopBar
+			-- the viewer is on team 1 (lime): lime left, magenta right
+			t.expect(isInk(paintOf(bar.LimeScore.Blob), LIME, MAGENTA)).toBe(true)
+			t.expect(isInk(paintOf(bar.LimeScore.Drip1), LIME, MAGENTA)).toBe(true)
+			t.expect(isInk(paintOf(bar.MagentaScore.Blob), MAGENTA, LIME)).toBe(true)
+			t.expect(isInk(paintOf(bar.MagentaScore.Drip4), MAGENTA, LIME)).toBe(true)
+			t.expect(paintOf(bar.LimeScore.Gloss)).toBeNil()
+			-- the kill bar: ranks 1-9 are ids 2-10 (even = magenta), slot 10 is the viewer (lime)
+			local cards: { GuiObject } = {}
+			for _, card in root.Top.Roster:GetChildren() do
+				if card:IsA("GuiObject") and card.Visible then
+					table.insert(cards, card)
+				end
+			end
+			table.sort(cards, function(a, b)
+				return a.Position.X.Scale < b.Position.X.Scale
+			end)
+			t.expect(#cards).toBe(10)
+			for slot, card in cards do
+				local lime = slot == 10 or slot % 2 == 0
+				local paint = paintOf(card:FindFirstChild("Blob"))
+				t.expect(isInk(paint, if lime then LIME else MAGENTA, if lime then MAGENTA else LIME)).toBe(true)
+				t.expect(paintOf(card:FindFirstChild("Gloss"))).toBeNil()
+			end
+			screen:Destroy()
+			host:Destroy()
+		end)
+
+		t.it("(2026-10-08) draws the weapon bar's guns as white sketches: the selected one white, the others faded", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local store = world(3) -- slots InkAK, InkPistol, InkGrenade; slot 2 active
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			screen:Step(frame(1))
+			local root = gui:FindFirstChild("Screen") :: any
+			local checked = 0
+			for slot, weaponId in { "InkAK", "InkPistol", "InkGrenade" } do
+				if not WeaponIcon.HasModel(weaponId) then
+					continue
+				end
+				local view = root.Loadout["Item" .. slot .. "Btn"]:FindFirstChild("WeaponView", true) :: ViewportFrame?
+				t.expect(view).never.toBeNil()
+				if view == nil then
+					continue
+				end
+				checked += 1
+				-- a flat white silhouette: white parts, no textures, lit by white ambient light only
+				t.expect(view.Ambient).toBe(Color3.new(1, 1, 1))
+				t.expect(view.LightColor).toBe(Color3.new(0, 0, 0))
+				-- a faint dark copy behind it, so a white gun reads on a white wall
+				local shadow = view.Parent and (view.Parent :: Instance):FindFirstChild("WeaponShadow") :: ViewportFrame?
+				t.expect(shadow).never.toBeNil()
+				if shadow ~= nil then
+					t.expect(shadow.ImageColor3).toBe(Color3.new(0, 0, 0))
+					t.expect(shadow.ZIndex).toBeLessThan(view.ZIndex)
+					t.expect(shadow.ImageTransparency > view.ImageTransparency).toBe(true)
+				end
+				for _, item in view:GetDescendants() do
+					if item:IsA("BasePart") then
+						t.expect(item.Color).toBe(Color3.new(1, 1, 1))
+					end
+					t.expect(item:IsA("SurfaceAppearance") or item:IsA("Decal") or item:IsA("Texture")).toBe(false)
+				end
+				if slot == 2 then
+					t.expect(view.ImageColor3).toBe(Color3.new(1, 1, 1))
+					t.expect(view.ImageTransparency).toBe(0)
+				else
+					t.expect(view.ImageTransparency).toBeCloseTo(0.35, 1e-6)
+					t.expect(view.ImageColor3.R < 0.9).toBe(true)
+				end
+			end
+			t.expect(checked >= 2).toBe(true)
+			screen:Destroy()
+			host:Destroy()
+		end)
+
+		-- (Group 356) centre-anchored fills keep their bottom / left edge; (2026-10-07, user request) the killstreak meter
+		-- is gone: the ability slots show the special's charge
+		t.it("has no killstreak meter; the ink and health fills keep their edges", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local store = world(3) -- SpecialCharge 0.5, HP 128 / 200, ink 62 / 100
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			screen:Step(frame(1))
+			local view = screen:Inspect()
+			t.expect(view.KillstreakText).toBeNil()
+			local root = gui:FindFirstChild("Screen") :: any
+			t.expect(root:FindFirstChild("Killstreak")).toBeNil()
+			local function bottom(fill: GuiObject): number
+				return fill.Position.Y.Scale + fill.Size.Y.Scale * (1 - fill.AnchorPoint.Y)
+			end
+			local function left(fill: GuiObject): number
+				return fill.Position.X.Scale - fill.Size.X.Scale * fill.AnchorPoint.X
+			end
+			-- (2026-10-07) a gun with a magazine: the gauge shows its rounds (9 / 12), not the ink tank
+			t.expect(root.Crosshair.InkTank.Fill.Size.Y.Scale).toBeCloseTo(9 / 12, 1e-6)
+			t.expect(bottom(root.Crosshair.InkTank.Fill)).toBeCloseTo(1, 1e-6)
+			t.expect(root.HealthBar.Fill.Size.X.Scale).toBeCloseTo(0.64, 1e-6)
+			t.expect(left(root.HealthBar.Fill)).toBeCloseTo(0, 1e-6)
+			store:ApplyAttribute(1, ATTR.SpecialReady, true)
+			local ready = frame(2)
+			ready.Dt = 1 -- the bar's smoothing settles in one step
+			screen:Step(ready)
+			t.expect(screen:Inspect().KillstreakText).toBeNil()
+			-- the slots' key caps: 1-3 on keyboard, none on touch
+			t.expect(root.Loadout.Item2Btn.Keycap.Key.Text).toBe("2")
+			local touch = frame(3)
+			touch.Device = "Touch"
+			screen:Step(touch)
+			t.expect(root.Loadout.Item2Btn.Keycap.Visible).toBe(false)
+			t.expect(screen:Inspect().KillstreakText).toBeNil()
+			-- the slot column becomes a row at the bottom centre on touch, and a column again on PC
+			local loadout = root.Loadout
+			local items = { loadout.Item1Btn, loadout.Item2Btn, loadout.Item3Btn }
+			t.expect(loadout:FindFirstChildOfClass("UIAspectRatioConstraint").AspectRatio > 1).toBe(true)
+			t.expect(items[1].Position.Y.Scale).toBeCloseTo(items[3].Position.Y.Scale, 1e-6)
+			t.expect(items[1].Position.X.Scale < items[2].Position.X.Scale and items[2].Position.X.Scale < items[3].Position.X.Scale).toBe(true)
+			screen:Step(frame(4))
+			t.expect(loadout:FindFirstChildOfClass("UIAspectRatioConstraint").AspectRatio < 1).toBe(true)
+			t.expect(items[1].Position.X.Scale).toBeCloseTo(items[3].Position.X.Scale, 1e-6)
+			t.expect(items[1].Position.Y.Scale < items[3].Position.Y.Scale).toBe(true)
+			screen:Destroy()
+			host:Destroy()
+		end)
+
+		t.it("lists eliminations newest first (no headshot marks), and drops old ones", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local store = world(3)
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			for index = 1, 7 do
+				screen:OnElimination({
+					VictimId = 2 + index,
+					KillerId = 1,
+					AssistIds = {},
+					SourceKind = "Weapon",
+					WeaponId = "InkSniper",
+					Position = Vector3.zero,
+					ServerTime = index,
+					Headshot = index == 7,
+				}, 1)
+			end
+			screen:Step(frame(1.5))
+			local feed = screen:Inspect().Feed
+			t.expect(#feed).toBe(5)
+			t.expect(feed[5]).toBe("P1 > InkSniper > P9") -- a head-zone splat looks like any other
+			for _, descendant in gui:GetDescendants() do
+				t.expect(descendant.Name).never.toBe("HeadshotMark")
+			end
+			screen:Step(frame(10)) -- past the lifetime
+			t.expect(#screen:Inspect().Feed).toBe(0)
+			screen:Destroy()
+			host:Destroy()
+		end)
+
+		-- Chat 42: the user's live-session rows — an empty killer side with no icon (a sea death nobody
+		-- caused), killer rows with no icon (specials) — and a killer the client never saw.
+		t.it("draws every row complete: cause + skull, special pictograms, models, names from the event", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local store = world(3)
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			local base = { AssistIds = {}, Position = Vector3.zero, ServerTime = 1 }
+			local function eliminate(fields: { [string]: any })
+				local payload: { [string]: any } = table.clone(base)
+				for key, value in fields do
+					payload[key] = value
+				end
+				screen:OnElimination(payload :: any, 1)
+			end
+			eliminate({ VictimId = 5, SourceKind = "Environment", VictimName = "Liam" }) -- nobody to credit
+			eliminate({ VictimId = 6, KillerId = 3, SourceKind = "Special", SpecialId = "TidalSlam", WeaponId = "InkAK" })
+			eliminate({ VictimId = 8, KillerId = 3, SourceKind = "Special", SpecialId = "InkTempest" })
+			eliminate({ VictimId = 10, KillerId = 99, KillerName = "cartermvp", SourceKind = "Bomb", SubWeaponId = "InkGrenade" })
+			eliminate({ VictimId = 12, KillerId = 3, SourceKind = "Environment" }) -- credited sea death
+			screen:Step(frame(1.5))
+			local feed = screen:Inspect().Feed
+			t.expect(feed).toEqual({
+				"The sea > [Skull] > Liam",
+				"P3 > [TidalSlam] > P6",
+				"P3 > [InkTempest] > P8",
+				"cartermvp > InkGrenade > P10",
+				"P3 > [Skull] > P12",
+			})
+			-- the rows on screen: a name on the killer side, the weapon slot showing a model or a pictogram
+			local rows = 0
+			local feedFrame = (gui:FindFirstChild("Screen") :: Instance):FindFirstChild("KillFeed") :: Instance
+			for _, row in feedFrame:GetChildren() do
+				if row:IsA("GuiObject") and row.Visible and string.sub(row.Name, 1, 4) == "Line" then
+					rows += 1
+					local killerText = (row :: any).Killer.Text.Text
+					t.expect(killerText ~= "").toBe(true)
+					local weapon = row:FindFirstChild("Weapon") :: GuiObject
+					t.expect(weapon.Visible).toBe(true)
+					local view = weapon:FindFirstChild("WeaponView")
+					local pictogram = weapon:FindFirstChild("Pictogram") :: GuiObject
+					local showsModel = view ~= nil and (view :: GuiObject).Visible
+					t.expect(showsModel or pictogram.Visible).toBe(true)
+					t.expect(showsModel and pictogram.Visible).toBe(false)
+					-- a square holder whatever icon it was rebuilt to, the icon drawn in white with dark holes
+					t.expect(pictogram:FindFirstChildOfClass("UIAspectRatioConstraint")).never.toBeNil()
+					local icon = pictogram:FindFirstChild("Icon")
+					t.expect(icon).never.toBeNil()
+					if pictogram.Visible and icon ~= nil then
+						local name = tostring(icon:GetAttribute("IconName"))
+						t.expect(table.find({ "Skull", "TidalSlam", "InkTempest" }, name)).never.toBeNil()
+						for _, part in icon:GetChildren() do
+							if part:IsA("Frame") and part:GetAttribute("IconRole") == "bg" and part.BackgroundTransparency < 1 then
+								t.expect(part.BackgroundColor3.R < 0.3).toBe(true) -- a hole, not a white blob
+							end
+						end
+					end
+				end
+			end
+			t.expect(rows).toBe(5)
+			screen:Destroy()
+			host:Destroy()
+		end)
+	end)
+
+	t.describe("CombatTextScreen", function()
+		-- (2026-10-07) the live template is Figma "Gameplay Polishing" 538:2173 (DamageNumbers + PointsFeed)
+		t.it("(Gameplay Polishing) one number per enemy that adds up: white body hits, gold head hits, red on the splat", function()
+			local host = Instance.new("Folder")
+			local gui = copy("CombatTextScreen", host)
+			if gui == nil then
+				t.fail("no CombatTextScreen template")
+				return
+			end
+			local screen = CombatTextScreen.new(gui)
+			local camera = Workspace.CurrentCamera
+			screen:OnHit(7, 30, "Body", Vector3.new(0, 5, 0), false, false, 1)
+			screen:OnHit(7, 24, "Body", Vector3.new(0, 5, 0), false, false, 1.1)
+			t.expect(screen:Inspect().Numbers).toEqual({ "54:White" })
+			screen:OnHit(7, 60, "Head", Vector3.new(0, 6, 0), false, false, 1.2)
+			t.expect(screen:Inspect().Numbers).toEqual({ "114:Gold" })
+			screen:OnHit(9, 40, "Body", nil, false, false, 1.25) -- another enemy: its own number
+			screen:OnHit(9, 10, nil, nil, true, false, 1.26) -- blocked (spawn protection): nothing
+			screen:OnHit(7, 89, "Body", Vector3.new(0, 5, 0), false, true, 1.3) -- the hit that splats
+			local view = screen:Inspect()
+			t.expect(view.Hits).toBe(5)
+			t.expect(view.Numbers).toEqual({ "203:Red", "40:White" })
+			screen:Step({ Dt = 1 / 60, Now = 1.4, Camera = camera })
+			-- the red number holds (KillHold); the white one fades NumberHold s after its last hit
+			screen:Step({ Dt = 1 / 60, Now = 2.0, Camera = camera })
+			t.expect(screen:Inspect().ActiveNumbers).toBe(2)
+			screen:Step({ Dt = 1 / 60, Now = 2.6, Camera = camera })
+			t.expect(screen:Inspect().ActiveNumbers).toBe(0)
+			-- a new hit on the splatted enemy's id later starts a new number
+			screen:OnHit(7, 12, "Body", nil, false, false, 3)
+			t.expect(screen:Inspect().Numbers).toEqual({ "12:White" })
+			host:Destroy()
+		end)
+
+		t.it("(Gameplay Polishing) the points feed: the splat's coins, its bonus lines and the count-up to the total", function()
+			local host = Instance.new("Folder")
+			local gui = copy("CombatTextScreen", host)
+			if gui == nil then
+				t.fail("no CombatTextScreen template")
+				return
+			end
+			local screen = CombatTextScreen.new(gui)
+			local camera = Workspace.CurrentCamera
+			local rates = KillRewards.rates(nil)
+			local streak = ProgressionConfig.KillBonuses.DominatingStreak
+			local reward = KillRewards.forSplat(true, streak, nil) -- a head-hit finish that makes the streak Dominating
+			screen:OnKill(4, "P4", reward, 1)
+			screen:OnKill(4, "P4", reward, 1.1) -- the same splat reported twice: once
+			local view = screen:Inspect()
+			t.expect(view.Kills).toBe(1)
+			t.expect(view.FeedShown).toBe(true)
+			t.expect(view.FeedLabel).toBe("Eliminated P4")
+			t.expect(view.FeedPoints).toBe("+" .. rates.PerSplat .. "p")
+			t.expect(view.FeedBonus).toEqual({ "+" .. rates.PerHeadshot .. "p Headshot", "+" .. rates.PerDominating .. "p Dominating!" })
+			screen:Step({ Dt = 1 / 60, Now = 2.5, Camera = camera })
+			t.expect(screen:Inspect().FeedPoints).toBe("+" .. reward.Total .. "p")
+			screen:Step({ Dt = 1 / 60, Now = 5, Camera = camera })
+			t.expect(screen:Inspect().FeedShown).toBe(false)
+			-- a plain splat: just its line
+			screen:OnKill(5, "P5", KillRewards.forSplat(false, 1, nil), 6)
+			t.expect(screen:Inspect().FeedBonus).toEqual({})
+			t.expect(screen:Inspect().FeedLabel).toBe("Eliminated P5")
+			host:Destroy()
+		end)
+	end)
+
+	t.describe("AbilityBar", function()
+		-- (2026-10-07, Gameplay Polishing 538:2173; the user's choices: slot 1 = the special, keys unchanged, locked
+		-- SpecialConfig.Lock.Seconds at spawn and after each use; later the same day: the user's icons on all three
+		-- slots, and 2-3 count down after each spawn too)
+		t.it("(Gameplay Polishing) all slots count down after a spawn; slot 1 = the special: then its charge, then ready", function()
+			local host = Instance.new("Folder")
+			local gui = copy("GameplayHUDScreen", host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local bar = AbilityBar.new(gui)
+			t.expect(bar).never.toBeNil()
+			if bar == nil then
+				host:Destroy()
+				return
+			end
+			local frame: any = {
+				Now = 0,
+				ServerNow = 100,
+				Device = "KeyboardMouse",
+				Visible = true,
+				SpecialKey = "F",
+				Alive = true,
+				SpecialId = "TidalSlam",
+				SpecialReady = false,
+				SpecialCharge = 0.25,
+				SpecialLockedUntil = 103.2,
+			}
+			bar:Step(frame)
+			local slots = bar:Inspect().Slots
+			t.expect(#slots).toBe(3)
+			for index = 1, 3 do
+				-- the spawn's lock: every slot counts down, its icon greyed, no padlock
+				t.expect(slots[index].State).toBe("Locked")
+				t.expect(slots[index].Seconds).toBe(4)
+				t.expect(slots[index].Fill).toBe(math.floor(3.2 / SpecialConfig.Lock.Seconds * 100 + 0.5) / 100)
+				t.expect(slots[index].Icon ~= nil and slots[index].Icon ~= "").toBe(true)
+				t.expect(slots[index].IconWhite).toBe(false)
+				t.expect(slots[index].Lock).toBe(false)
+			end
+			-- the user's icons: the rain cloud on slot 1, the splash on 2 and 3
+			t.expect(slots[2].Icon).toBe(slots[3].Icon)
+			t.expect(slots[1].Icon ~= slots[2].Icon).toBe(true)
+			t.expect(slots[1].Key).toBe("F")
+			t.expect(slots[1].KeyShown).toBe(true)
+			t.expect(slots[2].KeyShown).toBe(false)
+			t.expect(slots[3].KeyShown).toBe(false)
+			-- the lock is over: slot 1 shades the gauge's uncharged part, 2-3 look ready
+			frame.ServerNow = 104
+			bar:Step(frame)
+			slots = bar:Inspect().Slots
+			t.expect(slots[1].State).toBe("Charging")
+			t.expect(slots[1].Seconds).toBeNil()
+			t.expect(slots[1].Fill).toBe(0.75)
+			t.expect(slots[1].IconWhite).toBe(false)
+			for index = 2, 3 do
+				t.expect(slots[index].State).toBe("Ready")
+				t.expect(slots[index].Fill).toBe(0)
+				t.expect(slots[index].Seconds).toBeNil()
+				t.expect(slots[index].IconWhite).toBe(true)
+			end
+			-- full: ready, no shade
+			frame.SpecialReady = true
+			frame.SpecialCharge = 1
+			bar:Step(frame)
+			slots = bar:Inspect().Slots
+			t.expect(slots[1].State).toBe("Ready")
+			t.expect(slots[1].Fill).toBe(0)
+			t.expect(slots[1].IconWhite).toBe(true)
+			-- the special used: slot 1 locks again, 2-3 stay ready
+			frame.SpecialReady = false
+			frame.SpecialCharge = 0
+			frame.SpecialLockedUntil = 108
+			frame.ServerNow = 104.5
+			bar:Step(frame)
+			slots = bar:Inspect().Slots
+			t.expect(slots[1].State).toBe("Locked")
+			t.expect(slots[1].Seconds).toBe(4)
+			t.expect(slots[2].State).toBe("Ready")
+			-- splatted (hidden with the HUD), then the next spawn's lock: all three count down again
+			frame.Alive = false
+			frame.Visible = false
+			frame.ServerNow = 110
+			bar:Step(frame)
+			t.expect(bar:Inspect().Visible).toBe(false)
+			frame.Alive = true
+			frame.Visible = true
+			frame.ServerNow = 111 -- the old lock may still be the record's for a frame: 2-3 wait for the new one
+			bar:Step(frame)
+			t.expect(bar:Inspect().Slots[2].State).toBe("Ready")
+			frame.SpecialLockedUntil = 116
+			frame.ServerNow = 112
+			bar:Step(frame)
+			slots = bar:Inspect().Slots
+			for index = 1, 3 do
+				t.expect(slots[index].State).toBe("Locked")
+				t.expect(slots[index].Seconds).toBe(4)
+			end
+			-- touch: no key cap
+			frame.SpecialKey = ""
+			bar:Step(frame)
+			t.expect(bar:Inspect().Slots[1].KeyShown).toBe(false)
+			host:Destroy()
+		end)
+	end)
+
+	t.describe("StageMapScreen", function()
+		-- (2026-10-06) the live template is Figma "Teleporting": the map name, the mode and the key bar (the pins are
+		-- MapController's markers on the stage itself)
+		t.it("shows the map name, the mode and how to use the map on each device", function()
+			local host = Instance.new("Folder")
+			local gui = copy("StageMapScreen", host)
+			if gui == nil then
+				t.fail("no StageMapScreen template")
+				return
+			end
+			local store = world(3)
+			local screen = StageMapScreen.new(gui, store)
+			screen:Step({ Now = 1, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" })
+			local view = screen:Inspect()
+			t.expect(view.Design).toBe("Teleporting")
+			t.expect(view.MapName).toBe("Tidewater Plaza")
+			t.expect(view.Description).toBe("Team Deathmatch")
+			-- the authored example markers and the empty weapons area stay hidden
+			t.expect(view.ExamplesShown).toBe(false)
+			local mapKey = GameplayScreen.mapKeyText("KeyboardMouse")
+			t.expect(view.Bar).toBe("[1] [2] [3] Super Jump to a teammate [4] Base · Point + click a pin · [" .. mapKey .. "] Release")
+			t.expect(view.BarSegments).toBe(11)
+			t.expect(view.BarScale > 0.5 and view.BarScale <= 1).toBe(true)
+			-- the key caps and labels are the designer's, cloned into the pill
+			local keys = gui:FindFirstChild("Keys", true) :: Instance
+			local segment = keys:FindFirstChild("Segment1") :: Instance
+			t.expect(segment ~= nil and segment:FindFirstChild("Keycap") ~= nil).toBe(true)
+			screen:Step({ Now = 2, ServerNow = Workspace:GetServerTimeNow(), Device = "Gamepad" })
+			view = screen:Inspect()
+			t.expect(string.find(view.Bar, "Super Jump to a teammate", 1, true) ~= nil).toBe(true)
+			t.expect(string.find(view.Bar, "Right stick +", 1, true) ~= nil).toBe(true)
+			t.expect(string.find(view.Bar, "[" .. GameplayScreen.mapKeyText("Gamepad") .. "] Release", 1, true) ~= nil).toBe(true)
+			screen:Step({ Now = 3, ServerNow = Workspace:GetServerTimeNow(), Device = "Touch" })
+			view = screen:Inspect()
+			t.expect(view.Bar).toBe("Tap a teammate or Base to Super Jump · Tap MAP to close")
+			t.expect(view.BarSegments).toBe(3)
+			-- splatted: the teammate keys plan the respawn's Super Jump (the base can't be planned), and (2026-10-07) the
+			-- description counts down to the respawn (the death screen steps aside while the map is open)
+			store:ApplyAttribute(1, ATTR.Alive, false)
+			store:ApplyAttribute(1, ATTR.RespawnAt, Workspace:GetServerTimeNow() + 3.5)
+			screen:Step({ Now = 4, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" })
+			view = screen:Inspect()
+			t.expect(view.Bar).toBe("[1] [2] [3] Plan your Super Jump for the respawn · Point + click a pin · [" .. mapKey .. "] Release")
+			t.expect(view.Description).toBe("Respawn in 4")
+			t.expect(StageMapScreen.respawnLine(0.2)).toBe("Respawn in 1")
+			t.expect(StageMapScreen.respawnLine(0)).toBe("Respawning...")
+			t.expect(StageMapScreen.respawnLine(-2)).toBe("Respawning...")
+			-- back alive: the mode again
+			store:ApplyAttribute(1, ATTR.Alive, true)
+			screen:Step({ Now = 5, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" })
+			t.expect(screen:Inspect().Description).toBe("Team Deathmatch")
+			host:Destroy()
+		end)
+
+		t.it("keeps the title and the bar on screen with a long map name", function()
+			local host = Instance.new("Folder")
+			local gui = copy("StageMapScreen", host)
+			if gui == nil then
+				t.fail("no StageMapScreen template")
+				return
+			end
+			local store = world(3)
+			store:SetMatchAttribute(Keys.MatchAttributes.MapId, "ExtraordinarilyLongHarbourPromenade")
+			local screen = StageMapScreen.new(gui, store)
+			screen:Step({ Now = 1, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" })
+			local view = screen:Inspect()
+			t.expect(view.MapName).toBe("Extraordinarily Long Harbour Promenade")
+			t.expect(view.TitleScale < 1).toBe(true)
+			-- the title frame (design px) stays inside the left half and below the top edge
+			local title = gui:FindFirstChild("MapName", true) :: GuiObject
+			local right = (title.Position.X.Scale + title.Size.X.Scale / 2) * 1920
+			local top = (title.Position.Y.Scale - title.Size.Y.Scale / 2) * 1080
+			t.expect(right <= 960).toBe(true)
+			t.expect(top >= 0).toBe(true)
+			host:Destroy()
+		end)
+
+		t.it("still lists the teammates on the Group 311 design (kept in Drafts)", function()
+			local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
+			local drafts = if folder ~= nil then folder:FindFirstChild("Drafts") else nil
+			local source = if drafts ~= nil then drafts:FindFirstChild("StageMapScreen_Group311") else nil
+			if source == nil or not source:IsA("ScreenGui") then
+				return -- the backup was removed from the place
+			end
+			local host = Instance.new("Folder")
+			local gui = ScreenCloner.CloneScreen(source, host)
+			local store = world(3)
+			local screen = StageMapScreen.new(gui, store)
+			screen:Step({ Now = 1, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" })
+			local view = screen:Inspect()
+			t.expect(view.Design).toBe("Group311")
+			t.expect(view.MapName).toBe("TIDEWATER PLAZA")
+			t.expect(#view.Rows).toBe(4)
+			t.expect(view.Rows[1]).toBe("P3 | P5")
+			t.expect(view.Rows[4]).toBe("P15 | ")
+			-- (Chat 41) the designer's Special stays hidden: it covered the map's bottom centre (the YOU pin)
+			-- and repeated the HUD's special button, which stays on screen with the map open
+			t.expect(view.SpecialShown).toBe(false)
+			host:Destroy()
+		end)
+	end)
+
+	t.describe("ResultsScreen", function()
+		t.it("shows both teams with leavers, the viewer and the MVP, compressed past five rows", function()
+			local host = Instance.new("Folder")
+			local gui = copy("ResultsScreen", host)
+			if gui == nil then
+				t.fail("no ResultsScreen template")
+				return
+			end
+			local store = world(3)
+			local rows: { any } = {}
+			for id = 1, 16 do
+				table.insert(rows, {
+					CombatantId = id,
+					TeamId = if id % 2 == 1 then 1 else 2,
+					Score = 30 - id,
+					Kills = 30 - id,
+					Deaths = 2,
+					Assists = 1,
+					TurfPoints = 0,
+					Medals = if id == 2 then { "MVP" } else {},
+					Left = id == 16,
+				})
+			end
+			store.Results = ({
+				MatchId = "m1",
+				ModeId = "TeamDeathmatch",
+				MapId = "TidewaterPlaza",
+				DurationPlayed = 600,
+				Winner = { Kind = "Team", TeamId = 2, Reason = "Score limit" },
+				Teams = { { TeamId = 1, Score = 461 }, { TeamId = 2, Score = 500 } },
+				Combatants = rows,
+			} :: any)
+			store.Reward = { Xp = 340, Currency = 60, Lines = {}, LeveledUp = false }
+			local lobby = 0
+			local screen = ResultsScreen.new(gui, store, function()
+				lobby += 1
+			end)
+			screen:Step()
+			local view = screen:Inspect()
+			t.expect(view.Title).toBe("DEFEAT")
+			t.expect(view.Left.Name).toBe("LIME")
+			t.expect(view.Left.Score).toBe("461")
+			t.expect(#view.Left.Rows).toBe(8)
+			t.expect(#view.Right.Rows).toBe(8)
+			t.expect(view.Right.Rows[1]).toBe("P2 28/1/2 28 [MVP]")
+			t.expect(view.Right.Rows[8]).toBe("P16 14/1/2 14 [LEFT]")
+			local mine = ""
+			for _, row in view.Left.Rows do
+				if string.find(row, "[YOU]", 1, true) ~= nil then
+					mine = row
+				end
+			end
+			t.expect(mine).toBe("P1 29/1/2 29 [YOU]")
+			t.expect(view.Xp).toBe("+340 XP   +60 COINS")
+			local buttons = screen:GetButtons()
+			t.expect(#buttons).toBe(1)
+			screen:Destroy()
+			host:Destroy()
+		end)
+	end)
+
+	t.describe("MapVotingScreen", function()
+		t.it("shows the options with counts and the viewer's vote, sends a vote, then reveals", function()
+			local host = Instance.new("Folder")
+			local gui = copy("MapVotingScreen", host)
+			if gui == nil then
+				t.fail("no MapVotingScreen template")
+				return
+			end
+			local store = world(3)
+			local now = Workspace:GetServerTimeNow()
+			local vote = {
+				Options = {
+					{ MapId = "A", DisplayName = "Alpha Bay", Votes = 2, Voters = { 101, 102 } },
+					{ MapId = "B", DisplayName = "Beta Docks", Votes = 1, Voters = { 103 } },
+				},
+				EndsAt = now + 7.5,
+				MyVote = "B",
+			}
+			store:OnRotation({ Phase = "Voting", MapId = "X", ModeId = "TeamDeathmatch", Deployed = false, Vote = vote }, 0)
+			local sent: { string } = {}
+			local screen = MapVotingScreen.new(gui, store, function(mapId: string)
+				table.insert(sent, mapId)
+			end, function() end)
+			screen:Step({ Now = 1, ServerNow = now })
+			local view = screen:Inspect()
+			t.expect(view.Phase).toBe("Open")
+			t.expect(view.Total).toBe(3)
+			t.expect(view.Options).toEqual({ "A=2", "B=1 (mine)" })
+			t.expect(view.Countdown).toBe("8s")
+			local first = screen:GetDefaultSelection()
+			t.expect(first ~= nil).toBe(true)
+			screen:_pick((screen :: any)._slots[1])
+			t.expect(sent).toEqual({ "A" })
+			screen:Step({ Now = 1.1, ServerNow = now })
+			t.expect(screen:Inspect().MyVote).toBe("A") -- shown at once, before the server confirms
+			vote.WinnerMapId = "A"
+			vote.EndsAt = now - 1
+			store:OnRotation({ Phase = "Loading", MapId = "X", ModeId = "TeamDeathmatch", Deployed = false, Vote = vote }, 0)
+			screen:Step({ Now = 2, ServerNow = now })
+			local revealed = screen:Inspect()
+			t.expect(revealed.Phase).toBe("Revealed")
+			t.expect(revealed.Winner).toBe("A")
+			screen:Destroy()
+			host:Destroy()
+		end)
+	end)
+end

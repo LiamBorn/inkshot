@@ -1,0 +1,98 @@
+[
+ {
+  "old_string": "\tfalse.\n]]\n",
+  "new_string": "\tfalse.\n\t(2026-11-18, the FinalV5 build piece E: reference/gameplay_ui_build/round/CHANGES.md) On a Final template:\n\t  - the font is the template's own (the Callout's labels: FinalV5 Luckiest Guy, else FredokaOne), for the call-out's\n\t    measured line and the quest call-out's labels\n\t  - a Duel round banner that GameplayHUDNew.RoundEnd took (ROUND WON / LOST / DRAW, MATCH POINT: the Screen frame's\n\t    RoundEndTook / RoundEndTookAt) is not shown again as a band row (:Notify skips that toast)\n\t  - while the round-end words show (the Screen's RoundEndSpot) SpotCallout is on: the band's rows give way as for a\n\t    call-out; the countdown ring and a quest call-out wait\n]]\n"
+ },
+ {
+  "old_string": "local MARK_LATE = 3 -- a mark crossed more than this long ago (a late join) is skipped\nlocal PROMPT_FONT = Enum.Font.FredokaOne -- (the call-out line's TextService font)\n-- (weekly quests, 2026-10-10) the quest call-out\n",
+  "new_string": "local MARK_LATE = 3 -- a mark crossed more than this long ago (a late join) is skipped\nlocal PROMPT_FONT = Enum.Font.FredokaOne -- (the call-out line's TextService font; (2026-11-18) the template's: fontOf)\n-- (weekly quests, 2026-10-10) the quest call-out\n"
+ },
+ {
+  "old_string": "local QUEST_FONT = Font.new(\"rbxasset://fonts/families/FredokaOne.json\")\nlocal HIDDEN = 0.001\n",
+  "new_string": "local QUEST_FONT = Font.new(\"rbxasset://fonts/families/FredokaOne.json\")\n-- (2026-11-18, FinalV5 D29) the template fonts this measures with (TextService takes an Enum.Font)\nlocal FONT_ENUMS: { [string]: Enum.Font } = { LuckiestGuy = Enum.Font.LuckiestGuy, FredokaOne = Enum.Font.FredokaOne }\nlocal ROUND_TOOK_WINDOW = 1 -- s a banner's toast may follow GameplayHUDNew.RoundEnd taking it\nlocal HIDDEN = 0.001\n"
+ },
+ {
+  "old_string": "\t_countdownHeld: boolean, -- the ring waited for the spot (it lands again when it comes back)\n}\n",
+  "new_string": "\t_countdownHeld: boolean, -- the ring waited for the spot (it lands again when it comes back)\n\t-- (2026-11-18, FinalV5 D29) the template's font: TextService's (the call-out's line) and the labels' (quest call-out)\n\t_font: Enum.Font,\n\t_face: Font,\n}\n"
+ },
+ {
+  "old_string": "\n-- (weekly quests) A label of the quest call-out, built under Screen.Callout (hidden until a quest shows).\nlocal function questLabel(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3, stroke: number, rotation: number): TextLabel\n\tlocal label = Instance.new(\"TextLabel\")\n",
+  "new_string": "\n-- (weekly quests) A label of the quest call-out, built under Screen.Callout (hidden until a quest shows). (2026-11-18)\n-- `face`: the template's font (default FredokaOne).\nlocal function questLabel(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3, stroke: number, rotation: number, face: Font?): TextLabel\n\tlocal label = Instance.new(\"TextLabel\")\n"
+ },
+ {
+  "old_string": "\tlabel.BackgroundTransparency = 1\n\tlabel.FontFace = QUEST_FONT\n\tlabel.TextScaled = true\n",
+  "new_string": "\tlabel.BackgroundTransparency = 1\n\tlabel.FontFace = face or QUEST_FONT\n\tlabel.TextScaled = true\n"
+ },
+ {
+  "old_string": "\n-- The width of `text` in FredokaOne at 100 px (the call-out's line).\nlocal function textWidth(text: string): number\n\tlocal ok, size = pcall(function(): Vector2\n",
+  "new_string": "\n-- The width of `text` in FredokaOne at 100 px (the call-out's line). (2026-11-18) `font`: the template's (default\n-- FredokaOne).\nlocal function textWidth(text: string, font: Enum.Font?): number\n\tlocal ok, size = pcall(function(): Vector2\n"
+ },
+ {
+  "old_string": "\tlocal ok, size = pcall(function(): Vector2\n\t\treturn TextService:GetTextSize(text, 100, PROMPT_FONT, Vector2.new(100000, 1000))\n\tend)\n",
+  "new_string": "\tlocal ok, size = pcall(function(): Vector2\n\t\treturn TextService:GetTextSize(text, 100, font or PROMPT_FONT, Vector2.new(100000, 1000))\n\tend)\n"
+ },
+ {
+  "old_string": "\treturn if ok then size.X else 50 * #text\nend\n",
+  "new_string": "\treturn if ok then size.X else 50 * #text\nend\n\n-- (2026-11-18, FinalV5 D29) The template's font: the call-out's first label (Rest, else Team) names it (Luckiest Guy on\n-- FinalV5); FredokaOne for any other or none. Returns TextService's font and the labels' Font.\nfunction HudCallouts.fontOf(callout: Instance?): (Enum.Font, Font)\n\tlocal found: TextLabel? = nil\n\tfor _, name in { \"Rest\", \"Team\" } do\n\t\tlocal part = if callout ~= nil then callout:FindFirstChild(name) else nil\n\t\tif part ~= nil then\n\t\t\tlocal label = if part:IsA(\"TextLabel\") then part else part:FindFirstChildWhichIsA(\"TextLabel\", true)\n\t\t\tif label ~= nil then\n\t\t\t\tfound = label :: TextLabel\n\t\t\t\tbreak\n\t\t\tend\n\t\tend\n\tend\n\tif found ~= nil then\n\t\tlocal family = found.FontFace.Family\n\t\tlocal name = string.match(family, \"([^/]+)%.json$\")\n\t\tlocal enum = if name ~= nil then FONT_ENUMS[name] else nil\n\t\tif enum ~= nil and enum ~= PROMPT_FONT then\n\t\t\treturn enum, Font.new(family)\n\t\tend\n\tend\n\treturn PROMPT_FONT, QUEST_FONT\nend\n"
+ },
+ {
+  "old_string": "\n-- FredokaOne's line height per point of text size (TextService; ~1.2 on Roblox).\nlocal lineFactor: number? = nil\nlocal function lineHeight(): number\n\tif lineFactor == nil then\n\t\tlocal ok, size = pcall(function(): Vector2\n",
+  "new_string": "\n-- FredokaOne's line height per point of text size (TextService; ~1.2 on Roblox). (2026-11-18) per font.\nlocal lineFactors: { [Enum.Font]: number } = {}\nlocal function lineHeight(font: Enum.Font?): number\n\tlocal key = font or PROMPT_FONT\n\tlocal factor = lineFactors[key]\n\tif factor == nil then\n\t\tlocal ok, size = pcall(function(): Vector2\n"
+ },
+ {
+  "old_string": "\t\tlocal ok, size = pcall(function(): Vector2\n\t\t\treturn TextService:GetTextSize(\"Hg\", 100, PROMPT_FONT, Vector2.new(100000, 1000))\n\t\tend)\n",
+  "new_string": "\t\tlocal ok, size = pcall(function(): Vector2\n\t\t\treturn TextService:GetTextSize(\"Hg\", 100, key, Vector2.new(100000, 1000))\n\t\tend)\n"
+ },
+ {
+  "old_string": "\t\tend)\n\t\tlineFactor = if ok and size.Y > 0 then size.Y / 100 else 1\n\tend\n",
+  "new_string": "\t\tend)\n\t\tfactor = if ok and size.Y > 0 then size.Y / 100 else 1\n\t\tlineFactors[key] = factor\n\tend\n"
+ },
+ {
+  "old_string": "\tend\n\treturn lineFactor :: number\nend\n",
+  "new_string": "\tend\n\treturn factor :: number\nend\n"
+ },
+ {
+  "old_string": "-- `height` high (the labels' share of the frame's height) on a frame `aspect` (width / height) wide. The widths are the\n-- FredokaOne line at that height (what the labels' TextBounds read once drawn).\nfunction HudCallouts.calloutLine(word: string, rest: string, height: number, aspect: number): CalloutLine\n\tlocal perPoint = height / math.max(aspect, 1e-3) / lineHeight() / 100 -- width units per TextService px at 100\n\tlocal teamWidth = if word ~= \"\" then textWidth(word) * perPoint else 0\n\tlocal space = if word ~= \"\" and rest ~= \"\" then textWidth(\" \") * perPoint else 0\n\tlocal restWidth = if rest ~= \"\" then textWidth(rest) * perPoint else 0\n\tlocal left = 0.5 - (teamWidth + space + restWidth) / 2\n",
+  "new_string": "-- `height` high (the labels' share of the frame's height) on a frame `aspect` (width / height) wide. The widths are the\n-- FredokaOne line at that height (what the labels' TextBounds read once drawn). (2026-11-18) `font`: the template's\n-- (HudCallouts.fontOf; default FredokaOne).\nfunction HudCallouts.calloutLine(word: string, rest: string, height: number, aspect: number, font: Enum.Font?): CalloutLine\n\tlocal perPoint = height / math.max(aspect, 1e-3) / lineHeight(font) / 100 -- width units per TextService px at 100\n\tlocal teamWidth = if word ~= \"\" then textWidth(word, font) * perPoint else 0\n\tlocal space = if word ~= \"\" and rest ~= \"\" then textWidth(\" \", font) * perPoint else 0\n\tlocal restWidth = if rest ~= \"\" then textWidth(rest, font) * perPoint else 0\n\tlocal left = 0.5 - (teamWidth + space + restWidth) / 2\n"
+ },
+ {
+  "old_string": "\tlocal height = if teamHome.Size.Y.Scale > 0 then teamHome.Size.Y.Scale else restHome.Size.Y.Scale\n\tlocal line = HudCallouts.calloutLine(\"\", rest, height, self._calloutAspect)\n\tUi.setText(restNode, rest)\n",
+  "new_string": "\tlocal height = if teamHome.Size.Y.Scale > 0 then teamHome.Size.Y.Scale else restHome.Size.Y.Scale\n\tlocal line = HudCallouts.calloutLine(\"\", rest, height, self._calloutAspect, self._font)\n\tUi.setText(restNode, rest)\n"
+ },
+ {
+  "old_string": "\n-- (2026-10-22) The announcement stack draws the kill-banner lines (GameplayHUDNew.Final.Announce sets AnnounceStack on\n",
+  "new_string": "\n-- (2026-11-18, FinalV5) The round-end words show (GameplayHUDNew.RoundEnd: ROUND WON / LOST / DRAW, MATCH POINT).\nlocal function roundEndUp(self: HudCallouts): boolean\n\treturn self._final and self._root:GetAttribute(\"RoundEndSpot\") == true\nend\n\n-- (2026-11-18, FinalV5) GameplayHUDNew.RoundEnd took this banner just now (its words replace the band row): forgets it.\nlocal function roundEndTook(self: HudCallouts, text: string, now: number): boolean\n\tlocal root = self._root\n\tlocal took, at = root:GetAttribute(\"RoundEndTook\"), root:GetAttribute(\"RoundEndTookAt\")\n\tif not self._final or took ~= text or type(at) ~= \"number\" or math.abs(now - at) > ROUND_TOOK_WINDOW then\n\t\treturn false\n\tend\n\troot:SetAttribute(\"RoundEndTook\", nil)\n\troot:SetAttribute(\"RoundEndTookAt\", nil)\n\treturn true\nend\n\n-- (2026-10-22) The announcement stack draws the kill-banner lines (GameplayHUDNew.Final.Announce sets AnnounceStack on\n"
+ },
+ {
+  "old_string": "\tend\n\tsetSpot(self, \"SpotCallout\", self._calloutShowing ~= nil or self._calloutPending ~= nil)\n\tsetSpot(self, \"SpotBanner\", false)\n",
+  "new_string": "\tend\n\tsetSpot(self, \"SpotCallout\", self._calloutShowing ~= nil or self._calloutPending ~= nil or roundEndUp(self)) -- (2026-11-18) + the round-end words\n\tsetSpot(self, \"SpotBanner\", false)\n"
+ },
+ {
+  "old_string": "\tlocal numberLabel = Ui.textLabel(number)\n\tlocal fields: Fields = {\n",
+  "new_string": "\tlocal numberLabel = Ui.textLabel(number)\n\tlocal font, face = HudCallouts.fontOf(callout) -- (2026-11-18, FinalV5 D29) the template's own\n\tlocal fields: Fields = {\n"
+ },
+ {
+  "old_string": "\t\t_countdownHeld = false,\n\t}\n",
+  "new_string": "\t\t_countdownHeld = false,\n\t\t_font = font,\n\t\t_face = face,\n\t}\n"
+ },
+ {
+  "old_string": "\t\tself._questText = if text ~= nil and text:IsA(\"TextLabel\") then text\n\t\t\telse questLabel(callout, \"QuestText\", UDim2.fromScale(0.5, 1.13), UDim2.fromScale(1.15, 0.36), Color3.new(1, 1, 1), 3, 0)\n\t\tself._questReward = if reward ~= nil and reward:IsA(\"TextLabel\") then reward\n",
+  "new_string": "\t\tself._questText = if text ~= nil and text:IsA(\"TextLabel\") then text\n\t\t\telse questLabel(callout, \"QuestText\", UDim2.fromScale(0.5, 1.13), UDim2.fromScale(1.15, 0.36), Color3.new(1, 1, 1), 3, 0, self._face)\n\t\tself._questReward = if reward ~= nil and reward:IsA(\"TextLabel\") then reward\n"
+ },
+ {
+  "old_string": "\t\tself._questReward = if reward ~= nil and reward:IsA(\"TextLabel\") then reward\n\t\t\telse questLabel(callout, \"QuestReward\", UDim2.fromScale(0.93, 0.02), UDim2.fromScale(0.45, 0.46), QUEST_GOLD, 4, -6)\n\t\tsetVisible(self._questText, false)\n",
+  "new_string": "\t\tself._questReward = if reward ~= nil and reward:IsA(\"TextLabel\") then reward\n\t\t\telse questLabel(callout, \"QuestReward\", UDim2.fromScale(0.93, 0.02), UDim2.fromScale(0.45, 0.46), QUEST_GOLD, 4, -6, self._face)\n\t\tsetVisible(self._questText, false)\n"
+ },
+ {
+  "old_string": "\t-- (2026-10-21, FinalGameplayHUD D23) the ring waits while the plate or a call-out is up (no burst meanwhile), and\n\t-- lands again when it comes back ((2026-10-29) a kill-banner line held it too: none shows here any more)\n\tif self._final and (plateUp(self) or self._calloutShowing ~= nil) then\n\t\tself._countdownHeld = value ~= nil\n",
+  "new_string": "\t-- (2026-10-21, FinalGameplayHUD D23) the ring waits while the plate or a call-out is up (no burst meanwhile), and\n\t-- lands again when it comes back ((2026-10-29) a kill-banner line held it too: none shows here any more).\n\t-- (2026-11-18, FinalV5) and while the round-end words show\n\tif self._final and (plateUp(self) or self._calloutShowing ~= nil or roundEndUp(self)) then\n\t\tself._countdownHeld = value ~= nil\n"
+ },
+ {
+  "old_string": "\t-- menu or the death screen it waits instead of running its clock out unseen (QUEST_STALE still drops a late one)\n\tif showing == nil and now >= self._calloutFreeAt and not plateUp(self) and self._visible then -- (2026-10-21) not over a plate\n\t\twhile #self._questQueue > 0 do\n",
+  "new_string": "\t-- menu or the death screen it waits instead of running its clock out unseen (QUEST_STALE still drops a late one)\n\tif showing == nil and now >= self._calloutFreeAt and not plateUp(self) and not roundEndUp(self) and self._visible then -- (2026-10-21) not over a plate; (2026-11-18) nor the round-end words\n\t\twhile #self._questQueue > 0 do\n"
+ },
+ {
+  "old_string": "\tif self._final then\n\t\t-- (2026-10-21, FinalGameplayHUD D14) no pill: the special's prompt is the announcements' lane B; the other\n",
+  "new_string": "\tif self._final then\n\t\t-- (2026-11-18, FinalV5 D14 / D15) a Duel round banner the round-end words took is not a band row too\n\t\tif roundEndTook(self, text, now) then\n\t\t\treturn\n\t\tend\n\t\t-- (2026-10-21, FinalGameplayHUD D14) no pill: the special's prompt is the announcements' lane B; the other\n"
+ }
+]

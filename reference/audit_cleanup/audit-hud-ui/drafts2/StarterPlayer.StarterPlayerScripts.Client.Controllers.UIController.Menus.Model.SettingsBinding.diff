@@ -1,0 +1,32 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.SettingsBinding
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.SettingsBinding
+@@ -40,8 +40,9 @@
+ 	Cycle: (self: Binding, key: string, direction: number) -> boolean,
+ 	ResetGroup: (self: Binding, groupId: string, shown: ((row: Row) -> boolean)?) -> number,
+ 	IsDefault: (self: Binding, key: string) -> boolean,
+ 	Refresh: (self: Binding) -> (),
++	Flush: (self: Binding) -> boolean, -- (2026-11-12, audit client_ui_hud#24)
+ 	Destroy: (self: Binding) -> (),
+ 	_source: Source,
+ 	_rows: { [string]: Row },
+ 	_values: { [string]: any },
+@@ -190,8 +191,19 @@
+ 					self.RowChanged:Fire(key, value)
+ 				end
+ 			end
+ 		end,
++		-- (2026-11-12, audit client_ui_hud#24) asks the source (SettingsController) to send its pending save now, when it has
++		-- Flush; true = a save went out (it otherwise goes 1 s after the last change)
++		Flush = function(self: Binding): boolean
++			local source: any = self._source
++			local flush = if type(source) == "table" then source.Flush else nil
++			if type(flush) ~= "function" then
++				return false
++			end
++			local ok, sent = pcall(flush, source)
++			return ok and sent == true
++		end,
+ 		Destroy = function(self: Binding)
+ 			local connection = self._connection
+ 			self._connection = nil
+ 			if connection ~= nil then

@@ -1,0 +1,119 @@
+--- before/MapController.lua	2026-10-11 20:44:40
++++ after/MapController.lua	2026-10-11 21:07:40
+@@ -6,16 +6,17 @@
+ 
+ 	  * Open while InputController:IsDown("Map") (hold; the touch MAP target toggles the virtual
+ 	    action). The gameplay camera keeps running underneath; InputController's Map context blocks
+-	    fire, sub and look, frees the mouse, and enables SuperJump1..4. Open factor eased in 0.42 s,
++	    fire, sub and look, frees the mouse, and enables SuperJump0..9. Open factor eased in 0.42 s,
+ 	    out 0.34 s.
+ 	  * Turf: TurfRaster renders the PaintController replica grid (team colours from
+ 	    ReplicatedStorage.PaintOwners) over the map geometry outline, own base at the bottom, into the
+ 	    big map and the minimap (mounted with UIController:MountMinimap).
+-	  * Pins (TargetPins): teammates 1-3 (alive / splatted with countdown / "↑"), BASE 4, YOU (facing
+-	    arrow); enemies are never pins. Cursor (MapCursor): the free mouse pointer, the right stick,
+-	    or none on touch; it snaps to the nearest pin; a hover sound plays through AudioController once
+-	    the map is more than 70 % open. Pick: click / gamepad A on the hovered pin, a tap on a pin, or
+-	    SuperJumpTargetPressed(1-4). Valid picks send RequestSuperJump and lock movement until the
++	  * Pins (TargetPins): (2026-10-11, user request) EVERY teammate, players and bots (alive / splatted with countdown
++	    / "↑"; it was the first three), BASE (pin 0), YOU (facing arrow); enemies are never pins. Cursor (MapCursor):
++	    the free mouse pointer, the right stick, or none on touch; it snaps to the nearest pin; a hover sound plays
++	    through AudioController once the map is more than 70 % open. Pick: click / gamepad A on the hovered pin, a tap
++	    on a pin, or SuperJumpTargetPressed(index): keys 1-9 the teammates with a number key, 0 the base (the d-pad's
++	    left / up / right teammates 1-3, down the base). Valid picks send RequestSuperJump and lock movement until the
+ 	    server answers; invalid picks flash the pin and play an error sound. While splatted, a
+ 	    teammate pick is a respawn plan (server: RespawnRules.SuperJumpOnRespawn).
+ 	  * SuperJumpEvent (every client): JumpMarkers draws the public landing warning and pulses ((teleport,
+@@ -642,16 +643,22 @@
+ 		local mapKey = Glyphs.Text("Map", "Gamepad")
+ 		return string.format("Right stick to point · A or D-pad to Super Jump · release %s to close", mapKey)
+ 	end
+-	local keys = {}
+-	for index = 1, 4 do
+-		table.insert(keys, Glyphs.Text("SuperJump" .. index, "KeyboardMouse"))
++	-- (2026-10-11) every teammate is a pin: keys 1..9 for as many as there are ("[1-9]"), the base on 0
++	local mates = 0
++	for _, pin in pinsResult.Pins do
++		if pin.Kind == "Combatant" then
++			mates += 1
++		end
+ 	end
++	local keyed = math.clamp(mates, 1, TargetPins.KeyedTeammates)
++	local first = Glyphs.Text("SuperJump1", "KeyboardMouse")
++	local teamKeys = if keyed > 1
++		then string.format("[%s-%s]", first, Glyphs.Text("SuperJump" .. keyed, "KeyboardMouse"))
++		else string.format("[%s]", first)
+ 	return string.format(
+-		"[%s] [%s] [%s] Super Jump to a teammate   [%s] Base   ·   point + click a pin   ·   release [%s]",
+-		keys[1],
+-		keys[2],
+-		keys[3],
+-		keys[4],
++		"%s Super Jump to a teammate   [%s] Base   ·   point + click a pin   ·   release [%s]",
++		teamKeys,
++		Glyphs.Text("SuperJump" .. TargetPins.BaseIndex, "KeyboardMouse"),
+ 		Glyphs.Text("Map", "KeyboardMouse")
+ 	)
+ end
+@@ -698,7 +705,9 @@
+ 	return dioramaMarker
+ end
+ 
+--- (2026-10-06) the key cap on each diorama pin: the Super Jump binding (keyboard digits, d-pad arrows), none on touch
++-- (2026-10-06) the key cap on each diorama pin: the Super Jump binding (keyboard digits, d-pad arrows), none on touch.
++-- (2026-10-11) Pins 0 (the base) and 1-9 (TargetPins.actionOf); "" (no cap) where the device has no binding: teammates
++-- 4-9 on a pad, every teammate after 9 (the cursor or a tap picks those)
+ local PAD_ARROWS: { [string]: string } = { LEFT = "←", UP = "↑", RIGHT = "→", DOWN = "↓" }
+ local pinKeyCache: { [string]: { [number]: string } } = {}
+ local function pinKeys(device: string): { [number]: string }
+@@ -707,12 +716,13 @@
+ 		return cached
+ 	end
+ 	local keys: { [number]: string } = {}
+-	for index = 1, TargetPins.BaseIndex do
+-		if device == "Touch" then
++	for index = 0, TargetPins.KeyedTeammates do
++		local action = TargetPins.actionOf(index)
++		if device == "Touch" or action == nil then
+ 			keys[index] = ""
+ 		else
+-			local ok, text = pcall(Glyphs.Text, "SuperJump" .. index, device)
+-			local key = if ok and type(text) == "string" and text ~= "" then text else tostring(index)
++			local ok, text = pcall(Glyphs.Text, action, device)
++			local key = if ok and type(text) == "string" then text else ""
+ 			keys[index] = if device == "Gamepad" then PAD_ARROWS[string.upper(key)] or key else key
+ 		end
+ 	end
+@@ -884,9 +894,10 @@
+ 		local view = mapView
+ 		if position ~= nil and view ~= nil then
+ 			local points: { MapCursor.PinPoint } = {}
+-			for index = 1, TargetPins.BaseIndex do
+-				local x, y, visible = view:GetPinScreen(index)
+-				table.insert(points, { Index = index, X = x, Y = y, Visible = visible })
++			-- (2026-10-11) every pin (every teammate and the base), where its marker is drawn
++			for _, pin in pinsResult.Pins do
++				local x, y, visible = view:GetPinScreen(pin.Index)
++				table.insert(points, { Index = pin.Index, X = x, Y = y, Visible = visible })
+ 			end
+ 			-- (2026-10-06) the diorama's markers are grabbed by their well, higher above the ground point
+ 			hover = MapCursor.snap(points, position.X, position.Y, MapCursor.pixelScale(viewport.Y), view:GetGrabLift())
+@@ -1109,7 +1120,8 @@
+ 			ServerNow = serverNow,
+ 			Project = project,
+ 			PinAvatar = pinAvatar,
+-			KeyText = if diorama then pinKeys(InputController:GetDevice()) else nil,
++			-- (2026-10-11) the classic pins show them too ("" hides one)
++			KeyText = pinKeys(InputController:GetDevice()),
+ 		})
+ 	end
+ 
+@@ -1348,7 +1360,7 @@
+ 	return openFactor
+ end
+ 
+--- Additive: the pin (1-4) under the map cursor, nil if none.
++-- Additive: the pin under the map cursor (a teammate's 1, 2, 3 ..., the base's 0), nil if none.
+ function MapController:GetHoveredPin(): number?
+ 	return hover
+ end

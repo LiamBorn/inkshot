@@ -1,0 +1,293 @@
+<title>Trythis HUD Motion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column; each HUD part = a video beside its motion table (stacked on phones). Colours are the HUD's own:
+   the dark pill navy, team pink (you) and team lime (them), gold for the recommended pick. Dark-first, light variant below. */
+:root {
+  --bg: #120f24; --panel: #1b1634; --panel-2: #231d42; --line: #2f2856; --fg: #f3f1fb; --muted: #aaa4c8;
+  --pink: #ff5fd9; --lime: #b6f52c; --gold: #ffd84a; --chip: #2a2350;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f5f3fb; --panel: #ffffff; --panel-2: #f0edf9; --line: #dcd6ef; --fg: #191431; --muted: #5c5580;
+  --pink: #b80f93; --lime: #3f7a00; --gold: #8a5d00; --chip: #ebe7f7; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f5f3fb; --panel: #ffffff; --panel-2: #f0edf9; --line: #dcd6ef; --fg: #191431; --muted: #5c5580;
+  --pink: #b80f93; --lime: #3f7a00; --gold: #8a5d00; --chip: #ebe7f7; color-scheme: light; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.01em; }
+h2 { font-size: clamp(24px, 3vw, 32px); }
+h3 { font-size: 19px; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--pink); }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+.muted { color: var(--muted); }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; }
+header { display: grid; gap: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--chip); border-radius: 999px; padding: 4px 12px; font: 600 13px/1.6 var(--body); letter-spacing: 0.02em; }
+.chip.you { color: var(--pink); } .chip.them { color: var(--lime); }
+figure { margin: 0; display: grid; gap: 10px; }
+figure img, video { width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; border-radius: 14px; background: #0b0816; border: 1px solid var(--line); }
+figcaption { font-size: 14px; color: var(--muted); }
+section { display: grid; gap: 20px; }
+.sechead { display: grid; gap: 8px; }
+.eyebrow { font: 800 12px/1 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.part { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.part > * { min-width: 0; }
+@media (max-width: 860px) { .part { grid-template-columns: 1fr; } }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 800 12px/1.3 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--panel-2); }
+td.k { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; width: 1%; }
+td b { font-weight: 800; }
+.live { font: 700 11px/1 var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--lime); border: 1px solid currentColor; border-radius: 6px; padding: 2px 5px; margin-left: 4px; white-space: nowrap; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; display: grid; gap: 12px; align-content: start; }
+ul, ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+li { max-width: 72ch; }
+.star { color: var(--gold); font-weight: 800; white-space: nowrap; }
+td.rec { min-width: 240px; } td.alt { min-width: 220px; color: var(--muted); }
+.feature { display: grid; gap: 12px; }
+footer { font-size: 14px; color: var(--muted); display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 24px; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+</style>
+
+<main class="wrap">
+  <header>
+    <span class="eyebrow">Gameplay HUD · motion plan · 2026-10-19</span>
+    <h1>Trythis HUD Motion</h1>
+    <p class="lede">How the parts of your Figma frame <b>Trythis</b> move as they replace today's top bar, map, ink gauge, kill feed and key hints, including the Leading! splat and the splat-card player list. This page covers motion, tweens and effects. Those parts are now <b>built and live in WIP</b>. The new <b>weapon slots</b> (part 6) are a plan for now. Every video is a mock-up drawn at the frame's exact sizes and colours.</p>
+    <div class="chips"><span class="chip">Parts 1-5 live in WIP · weapon slots planned</span><span class="chip">8 videos</span><span class="chip mono">Figma 1059:1884</span><span class="chip you">pink = your team</span><span class="chip them">lime = the other team</span></div>
+  </header>
+
+  <figure>
+    <img src="art/figma_trythis.jpg" alt="The Trythis frame from Figma: a timer pill reading 2:14, score pills 43 and 75 either side of a pink and lime turf meter, ten jelly splat player cards per team with ranks, HP bars and kill counts, a pink jelly Leading! splat left of the 43 pill, a round minimap at the bottom left, a curved ink arc beside the crosshair, three kill feed strips at the top right and Leaderbord TAB, Grenade G, Lobby L key hints, now led by Settings S, at the bottom right." width="1920" height="1080">
+    <figcaption>The frame as drawn in Figma, before its weapon slots were added. The HP bar, abilities, call-outs and crosshair rig on today's HUD stay as they are. The gun row is replaced by the weapon slots (part 6).</figcaption>
+  </figure>
+
+  <section class="feature" id="match">
+    <div class="sechead"><span class="eyebrow">Watch first</span><h2>All four together</h2>
+      <p class="muted">A 22-second round: the match start, a fight, two scores and a lead change, the feed filling up, the map turning, then the last 10 seconds.</p></div>
+    <video controls muted loop playsinline preload="metadata" poster="videos/poster_match.jpg" src="videos/trythis_match.mp4"></video>
+  </section>
+
+  <section id="topbar">
+    <div class="sechead"><span class="eyebrow">Part 1</span><h2>Top bar</h2>
+      <p class="muted">The timer pill, the two score pills, the turf meter, ten splat cards a side with their kill counts, and the new Leading! splat. Video zoomed 1.12×; the match start is in the intro video below.</p></div>
+    <div class="part">
+      <div class="feature">
+        <video controls muted loop playsinline preload="metadata" poster="videos/poster_topbar.jpg" src="videos/trythis_topbar.mp4"></video>
+        <video controls muted loop playsinline preload="metadata" poster="videos/poster_intro.jpg" src="videos/trythis_intro.mp4"></video>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">T1</td><td>Match start</td><td>The timer drops in and its clock turns once. The score pills slide in from the sides, the meter opens from the middle and its fills flow out from the white tick. Cards pop in from #1 outward, then Leading! splats in (about 1.6 s).</td></tr>
+          <tr><td class="k">T2</td><td>Clock</td><td>The last digit rolls up each second and the hand ticks. It turns yellow at 1:00 and red at 0:10, and kicks ×1.22 at 1:00, 0:30 and each of the last 10 seconds <span class="live">live</span>. Added: the icon wobbles and the pill flashes faintly red in the last 10 s.</td></tr>
+          <tr><td class="k">T3</td><td>A team scores</td><td>The number counts up, and the pill punches ×1.2 and flashes white. The meter's split slides to the new share and a shine runs along the scoring team's fill.</td></tr>
+          <tr><td class="k">T4</td><td>Leading! splat</td><td>It splats on with the game's ink-splat landing and its droplet flicks out to its spot. At rest it breathes like jelly and the droplet bobs. On a lead change it dries away and the new leader's badge splats in: yours on the left in pink as drawn, theirs mirrored on the right in lime. The kill feed steps down while the right badge shows. A tie leaves neither.</td></tr>
+          <tr><td class="k">T5</td><td>Hit</td><td>The card's well flashes white and the card shakes. The HP drops with a pale trail <span class="live">live</span>, and an enemy's real HP shows only for 4 s after a hit <span class="live">live</span>.</td></tr>
+          <tr><td class="k">T6</td><td>Splatted</td><td>The splat and avatar grey out, and the card shrinks and droops 7° <span class="live">live</span>. An X stamps in over the well and the rank dims; the kill count stays.</td></tr>
+          <tr><td class="k">T7</td><td>Respawn</td><td>Colour comes back, the card pops with one ring in the team's ink, and the HP refills.</td></tr>
+          <tr><td class="k">T8</td><td>Splat / rank change</td><td>A splat punches the scorer's card <span class="live">live</span> and its kill count pops. Cards slide to their new places, and the one moving up hops.</td></tr>
+          <tr><td class="k">T9</td><td>You</td><td>Your rank and kill count are yellow <span class="live">live</span>.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="map">
+    <div class="sechead"><span class="eyebrow">Part 2</span><h2>Map</h2>
+      <p class="muted">The round minimap, moved 57 px up so it sits right on top of your HP bar. Video zoomed 2.1×; it zooms out for the M press.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_map.jpg" src="videos/trythis_map.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">P1</td><td>Match start</td><td>The circle springs in while a clockwise sweep reveals the map. The M key and MAP pill drop on.</td></tr>
+          <tr><td class="k">P2</td><td>Moving</td><td>Heading-up: the map turns and scrolls under you, while your arrow and view cone stay fixed in the middle.</td></tr>
+          <tr><td class="k">P3</td><td>Teammates</td><td>Dots glide between updates. A splatted teammate's dot becomes an X and fades; on respawn it pops back in with a ring.</td></tr>
+          <tr><td class="k">P4</td><td>Enemies</td><td>Shown as today <span class="live">live</span>, as green diamonds. One that surfaces pings in; one that dives fades out.</td></tr>
+          <tr><td class="k">P5</td><td>Fresh ink</td><td>New paint flashes white <span class="live">live</span>, then grows in as it takes its colour.</td></tr>
+          <tr><td class="k">P6</td><td>Flags (CTF)</td><td>A flag beats gently. Off the circle it rides the rim with a chevron; when taken, two ripples go out and it changes colour.</td></tr>
+          <tr><td class="k">P7</td><td>Press M</td><td>The key sinks, and the circle flies into the middle as the big map opens (tap-latch and hold-peek as today <span class="live">live</span>). On close it flies back.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="ink">
+    <div class="sechead"><span class="eyebrow">Part 3</span><h2>Ink arc</h2>
+      <p class="muted">The curved bar beside the crosshair. It shows what today's gauge shows: your magazine, which tops up from your ink tank. Video zoomed 3.4×.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_ink.jpg" src="videos/trythis_ink.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">I1</td><td>Shooting</td><td>The fill drains from the top down, and a short pale ghost shows what you just spent.</td></tr>
+          <tr><td class="k">I2</td><td>Top-up</td><td>Half a second after you stop, rounds come back one by one <span class="live">live</span>. A bright meniscus pulses on top, and team-ink bubbles rise off the arc and pop <span class="live">live</span>.</td></tr>
+          <tr><td class="k">I3</td><td>Full</td><td>A white shine runs up and the arc pops, then it fades out 2 s later <span class="live">live</span>.</td></tr>
+          <tr><td class="k">I4</td><td>Low (25 % or less)</td><td>The fill pulses red <span class="live">live</span>, with no text.</td></tr>
+          <tr><td class="k">I5</td><td>Empty / refused</td><td>The arc shakes and the empty part flashes red twice. The live RELOAD / NO INK words stay.</td></tr>
+          <tr><td class="k">I6</td><td>Reload</td><td>The fill rises to 82 % by the end of the reload, then tops off <span class="live">live</span>.</td></tr>
+          <tr><td class="k">I7</td><td>Squid form</td><td>The arc swings with the crosshair toward your movement, the live 20° tilt <span class="live">live</span>.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="feed">
+    <div class="sechead"><span class="eyebrow">Part 4</span><h2>Kill feed</h2>
+      <p class="muted">The slim strips at the top right, plus event rows. Video zoomed 1.9×.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_feed.jpg" src="videos/trythis_feed.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">K1</td><td>New row</td><td>The strip wipes in from the right. The names and gun slide in, the splat pops with a twist, the victim stamps in, and one shine crosses the row <span class="live">live</span>.</td></tr>
+          <tr><td class="k">K2</td><td>Stack</td><td>The newest row goes on top and older rows step down smoothly. At most 5 rows <span class="live">live</span>.</td></tr>
+          <tr><td class="k">K3</td><td>Leave</td><td>After 8 s <span class="live">live</span>, a row slides right and fades.</td></tr>
+          <tr><td class="k">K4</td><td>About you</td><td>Your splat gets a gold strip with dark names; your elimination gets a red strip with white names. Both pop <span class="live">live</span>.</td></tr>
+          <tr><td class="k">K5</td><td>Event rows</td><td>Specials ready and flag events, with the same entrance and one shimmer, for example "OKKO TIDAL SLAM READY". The frame's "Tidal Surge" isn't a special in the game.</td></tr>
+          <tr><td class="k">K6</td><td>Map open</td><td>The feed hides while the big map is open, as today <span class="live">live</span>.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="keys">
+    <div class="sechead"><span class="eyebrow">Part 5</span><h2>Key hints</h2>
+      <p class="muted">The new bar at the bottom right: Settings, Leaderbord TAB, Grenade G, Lobby L. It replaces today's Score · Melee · Emote · Menu bar. Video zoomed 2.4×.</p></div>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_buttons.jpg" src="videos/trythis_buttons.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">H1</td><td>Match start</td><td>The three hints rise and fade in from the right, just after the top bar.</td></tr>
+          <tr><td class="k">H2</td><td>Key pressed</td><td>Its cap sinks 2.5 px and springs back <span class="live">live</span>, and the label brightens.</td></tr>
+          <tr><td class="k">H3</td><td>TAB held</td><td>The cap stays down while the board is open <span class="live">live</span>.</td></tr>
+          <tr><td class="k">H4</td><td>Grenade</td><td>The light cap means ready. A throw turns it to glass, and the light fills back up over the 10 s cooldown <span class="live">live</span>, then it flashes and pops. A press while cooling shakes it and flashes red.</td></tr>
+          <tr><td class="k">H5</td><td>Lobby</td><td>One press leaves <span class="live">live</span>. In combat it's refused: shake and red flash (the live 5 s lock).</td></tr>
+          <tr><td class="k">H5b</td><td>Settings</td><td>Its key opens Settings with the live open wipe <span class="live">live</span>: the cap sinks and the label pops. The cap shows K, the live key, because S is the walk-back key (D22).</td></tr>
+          <tr><td class="k">H6</td><td>Gamepad</td><td>Hints with no pad button fold away. Settings and Grenade flip to their pad buttons (the menu button, and the frame's hidden "RB") and slide over.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="weapons">
+    <div class="sechead"><span class="eyebrow">Part 6 · new</span><h2>Weapon slots</h2>
+      <p class="muted">The new gun row from the frame's <code>WeaponSlots</code> (1098:2766): three gun cards in their rarity's colours, and the held one framed in white and tilted, with its name in its tier's glow on the left. It replaces today's dark gun plates. Video zoomed 2.2×.</p></div>
+    <figure>
+      <img src="art/weaponslots.jpg" alt="The WeaponSlots group from Figma: Assassin's Talon in a gold glow on the left, then a grey card and a green card each showing a golden gun titled GOLDEN with key badges 1 and 2, and a bigger tilted blue card in a white frame showing a pump shotgun titled PUMP SHOTGUN with key badge 3." width="568" height="142" style="aspect-ratio: 568 / 142">
+      <figcaption>As drawn. Cards 1 and 2 are the plain 100 px look; card 3 is the held look (125 px white frame, tilted panel).</figcaption>
+    </figure>
+    <div class="part">
+      <video controls muted loop playsinline preload="metadata" poster="videos/poster_weapons.jpg" src="videos/trythis_weapons.mp4"></video>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">W1</td><td>Match start</td><td>The cards rise and pop in, left to right. The held card's frame snaps on as it lands, the key badges pop, and the name stamps in last as its glow sweeps on.</td></tr>
+          <tr><td class="k">W2</td><td>Switching guns</td><td>The new card grows to the framed, tilted look on the live spring <span class="live">live</span>, with one small pop. Its gun hops and turns, a shine crosses it, and its badge sinks and pops. The old card shrinks back. The row keeps its right edge <span class="live">live</span>. The name drops out, and the new one stamps in its rarity.</td></tr>
+          <tr><td class="k">W3</td><td>Shooting</td><td>The row stays still. The arc and crosshair already react.</td></tr>
+          <tr><td class="k">W4</td><td>Reload</td><td>A white fill runs along the held card's lightning band over the reload, and the gun dips. It flashes and pops when the reload ends.</td></tr>
+          <tr><td class="k">W5</td><td>Loadout change</td><td>The card flips over to the new gun or skin and its rarity colours.</td></tr>
+          <tr><td class="k">W6</td><td>Refused switch</td><td>Shake and a red flash, the same look as a refused ability.</td></tr>
+          <tr><td class="k">W7</td><td>Respawn</td><td>A shorter W1 with the respawn reveal <span class="live">live</span>.</td></tr>
+          <tr><td class="k">W8</td><td>Rarity sheen</td><td>Epic and Legendary cards shimmer every 3 s, and their names' gradient drifts.</td></tr>
+          <tr><td class="k">W9</td><td>Gamepad / touch</td><td>On a pad the badges flip to the d-pad arrows (◀ ▲ ▶ pick slots 1-3 <span class="live">live</span>). On touch the row sits at the bottom centre and a tap picks a card <span class="live">live</span>.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="kept">
+    <div class="sechead"><span class="eyebrow">Your earlier picks</span><h2>What stays, what goes</h2></div>
+    <div class="cols">
+      <div class="panel"><h3>Kept</h3><ul>
+        <li>Splat cards in the player list, now smaller, 10 a side, with kill counts.</li>
+        <li>The live per-gun crosshair. Only its gauge becomes the arc.</li>
+        <li>Team-ink bubbles while it refills, and the squid tilt.</li>
+        <li>No LOW INK or RELOADING text.</li>
+        <li>Gold row for your splat, red row for your elimination.</li>
+        <li>Leading! at the leading team's end, hidden on a tie.</li>
+        <li>The HP bar's size and spot from 10-18.</li>
+        <li>The yellow and red clock.</li>
+        <li>No added slime: no droplets or goo anywhere.</li>
+      </ul></div>
+      <div class="panel"><h3>Goes away</h3><ul>
+        <li>The Points splats and their score splash from 10-16. The new pills count up, punch and flash instead (D17 can bring a small splash back).</li>
+        <li>The glass map card, replaced by the round map.</li>
+        <li>The ink pill gauge and the 380 px feed pills, replaced by the arc and the strips.</li>
+        <li>The Melee F and Emote B hints. The keys still work, and D19 can bring the hints back. Menu K comes back as the Settings hint.</li>
+        <li>The tilted lime Leading! pill, replaced by the splat.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="decisions">
+    <div class="sechead"><span class="eyebrow">Your call</span><h2>Decisions</h2>
+      <p class="muted">The videos show every <span class="star">★</span> pick. Reply with the numbers you want changed, or "go with the recommendations".</p></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>Question</th><th><span class="star">★</span> Recommended</th><th>Other options</th></tr></thead>
+      <tbody>
+        <tr><td class="k">D1</td><td>What the turf meter shows</td><td class="rec">Tug-of-war: the split is each team's share of the score (splats in TDM, captures in CTF); the white tick marks even</td><td class="alt">Each half fills toward the middle by progress to the score limit · paint share (only if a turf mode comes back)</td></tr>
+        <tr><td class="k">D2</td><td>Sides</td><td class="rec">Your team on the left, in your ink</td><td class="alt">Pink always on the left</td></tr>
+        <tr><td class="k">D3</td><td>Roster size</td><td class="rec">Every player up to 10 a side, #1 next to the middle</td><td class="alt">Always 10 sockets, the empty ones dark</td></tr>
+        <tr><td class="k">D4</td><td>Marking you</td><td class="rec">Your rank and kill count in yellow, as today</td><td class="alt">A white ring around your well · nothing, as drawn</td></tr>
+        <tr><td class="k">D5</td><td>In the wells</td><td class="rec">Real avatar headshots, as today</td><td class="alt">The Figma head glyph</td></tr>
+        <tr><td class="k">D6</td><td>Enemy HP</td><td class="rec">As today: real only for 4 s after a hit</td><td class="alt">Always live</td></tr>
+        <tr><td class="k">D7</td><td>Leading! spot</td><td class="rec">Outside the leading team's score pill, mirrored; on their side the kill feed steps down while it shows</td><td class="alt">Only on your side, in the leader's ink · only when your team leads</td></tr>
+        <tr><td class="k">D8</td><td>Map placement</td><td class="rec">Right on top of your HP bar</td><td class="alt">The frame's spot, with the HP bar moved right</td></tr>
+        <tr><td class="k">D9</td><td>Map orientation</td><td class="rec">Heading-up with you in the middle, as drawn. It ships behind a switch, because turning the live paint layer in a round clip has to be measured in a playtest</td><td class="alt">North-up with you in the middle · the whole map in the circle, like today's card</td></tr>
+        <tr><td class="k">D10</td><td>Enemies on the map</td><td class="rec">As today (hidden while swimming), as green diamonds</td><td class="alt">Only when spotted</td></tr>
+        <tr><td class="k">D11</td><td>Flags on the map (CTF)</td><td class="rec">Add both flags, with rim chevrons and ripples</td><td class="alt">None, as today</td></tr>
+        <tr><td class="k">D12</td><td>What the arc shows</td><td class="rec">What today's gauge shows: the magazine, topping up from the tank</td><td class="alt">Always the ink tank</td></tr>
+        <tr><td class="k">D13</td><td>Arc visibility</td><td class="rec">As today: in on use, out 2 s after full</td><td class="alt">Always shown</td></tr>
+        <tr><td class="k">D14</td><td>Feed entrance</td><td class="rec">Wipe plus staggered parts</td><td class="alt">Today's spring slide</td></tr>
+        <tr><td class="k">D15</td><td>Event rows</td><td class="rec">Teammates' specials ready + CTF flag events</td><td class="alt">Flags only · kills only</td></tr>
+        <tr><td class="k">D16</td><td>Feed font</td><td class="rec">Barlow ExtraBold Italic as drawn, if Roblox offers it; else FredokaOne</td><td class="alt">FredokaOne</td></tr>
+        <tr><td class="k">D17</td><td>Score splash</td><td class="rec">None on the pills</td><td class="alt">A small ink splash behind the pill on each score</td></tr>
+        <tr><td class="k">D18</td><td>The G cap</td><td class="rec">Shows the grenade's state: light = ready, glass refilling = cooling</td><td class="alt">All three caps plain glass</td></tr>
+        <tr><td class="k">D19</td><td>Which hints</td><td class="rec">The four in the frame; F and B keep working without a hint</td><td class="alt">Also show Melee F and Emote B</td></tr>
+        <tr><td class="k">D20</td><td>First label</td><td class="rec">Spell it "Leaderboard" in game</td><td class="alt">Keep "Leaderbord" as drawn</td></tr>
+        <tr><td class="k">D21</td><td>Gamepad</td><td class="rec">Fold the hints with no pad button; Settings and G show their pad buttons</td><td class="alt">Hide the whole bar on gamepad</td></tr>
+        <tr><td class="k">D22</td><td>Settings key</td><td class="rec">Show the live key K: S moves you backward with WASD, so it can't open Settings</td><td class="alt">S as drawn (walking back would need a new key)</td></tr>
+        <tr><td class="k">D23</td><td>Card colour</td><td class="rec">The gun's rarity: Common grey, Uncommon green, Rare blue (as drawn), plus new Epic purple and Legendary gold in the same layers</td><td class="alt">A fixed colour per slot (grey / green / blue as drawn)</td></tr>
+        <tr><td class="k">D24</td><td>Card title</td><td class="rec">The skin's name when the gun has a skin ("GOLDEN"), else the gun's name ("PUMP SHOTGUN")</td><td class="alt">Always the gun's name · no title</td></tr>
+        <tr><td class="k">D25</td><td>The gun on the card</td><td class="rec">The live 3D model with its skin, posed like the render, poking out of the top</td><td class="alt">2D pictures, one per gun and skin</td></tr>
+        <tr><td class="k">D26</td><td>The held card</td><td class="rec">125 px with the white frame and the drawn tilt (in Roblox: pictures per rarity, cross-faded on a switch)</td><td class="alt">125 px with no tilt · today's 110 px plate</td></tr>
+        <tr><td class="k">D27</td><td>Name on a switch</td><td class="rec">Stamps in with the glow sweep</td><td class="alt">Today's quick cross-fade</td></tr>
+        <tr><td class="k">D28</td><td>Rarity sheen</td><td class="rec">Epic and Legendary shimmer every 3 s</td><td class="alt">Every tier still</td></tr>
+        <tr><td class="k">D29</td><td>While shooting</td><td class="rec">The row stays still</td><td class="alt">A small kick of the held gun per shot</td></tr>
+        <tr><td class="k">D30</td><td>Slot 3</td><td class="rec">As today: the loadout's third item (a gun when the loadout gives one, like the frame's shotgun)</td><td class="alt">—</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section id="build">
+    <div class="sechead"><span class="eyebrow">Built 2026-10-19 · next: the weapon slots</span><h2>Build outline</h2>
+      <p class="muted">Steps 1-8 are done and live in WIP; the record is <code>build/lead/CHANGES.md</code>. Step 9 waits for your go-ahead.</p></div>
+    <div class="panel"><ol>
+      <li>Re-check the live code in Studio (it was closed while I mapped it, so the map comes from copies dated 10-13 to 10-18).</li>
+      <li>Import the four Figma groups into Drafts, mostly as native frames, then go live with one switch per part.</li>
+      <li>Top bar: grow the roster to 10 a side, and swap the Points cards for the pills and the meter.</li>
+      <li>Map: make the minimap round and centred on you inside its existing clip, keeping the part name <code>Minimap</code> that touch controls use; measure the cost.</li>
+      <li>Ink arc: a new gauge drawing inside the crosshair rig, using the same calls, so nothing else changes.</li>
+      <li>Kill feed: the strip rows, and event rows through a small new hook.</li>
+      <li>Leading! and key hints: the splat as two-layer art that can wear either team's ink, and today's key bar swapped for the three hints, with the same sinking caps.</li>
+      <li>Specs, a preview and a playtest on both modes (10v10 on TestingMap), with a rollback for each part.</li>
+      <li><b>Weapon slots:</b> import the cards (each rarity's square and held faces as pictures, with native titles and badges), keep the live 3D gun model, and run W1-W9 in the HUD's gun-row step behind a switch, with today's plates as the rollback.</li>
+    </ol></div>
+  </section>
+
+  <footer>
+    <span>Plan and sources: <code>reference/gameplay_hud_trythis/</code>: <code>PLAN.md</code> (the full numbers), <code>code_map/MAP.md</code> (the live code), <code>preview/</code> and <code>tools/render_videos.sh</code> (re-render the videos).</span>
+    <span>Figma: Splatoon UI › InkShot › Trythis (1059:1884).</span>
+  </footer>
+</main>

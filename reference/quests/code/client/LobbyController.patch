@@ -1,0 +1,19 @@
+--- before/LobbyController.lua	2026-10-10 13:54:40
++++ after/LobbyController.lua	2026-10-10 14:08:02
+@@ -2345,6 +2345,16 @@
+ 		end
+ 		closeRoom(true)
+ 	end))
++	-- (weekly quests, client helper 2026-10-10) a paid quest's coins stay off the coin counter until its eruption lands
++	-- (ProfileAdapter.applyHold, QuestController.QuestEvents): when the hold changes the counter counts them in
++	local questHold = ProfileAdapter.HoldChanged
++	if questHold ~= nil then
++		table.insert(connections, questHold:Connect(function()
++			ProfileAdapter.applyHold(synced)
++			rebuildData()
++			refreshScreens()
++		end))
++	end
+ 	installDevBridge()
+ 	task.spawn(function()
+ 		bindScreens()

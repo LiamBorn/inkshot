@@ -1,0 +1,22 @@
+[
+ {
+  "old_string": "\t-- selection\n\tlocal key = self.selKey\n\tif key == nil or Data.find(list, key) == nil then",
+  "new_string": "\t-- selection: the card you picked stays picked (the crate / showroom returns); else the tab's default\n\tlocal key = if self.userPicked then self.selKey else nil\n\tif key == nil or Data.find(list, key) == nil then"
+ },
+ {
+  "old_string": "\t\tself:_wire(inst, rec.node, function()\n\t\t\tself:_select(card.Key, true)\n\t\tend, {",
+  "new_string": "\t\tself:_wire(inst, rec.node, function()\n\t\t\tself.userPicked = true\n\t\t\tself:_select(card.Key, true)\n\t\tend, {"
+ },
+ {
+  "old_string": "\t\tself.selKey = nil\n\t\tif self.R.scroller ~= nil then\n\t\t\tself.R.scroller.CanvasPosition = Vector2.zero\n\t\tend",
+  "new_string": "\t\tself.selKey = nil\n\t\tself.userPicked = false\n\t\tif self.R.scroller ~= nil then\n\t\t\tself.R.scroller.CanvasPosition = Vector2.zero\n\t\tend"
+ },
+ {
+  "old_string": "\t\tself.tabOn[1]:set(1)\n\t\tself.selKey = key\n\t\tself:_buildTab()\n\tend\n\tself:_select(key, self.shown)\n\treturn true",
+  "new_string": "\t\tself.tabOn[1]:set(1)\n\t\tself.selKey = key\n\t\tself.userPicked = true\n\t\tself:_buildTab()\n\tend\n\tself.userPicked = true\n\tself:_select(key, self.shown)\n\treturn true"
+ },
+ {
+  "old_string": "\t\ttap(rec.node)\n\t\tself:_select(key, true)\n\t\treturn true",
+  "new_string": "\t\ttap(rec.node)\n\t\tself.userPicked = true\n\t\tself:_select(key, true)\n\t\treturn true"
+ }
+]

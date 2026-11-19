@@ -1,0 +1,30 @@
+--- before/AdminRound.spec.lua	2026-10-11 20:43:19
++++ after/AdminRound.spec.lua	2026-10-11 20:49:20
+@@ -105,7 +105,8 @@
+ 		end)
+ 
+ 		t.it("still closes the round after an early vote lock (the rotation is already Loading)", function()
+-			local fake, players = playing(2)
++			-- (2026-10-11) the early lock is off by default (the vote runs its full time): switched on here
++			local fake, players = playing(2, { Config = RotationFakes.config({ VoteLockWhenAllVoted = true }) })
+ 			local alice, bob = players[1], players[2]
+ 			t.expect(fake.Machine:Deploy(alice)).toBe(true)
+ 			toResults(fake)
+@@ -220,7 +221,7 @@
+ 			fake:Run(12.1)
+ 			t.expect(table.find(optionIds(fake), "MapC")).never.toBeNil()
+ 			t.expect(fake.Machine:SubmitVote(players[1], "MapB")).toBe(true)
+-			fake:Run(1.7) -- early lock
++			fake:Run(10.5) -- the vote's full time (2026-10-11: no early lock)
+ 			local vote = fake.Machine:GetState(nil).Vote
+ 			t.expect(vote.WinnerMapId).toBe("MapC")
+ 			t.expect(fake.Machine:GetNextRound()).toEqual({ MapId = "MapC", ModeId = "CaptureTheFlag", Pinned = false })
+@@ -237,7 +238,7 @@
+ 			toResults(fake)
+ 			fake:Run(12.1)
+ 			t.expect(fake.Machine:SubmitVote(players[1], "MapA")).toBe(true)
+-			fake:Run(1.7)
++			fake:Run(10.5) -- the vote's full time (2026-10-11: no early lock)
+ 			t.expect(fake.Machine:GetNextRound()).toEqual({ MapId = "MapA", ModeId = "CaptureTheFlag", Pinned = false })
+ 
+ 			local other, others = playing(1, threeMaps(3))

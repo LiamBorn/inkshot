@@ -1,0 +1,6 @@
+[
+ {
+  "old": "\ttable.insert(env.Connections, Controller.Changed:Connect(function(view: any)\n\t\ttable.insert(env.Views, view)\n\tend))\n",
+  "new": "\ttable.insert(env.Connections, Controller.Changed:Connect(function(view: any)\n\t\ttable.insert(env.Views, if view == nil then false else view) -- false marks a nil view (inserting nil adds nothing)\n\tend))\n"
+ }
+]

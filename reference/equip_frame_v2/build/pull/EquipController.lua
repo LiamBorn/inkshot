@@ -1,0 +1,941 @@
+--!strict
+--[[
+	EquipController — the Equip frame (reference/equip_frame/PLAN.md; user 2026-10-13: "go with all the
+	recommendations ... make this plan live", a temporary frame the user will redesign later). Pick a Primary,
+	Secondary, Utility and Ability every time you respawn and when you join from the lobby; the 4 saved loadouts are
+	QUICK LOADOUTS (keys 1-4).
+
+	  * Respawn: about 0.55 s after the local player is splatted (record Alive = false, RespawnAt set, a live match
+	    phase, a mode with own loadouts), the frame lands above the death card. It hides while the stage map (M) or the
+	    Tab leaderboard is up, or while the death screen is hidden. It LOCKS when the respawn cover starts (a SplatWipe /
+	    GooWipe / splatter plays, or RespawnAt - 1.4 s), on RESPAWN NOW (UIController calls BeforeRespawnNow before it
+	    fires the request) and when the player is alive again: Random slots roll, the pending save is sent, it closes.
+	  * Join: OpenJoin({ Spawn, Back }) (the lobby SPAWN, see LobbyController). SPAWN / F / pad X locks and calls Spawn.
+	  * Saves: a pick goes into the SELECTED saved loadout (RequestSaveLoadout, debounced, rate-limited: EquipSender);
+	    a quick loadout sends RequestSelectLoadout. The server re-reads the selected loadout at every spawn
+	    (WeaponService.onCharacterSpawned), so nothing else is needed. No new remote.
+	  * Data: PlayerDataSync through LobbyController.ProfileAdapter (owned items, the 4 loadouts, the selection).
+	Keys while open: 1-4 quick loadout, Q / E (pad LB / RB) category, pad X = RESPAWN NOW / SPAWN (pad A picks),
+	Backspace / pad B = BACK (join).
+	Attributes on this module: Enabled (false = the frame never opens: rollback), Respawn (false = not on respawn),
+	Join (false = the lobby SPAWN deploys at once).
+	Public: :OpenJoin(actions) -> boolean   :Confirm()   :BeforeRespawnNow()   :BlocksJump() -> boolean   :IsOpen()
+	        :Close(reason)
+	        :Inspect()   EquipController.RespawnNow (set by UIController: the death screen's RESPAWN NOW)
+	Studio only: EquipController.DevBridge (BindableFunction): "State", "Preview" { Mode? }, "Pick" k, "Slot" i,
+	"Quick" i, "Lock", "Close".
+	Nothing yields in require, Init or Start. Owner: equip frame build, 2026-10-13.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+local Net = require(ReplicatedStorage.Shared.Networking.Net)
+local ItemCatalog = require(ReplicatedStorage.Shared.Config.ItemCatalog)
+local WeaponConfig = require(ReplicatedStorage.Shared.Config.WeaponConfig)
+
+local UiScreens = require(script.Parent.UiScreens)
+
+local EquipModel = require(script.EquipModel)
+local EquipMotion = require(script.EquipMotion)
+local EquipSender = require(script.EquipSender)
+
+-- Other sessions' modules (the lobby's data helpers, the HUD catalog, the UI kit) are required safely: if one is
+-- renamed or fails, the Equip frame stays off and the rest of the client still boots (the Loader fails fast).
+local broken: { string } = {}
+local function try(parent: Instance?, path: { string }): any
+	local node: Instance? = parent
+	for _, name in path do
+		node = if node ~= nil then node:FindFirstChild(name) else nil
+	end
+	if node == nil or not node:IsA("ModuleScript") then
+		table.insert(broken, table.concat(path, ".") .. " missing")
+		return nil
+	end
+	local ok, result = pcall(require, node)
+	if not ok then
+		table.insert(broken, table.concat(path, ".") .. ": " .. tostring(result))
+		return nil
+	end
+	return result
+end
+local Controllers = script.Parent
+local ClientUI = script.Parent.Parent:FindFirstChild("UI")
+local ProfileAdapter: any = try(Controllers, { "LobbyController", "ProfileAdapter" })
+local LoadoutRules: any = try(Controllers, { "LobbyController", "LoadoutRules" })
+local Catalog: any = try(Controllers, { "UIController", "Catalog" })
+local UiFx: any = try(ClientUI, { "UiFx" })
+local SplatWipe: any = try(ClientUI, { "SplatWipe" })
+local GooWipe: any = try(ClientUI, { "GooWipe" })
+local InkSplatter: any = try(ClientUI, { "InkSplatter" })
+local EquipView: any = try(script, { "EquipView" })
+
+local EquipController = {
+	Name = "EquipController",
+	Dependencies = { "UiScreens" } :: { string },
+}
+
+EquipController.ScreenName = ((Keys.UiScreens :: any).EquipScreen or "EquipScreen") :: string
+EquipController.CoverLead = 1.4 -- RespawnFlow: the timer wipe starts this long before RespawnAt (SplatWipe.CoverLead wins)
+EquipController.NoLoadoutModes = { GunGame = true } -- WeaponRules.Mode ~= "Loadout"
+EquipController.LivePhases = { Playing = true, FinalPhase = true }
+EquipController.RespawnNow = nil :: (() -> boolean)?
+
+local log = Log.new("EquipController")
+local SCREENS: any = Keys.UiScreens
+local COMBATANT: any = Keys.CombatantAttributes or {}
+local PLAYER: any = Keys.PlayerAttributes or {}
+local MATCH: any = Keys.MatchAttributes or {}
+
+local catalog: { [string]: any } = ItemCatalog.Items :: any
+local weapons: { [string]: any } = WeaponConfig.Weapons :: any
+
+local connections: { any } = {}
+local listening = false
+local started = false
+local data: any = if ProfileAdapter ~= nil then ProfileAdapter.empty() else { Source = "None", Loadouts = {}, Selected = 1 }
+local gui: ScreenGui? = nil
+local view: any = nil
+local model: EquipModel.State? = nil
+local sender: EquipSender.Sender? = nil
+local sessionRandom: { [string]: boolean } = {}
+local bridge: BindableFunction? = nil
+
+type Session = {
+	Mode: "Respawn" | "Join",
+	OpenedAt: number,
+	DeathKey: number?,
+	RespawnAt: number?,
+	ReadyAt: number?,
+	Locked: boolean,
+	ClosedAt: number?,
+	Hidden: boolean,
+	Actions: { Spawn: (() -> ())?, Back: (() -> ())? }?,
+	Preview: boolean,
+}
+local session: Session? = nil
+local deadSince: number? = nil -- os.clock() when the local record turned dead
+local deathKey: number? = nil -- the deadSince of the death the frame opened for (one open per death)
+local blur: BlurEffect? = nil
+local blurTarget = 0
+local blurValue = 0
+local bound = false
+
+local function now(): number
+	return os.clock()
+end
+
+local function attr(name: string, key: string): string
+	return (if type(name) == "string" then name else key)
+end
+
+local function enabled(): boolean
+	return script:GetAttribute("Enabled") ~= false and #broken == 0
+end
+
+local function fire(name: string, payload: any): boolean
+	local ok, problem = pcall(Net.Client.Fire, name, payload)
+	if not ok then
+		log:Warn("%s failed: %s", name, tostring(problem))
+	end
+	return ok
+end
+
+local function sortOrder(itemId: string): number?
+	local item = catalog[itemId]
+	return if type(item) == "table" and type(item.SortOrder) == "number" then item.SortOrder else nil
+end
+
+-- The owned items per category, in shop order (LoadoutRules.candidates; specials by ItemCatalog SortOrder).
+local function choices(): { [string]: { string } }
+	local owns = ProfileAdapter.ownsFn(data)
+	local result: { [string]: { string } } = {}
+	for _, slot in LoadoutRules.Slots do
+		result[slot] = LoadoutRules.candidates(slot, owns, weapons, sortOrder)
+	end
+	local specials: { string } = {}
+	for id, item in catalog do
+		if type(item) == "table" and item.Kind == "Special" and ProfileAdapter.owns(data, id, nil) then
+			table.insert(specials, id)
+		end
+	end
+	table.sort(specials, function(a: string, b: string): boolean
+		return (sortOrder(a) or 0) < (sortOrder(b) or 0)
+	end)
+	result.Special = specials
+	return result
+end
+
+local function inkColor(): Color3
+	local ok, color = pcall(function()
+		return (UiFx :: any).TeamColor()
+	end)
+	if ok and typeof(color) == "Color3" then
+		return color
+	end
+	return Color3.fromRGB(255, 138, 20)
+end
+
+local function headerText(): string
+	local mapId = ReplicatedStorage:GetAttribute(attr(MATCH.MapId, "MapId"))
+	local modeId = ReplicatedStorage:GetAttribute(attr(MATCH.ModeId, "ModeId"))
+	local map = if type(mapId) == "string" and mapId ~= "" then Catalog.mapName(mapId) else nil
+	local mode = if type(modeId) == "string" and modeId ~= "" then Catalog.modeName(modeId) else nil
+	if map ~= nil and mode ~= nil then
+		return string.upper(map) .. "  •  " .. string.upper(mode)
+	end
+	return string.upper(map or mode or "CHOOSE YOUR LOADOUT")
+end
+
+local function savePayload(state: EquipModel.State): any
+	local loadout = EquipModel.loadout(state)
+	return LoadoutRules.payload(state.Selected, loadout :: any)
+end
+
+------------------------------------------------------------------------------------------------
+-- Screen
+------------------------------------------------------------------------------------------------
+
+local onPick: (k: number) -> ()
+local onSlot: (step: number) -> ()
+local onQuick: (index: number) -> ()
+local lock: (reason: string) -> ()
+
+local function bind(screen: ScreenGui?)
+	if screen == nil or screen == gui then
+		return
+	end
+	gui = screen
+	if view ~= nil then
+		view:Destroy()
+	end
+	local ok, result = pcall(EquipView.new, screen, {
+		Ink = inkColor(),
+		OnPick = function(k: number)
+			onPick(k)
+		end,
+		OnSlot = function(step: number)
+			onSlot(step)
+		end,
+		OnQuick = function(index: number)
+			onQuick(index)
+		end,
+		OnSpawn = function()
+			lock("Spawn")
+		end,
+		OnBack = function()
+			EquipController:Close("Back")
+		end,
+	})
+	if ok then
+		view = result
+	else
+		view = nil
+		log:Warn("EquipScreen did not bind: %s", tostring(result))
+	end
+end
+
+local function setBlur(target: number)
+	blurTarget = target
+	if blur == nil and target > 0 then
+		local camera = Workspace.CurrentCamera
+		if camera ~= nil then
+			local effect = Instance.new("BlurEffect")
+			effect.Name = "EquipBlur"
+			effect.Size = 0
+			effect.Parent = camera
+			blur = effect
+			blurValue = 0
+		end
+	end
+end
+
+local function stepBlur(dt: number)
+	local effect = blur
+	if effect == nil then
+		return
+	end
+	local rate = EquipMotion.T.BlurJoin / EquipMotion.T.Blur
+	if blurValue < blurTarget then
+		blurValue = math.min(blurTarget, blurValue + rate * dt)
+	else
+		blurValue = math.max(blurTarget, blurValue - rate * dt)
+	end
+	effect.Size = blurValue
+	if blurValue <= 0 and blurTarget <= 0 then
+		effect:Destroy()
+		blur = nil
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Input (bound only while the frame is shown)
+------------------------------------------------------------------------------------------------
+
+local ACTION = "InkEquipFrame"
+local PRIORITY = 3100 -- above the lobby's InputRouting (3050) and the match's weapon slots
+
+local function handleAction(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+	if state ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
+	local s = session
+	if s == nil or s.Locked or s.Hidden or model == nil then
+		return Enum.ContextActionResult.Pass
+	end
+	local code = input.KeyCode
+	local numbers = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
+	if numbers[code] ~= nil then
+		onQuick(numbers[code])
+		return Enum.ContextActionResult.Sink
+	elseif code == Enum.KeyCode.Q or code == Enum.KeyCode.ButtonL1 or code == Enum.KeyCode.E or code == Enum.KeyCode.ButtonR1 then
+		local state0 = model :: EquipModel.State
+		local direction = if code == Enum.KeyCode.Q or code == Enum.KeyCode.ButtonL1 then -1 else 1
+		local from = if state0.Phase == "Pick" then state0.Step elseif direction > 0 then 0 else #EquipModel.Keys + 1
+		local target = EquipModel.next(state0, from, direction)
+		if target ~= nil then
+			onSlot(target)
+		end
+		return Enum.ContextActionResult.Sink
+	elseif (code == Enum.KeyCode.Backspace or code == Enum.KeyCode.ButtonB) and s.Mode == "Join" then
+		EquipController:Close("Back")
+		return Enum.ContextActionResult.Sink
+	elseif code == Enum.KeyCode.ButtonX then
+		if s.Mode == "Join" then
+			lock("Spawn")
+		else
+			local respawn = EquipController.RespawnNow
+			if respawn ~= nil then
+				respawn()
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end
+	return Enum.ContextActionResult.Pass
+end
+
+local function bindInput(on: boolean)
+	if on == bound then
+		return
+	end
+	bound = on
+	if on then
+		ContextActionService:BindActionAtPriority(ACTION, handleAction, false, PRIORITY,
+			Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four,
+			Enum.KeyCode.Q, Enum.KeyCode.E, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.ButtonX,
+			Enum.KeyCode.Backspace, Enum.KeyCode.ButtonB)
+	else
+		ContextActionService:UnbindAction(ACTION)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Open / pick / lock / close
+------------------------------------------------------------------------------------------------
+
+local function show(s: Session)
+	local screen = gui
+	if screen == nil or view == nil then
+		return
+	end
+	local state = EquipModel.new({
+		Loadouts = data.Loadouts :: any,
+		Selected = data.Selected,
+		Choices = choices(),
+		Random = sessionRandom,
+	})
+	model = state
+	if sender == nil then
+		sender = EquipSender.new(fire) -- one for the whole session: a save still waiting from the last frame is kept
+	end
+	view.Ink = inkColor()
+	local t = now()
+	view:Open(state, { Mode = s.Mode, Header = headerText() }, t)
+	local root = screen:FindFirstChild("Screen")
+	if root ~= nil and root:IsA("GuiObject") then
+		root.Visible = true
+	end
+	UiScreens:Show(EquipController.ScreenName, { Transition = "None", Sound = false, Select = view:FirstSelectable() })
+	setBlur(if s.Mode == "Join" then EquipMotion.T.BlurJoin else EquipMotion.T.BlurRespawn)
+	bindInput(true)
+end
+
+local function safeShow(s: Session): boolean
+	local ok, err = pcall(show, s)
+	if not ok then
+		log:Warn("open failed: %s", tostring(err))
+		session = nil
+		model = nil
+		bindInput(false)
+		setBlur(0)
+		return false
+	end
+	return true
+end
+
+local function openRespawn(death: number, respawnAt: number, readyAt: number?, preview: boolean?)
+	session = {
+		Mode = "Respawn",
+		OpenedAt = now(),
+		DeathKey = death,
+		RespawnAt = respawnAt,
+		ReadyAt = readyAt,
+		Locked = false,
+		ClosedAt = nil,
+		Hidden = false,
+		Actions = nil,
+		Preview = preview == true,
+	}
+	safeShow(session :: Session)
+end
+
+local function finishClose(s: Session)
+	s.ClosedAt = now()
+	bindInput(false)
+	setBlur(0)
+	task.delay(0.32, function()
+		if session == s then
+			session = nil
+			model = nil
+			UiScreens:Hide(EquipController.ScreenName, { Transition = "Fade", Sound = false })
+		end
+	end)
+end
+
+lock = function(reason: string)
+	local s = session
+	local state = model
+	if s == nil or state == nil or s.Locked then
+		return
+	end
+	s.Locked = true
+	local t = now()
+	-- Random rolls only when it can still matter (the spawn is coming): not when the life ended some other way
+	local rolls = reason ~= "Alive" and reason ~= "Left"
+	local rolled = if rolls
+		then EquipModel.lock(state, function(list: { string }): string
+			return list[math.random(1, #list)]
+		end)
+		else {}
+	if not rolls then
+		state.Phase = "Locked"
+	end
+	local out = sender
+	if out ~= nil then
+		if state.Changed then
+			out:Save(state.Selected, savePayload(state), t)
+		end
+		out:Flush(t)
+	end
+	if next(rolled) ~= nil and view ~= nil then
+		view:Refresh(state, t)
+	end
+	if view ~= nil then
+		view:Close(t)
+	end
+	finishClose(s)
+	if reason == "Spawn" and s.Actions ~= nil and s.Actions.Spawn ~= nil then
+		task.spawn(s.Actions.Spawn :: () -> ())
+	end
+end
+
+onPick = function(k: number)
+	local s, state = session, model
+	if s == nil or state == nil or s.Locked or state.Phase ~= "Pick" then
+		return
+	end
+	local step = state.Step
+	local list = EquipModel.choices(state, step)
+	local itemId = list[k]
+	if itemId == nil then
+		return
+	end
+	local result = EquipModel.pick(state, step, itemId)
+	if not result.Ok then
+		return
+	end
+	local key = EquipModel.Keys[step]
+	sessionRandom[key] = if itemId == EquipModel.Random then true else nil
+	local t = now()
+	if result.Saved and sender ~= nil then
+		(sender :: EquipSender.Sender):Save(state.Selected, savePayload(state), t)
+		state.Changed = false
+	end
+	if view ~= nil then
+		view:Picked(state, step, k, result, t)
+	end
+end
+
+onSlot = function(step: number)
+	local s, state = session, model
+	if s == nil or state == nil or s.Locked then
+		return
+	end
+	local from = if state.Phase == "Pick" then state.Step else nil
+	if from == step then
+		return
+	end
+	EquipModel.go(state, step)
+	if view ~= nil then
+		view:Went(state, from, now())
+	end
+end
+
+onQuick = function(index: number)
+	local s, state = session, model
+	if s == nil or state == nil or s.Locked then
+		return
+	end
+	if not EquipModel.quick(state, index) then
+		return
+	end
+	table.clear(sessionRandom)
+	local t = now()
+	if sender ~= nil then
+		(sender :: EquipSender.Sender):Select(index, t)
+	end
+	if view ~= nil then
+		view:Quick(state, index, t)
+	end
+	-- (PLAN D10) after GO, one tap equips and respawns
+	if s.Mode == "Respawn" and s.ReadyAt ~= nil and Workspace:GetServerTimeNow() >= (s.ReadyAt :: number) then
+		local respawn = EquipController.RespawnNow
+		if respawn ~= nil then
+			task.delay(0.35, function()
+				if session == s and not s.Locked then
+					respawn()
+				end
+			end)
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- The respawn watch (every frame)
+------------------------------------------------------------------------------------------------
+
+local function localRecord(): Instance?
+	local player = Players.LocalPlayer
+	if player == nil then
+		return nil
+	end
+	local id = player:GetAttribute(attr(PLAYER.CombatantId, "CombatantId"))
+	local folder = ReplicatedStorage:FindFirstChild("Combatants")
+	if folder == nil or id == nil then
+		return nil
+	end
+	return folder:FindFirstChild(tostring(id))
+end
+
+local function coverLead(): number
+	local lead = if SplatWipe ~= nil then (SplatWipe :: any).CoverLead else nil
+	return if type(lead) == "number" and lead > 0 then lead else EquipController.CoverLead
+end
+
+local function coverPlaying(): boolean
+	local ok, playing = pcall(function()
+		return SplatWipe.IsPlaying() or GooWipe.IsPlaying() or InkSplatter.IsPlaying()
+	end)
+	return ok and playing == true
+end
+
+local function shown(name: string?): boolean
+	if name == nil then
+		return false
+	end
+	local ok, result = pcall(UiScreens.IsShown, UiScreens, name)
+	return ok and result == true
+end
+
+local function watchRespawn()
+	local player = Players.LocalPlayer
+	local record = localRecord()
+	local phase = ReplicatedStorage:GetAttribute(attr(MATCH.MatchPhase, "MatchPhase"))
+	local modeId = ReplicatedStorage:GetAttribute(attr(MATCH.ModeId, "ModeId"))
+	local deployed = player ~= nil and player:GetAttribute(attr(PLAYER.Deployed, "Deployed")) == true
+	local alive = if record ~= nil then record:GetAttribute(attr(COMBATANT.Alive, "Alive")) else nil
+	local respawnAt = if record ~= nil then record:GetAttribute(attr(COMBATANT.RespawnAt, "RespawnAt")) else nil
+	local readyAt = if record ~= nil then record:GetAttribute(attr(COMBATANT.RespawnReadyAt, "RespawnReadyAt")) else nil
+	local live = type(phase) == "string" and EquipController.LivePhases[phase] == true
+	local dead = alive == false
+	if not dead then
+		deadSince = nil
+	elseif deadSince == nil then
+		deadSince = now()
+	end
+	local s = session
+	if s ~= nil and s.Mode == "Respawn" and not s.Preview then
+		if not s.Locked then
+			local serverNow = Workspace:GetServerTimeNow()
+			if type(readyAt) == "number" then
+				s.ReadyAt = readyAt
+			end
+			if type(respawnAt) == "number" then
+				s.RespawnAt = respawnAt
+			end
+			-- the respawn cover starts at RespawnAt - CoverLead (RespawnFlow's timer) or on RESPAWN NOW (BeforeRespawnNow);
+			-- other wipes (a menu's open wipe while dead) are not the respawn, so they never lock the frame
+			local due = s.RespawnAt ~= nil and serverNow >= (s.RespawnAt :: number) - coverLead()
+			if not dead or not deployed or not live or due then
+				lock(if not dead then "Alive" elseif due then "Timer" else "Left")
+			else
+				-- not over the stage map, the Tab board, or a hidden death screen
+				local hide = shown(SCREENS.StageMapScreen) or shown(SCREENS.LeaderboardQuestsScreen) or not shown(SCREENS.SplattedScreen)
+				if hide ~= s.Hidden then
+					s.Hidden = hide
+					local screen = gui
+					local root = if screen ~= nil then screen:FindFirstChild("Screen") else nil
+					if root ~= nil and root:IsA("GuiObject") then
+						root.Visible = not hide
+					end
+					bindInput(not hide)
+					setBlur(if hide then 0 else EquipMotion.T.BlurRespawn)
+				end
+			end
+		end
+		return
+	end
+	if s ~= nil then
+		-- the join frame closes by itself when the player got deployed another way or the round's end screens show
+		if s.Mode == "Join" and not s.Locked and not s.Preview
+			and (deployed or shown(SCREENS.ResultsScreen) or shown(SCREENS.MapVotingScreen)) then
+			EquipController:Close("Moved")
+		end
+		return
+	end
+	-- open once per death, after the splat's first beat
+	if not enabled() or script:GetAttribute("Respawn") == false or gui == nil or view == nil then
+		return
+	end
+	if not dead or not deployed or not live or type(respawnAt) ~= "number" then
+		return
+	end
+	if type(modeId) == "string" and EquipController.NoLoadoutModes[modeId] then
+		return
+	end
+	if data.Source == "None" or deadSince == nil or deathKey == deadSince then
+		return -- one open per death (keyed on the moment it began: a republished RespawnAt is the same death)
+	end
+	if now() - (deadSince :: number) < EquipMotion.T.OpenDelay then
+		return
+	end
+	if Workspace:GetServerTimeNow() >= respawnAt - coverLead() - 0.5 then
+		deathKey = deadSince -- too late for this death
+		return
+	end
+	if coverPlaying() then
+		return -- the last respawn's reveal is still clearing: wait for it, the death is not over
+	end
+	deathKey = deadSince
+	openRespawn(respawnAt, respawnAt, if type(readyAt) == "number" then readyAt else nil)
+end
+
+local function onStep(dt: number)
+	local ok, err = pcall(function()
+		watchRespawn()
+		local t = now()
+		if view ~= nil and (session ~= nil or (gui ~= nil and (gui :: ScreenGui).Enabled)) then
+			view:Step(t, dt)
+		end
+		local out = sender
+		if out ~= nil then
+			local pendingBefore = out:Pending()
+			out:Step(t)
+			if pendingBefore > out:Pending() and view ~= nil and model ~= nil then
+				view:Saved((model :: EquipModel.State).Selected, t)
+			end
+		end
+		stepBlur(dt)
+	end)
+	if not ok then
+		log:Warn("step: %s", tostring(err))
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Data
+------------------------------------------------------------------------------------------------
+
+local function onProfile(payload: any)
+	local ok, result = pcall(ProfileAdapter.fromView, payload, { Weapons = weapons, Catalog = catalog })
+	if not ok then
+		log:Warn("profile view: %s", tostring(result))
+		return
+	end
+	data = result
+	local state = model
+	-- a newer server view while nothing is waiting to be sent: take it (keeps the slots honest)
+	if state ~= nil and session ~= nil and not (session :: Session).Locked and sender ~= nil
+		and (sender :: EquipSender.Sender):Pending() == 0 then
+		EquipModel.reset(state, data.Loadouts :: any, data.Selected)
+		state.Choices = choices()
+		if view ~= nil then
+			view:Refresh(state, now())
+		end
+	end
+end
+
+local function onNotify(payload: any)
+	if type(payload) ~= "table" or payload.Kind ~= "LoadoutResult" then
+		return
+	end
+	local info = if type(payload.Data) == "table" then payload.Data else {}
+	if info.Ok == true then
+		return
+	end
+	local state = model
+	if state ~= nil and session ~= nil and not (session :: Session).Locked then
+		EquipModel.reset(state, data.Loadouts :: any, data.Selected)
+		if view ~= nil then
+			view:Refresh(state, now())
+		end
+		UiFx.PlaySound(UiFx.Sounds.Error)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Dev bridge (Studio)
+------------------------------------------------------------------------------------------------
+
+local function installDevBridge()
+	if not RunService:IsStudio() then
+		return
+	end
+	local existing = script:FindFirstChild("DevBridge")
+	if existing ~= nil then
+		existing:Destroy()
+	end
+	local bindable = Instance.new("BindableFunction")
+	bindable.Name = "DevBridge"
+	bindable.Archivable = false
+	bindable.OnInvoke = function(command: any, argument: any): any
+		if command == "Preview" then
+			if session ~= nil then
+				EquipController:Close("Preview")
+			end
+			local mode = if type(argument) == "table" and argument.Mode == "Join" then "Join" else "Respawn"
+			if mode == "Join" then
+				EquipController:OpenJoin({}, true)
+			else
+				local serverNow = Workspace:GetServerTimeNow()
+				openRespawn(serverNow + 10, serverNow + 10, serverNow + 5, true)
+			end
+		elseif command == "Pick" then
+			onPick(tonumber(argument) or 1)
+		elseif command == "Slot" then
+			onSlot(tonumber(argument) or 1)
+		elseif command == "Quick" then
+			onQuick(tonumber(argument) or 1)
+		elseif command == "Lock" then
+			lock("Dev")
+		elseif command == "Close" then
+			EquipController:Close("Dev")
+		elseif command ~= "State" then
+			error("EquipController DevBridge: unknown command " .. tostring(command), 0)
+		end
+		return EquipController:Inspect()
+	end
+	bindable.Parent = script
+	bridge = bindable
+end
+
+------------------------------------------------------------------------------------------------
+-- Lifecycle and public API
+------------------------------------------------------------------------------------------------
+
+function EquipController:Init()
+	if listening or #broken > 0 then
+		return
+	end
+	listening = true
+	for _, entry in { { "PlayerDataSync", onProfile }, { "Notify", onNotify } } do
+		local ok, connection = pcall(Net.Client.On, entry[1], entry[2])
+		if ok then
+			table.insert(connections, connection)
+		else
+			log:Warn("cannot listen to %s: %s", entry[1], tostring(connection))
+		end
+	end
+end
+
+function EquipController:Start()
+	if started then
+		return
+	end
+	started = true
+	if #broken > 0 then
+		log:Warn("off: %s", table.concat(broken, "; "))
+		return
+	end
+	local name = EquipController.ScreenName
+	bind(UiScreens:Get(name))
+	table.insert(connections, UiScreens.Bound:Connect(function(boundName: string)
+		if boundName == name then
+			bind(UiScreens:Get(name))
+		end
+	end))
+	table.insert(connections, UiScreens.Ready:Connect(function()
+		bind(UiScreens:Get(name))
+	end))
+	if Players.LocalPlayer ~= nil then
+		table.insert(connections, RunService.Heartbeat:Connect(onStep))
+	end
+	installDevBridge()
+end
+
+function EquipController:Stop()
+	for _, connection in connections do
+		pcall(function()
+			connection:Disconnect()
+		end)
+	end
+	table.clear(connections)
+	bindInput(false)
+	if view ~= nil then
+		view:Destroy()
+		view = nil
+	end
+	if blur ~= nil then
+		(blur :: BlurEffect):Destroy()
+		blur = nil
+	end
+	if bridge ~= nil then
+		(bridge :: BindableFunction):Destroy()
+		bridge = nil
+	end
+	gui = nil
+	session = nil
+	model = nil
+	listening = false
+	started = false
+end
+
+-- The lobby SPAWN (PLAN D2): opens the frame; its SPAWN calls actions.Spawn after the lock. false = not available
+-- (switched off, not bound, no profile yet): the caller deploys as before.
+function EquipController:OpenJoin(actions: { Spawn: (() -> ())?, Back: (() -> ())? }, preview: boolean?): boolean
+	if session ~= nil and not (session :: Session).Locked then
+		return true
+	end
+	if session ~= nil then
+		session = nil -- still fading out after BACK: a new press opens a fresh frame at once
+		model = nil
+	end
+	if preview ~= true and (not enabled() or script:GetAttribute("Join") == false or data.Source == "None") then
+		return false
+	end
+	if gui == nil or view == nil then
+		return false
+	end
+	session = {
+		Mode = "Join",
+		OpenedAt = now(),
+		DeathKey = nil,
+		RespawnAt = nil,
+		ReadyAt = nil,
+		Locked = false,
+		ClosedAt = nil,
+		Hidden = false,
+		Actions = actions,
+		Preview = preview == true,
+	}
+	return safeShow(session :: Session)
+end
+
+-- The lobby's F / SPAWN while the join frame is open (LobbyController.deploy): deploy with the picks.
+function EquipController:Confirm(): boolean
+	local s = session
+	if s == nil or s.Locked then
+		return false
+	end
+	if s.Mode == "Join" then
+		lock("Spawn")
+		return true
+	end
+	local respawn = EquipController.RespawnNow
+	return if respawn ~= nil then respawn() else false
+end
+
+-- UIController, just before it fires RequestRespawnNow: lock and send the picks first.
+function EquipController:BeforeRespawnNow()
+	local s = session
+	if s ~= nil and s.Mode == "Respawn" and not s.Locked then
+		lock("RespawnNow")
+	end
+end
+
+-- Pad A picks while the frame has the gamepad selection (PLAN D8): the Jump input's RESPAWN NOW waits for X then.
+function EquipController:BlocksJump(): boolean
+	local s = session
+	if s == nil or s.Locked or s.Hidden or gui == nil then
+		return false
+	end
+	local lastInput = UserInputService:GetLastInputType()
+	local pad = lastInput.Name:sub(1, 7) == "Gamepad"
+	local selected = GuiService.SelectedObject
+	return pad and selected ~= nil and selected:IsDescendantOf(gui :: ScreenGui)
+end
+
+-- The loadout the frame has selected (the lobby's RequestDeploy carries it: the select may not have synced yet).
+function EquipController:SelectedLoadout(): number?
+	local state = model
+	return if state ~= nil then state.Selected else nil
+end
+
+function EquipController:IsOpen(): boolean
+	return session ~= nil and not (session :: Session).Locked
+end
+
+function EquipController:Close(reason: string?)
+	local s = session
+	if s == nil then
+		return
+	end
+	if not s.Locked then
+		s.Locked = true
+		local t = now()
+		if sender ~= nil then
+			(sender :: EquipSender.Sender):Flush(t)
+		end
+		if view ~= nil then
+			view:Close(t)
+		end
+		if reason == "Back" and s.Actions ~= nil and s.Actions.Back ~= nil then
+			task.spawn(s.Actions.Back :: () -> ())
+		end
+	end
+	finishClose(s)
+end
+
+function EquipController:Inspect(): { [string]: any }
+	local s = session
+	local state = model
+	return {
+		Enabled = enabled(),
+		Broken = if #broken > 0 then table.concat(broken, "; ") else nil,
+		Bound = gui ~= nil and view ~= nil,
+		Source = data.Source,
+		Selected = data.Selected,
+		Session = if s ~= nil then { Mode = s.Mode, Locked = s.Locked, Hidden = s.Hidden, Preview = s.Preview } else nil,
+		Model = if state ~= nil then {
+			Phase = state.Phase,
+			Step = state.Step,
+			Selected = state.Selected,
+			Loadout = EquipModel.loadout(state),
+			Random = state.Random,
+			Choices = state.Choices,
+		} else nil,
+		Sender = if sender ~= nil then (sender :: EquipSender.Sender):Inspect() else nil,
+		View = if view ~= nil then view:Inspect() else nil,
+		DeathKey = deathKey,
+		InputBound = bound,
+	}
+end
+
+return EquipController

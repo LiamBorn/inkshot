@@ -1,0 +1,275 @@
+<title>Party Invite Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column led by the videos. The screen's own world: your frame's sky blue as the band, its navy card
+   plates as panels, the SENT green as "★ recommended", the INVITE blue chip, the red X as the warning colour. Display Luckiest
+   Guy (the game's face on this screen) for headings only, body Nunito Sans, numbers JetBrains Mono. */
+:root {
+  --bg: #eef4fb; --surface: #ffffff; --row: #e6eef8; --line: #cfdcec; --fg: #0d1626; --fg2: #3f4f68; --fg3: #6c7c95;
+  --band: #1f6fd6; --band-2: #63b2ec; --band-fg: #ffffff; --navy: #00051a; --plate: #0c1832;
+  --lime: #49f365; --lime-ink: #1d7a33; --lime-bg: #e3f8e8; --red: #c21143; --red-bg: #fde3ea; --amber: #8f5200; --amber-bg: #fff0d6;
+  --link: #0b58b8; --shadow: 0 1px 2px rgba(13, 22, 38, .06), 0 8px 22px rgba(13, 22, 38, .1);
+  --display: "Luckiest Guy", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #070b16; --surface: #0f1729; --row: #152039; --line: #22304f; --fg: #eef3fb; --fg2: #b7c4da; --fg3: #8796b0;
+  --band: #0c3d7d; --band-2: #1a5fae; --band-fg: #ffffff; --navy: #00051a; --plate: #0c1832;
+  --lime: #49f365; --lime-ink: #7dff9a; --lime-bg: #0e2a17; --red: #ff6b8e; --red-bg: #3a0d1a; --amber: #f2b45a; --amber-bg: #33240d;
+  --link: #8cc2ff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .34); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #070b16; --surface: #0f1729; --row: #152039; --line: #22304f; --fg: #eef3fb; --fg2: #b7c4da; --fg3: #8796b0;
+  --band: #0c3d7d; --band-2: #1a5fae; --band-fg: #ffffff; --navy: #00051a; --plate: #0c1832;
+  --lime: #49f365; --lime-ink: #7dff9a; --lime-bg: #0e2a17; --red: #ff6b8e; --red-bg: #3a0d1a; --amber: #f2b45a; --amber-bg: #33240d;
+  --link: #8cc2ff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .34); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 80px; }
+.band { background: linear-gradient(180deg, var(--band), var(--band-2)); color: var(--band-fg); }
+.band .wrap { padding-block: 40px 36px; }
+.chip { display: inline-block; font: 400 15px/1 var(--display); letter-spacing: .04em; background: #2b9dd7; color: #ffffff; -webkit-text-stroke: 3px #0b3a66; paint-order: stroke fill;
+  border-radius: 8px; padding: 6px 10px 3px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.55), 0 3px 0 rgba(0,0,0,.45); }
+.eyebrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 700 13px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; opacity: .95; }
+h1 { font: 400 clamp(38px, 6.4vw, 66px)/1.02 var(--display); margin: 16px 0 12px; text-wrap: balance; text-shadow: 3px 4px 0 rgba(0,0,0,.45); letter-spacing: .01em; }
+.lede { max-width: 70ch; font-size: 18px; margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fact { background: rgba(0, 5, 26, .38); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font: 400 21px var(--display); margin-right: 6px; color: var(--lime); }
+.note { margin-top: 22px; background: rgba(0, 5, 26, .38); border-radius: 12px; padding: 14px 16px; max-width: 80ch; font-size: 15px; }
+.note p { margin: 0 0 6px; max-width: none; } .note ul { margin: 6px 0 0; padding-left: 20px; }
+.note code { background: rgba(255,255,255,.14); padding: 1px 5px; border-radius: 4px; }
+.band a { color: #fff; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 14px; font-weight: 700; }
+nav.toc a { color: var(--band-fg); opacity: .9; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.4); }
+section { margin-top: 56px; scroll-margin-top: 16px; }
+h2 { font: 400 32px/1.12 var(--display); margin: 0 0 8px; text-wrap: balance; letter-spacing: .01em; }
+h3 { font: 800 19px/1.3 var(--body); margin: 24px 0 8px; }
+.sub { color: var(--fg2); max-width: 72ch; margin: 0 0 18px; }
+p, li { max-width: 76ch; }
+code { font-family: var(--mono); font-size: .86em; background: var(--row); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--link); }
+.star { color: var(--lime-ink); font-weight: 800; }
+.hero-video { margin-top: 18px; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vcard { margin: 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+.vcard figcaption { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 8px; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.gallery { display: grid; gap: 18px; margin-top: 16px; }
+.gallery.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gallery.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gallery figure { margin: 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
+.gallery img { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.gallery figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.wideimg { background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); margin-top: 14px; }
+.wideimg img { display: block; width: 100%; max-width: 100%; }
+.wideimg figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+th { font: 800 11.5px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.id { font: 700 13px var(--mono); white-space: nowrap; color: var(--fg2); }
+td.tw { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+tr.rec td:nth-child(3) { background: var(--lime-bg); }
+.pill { display: inline-block; font: 800 11px/1 var(--body); letter-spacing: .04em; padding: 4px 7px; border-radius: 999px; white-space: nowrap; background: var(--row); color: var(--fg2); }
+.pill.ok { background: var(--lime-bg); color: var(--lime-ink); } .pill.new { background: var(--amber-bg); color: var(--amber); } .pill.sys { background: var(--red-bg); color: var(--red); }
+.code { overflow-x: auto; background: var(--plate); color: #e3ebf8; border-radius: 12px; margin: 14px 0; box-shadow: var(--shadow); }
+.code pre { margin: 0; padding: 16px 18px; font: 12.5px/1.55 var(--mono); }
+.code code { background: none; padding: 0; color: inherit; font-size: inherit; }
+footer { margin-top: 60px; color: var(--fg3); font-size: 14px; }
+@media (max-width: 760px) { .vgrid, .gallery.g2, .gallery.g3 { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+</style>
+<header class="band"><div class="wrap">
+  <div class="eyebrow"><span class="chip">INVITE</span> InkShot · Party screen · 17 Nov 2026 · plan only, nothing built</div>
+  <h1>Your party screen in Roblox</h1>
+  <p class="lede">How your new YOUR PARTY / INVITE frame will look, move and scale in the game. The + next to PLAY opens it with your
+  SPAWN wipe, the lobby blurs while your squares sweep in, your party slides in from the left and the player cards rise row by row.
+  INVITE turns SENT, a friend's face flies into your party when they accept, ALL / FRIENDS and SEARCH swap the list in place, and
+  the X takes it all away.</p>
+  <p class="lede"><strong>Which frame:</strong> your message said "Weapons Frame" with a picture of this screen. The WEAPONS frame
+  already has <a href="https://claude.ai/artifact/AbbWbB2NKLSGksLe4LJCKm">its plan from this morning</a>, so this plan is for the
+  screen in your picture. It gives the live party screen (PartyUI, built 8 Nov) your new look and keeps its behaviour.</p>
+  <div class="facts">
+    <span class="fact"><b>7</b>videos</span><span class="fact"><b>15</b>cards + your party of 4</span>
+    <span class="fact"><b>≈ 0.7 s</b>open after the wipe</span><span class="fact"><b>≤ 0.3 s</b>every control</span>
+    <span class="fact"><b>5</b>device layouts</span><span class="fact"><b>22</b>decisions</span>
+  </div>
+  <div class="note"><p><strong>Your frame.</strong></p><p>(Splatoon UI <code>6bTQxv11dp3IMSu63qjgwm</code> → NewInkShot <code>2214:918</code>):</p>
+<ul><li><strong><code>2292:3354</code></strong>, your restyled copy (the group is named "LobbyHUDNewPolished1" in Figma): the blue-sky lobby window, the server status line (Los Angeles · 62ms · 60 FPS · Version 0.41), the square overlay, YOUR PARTY, your card + three empty slots, SEARCH, ALL / FRIENDS, the red X, and 15 player cards with blue INVITE buttons. You took the dot textures and the scroll bar out of this copy; the plan keeps them out.</li><li><code>2286:31</code> "Party Invite" is the board it was copied from (built 2026-11-17 from the other game's screenshot).</li><li>Your message said "Weapons Frame" with a picture of this screen. The WEAPONS frame already got its plan this morning (<code>reference/weapon_loadout_plan/</code>), so this plan is for the screen in your picture. Say if you meant WEAPONS.</li></ul></div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#watch">Videos</a><a href="#look">The look</a><a href="#check">Your frame vs the preview</a><a href="#pace">The pace</a>
+    <a href="#kept">Picks kept</a><a href="#roblox">In Roblox</a><a href="#elements">Every element</a><a href="#tweens">Every tween</a>
+    <a href="#effects">Effects</a><a href="#devices">Console, PC, mobile</a><a href="#decisions">Decisions</a><a href="#build">Building it</a><a href="#files">Files</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">Rendered frame by frame from your frame's own shapes and positions, in Roblox's Luckiest Guy and Montserrat, over today's lobby, at 1920 × 1080. Every number in the plan is the one these videos use, and they show every ★ choice.</p>
+  <div class="hero-video"><figure class="vcard wide"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video><figcaption><h3>Tour<span class="dur">21.5 s</span></h3><p>Today's lobby → the + next to PLAY → the SPAWN wipe → the open → hover cards → INVITE → SENT → the friend accepts and flies into your party → ALL → scroll → SEARCH "ma" → an empty slot → the X → back in the lobby with your new member in the row</p></figcaption></figure></div>
+  <div class="vgrid"><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video><figcaption><h3>Tour halfspeed<span class="dur">43 s</span></h3><p>The same at half speed</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/invite.jpg" src="videos/invite.mp4"></video><figcaption><h3>Invite<span class="dur">16 s</span></h3><p>Every INVITE state up close (×1.3): hover + sheen, SENT with the 60 s line, DECLINED (shake), NO ANSWER, accepted (JOINED! + flight), friends IN A MATCH and ON ROBLOX</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/party.jpg" src="videos/party.mp4"></video><figcaption><h3>Party<span class="dur">17 s</span></h3><p>Your party column: hover, member options (MAKE LEADER / REMOVE), a removal, three friends joining, a full party (every INVITE hides), the crown hopping to a new leader</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video><figcaption><h3>Console<span class="dur">17 s</span></h3><p>TV: A on the lobby's +, pad focus on the cards, A invites, RB tabs, Y search (on-screen keyboard), ◀ into your party, B closes</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video><figcaption><h3>Phone<span class="dur">15 s</span></h3><p>Phone (844 × 390 pt) touch layout: tap +, tap INVITE, swipe to scroll, tap ALL, tap SEARCH, tap the X</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video><figcaption><h3>Scaling<span class="dur">13 s</span></h3><p>The same screen on PC 16:9, ultrawide 21:9, console / TV (title-safe area marked), tablet 4:3 and phone 19.5:9</p></figcaption></figure></div>
+</section>
+
+<section id="look">
+  <h2>The look</h2>
+  <p class="sub">Stills from the same preview, with every ★.</p>
+  <div class="gallery g2"><figure><img loading="lazy" src="stills/rest.jpg" alt="★ Open (PC): the lobby blurred under your squares, YOUR PARTY, the FRIENDS tab first (D6), the status line (D4)"><figcaption><span class="star">★</span> Open (PC): the lobby blurred under your squares, YOUR PARTY, the FRIENDS tab first (D6), the status line (D4)</figcaption></figure><figure><img loading="lazy" src="stills/hover.jpg" alt="M2 · A hovered card: lifted 4 px, 3 % bigger, your white outline"><figcaption>M2 · A hovered card: lifted 4 px, 3 % bigger, your white outline</figcaption></figure><figure><img loading="lazy" src="stills/sent.jpg" alt="M4 · INVITE → SENT: green, the 60 s line draining (shown ×1.3)"><figcaption>M4 · INVITE → SENT: green, the 60 s line draining (shown ×1.3)</figcaption></figure><figure><img loading="lazy" src="stills/joined.jpg" alt="E6 · Potato joined: their slot filled, your crown on (D8), the grid closed the gap"><figcaption>E6 · Potato joined: their slot filled, your crown on (D8), the grid closed the gap</figcaption></figure><figure><img loading="lazy" src="stills/all.jpg" alt="M5 · ALL: the white plate moved, everyone in this lobby server"><figcaption>M5 · ALL: the white plate moved, everyone in this lobby server</figcaption></figure><figure><img loading="lazy" src="stills/search.jpg" alt="M6 · SEARCH “ma”: only the matches, slid into place; ✕ to clear"><figcaption>M6 · SEARCH “ma”: only the matches, slid into place; ✕ to clear</figcaption></figure><figure><img loading="lazy" src="stills/options.jpg" alt="M11 · Member options beside the slot: MAKE LEADER / REMOVE (D14)"><figcaption>M11 · Member options beside the slot: MAKE LEADER / REMOVE (D14)</figcaption></figure><figure><img loading="lazy" src="stills/full.jpg" alt="E7 · A full party (4 / 4): every INVITE hidden (your hide-until-usable rule)"><figcaption>E7 · A full party (4 / 4): every INVITE hidden (your hide-until-usable rule)</figcaption></figure></div>
+  <h3>Devices</h3>
+  <div class="gallery g2"><figure><img loading="lazy" src="stills/console.jpg" alt="Console / TV: ×0.92 title-safe, LB / RB above the tabs, Y on SEARCH, B on the X, A on the focused INVITE"><figcaption>Console / TV: ×0.92 title-safe, LB / RB above the tabs, Y on SEARCH, B on the X, A on the focused INVITE</figcaption></figure><figure><img loading="lazy" src="stills/phone.jpg" alt="Phone (844 × 390 pt): party column left, two big columns, the top row across"><figcaption>Phone (844 × 390 pt): party column left, two big columns, the top row across</figcaption></figure><figure><img loading="lazy" src="stills/tablet.jpg" alt="Tablet 4:3: party column ×0.95, two columns ×1.18"><figcaption>Tablet 4:3: party column ×0.95, two columns ×1.18</figcaption></figure><figure><img loading="lazy" src="stills/ultrawide.jpg" alt="Ultrawide 21:9: the board centred, the lobby and squares fill the sides"><figcaption>Ultrawide 21:9: the board centred, the lobby and squares fill the sides</figcaption></figure></div>
+</section>
+
+<section id="check">
+  <h2>Your frame vs the preview</h2>
+  <p class="sub">Top: your frame <code>2292:3354</code> exported from Figma. Bottom: the preview drawn from its geometry, with your frame's copy and pictures, on its own background. Mean difference 1.86 / 255.</p>
+  <figure class="wideimg"><img loading="lazy" src="stills/figma_vs_preview.jpg" alt="Your Figma frame above the preview"><figcaption>Figma above, preview below: title, dashes, cards, slots, tabs, X and status line line up.</figcaption></figure>
+</section>
+
+<section id="pace"><h2>The pace (no recording this time)</h2><div class="tbl"><table><thead><tr><th>Rule</th><th>Value</th></tr></thead><tbody>
+<tr><td>Any control (hover, press, tab, toggle)</td><td>≤ 0.30 s, Quad / Cubic Out; presses squash 0.92 → 1.06 → 1 in 0.26 s</td></tr>
+<tr><td>The open</td><td>the SPAWN wipe at menu speed (≈ 0.8 s, your 11-06 3× speed), then everything is in ≈ 0.7 s after the reveal</td></tr>
+<tr><td>Lists (tabs, search)</td><td>content first: the old cards go in 0.10–0.12 s, the new ones rise in 25 ms apart</td></tr>
+<tr><td>Pop-ins (X, tabs, faces, crown, ✕)</td><td class="tw">Roblox Back Out, ≤ 0.25 s</td></tr>
+<tr><td>What never happens</td><td>no idle loops, no bouncing panels, no ink, no wipe on close; only the search caret blinks while you type</td></tr>
+</tbody></table></div>
+<p>---</p></section>
+<section id="kept"><h2>Your earlier picks this plan keeps</h2><ul><li><strong>10-13 (ui-frame-open-wipe):</strong> menus open with the SPAWN splat wipe; <strong>no wipe on close.</strong> 11-06: the wipe runs 3× faster for menus.</li><li><strong>11-17 (WEAPONS, "Remove the ink splats within the plan"; SELECT A MODE D8):</strong> <strong>no ink</strong> on this screen. The live PartyUI has <code>InkFx = true</code> (left-end splats on its tags); this look turns it off (D2). The SPAWN wipe is a wipe, not a splat, so it stays.</li><li><strong>11-17, your copy of this frame:</strong> the dot textures (ui-resources Halftone by Niki) and the scroll bar are gone. The plan doesn't add them back (D16).</li><li><strong>11-04 (hide-until-usable):</strong> buttons you can't use are hidden, not greyed: INVITE hides when the party is full, while a match search runs, and on friends who are in a match.</li><li><strong>11-08 PartyUI picks (live in WIP):</strong> a party of 4; FRIENDS opens first (D22); anyone in the party may invite (<code>MembersCanInvite</code> true); the invite lives 60 s (<code>InviteTtl</code>); friends not in InkShot get Roblox's game invite (D19); the privacy setting (D18); the crown marks the leader; the row next to PLAY shows every head (D15, <code>RowStyle "Heads"</code>); the invite notification shows over menus (<code>ToastOverMenus</code>); P opens and closes; LB / RB (Q / E) switch tabs; Y focuses search; B / Backspace closes the options, then the search, then the screen.</li><li><strong>11-16 (SELECT A MODE D7):</strong> the red X shows on every device. Here the X <em>is</em> BACK, so it must.</li><li><strong>10-05:</strong> your party plays on one team (live MatchFormer).</li><li><strong>Live Reduce Motion:</strong> your Reduce Motion is on and ignored game-wide; nothing here changes that.</li></ul>
+<p><strong>Reversals of your picks in this plan:</strong> none. Two live behaviours change because your frame draws them differently, both behind the new look's Version switch (D1): the opening tab stays FRIENDS (live) although your frame shows ALL (D6), and empty slots show (your frame) where live hides them (D11).</p>
+<p>---</p></section>
+<section id="roblox"><h2>How it will look in Roblox</h2><ul><li><strong>Text:</strong> Luckiest Guy (<code>Enum.Font.LuckiestGuy</code>) for the title, names, labels and the X; Montserrat ExtraBold for usernames and the status line. The importer keeps your Figma sizes (Luckiest Guy needs its own size factor in the binder's refit; live uses FredokaOne's 1.155).</li><li><strong>Shapes:</strong> every plate is a slanted quad (cards, slots, tabs, SEARCH, the X, INVITE's rim and face). Each is an uploaded white picture tinted with <code>ImageColor3</code>, so a state change is a colour tween, not a new picture. Card drop shadows are baked into a shadow picture under the plate (Roblox has no drop shadow).</li><li><strong>The square overlay:</strong> a tiled ImageLabel of your ui-resources grid (rotated 11.01°, tile 0.44523) under a UIGradient for the measured fade (0 % top-right → 33 % bottom-left, 11 stops).</li><li><strong>The rounded #BFBFBF window</strong> is your preview frame, not UI: in game the live lobby sits behind, blurred.</li></ul>
+<h3>Screen tree</h3>
+<div class="code"><pre><code>StarterGui.UI.PartyScreen   (Version &quot;PartyInvite&quot;; the PartyUI gui parked in Drafts = the rollback)
+  DisplayOrder 37 (Menu layer, Order −3), IgnoreGuiInset, ScreenInsets DeviceSafeInsets, ZIndexBehavior Sibling
+  Squares        tiled ImageLabel + UIGradient (full screen, outside the board so wide screens fill)
+  ServerStatus   Region, Pin, Ping, FPS, Version (the match HUD&#x27;s ServerStatus module, D4)   [hidden on touch]
+  Board          16:9, AnchorPoint 0.5 / 0.5, Position 0.5 / 0.5
+    PartyColumn  Title &quot;YOUR PARTY&quot; · Dashes (9) · You { Shadow, Plate, Outline, Avatar, Name, Device, Username, Crown }
+                 Slot2..4 { Shadow, Plate (30 % empty → 100 % filled), Outline, Plus, Flash, Member { Avatar, Name, Device, Username, Crown } }
+                 Options { MakeLeader, Remove | LeaveParty }
+    TopRow       Search { Plate, Outline, Placeholder, Box (TextBox), Caret, Clear } · Tabs { All, Friends, Selector (white) } · Close { Rim, Face, X }
+    Grid         ScrollingFrame (clips at the screen&#x27;s bottom edge) › CardTemplate { Shadow, Plate, Outline, Avatar, Name, Username, Where,
+                 Invite { Rim, Face, Sheen, Label, Timer, PadA } }
+    Empty        &quot;No players match “ma”&quot; / &quot;None of your friends are online&quot; / &quot;Nobody else is in this lobby yet&quot;</code></pre></div>
+<h3>Copy fixes (your frame's placeholders)</h3>
+<div class="tbl"><table><thead><tr><th>Placeholder</th><th>Becomes</th><th>Why</th></tr></thead><tbody>
+<tr><td>"night" / "@nightycode", the PC icon</td><td>your DisplayName / @Name, your device</td><td>live data (your frame's names came from the other game)</td></tr>
+<tr><td>The 15 names, usernames and pictures</td><td>the people in this lobby server (ALL) or your online friends (FRIENDS); <code>AvatarHeadShot</code> 150</td><td>live data</td></tr>
+<tr><td>"Los Angeles"</td><td>your country until a server-city service exists (D7)</td><td>live <code>ServerRegion</code> is never written</td></tr>
+<tr><td>"62ms", "60 FPS"</td><td>live ping and FPS, coloured by level (green ≥ 50 FPS, yellow 30–49, red &lt; 30)</td><td>the live status helpers</td></tr>
+<tr><td>"Version 0.41"</td><td>"Version &lt;place version&gt;" (D5)</td><td>automatic, as your lobby</td></tr>
+<tr><td>INVITE only</td><td>INVITE · SENT · JOINED! · DECLINED · NO ANSWER (D13)</td><td>the live card states, in short words that fit the button</td></tr>
+</tbody></table></div>
+<p>---</p></section>
+<section id="elements"><h2>Every element, mapped to the game</h2><p><span class="pill ok" title="live">✅ live</span> live, restyle only · <span class="pill new" title="small client work">🆕 small client work</span> small client work · <span class="pill sys" title="new system">🔧 new system</span> a new system. Full map with line numbers: <code>code_map/CODE_MAP.md</code>.</p>
+<div class="tbl"><table><thead><tr><th>Element</th><th>Live code / field</th><th>Status</th></tr></thead><tbody>
+<tr><td>Lobby behind + blur</td><td><code>Lighting.PartyBlur</code> 0 → 12 in 0.15 s (PartyController)</td><td><span class="pill ok" title="live">✅ live</span></td></tr>
+<tr><td>Square overlay</td><td>none on any lobby screen</td><td><span class="pill new" title="small client work">🆕 small client work</span> picture + UIGradient</td></tr>
+<tr><td>Server status line</td><td>lobby <code>HudCorner</code> (hidden under menus); <code>GameplayHUDNew.ServerStatus</code> module reusable</td><td><span class="pill new" title="small client work">🆕 small client work</span> (a Root + <code>ServerStatus.new</code>)</td></tr>
+<tr><td>"Los Angeles"</td><td><code>ServerRegion</code> read, never written; falls back to your country</td><td><span class="pill sys" title="new system">🔧 new system</span> (D7: keep the country)</td></tr>
+<tr><td>YOUR PARTY + dashes</td><td><code>PartyColumn.Header.Title</code> "PARTY"; dashes new</td><td><span class="pill ok" title="live">✅ live</span> text · <span class="pill new" title="small client work">🆕 small client work</span> dashes</td></tr>
+<tr><td>Your card: avatar, name, @username</td><td><code>Members.Member1</code> (headshot, DisplayName, "@" .. Name)</td><td><span class="pill ok" title="live">✅ live</span></td></tr>
+<tr><td>Device icon: yours</td><td><code>PartyController device()</code> → PC / Touch / Pad</td><td><span class="pill new" title="small client work">🆕 small client work</span></td></tr>
+<tr><td>Device icon: other members</td><td>nothing replicates another player's device</td><td><span class="pill sys" title="new system">🔧 new system</span> small self-report (D9)</td></tr>
+<tr><td>Crown</td><td class="tw"><code>Member.Crown</code>, pops 0.25 s Back Out</td><td><span class="pill ok" title="live">✅ live</span> (D8: from 2+)</td></tr>
+<tr><td>Three empty slots</td><td><code>Member2..4</code> exist but hide when empty</td><td><span class="pill new" title="small client work">🆕 small client work</span> empty look (D11)</td></tr>
+<tr><td>SEARCH</td><td><code>Search.Box</code> TextBox, filters on every keystroke, <code>ClearBtn</code></td><td><span class="pill ok" title="live">✅ live</span> (placeholder "SEARCH", plate)</td></tr>
+<tr><td>ALL / FRIENDS</td><td><code>Tabs.AllTab</code> / <code>FriendsTab</code>, Q / E / LB / RB</td><td><span class="pill ok" title="live">✅ live</span> (white selected plate is new)</td></tr>
+<tr><td>The X</td><td>= <code>PartyColumn.BackBtn</code> → <code>actions.Back</code>; B / Backspace / P</td><td><span class="pill ok" title="live">✅ live</span> (moved + new art)</td></tr>
+<tr><td>3-column grid</td><td><code>InviteColumn.Grid</code> ScrollingFrame, 3 columns (new card size 275 × 153, pitch 290.88 × 166.56)</td><td><span class="pill ok" title="live">✅ live</span> (geometry)</td></tr>
+<tr><td>Card avatar / name / @username</td><td><code>CardTemplate</code></td><td><span class="pill ok" title="live">✅ live</span></td></tr>
+<tr><td>Blue INVITE + states</td><td><code>CardTemplate.Tag</code> + <code>PartyModel.tag</code> (Invite, GameInvite, sent, joined, declined, no answer)</td><td><span class="pill new" title="small client work">🆕 small client work</span> look + words (<code>PartyModel.spec</code> pins the old words)</td></tr>
+<tr><td>IN A MATCH / ON ROBLOX</td><td><code>Where</code> = InGame / Elsewhere; <code>ShowInMatch</code> false today</td><td><span class="pill new" title="small client work">🆕 small client work</span> (D12)</td></tr>
+<tr><td>Member options, LEAVE PARTY</td><td><code>Options { MakeLeaderBtn, RemoveBtn }</code>, <code>LeaveBtn</code></td><td><span class="pill ok" title="live">✅ live</span> (moved, D14)</td></tr>
+<tr><td>Count pill "n/4"</td><td><code>Header.Count</code></td><td>dropped (D15)</td></tr>
+<tr><td>Scroll bar</td><td><code>InviteColumn.Scrollbar</code></td><td>dropped (D16, your copy)</td></tr>
+<tr><td>A second look + rollback</td><td>no Version dispatcher yet (GamemodesController's <code>binderModule</code> is the pattern)</td><td><span class="pill new" title="small client work">🆕 small client work</span></td></tr>
+<tr><td>Touch layouts</td><td><code>PartyLayout.touch</code> rects are PartyUI's</td><td><span class="pill new" title="small client work">🆕 small client work</span></td></tr>
+</tbody></table></div>
+<p>Counts: <span class="pill ok" title="live">✅ live</span> 14 · <span class="pill new" title="small client work">🆕 small client work</span> 10 · <span class="pill sys" title="new system">🔧 new system</span> 2 (the city, other players' devices).</p>
+<p>---</p></section>
+<section id="tweens"><h2>Motion: every tween</h2><p>The pace rule: every control ≤ 0.30 s; the whole open ≈ 0.7 s after the wipe's reveal. Times are seconds after the moment.</p>
+<div class="tbl"><table><thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo</th></tr></thead><tbody>
+<tr><td class="id">M1</td><td>Open (after the SPAWN wipe reveals, +0.05)</td><td>E2 squares sweep in</td><td>0.36 s Cubic Out</td></tr>
+<tr><td></td><td></td><td>YOUR PARTY drops in (Y −14 → 0) + fade</td><td>0.15 s Cubic Out, +0.05</td></tr>
+<tr><td></td><td></td><td>the 9 dashes draw left → right (X-scale 0 → 1)</td><td class="tw">0.10 s Quad Out each, from +0.09, 18 ms apart</td></tr>
+<tr><td></td><td></td><td>your card slides in (X −40 → 0) + fade 0.12 s; its face pops 0.85 → 1</td><td class="tw">0.24 s Cubic Out, +0.08; face 0.22 s Back Out, +0.18</td></tr>
+<tr><td></td><td></td><td>the slots rise (Y +16 → 0) + fade 0.16 s</td><td>0.22 s Cubic Out, +0.15, 50 ms apart</td></tr>
+<tr><td></td><td></td><td>SEARCH drops (Y −16 → 0) + fade 0.14 s</td><td>0.20 s Cubic Out, +0.06</td></tr>
+<tr><td></td><td></td><td>the tabs pop (UIScale 0.8 → 1) + fade 0.12 s</td><td class="tw">0.20 s Back Out, +0.10, 40 ms apart</td></tr>
+<tr><td></td><td></td><td>the X pops (UIScale 0.6 → 1) + fade 0.12 s</td><td class="tw">0.18 s Back Out, +0.12</td></tr>
+<tr><td></td><td></td><td>the cards rise (Y +30 → 0) + fade 0.14 s; faces pop 0.85 → 1; INVITE slides in (X +18 → 0)</td><td class="tw">0.24 s Cubic Out from +0.14 + 45 ms per row + 30 ms per column; face 0.20 s Back Out +0.08; INVITE 0.20 s Cubic Out +0.10</td></tr>
+<tr><td class="id">M2</td><td>Hover / pad focus on a card</td><td>lifts 4 px, grows 3 %, your white outline (3 px, 4 px out) fades in and settles 0.96 → 1; the face grows 6 %</td><td class="tw">0.12 s Quad Out; outline 0.10 s fade + 0.16 s Back Out; face 0.14 s. Leave: 0.10 s</td></tr>
+<tr><td class="id">M3</td><td>Hover / focus INVITE</td><td>grows 6 %, the label lifts 2 px; E3 sheen crosses once</td><td class="tw">0.10 s Quad Out; sheen 0.32 s Quad Out</td></tr>
+<tr><td class="id">M4</td><td>Press INVITE</td><td class="tw">squash 0.92 → 1.06 → 1; at +0.09 the label folds (Y-scale 1 → 0, 0.08 s Quad In), turns SENT (green), unfolds (0.14 s Back Out); the timer line fades in and drains for 60 s</td><td class="tw">press 0.06 + 0.10 + 0.10 s Quad Out; line 0.12 s fade, 60 s Linear</td></tr>
+<tr><td class="id">M4a</td><td>The answer: declined</td><td>E5: DECLINED in red with a shake (±5 px, 3 swings); after 1.4 s INVITE again (same fold)</td><td>shake 0.24 s; fold 0.07 + 0.14 s</td></tr>
+<tr><td class="id">M4b</td><td>The answer: no answer (60 s)</td><td>NO ANSWER in grey for 1.4 s, then INVITE</td><td>as M4a, no shake</td></tr>
+<tr><td class="id">M4c</td><td>The answer: accepted</td><td>E6 (below)</td><td></td></tr>
+<tr><td class="id">M5</td><td>Tabs</td><td>hover grows 5 % + the white outline on the idle tab; press squash; the white plate slides to the other tab and changes width; the labels swap colour (navy ↔ white); the old cards fade; the list scrolls to the top; the new cards rise in (Y +18 → 0, fade 0.12 s, 25 ms apart, ≤ 9 staggered), faces pop 0.9 → 1</td><td class="tw">hover 0.10 s; plate 0.18 s Cubic Out; old cards 0.10 s Quad In; new cards from +0.11, 0.18 s Cubic Out; faces 0.18 s Back Out</td></tr>
+<tr><td class="id">M6</td><td>SEARCH</td><td>hover grows 2 % + outline; click: outline stays, the placeholder dims to 40 %, a caret blinks (0.5 s); each keystroke filters: misses shrink to 0.9 and fade, the rest slide to their new places, newcomers fade in; ✕ pops in; ✕ clears</td><td class="tw">0.10 s; misses 0.12 s Quad In; slides 0.22 s Cubic Out, 25 ms apart; newcomers 0.14 s fade + 0.18 s Cubic Out from +0.06; ✕ 0.20 s Back Out</td></tr>
+<tr><td class="id">M7</td><td>Scroll</td><td>wheel: one card row per tick; pad: moving focus past the edge scrolls a row; touch: the list follows the finger and settles on the nearest row</td><td class="tw">0.18 s Quad Out; touch settle 0.18–0.42 s Cubic Out</td></tr>
+<tr><td class="id">M8</td><td>The X</td><td>hover grows 8 %, the rim brightens (#F21B52 → #FF4F7A), outline; press squash, then M10</td><td class="tw">0.10 s Quad Out</td></tr>
+<tr><td class="id">M9</td><td>Party slots</td><td>hover grows 3 % + outline; an empty slot shows a "+" (UIScale 0.7 → 1) and its plate goes 30 % → 42 %; a click on an empty slot opens FRIENDS with SEARCH focused</td><td class="tw">0.10 s; "+" 0.20 s Back Out</td></tr>
+<tr><td class="id">M10</td><td>Close (X, B, Backspace, P)</td><td>the cards drop (Y +24) and fade, last first; your party slides left (X −30) and fades; the header and top row fade; the squares fade; the blur lifts (live 0.15 s); no wipe</td><td>cards 0.14 s Quad In, 12 ms apart; party 0.16 s Quad In, 30 ms apart; header 0.14 s (+0.04); squares 0.18 s (+0.12); gone at 0.38 s</td></tr>
+<tr><td class="id">M11</td><td>Member options</td><td>a click on a member's slot (leader only) slides MAKE LEADER (white) and REMOVE (red) out beside it; REMOVE empties the slot and the player's card comes back to the grid; MAKE LEADER hops the crown; your own card's click shows LEAVE PARTY (in a party of 2+)</td><td class="tw">bars 0.20 s Cubic Out + 0.10 s fade, 40 ms apart; close 0.12 s Quad In; slot empties 0.16–0.18 s; crown hop 0.30 s Cubic In-Out (70 px arc), lands 0.25 s Back Out</td></tr>
+<tr><td class="id">M12</td><td>Pad focus</td><td>the focused thing wears its hover look (M2 / M3 / M5 / M6 / M8 / M9); an A glyph pops on the focused card's INVITE</td><td class="tw">glyph 0.18 s Back Out + 0.10 s fade</td></tr>
+</tbody></table></div></section>
+<section id="effects"><h2>Effects</h2><div class="tbl"><table><thead><tr><th>#</th><th>Effect</th><th>Where / Roblox</th></tr></thead><tbody>
+<tr><td class="id">E1</td><td>The lobby blurs behind the screen</td><td>live <code>Lighting.PartyBlur</code> 12 (0.15 s Quad)</td></tr>
+<tr><td class="id">E2</td><td>The squares sweep in from the bottom-left on open</td><td>a UIGradient offset tween on the Squares ImageLabel, 0.36 s Cubic Out</td></tr>
+<tr><td class="id">E3</td><td>A sheen crosses INVITE on hover / focus</td><td class="tw">a white gradient frame clipped by the face (CanvasGroup-free: a ClipsDescendants frame), X −60 → 140, 0.32 s Quad Out</td></tr>
+<tr><td class="id">E4</td><td>SENT: the label folds and unfolds, green, the 60 s line</td><td><code>ImageColor3</code> tweens on rim / face, the label's UIScale Y</td></tr>
+<tr><td class="id">E5</td><td>DECLINED: a short shake</td><td>Position offset ±5 px, 3 swings, 0.24 s</td></tr>
+<tr><td class="id">E6</td><td>Joined: JOINED! on the button; the face flies into your first free slot along a 60 px arc; the card shrinks away; the grid closes the gap; the slot fills (plate 30 % → 100 %, 0.18 s), flashes a white outline (0.25 s), the face pops, the name stamps 1.15 → 1, the username and device fade in; your crown pops on with the first member</td><td class="tw">flight 0.34 s Cubic In-Out from +0.26; card out 0.16 s Quad In at +0.38; reflow 0.22 s Cubic Out at +0.55; slot at +0.60; crown 0.25 s Back Out at +0.64. The flying face is a clone in a top-level frame</td></tr>
+<tr><td class="id">E7</td><td>A full party: every INVITE pops away; a free slot brings them back</td><td class="tw">UIScale → 0 + fade 0.16 s, 15 ms apart; back 0.6 → 1, 0.24 s Back Out</td></tr>
+</tbody></table></div><h3>Left out on purpose</h3><p>Ink of any kind (your 11-17 rule), idle shimmer on cards, bouncing panels, a scroll bar (your copy removed it), the count pill (the slots show the count), dot textures (your copy removed them).</p><h3>The Luau shape</h3><p>One <code>PartyInviteMotion</code> module holds §5 as data (<code>Open = { title = { 0.15, "Cubic", "Out", 0.05 }, … }</code>) beside the binder, with the switches <code>Squares</code>, <code>Sheen</code>, <code>Status</code>, <code>Devices</code>, <code>Crown</code>. A <code>tween(obj, ms, style, dir, goal, delayMs)</code> helper runs every row; delays are <code>task.delay</code> on the same clock; fades walk each descendant's transparency (no CanvasGroups, so text stays crisp).</p>
+<p>---</p></section>
+<section id="devices"><h2>Scaling: PC, console, tablet and phone</h2><div class="tbl"><table><thead><tr><th>Device</th><th>Layout</th><th>What changes</th></tr></thead><tbody>
+<tr><td>PC 16:9</td><td>your board 1:1, <code>scale = min(W / 1920, H / 1080)</code>, centred</td><td>nothing</td></tr>
+<tr><td>Ultrawide 21:9 / 4:3 PC</td><td>the board centred</td><td>the lobby, the blur and the squares fill the whole screen (no bars)</td></tr>
+<tr><td>Console / TV</td><td>the board ×0.92 inside the title-safe area</td><td>pad glyphs: LB / RB above the tabs, Y on SEARCH, B on the X, A on the focused INVITE; the status line stays</td></tr>
+<tr><td>Tablet (touch, ≥ 500 pt tall)</td><td>party column on the left at ×0.95; two columns of cards at ×1.18; SEARCH (narrower), the tabs and the X across the top</td><td>no status line; tap targets ≥ 44 pt</td></tr>
+<tr><td>Phone (touch, &lt; 500 pt tall; 844 × 390 pt)</td><td>party column at ×0.78 (fills the height) in the left safe area; two columns at ×1.2; the top row at ×1.15, the X at ×0.75</td><td>no status line; usernames on cards 11 pt (your own in the party column 9 pt); INVITE's hit area is the card's whole bottom-right quarter (≥ 44 pt); tabs padded to 44 pt</td></tr>
+</tbody></table></div>
+<h3>Gamepad graph</h3>
+<ul><li><strong>Open:</strong> from the lobby, D-pad to your party's + and A (live), or P on a keyboard.</li><li><strong>First focus:</strong> the first card; if the list is empty, SEARCH; else the X.</li><li><strong>▲▼◀▶</strong> move through the grid (<code>UiFx.LinkGrid</code>). ▲ from the top row → the tabs / SEARCH; ◀ from the first column → your party column (your card, then the slots); ▶ from your party → the grid.</li><li><strong>A</strong> invites (on a card), opens options (on a member, leader only), focuses SEARCH (on SEARCH).</li><li><strong>LB / RB</strong> switch tabs (focus goes to the first card). <strong>Y</strong> focuses SEARCH (Roblox's on-screen keyboard).</li><li><strong>B</strong> closes the options, then the search, then the screen. <strong>X</strong> is free (unused here).</li></ul>
+<h3>Touch</h3>
+<p>Press on touch-down; drag scrolls; the keyboard opens for SEARCH; no hover look (the outline only shows on a long press).</p>
+<p>---</p></section>
+<section id="decisions"><h2>Decisions (<span class="star">★</span> = recommended; the videos show the <span class="star">★</span> choices)</h2>
+  <p class="sub">The videos show every ★. Say “add the ★ picks” to take them all, or name a D number to change one.</p><div class="tbl"><table><thead><tr><th>#</th><th>Question</th><th><span class="star">★</span> Recommendation</th><th>Other options</th></tr></thead><tbody>
+<tr class="rec"><td class="id">D1</td><td>How does the new look go in?</td><td><span class="star">★</span> A Version switch on <code>UI.PartyScreen</code> ("PartyInvite"); PartyUI stays as the one-value rollback</td><td>replace PartyUI outright</td></tr>
+<tr class="rec"><td class="id">D2</td><td>Ink?</td><td><span class="star">★</span> none (your 11-17 rule); <code>InkFx = false</code> for this look</td><td>PartyUI's left-end splats</td></tr>
+<tr class="rec"><td class="id">D3</td><td>Open / close</td><td><span class="star">★</span> your SPAWN wipe on open, no wipe on close (10-13)</td><td>fade only</td></tr>
+<tr class="rec"><td class="id">D4</td><td>The server status line</td><td><span class="star">★</span> on this screen on PC and console, as drawn (the match HUD's <code>ServerStatus</code> module); hidden on touch</td><td>phone too (ping + FPS only) · none</td></tr>
+<tr class="rec"><td class="id">D5</td><td>"Version 0.41"</td><td><span class="star">★</span> automatic "Version &lt;place version&gt;" (your lobby's D12)</td><td>a fixed version string attribute</td></tr>
+<tr class="rec"><td class="id">D6</td><td>Which tab opens first?</td><td><span class="star">★</span> FRIENDS (your 11-08 D22, live), the last tab kept for the session</td><td>ALL, as your frame shows</td></tr>
+<tr class="rec"><td class="id">D7</td><td>"Los Angeles"</td><td><span class="star">★</span> your country (live fallback) until you approve a server-city service</td><td>build it (HTTP + a geo-IP service)</td></tr>
+<tr class="rec"><td class="id">D8</td><td>The crown</td><td><span class="star">★</span> on the leader once the party has 2+ (as the lobby row); solo shows none, as drawn</td><td>always (live) · never</td></tr>
+<tr class="rec"><td class="id">D9</td><td>Device icons</td><td><span class="star">★</span> for everyone (a small cosmetic self-report)</td><td>your own only · none</td></tr>
+<tr class="rec"><td class="id">D10</td><td>Card order in YOUR PARTY</td><td><span class="star">★</span> you on top (it's your party); the crown shows who leads</td><td>live: the leader always in slot 1</td></tr>
+<tr class="rec"><td class="id">D11</td><td>Empty slots</td><td><span class="star">★</span> shown faded, as drawn; hover "+", click → FRIENDS + SEARCH</td><td>hidden (live)</td></tr>
+<tr class="rec"><td class="id">D12</td><td>Friends not in this server</td><td><span class="star">★</span> IN A MATCH (orange, small, no button); ON ROBLOX (grey line, INVITE = Roblox's game invite)</td><td>hide in-a-match friends (live)</td></tr>
+<tr class="rec"><td class="id">D13</td><td>Button words</td><td><span class="star">★</span> INVITE · SENT · JOINED! · DECLINED · NO ANSWER (short, they fit)</td><td>live long copy ("Click to invite to your party")</td></tr>
+<tr class="rec"><td class="id">D14</td><td>Member options</td><td><span class="star">★</span> MAKE LEADER / REMOVE slide out beside the slot; LEAVE PARTY on your own card</td><td>a LEAVE PARTY bar under the slots</td></tr>
+<tr class="rec"><td class="id">D15</td><td>Count pill "n/4"</td><td><span class="star">★</span> dropped (the four slots show it)</td><td>next to the title</td></tr>
+<tr class="rec"><td class="id">D16</td><td>Scroll bar</td><td><span class="star">★</span> none (you removed it); the cut bottom row shows there's more</td><td>a thin bar while scrolling only</td></tr>
+<tr class="rec"><td class="id">D17</td><td>An invite to you while this screen is open</td><td><span class="star">★</span> the notification lands in the free strip right of the grid, under the X</td><td>under the leaderboard (it would cover the X and status)</td></tr>
+<tr class="rec"><td class="id">D18</td><td>Phone / tablet</td><td><span class="star">★</span> party column + two big columns of cards (§6)</td><td>the board scaled down (usernames ≈ 4 pt on phones)</td></tr>
+<tr class="rec"><td class="id">D19</td><td>Console focus</td><td><span class="star">★</span> the hover look + pad glyphs, first focus the first card</td><td>a separate focus ring</td></tr>
+<tr class="rec"><td class="id">D20</td><td>Behind the screen</td><td><span class="star">★</span> the lobby blurred (Blur 12, live) + your squares, no dark scrim</td><td>also the live 20 % black scrim</td></tr>
+<tr class="rec"><td class="id">D21</td><td>Avatars</td><td><span class="star">★</span> square <code>AvatarHeadShot</code> 150 in your avatar box (no circle)</td><td>the live circle crop</td></tr>
+<tr class="rec"><td class="id">D22</td><td>The X</td><td><span class="star">★</span> on every device (it is BACK here; your SELECT A MODE D7)</td><td>touch only</td></tr>
+</tbody></table></div>
+<p>---</p></section>
+<section id="build"><h2>Building it (when you say go)</h2><ol><li><strong>Figma:</strong> your copy <code>2292:3354</code> is 1920 × 1080 and import-ready (its overlay is inside the Board Clip). The states the importer needs as separate art: the white selector tab, the INVITE rim / face (white, tinted per state), a filled slot.</li><li><strong>Import</strong> with <code>figma-roblox-ui-import --board</code> into <code>StarterGui.UI.Drafts.PartyScreen_PartyInvite</code>.</li><li><strong>A Version dispatcher</strong> in <code>PartyController.bindScreen</code> (GamemodesController's <code>binderModule</code> pattern): gui <code>Version "PartyInvite"</code> → a new <code>PartyInviteScreen</code> binder with the <strong>same contract</strong> as <code>PartyScreen</code> (<code>bind(gui, actions)</code>, <code>SetView</code>, <code>GetTab</code>, <code>GetQuery</code>, <code>SetShown</code>, <code>PlayIntro</code>, <code>Step</code>, <code>CycleTab</code>, <code>FocusSearch</code>, <code>HandleBack</code>, <code>Inspect</code>, <code>Destroy</code>); <code>"PartyUI"</code> → today's binder (the rollback).</li><li><strong>The motion module</strong> <code>PartyInviteMotion</code> (§5 as data) + <code>PartyInviteLayout</code> (§6: board / TV / tablet / phone rects).</li><li><strong><span class="pill new" title="small client work">🆕 small client work</span> small pieces:</strong> the squares picture + gradient; <code>ServerStatus.new</code> on the screen's own Root (D4, D5); your device icon; the empty-slot look (D11); the button words + colours in <code>PartyModel</code> behind the Version (D13); IN A MATCH / ON ROBLOX (D12, <code>ShowInMatch</code> true for this look); <code>InkFx = false</code> (D2); the toast's anchor while this screen is open (D17).</li><li><strong><span class="pill sys" title="new system">🔧 new system</span>:</strong> device icons for other members (D9): the client sends its device once (<code>RequestPartyAction { Action = "Device", Kind = "PC" | "Console" | "Phone" }</code> or a small remote); the server validates the three values and sets a Player attribute <code>Device</code>; cosmetic only. The city (D7) stays out.</li><li><strong>Go live</strong> with <code>roblox-ui-go-live</code>: swap the template (PartyUI parked in Drafts), specs pointed at the parked copy where they pin the old tree (<code>Audit/Lobby/PartyCards</code>, <code>Social/PartyModel</code> words, <code>Social/PartyLayout</code>, <code>UIKit/OpenWipe</code>).</li><li><strong>Checks:</strong> the importer's 11 sizes; Studio device emulation (phone, tablet, TV ten-foot) and a gamepad; your Player (Reduce Motion on must change nothing); a published two-account test (invite, accept, decline, no answer, full party, MAKE LEADER, REMOVE, LEAVE).</li></ol>
+<p>---</p></section>
+<section id="files"><h2>Files</h2><ul><li><code>source/figma_frame.png</code>: your frame <code>2292:3354</code> exported (the check target).</li><li><code>code_map/CODE_MAP.md</code>: the read-only survey of the live party code (2026-11-14 dump), with line numbers.</li><li><code>preview/</code>: <code>partyinvite.js</code> (the screen: geometry, motions M1–M12, effects E1–E7, layouts), <code>partyinvite.css</code>, <code>demos.js</code> (the videos and stills), <code>pu.js</code> / <code>pu_lobby.js</code> / <code>pu.css</code> (today's lobby, from the PartyUI and SELECT A MODE plans; heads may be pictures now), <code>record.html</code>; art in <code>preview/art/</code> (<code>frame/background.png</code> and <code>frame/overlay.png</code> exported from your frame, <code>avatars/</code> = the board's placeholder crops, <code>lobby/</code> = today's lobby captures).</li><li><code>kit/</code> (recorder, mp4 tools, fonts: Luckiest Guy, Montserrat, Builder Sans, FredokaOne), <code>tools/render_videos.sh</code>.</li><li><code>videos/</code> (the seven videos + posters), <code>checks/</code> (Figma vs preview, frame sheets), <code>page/</code> (the plan page).</li><li><strong>Ports:</strong> 9225 (videos) / 9226 (stills, frames, page checks); listed in memory <code>headless-chrome-ports</code>.</li></ul></section>
+<footer>Plan folder: <code>reference/party_invite_plan</code> · PLAN.md is the source of this page.</footer>
+</main>

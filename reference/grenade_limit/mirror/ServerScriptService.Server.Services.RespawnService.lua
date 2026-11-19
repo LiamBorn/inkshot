@@ -1,0 +1,232 @@
+--!strict
+--[[
+	RespawnService — Dead -> Respawning -> spawn flow for every combatant, respawn timers, initial
+	spawns, spawn protection, and character (re)creation without duplicates.
+
+	* Eliminations (DamageService.Eliminated) respawn after the delay (SetDelay; MatchService sets the
+	  mode's RespawnRules.Delay, default PlayerConfig.Respawn.Time), only while enabled.
+	* New combatants get their first spawn as soon as respawns are enabled; SpawnNow forces a spawn.
+	  A living combatant that loses its character without an elimination (fell out of the world,
+	  despawned elsewhere) is respawned after the delay.
+	* Spawns go through CharacterService:SpawnCharacter at SpawnService:GetSpawnCFrame, then
+	  SpawnProtected for the match's RespawnRules.SpawnProtection (default 1.6 s), then Respawned.
+	* Players.CharacterAutoLoads is turned off AT RUNTIME in Start (this session only; the saved place
+	  is never changed), so every character comes from here.
+	* (Chat 46) Safe spawns for humans: before a player's character is created its client gets the spawn area
+	  (Adapter PrepareSpawn: the persistent map sent + RequestStreamAroundAsync, bounded); and the fall guard
+	  registered with DamageService:SetWorldDeathGuard puts a player that falls into the sea / a kill volume right
+	  after a spawn back on it instead of splatting it (RespawnModel.HandleWorldFall).
+	The rules live in RespawnModel; every outside effect goes through Adapter.
+	Public API: Documentation/CONTRACTS.md §RespawnService plus the additive methods marked below.
+	Owner: Chat 08 (safe spawns: Chat 46).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Core = require(ReplicatedStorage.Shared.Types.Core)
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+local Signal = require(ReplicatedStorage.Shared.Utilities.Signal)
+local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+
+local CharacterService = require(script.Parent.CharacterService)
+local DamageService = require(script.Parent.DamageService)
+local ModeService = require(script.Parent.ModeService)
+local SpawnService = require(script.Parent.SpawnService)
+
+local Adapter = require(script.Adapter)
+local ClientArea = require(script.ClientArea)
+local RespawnModel = require(script.RespawnModel)
+
+type Combatant = Core.Combatant
+type CombatantId = Core.CombatantId
+
+local log = Log.new("RespawnService")
+
+local STEP_ERROR_INTERVAL = 5
+
+local RespawnService = {
+	Name = "RespawnService",
+	Dependencies = { "CharacterService", "SpawnService", "DamageService", "ModeService" },
+
+	-- Fired after every completed spawn (initial, respawn, SpawnNow): alive, protected, in place.
+	Respawned = Signal.new() :: Core.Signal<Combatant>,
+}
+
+local model: RespawnModel.RespawnModel? = nil
+local liveEnvironment: RespawnModel.Environment? = nil
+local heartbeat: RBXScriptConnection? = nil
+local clientArea: ClientArea.ClientArea? = nil -- (Chat 46) the live map / spawn-area tracker
+
+local function current(method: string): RespawnModel.RespawnModel
+	local active = model
+	if active == nil then
+		error("RespawnService:" .. method .. " called before Init", 3)
+	end
+	return active
+end
+
+local function buildModel(environment: RespawnModel.Environment): RespawnModel.RespawnModel
+	local built = RespawnModel.new(environment, { Respawned = RespawnService.Respawned })
+	built:Connect()
+	return built
+end
+
+function RespawnService:Init()
+	-- (Chat 46) listening from Init: the boot round's map and the first joins come right after
+	local area = ClientArea.new({ Logger = log })
+	area:Start()
+	clientArea = area
+	local environment = Adapter.live({
+		CharacterService = CharacterService,
+		SpawnService = SpawnService,
+		DamageService = DamageService,
+		ModeService = ModeService,
+	}, { Logger = log, ClientArea = area })
+	liveEnvironment = environment
+	model = buildModel(environment)
+	-- (Chat 46) the fall guard reads the current model (SetEnvironmentOverrides rebuilds it)
+	DamageService:SetWorldDeathGuard(function(id: CombatantId, _cause: string): boolean
+		local active = model
+		return active ~= nil and active:HandleWorldFall(id)
+	end)
+end
+
+function RespawnService:Start()
+	-- Session only: the saved place property is never changed (DEV_WORKFLOW studio content rules).
+	-- From here on every character comes from RespawnService -> CharacterService:SpawnCharacter.
+	Players.CharacterAutoLoads = false
+	-- Everyone gets a first spawn; anyone already alive got a default character before the switch.
+	current("Start"):TrackExisting(true)
+	local lastError = -math.huge
+	heartbeat = RunService.Heartbeat:Connect(PerfProbe.Wrap("RespawnService", function()
+		local active = model
+		if active == nil then
+			return
+		end
+		local ok, problem = pcall(function(): any
+			active:Step()
+			return nil
+		end)
+		if not ok then
+			local now = os.clock()
+			if now - lastError >= STEP_ERROR_INTERVAL then
+				lastError = now
+				log:Error("respawn tick failed: %s", tostring(problem))
+			end
+		end
+	end))
+end
+
+function RespawnService:Stop()
+	if heartbeat ~= nil then
+		heartbeat:Disconnect()
+		heartbeat = nil
+	end
+	DamageService:SetWorldDeathGuard(nil)
+	local area = clientArea
+	if area ~= nil then
+		area:Destroy()
+		clientArea = nil
+	end
+	local active = model
+	if active ~= nil then
+		active:Destroy()
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Contract API (CONTRACTS.md §RespawnService)
+------------------------------------------------------------------------------------------------
+
+-- Respawns (and first spawns) start only while enabled; timers keep running while disabled.
+function RespawnService:SetEnabled(enabled: boolean)
+	current("SetEnabled"):SetEnabled(enabled)
+end
+
+-- Delay from elimination to respawn, for eliminations from now on (finite, >= 0).
+function RespawnService:SetDelay(seconds: number)
+	current("SetDelay"):SetDelay(seconds)
+end
+
+--[[
+	Spawns the combatant now, even while respawns are disabled, cancelling any pending timer; a
+	living combatant is re-spawned at its spawn point. Coalesced while a spawn is running (one
+	follow-up spawn), so repeated calls never create extra characters.
+]]
+function RespawnService:SpawnNow(combatantId: CombatantId)
+	current("SpawnNow"):SpawnNow(combatantId)
+end
+
+-- ServerTime of the pending respawn; nil when alive, spawning, or while respawns are disabled.
+function RespawnService:GetRespawnTime(combatantId: CombatantId): number?
+	return current("GetRespawnTime"):GetRespawnTime(combatantId)
+end
+
+------------------------------------------------------------------------------------------------
+-- Additive API (documented in Documentation/handoffs/08-damage-respawn.md)
+------------------------------------------------------------------------------------------------
+
+function RespawnService:IsEnabled(): boolean
+	return current("IsEnabled"):IsEnabled()
+end
+
+function RespawnService:GetDelay(): number
+	return current("GetDelay"):GetDelay()
+end
+
+-- True while the combatant's character is being created.
+function RespawnService:IsSpawning(combatantId: CombatantId): boolean
+	return current("IsSpawning"):IsSpawning(combatantId)
+end
+
+--[[
+	(Chat 28) Holds a combatant out of the world (QUIT MATCH bench): cancels its pending respawn and
+	starts no timed respawn until SpawnNow (the match reset) or SetHeld(id, false). A spawn already in
+	flight still completes. Unknown combatants are ignored.
+]]
+function RespawnService:SetHeld(combatantId: CombatantId, held: boolean)
+	current("SetHeld"):SetHeld(combatantId, held)
+end
+
+function RespawnService:IsHeld(combatantId: CombatantId): boolean
+	return current("IsHeld"):IsHeld(combatantId)
+end
+
+--[[
+	(Chat 46) Falls put back on the spawn in the combatant's current life (a player that fell into the sea / a
+	kill volume right after a spawn: PlayerConfig.Respawn.FallGuard). 0 after any other spawn.
+]]
+function RespawnService:GetPutBacks(combatantId: CombatantId): number
+	return current("GetPutBacks"):GetPutBacks(combatantId)
+end
+
+--[[
+	Tests only: rebuild on the live environment with some entries replaced (Adapter.EntryNames);
+	nil restores the live environment. Pending respawns are dropped; the enabled flag and the delay
+	carry over. Never call from game code.
+]]
+function RespawnService:SetEnvironmentOverrides(overrides: { [string]: any }?)
+	local base = liveEnvironment
+	if base == nil then
+		error("RespawnService:SetEnvironmentOverrides called before Init", 2)
+	end
+	local environment = if overrides == nil then base else Adapter.withOverrides(base, overrides)
+	local previous = model
+	local enabled, delay = true, nil :: number?
+	if previous ~= nil then
+		enabled = previous:IsEnabled()
+		delay = previous:GetDelay()
+		previous:Destroy()
+	end
+	local rebuilt = buildModel(environment)
+	rebuilt:SetEnabled(enabled)
+	if delay ~= nil then
+		rebuilt:SetDelay(delay)
+	end
+	rebuilt:TrackExisting()
+	model = rebuilt
+end
+
+return RespawnService

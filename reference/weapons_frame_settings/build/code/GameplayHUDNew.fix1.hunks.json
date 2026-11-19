@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "-- so the authored keys are squeezed into the words' span (the end colour outside it). Only with WeaponName attribute\n-- GradientFit = true (the new template); the authored keys are kept per gradient.\nlocal GRADIENT_KEYS: { [UIGradient]: ColorSequence } = setmetatable({}, { __mode = \"k\" }) :: any\nfunction GameplayHUDNew.fitKeys(keys: { ColorSequenceKeypoint }, lo: number, span: number): ColorSequence",
+  "new_string": "-- so the authored keys are squeezed into the words' span (the end colour outside it). Only with WeaponName attribute\n-- GradientFit = true (the new template). The authored keys live on the gradient (attribute FitBase): a weak table keyed by\n-- the gradient lost them whenever its Lua wrapper was collected, and the fit then squeezed its own output frame after\n-- frame (live playtest 2026-11-07: 9 keys, the middle colour pushed to 0.9999).\nfunction GameplayHUDNew.fitKeys(keys: { ColorSequenceKeypoint }, lo: number, span: number): ColorSequence"
+ },
+ {
+  "old_string": "\tend\n\tlocal keys = GRADIENT_KEYS[g]\n\tif keys == nil then\n\t\tkeys = g.Color\n\t\tGRADIENT_KEYS[g] = keys\n\tend",
+  "new_string": "\tend\n\tlocal keys = g:GetAttribute(\"FitBase\")\n\tif typeof(keys) ~= \"ColorSequence\" then\n\t\tkeys = g.Color\n\t\tg:SetAttribute(\"FitBase\", keys)\n\tend"
+ }
+]

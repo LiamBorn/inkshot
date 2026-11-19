@@ -1,0 +1,91 @@
+--- before/MovementValidationService.lua	2026-10-14 19:10:01
++++ after/MovementValidationService.lua	2026-10-14 19:24:46
+@@ -58,6 +58,10 @@
+ 	Lag stalls (2026-10-12, live fix; reference/live_fix_movement): a root that froze while moving may catch up with up to
+ 	PlayerConfig MaxStall (3 s) of motion without a pull-back (MovementValidator). ShouldDropCarried(id): whether a
+ 	carried objective (the CTF flag) must drop; a stall catch-up or one Medium speed report only distrusts (IsTrusted).
++	Slides (GameplayNew 2026-10-14, reference/gameplay_new_live/slide): RequestSlide (empty payload, Slide.validateRequest) from a
++	client that started a slide: a player whose server state is a kid one and whose last grant is SlideConfig.Server.Cooldown
++	old gets the burst's speed envelope (MovementValidator.GrantSlide: Slide.GrantSpeed for Slide.GrantSeconds); refusals are
++	silent (an ungranted slide still fits the normal envelope). Off while SlideConfig's Enabled attribute is false. IsSliding(id).
+ 	Owner: Chat 03 (ink sampling, squid rules, latency fix: Chat 06; forms, grates: Chat 06B).
+ ]]
+ 
+@@ -76,6 +80,8 @@
+ local Grates = require(ReplicatedStorage.Shared.Movement.Grates)
+ local GroundProbe = require(ReplicatedStorage.Shared.Movement.GroundProbe)
+ local JumpPads = require(ReplicatedStorage.Shared.Movement.JumpPads)
++local Slide = require(ReplicatedStorage.Shared.Movement.Slide) -- (GameplayNew slide 2026-10-14)
++local Net = require(ReplicatedStorage.Shared.Networking.Net) -- (GameplayNew slide) RequestSlide
+ local MovementEnvironment = require(ReplicatedStorage.Shared.Movement.MovementEnvironment)
+ local MovementTypes = require(ReplicatedStorage.Shared.Movement.MovementTypes)
+ local CharacterService = require(script.Parent.CharacterService)
+@@ -122,6 +128,7 @@
+ local samples: { [CombatantId]: MovementValidator.Sample } = {}
+ local padFeet: { [CombatantId]: Vector3 } = {} -- (jump pads) a player's feet at its previous sample
+ local launchedAt: { [CombatantId]: number } = {} -- (weekly quests) when Launched last fired for a player
++local slideGrants: { [CombatantId]: number } = {} -- (GameplayNew slide 2026-10-14) a player's last granted slide
+ local feetOffset = CharacterRig.GetFeetOffset()
+ local accumulator = 0
+ 
+@@ -324,7 +331,28 @@
+ 		if root ~= nil then
+ 			observe(combatant, root, time)
+ 		end
++	end
++end
++
++--[[
++	(GameplayNew slide 2026-10-14; reference/gameplay_new_live/slide) RequestSlide: the client started a slide. A player whose
++	server state is a kid one and whose last grant is SlideConfig.Server.Cooldown old gets the burst's speed envelope
++	(MovementValidator.GrantSlide). Returns why not (nil = granted); refusals are silent.
++]]
++local function onSlideRequest(player: Player): string?
++	local combatant = CharacterService:GetCombatantByPlayer(player)
++	if combatant == nil then
++		return "NoCombatant"
++	end
++	local id = combatant.Id
++	local time = now()
++	local why = Slide.WhyNotGrant(CharacterService:GetState(id), slideGrants[id], time)
++	if why ~= nil then
++		return why
+ 	end
++	slideGrants[id] = time
++	validator:GrantSlide(id, Slide.GrantSpeed(), Slide.GrantSeconds(), time)
++	return nil
+ end
+ 
+ function MovementValidationService:Init()
+@@ -373,10 +401,21 @@
+ 		samples[combatant.Id] = nil
+ 		padFeet[combatant.Id] = nil
+ 		launchedAt[combatant.Id] = nil
++		slideGrants[combatant.Id] = nil -- (GameplayNew slide)
+ 	end)
+ 	CharacterService:SetStateRequestValidator(function(id: CombatantId, requested: StateId): (boolean, string?)
+ 		return MovementValidationService:ValidateStateRequest(id, requested)
+ 	end)
++	-- (GameplayNew slide 2026-10-14) RequestSlide: the burst's speed envelope (a missing Remotes entry only logs)
++	local registered, problem = pcall(function()
++		Net.Server.SetValidator("RequestSlide", Slide.validateRequest)
++		Net.Server.On("RequestSlide", function(player: Player, _payload: any)
++			onSlideRequest(player)
++		end)
++	end)
++	if not registered then
++		log:Warn("RequestSlide is not registered: %s", tostring(problem))
++	end
+ end
+ 
+ function MovementValidationService:Start()
+@@ -576,4 +615,9 @@
+ 	return validator ~= nil and validator:IsLaunching(id, now())
+ end
+ 
++-- (GameplayNew slide 2026-10-14) whether a granted slide (RequestSlide -> MovementValidator.GrantSlide) still lifts the envelope.
++function MovementValidationService:IsSliding(id: CombatantId): boolean
++	return validator ~= nil and validator:IsSliding(id, now())
++end
++
+ return MovementValidationService

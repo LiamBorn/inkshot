@@ -1,0 +1,200 @@
+// INVENTORY · EMOTES board (Splatoon UI › InkShot). GEO = work/geom_small.json (traced in source px of the 2000x1301 frame).
+const GEO = __GEO__;
+const page = await figma.getNodeByIdAsync("863:146");
+await figma.setCurrentPageAsync(page);
+const BX = __BX__, BY = __BY__;
+const prior = page.children.find(n => n.name === "Inventory · Emotes");
+if (prior) return { error: "already exists", id: prior.id };
+for (const n of page.children) { const b = n.absoluteBoundingBox; if (!b) continue;
+  if (b.x < BX + 1940 && b.x + b.width > BX - 20 && b.y < BY + 1100 && b.y + b.height > BY - 20) return { error: "spot taken", by: n.name, id: n.id }; }
+const LG = { family: "Luckiest Guy", style: "Regular" }, FR = { family: "Fredoka", style: "SemiBold" }, MS = { family: "Montserrat", style: "SemiBold" };
+await Promise.all([LG, FR, MS, { family: "Montserrat", style: "Bold" }].map(f => figma.loadFontAsync(f)));
+// source frame (game view y 161..1212, 2000 wide) -> 1920x1080 board
+const S = 0.96, OFF = 35.52;
+const T = (x, y) => [x * S, (y - 161) * S];                 // top-anchored (header, tabs, close)
+const C = (x, y) => [x * S, (y - 161) * S + OFF];           // centred (emote grid)
+const Bm = (x, y) => [x * S, 1080 - (1212 - y) * S];        // bottom-anchored (item info, button, build lines)
+const box = (m, x0, y0, x1, y1) => [...m(x0, y0), ...m(x1, y1)];
+const hex = h => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 });
+const solid = (h, o = 1) => ({ type: "SOLID", color: hex(h), opacity: o });
+const stops = s => s.map(([p, h, a = 1]) => ({ position: p, color: { ...hex(h), a } }));
+const vgrad = s => ({ type: "GRADIENT_LINEAR", gradientTransform: [[0, 1, 0], [-1, 0, 1]], gradientStops: stops(s) });
+const dgrad = s => ({ type: "GRADIENT_LINEAR", gradientTransform: [[0.6, 0.8, -0.1], [-0.8, 0.6, 0.6]], gradientStops: stops(s) });
+const shadow = (h, a, x, y, r, sp = 0) => ({ type: "DROP_SHADOW", color: { ...hex(h), a }, offset: { x, y }, radius: r, spread: sp, visible: true, blendMode: "NORMAL", showShadowBehindNode: false });
+const place = (n, x, y) => { n.x = BX + x; n.y = BY + y; return n; };
+function rect(name, b, fill, r = 0) { const n = figma.createRectangle(); n.name = name; n.resize(Math.max(0.01, b[2] - b[0]), Math.max(0.01, b[3] - b[1])); place(n, b[0], b[1]); n.fills = fill ? [fill] : []; if (r) n.cornerRadius = r; return n; }
+function vec(name, polys, fill, wind = "NONZERO") {   // polys in BOARD px
+  if (typeof polys[0][0] === "number") polys = [polys];
+  const all = polys.flat(); const mx = Math.min(...all.map(p => p[0])), my = Math.min(...all.map(p => p[1]));
+  const v = figma.createVector(); v.name = name;
+  v.vectorPaths = [{ windingRule: wind, data: polys.map(pts => "M " + pts.map(p => `${(p[0] - mx).toFixed(2)} ${(p[1] - my).toFixed(2)}`).join(" L ") + " Z").join(" ") }];
+  place(v, mx, my); v.fills = fill ? [fill] : []; v.strokes = []; return v;
+}
+const mapP = (m, pts) => pts.map(p => m(p[0], p[1]));
+function txt(name, chars, font, size, fill, align = "LEFT") { const t = figma.createText(); t.name = name; t.fontName = font; t.fontSize = size; t.characters = chars; t.fills = [fill]; t.textAutoResize = "WIDTH_AND_HEIGHT"; t.textAlignHorizontal = align; return t; }
+const rb = t => t.absoluteRenderBounds || t.absoluteBoundingBox;
+// fit a text to a board-space ink box by width ('w') or height ('h'); align left / centre / right; centre vertically
+function fit(t, b, by = "w", ax = "l") {
+  let r = rb(t); t.fontSize = t.fontSize * (by === "w" ? (b[2] - b[0]) / r.width : (b[3] - b[1]) / r.height);
+  align(t, b, ax); r = rb(t);
+  return { n: t.name, fs: +t.fontSize.toFixed(2), w: +r.width.toFixed(1), tw: +(b[2] - b[0]).toFixed(1), h: +r.height.toFixed(1), th: +(b[3] - b[1]).toFixed(1) };
+}
+function align(t, b, ax = "l") { const r = rb(t);
+  const tx = ax === "l" ? b[0] : ax === "r" ? b[2] - r.width : (b[0] + b[2] - r.width) / 2;
+  t.x += BX + tx - r.x; t.y += BY + (b[1] + b[3] - r.height) / 2 - r.y; }
+function outline(t, h, w) { t.strokes = [solid(h)]; t.strokeWeight = w; t.strokeAlign = "OUTSIDE"; t.strokeJoin = "ROUND"; }
+const grp = (nodes, name) => { const g = figma.group(nodes, page); g.name = name; return g; };
+function maskGroup(name, maskNode, content, maskName = "Mask") { const g = grp([maskNode, ...content], name); g.insertChild(0, maskNode); maskNode.isMask = true; maskNode.name = maskName; return g; }
+// inset a convex polygon (board px, clockwise on screen) by d
+function inset(q, d) {
+  const n = q.length, L = [];
+  for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+    const nx = -dy / l, ny = dx / l; L.push([[a[0] + nx * d, a[1] + ny * d], [dx, dy]]); }
+  const out = [];
+  for (let i = 0; i < n; i++) { const [p, r] = L[(i + n - 1) % n], [q2, s] = L[i];
+    const den = r[0] * s[1] - r[1] * s[0]; const t = ((q2[0] - p[0]) * s[1] - (q2[1] - p[1]) * s[0]) / den;
+    out.push([p[0] + r[0] * t, p[1] + r[1] * t]); }
+  return out;
+}
+const ids = {}, report = [];
+
+// ================= base =================
+const screenMask = rect("Screen Mask", [0, 0, 1920, 1080], solid("#FFFFFF"));
+const gameView = rect("Game View (Preview Only, not UI)", [0, 0, 1920, 1080], solid("#3A2430")); ids.gameView = gameView.id;
+
+// ================= Roblox top bar (clone of the Round Won board's) =================
+const tbSrc = await figma.getNodeByIdAsync("2124:38");
+const topBar = tbSrc.clone(); page.appendChild(topBar); topBar.name = "Roblox Top Bar (core UI, not ours)";
+topBar.x = BX + 17; topBar.y = BY + 13.4;
+for (const n of topBar.findAll(n => n.name === "Chat Badge")) n.visible = false;   // no unread badge in this frame
+
+// ================= header =================
+const title = txt("Title", "INVENTORY", LG, 60, solid("#FFFFFF"));
+report.push(fit(title, box(T, 814, 229, 1193, 281), "h", "c"));
+title.effects = [shadow("#2A0C1A", 0.85, 3, 4, 0)];
+const underline = vec("Title Underline", mapP(T, [[697, 300], [1310, 296], [1305, 303], [692, 318]]), solid("#FFFFFF", 0.3));
+const closeRim = vec("Rim", mapP(T, [[1862, 205], [1951, 208.5], [1949.5, 288.5], [1860.5, 286]]), solid("#F61C51"));
+const closePlate = vec("Plate", inset(mapP(T, [[1862, 205], [1951, 208.5], [1949.5, 288.5], [1860.5, 286]]), 7), solid("#C01340"));
+const closeX = txt("X", "X", LG, 40, solid("#FFFFFF"));
+report.push(fit(closeX, box(T, 1890, 229, 1920, 264), "h", "c"));
+const closeBtn = grp([closeRim, closePlate, closeX], "Close Button");
+const header = grp([title, underline, closeBtn], "Header");
+
+// ================= category tabs =================
+const TABS = [["Packs", "PACKS", 473, 678, 467, 672, [529, 618]], ["Kill Effect", "KILL EFFECT", 688, 893, 682, 887, [707, 870]],
+  ["Win Effect", "WIN EFFECT", 902, 1107, 896, 1101, [919, 1086]], ["Emotes", "EMOTES", 1116, 1321, 1110, 1315, [1161, 1271]],
+  ["Name Tag", "NAME TAG", 1331, 1536, 1325, 1530, [1358, 1504]]];
+const tabs = []; ids.dots = {};
+for (const [nm, label, tl, tr, bl, br, tx] of TABS) {
+  const sel = nm === "Emotes";
+  const q = mapP(T, [[tl, 333], [tr, 333], [br, 382], [bl, 382]]);
+  const plate = vec("Plate", q, sel ? solid("#FFFFFF") : solid("#0A0514", 0.42));
+  const dm = vec("Mask", q, solid("#FFFFFF"));
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+  const tex = rect("Dots (ui-resources · Halftone by Niki)", [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], solid("#808080", 0.2));
+  tex.opacity = sel ? 1 : 0.45; ids.dots[nm] = tex.id;
+  const dots = maskGroup("Dots", dm, [tex]);
+  const t = txt("Label", label, LG, 24, solid(sel ? "#080B4A" : "#FFFFFF"));
+  report.push(fit(t, box(T, tx[0], 347, tx[1], 370), "h", "c"));
+  if (!sel) t.effects = [shadow("#1B0B16", 0.8, 2, 2, 0)];
+  tabs.push(grp([plate, dots, t], sel ? `Tab · ${nm} (selected)` : `Tab · ${nm}`));
+}
+const tabsG = grp(tabs, "Category Tabs");
+
+// ================= emote grid =================
+const CARDS = [[41, 494], [220, 494], [399, 494], [41, 692], [220, 692], [399, 692]], CW = 167, CH = 183;
+const NAMES = ["DEFAULT DANCE", "RATDANCE", "6-7", "GRIDDY", "FUNNY DANCE", "TREL-LA"];
+const floorPoly = (x0, y0, ext = 0, extB = 0) => GEO.floor_rel.map(([x, y]) => C(x0 + (x <= 0.5 ? -ext : x >= CW - 0.5 ? x + ext : x), y0 + (y >= CH - 0.5 ? y + extB : y)));
+const cards = [];
+// --- card 1: DEFAULT DANCE (owned, equipped, selected) ---
+{
+  const [x0, y0] = CARDS[0];
+  const outer = mapP(C, [[15, 483], [228, 459], [221.5, 691], [27, 691]]);
+  const inner = inset(outer, 7.4);
+  const pm = vec("Picture Mask", inner, solid("#FFFFFF"));
+  const ib = { xs: inner.map(p => p[0]), ys: inner.map(p => p[1]) };
+  const sky = rect("Sky (placeholder)", [Math.min(...ib.xs), Math.min(...ib.ys), Math.max(...ib.xs), Math.max(...ib.ys)], dgrad([[0, "#9CC4EF"], [0.45, "#79B0EC"], [1, "#55A9F6"]]));
+  const sill = rect("Window Sill", box(C, 20, 548, 72, 556), solid("#0D2A16"));
+  const post1 = rect("Window Post 1", box(C, 160, 540, 168, 610), solid("#1F6B2C"));
+  const post2 = rect("Window Post 2", box(C, 194, 470, 214, 615), vgrad([[0, "#2E8F3A"], [1, "#1C6327"]]));
+  const win = grp([sill, post1, post2], "Window (placeholder)");
+  const sil = vec("Silhouette (placeholder)", GEO.sil["0"].map(p => mapP(C, p)), solid("#FFFFFF"));
+  const floor = vec("Floor", floorPoly(x0, y0, 30, 20), solid("#EFEFEF"));
+  const ht = rect("Floor Halftone (ui-resources · Halftone by Sinister)", box(C, 18, 630, 226, 664), solid("#FFFFFF", 0.2)); ht.opacity = 0.85; ids.floorHalftone = ht.id;
+  const name = txt("Name", NAMES[0], LG, 22, solid("#F4F4F4"));
+  report.push(fit(name, box(C, 0, 653, 192, 673), "h", "r"));
+  outline(name, "#9C9C9C", 2);
+  const pic = maskGroup("Picture", pm, [sky, win, sil, floor, ht, name], "Picture Mask");
+  const line = vec("Inner Line", [inset(outer, 13), inset(outer, 18.5)], solid("#FFFFFF", 0.92), "EVENODD");
+  const frame = vec("Selection Frame", [outer, inner], solid("#FFFFFF"), "EVENODD");
+  frame.effects = [shadow("#000000", 0.25, 0, 3, 6)];
+  const badge = rect("Badge", box(C, ...GEO.badge), solid("#3CFD68"));
+  const check = vec("Check", mapP(C, GEO.check), solid("#00AC23"));
+  const eq = grp([badge, check], "Equipped Badge");
+  cards.push(grp([pic, line, frame, eq], "Card 1 · Default Dance (selected, equipped)"));
+}
+// --- cards 2-6: not owned (dark) ---
+const LOOK = { 1: { plate: solid("#05313D"), floor: "#052A34", nf: "#34393B", ns: "#0B1E2A" },
+  2: { plate: solid("#1E1F1C"), floor: "#3A3A3A", nf: "#424242", ns: "#232323" },
+  3: { plate: solid("#000000", 0.8), floor: "#383838", nf: "#424242", ns: "#232323" },
+  4: { plate: solid("#000000", 0.8), floor: "#383838", nf: "#424242", ns: "#232323" },
+  5: { plate: solid("#000000", 0.8), floor: "#393939", nf: "#424242", ns: "#232323" } };
+for (let k = 1; k < 6; k++) {
+  const [x0, y0] = CARDS[k], L = LOOK[k], kids = [];
+  kids.push(rect("Plate", box(C, x0, y0, x0 + CW, y0 + CH), L.plate));
+  if (k === 2) {
+    const six = txt("6", "6", LG, 40, solid("#3D3B3B")); report.push(fit(six, box(C, 414, 494, 458, 535), "h", "c"));
+    const sev = txt("7", "7", LG, 40, solid("#3D3B3B")); report.push(fit(sev, box(C, 507, 495, 551, 539), "h", "c"));
+    kids.push(grp([six, sev], "Backdrop Numbers (placeholder art)"));
+  }
+  if (GEO.sil[String(k)]) kids.push(vec("Silhouette (placeholder)", GEO.sil[String(k)].map(p => mapP(C, p)), solid("#3B3B3B")));
+  kids.push(vec("Floor", floorPoly(x0, y0), solid(L.floor)));
+  const name = txt("Name", NAMES[k], LG, 20, solid(L.nf));
+  report.push(fit(name, box(C, x0, 653.5 + (y0 - 494), x0 + CW, 670.5 + (y0 - 494)), "h", "c"));
+  outline(name, L.ns, 2); kids.push(name);
+  cards.push(grp(kids, `Card ${k + 1} · ${NAMES[k].charAt(0) + NAMES[k].slice(1).toLowerCase()} (not owned)`));
+}
+const track = rect("Track", box(C, 592, 493, 601, 876), solid("#000000", 0.18));
+const thumb = rect("Thumb", box(C, 592, 493, 601, 745), solid("#000000", 0.2));
+const scroll = grp([track, thumb], "Scroll Bar");
+const grid = grp([...cards, scroll], "Emote Grid");
+
+// ================= item info =================
+const divTop = vec("Divider Top", mapP(Bm, [[1441, 871.5], [1937, 867.5], [1937, 873.5], [1435, 885.5]]), solid("#FFFFFF", 0.3));
+const itemName = txt("Item Name", "DEFAULT DANCE", LG, 44, solid("#FFFFFF"));
+report.push(fit(itemName, box(Bm, 1449, 907, 1858, 950), "h", "l"));
+const desc = txt("Item Description", "the classic", FR, 20, solid("#FFFFFF"));
+report.push(fit(desc, box(Bm, 1449, 977, 1585, 995), "h", "l"));
+const divBot = vec("Divider Bottom", mapP(Bm, [[1441, 1018], [1937, 1015.5], [1937, 1021], [1435, 1033.5]]), solid("#FFFFFF", 0.3));
+const info = grp([divTop, itemName, desc, divBot], "Item Info");
+
+// ================= unequip button =================
+const uOuter = mapP(Bm, [[1609, 1064], [1915.5, 1064], [1897.5, 1162.5], [1589, 1162.5]]);
+const uRim = vec("Rim", uOuter, vgrad([[0, "#04FF98"], [1, "#3BFFE4"]]));
+const uPlate = vec("Plate", inset(uOuter, 9.6), vgrad([[0, "#11D386"], [1, "#29D2B2"]]));
+const uLabel = txt("Label", "UNEQUIP", LG, 34, solid("#FFFFFF"));
+report.push(fit(uLabel, box(Bm, 1666, 1097, 1844, 1130), "h", "c"));
+outline(uLabel, "#058A62", 4.5);
+const unequip = grp([uRim, uPlate, uLabel], "Unequip Button");
+
+// ================= build info (clone of the Round Won board's, set to this frame) =================
+const rw = await figma.getNodeByIdAsync("2116:41");
+const biSrc = rw.findOne(n => n.name === "Build Info" && n.type === "GROUP");
+const bi = biSrc.clone(); page.appendChild(bi); bi.name = "Build Info";
+const btxt = bi.findAll(n => n.type === "TEXT");
+for (const t of btxt) { const segs = t.getStyledTextSegments(["fontName"]); for (const s of segs) await figma.loadFontAsync(s.fontName); }
+const sid = btxt.find(t => /^[0-9a-f]{8}-/.test(t.characters)), com = btxt.find(t => t.characters.startsWith("feat")), br = btxt.find(t => t.characters.startsWith("feature/"));
+sid.characters = "2e1bb8d0-110c-4b1e-8c31-7654a5058f91";
+report.push(fit(sid, box(Bm, 6, 1194, 296, 1206), "w", "l"));
+if (com) report.push(fit(com, box(Bm, 1511, 1171, 1996, 1183), "w", "r"));
+if (br) report.push(fit(br, box(Bm, 1628, 1194, 1996, 1208), "w", "r"));
+
+// ================= reference (hidden, locked, on top) =================
+const ref = rect("Reference", [0, OFF, 1920, OFF + 1009], solid("#000000", 0.5)); ids.ref = ref.id;
+
+const board = grp([screenMask, gameView, topBar, header, tabsG, grid, info, unequip, bi, ref], "Inventory · Emotes");
+board.insertChild(0, screenMask); screenMask.isMask = true;
+gameView.locked = true; ref.visible = false; ref.locked = true;
+ids.board = board.id;
+const b = board.absoluteBoundingBox;
+return { ids, bounds: [b.x, b.y, b.width, b.height], report };

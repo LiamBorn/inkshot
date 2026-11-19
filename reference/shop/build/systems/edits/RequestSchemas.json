@@ -1,0 +1,14 @@
+[
+ {
+  "old": "\thelper S, 2026-10-13; RequestMapVote { OptionId | MapId }: map voting build, mv-server, 2026-10-22; RequestWearSkin:\n\tminimal Weapons screen W3, lm-weapons, 2026-10-30).\n",
+  "new": "\thelper S, 2026-10-13; RequestMapVote { OptionId | MapId }: map voting build, mv-server, 2026-10-22; RequestWearSkin:\n\tminimal Weapons screen W3, lm-weapons, 2026-10-30; RequestStorePurchase Kind \"Pack\" / \"Deal\": Shop build,\n\tshop-systems, 2026-11-04).\n"
+ },
+ {
+  "old": "local RequestSchemas = {}\n",
+  "new": "--[[\n\t(Shop build, shop-systems, 2026-11-04; reference/shop/build/CONTRACT.md §4.7) RequestStorePurchase: { Kind = \"Buy\" |\n\t\"Gift\", BundleId, RecipientUserId? } (the weapon showroom's Robux bundles), { Kind = \"Pack\", PackId } (a gem pack) or\n\t{ Kind = \"Deal\", DealId } (a daily deal): a closed table that carries exactly the id its Kind needs (1-64 byte UTF-8);\n\tRecipientUserId only with a bundle (as before). StoreService checks the ids, today's deals and ownership.\n]]\nlocal storePurchaseFields = Schema.table({\n\tKind = Schema.string({ oneOf = { \"Buy\", \"Gift\", \"Pack\", \"Deal\" } }),\n\tBundleId = Schema.optional(id()),\n\tPackId = Schema.optional(id()),\n\tDealId = Schema.optional(id()),\n\tRecipientUserId = Schema.optional(Schema.number({ min = -MAX_USER_ID, max = MAX_USER_ID, integer = true })),\n})\nlocal STORE_ID_FIELDS = { \"BundleId\", \"PackId\", \"DealId\" }\nlocal STORE_ID_OF_KIND: { [string]: string } = { Buy = \"BundleId\", Gift = \"BundleId\", Pack = \"PackId\", Deal = \"DealId\" }\nlocal function storePurchase(value: any): (boolean, string?)\n\tlocal ok, problem = storePurchaseFields(value)\n\tif not ok then\n\t\treturn false, problem\n\tend\n\tlocal kind: string = value.Kind\n\tlocal needed = STORE_ID_OF_KIND[kind]\n\tfor _, field in STORE_ID_FIELDS do\n\t\tif field == needed and value[field] == nil then\n\t\t\treturn false, field .. \": required\"\n\t\telseif field ~= needed and value[field] ~= nil then\n\t\t\treturn false, field .. \": not allowed with Kind \" .. kind\n\t\tend\n\tend\n\tif value.RecipientUserId ~= nil and needed ~= \"BundleId\" then\n\t\treturn false, \"RecipientUserId: not allowed with Kind \" .. kind\n\tend\n\treturn true, nil\nend\n\nlocal RequestSchemas = {}\n"
+ },
+ {
+  "old": "\t-- (weapon showroom) buy or gift a Robux bundle; the server checks the bundle, the recipient and ownership\n\tRequestStorePurchase = Schema.table({\n\t\tKind = Schema.string({ oneOf = { \"Buy\", \"Gift\" } }),\n\t\tBundleId = id(),\n\t\tRecipientUserId = Schema.optional(Schema.number({ min = -MAX_USER_ID, max = MAX_USER_ID, integer = true })),\n\t}),\n",
+  "new": "\t-- (weapon showroom) buy or gift a Robux bundle; the server checks the bundle, the recipient and ownership.\n\t-- (Shop build, 2026-11-04) or buy a gem pack / a daily deal (storePurchase above: exactly the id its Kind needs)\n\tRequestStorePurchase = storePurchase,\n"
+ }
+]

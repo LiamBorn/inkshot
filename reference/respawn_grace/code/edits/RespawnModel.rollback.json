@@ -1,0 +1,62 @@
+[
+{
+"old": "\t    attribute, ServerTime) is published while the respawn is pending and enabled.\n\t  * (2026-10-11, user request: auto respawn 5 s after the death screen's countdown reached 0, unless the player\n\t    pressed Respawn) The delay ends at the READY time: the countdown reaches 0 and RESPAWN NOW is allowed from\n\t    then (GetReadyTime; MatchService RespawnNowRules). The automatic respawn comes the environment's AutoGrace(id)\n\t    seconds later (players: PlayerConfig.Respawn.RespawnNow.AutoGrace; bots 0, so they respawn at the ready time).\n\t    RespawnReadyAt (record attribute) is published with RespawnAt, just before it. Retries, first spawns and the\n\t    release of a hold have no grace (ready = due).\n\t  * New combatants (CombatantAdded, or present at start) get an initial spawn as soon as",
+"new": "\t    attribute, ServerTime) is published while the respawn is pending and enabled.\n\t  * New combatants (CombatantAdded, or present at start) get an initial spawn as soon as"
+},
+{
+"old": "\tPrepareSpawn: ((id: CombatantId, feet: CFrame, replacing: boolean) -> ())?,\n\t-- (2026-10-11, respawn grace) Optional: seconds the automatic respawn waits after the ready time for this combatant\n\t-- (Adapter: PlayerConfig.Respawn.RespawnNow.AutoGrace for a player while RESPAWN NOW is on, 0 for bots). nil = 0.\n\tAutoGrace: ((id: CombatantId) -> number)?,\n",
+"new": "\tPrepareSpawn: ((id: CombatantId, feet: CFrame, replacing: boolean) -> ())?,\n"
+},
+{
+"old": "\tDueAt: number?, -- pending spawn (ServerTime); nil = nothing pending\n\tReadyAt: number?, -- (2026-10-11) its ready time (RESPAWN NOW allowed from here; = DueAt without a grace)\n\tForced: boolean, -- the pending spawn ignores the enabled flag (SpawnNow retries)",
+"new": "\tDueAt: number?, -- pending spawn (ServerTime); nil = nothing pending\n\tForced: boolean, -- the pending spawn ignores the enabled flag (SpawnNow retries)"
+},
+{
+"old": "\t\tDueAt = nil,\n\t\tReadyAt = nil,\n\t\tForced = false,",
+"new": "\t\tDueAt = nil,\n\t\tForced = false,"
+},
+{
+"old": "\n-- (2026-10-11, respawn grace) ServerTime from which the pending respawn may be asked for (nil whenever _respawnTime is).\nfunction RespawnModel._readyTime(self: RespawnModel, entry: Entry): number?\n\tlocal dueAt = self:_respawnTime(entry)\n\tif dueAt == nil then\n\t\treturn nil\n\tend\n\tlocal readyAt = entry.ReadyAt\n\treturn if readyAt ~= nil and readyAt <= dueAt then readyAt else dueAt\nend\n\n-- Mirrors GetRespawnTime into the record's RespawnAt attribute ((2026-10-11) and GetReadyTime into RespawnReadyAt,\n-- written first: a client that sees the new RespawnAt already has its ready time).\nfunction RespawnModel._publish(self: RespawnModel, entry: Entry)",
+"new": "\n-- Mirrors GetRespawnTime into the record's RespawnAt attribute.\nfunction RespawnModel._publish(self: RespawnModel, entry: Entry)"
+},
+{
+"old": "\t\treturn\n\tend\n\tlocal ready = self:_readyTime(entry)\n\tif folder:GetAttribute(ATTRIBUTES.RespawnReadyAt) ~= ready then\n\t\tfolder:SetAttribute(ATTRIBUTES.RespawnReadyAt, ready)\n\tend",
+"new": "\t\treturn\n\tend"
+},
+{
+"old": "\n-- `readyAt` (2026-10-11): the ready time when a grace follows it (nil: ready = due).\nfunction RespawnModel._schedule(self: RespawnModel, entry: Entry, dueAt: number, forced: boolean, readyAt: number?)\n\tif entry.Held and not forced then",
+"new": "\nfunction RespawnModel._schedule(self: RespawnModel, entry: Entry, dueAt: number, forced: boolean)\n\tif entry.Held and not forced then"
+},
+{
+"old": "\t\t-- (Chat 28) held: nothing timed is pending until the hold ends (SetHeld false / SpawnNow)\n\t\tentry.DueAt = nil\n\t\tentry.ReadyAt = nil\n\t\tentry.Forced = false\n\telse",
+"new": "\t\t-- (Chat 28) held: nothing timed is pending until the hold ends (SetHeld false / SpawnNow)\n\t\tentry.DueAt = nil\n\t\tentry.Forced = false\n\telse"
+},
+{
+"old": "\t\tentry.DueAt = dueAt\n\t\tentry.ReadyAt = if readyAt ~= nil and readyAt <= dueAt then readyAt else dueAt\n\t\tentry.Forced = forced",
+"new": "\t\tentry.DueAt = dueAt\n\t\tentry.Forced = forced"
+},
+{
+"old": "\tself:_publish(entry)\nend\n\n-- (2026-10-11, respawn grace) The environment's AutoGrace for `id` (0 without one, or for a bad value).\nfunction RespawnModel._graceFor(self: RespawnModel, id: CombatantId): number\n\tlocal grace = self._env.AutoGrace\n\tif grace == nil then\n\t\treturn 0\n\tend\n\tlocal ok, seconds = pcall(grace, id)\n\tif not ok then\n\t\tself._log:Warn(\"AutoGrace(%d) failed (%s); no grace\", id, tostring(seconds))\n\t\treturn 0\n\tend\n\treturn if isFiniteNumber(seconds) and seconds > 0 then seconds else 0\nend\n\n-- (2026-10-11, respawn grace) A life ended (elimination, lost character): ready after the delay, the automatic\n-- respawn AutoGrace(id) seconds after that.\nfunction RespawnModel._scheduleAfterLife(self: RespawnModel, entry: Entry)\n\tlocal readyAt = self._env.Now() + self._delay\n\tself:_schedule(entry, readyAt + self:_graceFor(entry.Id), false, readyAt)\nend",
+"new": "\tself:_publish(entry)\nend"
+},
+{
+"old": "\t\tentry.Phase = \"Idle\" -- the character we were waiting for no longer starts a life\n\tend\n\tself:_scheduleAfterLife(entry) -- (2026-10-11) the ready time, then the grace\nend\n",
+"new": "\t\tentry.Phase = \"Idle\" -- the character we were waiting for no longer starts a life\n\tend\n\tself:_schedule(entry, self._env.Now() + self._delay, false)\nend\n"
+},
+{
+"old": "\t\treturn\n\tend\n\tself:_scheduleAfterLife(entry) -- (2026-10-11) the ready time, then the grace\nend\n",
+"new": "\t\treturn\n\tend\n\tself:_schedule(entry, self._env.Now() + self._delay, false)\nend\n"
+},
+{
+"old": "\tentry.DueAt = nil\n\tentry.ReadyAt = nil\n\tentry.Forced = false",
+"new": "\tentry.DueAt = nil\n\tentry.Forced = false"
+},
+{
+"old": "\tif held then\n\t\tentry.DueAt = nil\n\t\tentry.ReadyAt = nil\n\t\tentry.Forced = false\n\t\tentry.Requeued = false",
+"new": "\tif held then\n\t\tentry.DueAt = nil\n\t\tentry.Forced = false\n\t\tentry.Requeued = false"
+},
+{
+"old": "\treturn if entry then self:_respawnTime(entry) else nil\nend\n\n--[[\n\t(2026-10-11, respawn grace) ServerTime from which the pending respawn may be asked for (RESPAWN NOW: the death\n\tscreen's countdown ends): GetRespawnTime minus the combatant's AutoGrace; nil whenever GetRespawnTime is nil.\n]]\nfunction RespawnModel.GetReadyTime(self: RespawnModel, id: CombatantId): number?\n\tif not isInteger(id) then\n\t\terror(\"RespawnService:GetReadyTime: combatantId must be an integer (got \" .. tostring(id) .. \")\", 2)\n\tend\n\tlocal entry = self._entries[id]\n\treturn if entry then self:_readyTime(entry) else nil\nend",
+"new": "\treturn if entry then self:_respawnTime(entry) else nil\nend"
+}
+]

@@ -1,0 +1,51 @@
+{
+ "plan": [
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayHUDNew",
+   "Base": 957657885,
+   "After": 2847309414,
+   "Swaps": [
+    [
+     "GameplayHUDNew.TouchAbilities = UDim2.fromScale(0.5, 0.79)\n",
+     "GameplayHUDNew.TouchAbilities = UDim2.fromScale(0.5, 0.79)\n-- (2026-11-13, audit client_ui_hud#62; DECISIONS_OVERNIGHT R5-1) one answer to one G press, whichever way it comes (the G\n-- key, a tap on the G slot, a click on the G hint). false (default) = today: a tap on the G slot is refused while the Ink\n-- RPG cools although the G key picks the RPG then, and a refused click on the G hint shakes only the hint, silently.\n-- true: the Ink RPG's G press is never refused (it picks the RPG's slot, as the key does: the cooldown stops only its\n-- shots), and a refused click on the G hint is the G slot's refusal (the slot shakes red with the error sound, the hint\n-- shakes with it)\nGameplayHUDNew.SameGPress = false\n"
+    ],
+    [
+     "\t  :Refused(key, now)      a press the cooldown refuses (\"X\" / \"G\" / \"Z\"): shake + red flash\n",
+     "\t  :Refused(key, now)      a press the cooldown refuses (\"X\" / \"G\" / \"Z\"): shake + red flash\n\t  :PressG(now)            (2026-11-13, #62) a G press on the HUD (the G slot's tap; with SameGPress the G hint's click)\n"
+    ],
+    [
+     "\t\t\telseif key == \"G\" then\n\t\t\t\tif ability.Locked then\n\t\t\t\t\tself:Refused(\"G\", self._now)\n\t\t\t\telse\n\t\t\t\t\tact(self, \"Grenade\")\n\t\t\t\tend\n\t\t\telse",
+     "\t\t\telseif key == \"G\" then\n\t\t\t\tself:PressG(self._now) -- (2026-11-13, audit client_ui_hud#62) the same rule; the G hint's click shares it (SameGPress)\n\t\t\telse"
+    ],
+    [
+     "\t\t\tRefuse = function()\n\t\t\t\tpcall(UiFx.PlaySound, UiFx.Sounds.Error)\n\t\t\tend,\n\t\t\tMapAndKeys = designFinal, -- (2026-10-21, FinalGameplayHUD)",
+     "\t\t\tRefuse = function()\n\t\t\t\tpcall(UiFx.PlaySound, UiFx.Sounds.Error)\n\t\t\tend,\n\t\t\t-- (2026-11-13, audit client_ui_hud#62) with SameGPress the G hint's click is the G slot's press (true = handled)\n\t\t\tPressG = function(now: number): boolean\n\t\t\t\tif GameplayHUDNew.SameGPress ~= true or self._abilities.G == nil then\n\t\t\t\t\treturn false\n\t\t\t\tend\n\t\t\t\tself:PressG(now)\n\t\t\t\treturn true\n\t\t\tend,\n\t\t\tMapAndKeys = designFinal, -- (2026-10-21, FinalGameplayHUD)"
+    ],
+    [
+     "function GameplayHUDNew.Refused(self: GameplayHUDNew, key: string, now: number?)\n",
+     "-- (2026-11-13, audit client_ui_hud#62) a G press on the HUD: the G slot's tap and, with SameGPress, the G hint's click.\n-- Refused while the slot is locked (with SameGPress not the Ink RPG's: its G press picks its slot, as the G key does),\n-- else the Grenade action (MatchHud: a tap of G = a quick throw, or the RPG's slot)\nfunction GameplayHUDNew.PressG(self: GameplayHUDNew, now: number?)\n\tlocal ability = self._abilities.G\n\tlocal rpgFree = GameplayHUDNew.SameGPress == true and ability ~= nil and ability.Item == \"InkRPG\"\n\tif ability ~= nil and ability.Locked and not rpgFree then\n\t\tself:Refused(\"G\", now or self._now)\n\telse\n\t\tact(self, \"Grenade\")\n\tend\nend\n\nfunction GameplayHUDNew.Refused(self: GameplayHUDNew, key: string, now: number?)\n"
+    ]
+   ]
+  },
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.Trythis",
+   "Base": 413383518,
+   "After": 188653275,
+   "Swaps": [
+    [
+     "\tRefuse: (() -> ())?, -- the error sound\n",
+     "\tRefuse: (() -> ())?, -- the error sound\n\tPressG: ((now: number) -> boolean)?, -- (2026-11-13, audit client_ui_hud#62) the G slot's press for the G hint (SameGPress)\n"
+    ],
+    [
+     "\telseif hint.Name == \"GrenadeBtn\" then\n\t\tif self._cooling then\n\t\t\tself:Refused(\"G\", now)\n\t\telse\n\t\t\tself._ctx.Act(\"Grenade\")\n\t\tend",
+     "\telseif hint.Name == \"GrenadeBtn\" then\n\t\t-- (2026-11-13, audit client_ui_hud#62) GameplayHUDNew.SameGPress: the click is the G slot's own press (a refusal = the\n\t\t-- slot's: a red shake with the error sound, this hint shaking with it); without it (today) the hint's own rule below\n\t\tlocal pressG = self._ctx.PressG\n\t\tif pressG ~= nil and pressG(now) then\n\t\t\treturn\n\t\tend\n\t\tif self._cooling then\n\t\t\tself:Refused(\"G\", now)\n\t\telse\n\t\t\tself._ctx.Act(\"Grenade\")\n\t\tend"
+    ]
+   ]
+  }
+ ],
+ "spec": {
+  "Name": "GPress.spec",
+  "Sum": 3976515962,
+  "Bytes": 8490
+ }
+}

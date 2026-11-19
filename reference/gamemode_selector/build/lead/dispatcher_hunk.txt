@@ -1,0 +1,18 @@
+OLD:
+local function binderModule(gui: ScreenGui?): any
+	if gui ~= nil and useMinimal(gui) then
+
+NEW:
+local function binderModule(gui: ScreenGui?): any
+	-- (2026-11-13, Gamemode Selector build; reference/gamemode_selector/build/lead/CHANGES.md) the Figma GamemodeSelector
+	-- (gui Version = "GamemodeSelector") binds the child GamemodesSelector; a selector module that fails to load falls
+	-- through to the binders below. The rollback is the template swap (rollback.lua), not this line
+	if gui ~= nil and gui:GetAttribute("Version") == "GamemodeSelector" then
+		local selector = lazy("GamemodesSelector", function(): Instance?
+			return script:FindFirstChild("GamemodesSelector")
+		end)
+		if selector ~= nil then
+			return selector
+		end
+	end
+	if gui ~= nil and useMinimal(gui) then

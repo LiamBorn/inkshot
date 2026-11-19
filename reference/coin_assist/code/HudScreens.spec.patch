@@ -1,0 +1,40 @@
+--- HudScreens.spec.before.lua	2026-10-08 18:12:18
++++ new/HudScreens.spec.lua	2026-10-08 18:13:09
+@@ -875,6 +875,37 @@
+ 			t.expect(screen:Inspect().FeedLabel).toBe("Eliminated P5")
+ 			host:Destroy()
+ 		end)
++
++		-- (2026-10-08, user request: coins for "Assisting")
++		t.it("the points feed shows an assist's coins as '+Np Assisting', without bonus rows", function()
++			local host = Instance.new("Folder")
++			local gui = copy("CombatTextScreen", host)
++			if gui == nil then
++				t.fail("no CombatTextScreen template")
++				return
++			end
++			local screen = CombatTextScreen.new(gui)
++			local camera = Workspace.CurrentCamera
++			screen:OnKill(4, "P4", KillRewards.forSplat(true, 1, nil), 1) -- a splat with a bonus row first
++			local reward = KillRewards.forAssist(nil)
++			screen:OnAssist(6, reward, 2)
++			screen:OnAssist(6, reward, 2.1) -- the same assist reported twice: once
++			local view = screen:Inspect()
++			t.expect(view.Assists).toBe(1)
++			t.expect(view.FeedShown).toBe(true)
++			t.expect(view.FeedLabel).toBe("Assisting")
++			t.expect(view.FeedPoints).toBe("+" .. reward.Total .. "p")
++			t.expect(view.FeedBonus).toEqual({})
++			t.expect(view.FeedTotal).toBe(reward.Total)
++			screen:Step({ Dt = 1 / 60, Now = 3, Camera = camera })
++			t.expect(screen:Inspect().FeedPoints).toBe("+" .. reward.Total .. "p") -- nothing to count up
++			screen:Step({ Dt = 1 / 60, Now = 6, Camera = camera })
++			t.expect(screen:Inspect().FeedShown).toBe(false)
++			-- a splat after it takes the feed back
++			screen:OnKill(7, "P7", KillRewards.forSplat(false, 1, nil), 7)
++			t.expect(screen:Inspect().FeedLabel).toBe("Eliminated P7")
++			host:Destroy()
++		end)
+ 	end)
+ 
+ 	t.describe("AbilityBar", function()

@@ -1,0 +1,66 @@
+--- before/RespawnNowRules.lua	2026-10-11 20:44:42
++++ after/RespawnNowRules.lua	2026-10-11 21:05:57
+@@ -1,10 +1,12 @@
+ --!strict
+ --[[
+-	RespawnNowRules — who may skip the rest of the respawn timer with RESPAWN NOW, pure (no services, no
+-	clock). The splatted screen's button (UIController MatchHud SplattedScreen; green from MinDelay on)
+-	sends RequestRespawnNow with an empty payload (Types/Net.ClientReady, admitted by `validateRequest`);
+-	`check` then decides from server state only (PlayerConfig.Respawn.RespawnNow: MinDelay 2.5 s since
+-	Chat 40, so a forged earlier request is refused as TooEarly):
++	RespawnNowRules — who may respawn now with RESPAWN NOW, pure (no services, no clock). The splatted screen's
++	button (UIController MatchHud SplattedScreen; ready once its countdown reaches 0) sends RequestRespawnNow with
++	an empty payload (Types/Net.ClientReady, admitted by `validateRequest`); `check` then decides from server state
++	only. (2026-10-11, user request: auto respawn 5 s after the countdown reached 0 unless Respawn was pressed) It is
++	allowed from the pending respawn's READY time on (RespawnService:GetReadyTime: the end of the respawn delay, the
++	countdown's 0) until just before the automatic respawn PlayerConfig.Respawn.RespawnNow.AutoGrace s later. Chat
++	40's early window (MinDelay 2.5 s after the splat) is gone, so a request before the countdown ends is TooEarly:
+ 	  Disabled     RESPAWN NOW is switched off
+ 	  NoCombatant  the player has no combatant yet
+ 	  Locked       the match phase locks gameplay input (Loading, Intro, Ended, Results, Resetting)
+@@ -12,8 +14,8 @@
+ 	  Held         RespawnService holds it out of the world
+ 	  Spawning     its character is already being created
+ 	  NotPending   no timed respawn is pending (alive, or respawns are switched off)
+-	  TooEarly     less than MinDelay seconds since the splat
+-	  AlmostDue    less than MinRemaining seconds left: the timer respawns it anyway
++	  TooEarly     before the ready time (the death screen's countdown has not reached 0)
++	  AlmostDue    at most MinRemaining seconds left before the automatic respawn: it happens anyway
+ 	Allowed requests only start the spawn that was already due (RespawnService:SpawnNow).
+ ]]
+ 
+@@ -30,7 +32,7 @@
+ 	ClientVersion = Schema.optional(Schema.string({ maxLength = RespawnNowRules.MaxClientVersionLength })),
+ })
+ 
+-export type Config = { Enabled: boolean, MinDelay: number, MinRemaining: number }
++export type Config = { Enabled: boolean, MinRemaining: number, AutoGrace: number? }
+ 
+ export type Facts = {
+ 	Config: Config,
+@@ -39,8 +41,8 @@
+ 	Benched: boolean,
+ 	Held: boolean,
+ 	Spawning: boolean,
+-	RespawnAt: number?, -- RespawnService:GetRespawnTime (ServerTime; nil: nothing pending)
+-	Delay: number, -- RespawnService:GetDelay (the timer length the splat started)
++	RespawnAt: number?, -- RespawnService:GetRespawnTime (ServerTime of the automatic respawn; nil: nothing pending)
++	ReadyAt: number?, -- (2026-10-11) RespawnService:GetReadyTime (the countdown's 0; nil: = RespawnAt, no grace)
+ 	Now: number, -- ServerTime
+ }
+ 
+@@ -73,8 +75,12 @@
+ 	if remaining <= config.MinRemaining then
+ 		return false, "AlmostDue"
+ 	end
+-	-- seconds since the splat = delay already served
+-	if facts.Delay - remaining < config.MinDelay then
++	-- (2026-10-11, respawn grace) from the ready time on (the countdown's 0); without one, only the timer respawns it
++	local readyAt = facts.ReadyAt
++	if readyAt == nil or readyAt ~= readyAt then
++		readyAt = respawnAt
++	end
++	if facts.Now < (readyAt :: number) then
+ 		return false, "TooEarly"
+ 	end
+ 	return true, nil

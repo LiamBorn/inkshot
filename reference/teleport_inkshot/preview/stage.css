@@ -1,0 +1,104 @@
+/* Teleporting (InkShot) preview stage: 1920x1080, Figma 994:3551 values. Every class is tp- prefixed so the plan
+   page's own CSS can't reach in (the GameplayHUDNew page lost a video to a .lead clash). */
+.tp-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0816; border-radius: 14px; outline: none; }
+.tp-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  font-family: "FredokaLocal", "Fredoka", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+.tp-stage * { box-sizing: border-box; }
+.tp-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; will-change: filter, transform; }
+.tp-vig { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 70% 62% at 50% 52%, rgba(11, 8, 22, 0) 0%, rgba(11, 8, 22, 0.25) 60%, rgba(11, 8, 22, 0.7) 100%); }
+.tp-gl { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.tp-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+.tp-ui { position: absolute; inset: 0; pointer-events: none; }
+
+/* Figma text: Fredoka Bold (the game draws FredokaOne). Outside strokes = a doubled centred stroke painted under the fill. */
+.tp-title { position: absolute; left: 12px; top: 81px; height: 163px; white-space: nowrap; font-size: 100px; line-height: 163px;
+  transform-origin: 0 0; padding: 0 8px; }
+.tp-title span { -webkit-text-stroke: 14px #0a0712; paint-order: stroke fill; text-shadow: 0 2px 0 #0a0712, 0 9px 0 #0a0712; }
+.tp-desc { position: absolute; left: 20px; top: 203px; height: 82px; line-height: 82px; font-size: 75px; color: #eeeeee; white-space: nowrap; }
+.tp-version { position: absolute; left: 0; width: 1920px; top: 1015px; height: 24px; line-height: 24px; text-align: center; font-size: 20px;
+  color: rgba(0, 0, 0, 0.38); }
+
+/* the X well (995:3604): 100x100, #0b0816 -> #191430 top to bottom, 3 px outside #0a0712 */
+.tp-close { position: absolute; left: 1718px; top: 103px; width: 100px; height: 100px; }
+.tp-well { position: absolute; border-radius: 50%; background: linear-gradient(180deg, #0b0816, #191430); box-shadow: 0 0 0 3px #0a0712; overflow: hidden; }
+.tp-close .tp-well { left: 0; top: 0; width: 100px; height: 100px; }
+.tp-close .tp-x { position: absolute; left: 0; top: 0; width: 100px; height: 100px; line-height: 100px; text-align: center; font-size: 75px;
+  -webkit-text-stroke: 8px #000; paint-order: stroke fill; }
+.tp-close .tp-ring { position: absolute; left: -9px; top: -9px; width: 118px; height: 118px; border-radius: 50%; border: 6px solid var(--ink); opacity: 0; }
+.tp-badge { position: absolute; left: 66px; top: 64px; transform: scale(0.62); transform-origin: 0 0; }
+.tp-badge .tp-key { position: relative; }
+
+/* keycap (994:3561): 50x50 r10, white -> #dedaf0, 3 px outside #0a0712, 0/3 #5d567e shadow, "1" 35 px #1c1733 */
+.tp-key { position: absolute; width: 50px; height: 50px; border-radius: 10px; background: linear-gradient(180deg, #ffffff, #dedaf0);
+  box-shadow: 0 0 0 3px #0a0712, 0 6px 0 0 #5d567e; color: #1c1733; font-size: 35px; line-height: 50px; text-align: center; }
+.tp-key svg { position: absolute; left: 9px; top: 9px; width: 32px; height: 32px; }
+.tp-key.tp-wide { width: auto; padding: 0 11px; }
+.tp-key.tp-pad-b { border-radius: 50%; background: linear-gradient(180deg, #ff6b6b, #d93a3a); color: #fff; -webkit-text-stroke: 5px #0a0712; paint-order: stroke fill; }
+
+/* marker (Group 381), drawn around its ground point (the stem's foot) */
+.tp-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.tp-pin .tp-body { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.tp-pin .tp-name { position: absolute; left: -110px; width: 220px; top: -213px; height: 42px; line-height: 42px; text-align: center; font-size: 35px;
+  -webkit-text-stroke: 4px #000; paint-order: stroke fill; white-space: nowrap; }
+.tp-pin .tp-key { left: 21px; top: -179px; }
+.tp-pin .tp-well { left: -50px; top: -147px; width: 100px; height: 100px; }
+.tp-pin .tp-well img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.tp-pin .tp-glyph { position: absolute; left: 20px; top: 50px; width: 56px; height: 56px; }
+.tp-pin .tp-stem { position: absolute; left: -2px; top: -50px; width: 4px; height: 50px; border-radius: 2px; background: #d9d9d9; transform-origin: 50% 0; }
+.tp-pin .tp-hring { position: absolute; left: -61px; top: -158px; width: 122px; height: 122px; border-radius: 50%; border: 7px solid var(--ink); opacity: 0; }
+.tp-pin .tp-count { position: absolute; left: -50px; top: -147px; width: 100px; height: 100px; line-height: 100px; text-align: center; font-size: 52px;
+  -webkit-text-stroke: 6px #0a0712; paint-order: stroke fill; opacity: 0; }
+.tp-pin .tp-tag { position: absolute; left: -90px; width: 180px; top: -256px; text-align: center; font-size: 24px; color: #ffd84a;
+  -webkit-text-stroke: 4px #0a0712; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+.tp-pin svg.tp-liquid { position: absolute; left: -50px; top: -147px; width: 100px; height: 100px; overflow: hidden; border-radius: 50%; }
+
+/* YOU arrow */
+.tp-you { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.tp-you svg { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; overflow: visible; }
+.tp-you .tp-youlabel { position: absolute; left: -60px; width: 120px; top: 30px; text-align: center; font-size: 26px; -webkit-text-stroke: 4px #0a0712; paint-order: stroke fill; }
+
+/* teammate card in the Weapons frame (994:3553: 300x400 at 1596,577), framed by the user's Slime Frame (987:186) */
+.tp-card { position: absolute; left: 1596px; top: 577px; width: 300px; height: 400px; transform-origin: 50% 50%; }
+.tp-card .tp-slime { position: absolute; inset: -34px -30px -40px -30px; border-style: solid; border-width: 64px 56px 64px 56px;
+  border-image-slice: 120 112 120 112 fill; border-image-repeat: stretch; }
+.tp-card .tp-inner { position: absolute; inset: 0; }
+.tp-card .tp-av { position: absolute; left: 14px; top: 10px; width: 78px; height: 78px; }
+.tp-card .tp-av img { width: 100%; height: 100%; object-fit: cover; }
+.tp-card .tp-cname { position: absolute; left: 104px; top: 8px; width: 190px; font-size: 30px; line-height: 40px; white-space: nowrap; overflow: visible;
+  -webkit-text-stroke: 5px #0a0712; paint-order: stroke fill; }
+.tp-card .tp-chip { position: absolute; left: 104px; top: 52px; height: 30px; line-height: 30px; padding: 0 12px; border-radius: 15px; font-size: 19px;
+  background: #2b2547; color: #c9c3e8; box-shadow: 0 0 0 2px #0a0712; white-space: nowrap; }
+.tp-card .tp-hp { position: absolute; left: 14px; top: 100px; width: 272px; height: 18px; border-radius: 9px; background: #1c1733; box-shadow: 0 0 0 2px #0a0712; overflow: hidden; }
+.tp-card .tp-hp i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; }
+.tp-card .tp-sec { position: absolute; left: 16px; top: 128px; font-size: 18px; color: #a9a3c9; letter-spacing: 1px; }
+.tp-card .tp-row { position: absolute; left: 12px; width: 276px; height: 58px; }
+.tp-card .tp-row .tp-gun { position: absolute; left: 0; top: 2px; width: 96px; height: 54px; border-radius: 12px; background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.tp-card .tp-row .tp-gun img { position: absolute; inset: 6px 8px; width: calc(100% - 16px); height: calc(100% - 12px); object-fit: contain; }
+.tp-card .tp-row b { position: absolute; left: 108px; top: 4px; font-weight: normal; font-size: 24px; line-height: 28px; white-space: nowrap; }
+.tp-card .tp-row small { position: absolute; left: 108px; top: 32px; font-size: 15px; color: #a9a3c9; letter-spacing: 1px; }
+.tp-card .tp-foot { position: absolute; left: 14px; top: 346px; height: 44px; display: flex; align-items: center; gap: 12px; font-size: 26px; white-space: nowrap; }
+.tp-card .tp-foot .tp-key { position: relative; transform: scale(0.76); transform-origin: 0 50%; margin-right: -12px; }
+.tp-card .tp-drip { position: absolute; width: 18px; border-radius: 9px 9px 10px 10px; background: var(--ink); box-shadow: inset -3px 0 0 rgba(0,0,0,0.18), inset 3px 2px 0 rgba(255,255,255,0.35), 0 0 0 2px #0a0712; }
+
+/* cursor, captions, input chip */
+.tp-cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.tp-finger { position: absolute; left: -38px; top: -38px; width: 76px; height: 76px; border-radius: 50%; background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 6px 18px rgba(0, 0, 0, 0.35); opacity: 0; }
+.tp-cap { position: absolute; left: 36px; bottom: 34px; max-width: 700px; padding: 14px 22px 14px 18px; border-radius: 18px; background: rgba(11, 8, 22, 0.82);
+  box-shadow: 0 0 0 3px #0a0712; font-family: "Nunito", system-ui, sans-serif; font-weight: 800; font-size: 25px; line-height: 32px; color: #fff; opacity: 0; display: flex; gap: 14px; align-items: center; }
+.tp-cap em { font-style: normal; color: var(--ink2, #9ec0ff); }
+.tp-cap .tp-n { flex: none; min-width: 40px; height: 40px; line-height: 40px; border-radius: 20px; text-align: center; background: var(--ink); font-size: 22px; }
+.tp-input { position: absolute; right: 36px; bottom: 34px; height: 64px; padding: 0 20px 0 14px; border-radius: 18px; background: rgba(11, 8, 22, 0.82); box-shadow: 0 0 0 3px #0a0712;
+  display: flex; gap: 14px; align-items: center; font-family: "Nunito", system-ui, sans-serif; font-weight: 800; font-size: 24px; opacity: 0; }
+.tp-input .tp-key { position: relative; transform: scale(0.8); }
+.tp-toast { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 30px; padding: 6px 18px; border-radius: 22px; background: #1c1733; box-shadow: 0 0 0 3px #0a0712; color: #ffd84a; opacity: 0; transform: translate(-50%, -50%); }
+/* look A edge bands (live MapView TiltTop 28 % / TiltBottom 22 %, colour 8,10,18, 0.35 -> 1 transparency) */
+.tp-band { position: absolute; left: 0; width: 1920px; pointer-events: none; opacity: 0; }
+.tp-bandT { top: 0; height: 302px; background: linear-gradient(180deg, rgba(8, 10, 18, 0.65), rgba(8, 10, 18, 0)); }
+.tp-bandB { bottom: 0; height: 238px; background: linear-gradient(0deg, rgba(8, 10, 18, 0.65), rgba(8, 10, 18, 0)); }
+.tp-looktag { position: absolute; left: 1290px; top: 34px; transform: translateX(-50%); padding: 8px 20px; border-radius: 16px; background: rgba(11, 8, 22, 0.82);
+  box-shadow: 0 0 0 3px #0a0712; font-family: "Nunito", system-ui, sans-serif; font-weight: 800; font-size: 26px; white-space: nowrap; opacity: 0; }
+.tp-card .tp-kda { position: absolute; right: 12px; top: 56px; font-size: 18px; color: #a9a3c9; }
+.tp-wrap { touch-action: pan-y; cursor: none; }

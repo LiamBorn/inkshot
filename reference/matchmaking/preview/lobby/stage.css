@@ -1,0 +1,67 @@
+/* Matchmaking (lobby side) motion preview, copied from reference/lobby_hud_new/preview/stage.css (2026-10-20).
+   The stage is 1920 x 1080 design px = Figma LobbyHUDNew 1049:606 (Splatoon UI > InkShot), its Matchmaking Banner 1160:242
+   and the InkShot Gamemodes screen 962:26. Text uses Roblox's FredokaOne for the Figma "Fredoka Bold" layers (Figma px sizes;
+   in Roblox Figma N px ~ TextSize 1.155 N) and Montserrat Black for the Gamemodes chips / version line. */
+@font-face { font-family: "FredokaLocal"; src: url("fonts/FredokaOne-Regular.ttf") format("truetype"); font-display: block; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #3b3f73; }
+#view { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.abs { position: absolute; }
+.abs img, img.abs { position: absolute; display: block; user-select: none; }
+.f { font-family: "FredokaLocal", "Fredoka", system-ui, sans-serif; font-weight: 400; }
+.ot { position: absolute; white-space: nowrap; paint-order: stroke fill; line-height: 1; color: #fff; text-align: center; }
+
+/* titles: Fredoka Bold 35, white, 3 px outside stroke #0A0712, hard shadow 0 1 */
+.title { font-size: 35px; -webkit-text-stroke: 6px #0a0712; text-shadow: 0 1px 0 #0a0712; }
+/* SPAWN: Fredoka Bold 50, 4 px stroke, shadow 0 2 */
+.spawnT { font-size: 50px; -webkit-text-stroke: 8px #0a0712; text-shadow: 0 2px 0 #0a0712; }
+/* badge count: Fredoka Bold 20, 1.5 px stroke */
+.count { font-size: 20px; -webkit-text-stroke: 3px #0a0712; }
+/* currency counters: Fredoka Bold 30, 3.3 px stroke, shadow 0 2 */
+.money { font-size: 30px; -webkit-text-stroke: 6.6px #0a0712; text-shadow: 0 2px 0 #0a0712; text-align: left; }
+/* version: Fredoka Bold 20, black at 38 % */
+.ver { font-size: 20px; color: rgba(0, 0, 0, 0.38); text-align: center; }
+
+.slot { position: absolute; box-sizing: border-box; border-radius: 5px; background: linear-gradient(#262626, #0b0b0b); box-shadow: inset 0 0 0 1px #666; overflow: hidden; }
+.slot img { position: absolute; left: 2.25px; top: 2.25px; width: 70.5px; height: 70.5px; border-radius: 2px; }
+
+.soon { position: absolute; padding: 6px 14px 8px; border-radius: 20px; background: linear-gradient(#2b2449, #110d22); box-shadow: inset 0 0 0 3px #0a0712, 0 3px 0 rgba(10, 7, 18, 0.45);
+  font-size: 26px; color: #ffe240; -webkit-text-stroke: 5px #0a0712; paint-order: stroke fill; white-space: nowrap; transform-origin: 50% 100%; }
+.soon:after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -8px; border: 8px solid transparent; border-top-color: #110d22; border-bottom: 0; }
+
+.menu { position: absolute; left: 260px; top: 150px; width: 1400px; height: 760px; border-radius: 34px; background: linear-gradient(#232045, #0f0c22);
+  box-shadow: inset 0 0 0 6px #0a0712, 0 10px 0 rgba(0, 0, 0, 0.35); overflow: hidden; }
+.menu .mt { position: absolute; left: 0; top: 280px; width: 100%; text-align: center; font-size: 84px; -webkit-text-stroke: 14px #0a0712; paint-order: stroke fill; color: #fff; }
+.menu .ms { position: absolute; left: 0; top: 400px; width: 100%; text-align: center; font: 600 30px "Nunito", system-ui, sans-serif; color: #c9c3ff; }
+.menu .back { position: absolute; left: 40px; bottom: 40px; padding: 10px 26px 14px; border-radius: 26px; background: #0b0816; box-shadow: inset 0 0 0 3px #3a3460;
+  font-size: 36px; color: #fff; -webkit-text-stroke: 6px #0a0712; paint-order: stroke fill; }
+
+#fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+#wipe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+
+.cursor { position: absolute; width: 38px; height: 50px; left: 0; top: 0; transform-origin: 0 0; z-index: 50; }
+.cap { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); max-width: 1500px; padding: 14px 30px 16px; border-radius: 18px; background: rgba(8, 6, 20, 0.78);
+  font: 700 31px/1.3 "Nunito", system-ui, sans-serif; color: #fff; text-align: center; z-index: 60; transition: none; }
+.cap b { color: #ffe240; font-weight: 800; }
+.tag { position: absolute; left: 30px; top: 22px; padding: 6px 16px 8px; border-radius: 12px; background: rgba(8, 6, 20, 0.66); font: 800 22px "Nunito", system-ui, sans-serif; color: #b8ff3a; z-index: 60; letter-spacing: 0.5px; }
+.rbxbar { position: absolute; left: 0; top: 0; width: 1920px; height: 58px; pointer-events: none; z-index: 55; }
+.rbxbar i { position: absolute; top: 12px; width: 44px; height: 44px; border-radius: 12px; background: rgba(18, 18, 21, 0.62); }
+/* D9 ★: the frame's black 38 % disappears on the dark lobby floor, so the line is white at 55 % (switch VersionStyle) */
+.ver.light { color: rgba(255, 255, 255, 0.55); }
+
+/* matchmaking additions (mm-lobby, 2026-10-20) */
+.bt { position: absolute; white-space: nowrap; line-height: normal; font-family: "FredokaLocal", "Fredoka", system-ui, sans-serif; font-weight: 400; }
+.mont { font-family: "Montserrat", system-ui, sans-serif; font-weight: 900; }
+.gmHead { position: absolute; white-space: nowrap; font-family: "FredokaLocal", system-ui, sans-serif; font-size: 20px; line-height: 1;
+  background: linear-gradient(#eadcff, #b994ff); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(42, 6, 96, 0.4)); }
+.gmT { color: #fff; paint-order: stroke fill; }
+.gmS { color: #fff; paint-order: stroke fill; -webkit-text-stroke: 3px rgba(0, 0, 0, 0.75); }
+.chip { position: absolute; box-sizing: border-box; height: 22px; padding: 0 8px; border-radius: 4px; background: linear-gradient(#e6ff74, #a9e42c);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(0, 0, 0, 0.45); color: #1a1a1a; font: 900 13.8px/22px "Montserrat", system-ui, sans-serif; white-space: nowrap; letter-spacing: 0.2px; }
+.skip { position: absolute; right: 30px; top: 22px; padding: 8px 20px 10px; border-radius: 14px; background: rgba(8, 6, 20, 0.78); font: 800 32px "Nunito", system-ui, sans-serif; color: #ffe240; z-index: 60; }
+.endcard { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(8, 6, 20, 0.86); z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+.endcard .k { font: 800 34px "Nunito", system-ui, sans-serif; color: #c9c3ff; }
+.endcard .v { font: 800 92px "Nunito", system-ui, sans-serif; color: #b8ff3a; margin: 6px 0 10px; }
+.endcard .s { font: 700 30px "Nunito", system-ui, sans-serif; color: rgba(255, 255, 255, 0.78); }
+.sheetLab { position: absolute; font: 800 24px "Nunito", system-ui, sans-serif; color: #fff; white-space: nowrap; text-shadow: 0 2px 0 rgba(8, 6, 20, 0.5); }
+.sheetLab b { color: #ffe240; }
+.rbx { position: absolute; background: rgba(18, 18, 21, 0.62); }

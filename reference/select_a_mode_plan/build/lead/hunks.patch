@@ -1,0 +1,18 @@
+@@ FIND
+local function binderModule(gui: ScreenGui?): any
+	-- (2026-11-13, Gamemode Selector build; reference/gamemode_selector/build/lead/CHANGES.md) the Figma GamemodeSelector
+@@ WITH
+local function binderModule(gui: ScreenGui?): any
+	-- (2026-11-17, Select A Mode build; reference/select_a_mode_plan/build/README.md) the Figma SELECT A MODE frame (gui
+	-- Version = "SelectAMode") binds the child SelectAMode; a module that fails to load falls through to the binders below.
+	-- The rollback is the template swap (rollback.lua), not this line
+	if gui ~= nil and gui:GetAttribute("Version") == "SelectAMode" then
+		local pick = lazy("SelectAMode", function(): Instance?
+			return script:FindFirstChild("SelectAMode")
+		end)
+		if pick ~= nil then
+			return pick
+		end
+	end
+	-- (2026-11-13, Gamemode Selector build; reference/gamemode_selector/build/lead/CHANGES.md) the Figma GamemodeSelector
+@@ END

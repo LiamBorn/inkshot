@@ -1,0 +1,34 @@
+[
+ {
+  "old_string": "\t\t:AddRecoil(amount)                 INKWAVE units: blaster 0.012, roller flick 0.007, charger 0.005 + 0.013 * charge\n\t\t:AddShake(amount, position?)       trauma 0..1, falloff with distance from the camera when positioned",
+  "new_string": "\t\t:AddRecoil(amount)                 INKWAVE units: blaster 0.012, roller flick 0.007, charger 0.005 + 0.013 * charge\n\t\t:AddRecoilKick(pitch, yaw?, omega?, fov?)  (2026-11-11, additive; first-person polish) a shot's kick by its peak:\n\t\t                                   radians up, radians to the right, the spring's rad/s, vertical degrees of\n\t\t                                   field-of-view punch (Shared/Weapons/Recoil; every gun, both views)\n\t\t:AddShake(amount, position?)       trauma 0..1, falloff with distance from the camera when positioned"
+ },
+ {
+  "old_string": "\tCenter = 0, -- (2026-11-11) SetCloseUp\n}\n\nlocal log = Log.new(\"CameraController\")",
+  "new_string": "\tCenter = 0, -- (2026-11-11) SetCloseUp\n}\n-- (2026-11-11, first-person polish) the recoil's side kick for the follow rig (radians, + = right; FollowRig may ignore it)\nrawset(followInput :: any, \"RecoilYaw\", 0)\n\nlocal log = Log.new(\"CameraController\")"
+ },
+ {
+  "old_string": "\tfollowInput.RecoilKick = recoilKick\n\tfollowInput.BoomDelta = sumBoomModifiers()",
+  "new_string": "\tfollowInput.RecoilKick = recoilKick\n\trawset(followInput :: any, \"RecoilYaw\", recoil.Yaw) -- (2026-11-11, first-person polish) the side kick, + = right\n\tfollowInput.BoomDelta = sumBoomModifiers()"
+ },
+ {
+  "old_string": "\tlocal widen, narrow = externalKicks()\n\tfovKick = MathUtil.damp(fovKick, output.AutoKick + widen, FOV.KickSmoothing, dt)\n\tzoom = MathUtil.damp(zoom, narrow, FOV.ZoomSmoothing, dt)",
+  "new_string": "\tlocal widen, narrow = externalKicks()\n\t-- (2026-11-11, first-person polish) in first person the swim's wider view holds across a gap between two patches of ink\n\tlocal autoKick = if firstPerson.Blend > 0 then FirstPerson.swimKick(firstPerson, dt, profile, output.AutoKick) else output.AutoKick\n\tfovKick = MathUtil.damp(fovKick, autoKick + widen, FOV.KickSmoothing, dt)\n\tzoom = MathUtil.damp(zoom, narrow, FOV.ZoomSmoothing, dt)"
+ },
+ {
+  "old_string": "\t-- (2026-11-03, squid first person) the eye at the form's height (a squid's is low), no head bob for a squid\n\tlocal eye = FirstPerson.stepEye(firstPerson, dt, root.Position, feet, velocity, yaw, cast, FirstPerson.eyeHeight(profile))\n\tlocal feel = FirstPerson.stepFeel(firstPerson, dt, velocity, yaw, lastGrounded and FirstPerson.steps(profile)) -- (2026-10-10) lean + head bob\n\treturn FirstPerson.compose(output.CFrame, eye, yaw, pitch, recoilKick, first, feel), output.Pivot\nend",
+  "new_string": "\t-- (2026-11-03, squid first person) the eye at the form's height (a squid's is low), no head bob for a squid\n\t-- (2026-11-11, first-person polish) stepHeight: a squid crossing patches of ink keeps a steady eye (it was\n\t-- eyeHeight(profile): a 0.7-stud pop at every gap); the recoil's side kick turns the view with its pitch kick\n\tlocal eye = FirstPerson.stepEye(firstPerson, dt, root.Position, feet, velocity, yaw, cast, FirstPerson.stepHeight(firstPerson, dt, profile))\n\tlocal feel = FirstPerson.stepFeel(firstPerson, dt, velocity, yaw, lastGrounded and FirstPerson.steps(profile)) -- (2026-10-10) lean + head bob\n\treturn FirstPerson.compose(output.CFrame, eye, yaw - recoil.Yaw, pitch, recoilKick, first, feel), output.Pivot\nend"
+ },
+ {
+  "old_string": "\t\t+ (fovKick - zoom) * FOV.KickToVertical\n\tlocal activeBlend = blend",
+  "new_string": "\t\t+ (fovKick - zoom) * FOV.KickToVertical\n\t\t+ recoil.Fov -- (2026-11-11, first-person polish) a heavy shot's punch (vertical degrees, already eased by stepRecoil)\n\tlocal activeBlend = blend"
+ },
+ {
+  "old_string": "\nfunction CameraController:AddShake(amount: number, position: Vector3?)",
+  "new_string": "\n-- (2026-11-11, additive; first-person polish: \"Adding recoil to all the weapons\") A shot's kick by its peak: `pitch`\n-- radians up and `yaw` radians to the right (what one kick reaches from rest), `omega` the gun's spring (rad/s; nil =\n-- CameraConfig.Recoil.Omega), `fov` vertical degrees of punch. It eases back by itself and the aim ray follows it, in\n-- first and third person alike (Shared/Weapons/Recoil.shot gives the numbers; WeaponController.ShotRecoil calls this).\nfunction CameraController:AddRecoilKick(pitch: number, yaw: number?, omega: number?, fov: number?)\n\tcheckFinite(pitch, \"AddRecoilKick\", \"pitch\")\n\tif yaw ~= nil then\n\t\tcheckFinite(yaw, \"AddRecoilKick\", \"yaw\")\n\tend\n\tif omega ~= nil then\n\t\tcheckFinite(omega, \"AddRecoilKick\", \"omega\")\n\tend\n\tif fov ~= nil then\n\t\tcheckFinite(fov, \"AddRecoilKick\", \"fov\")\n\tend\n\tCameraEffects.addKick(recoil, pitch, yaw, omega, fov)\nend\n\nfunction CameraController:AddShake(amount: number, position: Vector3?)"
+ },
+ {
+  "old_string": "\t\tEye = if firstPerson.Blend > 0 then firstPerson.Eye else nil,\n\t\tTrauma = shake.Trauma,",
+  "new_string": "\t\tEye = if firstPerson.Blend > 0 then firstPerson.Eye else nil,\n\t\t-- (2026-11-11, first-person polish) the recoil's kick (radians: up, right; vertical degrees of punch) and the\n\t\t-- eye's height above the feet (stepHeight)\n\t\tRecoilPitch = recoil.Kick,\n\t\tRecoilYaw = recoil.Yaw,\n\t\tRecoilFov = recoil.Fov,\n\t\tEyeHeight = firstPerson.Height,\n\t\tTrauma = shake.Trauma,"
+ }
+]

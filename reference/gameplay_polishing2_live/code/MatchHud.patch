@@ -1,0 +1,149 @@
+--- MatchHud.before.lua	2026-10-07 17:00:31
++++ MatchHud.lua	2026-10-07 17:00:31
+@@ -62,7 +62,9 @@
+ local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+ local CombatTypes = require(ReplicatedStorage.Shared.Types.Combat)
+ local NetTypes = require(ReplicatedStorage.Shared.Types.Net)
++local KillRewards = require(ReplicatedStorage.Shared.Modes.KillRewards)
+ 
++local AbilityBar = require(script.Screens.AbilityBar)
+ local AmmoModel = require(script.Models.AmmoModel)
+ local Bindings = require(script.Bindings)
+ local CombatTextScreen = require(script.Screens.CombatTextScreen)
+@@ -138,6 +140,7 @@
+ 	InkWarning: InkWarning.Warning?, -- (Chat 38)
+ 	Callouts: HudCallouts.HudCallouts?, -- (2026-10-06) kill banner, countdown, time call-outs, notification pill
+ 	EnemyBars: EnemyBars.EnemyBars?, -- (2026-10-06)
++	Abilities: AbilityBar.AbilityBar?, -- (2026-10-07, Gameplay Polishing 538:2173) the ability slots 1-3
+ }
+ 
+ type Fields = {
+@@ -328,6 +331,9 @@
+ 	end
+ 	if screens.CombatText ~= nil then
+ 		screens.CombatText:Reset()
++	end
++	if screens.Abilities ~= nil then
++		screens.Abilities:Reset()
+ 	end
+ 	if screens.Splatted ~= nil then
+ 		screens.Splatted:Hide()
+@@ -407,6 +413,8 @@
+ 		-- (2026-10-06, Gameplay Polishing) the kill banner, countdown, call-outs and notification pill; the
+ 		-- enemies' health bars (BillboardGuis next to the screen, in PlayerGui); the corner minimap on the card
+ 		screens.Callouts = HudCallouts.new(root)
++		-- (2026-10-07, Gameplay Polishing 538:2173) the ability slots: the special's lock countdown and charge
++		screens.Abilities = AbilityBar.new(gui)
+ 		local template = Ui.gui(root, "EnemyHealthbar")
+ 		if template ~= nil then
+ 			screens.EnemyBars = EnemyBars.new({
+@@ -421,7 +429,16 @@
+ 		end
+ 	end)
+ 	try(SCREENS.CombatTextScreen, function(gui: ScreenGui)
+-		screens.CombatText = CombatTextScreen.new(gui)
++		local combatText = CombatTextScreen.new(gui)
++		-- (2026-10-07) damage numbers follow the enemy they belong to (live sources)
++		combatText:SetLocate(function(combatantId: number): Vector3?
++			local locate = self._options.Locate
++			if locate == nil or self._sourceKind ~= "Live" then
++				return nil
++			end
++			return locate(combatantId)
++		end)
++		screens.CombatText = combatText
+ 	end)
+ 	try(SCREENS.SplattedScreen, function(gui: ScreenGui)
+ 		screens.Splatted = SplattedScreen.new({
+@@ -861,6 +878,10 @@
+ 	if callouts ~= nil then
+ 		callouts:Reset()
+ 	end
++	local abilities = self._screens.Abilities
++	if abilities ~= nil then
++		abilities:Reset()
++	end
+ 	remember(self, "match:" .. tostring(matchId))
+ end
+ 
+@@ -880,20 +901,14 @@
+ 			screens.EnemyBars:OnHit(feedback.VictimId, now)
+ 		end
+ 		if screens.CombatText ~= nil then
+-			screens.CombatText:OnHit(damage, feedback.Zone, world, feedback.Blocked == true, now)
+-			if feedback.Killed == true then
+-				screens.CombatText:OnKill(feedback.VictimId, store:Name(feedback.VictimId), now)
+-			end
++			-- (2026-10-07, Gameplay Polishing) one number per enemy: white body hits, gold head hits, red on the splat
++			screens.CombatText:OnHit(feedback.VictimId, damage, feedback.Zone, world, feedback.Blocked == true, feedback.Killed == true, now)
+ 		end
+ 	elseif name == "CombatantEliminated" then
+ 		local event = payload :: CombatTypes.EliminationEvent
+ 		if screens.Gameplay ~= nil then
+ 			screens.Gameplay:OnElimination(event, now)
+ 		end
+-		if localId ~= nil and event.KillerId == localId and event.VictimId ~= localId and screens.CombatText ~= nil then
+-			local victimName = if type(event.VictimName) == "string" and event.VictimName ~= "" then event.VictimName else store:Name(event.VictimId)
+-			screens.CombatText:OnKill(event.VictimId, victimName, now)
+-		end
+ 		if localId ~= nil and event.VictimId == localId then
+ 			self._lastDeath = { Event = event, At = now }
+ 			showDeath(self, event)
+@@ -908,6 +923,14 @@
+ 			end
+ 			remember(self, "feat:" .. line.Text)
+ 		end
++		-- (2026-10-07, Gameplay Polishing) the points feed: the coins the viewer's splat earns (KillRewards, what the
++		-- match payout adds): the splat, a head-hit finish, the splat that makes the streak Dominating
++		if localId ~= nil and event.KillerId == localId and event.VictimId ~= localId and screens.CombatText ~= nil then
++			local victimName = if type(event.VictimName) == "string" and event.VictimName ~= "" then event.VictimName else store:Name(event.VictimId)
++			local reward = KillRewards.forSplat(event.Headshot == true, self._feats:Streak(localId), store.Match.ModeId)
++			screens.CombatText:OnKill(event.VictimId, victimName, reward, now)
++			remember(self, string.format("coins:+%d", reward.Total))
++		end
+ 	elseif name == "MatchScoreUpdated" then
+ 		local gains: { [number]: number } = if type(extra) == "table" then extra else {}
+ 		local gain = if localId ~= nil then gains[localId] else nil
+@@ -915,9 +938,6 @@
+ 			if screens.Gameplay ~= nil then
+ 				screens.Gameplay:ShowPoints(gain, now)
+ 			end
+-			if screens.CombatText ~= nil then
+-				screens.CombatText:OnPoints(gain, now)
+-			end
+ 		end
+ 	elseif name == "DamageTaken" then
+ 		-- (Chat 38) a damage-direction arc toward the source: the attacker's live position, else the hit's
+@@ -1377,6 +1397,24 @@
+ 			})
+ 		end)
+ 	end
++	-- (2026-10-07, Gameplay Polishing 538:2173) the ability slots: the special's lock countdown, charge and key
++	local abilities = screens.Abilities
++	if abilities ~= nil then
++		stepScreen(self, "Abilities", function()
++			local entry = store:Local()
++			abilities:Step({
++				Now = self._now,
++				ServerNow = serverNow,
++				Device = device,
++				Visible = hudOn and not mapOpen,
++				SpecialKey = KeyHints.text("Special", device),
++				SpecialId = if entry ~= nil then entry.SpecialId else nil,
++				SpecialReady = entry ~= nil and entry.SpecialReady,
++				SpecialCharge = if entry ~= nil then entry.SpecialCharge else 0,
++				SpecialLockedUntil = if entry ~= nil then entry.SpecialLockedUntil else 0,
++			})
++		end)
++	end
+ 	local bars = screens.EnemyBars
+ 	if bars ~= nil then
+ 		stepScreen(self, "EnemyBars", function()
+@@ -1593,6 +1631,7 @@
+ 		Voting = if screens.Voting ~= nil then screens.Voting:Inspect() else nil,
+ 		Arcs = if screens.Arcs ~= nil then screens.Arcs:Inspect() else nil, -- (Chat 38)
+ 		Polish = if screens.Callouts ~= nil then screens.Callouts:Inspect() else nil, -- (2026-10-06)
++		Abilities = if screens.Abilities ~= nil then screens.Abilities:Inspect() else nil, -- (2026-10-07)
+ 		EnemyBars = if screens.EnemyBars ~= nil then screens.EnemyBars:Inspect() else nil,
+ 		InkWarning = if screens.InkWarning ~= nil then screens.InkWarning:Inspect() else nil,
+ 		-- (Chat 40) the death flow

@@ -1,0 +1,26 @@
+[
+ {
+  "old_string": "\tINKWAVE has no touch input; these values are ours (Documentation/handoffs/23-cross-platform.md).\n\tOwner: Chat 23.\n",
+  "new_string": "\tINKWAVE has no touch input; these values are ours (Documentation/handoffs/23-cross-platform.md).\n\t(2026-10-14, GameplayNew HUD; reference/gameplay_new/PLAN.md D15, reference/gameplay_new_live/input) MELEE above\n\tRELOAD and SLIDE above SPECIAL in the right cluster (round buttons), EMOTE and BOARD below the HUD's live map card\n\t(HUD buttons like INSPECT; BOARD toggles the leaderboard through InputController:ToggleBoard). The right cluster now\n\treaches above the old 3-line kill feed band of Chat 14's HUD, which is gone: TouchLayout's KillFeed zone mirrors the\n\tdesigner HUD's top-right feed. Off when InputConfig.GameplayNew is false.\n\tOwner: Chat 23.\n"
+ },
+ {
+  "old_string": "local Immutable = require(script.Parent.Parent.Core.Immutable)\n\n",
+  "new_string": "local Immutable = require(script.Parent.Parent.Core.Immutable)\nlocal InputConfig = require(script.Parent.InputConfig)\n\nlocal GAMEPLAY_NEW = InputConfig.GameplayNew == true -- (2026-10-14)\n\n"
+ },
+ {
+  "old_string": "local BUTTON_ORDER = { \"Fire\", \"Squid\", \"Jump\", \"SubWeapon\", \"Special\", \"Reload\", \"Zoom\" }\n",
+  "new_string": "-- (2026-10-14, GameplayNew) + Melee and Slide (the HUD's Quick Melee / Slide).\nlocal BUTTON_ORDER = { \"Fire\", \"Squid\", \"Jump\", \"SubWeapon\", \"Special\", \"Reload\", \"Zoom\" }\nif GAMEPLAY_NEW then\n\ttable.insert(BUTTON_ORDER, \"Melee\")\n\ttable.insert(BUTTON_ORDER, \"Slide\")\nend\n"
+ },
+ {
+  "old_string": "\t},\n}\n\nreturn Immutable.deepFreeze({\n",
+  "new_string": "\t},\n}\n-- (2026-10-14, GameplayNew D15) The quick melee (tap; RELOAD's size, right above it) and the slide (tap; above SPECIAL,\n-- at the cluster's right edge, a little larger: it is used on the move; 94, not 100, so a thumb on SPECIAL's top edge\n-- still hits SPECIAL: TouchLayout.hitTest picks the nearest centre).\nif GAMEPLAY_NEW then\n\tBUTTONS.Melee = {\n\t\tAction = \"Melee\",\n\t\tAnchor = Vector2.new(1, 1),\n\t\tOffset = Vector2.new(-200, -372),\n\t\tSize = 84,\n\t\tDragLook = false,\n\t}\n\tBUTTONS.Slide = {\n\t\tAction = \"Slide\",\n\t\tAnchor = Vector2.new(1, 1),\n\t\tOffset = Vector2.new(-91, -372),\n\t\tSize = 94,\n\t\tDragLook = false,\n\t}\nend\n\nreturn Immutable.deepFreeze({\n"
+ },
+ {
+  "old_string": "\n\t-- Portrait screens: both clusters move up by this much (design units) to clear the bottom-centre\n",
+  "new_string": "\n\t-- (2026-10-14, GameplayNew D15) The in-round EMOTE and BOARD buttons (touch has no B / Tab): INSPECT's look and size,\n\t-- in HUD design px, below the HUD's live map card, left-aligned with it, EMOTE first, Gap apart (the SETTINGS /\n\t-- INSPECT column beside the card would reach the resting move stick on phones). Without the card (the standalone MAP\n\t-- column: the map open, a HUD without a card) there are none. EMOTE is a press of Action, BOARD calls\n\t-- InputController:ToggleBoard (the board is Tab, which MatchHud reads; no InputConfig action). Shown with the full\n\t-- controls while the map is closed, like INSPECT. HudExtras = InputConfig.GameplayNew.\n\tEmote = {\n\t\tAction = \"Emote\",\n\t\tGap = 14,\n\t\tSize = 112,\n\t},\n\tBoard = {\n\t\tGap = 14,\n\t\tSize = 112,\n\t},\n\tHudExtras = GAMEPLAY_NEW,\n\n\t-- Portrait screens: both clusters move up by this much (design units) to clear the bottom-centre\n"
+ },
+ {
+  "old_string": "\tHudButtonActions = { \"Inspect\" },\n",
+  "new_string": "\t-- (2026-10-14, GameplayNew) + EMOTE\n\tHudButtonActions = if GAMEPLAY_NEW then { \"Inspect\", \"Emote\" } else { \"Inspect\" },\n"
+ }
+]

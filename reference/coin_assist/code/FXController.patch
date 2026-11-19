@@ -1,0 +1,115 @@
+--- FXController.before.lua	2026-10-08 18:12:18
++++ new/FXController.lua	2026-10-08 18:15:10
+@@ -11,7 +11,9 @@
+ 	  * Net CombatantEliminated +        death burst in the KILLER's ink (the burst paint is credited
+ 	    CharacterVisualController.Burst  to the killer) + SplatBig; kill edge flash / punch for my kills;
+ 	                                     (2026-10-07) my splats also drop coins (CoinDrop: a gold burst,
+-	                                     coins in arcs, then they fly into my character when I come near)
++	                                     coins in arcs, then they fly into my character when I come near);
++	                                     (2026-10-08) my assists drop coins too, and coins splat gold on the
++	                                     ground where they land (CoinSplat drops + a soft SplatSmall)
+ 	  * CharacterVisualController        FormChanged (remote squid in/out + splash), AnimationEvent
+ 	                                     (remote jump/land, respawn pop after a death)
+ 	  * MovementController (local)       FormChanged, Dived, Emerged, LedgePopped, Jumped(swimJump),
+@@ -57,7 +59,7 @@
+ local Maid = require(ReplicatedStorage.Shared.Utilities.Maid)
+ local Net = require(ReplicatedStorage.Shared.Networking.Net)
+ local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)
+-local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
++local KillRewards = require(ReplicatedStorage.Shared.Modes.KillRewards)
+ local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+ local ShotCodec = require(ReplicatedStorage.Shared.Weapons.ShotCodec)
+ 
+@@ -500,13 +502,14 @@
+ -- Deaths: the elimination event (killer) and the puppet's Burst (position) are joined here
+ ------------------------------------------------------------------------------------------------
+ 
+--- (coin drop) The coins of a splat burst out of the victim, a little above the ground under it.
+-local function spawnCoins(position: Vector3): number
++-- (coin drop) The coins of a splat burst out of the victim, a little above the ground under it: `earned` coins
++-- (KillRewards: the splat's, or since 2026-10-08 an assist's), drawn as CoinDrop.pieces(earned) pieces.
++local function spawnCoins(position: Vector3, earned: number): number
+ 	local drop = coins
+ 	if drop == nil or not isFiniteVector(position) then
+ 		return 0
+ 	end
+-	local count = CoinDrop.pieces(ProgressionConfig.Currency.PerSplat)
++	local count = CoinDrop.pieces(earned)
+ 	if count <= 0 then
+ 		return 0
+ 	end
+@@ -520,7 +523,8 @@
+ 	return spawned
+ end
+ 
+--- `event` (the CombatantEliminated payload, when known): my splats drop coins, once per event.
++-- `event` (the CombatantEliminated payload, when known): my splats drop coins (KillRewards.forSplat: the splat
++-- and a head-hit finish) and, since 2026-10-08, so do my assists (KillRewards.forAssist), once per event.
+ local function playDeathBurst(victimId: number, position: Vector3, color: Color3, event: any?)
+ 	table.insert(recentBursts, { Position = position, At = os.clock() })
+ 	playRecipe("DeathBurst", position, { Color = color, Critical = true, Local = victimId == localId() })
+@@ -528,7 +532,10 @@
+ 		local me = localId()
+ 		if me ~= nil and event.KillerId == me and victimId ~= me then
+ 			coinEvents[event] = true
+-			spawnCoins(position)
++			spawnCoins(position, KillRewards.forSplat(event.Headshot == true, 0, nil).Total)
++		elseif KillRewards.isAssist(event, me) then
++			coinEvents[event] = true
++			spawnCoins(position, KillRewards.forAssist(nil).Total)
+ 		end
+ 	end
+ end
+@@ -1554,6 +1561,15 @@
+ 		return result.Position, result.Normal
+ 	end
+ 	return nil, nil
++end
++
++-- (2026-10-08) A coin's first landing: gold drops off its ground splat and a soft splat.
++local function onCoinLanded(position: Vector3, normal: Vector3)
++	if not started then
++		return
++	end
++	playRecipe("CoinSplat", position, { Color = COIN.ParticleColor, Normal = normal, Critical = true, Local = true })
++	play("SplatSmall", position, COIN.SplatVolume)
+ end
+ 
+ local function onCoinCollected(position: Vector3, chain: number)
+@@ -1839,19 +1855,23 @@
+ 			return countInstances()
+ 		elseif command == "Coins" then
+ 			-- (coin drop) previews: "Spawn" drops a splat's coins at `b` (a Vector3; default 12 studs in
+-			-- front of the camera) as if I splatted someone there, "Collect" pulls every coin in, "Clear"
+-			-- removes them, "List" returns each coin; always returns the state
++			-- front of the camera) as if I splatted someone there ("SpawnHeadshot": a head-hit splat's,
++			-- "SpawnAssist": an assist's), "Collect" pulls every coin in, "Clear" removes them, "List"
++			-- returns each coin; always returns the state
+ 			local drop = coins
+ 			if drop == nil then
+ 				return nil
+ 			end
+-			if a == "Spawn" then
++			if a == "Spawn" or a == "SpawnHeadshot" or a == "SpawnAssist" then
+ 				local position = b
+ 				if typeof(position) ~= "Vector3" then
+ 					local camera = Workspace.CurrentCamera
+ 					position = if camera then camera.CFrame.Position + camera.CFrame.LookVector * 12 else Vector3.zero
+ 				end
+-				spawnCoins(position)
++				local earned = if a == "SpawnAssist"
++					then KillRewards.forAssist(nil).Total
++					else KillRewards.forSplat(a == "SpawnHeadshot", 0, nil).Total
++				spawnCoins(position, earned)
+ 			elseif a == "Collect" then
+ 				drop:CollectAll()
+ 			elseif a == "Clear" then
+@@ -1896,7 +1916,7 @@
+ 	local coinFolder = Instance.new("Folder")
+ 	coinFolder.Name = "Coins"
+ 	coinFolder.Parent = folder
+-	local drop = CoinDrop.new({ Parent = coinFolder, Ground = coinGround, OnCollect = onCoinCollected })
++	local drop = CoinDrop.new({ Parent = coinFolder, Ground = coinGround, OnCollect = onCoinCollected, OnLand = onCoinLanded })
+ 	coins = drop
+ 	maid:Add(function()
+ 		drop:Destroy()

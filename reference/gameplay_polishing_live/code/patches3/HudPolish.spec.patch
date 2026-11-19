@@ -1,0 +1,42 @@
+--- code/new3/HudPolish.spec.lua	2026-10-06 20:51:25
++++ code/new4/HudPolish.spec.lua	2026-10-06 21:00:02
+@@ -378,6 +378,21 @@
+ 			t.expect(root.Minimap.Position).toBe(pcMap)
+ 			t.expect(root.Killstreak.Position).toBe(pcStreak)
+ 			t.expect(screen:Inspect().MapKey ~= nil).toBe(true)
++			-- a slot that grows (the active one, 1.1) or shrinks (0.94) keeps its key cap where the designer put it
++			local button = root.Loadout.Item2Btn
++			local cap = button.Keycap
++			local homePosition, homeSize = cap.Position, cap.Size
++			local base = button.Size
++			for _, grow in { 1.1, 0.94 } do
++				button.Size = UDim2.fromScale(base.X.Scale * grow, base.Y.Scale * grow)
++				screen:_pinKeycaps()
++				t.expect((cap.Position.X.Scale - 0.5) * grow).toBeCloseTo(homePosition.X.Scale - 0.5, 1e-6)
++				t.expect(cap.Size.X.Scale * grow).toBeCloseTo(homeSize.X.Scale, 1e-6)
++			end
++			button.Size = base
++			screen:_pinKeycaps()
++			t.expect(cap.Position.X.Scale).toBeCloseTo(homePosition.X.Scale, 1e-6)
++			t.expect(cap.Size.X.Scale).toBeCloseTo(homeSize.X.Scale, 1e-6)
+ 			-- the corner minimap mounts on the card's screen and is handed back on Destroy
+ 			local content = Instance.new("Frame")
+ 			content.Name = "InkMinimap"
+@@ -458,10 +473,15 @@
+ 			end
+ 			-- (user request) no "Map M" hint at the bottom right; the card's TAB / MAP bar at 0.7 of Figma's 187 x 50
+ 			t.expect((screen:FindFirstChild("Actions") :: Instance):FindFirstChild("MapKey")).toBeNil()
+-			-- (user request) Reload takes the bottom-right corner the Map hint had (its right edge at 1894)
++			-- (user requests) Reload sits in the bottom-right corner, and the Settings, 1, 2, 3 and Reload key caps
++			-- share one right edge (one column of keys on the right)
+ 			local reload = rectOf("Actions.ReloadKey") :: Rect
+-			t.expect(reload.Max.X).toBeCloseTo(1894, 0.5)
+ 			t.expect(reload.Width).toBeCloseTo(151, 0.5)
++			local column = (rectOf("Controls.SettingsKey.Keycap") :: Rect).Max.X
++			for _, path in { "Loadout.Item1Btn.Keycap", "Loadout.Item2Btn.Keycap", "Loadout.Item3Btn.Keycap", "Actions.ReloadKey.Keycap" } do
++				t.expect((rectOf(path) :: Rect).Max.X).toBeCloseTo(column, 0.5)
++			end
++			t.expect(reload.Max.X > 1880).toBe(true) -- still the bottom-right corner
+ 			local bar = rectOf("Minimap.Pill") :: Rect
+ 			t.expect(bar.Width).toBeCloseTo(187 * 0.7, 0.5)
+ 			t.expect(bar.Height).toBeCloseTo(50 * 0.7, 0.5)

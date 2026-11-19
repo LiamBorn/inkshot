@@ -1,0 +1,30 @@
+[
+ {
+  "old_string": "local SIZE = table.freeze({ Mode = 69.3, Status = 34.65, Clock = 46.2 }) -- FredokaOne px (Figma 60 / 30 / 40 x 1.155)\nlocal REF = table.freeze({ -- Figma's glyph widths, to turn design px of ink into FredokaOne advances\n\tMode = { Text = \"1v1\", Ink = 76.8 },\n\tStatus = { Text = \"Matching...\", Ink = 145.47 },\n})",
+  "new_string": "local SIZE = table.freeze({ Mode = 69.3, Status = 34.65, Clock = 46.2 }) -- FredokaOne px (Figma 60 / 30 / 40 x 1.155)\n-- (2026-11-18, LobbyHUD new lobby build/newlobby) gui TextFont = \"Luckiest\": Luckiest Guy at Figma's own sizes (Roblox's\n-- Luckiest Guy measures as Figma's, so no x1.155)\nlocal SIZE_LUCKIEST = table.freeze({ Mode = 60, Status = 30, Clock = 40 })\nlocal REF = table.freeze({ -- Figma's glyph widths, to turn design px of ink into FredokaOne advances\n\tMode = { Text = \"1v1\", Ink = 76.8, LgSize = 60 },\n\tStatus = { Text = \"Matching...\", Ink = 145.47, LgSize = 30 },\n})"
+ },
+ {
+  "old_string": "local widths: { [string]: number } = {}\nfunction MatchingBar.advance(text: string): number\n\tlocal cached = widths[text]\n\tif cached ~= nil then\n\t\treturn cached\n\tend\n\tlocal ok, size = pcall(function(): Vector2\n\t\treturn TextService:GetTextSize(text, 100, Enum.Font.FredokaOne, Vector2.new(1e5, 1e5))\n\tend)\n\tlocal value = if ok then size.X / 100 else #text * 0.55\n\twidths[text] = value\n\treturn value\nend",
+  "new_string": "local widths: { [string]: number } = {}\nfunction MatchingBar.advance(text: string, font: string?): number\n\tlocal key = (font or \"\") .. \"|\" .. text\n\tlocal cached = widths[key]\n\tif cached ~= nil then\n\t\treturn cached\n\tend\n\tlocal ok, size = pcall(function(): Vector2\n\t\treturn TextService:GetTextSize(text, 100, if font == \"Luckiest\" then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne, Vector2.new(1e5, 1e5))\n\tend)\n\tlocal value = if ok then size.X / 100 else #text * 0.55\n\twidths[key] = value\n\treturn value\nend"
+ },
+ {
+  "old_string": "function MatchingBar.fitSize(text: string, size: number, fit: number?, ref: { Text: string, Ink: number }?): number\n\tif fit == nil or ref == nil or text == \"\" then\n\t\treturn size\n\tend\n\tlocal limit = fit * MatchingBar.advance(ref.Text) * size / ref.Ink -- the fit in advance px\n\tlocal width = MatchingBar.advance(text) * size",
+  "new_string": "function MatchingBar.fitSize(text: string, size: number, fit: number?, ref: { Text: string, Ink: number, LgSize: number? }?, font: string?): number\n\tif fit == nil or ref == nil or text == \"\" then\n\t\treturn size\n\tend\n\t-- (2026-11-18) Luckiest Guy draws as Figma does: the fit is advance px at the size the reference is drawn at\n\tlocal limit = if font == \"Luckiest\" then fit * size / (ref.LgSize or size) else fit * MatchingBar.advance(ref.Text) * size / ref.Ink -- the fit in advance px\n\tlocal width = MatchingBar.advance(text, font) * size"
+ },
+ {
+  "old_string": "\tself.Gui = gui\n\tself.Screen = screen",
+  "new_string": "\tself.Gui = gui\n\tself.Font = if gui:GetAttribute(\"TextFont\") == \"Luckiest\" then \"Luckiest\" else nil -- (2026-11-18) the new lobby's Luckiest Guy\n\tself.Screen = screen"
+ },
+ {
+  "old_string": "\tlocal modeSize = MatchingBar.fitSize(text, SIZE.Mode, self.ModeFitPx, REF.Mode)",
+  "new_string": "\tlocal sizes = if self.Font == \"Luckiest\" then SIZE_LUCKIEST else SIZE -- (2026-11-18)\n\tlocal modeSize = MatchingBar.fitSize(text, sizes.Mode, self.ModeFitPx, REF.Mode, self.Font)"
+ },
+ {
+  "old_string": "\tlocal statusSize = MatchingBar.fitSize(line, SIZE.Status, MatchingBar.StatusFit, REF.Status)",
+  "new_string": "\tlocal statusSize = MatchingBar.fitSize(line, sizes.Status, MatchingBar.StatusFit, REF.Status, self.Font)"
+ },
+ {
+  "old_string": "\tsizeText(self, \"Clock\", clock(self.Seconds), SIZE.Clock, clockScale, nil, 0, 0)",
+  "new_string": "\tsizeText(self, \"Clock\", clock(self.Seconds), sizes.Clock, clockScale, nil, 0, 0)"
+ }
+]

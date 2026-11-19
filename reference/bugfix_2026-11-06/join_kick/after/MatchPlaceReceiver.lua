@@ -1,0 +1,1015 @@
+--!strict
+--[[
+	MatchPlaceReceiver — phase 2, runs on a reserved server of the match place.
+
+	Loads the authoritative match record the lobby-side Launcher wrote under this server's
+	PrivateServerId (never trusting TeleportData, which passes through clients), waits up to
+	RosterWait seconds for the roster to arrive, then calls MatchService:StartMatch(settings) through
+	the MatchPort (bots fill whoever did not arrive when BotFill is on). When the match ends it sends
+	everyone back to the lobby place and clears their reconnect records. Run/HandleMatchEnded YIELD.
+	(matchmaking 2026-10-20, reference/matchmaking/build/CONTRACT.md; BACKEND.md B5 — the fixes F2 / F3):
+	  * The record is deleted right after a good read (a restarted instance must not replay the match) and lives
+	    only Matchmaking.MatchRecordTtl (300 s) anyway.
+	  * Presence = arrived AND profile loaded (options.IsReady); the match still starts at RosterWait with bots in the
+	    empty seats. While it waits the arrival screen reads ReplicatedStorage MatchQueueId / MatchTeamSize /
+	    MatchSize / MatchRosterExpected / MatchRosterReady (and MatchBots once it starts); every roster player gets
+	    the Player attribute MatchTeamId (Keys.MatchmakingAttributes).
+	  * Nobody is stranded: no record, a start failure or an aborted match (MatchService back to Waiting / Lobby
+	    without a Resetting) sends everyone present back to a lobby (TeleportData { Kind = "Return", Reason }), and
+	    anyone arriving after that too.
+	  * The trip back is at Resetting + ReturnDelay (1 s), after the whole round-end show (MatchEnded fires as the
+	    Results begin; HandleMatchEnded now only forgets the reconnect records).
+	  * A player the record does not name goes back at once ("NotInMatch"), unless options.Admit lets them stay
+	    (an arcade late joiner, MatchmakingService.OpenMatches); QUIT MATCH here goes straight back too ("Quit").
+	  * The opening loadout frame (options.PrematchHold): the match starts as soon as the roster is in, but Loading is
+	    stretched so Intro begins no sooner than record.CreatedAt + PrematchHold (at most PrematchHoldMax s of Loading):
+	    the arrival screen reveals at SentAt + ~9.7 s and the frame locks 0.5 s before Loading ends.
+	(map voting 2026-10-22, mv-match; reference/map_voting/PLAN.md §2 / §5, D1 / D22, build/CONTRACT.md "Match servers")
+	An arcade server (the record's QueueId is an arcade playlist and QueueConfig.Arcade.NextMatchVote is on:
+	MatchVote.votesAfter) VOTES and plays on instead of sending everyone back:
+	  * Before each StartMatch MatchService's Results is set to the show + the vote (MatchVote.resultsLength, 30.35 s,
+	    with the PrematchHold Loading on the first match); the ReplicatedStorage attribute MatchNextVote = true tells the
+	    clients (no RETURNING TO LOBBY at the end of the show).
+	  * MatchService phases drive the vote (options.NewVote, default MatchVote.live): Results = BeginResults (it opens
+	    after the show), Resetting = the lock, then, once MatchService is idle, the winner's mode + map start HERE
+	    (MatchPlaceReceiver.nextSettings: the arcade playlist of that mode, the humans here balanced over the teams,
+	    bots refill the rest); its Intro clears the vote. The record becomes the new match's (QueueId follows the mode,
+	    so Admit / the arcade registry keeper follow it too), OnStarted runs again (the keeper starts on the new
+	    playlist) and the server's open-match entry is published again under the winning mode's playlist (D22;
+	    OpenMatches.moved, the entry read once with Get while the first match ran). No human left: nothing starts (the
+	    server closes as before); the winner fails to start: the match just played is tried, then everyone goes back
+	    ("StartFailed").
+	  * Leave (the vote's OptionId "Lobby", the show's LOBBY): Notify MatchTrip { Phase = "Leave", Hint } to that player,
+	    who goes back LeaveLead s later ("Quit"); refused while a match is live (QUIT MATCH is the way out then).
+	  * The vote and the next match only run while this server is a running match server (options.IsActive, default
+	    RunService:IsRunning() and Deployment.IsMatchServer(): the Studio trip's end stops them, an Edit-mode spec's
+	    receiver never votes unless it says so). No vote possible (NewVote returns nil: RotationService cannot hand it
+	    RequestMapVote) = today's trip back.
+	Owner: Chat 21.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local MatchConfig = require(ReplicatedStorage.Shared.Config.MatchConfig)
+local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig) -- (map voting 2026-10-22)
+local MatchTypes = require(ReplicatedStorage.Shared.Types.Match)
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+local Validate = require(script.Parent.Parent.PartyService.SocialKit.Validate)
+local Deployment = require(script.Parent.Parent.PartyService.SocialKit.Deployment) -- (map voting 2026-10-22)
+local Launcher = require(script.Parent.Launcher)
+local MatchFormer = require(script.Parent.MatchFormer) -- (map voting 2026-10-22) the next match's settings
+local MatchPort = require(script.Parent.MatchPort)
+local MatchReconnect = require(script.Parent.MatchReconnect)
+local MatchVote = require(script.Parent.MatchVote) -- (map voting 2026-10-22)
+local OpenMatches = require(script.Parent.OpenMatches) -- (map voting 2026-10-22) the entry follows the mode (D22)
+local SettingsRules = require(script.Parent.SettingsRules)
+local TeleportAdapter = require(script.Parent.TeleportAdapter)
+
+type MatchSettings = MatchTypes.MatchSettings
+
+local ATTRS = Keys.MatchmakingAttributes
+-- (map voting 2026-10-22) ReplicatedStorage: true on an arcade vote server (the client keeps its RETURNING TO LOBBY
+-- for a player who leaves); a Keys entry may name it later
+local NEXT_VOTE_ATTRIBUTE: string = (ATTRS :: any).MatchNextVote or "MatchNextVote"
+
+export type MatchRecord = {
+	MatchId: string,
+	Settings: MatchSettings,
+	UserIds: { number },
+	CreatedAt: number,
+	-- (matchmaking 2026-10-20) the playlist it was formed from and its seats (TeamSize x TeamCount / MaxPlayers);
+	-- nil on a custom match's record
+	QueueId: string?,
+	Seats: number?,
+}
+
+-- (matchmaking 2026-10-20) TeleportData of the trip back (display hint only, CONTRACT.md).
+export type ReturnData = { Kind: "Return", FromMatchId: string?, Reason: string? }
+
+export type Options = {
+	Store: any,
+	PrivateServerId: string,
+	Port: MatchPort.MatchPort,
+	Teleport: TeleportAdapter.TeleportAdapter,
+	Reconnect: MatchReconnect.MatchReconnect?,
+	LobbyPlaceId: number,
+	RosterWait: number,
+	Now: () -> number,
+	GetPlayers: () -> { Player },
+	Wait: ((seconds: number) -> ())?,
+	RecordMapName: string?,
+	Log: Log.Logger?,
+	-- (matchmaking 2026-10-20)
+	ReturnDelay: number?, -- seconds into Resetting before the trip back (default 1)
+	IsReady: ((player: Player) -> boolean)?, -- arrived and profile loaded (default: arrived)
+	SetAttribute: ((name: string, value: any) -> ())?, -- default ReplicatedStorage:SetAttribute
+	SetPlayerAttribute: ((player: Player, name: string, value: any) -> ())?, -- default player:SetAttribute
+	-- the trip back (default Teleport:TeleportToPlace(players, LobbyPlaceId, data)); MatchmakingService passes
+	-- TeleportWatch's, which retries
+	SendToLobby: ((players: { Player }, data: ReturnData) -> ())?,
+	-- a player the record does not name may stay (an arcade late joiner); default: nobody
+	Admit: ((player: Player, record: MatchRecord) -> boolean)?,
+	-- after StartMatch worked (the arcade registry keeper starts here)
+	OnStarted: ((record: MatchRecord) -> ())?,
+	Delay: ((seconds: number, fn: () -> ()) -> ())?, -- default task.delay
+	-- (matchmaking 2026-10-20) Intro no sooner than record.CreatedAt + PrematchHold s (Loading stretched, at most
+	-- PrematchHoldMax s): the arrival screen's opening loadout frame; nil = MatchService's own Loading
+	PrematchHold: number?,
+	PrematchHoldMax: number?,
+	-- (map voting 2026-10-22) an arcade vote server's vote: default MatchVote.live (nil = no vote possible: the trip
+	-- back as before); specs pass MatchVote.new on fakes
+	NewVote: ((hooks: MatchVote.LiveHooks) -> MatchVote.MatchVote?)?,
+	-- (map voting 2026-10-22) this server is (still) a match server; default Deployment.IsMatchServer (the Studio trip's
+	-- end stops the vote and the next matches)
+	IsActive: (() -> boolean)?,
+	-- (map voting 2026-10-22) Notify to one player (the leave notice); default Net.Server.Fire("Notify", ...)
+	Notify: ((player: Player, payload: { [string]: any }) -> ())?,
+	-- (map voting 2026-10-22) the arcade registry (the entry follows the mode); default OpenMatches.new on Store
+	Registry: OpenMatches.OpenMatchesRegistry?,
+	LeaveLead: number?, -- (map voting 2026-10-22) default QueueConfig.Arcade.LeaveLead (1.6 s)
+}
+
+export type ReceiverState = {
+	Phase: "Idle" | "Reading" | "Waiting" | "Started" | "Returning" | "Failed",
+	Reason: string?,
+	MatchId: string?,
+	Expected: number,
+	Ready: number,
+	Present: number,
+	LoadingHold: number?, -- (matchmaking 2026-10-20) the stretched Loading this match got, if any
+	Members: { number },
+	SentBack: { [string]: string }, -- UserId (string) -> why
+	-- (map voting 2026-10-22) an arcade vote server: the vote runs, the matches started here, who is on the way out,
+	-- the vote (MatchVote:Describe) and the playlist the server's open-match entry is listed under
+	Voting: boolean?,
+	Matches: number?,
+	Leaving: { number }?,
+	Vote: { [string]: any }?,
+	ListedAs: string?,
+}
+
+export type MatchPlaceReceiver = {
+	Run: (self: MatchPlaceReceiver) -> (boolean, string?),
+	HandleMatchEnded: (self: MatchPlaceReceiver, matchId: string?) -> (),
+	GetRecord: (self: MatchPlaceReceiver) -> MatchRecord?,
+	-- (matchmaking 2026-10-20)
+	HandlePlayerAdded: (self: MatchPlaceReceiver, player: Player) -> (),
+	HandlePlayerRemoving: (self: MatchPlaceReceiver, player: Player) -> (),
+	HandlePhaseChanged: (self: MatchPlaceReceiver, newPhase: string, oldPhase: string?) -> (),
+	HandleParticipantLeft: (self: MatchPlaceReceiver, info: any) -> (),
+	IsMember: (self: MatchPlaceReceiver, userId: number) -> boolean,
+	AddMember: (self: MatchPlaceReceiver, userId: number) -> (),
+	ReturnAll: (self: MatchPlaceReceiver, reason: string) -> (),
+	GetState: (self: MatchPlaceReceiver) -> ReceiverState,
+	-- (map voting 2026-10-22) the vote's leave now (OptionId "Lobby"): (true, nil) or (false, reason)
+	Leave: (self: MatchPlaceReceiver, player: Player) -> (boolean, string?),
+	GetVote: (self: MatchPlaceReceiver) -> MatchVote.MatchVote?,
+}
+
+local POLL_INTERVAL = 0.5
+local MAX_ROSTER = 64
+local MAX_SEATS = 64
+local MAX_ID_LENGTH = 64
+local DEFAULT_RETURN_DELAY = 1
+
+-- MatchService phases with a match on (anything but Waiting / Lobby / Resetting).
+local IDLE_PHASES: { [string]: boolean } = { Waiting = true, Lobby = true }
+-- (map voting 2026-10-22) phases a match is live in (QUIT MATCH works there, so no "leave now" from the vote)
+local LIVE_PHASES: { [string]: boolean } = { Loading = true, Intro = true, Playing = true, FinalPhase = true }
+local IDLE_WAIT = 5 -- (map voting 2026-10-22) s the next match waits for MatchService to be idle after its Resetting
+local IDLE_POLL = 0.25
+
+local MatchPlaceReceiver = {}
+
+function MatchPlaceReceiver.parseRecord(value: any): MatchRecord?
+	if type(value) ~= "table" or type(value.MatchId) ~= "string" or not Validate.isFiniteNumber(value.CreatedAt) then
+		return nil
+	end
+	if not Validate.isArrayOf(value.UserIds, MAX_ROSTER, Validate.isUserId) then
+		return nil
+	end
+	local settings = SettingsRules.FromStorable(value.Settings)
+	if settings == nil then
+		return nil
+	end
+	local queueId = if type(value.QueueId) == "string" and #value.QueueId > 0 and #value.QueueId <= MAX_ID_LENGTH
+		then value.QueueId
+		else nil
+	local seats = if Validate.isInteger(value.Seats) and value.Seats >= 1 and value.Seats <= MAX_SEATS then value.Seats else nil
+	return {
+		MatchId = value.MatchId,
+		Settings = settings,
+		UserIds = table.clone(value.UserIds),
+		CreatedAt = value.CreatedAt,
+		QueueId = queueId,
+		Seats = seats,
+	}
+end
+
+-- (matchmaking 2026-10-20) The seats of a match: the record's, else TeamSize x 2 (team modes), else its roster.
+function MatchPlaceReceiver.seatsOf(record: MatchRecord): number
+	if record.Seats ~= nil then
+		return record.Seats
+	end
+	local teamSize = record.Settings.TeamSize
+	if type(teamSize) == "number" and teamSize >= 1 then
+		return teamSize * 2
+	end
+	return math.max(1, #record.UserIds)
+end
+
+--[[
+	(map voting 2026-10-22) The teams of the next match on an arcade vote server: everyone keeps their team from the
+	previous match (`previous`: UserId -> TeamId, the record's TeamAssignments) when it exists in the new mode; the rest
+	join the smallest team (ties: the lower TeamId); then the teams are never more than one apart (the highest UserId
+	of the biggest team moves). Free-for-all (teamCount 0): none. Pure.
+]]
+function MatchPlaceReceiver.nextTeams(userIds: { number }, previous: { [number]: number }?, teamCount: number): { [number]: number }
+	local teams: { [number]: number } = {}
+	if teamCount <= 0 then
+		return teams
+	end
+	local sizes: { number } = table.create(teamCount, 0)
+	local sorted = table.clone(userIds)
+	table.sort(sorted)
+	local unplaced: { number } = {}
+	for _, userId in sorted do
+		local teamId = if previous ~= nil then previous[userId] else nil
+		if type(teamId) == "number" and teamId >= 1 and teamId <= teamCount and teamId % 1 == 0 then
+			teams[userId] = teamId
+			sizes[teamId] += 1
+		else
+			table.insert(unplaced, userId)
+		end
+	end
+	for _, userId in unplaced do
+		local best = 1
+		for teamId = 2, teamCount do
+			if sizes[teamId] < sizes[best] then
+				best = teamId
+			end
+		end
+		teams[userId] = best
+		sizes[best] += 1
+	end
+	while true do
+		local big, small = 1, 1
+		for teamId = 2, teamCount do
+			if sizes[teamId] > sizes[big] then
+				big = teamId
+			end
+			if sizes[teamId] < sizes[small] then
+				small = teamId
+			end
+		end
+		if sizes[big] - sizes[small] <= 1 then
+			break
+		end
+		local mover: number? = nil
+		for _, userId in sorted do
+			if teams[userId] == big then
+				mover = userId
+			end
+		end
+		if mover == nil then
+			break
+		end
+		teams[mover :: number] = small
+		sizes[big] -= 1
+		sizes[small] += 1
+	end
+	return teams
+end
+
+--[[
+	(map voting 2026-10-22) The MatchSettings of the next match on an arcade vote server: the vote's `pick` (mode + map)
+	as the lobby's formation would build them for that mode's arcade `playlist` (MatchFormer.BuildSettings: its bot fill,
+	difficulty, duration, TeamSize), the humans here on teams (nextTeams), the previous match's time of day, and a
+	NoRewards / Test match stays one. Pure.
+]]
+function MatchPlaceReceiver.nextSettings(
+	previous: MatchRecord,
+	pick: { MapId: string, ModeId: string },
+	playlist: QueueConfig.Playlist,
+	userIds: { number }
+): MatchSettings
+	local before = previous.Settings :: any
+	local teamCount = playlist.TeamCount
+	local assignments = MatchPlaceReceiver.nextTeams(userIds, before.TeamAssignments, teamCount)
+	local plan: MatchFormer.Plan = {
+		QueueId = playlist.Id,
+		ModeId = pick.ModeId,
+		TeamCount = teamCount,
+		TeamSize = playlist.TeamSize,
+		MaxPlayers = playlist.MaxPlayers,
+		Entries = {},
+		EntryIds = {},
+		UserIds = table.clone(userIds),
+		Assignments = assignments,
+		HumanCount = #userIds,
+		BotSlots = if playlist.BotFill then math.max(0, playlist.MaxPlayers - #userIds) else 0,
+		BotFill = playlist.BotFill,
+		OldestWait = 0,
+	}
+	local timeOfDay = if before.TimeOfDay == "Day" or before.TimeOfDay == "Dusk"
+		then before.TimeOfDay
+		else playlist.TimeOfDay or QueueConfig.Matchmaking.DefaultTimeOfDay
+	local settings: any = MatchFormer.BuildSettings(plan, pick.MapId, playlist, timeOfDay)
+	if before.NoRewards == true then
+		settings.NoRewards = true
+	end
+	if type(before.Source) == "string" then
+		settings.Source = before.Source
+	end
+	return settings
+end
+
+function MatchPlaceReceiver.new(options: Options): MatchPlaceReceiver
+	local log = options.Log or Log.new("MatchPlaceReceiver")
+	local wait: (seconds: number) -> () = options.Wait or function(seconds: number)
+		task.wait(seconds)
+	end
+	local delay: (seconds: number, fn: () -> ()) -> () = options.Delay or function(seconds: number, fn: () -> ())
+		task.delay(seconds, fn)
+	end
+	local setAttribute: (name: string, value: any) -> () = options.SetAttribute
+		or function(name: string, value: any)
+			-- only while the game runs: a spec in Edit mode must not leave match attributes in the place
+			if RunService:IsRunning() then
+				ReplicatedStorage:SetAttribute(name, value)
+			end
+		end
+	local setPlayerAttribute: (player: Player, name: string, value: any) -> () = options.SetPlayerAttribute
+		or function(player: Player, name: string, value: any)
+			if typeof(player) == "Instance" then
+				player:SetAttribute(name, value)
+			end
+		end
+	local isReady: (player: Player) -> boolean = options.IsReady or function(_player: Player): boolean
+		return true
+	end
+	local mapName = options.RecordMapName or Launcher.MATCH_RECORDS_MAP
+	local returnDelay = options.ReturnDelay or DEFAULT_RETURN_DELAY
+
+	local record: MatchRecord? = nil
+	local phase: "Idle" | "Reading" | "Waiting" | "Started" | "Returning" | "Failed" = "Idle"
+	local failure: string? = nil -- why the match never started (arrivals are sent back with it)
+	local returnReason: string? = nil -- the match is over: arrivals are sent back with this
+	local loadingHold: number? = nil
+	local members: { [number]: boolean } = {} -- the record's roster + admitted late joiners (allowed here)
+	local sentBack: { [string]: string } = {}
+	local receiver = {}
+	-- (map voting 2026-10-22) an arcade vote server: the vote, the matches started here, who leaves from the vote, the
+	-- server's open-match entry (holds the access code: server memory only), the next match being started
+	local isActive: () -> boolean = options.IsActive or function(): boolean
+		-- a running server (never an Edit-mode spec's receiver) that is a match server (the Studio trip's while it plays)
+		return RunService:IsRunning() and Deployment.IsMatchServer()
+	end
+	local leaveLead: number = options.LeaveLead
+		or (if type((QueueConfig :: any).Arcade) == "table" then (QueueConfig :: any).Arcade.LeaveLead else nil)
+		or 1.6
+	local vote: MatchVote.MatchVote? = nil
+	local matches = 0
+	local leaving: { [number]: boolean } = {}
+	local openEntry: OpenMatches.OpenMatch? = nil
+	local registry: OpenMatches.OpenMatchesRegistry? = options.Registry
+	local startingNext = false
+
+	-- (bug batch 2026-11-06, join loop) Forgets these players' reconnect records. A lobby looks the record up on every
+	-- arrival and sends the player straight back to the match server it names, so a record that outlives the player's
+	-- seat (the server sent them back, or closed) bounced them lobby <-> match for ReconnectTtl (15 min).
+	local function forgetReconnect(players: { Player }, wait: boolean)
+		local reconnect = options.Reconnect
+		if reconnect == nil then
+			return
+		end
+		local userIds: { number } = {}
+		for _, player in players do
+			if Validate.isUserId(player.UserId) then
+				table.insert(userIds, player.UserId)
+			end
+		end
+		if #userIds == 0 then
+			return
+		end
+		local function run()
+			local ok, problem = pcall(reconnect.ForgetAsync, reconnect, userIds)
+			if not ok then
+				log:Warn("reconnect records of %d player(s) could not be forgotten: %s", #userIds, tostring(problem))
+			end
+		end
+		if wait then
+			run()
+		else
+			task.spawn(run)
+		end
+	end
+
+	local function sendToLobby(players: { Player }, data: ReturnData)
+		if #players == 0 then
+			return
+		end
+		for _, player in players do
+			sentBack[tostring(player.UserId)] = data.Reason or "Returned"
+		end
+		-- (bug batch 2026-11-06, join loop) nobody sent back may be reconnected here: forget first (waited on, so it lands
+		-- before the lobby's lookup), except after a match end, whose records MatchEnded already forgot (a safety net)
+		forgetReconnect(players, data.Reason ~= "MatchEnded")
+		local custom = options.SendToLobby
+		if custom ~= nil then
+			local ok, problem = pcall(custom, players, data)
+			if not ok then
+				log:Warn("could not send %d player(s) back: %s", #players, tostring(problem))
+			end
+			return
+		end
+		if options.LobbyPlaceId == 0 then
+			log:Warn("no lobby place to send %d player(s) back to (%s)", #players, tostring(data.Reason))
+			return
+		end
+		local ok, err = options.Teleport:TeleportToPlace(players, options.LobbyPlaceId, data)
+		if not ok then
+			log:Warn("sending %d player(s) back failed: %s", #players, tostring(err))
+		end
+	end
+
+	local function returnData(reason: string?): ReturnData
+		local current = record
+		return { Kind = "Return", FromMatchId = if current then current.MatchId else nil, Reason = reason }
+	end
+
+	local function readyCount(userIds: { number }): (number, number)
+		local ready, present = 0, 0
+		for _, player in options.GetPlayers() do
+			if table.find(userIds, player.UserId) then
+				present += 1
+				local ok, value = pcall(isReady, player)
+				if ok and value == true then
+					ready += 1
+				end
+			end
+		end
+		return ready, present
+	end
+
+	local function teamOf(current: MatchRecord, userId: number): number
+		local assignments = current.Settings.TeamAssignments
+		local teamId = if assignments ~= nil then assignments[userId] else nil
+		return if type(teamId) == "number" then teamId else 0
+	end
+
+	local function publishReady()
+		local current = record
+		if current == nil then
+			return
+		end
+		local ready = readyCount(current.UserIds)
+		setAttribute(ATTRS.MatchRosterReady, ready)
+	end
+
+	-- A present player is checked against the record (members stay, strangers go back) once it is known.
+	local function check(player: Player)
+		local why = failure or returnReason
+		if why ~= nil then
+			sendToLobby({ player }, returnData(why))
+			return
+		end
+		local current = record
+		if current == nil then
+			return -- Run has not read the record yet: it checks everyone present once it has
+		end
+		local userId = player.UserId
+		if not members[userId] then
+			local admit = options.Admit
+			local allowed = false
+			if admit ~= nil then
+				local ok, value = pcall(admit, player, current)
+				allowed = ok and value == true
+			end
+			if not allowed then
+				log:Info("user %d is not in match %s: back to a lobby", userId, current.MatchId)
+				sendToLobby({ player }, returnData("NotInMatch"))
+				return
+			end
+			members[userId] = true
+			log:Info("user %d joins match %s in progress", userId, current.MatchId)
+		end
+		setPlayerAttribute(player, ATTRS.MatchTeamId, teamOf(current, userId))
+	end
+
+	-- (map voting 2026-10-22) the match's players here: on the roster, not sent back, not on their way out
+	local function playing(): { Player }
+		local list: { Player } = {}
+		for _, player in options.GetPlayers() do
+			local userId = player.UserId
+			if members[userId] and sentBack[tostring(userId)] == nil and not leaving[userId] then
+				table.insert(list, player)
+			end
+		end
+		return list
+	end
+
+	local function voting(): boolean
+		local current = vote
+		return current ~= nil and not current:IsStopped()
+	end
+
+	local function stopVote(reason: string)
+		local current = vote
+		if current == nil then
+			return
+		end
+		current:Stop(reason)
+		setAttribute(NEXT_VOTE_ATTRIBUTE, nil)
+	end
+
+	local function notify(player: Player, payload: { [string]: any })
+		local custom = options.Notify
+		local ok, problem = pcall(function()
+			if custom ~= nil then
+				custom(player, payload)
+			elseif typeof(player) == "Instance" and player.Parent ~= nil then
+				local Net = require(ReplicatedStorage.Shared.Networking.Net) :: any
+				Net.Server.Fire("Notify", player, payload)
+			end
+		end)
+		if not ok then
+			log:Warn("%s notice to %d failed: %s", tostring(payload.Kind), player.UserId, tostring(problem))
+		end
+	end
+
+	-- (map voting 2026-10-22, D22) the arcade registry on the receiver's store (the same maps MatchmakingService keeps)
+	local function getRegistry(): OpenMatches.OpenMatchesRegistry?
+		if registry == nil and options.Store ~= nil then
+			registry = OpenMatches.new({
+				Store = options.Store,
+				Now = options.Now,
+				Ttl = QueueConfig.Matchmaking.OpenMatchTtl,
+				AdmitTtl = QueueConfig.Matchmaking.OpenMatchAdmitTtl,
+				Log = log,
+			})
+		end
+		return registry
+	end
+
+	local function joinable(queueId: string?): boolean
+		local playlist = if queueId ~= nil then QueueConfig.Playlists[queueId] else nil
+		return playlist ~= nil and playlist.JoinInProgress == true
+	end
+
+	-- (D22) this server's registry entry, read once while the first match runs: its access code lives only there
+	local function readEntry(current: MatchRecord)
+		local queueId = current.QueueId
+		local reg = getRegistry()
+		if queueId == nil or reg == nil or not joinable(queueId) then
+			return
+		end
+		local ok, entry = pcall(reg.Get, reg, queueId, options.PrivateServerId)
+		if ok and entry ~= nil then
+			openEntry = entry
+		else
+			log:Info("match %s: no open-match entry to follow (%s)", current.MatchId, if ok then "none listed" else tostring(entry))
+		end
+	end
+
+	-- (D22) the next match's entry: listed under the winning mode's playlist (gone from the previous one's)
+	local function follow(nextRecord: MatchRecord)
+		local entry = openEntry
+		local reg = getRegistry()
+		if entry == nil or reg == nil then
+			return
+		end
+		local queueId = nextRecord.QueueId
+		if entry.QueueId ~= queueId then
+			pcall(reg.Close, reg, entry.QueueId, options.PrivateServerId)
+		end
+		local playlist = if queueId ~= nil then QueueConfig.Playlists[queueId] else nil
+		if queueId == nil or playlist == nil or playlist.JoinInProgress ~= true then
+			openEntry = nil
+			return
+		end
+		local moved = OpenMatches.moved(entry, {
+			QueueId = queueId,
+			MatchId = nextRecord.MatchId,
+			ModeId = nextRecord.Settings.ModeId,
+			MapId = nextRecord.Settings.MapId,
+			TeamSize = nextRecord.Settings.TeamSize,
+			MaxHumans = MatchFormer.HumanCap(playlist),
+			Humans = table.clone(nextRecord.UserIds),
+		}, options.Now())
+		local ok, published = pcall(reg.Publish, reg, moved, QueueConfig.Matchmaking.OpenMatchTtl)
+		if ok and published == true then
+			openEntry = moved
+		else
+			log:Warn("the open-match entry could not move to %s: %s", queueId, tostring(published))
+		end
+	end
+
+	local function makeVote(): MatchVote.MatchVote?
+		local factory = options.NewVote or MatchVote.live
+		local ok, made = pcall(factory, {
+			GetPlayers = playing,
+			Leave = function(player: Player): (boolean, string?)
+				return (receiver :: any).Leave(receiver, player)
+			end,
+			OnStop = function(_reason: string)
+				setAttribute(NEXT_VOTE_ATTRIBUTE, nil)
+			end,
+			Log = log,
+		})
+		if not ok then
+			log:Warn("the match vote could not start: %s", tostring(made))
+			return nil
+		end
+		return made
+	end
+
+	local function runOnStarted(current: MatchRecord)
+		local onStarted = options.OnStarted
+		if onStarted ~= nil then
+			local okStarted, problem = pcall(onStarted, current)
+			if not okStarted then
+				log:Warn("OnStarted failed: %s", tostring(problem))
+			end
+		end
+	end
+
+	--[[
+		(map voting 2026-10-22) MatchService is idle after the voted match's Resetting: the winner's mode + map start
+		here with the humans here (the match just played if the winner cannot start; everyone back if that fails too).
+		Nobody left: nothing starts.
+	]]
+	local function startNext(self: MatchPlaceReceiver)
+		local current = vote
+		if current == nil or current:IsStopped() or returnReason ~= nil or failure ~= nil or startingNext or not isActive() then
+			return
+		end
+		startingNext = true
+		local deadline = options.Now() + IDLE_WAIT
+		while not options.Port:IsIdle() and options.Now() < deadline do
+			wait(IDLE_POLL)
+		end
+		local previous = record
+		local humans = playing()
+		if previous == nil or #humans == 0 then
+			log:Info("match server: nobody is left for a next match (the server closes as before)")
+			startingNext = false
+			stopVote("Empty")
+			return
+		end
+		local userIds: { number } = {}
+		for _, player in humans do
+			table.insert(userIds, player.UserId)
+		end
+		table.sort(userIds)
+		local picks: { { MapId: string, ModeId: string } } = {}
+		local chosen = current:GetWinner()
+		if chosen ~= nil then
+			table.insert(picks, { MapId = chosen.MapId, ModeId = chosen.ModeId })
+		end
+		local replay = { MapId = previous.Settings.MapId, ModeId = previous.Settings.ModeId }
+		if chosen == nil or chosen.MapId ~= replay.MapId or chosen.ModeId ~= replay.ModeId then
+			table.insert(picks, replay) -- the match just played, if the winner cannot start
+		end
+		for _, pick in picks do
+			local queueId = MatchVote.arcadePlaylistFor(pick.ModeId) or previous.QueueId
+			local playlist = if queueId ~= nil then QueueConfig.Playlists[queueId] else nil
+			if playlist == nil then
+				continue
+			end
+			local settings = MatchPlaceReceiver.nextSettings(previous, pick, playlist, userIds)
+			options.Port:SetPhaseDurations({ Results = MatchVote.resultsLength() })
+			local started, result = options.Port:StartMatch(settings)
+			if started then
+				local nextRecord: MatchRecord = {
+					MatchId = result,
+					Settings = settings,
+					UserIds = table.clone(userIds),
+					CreatedAt = options.Now(),
+					QueueId = queueId,
+					Seats = playlist.MaxPlayers,
+				}
+				record = nextRecord
+				matches += 1
+				for _, userId in userIds do
+					members[userId] = true
+				end
+				local seats = MatchPlaceReceiver.seatsOf(nextRecord)
+				setAttribute(ATTRS.MatchQueueId, queueId)
+				setAttribute(ATTRS.MatchTeamSize, if type(settings.TeamSize) == "number" then settings.TeamSize else nil)
+				setAttribute(ATTRS.MatchSize, seats)
+				setAttribute(ATTRS.MatchRosterExpected, #userIds)
+				setAttribute(ATTRS.MatchRosterReady, (readyCount(userIds)))
+				setAttribute(ATTRS.MatchBots, if settings.BotFill == true then math.max(0, seats - #userIds) else 0)
+				for _, player in humans do
+					setPlayerAttribute(player, ATTRS.MatchTeamId, teamOf(nextRecord, player.UserId))
+				end
+				follow(nextRecord)
+				log:Info(
+					"next match %s here: %s on %s, %d human(s), %d seat(s) (match %d on this server)",
+					tostring(result),
+					pick.ModeId,
+					pick.MapId,
+					#userIds,
+					seats,
+					matches
+				)
+				startingNext = false
+				runOnStarted(nextRecord)
+				return
+			end
+			log:Warn("the next match (%s on %s) did not start: %s", pick.ModeId, pick.MapId, tostring(result))
+		end
+		startingNext = false
+		receiver.ReturnAll(self, "StartFailed")
+	end
+
+	local function fail(reason: string): (boolean, string?)
+		failure = reason
+		phase = "Failed"
+		log:Warn("match server: %s, everyone goes back to a lobby", reason)
+		stopVote(reason) -- (map voting 2026-10-22)
+		sendToLobby(options.GetPlayers(), returnData(reason))
+		return false, reason
+	end
+
+	function receiver.Run(_self: MatchPlaceReceiver): (boolean, string?)
+		phase = "Reading"
+		local ok, value = pcall(function()
+			return options.Store:GetSortedMap(mapName):GetAsync(options.PrivateServerId)
+		end)
+		if not ok then
+			log:Warn("match record could not be read: %s", tostring(value))
+			return fail("RecordUnavailable")
+		end
+		local parsed = MatchPlaceReceiver.parseRecord(value)
+		if parsed == nil then
+			return fail("NoMatchRecord")
+		end
+		record = parsed
+		-- (matchmaking 2026-10-20, F3) read once: a later instance of this reserved server must not replay it
+		local removed, removeError = pcall(function()
+			options.Store:GetSortedMap(mapName):RemoveAsync(options.PrivateServerId)
+		end)
+		if not removed then
+			log:Warn("match record %s could not be deleted: %s", parsed.MatchId, tostring(removeError))
+		end
+		for _, userId in parsed.UserIds do
+			members[userId] = true
+		end
+		local teamSize = parsed.Settings.TeamSize
+		setAttribute(ATTRS.MatchQueueId, parsed.QueueId)
+		setAttribute(ATTRS.MatchTeamSize, if type(teamSize) == "number" then teamSize else nil)
+		setAttribute(ATTRS.MatchSize, MatchPlaceReceiver.seatsOf(parsed))
+		setAttribute(ATTRS.MatchRosterExpected, #parsed.UserIds)
+		setAttribute(ATTRS.MatchBots, nil)
+		for _, player in options.GetPlayers() do
+			check(player)
+		end
+		phase = "Waiting"
+		local deadline = options.Now() + options.RosterWait
+		local ready, present = readyCount(parsed.UserIds)
+		setAttribute(ATTRS.MatchRosterReady, ready)
+		while ready < #parsed.UserIds and options.Now() < deadline do
+			wait(POLL_INTERVAL)
+			ready, present = readyCount(parsed.UserIds)
+			setAttribute(ATTRS.MatchRosterReady, ready)
+		end
+		if present == 0 then
+			return fail("NobodyArrived")
+		end
+		local seats = MatchPlaceReceiver.seatsOf(parsed)
+		setAttribute(ATTRS.MatchBots, if parsed.Settings.BotFill == true then math.max(0, seats - present) else 0)
+		-- (map voting 2026-10-22) an arcade vote server: the vote (only when RequestMapVote can reach it) and the clients'
+		-- flag; MatchService's Results then covers the show + the vote
+		if MatchVote.votesAfter(parsed.QueueId) and isActive() then
+			vote = makeVote()
+		end
+		setAttribute(NEXT_VOTE_ATTRIBUTE, if vote ~= nil then true else nil)
+		local overrides: { [string]: number } = {}
+		-- (matchmaking 2026-10-20) the opening loadout frame: Intro no sooner than CreatedAt + PrematchHold
+		local prematch = options.PrematchHold
+		if prematch ~= nil then
+			local wanted = parsed.CreatedAt + prematch - options.Now()
+			if wanted > MatchConfig.PhaseDurations.Loading then
+				overrides.Loading = math.min(wanted, options.PrematchHoldMax or wanted)
+			end
+		end
+		if vote ~= nil then
+			overrides.Results = MatchVote.resultsLength()
+		end
+		if next(overrides) ~= nil and options.Port:SetPhaseDurations(overrides) then
+			loadingHold = overrides.Loading
+		end
+		local started, result = options.Port:StartMatch(parsed.Settings)
+		if not started then
+			return fail(if type(result) == "string" and string.sub(result, 1, 11) == "StartFailed" then "StartFailed" else tostring(result))
+		end
+		phase = "Started"
+		matches = 1
+		log:Info("match %s started: %d of %d human(s) here, %d seat(s)", parsed.MatchId, present, #parsed.UserIds, seats)
+		runOnStarted(parsed)
+		if vote ~= nil then
+			readEntry(parsed) -- (D22) for the next match's move
+		end
+		return true, nil
+	end
+
+	-- MatchEnded fires as the Results begin: the reconnect records go (a rejoin would land in a finished match).
+	-- (bug batch 2026-11-06, join loop) MatchmakingService also calls it from BindToClose: a server that closes mid-match
+	-- (its last human left) must not leave records that send rejoining players to a new, empty instance of it.
+	function receiver.HandleMatchEnded(_self: MatchPlaceReceiver, _matchId: string?)
+		local reconnect = options.Reconnect
+		if reconnect == nil or record == nil then
+			return
+		end
+		local everyone: { number } = {}
+		for userId in members do
+			table.insert(everyone, userId)
+		end
+		reconnect:ForgetAsync(everyone)
+	end
+
+	function receiver.ReturnAll(_self: MatchPlaceReceiver, reason: string)
+		if returnReason ~= nil then
+			return
+		end
+		returnReason = reason
+		if phase ~= "Failed" then
+			phase = "Returning"
+		end
+		-- (map voting 2026-10-22) a vote server sends everyone back after all (a next match that failed, an abort): its
+		-- clients show RETURNING TO LOBBY only on a Leave notice there
+		if voting() then
+			local data = returnData(reason)
+			for _, player in playing() do
+				notify(player, { Kind = "MatchTrip", Data = { Phase = "Leave", Hint = data } })
+			end
+		end
+		stopVote(reason)
+		log:Info("match server: everyone goes back to a lobby (%s)", reason)
+		sendToLobby(options.GetPlayers(), returnData(reason))
+	end
+
+	-- (map voting 2026-10-22) the vote's leave now (OptionId "Lobby": the show's LOBBY on an arcade vote server)
+	function receiver.Leave(_self: MatchPlaceReceiver, player: Player): (boolean, string?)
+		if failure ~= nil or returnReason ~= nil then
+			return false, "Returning"
+		end
+		if phase ~= "Started" then
+			return false, "NotStarted"
+		end
+		local userId = player.UserId
+		if not members[userId] or sentBack[tostring(userId)] ~= nil then
+			return false, "NotInMatch"
+		end
+		local now = options.Port:GetPhase()
+		if now ~= nil and LIVE_PHASES[now] then
+			return false, "MatchLive" -- QUIT MATCH is the way out while a match runs
+		end
+		if leaving[userId] then
+			return true, nil
+		end
+		leaving[userId] = true
+		local data = returnData("Quit")
+		notify(player, { Kind = "MatchTrip", Data = { Phase = "Leave", Hint = data } })
+		log:Info("user %d leaves from the vote: back to a lobby in %.1f s", userId, leaveLead)
+		delay(leaveLead, function()
+			leaving[userId] = nil
+			if sentBack[tostring(userId)] == nil and (typeof(player) ~= "Instance" or player.Parent ~= nil) then
+				sendToLobby({ player }, data)
+			end
+		end)
+		return true, nil
+	end
+
+	function receiver.GetVote(_self: MatchPlaceReceiver): MatchVote.MatchVote?
+		return vote
+	end
+
+	function receiver.HandlePhaseChanged(self: MatchPlaceReceiver, newPhase: string, oldPhase: string?)
+		if phase ~= "Started" then
+			return
+		end
+		-- (map voting 2026-10-22) an arcade vote server votes, then plays the winner here
+		local current = vote
+		if current ~= nil and not current:IsStopped() and isActive() then
+			if newPhase == "Results" then
+				local played = record
+				if played ~= nil then
+					current:BeginResults({ MapId = played.Settings.MapId, ModeId = played.Settings.ModeId })
+				end
+				return
+			elseif newPhase == "Resetting" then
+				current:Lock()
+				return
+			elseif IDLE_PHASES[newPhase] and oldPhase == "Resetting" then
+				delay(0, function()
+					startNext(self) -- out of MatchService's PhaseChanged call (StartMatch must not run inside it)
+				end)
+				return
+			elseif newPhase == "Intro" then
+				current:Clear()
+				return
+			end
+		end
+		if newPhase == "Resetting" then
+			-- (F2) after the whole round-end show
+			delay(returnDelay, function()
+				receiver.ReturnAll(self, "MatchEnded")
+			end)
+		elseif IDLE_PHASES[newPhase] and oldPhase ~= nil and oldPhase ~= "Resetting" and not IDLE_PHASES[oldPhase] then
+			-- AbortMatch: no Results, no Resetting, straight back to idle
+			receiver.ReturnAll(self, "Aborted")
+		end
+	end
+
+	function receiver.HandleParticipantLeft(_self: MatchPlaceReceiver, info: any)
+		if type(info) ~= "table" or info.Reason ~= "Quit" or not Validate.isUserId(info.UserId) then
+			return
+		end
+		for _, player in options.GetPlayers() do
+			if player.UserId == info.UserId then
+				log:Info("user %d quit the match: back to a lobby", player.UserId)
+				sendToLobby({ player }, returnData("Quit"))
+				return
+			end
+		end
+	end
+
+	function receiver.HandlePlayerAdded(_self: MatchPlaceReceiver, player: Player)
+		check(player)
+		publishReady()
+		-- (map voting 2026-10-22) a player arriving while the vote shows gets it at once
+		local current = vote
+		if current ~= nil and members[player.UserId] and sentBack[tostring(player.UserId)] == nil then
+			current:SendState(player)
+		end
+	end
+
+	function receiver.HandlePlayerRemoving(_self: MatchPlaceReceiver, player: Player)
+		publishReady()
+		-- (map voting 2026-10-22) a leaver's ballot goes
+		if typeof(player) == "Instance" or type(player) == "table" then
+			leaving[player.UserId] = nil
+			local current = vote
+			if current ~= nil then
+				current:HandlePlayerRemoving(player)
+			end
+		end
+	end
+
+	function receiver.IsMember(_self: MatchPlaceReceiver, userId: number): boolean
+		return members[userId] == true
+	end
+
+	function receiver.AddMember(_self: MatchPlaceReceiver, userId: number)
+		members[userId] = true
+	end
+
+	function receiver.GetRecord(_self: MatchPlaceReceiver): MatchRecord?
+		return record
+	end
+
+	function receiver.GetState(_self: MatchPlaceReceiver): ReceiverState
+		local current = record
+		local list: { number } = {}
+		for userId in members do
+			table.insert(list, userId)
+		end
+		table.sort(list)
+		local ready, present = 0, 0
+		if current ~= nil then
+			ready, present = readyCount(current.UserIds)
+		end
+		local away: { number } = {}
+		for userId in leaving do
+			table.insert(away, userId)
+		end
+		table.sort(away)
+		local entry = openEntry
+		return {
+			Phase = phase,
+			Reason = failure or returnReason,
+			MatchId = if current then current.MatchId else nil,
+			Expected = if current then #current.UserIds else 0,
+			Ready = ready,
+			Present = present,
+			LoadingHold = loadingHold,
+			Members = list,
+			SentBack = table.clone(sentBack),
+			-- (map voting 2026-10-22)
+			Voting = voting(),
+			Matches = matches,
+			Leaving = away,
+			Vote = if vote ~= nil then (vote :: MatchVote.MatchVote):Describe() else nil,
+			ListedAs = if entry ~= nil then entry.QueueId else nil,
+		}
+	end
+
+	return receiver :: any
+end
+
+return MatchPlaceReceiver

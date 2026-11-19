@@ -1,0 +1,88 @@
+{
+ "game.StarterPlayer.StarterPlayerScripts.Client.UI.CardShine": [
+  {
+   "old_string": "",
+   "new_string": "--!strict\n--[[\n\tCardShine (2026-11-08; reference/game_loadout/build/CHANGES.md): the band of light that flows through Legendary cards on\n\tthe Loadout Select, Weapons and Inventory screens. It is the lobby PLAY button's band and timing (a 0.8 s linear pass every\n\t2 s), stepped from each screen's own clock.\n\n\t  CardShine.attach(picture)               gives a white silhouette of the card its moving UIGradient \"Band\"\n\t  CardShine.step(picture, since, shown)   shows it for the moment `since` s after the first pass; shown = false hides it\n]]\n\nlocal CardShine = {}\n\nCardShine.Tier = \"Legendary\"\nCardShine.Period = 2\nCardShine.Pass = 0.8\nCardShine.Strength = 0.5 -- how bright a card's picture is at most (the lobby's own band sits on a dark fill; this one on orange)\nCardShine.Rotation = 20\n\nlocal BAND = NumberSequence.new({\n\tNumberSequenceKeypoint.new(0, 1),\n\tNumberSequenceKeypoint.new(0.34, 1),\n\tNumberSequenceKeypoint.new(0.45, 0.3),\n\tNumberSequenceKeypoint.new(0.5, 0.15),\n\tNumberSequenceKeypoint.new(0.55, 0.3),\n\tNumberSequenceKeypoint.new(0.66, 1),\n\tNumberSequenceKeypoint.new(1, 1),\n})\n\nfunction CardShine.attach(picture: GuiObject): GuiObject\n\tlocal band = Instance.new(\"UIGradient\")\n\tband.Name = \"Band\"\n\tband.Transparency = BAND\n\tband.Rotation = CardShine.Rotation\n\tband.Offset = Vector2.new(-1, 0)\n\tband.Parent = picture\n\treturn picture\nend\n\n-- the band's Offset.X `since` s after the first pass; nil between passes\nfunction CardShine.offset(since: number): number?\n\tif since < 0 then\n\t\treturn nil\n\tend\n\tlocal u = (since % CardShine.Period) / CardShine.Pass\n\treturn if u <= 1 then -1 + 2 * u else nil\nend\n\nfunction CardShine.step(picture: GuiObject, since: number, shown: boolean)\n\tlocal offset = if shown then CardShine.offset(since) else nil\n\tlocal on = offset ~= nil\n\tif picture.Visible ~= on then\n\t\tpicture.Visible = on\n\tend\n\tif offset ~= nil then\n\t\tlocal band = picture:FindFirstChildOfClass(\"UIGradient\")\n\t\tif band ~= nil then\n\t\t\tband.Offset = Vector2.new(offset, 0)\n\t\tend\n\tend\nend\n\nreturn table.freeze(CardShine)\n"
+  }
+ ],
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.Screens.WeaponsScreenFinal": [
+  {
+   "old_string": "local LoadoutStage = require(LobbyController.LoadoutStage) :: any\n\nlocal Final = {}\n",
+   "new_string": "local LoadoutStage = require(LobbyController.LoadoutStage) :: any\nlocal CardShine = require(Client.UI.CardShine) :: any\n\nlocal Final = {}\n"
+  },
+  {
+   "old_string": "\tmark(object)\n\tif parent ~= nil then\n\t\tobject.Parent = parent\n\tend\n\treturn object\nend\n\nlocal function setText(label: Instance?, text: string)\n",
+   "new_string": "\tmark(object)\n\tif parent ~= nil then\n\t\tobject.Parent = parent\n\tend\n\treturn object\nend\n\n-- (2026-11-08) a Legendary card's band, in the shape of the look on show, fading with the card\nlocal function shineCard(c: any, now: number, screenAlpha: number)\n\tlocal p = c.Parts\n\tif p.ShineRest == nil and p.ShineSel == nil then\n\t\treturn\n\tend\n\tlocal alpha = c.A.V * screenAlpha\n\tlocal function draw(picture: any, look: boolean)\n\t\tif picture ~= nil then\n\t\t\tpicture.ImageTransparency = 1 - CardShine.Strength * alpha\n\t\t\tCardShine.step(picture, now, look and alpha > 0.01)\n\t\tend\n\tend\n\tdraw(p.ShineRest, not c.Selected)\n\tdraw(p.ShineSel, c.Selected)\nend\n\nlocal function setText(label: Instance?, text: string)\n"
+  },
+  {
+   "old_string": "\t\t\tparts.Sheen = sheen\n\t\t\tparts.SheenGradient = gradient\n\t\tend\n",
+   "new_string": "\t\t\tparts.Sheen = sheen\n\t\t\tparts.SheenGradient = gradient\n\t\tend\n\t\t-- (2026-11-08) Legendary cards: the lobby PLAY button's band flowing through the card, over the gun (a white silhouette per look)\n\t\tif entry.Rarity == CardShine.Tier and not entry.Soon and Motion.LegendaryShine ~= false then\n\t\t\tfor name, source in { ShineRest = parts.Plate, ShineSel = parts.SelPlate } do\n\t\t\t\tif source:IsA(\"ImageLabel\") then\n\t\t\t\t\tparts[name] = CardShine.attach(make(\"ImageLabel\", { Name = name, Image = source.Image, ImageColor3 = C.White, ScaleType = source.ScaleType,\n\t\t\t\t\t\tSliceCenter = source.SliceCenter, ImageTransparency = 1, Visible = false, ZIndex = 7 }, frame))\n\t\t\t\tend\n\t\t\tend\n\t\tend\n"
+  },
+  {
+   "old_string": "\t\tif shade ~= nil then\n\t\t\tset(p.Sheen, shade)\n\t\tend\n",
+   "new_string": "\t\tif shade ~= nil then\n\t\t\tset(p.Sheen, shade)\n\t\tend\n\t\tset(p.ShineRest, at(\"Plate\") :: any)\n\t\tset(p.ShineSel, at(\"SelPlate\") :: any)\n"
+  },
+  {
+   "old_string": "\t\tfor _, c in cards do\n\t\t\tpaintCard(c, force)\n\t\tend\n\t\tlocal ca = screenA.V\n",
+   "new_string": "\t\tfor _, c in cards do\n\t\t\tpaintCard(c, force)\n\t\t\tshineCard(c, m.T, screenA.V)\n\t\tend\n\t\tlocal ca = screenA.V\n"
+  },
+  {
+   "old_string": "\t\t\tif Motion.RaritySheen ~= false and (rarity == \"Epic\" or rarity == \"Legendary\") then\n",
+   "new_string": "\t\t\t-- (2026-11-08) a Legendary card has its flowing shine instead of this one sweep\n\t\t\tif Motion.RaritySheen ~= false and (rarity == \"Epic\" or (rarity == \"Legendary\" and Motion.LegendaryShine == false)) then\n"
+  },
+  {
+   "old_string": "\t\t\t\tRarity = if e.Soon then nil else e.Rarity,\n\t\t\t\tPlate = c.Plate,\n",
+   "new_string": "\t\t\t\tRarity = if e.Soon then nil else e.Rarity,\n\t\t\t\tShine = c.Parts.ShineRest ~= nil or c.Parts.ShineSel ~= nil,\n\t\t\t\tPlate = c.Plate,\n"
+  }
+ ],
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.WeaponsMotion": [
+  {
+   "old_string": "WeaponsMotion.RaritySheen = true -- E6 / D25: one sheen when an Epic / Legendary card is selected\n",
+   "new_string": "WeaponsMotion.RaritySheen = true -- E6 / D25: one sheen when an Epic card is selected (Legendary too while LegendaryShine is off)\nWeaponsMotion.LegendaryShine = true -- (2026-11-08, the user) Legendary cards: the lobby PLAY button's band flows through them all the time (UI.CardShine); reverses D25's \"no idle loops\" for Legendary only; false = back to E6\n"
+  }
+ ],
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.InventoryController.InventoryScreenFinal": [
+  {
+   "old_string": "local Motion = require(IC.InventoryMotion) :: any\n\nlocal function optional(",
+   "new_string": "local Motion = require(IC.InventoryMotion) :: any\nlocal CardShine = require(Client.UI.CardShine) :: any\n\nlocal function optional("
+  },
+  {
+   "old_string": "\tlocal color = colorOf(item)\n\trec.Color = color\n",
+   "new_string": "\tlocal color = colorOf(item)\n\trec.Color = color\n\t-- (2026-11-08) the Legendary colour: the lobby PLAY button's band flowing through the card (the template's LegendaryShine)\n\trec.Shine = if color.Name == TIER_COLOR.Legendary then card:FindFirstChild(\"LegendaryShine\") else nil\n"
+  },
+  {
+   "old_string": "\t\tfade(rec.Body, a, force)\n\t\tfade(rec.LabelParts, a * rec.CntA.V, force)\n",
+   "new_string": "\t\tfade(rec.Body, a, force)\n\t\tif rec.Shine ~= nil then\n\t\t\tCardShine.step(rec.Shine, t, a > 0.01)\n\t\tend\n\t\tfade(rec.LabelParts, a * rec.CntA.V, force)\n"
+  },
+  {
+   "old_string": "\t\t\t\tColor = rec.Color.Name,\n\t\t\t\tName = if rec.Name ~= nil then rec.Name.Text else nil,\n",
+   "new_string": "\t\t\t\tColor = rec.Color.Name,\n\t\t\t\tShine = rec.Shine ~= nil,\n\t\t\t\tName = if rec.Name ~= nil then rec.Name.Text else nil,\n"
+  }
+ ],
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.EquipController.EquipViewV5": [
+  {
+   "old_string": "local UiFx = require(Client.UI.UiFx)\nlocal WeaponModels",
+   "new_string": "local UiFx = require(Client.UI.UiFx)\nlocal CardShine = require(Client.UI.CardShine)\nlocal WeaponModels"
+  },
+  {
+   "old_string": "EquipViewV5.LegendaryShine = table.freeze({ Tier = \"Legendary\", Period = 2, Pass = 0.8, After = 0.2 })\n",
+   "new_string": "EquipViewV5.LegendaryShine = table.freeze({ Tier = CardShine.Tier, Period = CardShine.Period, Pass = CardShine.Pass, After = 0.2 })\n"
+  },
+  {
+   "old_string": "Shines: { { Picture: GuiObject, Band: UIGradient, Hover: boolean } }, ShineFrom: number,\n",
+   "new_string": "Shines: { { Picture: GuiObject, Hover: boolean } }, ShineFrom: number,\n"
+  },
+  {
+   "old_string": "local function legendaryShines(card: Card): { { Picture: GuiObject, Band: UIGradient, Hover: boolean } }\n",
+   "new_string": "local function legendaryShines(card: Card): { { Picture: GuiObject, Hover: boolean } }\n"
+  },
+  {
+   "old_string": "\t\tlocal picture = card.Root:FindFirstChild(name)\n\t\tlocal band = if picture ~= nil then picture:FindFirstChildOfClass(\"UIGradient\") else nil\n\t\tif picture ~= nil and picture:IsA(\"GuiObject\") and band ~= nil then\n\t\t\ttable.insert(list, { Picture = picture, Band = band, Hover = hover })\n\t\tend\n",
+   "new_string": "\t\tlocal picture = card.Root:FindFirstChild(name)\n\t\tif picture ~= nil and picture:IsA(\"GuiObject\") then\n\t\t\ttable.insert(list, { Picture = picture, Hover = hover })\n\t\tend\n"
+  },
+  {
+   "old_string": "\tif #card.Shines == 0 then\n\t\treturn\n\tend\n\tlocal shine = EquipViewV5.LegendaryShine\n\tlocal since = now - card.ShineFrom\n\tlocal u = if since >= 0 then (since % shine.Period) / shine.Pass else 2\n\tlocal on = u <= 1\n\tfor _, part in card.Shines do\n\t\tlocal show = on and part.Hover == card.SelOn\n\t\tif part.Picture.Visible ~= show then\n\t\t\tpart.Picture.Visible = show\n\t\tend\n\t\tif show then\n\t\t\tpart.Band.Offset = Vector2.new(-1 + 2 * u, 0)\n\t\tend\n\tend\nend\n",
+   "new_string": "\tfor _, part in card.Shines do\n\t\tCardShine.step(part.Picture, now - card.ShineFrom, part.Hover == card.SelOn)\n\tend\nend\n"
+  }
+ ]
+}

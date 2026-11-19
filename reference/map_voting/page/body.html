@@ -1,0 +1,379 @@
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">INKWAVE · after the match · plan + videos · built 22 Oct · live in WIP</div>
+  <h1>Map Voting</h1>
+  <p class="lede">Your Figma <b>MapVoting</b> frame replaces today's vote screen. It splats on as goo right after a round ends,
+  shows one card per classic mode with every voter's headshot landing on the card they picked, a timer bar that fills from
+  the middle, and a winner that pops. Every card works with a mouse, a tap, a gamepad and the 1 / 2 / 3 keys.</p>
+  <div class="chips">
+    <span class="chip">Figma <b>Splatoon UI › InkShot › MapVoting</b> · 1259:419</span>
+    <span class="chip"><b>8</b> videos</span>
+    <span class="chip ok"><b>23 / 23</b> decisions chosen: every ★ pick</span>
+    <span class="chip">record <b>reference/map_voting/PLAN.md</b></span>
+    <span class="chip warn">code mapped from saved copies (Studio was offline): re-check before building</span>
+  </div>
+</header>
+
+<section aria-labelledby="h-final">
+  <div class="vid">
+    <video controls preload="metadata" playsinline poster="videos/poster_final.jpg" src="videos/map_vote_final.mp4" aria-label="The final look with every recommendation"></video>
+    <div class="cap"><h3 id="h-final">The final look, with every recommendation</h3><span class="len">25 s · no captions</span></div>
+    <p>A Capture the Flag match ends on an arcade server. The Top 3 plates dry away and the vote splats on over the podium,
+    which stays behind it, blurred. The three cards are in the order drawn, each with its mode tag, and CTF wears REPLAY!.
+    Ballots land as white headshot splats, you vote Team Deathmatch, the bar ticks down, TDM wins and the next match loads on
+    the same server. Then the lobby: Gamemodes reads "Vote", a press opens it, the player votes Free For All and a tap outside
+    closes it.</p>
+  </div>
+  <figure><img src="art/phone_still.jpg" alt="The vote on a 19.5:9 phone screen: VOTING, three cards CTF with REPLAY!, TDM framed in white with voter splats, FFA, and the lavender timer bar, over the blurred podium" loading="lazy">
+    <figcaption>On a 19.5:9 phone (844 × 390 pt): the same screen, sized by height, so the cards stay 76 pt tall; the wider screen just shows more of the blurred world.</figcaption></figure>
+</section>
+
+<section aria-labelledby="h-built">
+  <div class="decided">
+    <div class="head"><span class="tick">✓ Built 22 Oct</span><h2 id="h-built" style="font-size:24px">Live in the WIP place</h2></div>
+    <p class="muted">You asked to put real map pictures on the cards, import the Figma frame into Studio, scale it for every device and build the plan. The record is <code>build/CHANGES.md</code>.</p>
+    <ul class="picks">
+      <li><span>The InkShot vote screen is live (<code>UI.MapVotingScreen</code>); the old screen is parked in Drafts and comes back with one script, <code>build/lead/rollback_all.lua</code></span></li>
+      <li><span>Every pick above is in: mode cards with REPLAY!, FFA in the lobby rotation, lobby players not pulled in, the podium held behind the vote, and the vote on arcade match servers with the next match on the same server</span></li>
+      <li><span>Scaled for every screen: no part off screen and no new overlaps at 11 sizes (iPhone SE to 4K), 0.00 px from Figma at 1080p</span></li>
+      <li><span>Tests: full suite 6692 passed, the 7 failures all known; a server-side playtest passed (lobby votes, an FFA round, three arcade matches in a row, leave now)</span></li>
+      <li><span><b>23 Oct:</b> the cards show real Studio pictures of both maps (one per mode), also in Figma; the on-screen playtest passed for a round player and a lobby player, and a first-load blank picture it found is fixed (the screen preloads them)</span></li>
+      <li><span><b>Not seen on screen yet:</b> the arcade-server vote (its server side passed), keys 1 / 2 / 3 and gamepad B on real devices, a phone emulator</span></li>
+    </ul>
+  </div>
+</section>
+
+<section aria-labelledby="h-decided">
+  <div class="decided">
+    <div class="head"><span class="tick">✓ Decided 22 Oct</span><h2 id="h-decided" style="font-size:24px">You went with every recommendation</h2></div>
+    <p class="muted">These are the picks the build followed; the final look above shows them. Each other choice is still one switch away.</p>
+    <ul class="picks">
+      <li><span>The vote also runs on arcade match servers, and the next match starts on the same server; Duels are unchanged <span class="ids">D1</span></span></li>
+      <li><span>One card per classic mode, CTF · TDM · FFA in the order drawn, each on a map; FFA joins the lobby rotation <span class="ids">D2 D3 D18</span></span></li>
+      <li><span>REPLAY! on the mode just played; a short mode tag on every card <span class="ids">D5 D7</span></span></li>
+      <li><span>Lobby players keep browsing: the Vote button opens it, Esc / B / a tap outside closes it <span class="ids">D4 D15</span></span></li>
+      <li><span>The Top 3 podium stays behind the vote, blurred <span class="ids">D6</span></span></li>
+      <li><span>White splats with 44 px headshots, yours with a lavender ring; a crowd shrinks, then "+N" <span class="ids">D8–D10</span></span></li>
+      <li><span>Keys 1 / 2 / 3; the bar is the countdown; VOTING turns into NEXT!; a roulette for ties <span class="ids">D11–D14</span></span></li>
+      <li><span>The cards' art moves; the version line as drawn; a refused vote flies back <span class="ids">D16 D17 D19</span></span></li>
+      <li><span>Today's sounds plus a quiet splat for other votes; the arcade queue follows the new mode; no drips <span class="ids">D20–D23</span></span></li>
+    </ul>
+  </div>
+</section>
+
+<section aria-labelledby="v-flow">
+  <div class="vid">
+    <video controls preload="metadata" playsinline poster="videos/poster_flow.jpg" src="videos/map_vote_flow.mp4" aria-label="The vote after a match, with notes"></video>
+    <div class="cap"><h3 id="v-flow">After a match, with notes</h3><span class="len">18 s</span></div>
+    <p>The same moment with each part named: the entrance, the voter splats, changing your vote, REPLAY!, the ticking bar,
+    the last three seconds, the winner and the next match on the same server.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-catch">
+  <div class="catch">
+    <span class="tag">The catch · decision D1</span>
+    <h2 id="h-catch" style="font-size:24px">Today nobody sees a vote after their own match</h2>
+    <p>The vote only runs on lobby servers, after the rotation rounds. Since matchmaking went live, every Gamemodes card sends
+    players to a match server, and nobody joins the lobby's rotation rounds any more. Real players end their match on a match
+    server and get <b>RETURNING TO LOBBY</b> instead. The only people who see the vote are players waiting in the lobby, and it
+    pulls them out of their menus every round.</p>
+    <div class="flows">
+      <div class="flow"><div class="who">Lobby server today<small>rotation, bots only</small></div>
+        <div class="steps"><span class="st">round (bots)</span><span class="arr">→</span><span class="st">Results show</span><span class="arr">→</span><span class="st vote">vote</span><span class="arr">→</span><span class="st">next round</span></div></div>
+      <div class="flow"><div class="who">Match server today<small>your CTF / TDM / FFA match</small></div>
+        <div class="steps"><span class="st">your match</span><span class="arr">→</span><span class="st">Results show</span><span class="arr">→</span><span class="st no">vote</span><span class="arr">→</span><span class="st ret">RETURNING TO LOBBY</span></div></div>
+      <div class="flow"><div class="who">Match server, D1 ★<small>arcade modes; Duels unchanged</small></div>
+        <div class="steps"><span class="st">your match</span><span class="arr">→</span><span class="st">Results show</span><span class="arr">→</span><span class="st vote">vote</span><span class="arr">→</span><span class="st">next match, same server</span></div></div>
+    </div>
+    <p class="muted">LOBBY and L still send you back to the lobby. This is real server work (phase 2 of the build); the screen
+    itself (phase 1) is the same in both places. Arcade servers only have Tidewater Plaza today, so there the vote picks the
+    <b>mode</b> until a second arcade map exists.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-asks">
+  <h2 id="h-asks"><span class="sec">§1</span>What you asked</h2>
+  <div class="asks">
+    <div class="ask"><div class="n">1</div><div class="q">Animate, tween, add effects (slime welcome)</div><div class="a">The panel splats on with lavender goo droplets and a jelly settle, the cards drop in and their art comes alive, ballots land as ink splats and jostle, the bar ticks, the winner gets a goo burst. <a href="#h-motion">§7–§11</a></div></div>
+    <div class="ask"><div class="n">2</div><div class="q">Make sure all the buttons work</div><div class="a">Hover, press, vote, change your vote, gamepad, tap, the 1 / 2 / 3 keys, closing in the lobby, the lobby's Vote button, refused votes, and how each one is proven. <a href="#h-buttons">§9</a> · <a href="#h-tests">§18</a></div></div>
+    <div class="ask"><div class="n">3</div><div class="q">Anything else from the other plans</div><div class="a">Where it plays, what a card means, your video measured, sounds, phones / tablets / consoles / low graphics, edge cases, what goes and stays, decisions, the build and rollback, tests, a before/after video. <a href="#h-dec">§16</a></div></div>
+  </div>
+  <div class="panel">
+    <h3>Your earlier picks this plan keeps, and what it changes</h3>
+    <ul class="tight">
+      <li>Kept: the full 10 s vote even when everyone has voted (your 10-11 fix); Gamemodes turns into "Vote" with the seconds in the lobby; the Top 3 show untouched, its plates drying away just before the vote; <b>no drips</b> anywhere (your 10-21 trims); calm pop-up motion (±2.5–3 % jelly); Reduce Motion ignored; FredokaOne × 0.93; no open wipe on this screen; admin skip / map / mode.</li>
+      <li>Changed: today's X, "Map Voting (N)", the "Ns / LOCKED" text, the per-card counts and the 2-column grid go, as drawn; voter splats are white as drawn instead of team ink; cards become <b>map + mode</b>; lobby players are no longer pulled in; the podium stays behind the vote instead of a hard cut. Each has a switch.</li>
+      <li>From your video: headshots on the card they picked, jostling; the white frame on your pick; the middle-out bar with its once-a-second shine; the blurred world; the mode word on each card; REPLAY! on the round just played. From your Figma instead of the video: 3 cards with your mode art (no map pictures exist), the white splat round each headshot, the lavender title and bar.</li>
+    </ul>
+  </div>
+</section>
+
+<section aria-labelledby="h-frame">
+  <h2 id="h-frame"><span class="sec">§3</span>The frame and today's screen</h2>
+  <div class="grid2">
+    <figure><img src="art/figma_mapvoting.jpg" alt="The Figma MapVoting frame: VOTING with two stars and lines, three cards (crossed flags, team players, free-for-all splats) titled Map 1 to 3 with white voter splats, and a lavender bar in the middle of a dark track" loading="lazy">
+      <figcaption>Your frame: VOTING (Fredoka Bold 40, lavender gradient), the 50 % panel, three 393 × 210 cards (Capture the Flag, Team Deathmatch, Free For All), three white voter splats per card, the bar's fill in the middle of its track.</figcaption></figure>
+    <figure><img src="art/today_vote.jpg" alt="Today's vote screen: a glassy jelly window titled Map Voting (0) with 10s, an X button and two dark cards named Tidewater Plaza and Testing Map" loading="lazy">
+      <figcaption>Today (live 10-21): "Map Voting (0)", "10s", an X, two map-only cards. The mode is picked after the vote; the cards never show it.</figcaption></figure>
+  </div>
+  <p class="muted">The mock-up rebuilds your frame layer by layer (each card's rays, clouds, splats, flags and players are separate pictures, so they can move); its still matches the Figma render within a few pixels.</p>
+</section>
+
+<section aria-labelledby="h-ref">
+  <h2 id="h-ref"><span class="sec">§4</span>Your video, measured</h2>
+  <div class="split">
+    <figure><img src="art/reference_6.2s.jpg" alt="A frame of the reference video: four map cards (Nuketown TDM with REPLAY!, Winterland FFA framed in white, orange_box, Theme Park) with round voter headshots, over an orange bar filling from the middle" loading="lazy">
+      <figcaption>At 6.2 s: REPLAY! on the map just played, your pick framed in white, voter headshots on their cards, the bar filling from the middle.</figcaption></figure>
+    <div class="panel chart">
+      <h3>The timer bar, frame by frame</h3>
+      <!--CHART-->
+      <div class="legend"><span><i style="background:var(--chart-line)"></i>fill width (video px)</span><span><i style="background:var(--chart-fit)"></i>a straight line, 65.7 px/s</span></div>
+      <p class="muted" style="font-size:14px">It fills linearly from the middle and would be full after ≈ 12.4 s. A white shine sweeps it left to right once per second (≈ 0.25 s per pass). The plan's bar does the same over the game's 10 s vote.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-videos">
+  <h2 id="h-videos"><span class="sec">§19</span>The other videos</h2>
+  <div class="grid2">
+    <div class="vid"><video controls preload="metadata" playsinline poster="videos/poster_motion.jpg" src="videos/map_vote_motion.mp4" aria-label="The entrance and the idle, part by part"></video>
+      <div class="cap"><h3>The entrance and the idle</h3><span class="len">18.5 s</span></div>
+      <p>Once at full speed, again at 0.4× with each part named, then each card's idle up close and the stars.</p></div>
+    <div class="vid"><video controls preload="metadata" playsinline poster="videos/poster_buttons.jpg" src="videos/map_vote_buttons.mp4" aria-label="Every button"></video>
+      <div class="cap"><h3>Every button</h3><span class="len">25 s</span></div>
+      <p>Mouse hover, press, vote and change; gamepad selection and A; a tap; the 1 / 2 / 3 keys; a press after the lock.</p></div>
+    <div class="vid"><video controls preload="metadata" playsinline poster="videos/poster_voters.jpg" src="videos/map_vote_voters.mp4" aria-label="Voter splats"></video>
+      <div class="cap"><h3>Who voted where</h3><span class="len">19 s</span></div>
+      <p>Ballots splatting on, jostling, your splat, a changed vote flying over, a leaver drying away, a crowd of 14 with "+N".</p></div>
+    <div class="vid"><video controls preload="metadata" playsinline poster="videos/poster_ending.jpg" src="videos/map_vote_ending.mp4" aria-label="How a vote ends"></video>
+      <div class="cap"><h3>How a vote ends</h3><span class="len">30 s</span></div>
+      <p>The last three seconds, the lock, a clear winner (NEXT!), a tie roulette, and the roulette when nobody voted.</p></div>
+    <div class="vid"><video controls preload="metadata" playsinline poster="videos/poster_cases.jpg" src="videos/map_vote_cases.mp4" aria-label="Other cases"></video>
+      <div class="cap"><h3>Other cases</h3><span class="len">27 s</span></div>
+      <p>2 and 4 options, a 19.5:9 phone, a 4:3 tablet, low graphics, the lobby (Gamemodes → Vote, closing), Duels.</p></div>
+    <div class="vid"><video controls preload="metadata" playsinline poster="videos/poster_compare.jpg" src="videos/map_vote_compare.mp4" aria-label="Today next to the new screen"></video>
+      <div class="cap"><h3>Today → new</h3><span class="len">10 s</span></div>
+      <p>Today's vote screen (live capture) next to the new one.</p></div>
+  </div>
+  <p class="muted">Mock-ups: stand-in headshots and player names, the real map names, no sound.</p>
+</section>
+
+<section aria-labelledby="h-time">
+  <h2 id="h-time"><span class="sec">§5</span>Where it plays</h2>
+  <p>T = seconds since Results started; v = seconds since the vote screen opened. The same timing on lobby servers and, with D1, on arcade servers.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>T</th><th>v</th><th>Beat</th></tr></thead>
+    <tbody>
+      <tr><td class="t">0 → 20.35</td><td class="t">—</td><td>the round-end show: MVP → bars → Top 3 (unchanged)</td></tr>
+      <tr><td class="t">20.10</td><td class="t">—</td><td>the Top 3 plates dry away</td></tr>
+      <tr class="key"><td class="t">20.35</td><td class="t">0</td><td>the vote opens (E1–E6); the podium stays behind it, blurred (D6)</td></tr>
+      <tr><td class="t">21.1</td><td class="t">0.75</td><td>the fill starts at the vote's own clock (at once for late joiners)</td></tr>
+      <tr><td class="t">25.35 → 30.35</td><td class="t">5 → 10</td><td>tick sounds 5…1 (today); the fill pulses 3…1 (I5)</td></tr>
+      <tr class="key"><td class="t">30.35</td><td class="t">10</td><td>lock (R1); the server picks the winner (ties at random)</td></tr>
+      <tr><td class="t">30.5 / 31.5</td><td class="t">—</td><td>clear winner: the reveal at once · tie or no votes: the 1.15 s roulette first (R2)</td></tr>
+      <tr><td class="t">≥ 32.4</td><td class="t">—</td><td>the next round's intro clears the vote; the screen dries away (X1). Arcade servers: the winner loads on the same server</td></tr>
+    </tbody></table></div>
+</section>
+
+<section aria-labelledby="h-cards">
+  <h2 id="h-cards"><span class="sec">§6</span>One card per classic mode</h2>
+  <p>Today a card is a map only (always 2 maps), and the mode is picked after the vote. Your cards are drawn per mode, so each card becomes a mode on a map, and the winner sets both.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Id</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr><td class="id">O1</td><td>One card per classic mode, in the order drawn: Capture the Flag · Team Deathmatch · Free For All. Each on a map that hosts it, avoiding the map just played when another host exists.</td></tr>
+      <tr><td class="id">O2</td><td>REPLAY!: the card of the mode just played keeps its map and wears the tag from your video (D5).</td></tr>
+      <tr><td class="id">O3</td><td>The winner sets both the map and the mode.</td></tr>
+      <tr><td class="id">O4</td><td>A mode no map hosts drops out (2 cards); a 4th classic mode later gives 4 cards.</td></tr>
+      <tr><td class="id">O5</td><td>Each option gains an id and a mode: <code>{ Id, MapId, ModeId, DisplayName, Replay, Votes, Voters }</code>; the result names the winning option.</td></tr>
+      <tr><td class="id">O6</td><td>The vote request sends the option id instead of the map id (same remote name; its checks and specs follow).</td></tr>
+      <tr><td class="id">O7</td><td>Free For All joins the lobby rotation's modes (D3). Admin map / mode pins force their pair in and win, as today.</td></tr>
+    </tbody></table></div>
+</section>
+
+<section aria-labelledby="h-motion">
+  <h2 id="h-motion"><span class="sec">§7–§8</span>Entrance and idle</h2>
+  <p>The game's ink-splat curves, at 2–2.5× time: the ink look's ¼ speed would eat the first second of a 10 s vote.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Id</th><th>What</th><th>Timing / curve</th></tr></thead>
+    <tbody>
+      <tr><td class="id">E1</td><td>The world blurs</td><td>blur 0 → 14 px + an 18 % dark tint over 0.4 s (lobby: 8 px / 12 %); off on low graphics</td></tr>
+      <tr><td class="id">E2</td><td>The panel splats on like goo</td><td>0.55 → 1.05 → 1 with a ±3 % jelly settle; 10 lavender goo droplets fly off its edges and fade; nothing drips</td></tr>
+      <tr><td class="id">E3</td><td>VOTING stamps, stars spin in, lines draw out</td><td>stamp 1.6 → 0.96 → 1; stars −150° / +150° → 0 with an overshoot; lines grow outward from the title</td></tr>
+      <tr><td class="id">E4</td><td>The cards drop in, left → right</td><td>0.12 s apart: 0.55 → 1.05 → 1, rise 40 px, turn ±5° → 0, a ±2.5 % jelly settle</td></tr>
+      <tr><td class="id">E4a</td><td>Each card's art comes alive</td><td>splats bloom with a turn, flags pop up, the blocky players hop in, 0.05 s apart</td></tr>
+      <tr><td class="id">E4b</td><td>Name, mode tag, REPLAY!</td><td>the map name stamps, the mode tag slides in, REPLAY! stamps</td></tr>
+      <tr><td class="id">E5</td><td>The bar opens</td><td>the track opens from its centre; the fill starts as a dot when the vote clock starts and grows linearly to full at the end</td></tr>
+      <tr><td class="id">E6</td><td>Opening late</td><td>late join or reopening from the lobby: the bar at the right width, the splats already there appear at rest</td></tr>
+      <tr><td class="id">I1</td><td>Card art life</td><td>rays turn 6°/s, clouds drift, splats wobble ±2.5 %, flags flutter ±2.5°, the blocky players hop 4 px in turn</td></tr>
+      <tr><td class="id">I2</td><td>Gloss glint</td><td>a white band crosses each card every 4.5 s, cards 0.6 s apart</td></tr>
+      <tr><td class="id">I3</td><td>The stars twinkle</td><td>every 3 s: a small punch, a turn and a sparkle</td></tr>
+      <tr><td class="id">I4</td><td>The bar ticks</td><td>a white shine sweeps the fill left → right once per second, 0.25 s (your video)</td></tr>
+      <tr><td class="id">I5</td><td>The last 3 seconds</td><td>each tick swells the fill ×1.3 tall with a white flash</td></tr>
+      <tr><td class="id">I6 · I7</td><td>REPLAY! sways · your card breathes</td><td>±3° with a small pulse · the lavender glow round your pick pulses gently</td></tr>
+    </tbody></table></div>
+</section>
+
+<section aria-labelledby="h-buttons">
+  <h2 id="h-buttons"><span class="sec">§9</span>Every button</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Input</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td class="t">Mouse</td><td>hover lifts the card; a click votes or changes your vote</td></tr>
+      <tr><td class="t">Touch</td><td>a tap votes or changes; tapping outside the panel closes it (lobby server)</td></tr>
+      <tr><td class="t">Gamepad</td><td>starts on your vote, else the middle card; D-pad / stick ← → moves; A votes; B closes (lobby server)</td></tr>
+      <tr><td class="t">Keys</td><td>1 / 2 / 3 vote straight away (D11); Esc closes (lobby server)</td></tr>
+      <tr><td class="t">Lobby</td><td>the Gamemodes → "Vote" button (live today) opens it</td></tr>
+    </tbody></table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Id</th><th>What</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td class="id">B1</td><td>Hover / gamepad selection</td><td>×1.035, 4 px up, a white inner frame and a soft glow, a calm wiggle on entering; the select look is the hover look</td></tr>
+      <tr><td class="id">B2</td><td>Press</td><td>0.93 → 1.06 → 1 in 0.26 s; the confirm sound</td></tr>
+      <tr><td class="id">B3</td><td>Your vote</td><td>your splat lands at once; the card keeps a white frame (your video) and a breathing lavender glow</td></tr>
+      <tr><td class="id">B3b</td><td>Pressing your own card again</td><td>your splat hops (replaces today's "move my icon")</td></tr>
+      <tr><td class="id">B4</td><td>Change your vote</td><td>your splat flies to the new card on an arc and squashes on landing; the server keeps your newest ballot</td></tr>
+      <tr><td class="id">B5</td><td>Locked</td><td>at 0 the cards stop reacting; a press plays the error sound and sends nothing</td></tr>
+      <tr><td class="id">B7</td><td>Keys 1 / 2 / 3</td><td>bound only while the screen is open (weapons are off during Results)</td></tr>
+      <tr><td class="id">B8</td><td>Touch</td><td>cards stay ≥ 76 pt tall on a phone (above the 44 pt rule)</td></tr>
+      <tr><td class="id">B9</td><td>Close (D15)</td><td>lobby server: Esc / B / tap outside = today's X, the Vote button reopens it; arcade server: no close (LOBBY / L leave)</td></tr>
+      <tr><td class="id">B10</td><td>Lobby entry and notice</td><td>the Vote button with the seconds (unchanged); at the lock: "Next: TDM · Tidewater Plaza"</td></tr>
+      <tr><td class="id">B11</td><td>A refused vote (D19)</td><td>today nobody reads the server's answer; now your splat flies back with the error sound</td></tr>
+    </tbody></table></div>
+</section>
+
+<section aria-labelledby="h-voters">
+  <h2 id="h-voters"><span class="sec">§10–§11</span>Voter splats, lock and reveal</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Id</th><th>What</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td class="id">V1</td><td>The look</td><td>your Figma's white splat with the voter's Roblox headshot as a 44 px circle (D9); a placeholder disc until it loads</td></tr>
+      <tr><td class="id">V2</td><td>A ballot lands</td><td>the splat splats on (0.2 → 1.12 → 1 with a turn) with 5 white droplets; the headshot pops a beat later</td></tr>
+      <tr><td class="id">V3</td><td>They jostle</td><td>soft circles that push apart and wander slowly in the card's top two-thirds, off the name and the mode tag</td></tr>
+      <tr><td class="id">V4</td><td>Changes and leavers</td><td>a changed ballot flies over; a leaver's ballot is dropped and their splat dries away</td></tr>
+      <tr><td class="id">V5</td><td>A crowd (D8)</td><td>up to 5 full size, then 86 %, then 74 %, more than 12 → a "+N" splat</td></tr>
+      <tr><td class="id">V6</td><td>You</td><td>×1.15 with a lavender ring, on top</td></tr>
+      <tr><td class="id">R1</td><td>0: the bar pops</td><td>a white flash, a ×1.45 pop and lavender droplets; the lock sound</td></tr>
+      <tr><td class="id">R2</td><td>Tie or no votes (D14)</td><td>a white frame hops between the tied cards, slowing down over 1.15 s, and stops on the server's pick</td></tr>
+      <tr><td class="id">R3</td><td>The winner</td><td>×1.1 and up, a lavender goo burst behind it, its voters' splats bounce</td></tr>
+      <tr><td class="id">R4</td><td>The others</td><td>shrink a little and dim 55 %</td></tr>
+      <tr><td class="id">R5</td><td>NEXT!</td><td>VOTING stamps into NEXT! (today's word, D13)</td></tr>
+      <tr><td class="id">X1</td><td>Out</td><td>when the next round starts: everything dries away and the blur lifts</td></tr>
+    </tbody></table></div>
+</section>
+
+<section aria-labelledby="h-more">
+  <h2 id="h-more"><span class="sec">§12–§15</span>Sounds, devices, edge cases, what goes</h2>
+  <div class="split">
+    <div class="panel">
+      <h3>Sounds: today's cues only (D20)</h3>
+      <ul class="tight">
+        <li>open / close, hover, the confirm on your vote, the drip when you press your own card (today's)</li>
+        <li>a quiet splat for other players' ballots, at most one per 0.15 s (D21)</li>
+        <li>ticks at 5…1 s and the lock sound (today's); softer ticks for the roulette; the error sound on a locked press</li>
+      </ul>
+      <h3>Phones, tablets, consoles</h3>
+      <ul class="tight">
+        <li>sized by screen height (the InkShot screens' scaler); a 19.5:9 phone gets 142 × 76 pt cards; a 4:3 tablet still fits the panel</li>
+        <li>gamepad: the selection never leaves the cards</li>
+        <li>low graphics: no blur, no card idle, no droplets; the rest stays</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Edge cases</h3>
+      <ul class="tight">
+        <li>2 options → 2 centred cards · 4 → 4 cards at 80 % · 1 → no vote, it shows as NEXT!</li>
+        <li>tie → roulette over the tied cards · nobody voted → roulette over all</li>
+        <li>joining mid-vote → opens at the right moment · long map names shrink to fit</li>
+        <li>admin skip locks at once · map / mode pins win · arcade server emptied → closes as today</li>
+        <li>someone queues into an arcade server during the vote → it reopens to joiners under the winning mode (D22)</li>
+      </ul>
+      <h3>What goes, what stays</h3>
+      <ul class="tight">
+        <li>Goes: the jelly window, its X, "Map Voting (N)", "Ns / LOCKED", per-card counts, team-ink splats, the 2-column grid, the icon re-roll. Today's screen is parked as the rollback.</li>
+        <li>Stays: the screen's name and place in the stack, the 10 s vote, the server's tally and tie rules, the remote, the lobby's Vote button, the sounds, admin commands, the preview scenes.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-dec">
+  <h2 id="h-dec"><span class="sec">§16</span>Decisions</h2>
+  <p>You took every recommendation on 22 Oct. The choices not taken stay listed; each is one switch away.</p>
+  <div class="tbl"><table class="dec">
+    <thead><tr><th>Id</th><th>Decision</th><th>Chosen</th><th>Not chosen</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Where the vote runs</td><td>lobby rotation and arcade match servers: the next match starts on the same server; Duels unchanged</td><td>lobby rotation only (players never see it after their matches); also Duels (a rematch vote)</td></tr>
+      <tr><td class="id">D2</td><td>What a card is</td><td>one per classic mode, each on a map; the winner sets both</td><td>map-only cards as today (the mode art would mean nothing)</td></tr>
+      <tr><td class="id">D3</td><td>Free For All in the lobby rotation</td><td>add it, all three cards as drawn</td><td>keep TDM + CTF (2 cards there)</td></tr>
+      <tr><td class="id">D4</td><td>Lobby players</td><td>not pulled into the show and the vote; the Vote button opens it</td><td>today: everyone, lobby menus close</td></tr>
+      <tr><td class="id">D5</td><td>REPLAY!</td><td>the card of the mode just played keeps its map, tagged REPLAY!</td><td>never offer the same map + mode; tag only by chance</td></tr>
+      <tr><td class="id">D6</td><td>Behind the vote</td><td>the Top 3 podium stays, blurred, until the screen leaves</td><td>today's hard cut to your character (+ blur)</td></tr>
+      <tr><td class="id">D7</td><td>Mode tag on cards</td><td>CTF / TDM / FFA top left, like your video</td><td>the art only, as drawn</td></tr>
+      <tr><td class="id">D8</td><td>A crowd</td><td>smaller splats, then "+N"</td><td>today's cap of 12, no "+N"</td></tr>
+      <tr><td class="id">D9</td><td>Headshot size</td><td>44 px in the 77 px splat</td><td>23 px as drawn</td></tr>
+      <tr><td class="id">D10</td><td>Voter splat colour</td><td>white as drawn; yours with a lavender ring</td><td>today's team-ink splat + ring</td></tr>
+      <tr><td class="id">D11</td><td>Keys 1 / 2 / 3</td><td>on while the screen is open</td><td>off (today)</td></tr>
+      <tr><td class="id">D12</td><td>Countdown</td><td>the bar only, as drawn (+ ticks 5…1)</td><td>a small "Ns" under the bar</td></tr>
+      <tr><td class="id">D13</td><td>Reveal word</td><td>VOTING → NEXT!</td><td>keep VOTING</td></tr>
+      <tr><td class="id">D14</td><td>Ties / no votes</td><td>a 1.15 s roulette landing on the server's pick</td><td>the winner at once</td></tr>
+      <tr><td class="id">D15</td><td>Closing</td><td>lobby server: Esc / B / tap outside; arcade server: no close</td><td>a small X button (new art)</td></tr>
+      <tr><td class="id">D16</td><td>Card idle</td><td>flags, splats, players, rays and a glint move</td><td>static art</td></tr>
+      <tr><td class="id">D17</td><td>Version line</td><td>as drawn, static</td><td>left out</td></tr>
+      <tr><td class="id">D18</td><td>Card order</td><td>fixed CTF · TDM · FFA, as drawn</td><td>random (today shuffles)</td></tr>
+      <tr><td class="id">D19</td><td>Refused votes</td><td>your splat flies back + the error sound</td><td>today's silent 2 s revert</td></tr>
+      <tr><td class="id">D20</td><td>Sounds</td><td>today's cues</td><td>new vote sounds</td></tr>
+      <tr><td class="id">D21</td><td>Other players' ballots</td><td>a quiet splat sound</td><td>silent (today)</td></tr>
+      <tr><td class="id">D22</td><td>Arcade queue after a mode change</td><td>the server's open-match entry follows the winning mode</td><td>it stays listed under the mode it was queued as</td></tr>
+      <tr><td class="id">D23</td><td>Drips</td><td>none (your 10-21 trims)</td><td>ooze drips under the panel</td></tr>
+    </tbody></table></div>
+</section>
+
+<section aria-labelledby="h-build">
+  <h2 id="h-build"><span class="sec">§17</span>Build outline (on "build it")</h2>
+  <div class="split">
+    <div class="panel">
+      <span class="phase">Phase 1 · the screen + the lobby rotation</span>
+      <ol class="build">
+        <li><span class="b">B0</span><span>Studio connected; re-pull and checksum every script (the vote screen's are 10-13 copies); local copies and a change record.</span></li>
+        <li><span class="b">B1</span><span>Import MapVoting with the Figma → Roblox import skill: every card layer its own picture, gradients / strokes / corners native, one shared voter splat.</span></li>
+        <li><span class="b">B2</span><span>Go live with the go-live skill: same screen name, a switch between the new screen and today's (the rollback).</span></li>
+        <li><span class="b">B3</span><span>The new screen: all the motion, the splat physics, the bar, the roulette, the keys, closing, refusals, the blur.</span></li>
+        <li><span class="b">B4</span><span>Server: mode + map cards, REPLAY!, FFA in the rotation, option ids, pins.</span></li>
+        <li><span class="b">B5</span><span>The podium held behind the vote; lobby players left alone; the lobby notice with the mode; preview scenes.</span></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <span class="phase">Phase 2 · arcade match servers (D1)</span>
+      <ol class="build">
+        <li><span class="b">B6</span><span>One shared vote core for the rotation and match servers; Results = show + vote on arcade servers.</span></li>
+        <li><span class="b">B7</span><span>"Next match here" instead of the trip home; bots refill; the open-match entry follows the mode.</span></li>
+        <li><span class="b">B8</span><span>RETURNING TO LOBBY only for players who press LOBBY / L; Duels unchanged.</span></li>
+      </ol>
+      <span class="phase">Both</span>
+      <ol class="build">
+        <li><span class="b">B9</span><span>Specs: about 20 existing vote specs updated, new ones for the splats and the match vote.</span></li>
+        <li><span class="b">B10</span><span>The checks in §18, then the change record and a rollback script.</span></li>
+      </ol>
+      <p class="muted" style="font-size:14px">Sessions, as the last builds: import · screen · server · flow · match, with the lead doing B0, the swap, specs and playtests.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-tests">
+  <h2 id="h-tests"><span class="sec">§18</span>Proving every button works</h2>
+  <ul class="tight">
+    <li><b>Specs:</b> every card sends its option; a change sends the new one; a locked press sends nothing; keys 1–3 map to cards; closing only on the lobby server; the default selection; refusals revert; the roulette lands on the server's winner; the crowd sizes; the server's mode cards, REPLAY! and pins.</li>
+    <li><b>Edit-mode previews</b> of the vote and the reveal at 16:9, 19.5:9 and 4:3.</li>
+    <li><b>Live, lobby server:</b> a rotation round ended with the admin bar, then real clicks on each card, a vote change, the gamepad, a forced tie, the reveal and the next round's map and mode. (Studio can't send the number keys, so those are proven by spec.)</li>
+    <li><b>Live, arcade server:</b> a Studio trip into TDM, end it, vote FFA, the next match starts on the same server; LOBBY during the vote sends only that player home.</li>
+  </ul>
+</section>
+
+<footer>
+  <div>Record: <code>reference/map_voting/PLAN.md</code> · code map <code>code_map/MAP.md</code> · mock-up <code>preview/</code> · videos <code>videos/</code> · your recording <code>video_ref/reference.mov</code></div>
+  <div>Plan written and every recommendation chosen 22 Oct 2026; built and live in WIP the same day; real map pictures and the on-screen playtest 23 Oct (record <code>build/CHANGES.md</code>).</div>
+</footer>
+</div>

@@ -1,0 +1,21 @@
+AFTER capture (2026-11-13 21:43-21:50Z, studio d15df2d4, both locks 21:41:29-22:00:25Z; push/r4_measure_after.lua + push/r4_measure_range.lua,
+TAG "after"; the same steps as the before capture). ENVIRONMENT DEGRADED: Studio at ~9 GB (TotalMb 8907-9251, LuaHeapMb ~4100),
+the machine swapping (the lead's CONTRACT note: swap 10.4 / 11.3 GB), the server's background bot round running as before.
+Every label slowed, unchanged code too: compare the ShopController row (code not changed in this pass).
+
+lobby idle, 20 s: 268 frames, 13.4 fps (before 58.9); frame avg 75.6 ms (16.97); measured work 22.366 ms/f (2.062)
+  ms/call: PassController 0.065 (0.158) | TitleController 0.969 (0.232) | AdminDashboardController 0.841 (0.046)
+  LobbyController 0.225 (0.034) | EquipController 0.091 (0.027) | ShopController 0.695 (0.014, UNCHANGED CODE)
+  QuestController 0.026 (0.010) | MatchmakingController 0.043 (0.011) | PartyController 0.076 (0.010)
+  InventoryController 0.014 (0.006) | GamemodesController 0.010 (0.003) | UpdateListController 0.005 (0.002)
+weapons, 10 s: 29.5 fps (52.9); LobbyController 2.504/call (0.892); ShopController 0.215 (0.044)
+shop, 11.9 s: 6.1 fps (56.5), frame max 2143 ms; LobbyController 16.653/call (1.092); ShopController 2.191 (0.036)
+inventory, 10.2 s: 10.2 fps (57.5); InventoryController 3.706/call (0.955); ShopController 0.452 (0.018)
+pass, 10.1 s: 23.6 fps (55.8); PassController 0.439 (0.456); ShopController 0.540 (0.068)
+party, 10 s: 7.8 fps (58.4), frame max 1385 ms; PartyController 0.455/call (0.184); ShopController 0.665 (0.017)
+gamemodes, 10 s: 8.8 fps (58.4), frame max 1837 ms; GamemodesController 1.514/call (0.795); ShopController 1.008 (0.020)
+update list, 10 s: 24.0 fps (56.9); UpdateListController 0.426/call (0.288, label only: code not changed); ShopController 0.447 (0.026)
+range, 10 s (Weapons -> TEST, RoomOpen=true): 13.3 fps (24.6); Showroom.Range 2.445/call (1.736); LobbyController 7.202/call (2.164);
+  ShopController 1.507 (0.155)
+(screens: open ok=true and the flow showed WeaponsScreen / WeaponShopScreen / InventoryScreen / PassScreen / PartyScreen /
+GamemodesScreen / UpdateListScreen; the full PerfCapture texts were read in the session, these are the rows that matter)

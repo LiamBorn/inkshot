@@ -1,0 +1,110 @@
+--- received/HudScreens.spec.lua	2026-10-08 23:05:30
++++ new/HudScreens.spec.lua	2026-10-08 23:07:46
+@@ -646,22 +646,98 @@
+ 				t.expect(weapon.Position.X.Scale + weapon.Size.X.Scale / 2 <= victim.Position.X.Scale - victim.Size.X.Scale / 2 + 1e-6).toBe(true)
+ 			end
+ 			-- the rows stack down from the template row's own (centre-anchored) place, one Kill1 -> Kill2 step apart
+-			-- (the older row slides down one step as the new one comes in: only checked while Studio draws, as
+-			-- Edit mode pauses TweenService when its view is not drawn)
++			-- (2026-10-08: the pills glide there on the screen's springs, stepped with its frames)
+ 			local step = (feedFrame:FindFirstChild("Kill2") :: GuiObject).Position.Y.Scale - template.Position.Y.Scale
+-			local probe = Instance.new("NumberValue")
+-			TweenService:Create(probe, TweenInfo.new(0.03, Enum.EasingStyle.Linear), { Value = 1 }):Play()
+-			task.wait(0.4)
+-			local tweensRun = probe.Value > 0.5
+-			probe:Destroy()
++			for index = 1, 60 do
++				screen:Step(frame(1.5 + index / 60))
++			end
+ 			table.sort(rows, function(a, b)
+ 				return a.Position.Y.Scale < b.Position.Y.Scale
+ 			end)
+ 			t.expect(rows[1].Position.Y.Scale).toBeCloseTo(template.Position.Y.Scale, 1e-6)
+-			if tweensRun then
+-				t.expect(rows[2].Position.Y.Scale).toBeCloseTo(template.Position.Y.Scale + step, 1e-6)
++			t.expect(rows[2].Position.Y.Scale).toBeCloseTo(template.Position.Y.Scale + step, 1e-4)
++			for _, row in rows do
++				t.expect(row.Position.X.Scale).toBeCloseTo(template.Position.X.Scale, 1e-4) -- slid in
+ 			end
+ 			t.expect(rows[1].AnchorPoint).toBe(Vector2.new(0.5, 0.5))
++			screen:Destroy()
++			host:Destroy()
++		end)
++
++		-- (2026-10-08, user request: "Make the kill feed pills slide in smoother")
++		t.it("(2026-10-08) slides a new pill in from rest past the screen's edge, without a bounce; the others glide down", function()
++			-- the spring: from rest (no first-frame jump), never past its place, settled in about half a second
++			local x, v = 1.1, 0
++			local path: { number } = {}
++			for _ = 1, 60 do
++				x, v = GameplayScreen.feedSpring(x, v, 0, 14, 1 / 60)
++				table.insert(path, x)
++			end
++			t.expect(1.1 - path[1] < 0.04).toBe(true)
++			for index = 2, #path do
++				t.expect(path[index] <= path[index - 1] + 1e-12).toBe(true)
++				t.expect(path[index] >= -1e-9).toBe(true)
++			end
++			t.expect(path[30] < 0.012).toBe(true)
++			-- exact for any frame time: one 0.2 s step lands where twelve 1/60 s steps do
++			local a = GameplayScreen.feedSpring(1.1, 0, 0, 14, 0.2)
++			local b, bv = 1.1, 0
++			for _ = 1, 12 do
++				b, bv = GameplayScreen.feedSpring(b, bv, 0, 14, 1 / 60)
++			end
++			t.expect(a).toBeCloseTo(b, 1e-9)
++			-- on the template
++			local host = Instance.new("Folder")
++			local gui = copy("GameplayHUDScreen", host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			UiFx.Configure({ ReducedMotion = false })
++			local feedFrame = (gui:FindFirstChild("Screen") :: Instance):FindFirstChild("KillFeed") :: Instance
++			local template = feedFrame:FindFirstChild("Kill1") :: GuiObject
++			local step = (feedFrame:FindFirstChild("Kill2") :: GuiObject).Position.Y.Scale - template.Position.Y.Scale
++			local screen = GameplayScreen.new({ Gui = gui, Store = world(3) })
++			local function kill(victim: number)
++				screen:OnElimination({
++					VictimId = victim,
++					KillerId = 1,
++					AssistIds = {},
++					SourceKind = "Weapon",
++					WeaponId = "InkAK",
++					Position = Vector3.zero,
++					ServerTime = victim,
++					Headshot = false,
++				}, 1)
++			end
++			kill(2)
++			local first: GuiObject? = nil
++			for _, child in feedFrame:GetChildren() do
++				if child:IsA("GuiObject") and child.Visible and string.sub(child.Name, 1, 4) == "Line" then
++					first = child
++				end
++			end
++			t.expect(first ~= nil).toBe(true)
++			local row = first :: GuiObject
++			-- it starts past the screen's edge (a feed width to the right) and glides in, never past its place
++			t.expect(row.Position.X.Scale > template.Position.X.Scale + 1).toBe(true)
++			local previous = row.Position.X.Scale
++			for index = 1, 45 do
++				screen:Step(frame(1.5 + index / 60))
++				t.expect(row.Position.X.Scale <= previous + 1e-9).toBe(true)
++				t.expect(row.Position.X.Scale >= template.Position.X.Scale - 1e-9).toBe(true)
++				previous = row.Position.X.Scale
++			end
++			t.expect(row.Position.X.Scale).toBeCloseTo(template.Position.X.Scale, 1e-3)
++			-- a second kill: the first pill glides down a slot over several frames (no jump)
++			kill(4)
++			screen:Step(frame(2.5))
++			local y = row.Position.Y.Scale
++			t.expect(y > template.Position.Y.Scale + 1e-6 and y < template.Position.Y.Scale + step * 0.5).toBe(true)
++			for index = 1, 60 do
++				screen:Step(frame(2.5 + index / 60))
++			end
++			t.expect(row.Position.Y.Scale).toBeCloseTo(template.Position.Y.Scale + step, 1e-4)
+ 			screen:Destroy()
+ 			host:Destroy()
+ 		end)

@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "-- own spec is Hud/GameplayHUDCards). (2026-10-19, the user's fixes) the Trythis roster rows' RosterScale (rosterScale).\n",
+  "new_string": "-- own spec is Hud/GameplayHUDCards). (2026-10-19, the user's fixes) the Trythis roster rows' RosterScale (rosterScale).\n-- (2026-10-21, reference/final_gameplay_hud/build/specs/CHANGES.md) once the Final template (Design = \"Final\") is live,\n-- the Trythis cases test the parked Drafts.GameplayHUDScreen_TrythisCards (the rollback); the Final template's own spec\n-- is Hud/FinalHud.\n"
+ },
+ {
+  "old_string": "-- (2026-10-19) the Trythis template: the live one once it says Design = \"Trythis\", else the draft\nlocal function trythisTemplate(): ScreenGui?\n\tlocal folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)\n\tlocal live = if folder ~= nil then folder:FindFirstChild(\"GameplayHUDScreen\") else nil\n\tif live ~= nil and live:IsA(\"ScreenGui\") and live:GetAttribute(\"Design\") == \"Trythis\" then\n\t\treturn live\n\tend\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n\tlocal drafts = if ui ~= nil then ui:FindFirstChild(\"Drafts\") else nil\n\tlocal draft = if drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_Trythis\") else nil\n\treturn if draft ~= nil and draft:IsA(\"ScreenGui\") then draft else nil\nend\n",
+  "new_string": "-- (2026-10-19) the Trythis template: the live one once it says Design = \"Trythis\", else the draft\n-- (2026-10-21, FinalGameplayHUD) after the Final swap: the parked Drafts.GameplayHUDScreen_TrythisCards (the rollback)\nlocal function trythisTemplate(): ScreenGui?\n\tlocal folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)\n\tlocal live = if folder ~= nil then folder:FindFirstChild(\"GameplayHUDScreen\") else nil\n\tif live ~= nil and live:IsA(\"ScreenGui\") and live:GetAttribute(\"Design\") == \"Trythis\" then\n\t\treturn live\n\tend\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n\tlocal drafts = if ui ~= nil then ui:FindFirstChild(\"Drafts\") else nil\n\tfor _, name in { \"GameplayHUDScreen_TrythisCards\", \"GameplayHUDScreen_Trythis\" } do\n\t\tlocal draft = if drafts ~= nil then drafts:FindFirstChild(name) else nil\n\t\tif draft ~= nil and draft:IsA(\"ScreenGui\") and draft:GetAttribute(\"Design\") == \"Trythis\" then\n\t\t\treturn draft\n\t\tend\n\tend\n\treturn nil\nend\n"
+ },
+ {
+  "old_string": "t.fail(\"no Trythis template (StarterGui.UI.Drafts.GameplayHUDScreen_Trythis)\")",
+  "new_string": "t.fail(\"no Trythis template (live, else StarterGui.UI.Drafts.GameplayHUDScreen_TrythisCards after the Final swap)\")"
+ }
+]

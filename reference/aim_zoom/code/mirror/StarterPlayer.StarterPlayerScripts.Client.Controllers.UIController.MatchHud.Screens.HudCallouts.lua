@@ -1,0 +1,648 @@
+--!strict
+--[[
+	HudCallouts — the Figma "Gameplay Polishing" pieces of the GameplayHUDScreen (user request 2026-10-06), on
+	the screen's runtime clone, driven by MatchHud. Every part is optional (a screen without it skips it), and
+	everything moves with the frame clock (UIScale / Position / Rotation, no tweens and no transparency: the
+	screen transitions restore transparencies, and specs step a fake clock):
+
+	  Screen.KillBanner      the "important feed" (Models/KillFeats: Double Splat, Revenge, …): one line at a
+	                         time in the green jelly: it pops in with a wobble, holds, then shrinks away. A new
+	                         chain line (Double -> Triple) takes over the one showing or waiting
+	  Screen.Countdown       the match's last 10 seconds: 10 … 1 in the ring, each second popping in; green,
+	                         turning red from 3 (the ring tinted, the number recoloured)
+	  Screen.Callout         "1 Minute Left!" / "30 Seconds Left!" when the time left crosses 60 s / 30 s (or
+	                         the server's OneMinuteLeft call-out): slides in from the right, holds, slides out.
+	                         (2026-10-06, user request) It shares the kill banner's slot under the leaderboard and
+	                         comes first: the banner line showing gives way at once (one that only just popped in
+	                         shows again afterwards), and no banner line starts until the call-out has gone; lines
+	                         waiting behind it don't go stale meanwhile
+	  Screen.SpecialPrompt   the small notifications: "Special Ability! Press F" when the special becomes ready
+	                         (the device's key; "Special Ability Ready!" on touch) and the HUD's short call-outs
+	                         (GO!, OVERTIME!, Toast / Banner texts), one at a time; the pill fits the words
+	Hidden while the HUD is (Visible = false: the map, a menu, splatted); the time call-outs only fire while the
+	round runs (Live), never in overtime.
+
+		HudCallouts.new(screenRoot) -> HudCallouts?          nil when the screen has none of the parts
+		:Banner(text, kind?, now)    :Notify(text, now, hold?, priority?)    :TimeCallout(seconds, now)
+		:Step(frame, state)          state: { Visible, Remaining?, Live, Overtime, SpecialReady, SpecialKey }
+		:HasBanner() / :HasCallout() / :HasPrompt()    :Reset()    :Inspect()    :Destroy()
+]]
+
+local TextService = game:GetService("TextService")
+
+local Ui = require(script.Parent.Parent.Ui)
+local UiFx = require(script.Parent.Parent.Parent.Parent.Parent.UI.UiFx)
+
+export type FrameInfo = {
+	Now: number,
+	Dt: number,
+	[string]: any,
+}
+
+export type State = {
+	Visible: boolean, -- the gameplay HUD shows (no map, menu or death screen)
+	Remaining: number?, -- seconds left in the round (GameplayScreen.remaining)
+	Live: boolean, -- the round runs (Playing / FinalPhase)
+	Overtime: boolean,
+	SpecialReady: boolean,
+	SpecialKey: string, -- the special's key on this device ("" on touch)
+}
+
+type Item = {
+	Text: string,
+	Kind: string,
+	Hold: number,
+	Priority: number,
+	At: number, -- queued at
+}
+
+type Showing = {
+	Text: string,
+	Kind: string,
+	Started: number,
+	Ends: number, -- the hold ends (then the way out)
+	Priority: number,
+}
+
+local HudCallouts = {}
+HudCallouts.__index = HudCallouts
+
+HudCallouts.BannerHold = 1.55 -- seconds the banner stays (after its pop in)
+HudCallouts.CountdownFrom = 10
+HudCallouts.RedFrom = 3 -- the countdown turns red from this second (user request: "3 seconds left")
+HudCallouts.CalloutHold = 2.6
+HudCallouts.PromptHold = 2.4
+HudCallouts.SpecialHold = 3.2
+HudCallouts.Marks = table.freeze({ 60, 30 }) -- seconds left with a call-out
+HudCallouts.MarkText = table.freeze({ [60] = "1 Minute Left!", [30] = "30 Seconds Left!" } :: { [number]: string })
+
+local BANNER_IN = 0.32
+local BANNER_OUT = 0.2
+local BANNER_GAP = 0.08
+local BANNER_STALE = 3 -- a line still waiting after this long is dropped
+local BANNER_QUEUE = 4
+local BANNER_REPLAY = 0.6 -- a line cut by a time call-out this soon after its pop in shows again afterwards
+local CALLOUT_IN = 0.38
+local CALLOUT_OUT = 0.3
+local CALLOUT_SLIDE = 0.45 -- of the call-out's own width
+local MARK_LATE = 3 -- a mark crossed more than this long ago (a late join) is skipped
+local PROMPT_IN = 0.24
+local PROMPT_OUT = 0.18
+local PROMPT_MIN = 0.7 -- a notification shows at least this long before a more important one cuts in
+local PROMPT_QUEUE = 4
+local NUMBER_POP = 0.32
+local RING_PULSE = 0.4
+local GREEN_RING = Color3.new(1, 1, 1) -- the ring picture's own green
+local RED_RING = Color3.fromRGB(255, 46, 89) -- times the picture's pale green: about the HUD's red
+local RED = Color3.fromRGB(238, 42, 70) -- the HUD's red (the timer's last ten seconds)
+local SPECIAL_KIND = "Special"
+local PROMPT_FONT = Enum.Font.FredokaOne
+
+type Fields = {
+	_root: Instance,
+	_banner: GuiObject?,
+	_bannerTitle: GuiObject?,
+	_bannerHome: { Rotation: number },
+	_bannerQueue: { Item },
+	_bannerShowing: Showing?,
+	_bannerFreeAt: number,
+	_countdown: GuiObject?,
+	_ring: ImageLabel?,
+	_number: GuiObject?,
+	_numberColor: Color3,
+	_countdownValue: number?,
+	_countdownAt: number,
+	_countdownEntered: number, -- when the countdown appeared (its ring grows in)
+	_callout: GuiObject?,
+	_calloutLabel: GuiObject?,
+	_calloutHome: UDim2,
+	_calloutShowing: Showing?,
+	_calloutFreeAt: number, -- (2026-10-06) the banner's slot is the call-out's until then
+	_marksShown: { [number]: boolean },
+	_lastRemaining: number?,
+	_prompt: GuiObject?,
+	_promptPill: GuiObject?,
+	_promptLabel: GuiObject?,
+	_promptHome: { Pill: UDim2, Label: UDim2, Ratio: number, DesignWidth: number },
+	_promptQueue: { Item },
+	_promptShowing: Showing?,
+	_specialWas: boolean?,
+	_visible: boolean,
+	_now: number,
+}
+
+export type HudCallouts = typeof(setmetatable({} :: Fields, HudCallouts))
+
+local function clamp01(x: number): number
+	return math.clamp(x, 0, 1)
+end
+
+local function easeOutBack(t: number, overshoot: number?): number
+	local c1 = overshoot or 1.70158
+	local c3 = c1 + 1
+	local u = t - 1
+	return 1 + c3 * u * u * u + c1 * u * u
+end
+
+local function easeOutCubic(t: number): number
+	local u = 1 - t
+	return 1 - u * u * u
+end
+
+local function easeInCubic(t: number): number
+	return t * t * t
+end
+
+local function setVisible(gui: GuiObject?, visible: boolean)
+	if gui ~= nil and gui.Visible ~= visible then
+		gui.Visible = visible
+	end
+end
+
+local function setScale(gui: GuiObject?, value: number)
+	if gui ~= nil then
+		local scale = Ui.scaleOf(gui, "PolishScale")
+		if math.abs(scale.Scale - value) > 1e-4 then
+			scale.Scale = value
+		end
+	end
+end
+
+-- The width of `text` in FredokaOne at 100 px (for the prompt pill's fit).
+local function textWidth(text: string): number
+	local ok, size = pcall(function(): Vector2
+		return TextService:GetTextSize(text, 100, PROMPT_FONT, Vector2.new(100000, 1000))
+	end)
+	return if ok then size.X else 50 * #text
+end
+
+function HudCallouts.new(screenRoot: Instance): HudCallouts?
+	local banner = Ui.gui(screenRoot, "KillBanner")
+	local countdown = Ui.gui(screenRoot, "Countdown")
+	local callout = Ui.gui(screenRoot, "Callout")
+	local prompt = Ui.gui(screenRoot, "SpecialPrompt")
+	if banner == nil and countdown == nil and callout == nil and prompt == nil then
+		return nil
+	end
+	local promptPill = Ui.gui(prompt, "Pill")
+	local promptLabel = Ui.gui(prompt, "Label")
+	local designText = Ui.getText(promptLabel)
+	local number = Ui.gui(countdown, "Number")
+	local numberLabel = Ui.textLabel(number)
+	local fields: Fields = {
+		_root = screenRoot,
+		_banner = banner,
+		_bannerTitle = Ui.gui(banner, "Title"),
+		_bannerHome = { Rotation = if banner ~= nil then banner.Rotation else 0 },
+		_bannerQueue = {},
+		_bannerShowing = nil,
+		_bannerFreeAt = -math.huge,
+		_countdown = countdown,
+		_ring = Ui.image(countdown, "Ring"),
+		_number = number,
+		_numberColor = if numberLabel ~= nil then numberLabel.TextColor3 else Color3.new(1, 1, 1),
+		_countdownValue = nil,
+		_countdownAt = -math.huge,
+		_countdownEntered = -math.huge,
+		_callout = callout,
+		_calloutLabel = Ui.gui(callout, "Label"),
+		_calloutHome = if callout ~= nil then callout.Position else UDim2.new(),
+		_calloutShowing = nil,
+		_calloutFreeAt = -math.huge,
+		_marksShown = {},
+		_lastRemaining = nil,
+		_prompt = prompt,
+		_promptPill = promptPill,
+		_promptLabel = promptLabel,
+		_promptHome = {
+			Pill = if promptPill ~= nil then promptPill.Size else UDim2.new(),
+			Label = if promptLabel ~= nil then promptLabel.Size else UDim2.new(),
+			-- the share of the pill the words take (the rest is padding)
+			Ratio = if promptPill ~= nil and promptLabel ~= nil and promptPill.Size.X.Scale > 0
+				then math.clamp(promptLabel.Size.X.Scale / promptPill.Size.X.Scale, 0.3, 0.95)
+				else 0.9,
+			DesignWidth = textWidth(if designText ~= "" then designText else "Special Ability! Press F"),
+		},
+		_promptQueue = {},
+		_promptShowing = nil,
+		_specialWas = nil,
+		_visible = false,
+		_now = 0,
+	}
+	local self = setmetatable(fields, HudCallouts)
+	for _, part in { banner, countdown, callout, prompt } do
+		setVisible(part, false)
+	end
+	return self
+end
+
+function HudCallouts.HasBanner(self: HudCallouts): boolean
+	return self._banner ~= nil
+end
+
+function HudCallouts.HasCallout(self: HudCallouts): boolean
+	return self._callout ~= nil
+end
+
+function HudCallouts.HasPrompt(self: HudCallouts): boolean
+	return self._prompt ~= nil
+end
+
+------------------------------------------------------------------------------------------------
+-- Kill banner
+------------------------------------------------------------------------------------------------
+
+-- Queues a banner line. A chain line ("Chain": Double -> Triple Splat) replaces the chain line showing (with a
+-- fresh pop) or waiting.
+function HudCallouts.Banner(self: HudCallouts, text: string, kind: string?, now: number)
+	if self._banner == nil or text == "" then
+		return
+	end
+	local lineKind = kind or "Feat"
+	local showing = self._bannerShowing
+	if lineKind == "Chain" then
+		if showing ~= nil and showing.Kind == "Chain" and now < showing.Ends then
+			showing.Text = text
+			showing.Started = now
+			showing.Ends = now + BANNER_IN + HudCallouts.BannerHold
+			Ui.setText(self._bannerTitle, text)
+			return
+		end
+		for _, item in self._bannerQueue do
+			if item.Kind == "Chain" then
+				item.Text = text
+				item.At = now
+				return
+			end
+		end
+	end
+	if #self._bannerQueue >= BANNER_QUEUE then
+		table.remove(self._bannerQueue, 1)
+	end
+	table.insert(self._bannerQueue, { Text = text, Kind = lineKind, Hold = HudCallouts.BannerHold, Priority = 0, At = now })
+end
+
+local function stepBanner(self: HudCallouts, now: number)
+	local banner = self._banner
+	if banner == nil then
+		return
+	end
+	local showing = self._bannerShowing
+	if showing ~= nil and now >= showing.Ends + BANNER_OUT then
+		self._bannerShowing = nil
+		self._bannerFreeAt = now + BANNER_GAP
+		showing = nil
+	end
+	-- (2026-10-06) the time call-out holds the slot: nothing starts until it has gone, and the wait behind it
+	-- doesn't count toward a line going stale
+	if showing == nil and now >= self._bannerFreeAt and now >= self._calloutFreeAt then
+		while #self._bannerQueue > 0 do
+			local item = table.remove(self._bannerQueue, 1) :: Item
+			if now - math.max(item.At, self._calloutFreeAt) <= BANNER_STALE then
+				showing = { Text = item.Text, Kind = item.Kind, Started = now, Ends = now + BANNER_IN + item.Hold, Priority = 0 }
+				self._bannerShowing = showing
+				Ui.setText(self._bannerTitle, item.Text)
+				break
+			end
+		end
+	end
+	if showing == nil or not self._visible then
+		setVisible(banner, false)
+		return
+	end
+	local age = now - showing.Started
+	local reduced = UiFx.IsReducedMotion()
+	local scale = 1
+	local wobble = 0
+	if not reduced then
+		local into = clamp01(age / BANNER_IN)
+		scale = 0.3 + 0.7 * easeOutBack(into, 2.2)
+		wobble = -7 * (1 - easeOutCubic(into)) * math.cos(into * math.pi * 1.5)
+	end
+	if now > showing.Ends then
+		local out = clamp01((now - showing.Ends) / BANNER_OUT)
+		scale *= 1 - easeInCubic(out)
+	end
+	setScale(banner, math.max(scale, 0))
+	banner.Rotation = self._bannerHome.Rotation + wobble
+	setVisible(banner, scale > 0.01)
+end
+
+------------------------------------------------------------------------------------------------
+-- Countdown (the last ten seconds)
+------------------------------------------------------------------------------------------------
+
+-- The second shown with `remaining` seconds left (10 … 1), nil outside the last ten.
+function HudCallouts.countdownValue(remaining: number?): number?
+	if remaining == nil or remaining <= 0 or remaining > HudCallouts.CountdownFrom then
+		return nil
+	end
+	return math.clamp(math.ceil(remaining - 1e-6), 1, HudCallouts.CountdownFrom)
+end
+
+local function stepCountdown(self: HudCallouts, now: number, state: State)
+	local countdown = self._countdown
+	if countdown == nil then
+		return
+	end
+	local value = if state.Live and not state.Overtime then HudCallouts.countdownValue(state.Remaining) else nil
+	if value ~= self._countdownValue then
+		local previous = self._countdownValue
+		self._countdownValue = value
+		self._countdownAt = now
+		if value ~= nil then
+			local red = value <= HudCallouts.RedFrom
+			Ui.setText(self._number, tostring(value))
+			Ui.setTextColor(self._number, if red then RED else self._numberColor)
+			local ring = self._ring
+			if ring ~= nil then
+				ring.ImageColor3 = if red then RED_RING else GREEN_RING
+			end
+			if previous == nil then
+				self._countdownEntered = now -- the first second: the ring grows in with the number
+			end
+		end
+	end
+	if value == nil or not self._visible then
+		setVisible(countdown, false)
+		return
+	end
+	setVisible(countdown, true)
+	local age = now - self._countdownAt
+	if UiFx.IsReducedMotion() then
+		setScale(self._number, 1)
+		setScale(self._ring, 1)
+		return
+	end
+	local pop = clamp01(age / NUMBER_POP)
+	setScale(self._number, 1.45 - 0.45 * easeOutBack(pop, 2.4))
+	local pulse = clamp01(age / RING_PULSE)
+	local strength = if value <= HudCallouts.RedFrom then 0.16 else 0.1
+	local grow = clamp01((now - self._countdownEntered) / RING_PULSE)
+	local ring = if grow < 1 then 0.55 + 0.45 * easeOutBack(grow, 1.6) else 1 + strength * (1 - easeOutCubic(pulse))
+	setScale(self._ring, ring)
+end
+
+------------------------------------------------------------------------------------------------
+-- Time call-outs (1 minute / 30 seconds left)
+------------------------------------------------------------------------------------------------
+
+local function showCallout(self: HudCallouts, seconds: number, now: number)
+	local text = HudCallouts.MarkText[seconds]
+	if self._callout == nil or text == nil then
+		return
+	end
+	self._marksShown[seconds] = true
+	self._calloutShowing = { Text = text, Kind = "Time", Started = now, Ends = now + CALLOUT_IN + HudCallouts.CalloutHold, Priority = 0 }
+	Ui.setText(self._calloutLabel, text)
+	-- (2026-10-06, user request) the call-out is more important: it takes the banner's slot. The line showing
+	-- shrinks away now; one that only just popped in waits to show again after the call-out.
+	self._calloutFreeAt = now + CALLOUT_IN + HudCallouts.CalloutHold + CALLOUT_OUT
+	local line = self._bannerShowing
+	if line ~= nil and now < line.Ends then
+		if now - line.Started < BANNER_IN + BANNER_REPLAY then
+			table.insert(self._bannerQueue, 1, { Text = line.Text, Kind = line.Kind, Hold = HudCallouts.BannerHold, Priority = 0, At = now })
+			if #self._bannerQueue > BANNER_QUEUE then
+				table.remove(self._bannerQueue)
+			end
+		end
+		line.Ends = now
+	end
+end
+
+-- The "N left" call-out now (the server's OneMinuteLeft); once per mark and round.
+function HudCallouts.TimeCallout(self: HudCallouts, seconds: number, now: number)
+	if self._marksShown[seconds] then
+		return
+	end
+	showCallout(self, seconds, now)
+end
+
+local function stepCallout(self: HudCallouts, now: number, state: State)
+	local remaining = state.Remaining
+	local last = self._lastRemaining
+	if remaining ~= nil then
+		for _, mark in HudCallouts.Marks do
+			if remaining > mark + 1 then
+				self._marksShown[mark] = nil -- a new round's clock: the mark may fire again
+			elseif last ~= nil and last > mark and remaining <= mark and remaining > mark - MARK_LATE
+				and state.Live and not state.Overtime and not self._marksShown[mark] then
+				showCallout(self, mark, now)
+			end
+		end
+	end
+	self._lastRemaining = remaining
+	local callout = self._callout
+	if callout == nil then
+		return
+	end
+	local showing = self._calloutShowing
+	if showing ~= nil and now >= showing.Ends + CALLOUT_OUT then
+		self._calloutShowing = nil
+		showing = nil
+	end
+	if showing == nil or not self._visible then
+		setVisible(callout, false)
+		return
+	end
+	local home = self._calloutHome
+	local width = callout.Size.X.Scale
+	local offset, scale = 0, 1
+	if not UiFx.IsReducedMotion() then
+		local into = clamp01((now - showing.Started) / CALLOUT_IN)
+		offset = (1 - easeOutCubic(into)) * CALLOUT_SLIDE * width
+		scale = 0.6 + 0.4 * easeOutBack(into, 1.9)
+		if now > showing.Ends then
+			local out = clamp01((now - showing.Ends) / CALLOUT_OUT)
+			offset += easeInCubic(out) * CALLOUT_SLIDE * width
+			scale *= 1 - easeInCubic(out)
+		end
+	elseif now > showing.Ends then
+		scale = 0
+	end
+	callout.Position = UDim2.new(home.X.Scale + offset, home.X.Offset, home.Y.Scale, home.Y.Offset)
+	setScale(callout, math.max(scale, 0))
+	setVisible(callout, scale > 0.01)
+end
+
+------------------------------------------------------------------------------------------------
+-- Notification pill (the special's prompt and the short call-outs)
+------------------------------------------------------------------------------------------------
+
+-- The prompt's line when the special is ready on a device whose special key is `key` ("" on touch).
+function HudCallouts.specialText(key: string): string
+	return if key ~= "" then "Special Ability! Press " .. key else "Special Ability Ready!"
+end
+
+-- Queues a small notification (`priority` 0; the special's is 2 and cuts in).
+function HudCallouts.Notify(self: HudCallouts, text: string, now: number, hold: number?, priority: number?)
+	if self._prompt == nil or text == "" then
+		return
+	end
+	local level = priority or 0
+	local seconds = hold or HudCallouts.PromptHold
+	local showing = self._promptShowing
+	if showing ~= nil and showing.Text == text and now < showing.Ends then
+		showing.Ends = math.max(showing.Ends, now + seconds) -- the same words again: shown longer
+		return
+	end
+	for _, item in self._promptQueue do
+		if item.Text == text then
+			return
+		end
+	end
+	local item: Item = { Text = text, Kind = if level >= 2 then SPECIAL_KIND else "Note", Hold = seconds, Priority = level, At = now }
+	if level > 0 then
+		table.insert(self._promptQueue, 1, item)
+		-- a more important line cuts the current one short (after its minimum)
+		if showing ~= nil and showing.Priority < level then
+			showing.Ends = math.min(showing.Ends, math.max(now, showing.Started + PROMPT_MIN))
+		end
+	else
+		if #self._promptQueue >= PROMPT_QUEUE then
+			table.remove(self._promptQueue, #self._promptQueue)
+		end
+		table.insert(self._promptQueue, item)
+	end
+end
+
+-- The pill and its words fit `text` (the authored pill fits the authored words).
+local function fitPrompt(self: HudCallouts, text: string)
+	local pill, label = self._promptPill, self._promptLabel
+	local home = self._promptHome
+	local ratio = math.clamp(textWidth(text) / math.max(home.DesignWidth, 1), 0.2, 1.6)
+	if label ~= nil then
+		label.Size = UDim2.new(home.Label.X.Scale * ratio, home.Label.X.Offset, home.Label.Y.Scale, home.Label.Y.Offset)
+	end
+	if pill ~= nil then
+		local share = home.Ratio
+		local grow = (1 - share) + share * ratio
+		pill.Size = UDim2.new(home.Pill.X.Scale * grow, home.Pill.X.Offset, home.Pill.Y.Scale, home.Pill.Y.Offset)
+	end
+	Ui.setText(label, text)
+end
+
+local function stepPrompt(self: HudCallouts, now: number, state: State)
+	-- the special became ready: the prompt (not for a special already ready when the HUD first looked)
+	local ready = state.SpecialReady
+	local was = self._specialWas
+	if was ~= nil and ready and not was then
+		self:Notify(HudCallouts.specialText(state.SpecialKey), now, HudCallouts.SpecialHold, 2)
+	elseif not ready then
+		local showing = self._promptShowing
+		if showing ~= nil and showing.Kind == SPECIAL_KIND and now < showing.Ends then
+			showing.Ends = now -- used: the prompt goes away
+		end
+		for index = #self._promptQueue, 1, -1 do
+			if self._promptQueue[index].Kind == SPECIAL_KIND then
+				table.remove(self._promptQueue, index)
+			end
+		end
+	end
+	self._specialWas = ready
+	local prompt = self._prompt
+	if prompt == nil then
+		return
+	end
+	local showing = self._promptShowing
+	if showing ~= nil and now >= showing.Ends + PROMPT_OUT then
+		self._promptShowing = nil
+		showing = nil
+	end
+	if showing == nil then
+		local item = table.remove(self._promptQueue, 1)
+		if item ~= nil then
+			showing = { Text = item.Text, Kind = item.Kind, Started = now, Ends = now + PROMPT_IN + item.Hold, Priority = item.Priority }
+			self._promptShowing = showing
+			fitPrompt(self, item.Text)
+		end
+	end
+	if showing == nil or not self._visible then
+		setVisible(prompt, false)
+		return
+	end
+	local scale = 1
+	if not UiFx.IsReducedMotion() then
+		scale = 0.5 + 0.5 * easeOutBack(clamp01((now - showing.Started) / PROMPT_IN), 2)
+	end
+	if now > showing.Ends then
+		scale *= 1 - easeInCubic(clamp01((now - showing.Ends) / PROMPT_OUT))
+	end
+	setScale(prompt, math.max(scale, 0))
+	setVisible(prompt, scale > 0.01)
+end
+
+------------------------------------------------------------------------------------------------
+-- Frame loop
+------------------------------------------------------------------------------------------------
+
+function HudCallouts.Step(self: HudCallouts, frame: FrameInfo, state: State)
+	local now = frame.Now
+	self._now = now
+	self._visible = state.Visible
+	stepBanner(self, now)
+	stepCountdown(self, now, state)
+	stepCallout(self, now, state)
+	stepPrompt(self, now, state)
+end
+
+-- A new match: nothing waiting, nothing showing, the marks may fire again.
+function HudCallouts.Reset(self: HudCallouts)
+	table.clear(self._bannerQueue)
+	self._bannerShowing = nil
+	self._bannerFreeAt = -math.huge
+	self._countdownValue = nil
+	self._calloutShowing = nil
+	self._calloutFreeAt = -math.huge
+	table.clear(self._marksShown)
+	self._lastRemaining = nil
+	table.clear(self._promptQueue)
+	self._promptShowing = nil
+	self._specialWas = nil
+	for _, part in { self._banner, self._countdown, self._callout, self._prompt } do
+		setVisible(part, false)
+	end
+end
+
+export type Inspection = {
+	Banner: string?, -- the line showing (nil when none)
+	BannerQueue: { string },
+	Countdown: string?,
+	CountdownRed: boolean,
+	Callout: string?,
+	Prompt: string?,
+	PromptQueue: { string },
+}
+
+function HudCallouts.Inspect(self: HudCallouts): Inspection
+	local bannerQueue, promptQueue = {}, {}
+	for _, item in self._bannerQueue do
+		table.insert(bannerQueue, item.Text)
+	end
+	for _, item in self._promptQueue do
+		table.insert(promptQueue, item.Text)
+	end
+	local shown = function(gui: GuiObject?): boolean
+		return gui ~= nil and gui.Visible
+	end
+	local number = Ui.textLabel(self._number)
+	return {
+		Banner = if self._bannerShowing ~= nil and shown(self._banner) then (self._bannerShowing :: Showing).Text else nil,
+		BannerQueue = bannerQueue,
+		Countdown = if shown(self._countdown) then Ui.getText(self._number) else nil,
+		CountdownRed = shown(self._countdown) and number ~= nil and number.TextColor3 == RED,
+		Callout = if self._calloutShowing ~= nil and shown(self._callout) then (self._calloutShowing :: Showing).Text else nil,
+		Prompt = if self._promptShowing ~= nil and shown(self._prompt) then (self._promptShowing :: Showing).Text else nil,
+		PromptQueue = promptQueue,
+	}
+end
+
+function HudCallouts.Destroy(self: HudCallouts)
+	table.clear(self._bannerQueue)
+	table.clear(self._promptQueue)
+	self._bannerShowing = nil
+	self._calloutShowing = nil
+	self._promptShowing = nil
+end
+
+return HudCallouts

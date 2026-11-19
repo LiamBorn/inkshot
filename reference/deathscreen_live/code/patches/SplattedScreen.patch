@@ -1,0 +1,330 @@
+--- received/SplattedScreen.lua	2026-10-06 21:42:38
++++ new/SplattedScreen.lua	2026-10-06 21:50:14
+@@ -28,6 +28,19 @@
+ 	* "Hold [key] to plan a Super Jump" (Screen.SuperJumpHint) under the card from 1.2 s.
+ 	Without the screen (no designer templates) there is no splatted screen (warned once); the rest of the
+ 	HUD keeps working. Owners: Chat 14 / 29 (widget), Chat 34 (kit hosting), Chat 40 (RESPAWN NOW states).
++	(2026-10-06, user request: Figma "DeathScreen" is the live SplattedScreen; Group 310 is parked in Drafts and
++	still drivable) The screen's layout is read from its parts:
++	  * Screen.Border (instead of InkBorder): the slime border tiles, WHITE art painted with the killer's ink
++	    (each tile's "Shine" child, attribute NoTint, stays white); the border's "BaseShade" attribute gives the
++	    flood panels its outer tone. No drips of their own (they are in the art).
++	  * Screen.SplatCard (instead of SplatBanner): KillerName; SplattedBy; Splat and Droplet (attribute InkTint:
++	    painted with the killer's ink, their Shine children stay white); AvatarWell.AvatarClip.Photo shows the
++	    killer's avatar headshot (DeathInfo.KillerUserId; the Glyph person icon without one); Countdown.Well
++	    .Seconds counts the respawn down; RespawnLabel + the countdown are RESPAWN NOW: "Respawn" (dimmed) until
++	    MinDelay, then green "Respawn Now" with a pop, the ready cue and the Jump key on a key cap (a copy of the
++	    hint's TabKey) at the countdown's corner; a click / tap on the countdown or the Jump input respawns;
++	    "Respawning..." once asked.
++	  * Screen.SuperJumpHint: Pill.Outline.HoldLabel ("Hold" / "Tap") and TabKey.Keycap.Key.
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -94,6 +107,7 @@
+ 	Color: Color3,
+ 	RespawnAt: number?, -- server time
+ 	DiedAt: number, -- server time
++	KillerUserId: number?, -- (2026-10-06) the killer's avatar (headshot on the Deathscreen layout's AvatarWell)
+ }
+ 
+ export type RespawnNowState = "Hidden" | "Waiting" | "Ready"
+@@ -152,6 +166,14 @@
+ 	HintKeyCap: GuiObject?,
+ 	HintKey: TextLabel?,
+ 	Fades: { [Instance]: number }, -- last Fade.apply value per root (skips unchanged frames)
++	-- (2026-10-06) the Deathscreen layout
++	Layout: string, -- "Group310" | "Deathscreen"
++	BaseShade: number, -- the border's outer tone (the flood panels' colour = ink * BaseShade)
++	Tinted: { ImageLabel }, -- card art painted with the killer's ink (InkTint)
++	Photo: ImageLabel?, -- the killer's headshot
++	Glyph: GuiObject?, -- the person icon shown without a headshot
++	RespawnLabel: GuiObject?, -- "Respawn" / "Respawn Now" / "Respawning..."
++	RespawnLabelScale: UIScale?,
+ }
+ 
+ export type Inspection = {
+@@ -166,6 +188,8 @@
+ 	ButtonText: string, -- (Chat 40) "RESPAWN IN 3" / "RESPAWN NOW" / "RESPAWNING..."
+ 	ButtonFace: string?, -- (Chat 40) the face colour as hex ("40dc60" = green, "969696" = grey)
+ 	ReadyAt: number?, -- (Chat 40) animation time the button turned green (nil: not yet in this death)
++	Layout: string?, -- (2026-10-06) "Group310" | "Deathscreen"
++	Avatar: string?, -- (2026-10-06) the headshot shown on the AvatarWell ("" = the person icon)
+ }
+ 
+ export type DeathScreen = {
+@@ -256,6 +280,16 @@
+ 		return string.format("RESPAWN IN %d", math.max(1, math.ceil(remaining)))
+ 	end
+ 	return "RESPAWN NOW"
++end
++
++-- (2026-10-06) The Deathscreen layout's label under the countdown: the countdown already shows the seconds.
++function DeathScreenModule.respawnLabelText(state: RespawnNowState, pending: boolean): string
++	if pending then
++		return "Respawning..."
++	elseif state == "Ready" then
++		return "Respawn Now"
++	end
++	return "Respawn"
+ end
+ 
+ -- (Chat 40) The button's face: grey while it waits, green once usable.
+@@ -550,7 +584,8 @@
+ 
+ local function build(gui: ScreenGui): View?
+ 	local screen = gui:FindFirstChild("Screen")
+-	local frame = guiChild(screen, "InkBorder")
++	-- (2026-10-06) Group 310's InkBorder, or the Deathscreen layout's Border tiles
++	local frame = guiChild(screen, "InkBorder") or guiChild(screen, "Border")
+ 	if screen == nil or frame == nil then
+ 		return nil
+ 	end
+@@ -562,10 +597,13 @@
+ 	local drips = collectDrips(frame)
+ 	local images: { ImageLabel } = {}
+ 	for _, descendant in frame:GetDescendants() do
+-		if descendant:IsA("ImageLabel") then
++		-- (2026-10-06) a "NoTint" picture (the Deathscreen border's Shine layers) keeps its own colours
++		if descendant:IsA("ImageLabel") and descendant:GetAttribute("NoTint") ~= true then
+ 			table.insert(images, descendant)
+ 		end
+ 	end
++	local shadeAttribute = frame:GetAttribute("BaseShade")
++	local baseShade = if type(shadeAttribute) == "number" then shadeAttribute else BASE_SHADE
+ 	local z = frame.ZIndex + 1 -- above the ink border, below the card (same gui)
+ 	local panels: { Frame } = {}
+ 	local feathers: { UIGradient } = {}
+@@ -581,13 +619,16 @@
+ 		table.insert(feathers, gradient)
+ 	end
+ 
+-	-- Card
+-	local banner = guiChild(cardScreen, "SplatBanner")
++	-- Card (2026-10-06: Group 310's SplatBanner, or the Deathscreen layout's SplatCard)
++	local banner = guiChild(cardScreen, "SplatBanner") or guiChild(cardScreen, "SplatCard")
++	local deathscreen = banner ~= nil and banner.Name == "SplatCard"
+ 	local prompt = guiChild(cardScreen, "RespawnPrompt", true)
++	local respawnLabel = if deathscreen then guiChild(banner, "RespawnLabel") else nil
+ 	local bannerParts: { GuiObject } = {}
+ 	if banner ~= nil then
+ 		for _, piece in banner:GetChildren() do
+-			if piece:IsA("GuiObject") and piece ~= prompt then
++			-- the RESPAWN NOW parts fade on their own (stepPrompt)
++			if piece:IsA("GuiObject") and piece ~= prompt and piece ~= respawnLabel then
+ 				table.insert(bannerParts, piece)
+ 			end
+ 		end
+@@ -606,6 +647,24 @@
+ 	local count = guiChild(badge, "Count")
+ 	local buttonInstance = if prompt ~= nil then prompt:FindFirstChild("RespawnButton") else nil
+ 	local button: GuiButton? = if buttonInstance ~= nil and buttonInstance:IsA("GuiButton") then buttonInstance else nil
++	-- (2026-10-06) Deathscreen: the countdown well counts down; the countdown and its label are RESPAWN NOW (an
++	-- invisible press area over both)
++	local countdown = if deathscreen then guiChild(banner, "Countdown") else nil
++	if countdown ~= nil then
++		count = guiChild(guiChild(countdown, "Well"), "Seconds") or count
++		local hit = Instance.new("TextButton")
++		hit.Name = "RespawnButton"
++		hit.BackgroundTransparency = 1
++		hit.BorderSizePixel = 0
++		hit.Text = ""
++		hit.AnchorPoint = Vector2.new(0.5, 0.5)
++		-- the well (150 x 150) and the label under it (236 x 63.5, centred 97.5 lower): one box in the well's scale
++		hit.Position = UDim2.fromScale(0.5, 0.681)
++		hit.Size = UDim2.fromScale(1.573, 1.362)
++		hit.ZIndex = 40
++		hit.Parent = countdown
++		button = hit
++	end
+ 	local bar = guiChild(prompt, "ProgressBar")
+ 	local fill = guiChild(bar, "Fill")
+ 	local keyCap: GuiObject? = nil
+@@ -619,12 +678,47 @@
+ 		end
+ 		keyCap = guiChild(button, "KeyCap")
+ 		keyText = textChild(keyCap, "Key")
++		if countdown ~= nil and (keyCap == nil or keyText == nil) then
++			-- (2026-10-06) Deathscreen: the hint's key cap, copied onto the countdown's corner
++			local tab = cardScreen:FindFirstChild("SuperJumpHint")
++			local source = if tab ~= nil then tab:FindFirstChild("TabKey", true) else nil
++			if source ~= nil and source:IsA("GuiObject") then
++				local copy = source:Clone()
++				copy.Name = "RespawnKey"
++				copy.AnchorPoint = Vector2.new(0.5, 0.5)
++				copy.Position = UDim2.fromScale(0.88, 0.12)
++				copy.Size = UDim2.fromScale(0.42, 0.24)
++				copy.Rotation = 8
++				copy.ZIndex = 41
++				copy.Visible = false
++				copy.Parent = countdown
++				keyCap = copy
++				local key = copy:FindFirstChild("Key", true)
++				keyText = if key ~= nil and key:IsA("TextLabel") then key else nil
++			end
++		end
+ 		if keyCap == nil or keyText == nil then
+ 			keyCap, keyText = buildKeyCap(button)
+ 		end
+ 	end
+ 	local hint = guiChild(cardScreen, "SuperJumpHint") or buildHint(cardScreen)
+-	local hintCap = guiChild(hint, "KeyCap")
++	-- (2026-10-06) the Deathscreen hint: Pill.Outline.HoldLabel and TabKey.Keycap.Key
++	local hintCap = guiChild(hint, "KeyCap") or guiChild(hint, "Keycap", true)
++	local hintPrefix = textChild(hint, "Prefix")
++	if hintPrefix == nil then
++		local hold = hint:FindFirstChild("HoldLabel", true)
++		hintPrefix = if hold ~= nil and hold:IsA("TextLabel") then hold else nil
++	end
++	-- (2026-10-06) Deathscreen: card art painted with the killer's ink, the killer's headshot
++	local tinted: { ImageLabel } = {}
++	if banner ~= nil then
++		for _, descendant in banner:GetDescendants() do
++			if descendant:IsA("ImageLabel") and descendant:GetAttribute("InkTint") == true then
++				table.insert(tinted, descendant)
++			end
++		end
++	end
++	local avatarClip = guiChild(guiChild(banner, "AvatarWell"), "AvatarClip")
+ 
+ 	local view: View = {
+ 		Gui = gui,
+@@ -643,7 +737,7 @@
+ 		Icon = icon,
+ 		IconHolder = iconHolder,
+ 		Tag = guiChild(banner, "SplattedBy"),
+-		Name = guiChild(banner, "PlayerName"),
++		Name = guiChild(banner, "PlayerName") or guiChild(banner, "KillerName"),
+ 		Weapon = guiChild(banner, "WeaponName"),
+ 		Badge = badge,
+ 		Count = count,
+@@ -660,15 +754,22 @@
+ 		KeyText = keyText,
+ 		Hint = hint,
+ 		HintScale = uiScale(hint, "HintScale"),
+-		HintPrefix = textChild(hint, "Prefix"),
++		HintPrefix = hintPrefix,
+ 		HintKeyCap = hintCap,
+ 		HintKey = textChild(hintCap, "Key"),
+ 		Fades = {},
++		Layout = if deathscreen then "Deathscreen" else "Group310",
++		BaseShade = baseShade,
++		Tinted = tinted,
++		Photo = imageChild(avatarClip, "Photo"),
++		Glyph = guiChild(avatarClip, "Glyph"),
++		RespawnLabel = respawnLabel,
++		RespawnLabelScale = if respawnLabel ~= nil then uiScale(respawnLabel, "PromptScale") else nil,
+ 	}
+ 	for _, part in bannerParts do
+ 		Fade.capture(part)
+ 	end
+-	for _, part in { bar, button, hint } :: { GuiObject? } do
++	for _, part in { bar, button, hint, respawnLabel } :: { GuiObject? } do
+ 		if part ~= nil then
+ 			Fade.capture(part)
+ 		end
+@@ -721,7 +822,8 @@
+ 	for _, image in view.Images do
+ 		image.ImageColor3 = ink
+ 	end
+-	local base = Color3.new(ink.R * BASE_SHADE, ink.G * BASE_SHADE, ink.B * BASE_SHADE)
++	local shade = view.BaseShade
++	local base = Color3.new(ink.R * shade, ink.G * shade, ink.B * shade)
+ 	for _, frame in view.Panels do
+ 		frame.BackgroundColor3 = base
+ 	end
+@@ -745,8 +847,23 @@
+ 	if view.Tag ~= nil then
+ 		view.Tag.Visible = nameLine ~= "Splatted!"
+ 	end
+-	if view.Splat ~= nil then
++	if view.Splat ~= nil and view.Splat:GetAttribute("InkTint") ~= true then
+ 		view.Splat.ImageColor3 = ink:Lerp(WHITE, 0.12)
++	end
++	for _, image in view.Tinted do
++		image.ImageColor3 = ink -- (2026-10-06) white art: exactly the killer's ink
++	end
++	local photo = view.Photo
++	if photo ~= nil then
++		local userId = info.KillerUserId
++		local headshot = if type(userId) == "number" and userId > 0
++			then string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", math.floor(userId))
++			else ""
++		photo.Image = headshot
++		photo.Visible = headshot ~= ""
++		if view.Glyph ~= nil then
++			(view.Glyph :: GuiObject).Visible = headshot == ""
++		end
+ 	end
+ 	if view.Badge ~= nil then
+ 		view.Badge.ImageColor3 = ink
+@@ -962,7 +1079,7 @@
+ 		(view.KeyText :: TextLabel).Text = key
+ 	end
+ 	if view.KeyCap ~= nil then
+-		(view.KeyCap :: GuiObject).Visible = key ~= ""
++		(view.KeyCap :: GuiObject).Visible = key ~= "" and (view.Layout ~= "Deathscreen" or self._respawnState == "Ready")
+ 	end
+ end
+ 
+@@ -1010,6 +1127,8 @@
+ 		ButtonText = self._buttonText,
+ 		ButtonFace = if self._buttonFace ~= nil then (self._buttonFace :: Color3):ToHex() else nil,
+ 		ReadyAt = self._readyAt,
++		Layout = if view ~= nil then view.Layout else nil,
++		Avatar = if view ~= nil and view.Photo ~= nil then (view.Photo :: ImageLabel).Image else nil,
+ 	}
+ end
+ 
+@@ -1027,6 +1146,52 @@
+ 	local prompt = view.Prompt
+ 	local shown = state ~= "Hidden"
+ 	self._promptShown = shown
++	local label = view.RespawnLabel
++	if view.Layout == "Deathscreen" and label ~= nil then
++		-- (2026-10-06) the label under the countdown: "Respawn" (dimmed) while waiting, green "Respawn Now" once
++		-- usable (pop, ready cue, the Jump key's cap), "Respawning..." once asked; it fades in with the card
++		local text = DeathScreenModule.respawnLabelText(state, respawning)
++		if text ~= self._buttonText then
++			self._buttonText = text
++			setTexts(label, text)
++		end
++		local usable = state == "Ready" or respawning
++		local face = DeathScreenModule.buttonFace(if respawning then "Ready" else state)
++		self._buttonFace = face
++		local colour = if usable then face else WHITE
++		local press = Easing.progress(now, self._pressedAt, PRESS_TIME)
++		if press < 1 then
++			colour = colour:Lerp(WHITE, 0.6 * (1 - press))
++		end
++		local textLabel = if label:IsA("TextLabel") then label else label:FindFirstChild("Text")
++		if textLabel ~= nil and textLabel:IsA("TextLabel") and textLabel.TextColor3 ~= colour then
++			textLabel.TextColor3 = colour
++		end
++		local cardAmount = 1 - math.clamp(Easing.progress(t, CARD_IN, CARD_TIME) * 2.5, 0, 1)
++		local dim = if state == "Waiting" and not respawning then WAITING_DIM else 0
++		fade(view, label, 1 - (1 - cardAmount) * (1 - dim))
++		local pop = 1
++		local readyAt = self._readyAt
++		if readyAt ~= nil then
++			local k = Easing.progress(now, readyAt, READY_POP_TIME)
++			if k < 1 then
++				pop = Easing.lerp(1.14, 1, Easing.outBack(k, 2.2))
++			end
++		end
++		if view.RespawnLabelScale ~= nil then
++			view.RespawnLabelScale.Scale = pop
++		end
++		if view.Button ~= nil then
++			(view.Button :: GuiButton).Active = state == "Ready" and not respawning
++		end
++		if view.KeyCap ~= nil then
++			local capVisible = self._respawnKey ~= "" and state == "Ready" and not respawning
++			if (view.KeyCap :: GuiObject).Visible ~= capVisible then
++				(view.KeyCap :: GuiObject).Visible = capVisible
++			end
++		end
++		return
++	end
+ 	if prompt == nil then
+ 		return
+ 	end

@@ -1,0 +1,125 @@
+--- before/StageMapScreen.lua	2026-10-11 20:44:42
++++ after/StageMapScreen.lua	2026-10-11 21:05:57
+@@ -11,9 +11,12 @@
+ 	  Description   the mode's name, the same way
+ 	  SuperJumpBar  how to use the map on this device, built from the designer's key caps and labels
+ 	                (StageMapScreen.barSegments; the Map key as the HUD's map card shows it, GameplayScreen.mapKeyText):
+-	                  keyboard [1] [2] [3] Super Jump to a teammate [4] Base · Point + click a pin · [TAB] Release
++	                  keyboard [1] [2] [3] Super Jump to a teammate [0] Base · Point + click a pin · [M] Release
+ 	                  gamepad  [←] [↑] [→] Super Jump to a teammate [↓] Base · Right stick + [A] to pick · [VIEW] Release
+ 	                  touch    Tap a teammate or Base to Super Jump · Tap MAP to close
++	                (2026-10-11, user request: "if there is multiple bots like 10 vs 10 u should see them all") the map
++	                pins every teammate: with four or more one key cap names the range, [1-9] (keys 1 to the count, at
++	                most 9), and the base is on 0 (it was 4); the d-pad keeps teammates 1-3, the right stick picks the rest
+ 	                splatted, the teammate keys plan the respawn's Super Jump (no Base); without teammates their part
+ 	                drops out. The pill fits its content (a wider one shrinks to BAR_MAX) and moves up just clear of the
+ 	                HUD's health bar / loadout where it would reach them (GameplayScreen:SetMapOpen hides the touch
+@@ -130,6 +133,10 @@
+ local BAR_MAX = 1240 -- design px: a wider bar shrinks
+ local BAR_HUD_GAP = 12 -- px between the key bar and the HUD's loadout / health bar under it
+ local PAD_ARROWS: { [string]: string } = { LEFT = "←", UP = "↑", RIGHT = "→", DOWN = "↓" }
++-- (2026-10-11) teammates with a number key (InputConfig SuperJump1..SuperJump9; the base is SuperJump0), and from how
++-- many keys on the bar shows them as one range cap ("1-9")
++local KEYED_MATES = 9
++local KEY_RANGE_FROM = 4
+ local TELEPORTING_HIDDEN = { "Marker1", "Marker2", "Marker3", "Weapons" }
+ local BAR_PROTOTYPES = { "Keys.Key1", "Keys.Key2", "Keys.Key3", "Keys.Key4", "Keys.KeyTab", "Keys.BaseLabel", "Keys.ReleaseLabel", "JumpLabel" }
+ 
+@@ -260,7 +267,7 @@
+ 	local function text(value: string)
+ 		table.insert(list, { Kind = "Label", Text = value })
+ 	end
+-	local count = math.clamp(mates, 0, 3)
++	local count = math.clamp(mates, 0, KEYED_MATES)
+ 	if device == "Touch" then
+ 		if planning then
+ 			text(if count > 0 then "Tap a teammate: you Super Jump there after respawning" else "No teammate to Super Jump to")
+@@ -271,16 +278,29 @@
+ 		text("Tap MAP to close")
+ 		return list
+ 	end
++	-- "" when the device has no key for it ((2026-10-11) teammates 4-9 on a pad)
+ 	local function jumpKey(index: number): string
+ 		local value = keyOf("SuperJump" .. index)
+ 		if device == "Gamepad" then
+ 			value = PAD_ARROWS[string.upper(value)] or value
+ 		end
+-		return if value ~= "" then value else tostring(index)
++		return value
+ 	end
++	-- (2026-10-11) the teammates this device picks with a key: keyboard 1..count (up to 9), the d-pad 1-3
++	local keyed = 0
++	for index = 1, count do
++		if jumpKey(index) == "" then
++			break
++		end
++		keyed = index
++	end
+ 	if count > 0 then
+-		for index = 1, count do
+-			key(jumpKey(index))
++		if keyed >= KEY_RANGE_FROM then
++			key(jumpKey(1) .. "-" .. jumpKey(keyed))
++		else
++			for index = 1, keyed do
++				key(jumpKey(index))
++			end
+ 		end
+ 		if planning then
+ 			text("Plan your Super Jump for the respawn")
+@@ -289,7 +309,8 @@
+ 		end
+ 	end
+ 	if not planning then
+-		key(jumpKey(4))
++		local base = jumpKey(0) -- (2026-10-11) SuperJump0: key 0 / d-pad down (it was SuperJump4)
++		key(if base ~= "" then base else "0")
+ 		text("Base")
+ 	end
+ 	text("·")
+@@ -338,9 +359,32 @@
+ 	return if whole > 0 then string.format("Respawn in %d", whole) else "Respawning..."
+ end
+ 
++-- (2026-10-11, respawn grace) Once the countdown has ended (RESPAWN NOW is ready on the death screen behind the map):
++-- the seconds left to the automatic respawn ("Respawning..." at 0).
++function StageMapScreen.autoRespawnLine(seconds: number): string
++	local whole = math.ceil(seconds)
++	return if whole > 0 then string.format("Auto respawn in %d", whole) else "Respawning..."
++end
++
++--[[
++	(2026-10-11, respawn grace) The splatted viewer's description line: counts to the ready time (RespawnReadyAt, the
++	death screen's countdown), then to the automatic respawn (RespawnAt) when a grace follows; nil without a pending
++	respawn.
++]]
++function StageMapScreen.splattedLine(respawnAt: number?, readyAt: number?, serverNow: number): string?
++	if respawnAt == nil then
++		return nil
++	end
++	if readyAt ~= nil and readyAt < respawnAt and serverNow >= readyAt then
++		return StageMapScreen.autoRespawnLine(respawnAt - serverNow)
++	end
++	local target = if readyAt ~= nil and readyAt <= respawnAt then readyAt else respawnAt
++	return StageMapScreen.respawnLine(target - serverNow)
++end
++
+ -- What the bar's segments depend on (a change rebuilds them).
+ local function barKeyOf(device: Device, planning: boolean, mates: number, closeKey: string): string
+-	return string.format("%s|%s|%d|%s", device, tostring(planning), math.clamp(mates, 0, 3), closeKey)
++	return string.format("%s|%s|%d|%s", device, tostring(planning), math.clamp(mates, 0, KEYED_MATES), closeKey)
+ end
+ 
+ -- The bar as text ("[1] [2] Super Jump to a teammate ..."), for Inspect.
+@@ -676,8 +720,9 @@
+ 	-- counts down to the respawn instead of naming the mode (INKWAVE's map shows the respawn countdown)
+ 	local description = Catalog.modeName(if type(modeId) == "string" then modeId else nil)
+ 	local respawnAt = if planning and me ~= nil then me.RespawnAt else nil
+-	if respawnAt ~= nil then
+-		description = StageMapScreen.respawnLine(respawnAt - frame.ServerNow)
++	if respawnAt ~= nil and me ~= nil then
++		-- (2026-10-11, respawn grace) the countdown, then the automatic respawn's
++		description = StageMapScreen.splattedLine(respawnAt, me.RespawnReadyAt, frame.ServerNow) or description
+ 	end
+ 	self:_placeTeleporting(device, Catalog.mapName(mapId), description)
+ end

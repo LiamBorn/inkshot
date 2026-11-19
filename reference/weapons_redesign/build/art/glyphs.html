@@ -1,0 +1,27 @@
+<!doctype html><html><body><script>
+const GLYPH = {
+  reload: `<path d="M12 4a8 8 0 1 0 7.6 5.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M14.5 2.5l6 2.6-3.6 5z" fill="#fff"/>`,
+  grip: `<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="#fff"/>`,
+  ammo: `<path d="M5 9c0-3 1.5-5 2.5-5S10 6 10 9v11H5z M10.5 9c0-3 1.5-5 2.5-5s2.5 2 2.5 5v11h-5z M16 9c0-3 1.5-5 2.5-5S21 6 21 9v11h-5z" fill="#fff"/>`,
+  bolt: `<path d="M13.5 1.5L4 13.5h6.5L9 22.5l11-13h-7z" fill="#fff"/>`,
+  scope: `<circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 6v12M6 12h12" stroke="#fff" stroke-width="2.4"/>`,
+  cone: `<path d="M2 6l9 4.5v3L2 18z" fill="#fff"/><path d="M13 12h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M18 8l4 4-4 4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  reach: `<path d="M2 12h15" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="3 3.2"/><path d="M14 5l8 7-8 7z" fill="#fff"/>`,
+  timer: `<circle cx="12" cy="13.5" r="8" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 13.5V9M9 2.5h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+  blast: `<path d="M12 1l2.4 6.3L21 5l-3.6 5.8L23 14l-6.6.7 1 6.8-5.4-4.3-5.4 4.3 1-6.8L1 14l5.6-3.2L3 5l6.6 2.3z" fill="#fff"/>`,
+  skull: `<path d="M12 2C6.5 2 3 5.6 3 10.2c0 2.6 1.2 4.4 3 5.5V19a1.5 1.5 0 0 0 1.5 1.5H9V18h2v2.5h2V18h2v2.5h1.5A1.5 1.5 0 0 0 18 19v-3.3c1.8-1.1 3-2.9 3-5.5C21 5.6 17.5 2 12 2z" fill="#fff"/><circle cx="8.6" cy="10.6" r="2.4" fill="#000" data-hole="1"/><circle cx="15.4" cy="10.6" r="2.4" fill="#000" data-hole="1"/>`,
+};
+async function render(name, size = 128) {
+  const svg = (inner, col) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28" width="${size}" height="${size}">${inner.replaceAll('#fff', col)}</svg>`;
+  const load = (s) => new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.src = "data:image/svg+xml;base64," + btoa(s); });
+  const white = await load(svg(GLYPH[name].replaceAll('fill="#000"', 'fill="#0a0712"'), "#fff"));
+  const dark = await load(svg(GLYPH[name].replaceAll('fill="#000"', 'fill="#0a0712"'), "#0a0712"));
+  const cv = document.createElement("canvas"); cv.width = cv.height = size; const g = cv.getContext("2d");
+  const r = size * 0.035;
+  for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2; g.drawImage(dark, Math.cos(t) * r, Math.sin(t) * r + size * 0.02); }
+  g.drawImage(white, 0, 0);
+  return cv.toDataURL("image/png");
+}
+window.renderAll = async () => { const out = {}; for (const n of Object.keys(GLYPH)) out[n] = await render(n); return out; };
+document.title = "ready";
+</script></body></html>

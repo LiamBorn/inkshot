@@ -1,0 +1,188 @@
+--- LobbyScreens.spec (before)
++++ LobbyScreens.spec (Group 367 live)
+@@ -153,11 +153,12 @@
+ 	end
+ 
+ 	t.describe("LobbyScreen", function()
+-		t.it("hides Modes / Pass, labels SPAWN, follows the deploy state and routes every button", function()
++		t.it("(Group 367) shows GAMEMODES / PASS as soon, labels SPAWN, counts coins, follows the deploy state and routes every button", function()
+ 			local gui = clone("LobbyScreen") :: ScreenGui
+ 			local close = clone("LoadoutScreen") :: ScreenGui
+ 			local opened: { string } = {}
+-			local deploys, settings, soon = 0, 0, 0
++			local soonFor: { string } = {}
++			local deploys, settings = 0, 0
+ 			local binder = LobbyScreen.new(gui, {
+ 				Open = function(screen: string)
+ 					table.insert(opened, screen)
+@@ -168,15 +169,21 @@
+ 				Settings = function()
+ 					settings += 1
+ 				end,
+-				Soon = function()
+-					soon += 1
++				Soon = function(_button: GuiObject, what: string)
++					table.insert(soonFor, what)
+ 				end,
+ 			}, Common.find(close, "Screen.CloseBtn") :: GuiButton)
+ 			local info = binder:Inspect()
+-			t.expect(info.HiddenPlates.OrangePlate).toBe(true)
+-			t.expect(info.HiddenPlates.PurplePlate).toBe(true)
++			-- every plate shows; GAMEMODES and PASS have no screen yet: "Soon" on their pills (F is SPAWN's key)
++			t.expect(info.HiddenPlates.OrangePlate).toBe(false)
++			t.expect(info.HiddenPlates.PurplePlate).toBe(false)
++			t.expect(info.Plates.OrangePlate.Title).toBe("GAMEMODES")
++			t.expect(info.Plates.OrangePlate.Pill).toBe(LobbyScreen.SoonPill)
++			t.expect(info.Plates.PurplePlate.Title).toBe("PASS")
++			t.expect(info.Plates.PurplePlate.Pill).toBe(LobbyScreen.SoonPill)
+ 			t.expect(info.SpawnTitle).toBe("SPAWN")
+ 			t.expect(info.SideButtons).toBe(3)
++			t.expect(info.AddButtons).toBe(2)
+ 			t.expect(info.Settings).toBe(true)
+ 			binder:SetSpawn("Ready", true, "Press X")
+ 			t.expect(binder:Inspect().Prompt).toBe("Press X")
+@@ -192,29 +199,47 @@
+ 			UiFx.Activate(Common.find(gui, "Screen.SideButtons.ShopBtn") :: Instance)
+ 			UiFx.Activate(Common.find(gui, "Screen.SideButtons.InventoryBtn") :: Instance)
+ 			UiFx.Activate(Common.find(gui, "Screen.LobbySettingsBtn") :: Instance)
++			UiFx.Activate(Common.find(gui, "Screen.BottomPlates.OrangePlate") :: Instance)
++			UiFx.Activate(Common.find(gui, "Screen.BottomPlates.PurplePlate") :: Instance)
++			UiFx.Activate(Common.find(gui, "Screen.Currency.Gems.AddBtn") :: Instance)
++			UiFx.Activate(Common.find(gui, "Screen.Currency.Coins.AddBtn") :: Instance)
+ 			t.expect(opened).toEqual({ "Loadouts", "Shop" })
+-			t.expect(soon).toBe(1)
++			t.expect(soonFor).toEqual({ "Inventory", "Game modes", "Pass", "Gems", "Buying coins" })
+ 			t.expect(settings).toBe(1)
+-			t.expect(binder:GetDefault()).toBe(binder.Spawn) -- gamepad starts on SPAWN
++			-- gamepad: starts on SPAWN; the plates form a row, the + buttons end the left column
++			t.expect(binder:GetDefault()).toBe(binder.Spawn)
+ 			local spawn = binder.Spawn :: GuiButton
+-			t.expect((spawn :: any).NextSelectionLeft).never.toBeNil()
+-			-- the white side-button drips get the lobby ink gradient
++			local orange = Common.find(gui, "Screen.BottomPlates.OrangePlate")
++			t.expect((spawn :: any).NextSelectionLeft).toBe(orange)
++			t.expect((spawn :: any).NextSelectionRight).toBe(Common.find(gui, "Screen.BottomPlates.PurplePlate"))
++			t.expect((orange :: any).NextSelectionLeft).toBe(Common.find(gui, "Screen.Currency.Coins.AddBtn"))
++			t.expect((Common.find(gui, "Screen.SideButtons.InventoryBtn") :: any).NextSelectionDown).toBe(Common.find(gui, "Screen.Currency.Gems.AddBtn"))
++			-- the coin counters: the profile's coins; gems 0 (the game has none yet)
++			binder:SetCurrency(1250, nil)
++			t.expect(binder:Inspect().Currency).toEqual({ Coins = "1,250", Gems = "0" })
++			binder:SetCurrency(2229879, nil)
++			t.expect(binder:Inspect().Currency.Coins).toBe("2,229,879") -- the clone is not shown: no count-up
++			-- white side-button drips (Group 315's; Group 367 has none) get the lobby ink gradient
+ 			local drip = Common.find(gui, "Screen.SideButtons.LoadoutBtn.Drip1")
+-			t.expect(drip ~= nil and drip:FindFirstChildOfClass("UIGradient") ~= nil).toBe(true)
+-			checkLayout(t, gui, Common.find(gui, "Screen.LobbySettingsBtn") :: GuiObject, { "SideButtons", "BottomPlates" })
++			if drip ~= nil then
++				t.expect(drip:FindFirstChildOfClass("UIGradient") ~= nil).toBe(true)
++			end
++			checkLayout(t, gui, Common.find(gui, "Screen.LobbySettingsBtn") :: GuiObject, { "SideButtons", "BottomPlates", "Currency" })
+ 			binder:Destroy()
+ 			gui:Destroy()
+ 			close:Destroy()
+ 		end)
+ 
+-		t.it("(Chat 43) shows VOTE on the orange plate while a map vote runs: it reopens the vote and takes the selection", function()
++		t.it("(Chat 43) turns GAMEMODES into VOTE while a map vote runs: it reopens the vote and takes the selection", function()
+ 			local gui = clone("LobbyScreen") :: ScreenGui
+-			local votes = 0
++			local votes, soon = 0, 0
+ 			local binder = LobbyScreen.new(gui, {
+ 				Open = function(_screen: string) end,
+ 				Deploy = function() end,
+ 				Settings = function() end,
+-				Soon = function() end,
++				Soon = function()
++					soon += 1
++				end,
+ 				Vote = function()
+ 					votes += 1
+ 				end,
+@@ -226,16 +251,19 @@
+ 				return
+ 			end
+ 			t.expect(plate.Name).toBe("OrangePlate")
+-			t.expect(plate.Visible).toBe(false)
++			t.expect(plate.Visible).toBe(true) -- GAMEMODES between votes: "soon"
+ 			t.expect(binder:Inspect().Vote.Shown).toBe(false)
++			t.expect(UiFx.Activate(plate)).toBe(true)
++			t.expect(soon).toBe(1)
++			t.expect(votes).toBe(0)
+ 			binder:SetVote(true, "7s")
+ 			t.expect(plate.Visible).toBe(true)
+ 			local info = binder:Inspect()
+ 			t.expect(info.Vote.Shown).toBe(true)
+ 			t.expect(info.Vote.Text).toBe("7s")
+ 			t.expect(info.HiddenPlates.OrangePlate).toBe(false)
+-			local title = Common.find(plate, "Plate.VoteTitle") or Common.find(plate, "VoteTitle")
+-			t.expect(title ~= nil and title:IsA("TextLabel") and (title :: TextLabel).Text == "VOTE").toBe(true)
++			t.expect(info.Plates.OrangePlate.Title).toBe("VOTE")
++			t.expect(info.Plates.OrangePlate.Pill).toBe("7s")
+ 			binder:SetVote(true, "6s")
+ 			t.expect(binder:Inspect().Vote.Text).toBe("6s")
+ 			t.expect(binder:GetDefault()).toBe(plate) -- after closing the vote, gamepads land on VOTE
+@@ -243,13 +271,62 @@
+ 			t.expect((plate :: any).NextSelectionRight).toBe(binder.Spawn)
+ 			t.expect(UiFx.Activate(plate)).toBe(true)
+ 			t.expect(votes).toBe(1)
++			t.expect(soon).toBe(1)
+ 			binder:SetVote(false, nil)
+-			t.expect(plate.Visible).toBe(false)
++			t.expect(plate.Visible).toBe(true)
++			info = binder:Inspect()
++			t.expect(info.Vote.Shown).toBe(false)
++			t.expect(info.Plates.OrangePlate.Title).toBe("GAMEMODES")
++			t.expect(info.Plates.OrangePlate.Pill).toBe(LobbyScreen.SoonPill)
+ 			t.expect(binder:GetDefault()).toBe(binder.Spawn)
+-			t.expect((binder.Spawn :: any).NextSelectionLeft).never.toBe(plate)
+ 			binder:Destroy()
+ 			gui:Destroy()
+ 		end)
++
++		-- The previous lobby (Group 315), parked in StarterGui.UI.Drafts: the binder still handles it, so it can
++		-- be swapped back (unlabelled Modes / Pass plates hide, SPAWN gets a runtime title, VOTE rises in).
++		local folder = templates()
++		local drafts = if folder ~= nil then folder:FindFirstChild("Drafts") else nil
++		local previous = if drafts ~= nil then drafts:FindFirstChild("LobbyScreen_Group315") else nil
++		if previous ~= nil and previous:IsA("ScreenGui") then
++			t.it("(rollback) still binds the Group 315 lobby: plates without a title hide, VOTE rises in", function()
++				local gui = ScreenCloner.CloneScreen(previous, nil, 40) :: ScreenGui
++				local votes = 0
++				local binder = LobbyScreen.new(gui, {
++					Open = function(_screen: string) end,
++					Deploy = function() end,
++					Settings = function() end,
++					Soon = function() end,
++					Vote = function()
++						votes += 1
++					end,
++				}, nil)
++				local info = binder:Inspect()
++				t.expect(info.HiddenPlates.OrangePlate).toBe(true)
++				t.expect(info.HiddenPlates.PurplePlate).toBe(true)
++				t.expect(info.SpawnTitle).toBe("SPAWN")
++				t.expect(info.SideButtons).toBe(3)
++				t.expect(info.AddButtons).toBe(0)
++				local drip = Common.find(gui, "Screen.SideButtons.LoadoutBtn.Drip1")
++				t.expect(drip ~= nil and drip:FindFirstChildOfClass("UIGradient") ~= nil).toBe(true)
++				local plate = binder.Vote :: GuiButton
++				t.expect(plate.Visible).toBe(false)
++				t.expect((binder.Spawn :: any).NextSelectionLeft).never.toBeNil()
++				binder:SetVote(true, "7s")
++				t.expect(plate.Visible).toBe(true)
++				local title = Common.find(plate, "Plate.VoteTitle") or Common.find(plate, "VoteTitle")
++				t.expect(title ~= nil and title:IsA("TextLabel") and (title :: TextLabel).Text == "VOTE").toBe(true)
++				t.expect(binder:Inspect().Vote.Text).toBe("7s")
++				t.expect((binder.Spawn :: any).NextSelectionLeft).toBe(plate)
++				t.expect(UiFx.Activate(plate)).toBe(true)
++				t.expect(votes).toBe(1)
++				binder:SetVote(false, nil)
++				t.expect(plate.Visible).toBe(false)
++				t.expect((binder.Spawn :: any).NextSelectionLeft).never.toBe(plate)
++				binder:Destroy()
++				gui:Destroy()
++			end)
++		end
+ 	end)
+ 
+ 	t.describe("LoadoutScreen", function()

@@ -1,0 +1,46 @@
+--- GameplayScreen.before.lua	2026-10-07 17:50:41
++++ GameplayScreen.lua	2026-10-07 17:52:39
+@@ -16,6 +16,7 @@
+ 	                   else initials), badge in the team ink, kills below, the viewer's number yellow, a cross
+ 	                   while splatted; slot 10 shows the viewer with the real rank when outside the top 10
+ 	  (TeamColors)     the screen's attribute: false keeps the plates and badges in their authored colours
++	  (AmmoCount)      the screen's attribute (2026-10-07): false shows no ammo count ("RELOADING" still shows)
+ 	  KillFeed         rows cloned from Kill1: killer (team ink), the icon of what made the kill (the weapon's
+ 	                   model, else a pictogram: specials, bombs without a model, the sea's skull), victim; a
+ 	                   splat nobody caused names its cause in grey ("The sea"); no headshot marks (Chat 42);
+@@ -49,6 +50,9 @@
+ 	(2026-10-06, user request: Settings, 1, 2, 3 and Reload aligned on the right) The weapon slots' key caps keep
+ 	their authored place and size while their slot grows (active 1.1) or shrinks (0.94) and under UiFx's hover
+ 	scale, so the K, 1, 2, 3 and R caps stay one straight column.
++(2026-10-07, user request) The killstreak meter is gone from the screen (the ability slots, Screens/AbilityBar, show
++the special's charge; a screen that still has one is still driven), and the live screen's AmmoCount is false: the
++ink bar beside the reticle is the only ammo gauge.
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -182,6 +186,7 @@
+ 		_root: Instance,
+ 		_connections: { RBXScriptConnection },
+ 		_teamColors: boolean,
++		_ammoCount: boolean, -- (2026-10-07) the screen's AmmoCount attribute
+ 		_mode: GuiObject?,
+ 		_goal: GuiObject?,
+ 		_goalUpper: boolean,
+@@ -567,6 +572,7 @@
+ 		_root = root,
+ 		_connections = {},
+ 		_teamColors = gui:GetAttribute("TeamColors") ~= false,
++		_ammoCount = gui:GetAttribute("AmmoCount") ~= false,
+ 		_mode = Ui.gui(root, "ModeLabel.Mode"),
+ 		_goal = Ui.gui(root, "Top.GoalLabel.Goal"),
+ 		_goalUpper = false,
+@@ -1346,7 +1352,8 @@
+ 		local active = entry.ActiveSlot or 1
+ 		local weaponId = GameplayScreen.slotWeapon(entry, active)
+ 		local reserve = AmmoModel.reserve(entry.Ink, GameplayScreen.inkPerRound(weaponId))
+-		local text = AmmoModel.text(entry.Ammo, entry.MagSize, reserve)
++		-- (2026-10-07, user request) AmmoCount false: no count (the ink bar beside the reticle shows what is left)
++		local text = if self._ammoCount then AmmoModel.text(entry.Ammo, entry.MagSize, reserve) else nil
+ 		local reloading = entry.Reloading
+ 		if reloading then
+ 			text = "RELOADING"

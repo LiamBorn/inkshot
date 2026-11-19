@@ -1,0 +1,31 @@
+--- code/received/TouchLayout.lua	2026-10-06 16:52:09
++++ code/new/TouchLayout.lua	2026-10-06 17:01:27
+@@ -15,6 +15,9 @@
+ 	(Chat 41) The wave H designer HUD's mode label is not mirrored: MobileController passes its live rect
+ 	(ModeLabelRect, incl. the runtime goal line) and the standalone MAP column starts TouchConfig.Map.LabelGap
+ 	below it; findOverlaps checks the controls against it ("... x ModeLabel").
++	(2026-10-06) With a live minimap (the designer HUD's map card, top left on touch) the minimap is the MAP
++	target and the SETTINGS button sits beside it, top-aligned (below the hidden MAP button it would cover the
++	card).
+ 	Unit-tested by Tests/CrossPlatform/TouchLayout.spec.
+ 	Owner: Chat 23 (private helper of MobileController).
+ ]]
+@@ -171,12 +174,14 @@
+ 	end
+ 	local mapButton = rectFrom(Vector2.new(slot.Min.X, mapTop), Vector2.new(slot.Width, mapHeight))
+ 	-- (Chat 39) SETTINGS: below MAP on landscape screens, beside it on portrait ones (below it would reach
+-	-- the centre banners of a small portrait phone once the top bar pushes the column down)
+-	local settingsMin = if portrait
+-		then Vector2.new(mapButton.Max.X + settingsGap, mapButton.Min.Y)
++	-- the centre banners of a small portrait phone once the top bar pushes the column down); (2026-10-06)
++	-- beside a live minimap, which is the MAP target then
++	local minimap = options.MinimapRect
++	local settingsMin = if minimap ~= nil
++		then Vector2.new(minimap.Max.X + settingsGap, minimap.Min.Y)
++		elseif portrait then Vector2.new(mapButton.Max.X + settingsGap, mapButton.Min.Y)
+ 		else Vector2.new(mapButton.Min.X, mapButton.Max.Y + settingsGap)
+ 	local settingsButton = rectFrom(settingsMin, Vector2.new(settingsSize, settingsSize))
+-	local minimap = options.MinimapRect
+ 	local stick = TouchConfig.Stick
+ 	return {
+ 		Size = size,

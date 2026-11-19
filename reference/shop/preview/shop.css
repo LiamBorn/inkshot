@@ -1,0 +1,59 @@
+/* Shop preview: the user's Figma "FinalShop" (Splatoon UI › InkShot, GROUP 1598:738) drawn the way Roblox will draw it:
+   the exported Figma art (card pictures, background) + the Figma panel shapes as SVG + FredokaOne text (what the import
+   turns Fredoka into) + Montserrat Black for the old price. Every motion is a K.val read by a render callback; nothing here
+   animates by itself (kit.css turns CSS transitions off), so a recorded frame is a pure function of time. */
+@font-face { font-family: "MontserratX"; font-weight: 800; src: url("../kit/fonts/Montserrat-Black.ttf"); }   /* Roblox Montserrat Black */
+.sh-screen { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.sh-board { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.sh-abs { position: absolute; left: 0; top: 0; }
+.sh-img { position: absolute; display: block; pointer-events: none; user-select: none; max-width: none; }
+.sh-txt { position: absolute; font-family: "FredokaOne"; white-space: nowrap; line-height: 1; color: #fff;
+  display: flex; align-items: center; }
+.sh-txt.c { justify-content: center; }
+.sh-txt.r { justify-content: flex-end; }
+.sh-txt.wrap { white-space: normal; line-height: 1.15; align-items: flex-start; }
+.sh-old { position: absolute; font-family: "MontserratX"; font-weight: 800; white-space: nowrap; line-height: 1; color: #8a8a8a;
+  display: flex; align-items: center; }
+.sh-clip { position: absolute; overflow: hidden; }
+.sh-shape { position: absolute; overflow: visible; }
+.sh-pill { position: absolute; border-radius: 999px; background: #262626; }
+.sh-holder { position: absolute; background: rgba(14, 14, 14, .9); }
+.sh-tex { position: absolute; pointer-events: none; }   /* the bold halftone (art/tex, from ui-resources.com) */
+.sh-splat { position: absolute; pointer-events: none; background: #49f365;   /* the Map Voting splat, tinted green */
+  -webkit-mask: url(art/tex/splat_vote.png) center / cover no-repeat; mask: url(art/tex/splat_vote.png) center / cover no-repeat; }   /* Figma FILL = cover */
+.sh-ring { position: absolute; border: 4px solid #fff; border-radius: 16px; pointer-events: none;
+  box-shadow: 0 0 22px rgba(73, 243, 101, .9), inset 0 0 12px rgba(73, 243, 101, .35); }
+.sh-glyph { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-family: "Builder Sans"; font-weight: 800; color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+.sh-glyph.sq { border-radius: 9px; }
+.sh-device { position: absolute; background: #0a0a0d; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 0 0 3px #2b2c33; }
+.sh-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #0b0d13 75%); }
+.sh-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 22px; letter-spacing: .08em; color: #8a93a8; text-transform: uppercase; }
+.sh-safe { position: absolute; border: 3px dashed rgba(255, 220, 90, .9); pointer-events: none; }
+.sh-scrollbar { position: absolute; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .5); }
+.sh-plus { position: absolute; font-family: "FredokaOne"; color: #fff; white-space: nowrap; line-height: 1;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .35); pointer-events: none; }
+/* the lobby tab badge (LobbyHUDNewPolished's red count, ★ D18 on SHOP) */
+.sh-badge { position: absolute; border-radius: 50%; background: #ff3333; border: 2.2px solid #0a0712; color: #fff; font-family: "FredokaOne";
+  display: flex; align-items: center; justify-content: center; line-height: 1; transform-origin: 50% 50%; }
+/* ink splats (the game's InkSplat art: white splats tinted through a mask) and droplets */
+.sh-ink { position: absolute; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.sh-drop { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+/* Roblox's own purchase prompt (Roblox draws it, not the game): an approximation in Builder Sans */
+.rbx-dim { position: absolute; background: rgba(0, 0, 0, .45); }
+.rbx-prompt { position: absolute; background: #232527; border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+  font-family: "Builder Sans"; color: #fff; transform-origin: 50% 50%; }
+.rbx-title { position: absolute; left: 0; right: 0; text-align: center; font-weight: 800; }
+.rbx-thumb { position: absolute; border-radius: 10px; background: #393b3d; overflow: hidden; }
+.rbx-name { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; color: #f2f3f5; }
+.rbx-price { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; }
+.rbx-btn { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: 800; transform-origin: 50% 50%; }
+.rbx-btn.buy { background: #335fff; color: #fff; }
+.rbx-btn.cancel { background: #393b3d; color: #f2f3f5; }
+.rbx-spin { position: absolute; border-radius: 50%; border: 5px solid rgba(255, 255, 255, .25); border-top-color: #fff; }
+.rbx-note { position: absolute; left: 0; right: 0; text-align: center; font-weight: 500; color: #a5a9b0; }
+
+/* demo chrome: captions sit bottom-centre (the cards end at 913, BACK sits bottom-left) */
+#caption { left: 420px; right: auto; top: auto; bottom: 14px; max-width: 1240px; background: rgba(8, 10, 16, .84); }
+#keypop { left: auto; right: 36px; top: auto; bottom: 22px; transform: none; }
+#tag { left: auto; right: 36px; top: 108px; bottom: auto; }

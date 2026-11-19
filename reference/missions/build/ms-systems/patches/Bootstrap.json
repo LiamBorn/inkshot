@@ -1,0 +1,10 @@
+[
+  {
+    "old": "\t\t...DevBridge:Invoke(\"Quests\", { Action = \"Get\" | \"Ensure\" | \"Feed\" | \"Set\" | \"Complete\" | \"Reroll\" | \"Redraw\",\n\t\t\tUserId?, Slot?, Value?, Event? })\n",
+    "new": "\t\t...DevBridge:Invoke(\"Quests\", { Action = \"Get\" | \"Ensure\" | \"Feed\" | \"Set\" | \"Complete\" | \"Reroll\" | \"Redraw\",\n\t\t\tUserId?, Slot?, Value?, Event? })\n\t(2026-11-04, Missions build, ms-systems) mission helpers (MissionsService:DevCommand; the Studio profile store only):\n\t\t...DevBridge:Invoke(\"Missions\", { Action = \"Get\" | \"State\" | \"Ensure\" | \"Feed\" | \"Set\" | \"Complete\" | \"Claim\" | \"Reset\"\n\t\t\t| \"AddXp\" | \"NewDay\" | \"ResetUse\" | \"Clock\", UserId?, Kind?, Slot?, Value?, Event?, Day?, Offset? })\n"
+  },
+  {
+    "old": "\t\t\tlocal QuestService = require(serverRoot.Services.QuestService) :: any\n\t\t\treturn QuestService:DevCommand(options)\n\t\tend\n",
+    "new": "\t\t\tlocal QuestService = require(serverRoot.Services.QuestService) :: any\n\t\t\treturn QuestService:DevCommand(options)\n\t\telseif command == \"Missions\" then\n\t\t\t-- (2026-11-04, Missions build) e.g. { Action = \"Complete\", Slot = 1 } (done, nothing paid) or { Action = \"Claim\",\n\t\t\t-- Kind = \"Daily\", Slot = 1 } (exactly what RequestClaimMission does)\n\t\t\tlocal MissionsService = require(serverRoot.Services.MissionsService) :: any\n\t\t\treturn MissionsService:DevCommand(options)\n\t\tend\n"
+  }
+]

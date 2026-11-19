@@ -1,0 +1,23 @@
+Python design sims (sim/up.py: spec-faithful replays on the framedBlend port; Studio matched to the digit for 'live -15/30' and the chosen one).
+Framing cells: whole box in view way / sideways (centre-off frames from k 0.4), Tidewater; turns: peak deg/s (deg per frame) and accel at 60 fps.
+
+live -15/30 (polish 2's even tip over the whole crane)
+  framing -12: 73.0/67.1 | -6.9: 72.1/64.9 | 0: 61.2/51.8 | +10: 29.3/28.9 (0/2) | +20: 21.1/21.1 (150/66) | +30: 20.7/19.3 (208/83) | +45: 15.8/15.8
+  turns 60 fps: -12 973 | 0 969 | +10 962 | +20 954 | +30 973 | +45 1007 | +66 1060 (17.7) ; accel <= 23.7k
+none (look-at elevation, no up handling)
+  framing 72.3-74.0 / 66.2-67.1 at every pitch -12..+45 (TestArena 69.5-73.9 / 64.0-66.7)
+  turns 60 fps: 0 1017/27.8k | +10 1166/32.1k | +20 1325/37.8k | +30 1543/45.4k | +45 1988/62.5k | +66 2901 (48.4)/107k   -> too fast from +10
+even 15/60 etc. (verifier suggestions: only move UpFrom/UpTo): +10/+20 keep 'none' speeds (1166-1447, 32-41k at 60/144) -> over the bounds
+ramp (look-ahead rotated down to the horizon over k 0..kd): framing = none's; turns +30 1240-1467, +66 1904-2070 -> too fast (the ramp adds to the look-at plunge)
+lead kl (pitch blended to a tip gp -> sp by kl of open factor, weight smooth(-15, 30, gp)):
+  lead .5:  framing >= 70.4/61.4 to +45; turns +66 1285 (21.4) at 60, 1294 at 144
+  lead .45: framing >= 71.4/61.4 to +45; turns +66 1310 (21.8) at 60 -> over
+  leadv .5 / span 90 (kl x max(1, swing/90)): +66 1201-1222 but framing +45 68.1/59.6, +66 55.6/53.1 (26/13 off)
+  leadv .45 / span 90: +66 1244-1256; framing >= 70.2/61.4 to +45, +66 63/58 (0/3)
+  leadv .4 / span 90: +66 1278-1285; sideways 61.4-62.7 from +20
+  -> sideways stays ~61-63 % from +20: the tip holds the stage pose's pitch where the look-at one dips below it
+leadh .45 / span 90 + hand back to the look-at pitch from 0.7 to 1.2 x the tip's k  (CHOSEN: TipBy 0.45, TipSpan 90, TipBackFrom 0.7, TipBackTo 1.2)
+  framing Tidewater 72.3-74.0 / 64.5-67.5 (-12..+30), +45 71.8/65.4, +66 64.9/61.0 (0/3); TestArena >= 70.9/64.5 to +30, +45 70.0/64.0
+  turns peak 1244 (60) / 1256 (144) at +66, 1144-1157 at +30, accel <= 25.4k; dense sweep worst jump 2.23 %, e0.85 step 0.021
+leadh .45 / 90 / 0.8-1.4: framing 1-2 points lower sideways (64.0-65.4 from +20), turns 1107-1115 at +30, same +66 peak
+leadh .45 / 90 / 1.0-1.6: framing lower still (61.8-64.0 sideways), no speed gain at +66

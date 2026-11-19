@@ -1,0 +1,308 @@
+--- before/MovementController.lua	2026-10-14 19:10:00
++++ after/MovementController.lua	2026-10-14 19:24:45
+@@ -46,6 +46,15 @@
+ 	AdminJump (Shared/Movement/AdminScale; nil = off) go to every step as DriverInput.SpeedScale / JumpScale (run, weapon
+ 	speed, air, dry squid, swim, wall climb; jump height x AdminJump) and FlyInput.SpeedScale. The server exempts the
+ 	admin from the movement checks meanwhile. DevBridge "State" carries AdminSpeed / AdminJump.
++Slide (GameplayNew 2026-10-14, reference/gameplay_new_live/slide): TrySlide() starts one (Shared/Movement/Slide rules,
++SlideConfig numbers): kid form, grounded, moving, controls free, cooldown over. The velocity jumps to PeakScale x the
++run speed along the move input (an impulse), then for Duration every step runs DriverInput.SpeedScale = Slide.SpeedScale
++(x the admin speed) on the run speed (MoveSpeed nil: firing does not slow it) along the input (it steers); squid input,
++a jump, the air, enemy ink, a roll, locks, server-owned states, admin fly or pulling back end it early. RequestSlide asks
++the server for the burst's speed envelope (MovementValidator.GrantSlide). The camera dips SlideConfig.CameraDip studs
++(CameraController:SetSubjectFeetOffset, nil again after). GetSlideCooldown(), IsSliding(), SlideChanged(sliding).
++Input: InputController.SlidePressed when it exists, else SlideConfig.FallbackKey (C) read here. DevBridge "State"
++carries Slide; "Slide" calls TrySlide. Rollback: attribute Enabled = false on Shared/Config/SlideConfig.
+ 	Owner: Chat 03 (squid, swim, wall swim and ink states: Chat 06).
+ ]]
+ 
+@@ -73,6 +82,7 @@
+ local MovementCore = require(ReplicatedStorage.Shared.Movement.MovementCore)
+ local MovementEnvironment = require(ReplicatedStorage.Shared.Movement.MovementEnvironment)
+ local JumpPads = require(ReplicatedStorage.Shared.Movement.JumpPads)
++local Slide = require(ReplicatedStorage.Shared.Movement.Slide) -- (GameplayNew slide 2026-10-14)
+ local SquidForm = require(ReplicatedStorage.Shared.Movement.SquidForm)
+ local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+ local CameraController = require(script.Parent.CameraController)
+@@ -121,6 +131,7 @@
+ 	LedgePopped = (nil :: any) :: Signal<()>,
+ 	FormChanged = (nil :: any) :: Signal<Form>, -- additive (Chat 06): kid <-> squid, instant
+ 	SwimWake = (nil :: any) :: Signal<Vector3, Vector3>, -- additive (Chat 06): feet position, velocity
++	SlideChanged = (nil :: any) :: Signal<boolean>, -- (GameplayNew slide 2026-10-14) true at a slide's start, false at its end
+ }
+ 
+ -- Chat 02's controllers are used only through methods that may not exist yet (checked at runtime).
+@@ -175,6 +186,21 @@
+ 
+ -- Jump pads (2026-10-09): the next launch allowed at (os.clock), and the launches this session (DevBridge).
+ local pad = { ReadyAt = -math.huge, Launches = 0 }
++-- (GameplayNew slide 2026-10-14) the slide: running, its start and the next allowed start (os.clock), its direction
++-- (flat unit), the slides this session, why the last one ended / the last refusal (DevBridge), the camera dip (studs)
++-- and whether the camera's feet offset is ours; Subject = the camera's feet rule (CameraController.Subject, lazy)
++local slide = {
++	Active = false,
++	StartedAt = -math.huge,
++	ReadyAt = -math.huge,
++	Direction = Vector3.zero,
++	Count = 0,
++	LastEnd = "",
++	LastRefusal = "",
++	Dip = 0,
++	DipOwned = false,
++	Subject = nil :: any,
++}
+ 
+ --------------------------------------------------------------------------------------------------
+ -- Input and camera
+@@ -435,7 +461,18 @@
+ -- Character lifecycle and the simulation step
+ --------------------------------------------------------------------------------------------------
+ 
++-- (GameplayNew slide 2026-10-14) Ends the running slide (`reason` for the DevBridge).
++local function endSlide(reason: string)
++	if not slide.Active then
++		return
++	end
++	slide.Active = false
++	slide.LastEnd = reason
++	MovementController.SlideChanged:Fire(false)
++end
++
+ local function releaseDriver()
++	endSlide("NoCharacter") -- (GameplayNew slide) a new life never inherits a slide
+ 	local current = driver
+ 	driver = nil
+ 	if current ~= nil then
+@@ -609,6 +646,76 @@
+ 	MovementController.Jumped:Fire(false)
+ end
+ 
++-- (GameplayNew slide 2026-10-14) The camera's feet offset under its own rule (CameraController.Subject; else half the root).
++local function cameraFeetOffset(root: BasePart): number
++	if slide.Subject == nil then
++		local holder = script.Parent:FindFirstChild("CameraController")
++		local module = if holder ~= nil then holder:FindFirstChild("Subject") else nil
++		local ok, value = false, nil
++		if module ~= nil and module:IsA("ModuleScript") then
++			ok, value = pcall(require :: any, module)
++		end
++		slide.Subject = if ok and type(value) == "table" and type(value.feetOffset) == "function" then value else false
++	end
++	if slide.Subject then
++		local ok, offset = pcall(slide.Subject.feetOffset, root)
++		if ok and type(offset) == "number" and offset == offset then
++			return offset
++		end
++	end
++	return root.Size.Y / 2
++end
++
++-- (GameplayNew slide) Eases the camera dip (Slide.StepDip) and hands it to the camera: its feet read Dip studs lower;
++-- the offset goes back to nil (the camera's own rule) once the dip is over or the character is gone.
++local function updateSlideDip(current: CharacterDriver.Driver?, dt: number)
++	slide.Dip = if current ~= nil then Slide.StepDip(slide.Dip, slide.Active, dt) else 0
++	if type(CameraApi.SetSubjectFeetOffset) ~= "function" then
++		return
++	end
++	if slide.Dip > 1e-3 and current ~= nil then
++		slide.DipOwned = pcall(CameraApi.SetSubjectFeetOffset, CameraApi, cameraFeetOffset(current.Root) + slide.Dip)
++	elseif slide.DipOwned then
++		slide.DipOwned = false
++		pcall(CameraApi.SetSubjectFeetOffset, CameraApi, nil)
++	end
++end
++
++--[[
++	(GameplayNew slide) Before a driven step: ends the running slide when a rule says so (Slide.WhyEnd), else drives
++	this step's input: along the slide (steered by the move input; it keeps going without one), on the run speed
++	(MoveSpeed nil), x Slide.SpeedScale (and the admin speed). `jumped` = a jump press this step.
++]]
++local function stepSlide(current: CharacterDriver.Driver, now: number, locked: boolean, serverOwned: boolean, jumped: boolean)
++	local motor = current.Motor
++	local elapsed = now - slide.StartedAt
++	local move = driverInput.Move
++	local why = Slide.WhyEnd({
++		Elapsed = elapsed,
++		Passive = current.Passive,
++		ServerOwned = serverOwned,
++		Locked = locked,
++		Flying = false,
++		WantSquid = wantSquid,
++		Jumped = jumped,
++		Grounded = motor.Grounded,
++		State = motor.State,
++		Rolling = motor.Roll ~= nil,
++		Reversed = Slide.IsReversed(slide.Direction, move),
++	})
++	if why ~= nil then
++		endSlide(why)
++		return
++	end
++	local flat = Vector3.new(move.X, 0, move.Z)
++	if Slide.Config.Steer and flat.Magnitude >= Slide.Config.MinMoveInput then
++		slide.Direction = flat.Unit
++	end
++	driverInput.Move = slide.Direction
++	driverInput.MoveSpeed = nil
++	driverInput.SpeedScale = (adminScale.Speed or 1) * Slide.SpeedScale(elapsed)
++end
++
+ local lastTraced = ""
+ 
+ local function traceStep(motor: MovementCore.Motor, events: MovementCore.StepEvents?)
+@@ -670,6 +777,8 @@
+ local function step(dt: number)
+ 	local current = driver
+ 	if current == nil or current:IsDestroyed() then
++		endSlide("NoCharacter") -- (GameplayNew slide)
++		updateSlideDip(nil, dt)
+ 		refreshOverlay()
+ 		return
+ 	end
+@@ -685,6 +794,9 @@
+ 	local flying = flyOn and not serverOwned and not current.Passive
+ 	-- Server-owned states keep their form (DodgeRoll: kid; the scripted ones are passive anyway).
+ 	wantSquid = computeWantSquid(now, locked or serverOwned or flying)
++	if flying then
++		endSlide("Flying") -- (GameplayNew slide)
++	end
+ 	local events: MovementCore.StepEvents? = nil
+ 	if flying then
+ 		-- Locked controls (match phases, menus) hover in place.
+@@ -704,6 +816,10 @@
+ 		driverInput.Squid = wantSquid
+ 		driverInput.SpeedScale = adminScale.Speed -- (admin dashboard 2026-10-14) nil = off
+ 		driverInput.JumpScale = adminScale.Jump
++		-- (GameplayNew slide 2026-10-14) a running slide ends on its rules, else drives this step's speed and steering
++		if slide.Active then
++			stepSlide(current, now, locked, serverOwned, driverInput.JumpPressed)
++		end
+ 
+ 		if not locked then
+ 			tryPadLaunch(current, now)
+@@ -721,6 +837,7 @@
+ 		maybeRequest(now)
+ 	end
+ 	updateCameraProfile()
++	updateSlideDip(current, dt) -- (GameplayNew slide)
+ 	updateWake(current.Motor, now)
+ 	traceStep(current.Motor, events)
+ 	refreshOverlay()
+@@ -746,6 +863,19 @@
+ 		PadLaunches = pad.Launches, -- (jump pads 2026-10-09) launches this session
+ 		AdminSpeed = adminScale.Speed, -- (admin dashboard 2026-10-14) nil = off
+ 		AdminJump = adminScale.Jump,
++		-- (GameplayNew slide 2026-10-14)
++		Slide = {
++			Enabled = Slide.IsEnabled(),
++			Active = slide.Active,
++			Elapsed = if slide.Active then os.clock() - slide.StartedAt else nil,
++			Scale = if slide.Active then Slide.SpeedScale(os.clock() - slide.StartedAt) else 1,
++			ReadyIn = math.max(0, slide.ReadyAt - os.clock()),
++			Count = slide.Count,
++			LastEnd = slide.LastEnd,
++			LastRefusal = slide.LastRefusal,
++			Dip = slide.Dip,
++			Input = if type(InputApi.SlidePressed) == "table" then "SlidePressed" else "FallbackKey",
++		},
+ 	}
+ 	if current ~= nil then
+ 		local motor = current.Motor
+@@ -781,6 +911,7 @@
+ 	self.LedgePopped = Signal.new()
+ 	self.FormChanged = Signal.new()
+ 	self.SwimWake = Signal.new()
++	self.SlideChanged = Signal.new() -- (GameplayNew slide 2026-10-14)
+ 	overlay = DebugOverlay.new()
+ 
+ 	-- CharacterController fires these during its Start (before ours): connect now.
+@@ -827,7 +958,25 @@
+ 	localPlayer:GetAttributeChangedSignal(AdminScale.SpeedAttribute):Connect(refreshAdminScale)
+ 	localPlayer:GetAttributeChangedSignal(AdminScale.JumpAttribute):Connect(refreshAdminScale)
+ 	refreshAdminScale()
+-	hooks = TestHooks.new(script, snapshot) -- Studio only (nil elsewhere)
++	hooks = TestHooks.new(script, snapshot, {
++		Slide = function(): boolean -- (GameplayNew slide) DevBridge "Slide": TrySlide
++			return MovementController:TrySlide()
++		end,
++	}) -- Studio only (nil elsewhere)
++	-- (GameplayNew slide 2026-10-14) C / LB / SLIDE: InputController.SlidePressed (the input session's) when it exists,
++	-- else the interim SlideConfig.FallbackKey read here
++	local slidePressed = InputApi.SlidePressed
++	if type(slidePressed) == "table" and type(slidePressed.Connect) == "function" then
++		slidePressed:Connect(function()
++			MovementController:TrySlide()
++		end)
++	else
++		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
++			if not processed and input.KeyCode == Slide.Config.FallbackKey and UserInputService:GetFocusedTextBox() == nil then
++				MovementController:TrySlide()
++			end
++		end)
++	end
+ 	RunService.PreSimulation:Connect(PerfProbe.Wrap("MovementController", step))
+ 	UserInputService.InputBegan:Connect(function(input: InputObject)
+ 		if input.KeyCode == DEBUG_TOGGLE_KEY and UserInputService:GetFocusedTextBox() == nil then
+@@ -956,6 +1105,62 @@
+ 	return MovementCore.StartRoll(motor, direction, distance, duration)
+ end
+ 
++--[[
++	(GameplayNew slide 2026-10-14) Starts a slide (Shared/Movement/Slide, SlideConfig): kid form, on the ground, moving
++	(move input >= MinMoveInput), controls free, cooldown over. The velocity jumps to PeakScale x the run speed along the
++	move input at once (a flat impulse in the next step), the server is asked for the burst's envelope (RequestSlide)
++	and SlideChanged(true) fires. Returns whether it started (DevBridge "State".Slide.LastRefusal says why not).
++]]
++function MovementController:TrySlide(): boolean
++	local now = os.clock()
++	local current = driver
++	local motor = if current ~= nil and not current:IsDestroyed() then current.Motor else nil
++	local move = worldMove()
++	local flat = Vector3.new(move.X, 0, move.Z)
++	local why = Slide.WhyNotStart({
++		HasCharacter = motor ~= nil,
++		Passive = current ~= nil and current.Passive,
++		ServerOwned = not CharacterState.GetInfo(serverState).ClientRequestable,
++		Locked = next(locks) ~= nil,
++		Flying = flyOn,
++		Form = if motor ~= nil then motor.Form else "None",
++		Grounded = motor ~= nil and motor.Grounded,
++		State = if motor ~= nil then motor.State else Id.None,
++		Rolling = motor ~= nil and motor.Roll ~= nil,
++		WantSquid = wantSquid,
++		MoveMagnitude = flat.Magnitude,
++		Active = slide.Active,
++		Now = now,
++		ReadyAt = slide.ReadyAt,
++	})
++	if why ~= nil or motor == nil then
++		slide.LastRefusal = why or "NoCharacter"
++		return false
++	end
++	local direction = flat.Unit
++	local velocity = Vector3.new(motor.Velocity.X, 0, motor.Velocity.Z)
++	MovementCore.ApplyImpulse(motor, Slide.StartVelocity(direction, adminScale.Speed) - velocity) -- flat: stays grounded
++	slide.Active = true
++	slide.StartedAt = now
++	slide.ReadyAt = now + Slide.Config.Cooldown
++	slide.Direction = direction
++	slide.Count += 1
++	slide.LastRefusal = ""
++	pcall(Net.Client.Fire, "RequestSlide", {}) -- the server grants the burst's envelope (no remote: nothing)
++	MovementController.SlideChanged:Fire(true)
++	return true
++end
++
++-- (GameplayNew slide) Seconds until the next slide may start, and the whole cooldown (SlideConfig.Cooldown).
++function MovementController:GetSlideCooldown(): (number, number)
++	return math.max(0, slide.ReadyAt - os.clock()), Slide.Config.Cooldown
++end
++
++-- (GameplayNew slide) A slide is running.
++function MovementController:IsSliding(): boolean
++	return slide.Active
++end
++
+ -- Locks steering and jumping while any reason holds it (specials, super jump, menus).
+ function MovementController:SetControlLocked(locked: boolean, reason: string)
+ 	if type(locked) ~= "boolean" or type(reason) ~= "string" or reason == "" then

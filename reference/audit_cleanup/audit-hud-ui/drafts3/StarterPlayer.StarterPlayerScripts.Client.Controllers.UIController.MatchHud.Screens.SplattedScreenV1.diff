@@ -1,0 +1,572 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.SplattedScreenV1
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.SplattedScreenV1
+@@ -88,8 +88,9 @@
+ local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)
+ local Theme = require(script.Parent.Parent.Parent.Theme)
+ local UiFx = require(script.Parent.Parent.Parent.Parent.Parent.UI.UiFx)
+ local WeaponIcon = require(script.Parent.Parent.WeaponIcon)
++local Parts = require(script.Parent.SplattedScreenParts) -- (2026-11-13, audit client_ui_hud#61) the drawing helpers + numbers V1 and V2 share
+ 
+ -- What the screen needs from its owner (MatchHud; specs pass their own).
+ export type Host = {
+ 	LocalColor: () -> Color3, -- the player's own ink (the progress bar)
+@@ -104,45 +105,42 @@
+ 
+ local COLOR = Theme.Color
+ local TIME = Theme.Time
+ local WHITE = Color3.new(1, 1, 1)
+-local DESIGN_W, DESIGN_H = 1920, 1080
+-
+-local OFF_SCREEN = 2 -- goo-frame scale at which the frame lies entirely outside the screen
+-local BASE_SHADE = 204 / 255 -- the template ink's base grey (border edges): the solid panels match it
+-local FEATHER = 0.035 -- screen fraction over which the solid panels fade into the scaled frame's edge
++local DESIGN_W, DESIGN_H = Parts.DesignW, Parts.DesignH -- (2026-11-13, audit client_ui_hud#61) the shared numbers: SplattedScreenParts
++
++local OFF_SCREEN = Parts.OffScreen -- goo-frame scale at which the frame lies entirely outside the screen
++local BASE_SHADE = Parts.BaseShade -- the template ink's base grey (border edges): the solid panels match it
++-- (FEATHER, the solid panels' fade into the scaled frame's edge: SplattedScreenParts, with setFlood)
+ local DISC_BG = Color3.fromRGB(232, 232, 232) -- the weapon disc face (icon holes)
+ local WAITING_FACE = Color3.fromRGB(150, 150, 150) -- RESPAWN NOW face before it arms (greyed out)
+ local READY_FACE = Color3.fromRGB(64, 220, 96) -- (Chat 40) RESPAWN NOW is usable: green
+ local WAITING_DIM = 0.25 -- the greyed-out button's extra transparency (the countdown stays readable)
+-local READY_SOUND = "SpecialReady" -- (Chat 40) AudioConfig cue (sparkle) when the button turns green
++local READY_SOUND = Parts.ReadySound -- (Chat 40) AudioConfig cue (sparkle) when the button turns green
+ local READY_POP_TIME = 0.35 -- the button pops (1.14 -> 1) as it turns green
+ local CARD_IN, CARD_TIME = 0.15, 0.6 -- INKWAVE iw-spl-in
+ local DISC_IN, DISC_TIME = 0.3, 0.55 -- INKWAVE iw-pop
+ local PROMPT_IN, PROMPT_TIME = 0.45, 0.45
+ local HINT_IN, HINT_TIME = 1.2, 0.5 -- INKWAVE iw-in-up, delay 1.2 s
+ local BUMP_TIME = 0.32 -- INKWAVE BUMP (countdown number 1.5 -> 1)
+-local PRESS_TIME = 0.3
+-local PENDING_TIMEOUT = 2 -- an unanswered RESPAWN NOW re-arms after this long
++local PRESS_TIME = Parts.PressTime
++local PENDING_TIMEOUT = Parts.PendingTimeout -- an unanswered RESPAWN NOW re-arms after this long
+ -- (2026-10-11, respawn grace) the "Auto respawn in n" line: under "Respawn Now" (card scale units, clear of the Super
+ -- Jump hint), its outline, and its fade-in once the button turns ready
+ local AUTO_LINE_Y, AUTO_LINE_W, AUTO_LINE_H = 1.05, 0.32, 0.1
+ local AUTO_LINE_STROKE = 2.5
+ local AUTO_LINE_IN = 0.3
+--- Drips: length (design px) = speed * (t - start); speed scales with the authored drip length.
+-local DRIP_SPEED = 0.38 -- authored lengths per second
+-local DRIP_MIN_SPEED, DRIP_MAX_SPEED = 22, 90 -- design px per second
+-local DRIP_MAX_STRETCH = 2.8 -- longest drip = this many authored lengths
+-local DRIP_MAX_LENGTH = 540 -- design px (half the screen height)
++-- Drips: length (design px) = speed * (t - start); speed scales with the authored drip length. (2026-11-13, audit
++-- client_ui_hud#61) Their numbers (DRIP_SPEED ... DRIP_MAX_LENGTH) are SplattedScreenParts', with collectDrips.
+ -- (2026-10-07) The Deathscreen layout's goo (the user's reference video): covered, a hole pops open and grows into
+ -- the frame (overshooting a little), settles, then the frame creeps in and wobbles until the respawn.
+ local GOO_HOLD = 0.08 -- s fully covered
+ local GOO_POP, GOO_POP_SIZE = 0.05, 0.33 -- the hole pops to a third of the frame
+ local GOO_OPEN, GOO_OVERSHOOT = 0.35, 1.03 -- then grows a little past the frame
+ local GOO_SETTLE = 0.2 -- and settles on it
+ local GOO_CREEP = 0.05 -- the frame closes in by this much by the respawn
+ local GOO_WOBBLE, GOO_WOBBLE_HZ = 0.004, 1.3 -- the frame's slow jelly wobble
+-local GOO_FEATHER = 0.015 -- the flood panels' soft edge at full size (thinner than the frame's band)
++-- (GOO_FEATHER, the flood panels' soft edge at full size: SplattedScreenParts, with setFlood)
+ -- (2026-10-08) The Deathscreen card's entrance, part by part (seconds after the splat; the goo opens 0.08-0.43 s):
+ -- At = start, Time = length. Roles: Splat (the jelly splat, its outline and glosses, moved as one group), Name,
+ -- Droplet, Tag ("SPLATTED BY"), Avatar, Countdown, Label ("Respawn"), Hint (the Super Jump hint), Card (other parts).
+ local ENTRANCE: { [string]: { At: number, Time: number } } = {
+@@ -161,12 +159,12 @@
+ local CARD_ROLES = { KillerName = "Name", Droplet = "Droplet", SplattedBy = "Tag", AvatarWell = "Avatar", Countdown = "Countdown" }
+ -- (2026-10-09) The Deathscreen layout's "Splat" motion (the default; MotionStyle = "Goo" keeps the goo above). Times
+ -- are PLAN seconds (reference/ui_motion/PLAN.md §4.1), played InkSplat.TimeScale times slower.
+ local SPLAT_HIT_LAND, SPLAT_HIT_BLOW, SPLAT_HIT_GROW, SPLAT_HIT_ALPHA = 0.07, 0.25, 0.35, 0.96 -- hits the screen, blows off
+-local SPLAT_HIT_VALLEY = 0.217 -- the hit's art (Splat1): its narrowest valley, of its picture (it covers the corners)
++local SPLAT_HIT_VALLEY = Parts.SplatHitValley -- the hit's art (Splat1): its narrowest valley, of its picture (it covers the corners)
+ local SPLAT_BORDER_AT, SPLAT_BORDER_TIME, SPLAT_BORDER_FROM = 0.02, 0.14, 1.3 -- the border slams in from the edges
+-local SPLAT_GLASS_AT, SPLAT_GLASS_COUNT = 0.1, 16 -- droplets fly in from the border and stick to the glass
+-local SPLAT_CARD_DROPS_AT = 0.2 -- the card's splat throws its droplets
++local SPLAT_GLASS_AT, SPLAT_GLASS_COUNT = Parts.SplatGlassAt, Parts.SplatGlassCount -- droplets fly in from the border and stick to the glass
++local SPLAT_CARD_DROPS_AT = Parts.SplatCardDropsAt -- the card's splat throws its droplets
+ local SPLAT_ENTRANCE: { [string]: number } = {
+ 	Splat = 0.18, -- lands (InkSplat Splat), turning -24 -> 0 deg
+ 	Name = 0.28, -- stamps from x1.9
+ 	Tag = 0.36, -- stamps
+@@ -178,18 +176,18 @@
+ 	Card = 0.18, -- any other card part: fades in with the splat
+ }
+ local SPLAT_LABEL_RISE = 0.25
+ local SPLAT_WELL: InkSplat.Preset = { From = 0.6, Peak = 1.04, Hit = 0.1, Settle = 0.14, Turn = 8 }
+-local READY_GREEN = Color3.fromRGB(88, 232, 110) -- RESPAWN NOW's ready droplets
++local READY_GREEN = Parts.ReadyGreen -- RESPAWN NOW's ready droplets
+ -- (2026-10-09, user: "the drops should be actually dropping") Splat style: each border drip drips for real, on its
+ -- own rhythm (REAL seconds): its stem stretches as the drop gets heavy, the drop lets go and falls down the screen,
+ -- the stem snaps back (shorter than drawn) and a new drop swells at its tip; then it rests and drips again.
+ local DRIP_STRETCH_TIME = { 1.3, 2.1 }
+ local DRIP_STRETCH = { 0.45, 0.9 } -- extra lengths the stem stretches by before the drop lets go
+ local DRIP_SNAP, DRIP_SNAP_TO = 0.14, 0.82
+ local DRIP_REFORM = 0.6 -- the new drop swells (x0.2 -> x1) while the stem returns to its drawn length
+ local DRIP_REST = { 0.3, 1.1 }
+-local DROP_SPEED, DROP_GRAVITY = 0.05, 1.3 -- screen heights per s as it lets go / per s^2
++-- (DROP_SPEED / DROP_GRAVITY, a let-go drop's fall: SplattedScreenParts, with dropFall)
+ 
+ export type RespawnNowRules = { Enabled: boolean, MinRemaining: number, AutoGrace: number? }
+ 
+ local RESPAWN_NOW: RespawnNowRules = PlayerConfig.Respawn.RespawnNow
+@@ -214,30 +212,11 @@
+ }
+ 
+ export type RespawnNowState = "Hidden" | "Waiting" | "Ready"
+ 
+-type DripParts = { Top: ImageLabel, Stem: ImageLabel, Bottom: ImageLabel, Rows: number, From: number, To: number }
+-
+-type Drip = {
+-	Image: ImageLabel,
+-	Ratio: UIAspectRatioConstraint?,
+-	RestRatio: number,
+-	RestSize: UDim2,
+-	Anchor: Vector2,
+-	Length: number, -- authored length, design px
+-	Speed: number, -- design px per second
+-	Start: number, -- seconds after the splat
+-	MaxStretch: number,
+-	Parts: DripParts?,
+-	Shown: number, -- last applied length factor (-1 = never)
+-	RestPosition: UDim2,
+-	Grow: number?, -- (2026-10-07) Deathscreen drips: design px they stretch by until the respawn (hang as drawn first)
+-	Bulb: number, -- (2026-10-09) last applied size of its tip drop (1 = as drawn)
+-	Key: number, -- (2026-10-09) 0..1 from its name (a tint picture and its Shine share it): the drip's own rhythm
+-	Fall: ImageLabel?, -- (2026-10-09) its drop once it lets go: a round droplet that falls (Splat style)
+-	FallRatio: UIAspectRatioConstraint?, -- the falling drop's shape (it stretches as it speeds up)
+-	FallAspect: number,
+-}
++-- (2026-11-13, audit client_ui_hud#61) SplattedScreenParts' drip types (shared with V2)
++type DripParts = Parts.DripParts
++type Drip = Parts.Drip
+ 
+ type View = {
+ 	Gui: ScreenGui,
+ 	Frame: GuiObject,
+@@ -631,11 +610,9 @@
+ 	return 1, 1, fallAge, reach
+ end
+ 
+ -- (2026-10-09) How far (screen heights) a let-go drop has fallen `age` seconds later, and its speed.
+-function DeathScreenModule.dropFall(age: number): (number, number)
+-	return DROP_SPEED * age + 0.5 * DROP_GRAVITY * age * age, DROP_SPEED + DROP_GRAVITY * age
+-end
++DeathScreenModule.dropFall = Parts.dropFall -- (2026-11-13, audit client_ui_hud#61) one copy, in SplattedScreenParts (placeFall uses it)
+ 
+ -- (2026-10-07) A Deathscreen drip's length factor (1 = as drawn): from `start` it stretches steadily by `grow` design
+ -- px until the respawn (`total` s after the splat); `length` = its picture's design height.
+ function DeathScreenModule.gooDripLength(t: number, start: number, total: number, grow: number, length: number): number
+@@ -754,67 +731,28 @@
+ ------------------------------------------------------------------------------------------------
+ -- Template plumbing
+ ------------------------------------------------------------------------------------------------
+ 
+-local function uiScale(parent: Instance, name: string): UIScale
+-	local existing = parent:FindFirstChild(name)
+-	if existing ~= nil and existing:IsA("UIScale") then
+-		return existing
+-	end
+-	local scale = Instance.new("UIScale")
+-	scale.Name = name
+-	scale.Parent = parent
+-	return scale
+-end
+-
+-local function setTexts(container: Instance?, text: string)
+-	if container == nil then
+-		return
+-	end
+-	if container:IsA("TextLabel") then
+-		container.Text = text
+-	elseif container:IsA("TextButton") then
+-		container.Text = text
+-	end
+-	for _, descendant in container:GetDescendants() do
+-		if descendant:IsA("TextLabel") then
+-			descendant.Text = text
+-		end
+-	end
+-end
+-
+-local function guiChild(parent: Instance?, name: string, recursive: boolean?): GuiObject?
+-	local found = if parent ~= nil then parent:FindFirstChild(name, recursive == true) else nil
+-	return if found ~= nil and found:IsA("GuiObject") then found else nil
+-end
+-
+-local function imageChild(parent: Instance?, name: string): ImageLabel?
+-	local found = if parent ~= nil then parent:FindFirstChild(name) else nil
+-	return if found ~= nil and found:IsA("ImageLabel") then found else nil
+-end
+-
+-local function textChild(parent: Instance?, name: string): TextLabel?
+-	local found = if parent ~= nil then parent:FindFirstChild(name) else nil
+-	return if found ~= nil and found:IsA("TextLabel") then found else nil
+-end
+-
+--- A solid flood panel outside the scaled frame; its gradient fades it into the frame's edge
+--- (`rotation` points from the screen edge toward the centre).
+-local function panel(parent: Instance, name: string, anchor: Vector2, position: UDim2, z: number, rotation: number): (Frame, UIGradient)
+-	local frame = Instance.new("Frame")
+-	frame.Name = name
+-	frame.BorderSizePixel = 0
+-	frame.BackgroundColor3 = COLOR.BravoFallback
+-	frame.AnchorPoint = anchor
+-	frame.Position = position
+-	frame.Size = UDim2.fromScale(0, 0)
+-	frame.ZIndex = z
+-	frame.Visible = false
+-	local gradient = Instance.new("UIGradient")
+-	gradient.Rotation = rotation
+-	gradient.Parent = frame
+-	frame.Parent = parent
+-	return frame, gradient
++-- (2026-11-13, audit client_ui_hud#61) The drawing helpers V1 and V2 share live in SplattedScreenParts (one copy;
++-- V2 carried a copy of these): template plumbing, the border drips, the flood, the splat's clean-up and tint.
++local uiScale = Parts.uiScale
++local setTexts = Parts.setTexts
++local guiChild = Parts.guiChild
++local imageChild = Parts.imageChild
++local textChild = Parts.textChild
++local panel = Parts.panel
++local collectDrips = Parts.collectDrips
++local makeFalls = Parts.makeFalls
++local placeDrip = Parts.placeDrip
++local placeFall = Parts.placeFall
++local fade = Parts.fade
++local resetSplat = Parts.resetSplat
++local fallingCount = Parts.fallingCount
++local paint = Parts.paint
++-- the flood panels' goo feather: the Deathscreen layout's (Group 310 keeps the solid FEATHER)
++local GOO_LAYOUTS: { [string]: boolean } = { Deathscreen = true }
++local function setFlood(view: View, scale: number)
++	Parts.setFlood(view, scale, GOO_LAYOUTS)
+ end
+ 
+ local function label(parent: Instance, name: string, text: string, size: UDim2, z: number, color: Color3): TextLabel
+ 	local textLabel = Instance.new("TextLabel")
+@@ -901,237 +839,8 @@
+ 	local suffix = label(hint, "Suffix", "to plan a Super Jump", UDim2.fromScale(0.55, 0.56), 81, COLOR.White)
+ 	suffix.LayoutOrder = 3
+ 	hint.Parent = screen
+ 	return hint
+-end
+-
+-local function hashUnit(index: number, salt: number): number
+-	local x = math.sin(index * 12.9898 + salt * 78.233) * 43758.5453
+-	return x - math.floor(x)
+-end
+-
+--- Splits a drip into a fixed top, a stretchable stem and a fixed drop (same image, ImageRect parts).
+-local function splitDrip(image: ImageLabel): DripParts?
+-	local size = image:GetAttribute("PixelSize")
+-	local from = image:GetAttribute("StretchFrom")
+-	local to = image:GetAttribute("StretchTo")
+-	if typeof(size) ~= "Vector2" or type(from) ~= "number" or type(to) ~= "number" then
+-		return nil
+-	end
+-	local width, rows = math.floor(size.X), math.floor(size.Y)
+-	if width <= 0 or rows <= 0 or from < 0 or to <= from or to > rows then
+-		return nil
+-	end
+-	local function part(name: string, offset: number, height: number): ImageLabel
+-		local piece = Instance.new("ImageLabel")
+-		piece.Name = name
+-		piece.BackgroundTransparency = 1
+-		piece.Image = image.Image
+-		piece.ImageColor3 = image.ImageColor3
+-		piece.ImageRectOffset = Vector2.new(0, offset)
+-		piece.ImageRectSize = Vector2.new(width, height)
+-		piece.ScaleType = Enum.ScaleType.Stretch
+-		piece.ZIndex = image.ZIndex
+-		if image:GetAttribute("NoTint") == true then
+-			piece:SetAttribute("NoTint", true) -- (2026-10-07) a drip's Shine stays white
+-		end
+-		piece.Parent = image
+-		return piece
+-	end
+-	local parts: DripParts = {
+-		Top = part("InkTop", 0, math.max(from, 1)),
+-		Stem = part("InkStem", from, to - from),
+-		Bottom = part("InkDrop", to, rows - to),
+-		Rows = rows,
+-		From = from,
+-		To = to,
+-	}
+-	parts.Top.Visible = from > 0
+-	image.ImageTransparency = 1
+-	return parts
+-end
+-
+-local function collectDrips(frame: GuiObject): { Drip }
+-	local drips: { Drip } = {}
+-	local folder = frame:FindFirstChild("Drips")
+-	if folder == nil then
+-		return drips
+-	end
+-	local list = folder:GetChildren()
+-	table.sort(list, function(a, b)
+-		return a.Name < b.Name
+-	end)
+-	for index, image in list do
+-		if not image:IsA("ImageLabel") then
+-			continue
+-		end
+-		local ratio = image:FindFirstChildOfClass("UIAspectRatioConstraint")
+-		local designHeight = image:GetAttribute("DH")
+-		local length = if type(designHeight) == "number" then designHeight else image.Size.Y.Scale * DESIGN_H + image.Size.Y.Offset
+-		-- (2026-10-07) a Deathscreen drip (attribute Grow) has no aspect constraint: it stretches with the screen like
+-		-- the border tiles it was cut from
+-		local grow = image:GetAttribute("Grow")
+-		local start = image:GetAttribute("Start")
+-		local growing = type(grow) == "number" and grow > 0
+-		local parts = if ratio ~= nil or growing then splitDrip(image) else nil
+-		local speed = math.clamp(length * DRIP_SPEED, DRIP_MIN_SPEED, DRIP_MAX_SPEED) * (0.85 + 0.3 * hashUnit(index, 1))
+-		-- (2026-10-09) the drip's own rhythm from its name (a tint picture and its "…Shine" share it), and a copy of
+-		-- its drop that lets go and falls (Splat motion)
+-		local base = string.gsub(image.Name, "Shine$", "")
+-		local code = 0
+-		for position = 1, #base do
+-			code = (code * 31 + string.byte(base, position)) % 1000003
+-		end
+-		table.insert(drips, {
+-			Image = image,
+-			Ratio = ratio,
+-			RestRatio = if ratio ~= nil then ratio.AspectRatio else 1,
+-			RestSize = image.Size,
+-			Anchor = image.AnchorPoint,
+-			Length = length,
+-			Speed = speed,
+-			Start = if type(start) == "number" then start else TIME.FloodSurge + 0.25 * hashUnit(index, 2),
+-			MaxStretch = if growing
+-				then 1 + (grow :: number) / math.max(length, 1)
+-				elseif parts ~= nil then math.max(1, math.min(DRIP_MAX_STRETCH, DRIP_MAX_LENGTH / math.max(length, 1)))
+-				else 1,
+-			Parts = parts,
+-			Shown = -1,
+-			RestPosition = image.Position,
+-			Grow = if growing then grow :: number else nil,
+-			Bulb = 1,
+-			Key = code / 1000003,
+-			Fall = nil,
+-			FallRatio = nil,
+-			FallAspect = 1,
+-		})
+-	end
+-	return drips
+-end
+-
+--- (2026-10-09) Each Deathscreen drip's let-go drop: a round droplet in the card's own droplet art (its tint picture
+--- for a tint drip, its white highlight for a drip's Shine), so a falling drop is round, not a cut-off slice.
+-local FALL_WIDTH = 0.9 -- of the drip picture's width (its bulb is 0.6-0.85 of it; the droplet art fills ~93 %)
+-local function makeFalls(drips: { Drip }, droplet: ImageLabel?)
+-	if droplet == nil then
+-		return
+-	end
+-	local shine = droplet:FindFirstChild("Shine")
+-	local constraint = droplet:FindFirstChildOfClass("UIAspectRatioConstraint")
+-	local aspect = if constraint ~= nil and constraint.AspectRatio > 0 then constraint.AspectRatio else 29 / 30
+-	for _, drip in drips do
+-		if drip.Grow == nil or drip.Parts == nil then
+-			continue
+-		end
+-		local noTint = drip.Image:GetAttribute("NoTint") == true
+-		local art = if noTint then (if shine ~= nil and shine:IsA("ImageLabel") then shine else nil) else droplet
+-		if art == nil then
+-			continue
+-		end
+-		local piece = Instance.new("ImageLabel")
+-		piece.Name = drip.Image.Name .. "Fall"
+-		piece.Archivable = false
+-		piece.BackgroundTransparency = 1
+-		piece.Image = art.Image
+-		piece.ImageRectOffset = art.ImageRectOffset
+-		piece.ImageRectSize = art.ImageRectSize
+-		piece.ImageColor3 = if noTint then art.ImageColor3 else drip.Image.ImageColor3
+-		piece.ScaleType = Enum.ScaleType.Stretch
+-		piece.AnchorPoint = Vector2.new(0.5, 0)
+-		piece.ZIndex = drip.Image.ZIndex
+-		piece.Visible = false
+-		piece:SetAttribute("FallOf", drip.Image.Name) -- (not a drip of its own)
+-		if noTint then
+-			piece:SetAttribute("NoTint", true)
+-		end
+-		local ratio = Instance.new("UIAspectRatioConstraint")
+-		ratio.AspectRatio = aspect
+-		ratio.DominantAxis = Enum.DominantAxis.Width
+-		ratio.Parent = piece
+-		piece.Parent = drip.Image.Parent
+-		drip.Fall = piece
+-		drip.FallRatio = ratio
+-		drip.FallAspect = aspect
+-	end
+-end
+-
+--- Length factor g: below 1 the drip slides up behind the frame; above 1 its stem stretches. (2026-10-09) `bulb`: the
+--- size of its tip drop (default 1; 0 = it just let go), grown from the drop's top.
+-local function placeDrip(drip: Drip, g: number, bulb: number?)
+-	local tip = bulb or 1
+-	if math.abs(g - drip.Shown) < 1e-4 and math.abs(tip - drip.Bulb) < 1e-4 then
+-		return
+-	end
+-	drip.Shown = g
+-	drip.Bulb = tip
+-	local image = drip.Image
+-	image.Visible = g > 0
+-	if g <= 0 then
+-		return
+-	end
+-	local stretch = math.max(g, 1)
+-	image.AnchorPoint = Vector2.new(drip.Anchor.X, drip.Anchor.Y + math.max(0, 1 - g))
+-	local rest = drip.RestSize
+-	image.Size = UDim2.new(rest.X.Scale, rest.X.Offset, rest.Y.Scale * stretch, rest.Y.Offset * stretch)
+-	-- (2026-10-07) its top stays put: a centre-anchored drip moves down by half of what it grew
+-	local grown = (stretch - 1) * drip.Anchor.Y
+-	local home = drip.RestPosition
+-	image.Position = UDim2.new(home.X.Scale, home.X.Offset, home.Y.Scale + rest.Y.Scale * grown, home.Y.Offset + rest.Y.Offset * grown)
+-	if drip.Ratio ~= nil then
+-		(drip.Ratio :: UIAspectRatioConstraint).AspectRatio = drip.RestRatio / stretch
+-	end
+-	local parts = drip.Parts
+-	if parts ~= nil then
+-		local total = parts.Rows * stretch
+-		local top = parts.From / total
+-		local bottom = (parts.Rows - parts.To) / total
+-		parts.Top.Size = UDim2.new(1, 0, top, 1)
+-		parts.Stem.Position = UDim2.fromScale(0, top)
+-		parts.Stem.Size = UDim2.new(1, 0, 1 - top - bottom, 1)
+-		parts.Bottom.Position = UDim2.fromScale((1 - tip) / 2, 1 - bottom)
+-		parts.Bottom.Size = UDim2.fromScale(tip, bottom * tip)
+-		parts.Bottom.Visible = tip > 0.01
+-	end
+-end
+-
+--- (2026-10-09) A drip's let-go drop (Splat motion), `fallAge` s after it let go from a drip `reach` drawn lengths long:
+--- it falls from where it hung (the drip's top stays put), stretching a little as it speeds up; gone below the screen.
+-local function placeFall(drip: Drip, fallAge: number?, reach: number): boolean
+-	local fall = drip.Fall
+-	local parts = drip.Parts
+-	if fall == nil or parts == nil then
+-		return false
+-	end
+-	if fallAge == nil then
+-		if fall.Visible then
+-			fall.Visible = false
+-		end
+-		return false
+-	end
+-	local rest = drip.RestSize
+-	local home = drip.RestPosition
+-	local top = home.Y.Scale - drip.Anchor.Y * rest.Y.Scale
+-	local drop = rest.Y.Scale * (parts.Rows - parts.To) / parts.Rows
+-	local fallen, speed = DeathScreenModule.dropFall(fallAge)
+-	local y = top + rest.Y.Scale * reach - drop + fallen
+-	if y > 1.05 then
+-		if fall.Visible then
+-			fall.Visible = false
+-		end
+-		return false
+-	end
+-	local k = math.min(1, speed / 1.2)
+-	fall.Position = UDim2.fromScale(home.X.Scale + (0.5 - drip.Anchor.X) * rest.X.Scale, y)
+-	local width = rest.X.Scale * FALL_WIDTH * (1 - 0.12 * k)
+-	fall.Size = UDim2.fromScale(width, width)
+-	local ratio = drip.FallRatio
+-	if ratio ~= nil then
+-		ratio.AspectRatio = drip.FallAspect / (1 + 0.5 * k) -- it stretches as it speeds up
+-	end
+-	if not fall.Visible then
+-		fall.Visible = true
+-	end
+-	return true
+ end
+ 
+ local function build(gui: ScreenGui): View?
+ 	local screen = gui:FindFirstChild("Screen")
+@@ -1424,47 +1133,8 @@
+ ------------------------------------------------------------------------------------------------
+ -- Drawing
+ ------------------------------------------------------------------------------------------------
+ 
+-local function fade(view: View, root: GuiObject, amount: number)
+-	if view.Fades[root] == amount then
+-		return
+-	end
+-	view.Fades[root] = amount
+-	Fade.apply(root, amount)
+-end
+-
+-local function setFlood(view: View, scale: number)
+-	view.FloodScale.Scale = math.max(scale, 0.0005)
+-	local band = 0.5 - 0.5 * scale -- uncovered strip outside the frame on each side (screen fraction)
+-	local show = band > 0.0005
+-	for _, frame in view.Panels do
+-		if frame.Visible ~= show then
+-			frame.Visible = show
+-		end
+-	end
+-	if show then
+-		-- The panels reach a little into the frame and fade there, so its edge never shows.
+-		local middle = math.max(scale, 0)
+-		-- (2026-10-07) the Deathscreen frame is thin: the feather shrinks with it, so it never hazes the hole
+-		local feather = if view.Layout == "Deathscreen" then GOO_FEATHER * middle else FEATHER
+-		local depth = band + math.min(feather, band * 1.5)
+-		view.Panels[1].Size = UDim2.new(1, 0, depth, 2)
+-		view.Panels[2].Size = UDim2.new(1, 0, depth, 2)
+-		view.Panels[3].Size = UDim2.new(depth, 2, middle, 2)
+-		view.Panels[4].Size = UDim2.new(depth, 2, middle, 2)
+-		local solid = math.clamp(band / depth, 0.001, 0.999)
+-		local fadeOut = NumberSequence.new({
+-			NumberSequenceKeypoint.new(0, 0),
+-			NumberSequenceKeypoint.new(solid, 0),
+-			NumberSequenceKeypoint.new(1, 1),
+-		})
+-		for _, gradient in view.Feathers do
+-			gradient.Transparency = fadeOut
+-		end
+-	end
+-end
+-
+ -- (2026-10-09) Splat motion: the hit, the drips' cycles and let-go drops, and the droplets, `t` s after the splat.
+ local function stepSplat(self: DeathScreen, view: View, t: number, now: number, reduced: boolean)
+ 	local ink = self._inkColor or WHITE
+ 	local hit = view.Hit
+@@ -1531,44 +1201,8 @@
+ 			Hold = 0.3,
+ 		}, reduced)
+ 	end
+ 	spray:Step(now)
+-end
+-
+--- (2026-10-09) Clears the Splat motion's runtime parts (a new death starts them over; the screen hides).
+-local function resetSplat(view: View)
+-	if view.Hit ~= nil then
+-		(view.Hit :: ImageLabel).Visible = false
+-	end
+-	if view.Spray ~= nil then
+-		(view.Spray :: InkSplat.Spray):Clear()
+-	end
+-	table.clear(view.Launched)
+-	for _, drip in view.Drips do
+-		placeFall(drip, nil, 1)
+-	end
+-end
+-
+--- (2026-10-09) Border drops falling right now (Inspect).
+-local function fallingCount(view: View): number
+-	local count = 0
+-	for _, drip in view.Drips do
+-		if drip.Fall ~= nil and (drip.Fall :: ImageLabel).Visible then
+-			count += 1
+-		end
+-	end
+-	return count
+-end
+-
+-local function paint(view: View, ink: Color3)
+-	for _, image in view.Images do
+-		image.ImageColor3 = ink
+-	end
+-	local shade = view.BaseShade
+-	local base = Color3.new(ink.R * shade, ink.G * shade, ink.B * shade)
+-	for _, frame in view.Panels do
+-		frame.BackgroundColor3 = base
+-	end
+ end
+ 
+ local function applyInfo(self: DeathScreen, info: DeathInfo)
+ 	local nameLine, weaponLine, iconName = DeathScreenModule.headlineFor(info)

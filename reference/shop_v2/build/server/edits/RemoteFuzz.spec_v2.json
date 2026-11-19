@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "\t-- ids ride along: unknown ids, never valid together with the unknown Kind (nor with each other: one id per Kind).\n\tRequestStorePurchase = {",
+  "new_string": "\t-- ids ride along: unknown ids, never valid together with the unknown Kind (nor with each other: one id per Kind).\n\t-- (Shop v2, shop2-server, 2026-11-11) The gem offer id rides along the same way (Kind \"Offer\" spends gems).\n\tRequestStorePurchase = {"
+ },
+ {
+  "old_string": "\t\t\tfield(\"DealId\", \"string\", \"QaNoSuchDeal\", true),\n\t\t\tfield(\"RecipientUserId\", \"int\", 987654321, true),",
+  "new_string": "\t\t\tfield(\"DealId\", \"string\", \"QaNoSuchDeal\", true),\n\t\t\tfield(\"OfferId\", \"string\", \"QaNoSuchOffer\", true),\n\t\t\tfield(\"RecipientUserId\", \"int\", 987654321, true),"
+ },
+ {
+  "old_string": "\t},\n\t-- (2026-10-13, weapons screen build, helper S) InventoryService. Persisted (the profile's Passives): two independent",
+  "new_string": "\t},\n\t-- (Shop v2, shop2-server, 2026-11-11) StoreService's gift picker check: read-only (a Notify answer), and the unknown\n\t-- Kind is refused by the validator whatever the Id.\n\tRequestGiftCheck = { Fields = { field(\"Kind\", \"string\", \"QaNoSuchKind\"), field(\"Id\", \"string\", \"QaNoSuchItem\") } },\n\t-- (2026-10-13, weapons screen build, helper S) InventoryService. Persisted (the profile's Passives): two independent"
+ }
+]

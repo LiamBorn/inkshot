@@ -1,0 +1,167 @@
+--- received/GameplayScreen.lua	2026-10-08 08:04:01
++++ new/GameplayScreen.lua	2026-10-08 08:04:45
+@@ -223,6 +223,13 @@
+ 		_tankLast: number?, -- the last level read (ammo, or ink without a magazine)
+ 		_tankSlot: number?,
+ 		_tankShow: number, -- 0 hidden .. 1 shown
++		-- (2026-10-08, user request) the refill: the gauge stays until full, a reload rises to the Ready line (when
++		-- the gun can fire again) then tops off; bubbles rise in the ink
++		_tankFull: boolean,
++		_tankReloadFrom: number?, -- the fill a running reload started from
++		_tankReloadEnded: number, -- when the last reload ended (the rounds may land a moment later)
++		_bubbles: { { Frame: Frame, Born: number, Life: number, X: number, Size: number } },
++		_bubbleAt: number,
+ 		_tankLooks: { { Object: Instance, Property: string, Base: number } }, -- (2026-10-07) faded together
+ 		-- (2026-10-07, user request) the gooey border in the enemy's ink while standing in enemy ink
+ 		_enemyBorder: GuiObject?,
+@@ -284,8 +291,12 @@
+ local ENEMY_BORDER_IN = 0.22 -- (2026-10-07) seconds
+ local ENEMY_BORDER_OUT = 0.5
+ local ENEMY_BORDER_FALLBACK = Color3.fromRGB(224, 0, 208)
++local BUBBLE_COUNT = 6 -- (2026-10-08) bubbles in the gauge's ink
++local BUBBLE_GAP_REFILL = 0.09 -- seconds between bubbles while it refills
++local BUBBLE_GAP_IDLE = 0.45 -- and otherwise
+ local TANK_FADE_IN = 0.18 -- (2026-10-07) seconds
+ local TANK_FADE_OUT = 0.45
++GameplayScreen.TankReadyLine = 0.82 -- (2026-10-08) the gauge's Ready line: a reload's rise reaches it as the gun can fire
+ GameplayScreen.TankIdle = 2 -- (2026-10-07, user request) seconds after the last shot or reload the gauge stays up
+ 
+ export type GameplayScreen = typeof(setmetatable({} :: Fields, GameplayScreen))
+@@ -632,6 +643,11 @@
+ 		_tankLast = nil,
+ 		_tankSlot = nil,
+ 		_tankShow = 0,
++		_tankFull = true,
++		_tankReloadFrom = nil,
++		_tankReloadEnded = -math.huge,
++		_bubbles = {},
++		_bubbleAt = 0,
+ 		_tankLooks = {},
+ 		_enemyBorder = nil,
+ 		_enemyLooks = {},
+@@ -1396,6 +1412,10 @@
+ 	local tank = self._tank
+ 	if tank == nil then
+ 		return
++	end
++	-- (2026-10-08) it stays while the gun is not full again (refilling), then TankIdle more
++	if not self._tankFull then
++		self._tankUsedAt = math.max(self._tankUsedAt, frame.Now - GameplayScreen.TankIdle + 0.5)
+ 	end
+ 	local want = if frame.Now - self._tankUsedAt < GameplayScreen.TankIdle then 1 else 0
+ 	local show = self._tankShow
+@@ -1418,6 +1438,67 @@
+ 		local object = look.Object :: any
+ 		if math.abs(object[look.Property] - value) > 1e-3 then
+ 			object[look.Property] = value
++		end
++	end
++	GameplayScreen._stepBubbles(self, frame, alpha)
++end
++
++-- (2026-10-08, user request) Bubbles rising in the ink: often while it refills, now and then otherwise. Small white
++-- circles inside the fill (clipped to it) that rise from the bottom and fade near the surface.
++function GameplayScreen._stepBubbles(self: GameplayScreen, frame: FrameInfo, alpha: number)
++	local fill = self._inkFill
++	if fill == nil then
++		return
++	end
++	if #self._bubbles == 0 then
++		fill.ClipsDescendants = true
++		for index = 1, BUBBLE_COUNT do
++			local bubble = Instance.new("Frame")
++			bubble.Name = "Bubble" .. index
++			bubble.AnchorPoint = Vector2.new(0.5, 0.5)
++			bubble.BackgroundColor3 = Color3.new(1, 1, 1)
++			bubble.BackgroundTransparency = 1
++			bubble.BorderSizePixel = 0
++			bubble.ZIndex = fill.ZIndex + 1
++			bubble.Visible = false
++			local corner = Instance.new("UICorner")
++			corner.CornerRadius = UDim.new(0.5, 0)
++			corner.Parent = bubble
++			local ratio = Instance.new("UIAspectRatioConstraint")
++			ratio.AspectRatio = 1
++			ratio.DominantAxis = Enum.DominantAxis.Width
++			ratio.Parent = bubble
++			bubble.Parent = fill
++			table.insert(self._bubbles, { Frame = bubble, Born = -math.huge, Life = 1, X = 0.5, Size = 0.4 })
++		end
++	end
++	local rising = self._tankReloadFrom ~= nil or (self._inkShown >= 0 and not self._tankFull)
++	local gap = if rising then BUBBLE_GAP_REFILL else BUBBLE_GAP_IDLE
++	if alpha > 0.05 and frame.Now - self._bubbleAt >= gap and not UiFx.IsReducedMotion() then
++		for _, bubble in self._bubbles do
++			if frame.Now - bubble.Born >= bubble.Life then
++				self._bubbleAt = frame.Now
++				bubble.Born = frame.Now
++				bubble.Life = 0.55 + math.random() * 0.45
++				bubble.X = 0.25 + math.random() * 0.5
++				bubble.Size = 0.28 + math.random() * 0.3
++				break
++			end
++		end
++	end
++	for _, bubble in self._bubbles do
++		local age = (frame.Now - bubble.Born) / bubble.Life
++		local live = age >= 0 and age < 1 and alpha > 0.01
++		if bubble.Frame.Visible ~= live then
++			bubble.Frame.Visible = live
++		end
++		if live then
++			local wobble = math.sin((frame.Now - bubble.Born) * 14 + bubble.X * 20) * 0.08
++			bubble.Frame.Position = UDim2.fromScale(bubble.X + wobble, 1.05 - age * 1.0)
++			bubble.Frame.Size = UDim2.fromScale(bubble.Size * (0.7 + 0.3 * age), 0)
++			local fadeIn = math.clamp(age / 0.15, 0, 1)
++			local fadeOut = math.clamp((1 - age) / 0.25, 0, 1)
++			bubble.Frame.BackgroundTransparency = 1 - 0.55 * fadeIn * fadeOut * alpha
+ 		end
+ 	end
+ end
+@@ -1515,15 +1596,36 @@
+ 		if magazine then
+ 			level = entry.Ammo :: number
+ 			fraction = Ui.clamp01(level / (magSize :: number))
++			self._tankFull = level >= (magSize :: number) and not entry.Reloading
+ 			if entry.Reloading then
++				-- (2026-10-08) a reload rises from where the magazine was to the Ready line, reached when the reload
++				-- completes (the gun fires again); the rounds then land and the fill tops off to full
++				local from = self._tankReloadFrom
++				if from == nil then
++					from = fraction
++					self._tankReloadFrom = from
++				end
+ 				local progress = AmmoModel.reloadProgress(self._reloadSeenAt, entry.ReloadEndsAt, frame.ServerNow)
+ 				if progress ~= nil then
+-					fraction = math.max(fraction, Ui.clamp01(progress))
++					fraction = from + (GameplayScreen.TankReadyLine - from) * Ui.clamp01(progress)
++				else
++					fraction = from
+ 				end
++			else
++				if self._tankReloadFrom ~= nil then
++					self._tankReloadEnded = frame.Now
++				end
++				self._tankReloadFrom = nil
++				-- the reload flag can clear a moment before the new round count arrives: no dip back down
++				if frame.Now - self._tankReloadEnded < 0.4 and fraction < GameplayScreen.TankReadyLine then
++					fraction = GameplayScreen.TankReadyLine
++					self._tankFull = false
++				end
+ 			end
+ 		else
+ 			level = ink
+ 			fraction = Ui.clamp01(ink / math.max(entry.MaxInk, 1))
++			self._tankFull = fraction >= 0.999
+ 		end
+ 		local slot = entry.ActiveSlot or 1
+ 		local last = self._tankLast
+@@ -2071,6 +2173,8 @@
+ 	self._tankUsedAt = -math.huge
+ 	self._tankLast = nil
+ 	self._tankShow = 0
++	self._tankFull = true
++	self._tankReloadFrom = nil
+ 	self._enemyShow = 0
+ 	if self._enemyBorder ~= nil then
+ 		(self._enemyBorder :: GuiObject).Visible = false

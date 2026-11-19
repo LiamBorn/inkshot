@@ -1,0 +1,198 @@
+--- HudScreens.spec.before.lua	2026-10-08 17:02:38
++++ HudScreens.spec.lua	2026-10-08 17:05:22
+@@ -21,6 +21,8 @@
+ local Controllers = StarterPlayer.StarterPlayerScripts.Client.Controllers
+ local MatchHudFolder = Controllers.UIController.MatchHud
+ local AbilityBar = require(MatchHudFolder.Screens.AbilityBar)
++local Catalog = require(Controllers.UIController.Catalog)
++local KeyHints = require(MatchHudFolder.KeyHints)
+ local CombatTextScreen = require(MatchHudFolder.Screens.CombatTextScreen)
+ local GameplayScreen = require(MatchHudFolder.Screens.GameplayScreen)
+ local MapVotingScreen = require(MatchHudFolder.Screens.MapVotingScreen)
+@@ -198,7 +200,10 @@
+ 			t.expect(view.ActiveSlot).toBe(2)
+ 			t.expect(view.Hints["Controls.EmoteKey"]).toBe("(hidden)")
+ 			t.expect(view.Hints["Actions.ScoreboardKey"]).toBe("(hidden)")
+-			t.expect(view.Hints["Actions.ReloadKey"]).toBe("R")
++			-- (2026-10-08, GameplayPolishing2.0) the key bar replaces the old hint row (Reload R): Grenade G, Leaderboard TAB
++			t.expect(view.Hints["Actions.ReloadKey"]).toBe("(hidden)")
++			t.expect(view.Hints["KeyBar.GrenadeShortcut.GrenadeKey"]).toBe("G")
++			t.expect(view.Hints["KeyBar.LeaderboardShortcut.LeaderboardKey"]).toBe("TAB")
+ 			t.expect(view.Hints["Controls.SettingsKey"]).toBe("K")
+ 			-- the viewer on team 2: their team moves left
+ 			store:ApplyAttribute(1, ATTR.TeamId, 2)
+@@ -209,6 +214,7 @@
+ 			touch.Device = "Touch"
+ 			screen:Step(touch)
+ 			t.expect(screen:Inspect().Hints["Actions.ReloadKey"]).toBe("(hidden)")
++			t.expect(screen:Inspect().Hints["KeyBar.GrenadeShortcut.GrenadeKey"]).toBe("(hidden)")
+ 			screen:Destroy()
+ 			host:Destroy()
+ 		end)
+@@ -582,9 +588,166 @@
+ 				end
+ 			end
+ 			t.expect(rows).toBe(5)
++			screen:Destroy()
++			host:Destroy()
++		end)
++
++		-- (2026-10-08, user request) Figma GameplayPolishing2.0 is the live feed: the design's pills, the gun drawn as on
++		-- the weapon bar (its white sketch), killer and victim in their full team inks, the three centred as one group.
++		t.it("(2026-10-08) draws GameplayPolishing2.0 feed pills: names in team ink around the gun's white sketch", function()
++			local host = Instance.new("Folder")
++			local gui = copy("GameplayHUDScreen", host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			local feedFrame = (gui:FindFirstChild("Screen") :: Instance):FindFirstChild("KillFeed") :: Instance
++			local template = feedFrame:FindFirstChild("Kill1") :: GuiObject
++			t.expect(template:GetAttribute("FeedStyle")).toBe("Polishing2")
++			local store = world(3)
++			local screen = GameplayScreen.new({ Gui = gui, Store = store })
++			for index = 1, 2 do
++				screen:OnElimination({
++					VictimId = 2 * index,
++					KillerId = 1,
++					AssistIds = {},
++					SourceKind = "Weapon",
++					WeaponId = "InkAK",
++					Position = Vector3.zero,
++					ServerTime = index,
++					Headshot = false,
++				}, 1)
++			end
++			screen:Step(frame(1.5))
++			t.expect(screen:Inspect().Feed).toEqual({ "P1 > InkAK > P2", "P1 > InkAK > P4" })
++			local rows: { GuiObject } = {}
++			for _, row in feedFrame:GetChildren() do
++				if row:IsA("GuiObject") and row.Visible and string.sub(row.Name, 1, 4) == "Line" then
++					table.insert(rows, row)
++				end
++			end
++			t.expect(#rows).toBe(2)
++			for _, row in rows do
++				local any = row :: any
++				-- both names in their team's ink (the victim no longer greyed)
++				t.expect(any.Killer.Text.TextColor3).toBe(LIME:Lerp(Color3.new(1, 1, 1), 0.25))
++				t.expect(any.Victim.Text.TextColor3).toBe(MAGENTA:Lerp(Color3.new(1, 1, 1), 0.25))
++				-- the viewer's own splats: outlined yellow
++				t.expect(any.Outline:FindFirstChildOfClass("UIStroke").Color).toBe(Color3.fromRGB(255, 226, 64))
++				local view = (row:FindFirstChild("Weapon") :: Instance):FindFirstChild("WeaponView") :: ViewportFrame?
++				t.expect(view).never.toBeNil()
++				if view ~= nil then
++					t.expect(view.Ambient).toBe(Color3.new(1, 1, 1)) -- the sketch's flat white
++					t.expect(view.LightColor).toBe(Color3.new(0, 0, 0))
++				end
++				-- killer | gun | victim, left to right, in the pill
++				local killer, weapon, victim = any.Killer :: GuiObject, any.Weapon :: GuiObject, any.Victim :: GuiObject
++				t.expect(killer.Position.X.Scale + killer.Size.X.Scale / 2 <= weapon.Position.X.Scale - weapon.Size.X.Scale / 2 + 1e-6).toBe(true)
++				t.expect(weapon.Position.X.Scale + weapon.Size.X.Scale / 2 <= victim.Position.X.Scale - victim.Size.X.Scale / 2 + 1e-6).toBe(true)
++			end
++			-- the rows stack down from the template row's own (centre-anchored) place, one Kill1 -> Kill2 step apart
++			-- (the older row slides down one step as the new one comes in)
++			local step = (feedFrame:FindFirstChild("Kill2") :: GuiObject).Position.Y.Scale - template.Position.Y.Scale
++			task.wait(0.4)
++			table.sort(rows, function(a, b)
++				return a.Position.Y.Scale < b.Position.Y.Scale
++			end)
++			t.expect(rows[1].Position.Y.Scale).toBeCloseTo(template.Position.Y.Scale, 1e-6)
++			t.expect(rows[2].Position.Y.Scale).toBeCloseTo(template.Position.Y.Scale + step, 1e-6)
++			t.expect(rows[1].AnchorPoint).toBe(Vector2.new(0.5, 0.5))
+ 			screen:Destroy()
+ 			host:Destroy()
+ 		end)
++
++		t.it("(2026-10-08) centres a pill's killer, gun and victim as one group; long names share the room", function()
++			-- short names keep their widths; the group stays centred (a wider killer moves it left by half as much)
++			local left, killer, victim = GameplayScreen.feedGroup(0.1, 0.3, 0.17)
++			t.expect(killer).toBe(0.1)
++			t.expect(victim).toBe(0.3)
++			local wider = GameplayScreen.feedGroup(0.2, 0.3, 0.17)
++			t.expect(wider).toBeCloseTo(left - 0.05, 1e-9)
++			-- a long victim: the short killer keeps its width, the victim gets the rest, inside the pill's straight part
++			local left2, killer2, victim2 = GameplayScreen.feedGroup(0.1, 0.9, 0.17)
++			t.expect(killer2).toBe(0.1)
++			t.expect(victim2 < 0.9).toBe(true)
++			t.expect(1 - 2 * left2 <= 0.92 + 1e-9).toBe(true) -- the group's width, clear of the pill's round ends
++			-- two long names: half each, the same room
++			local left3, killer3, victim3 = GameplayScreen.feedGroup(0.6, 0.7, 0.17)
++			t.expect(killer3).toBeCloseTo(victim3, 1e-9)
++			t.expect(killer3 + victim3).toBeCloseTo(killer2 + victim2, 1e-9)
++			t.expect(left3).toBeCloseTo(left2, 1e-9)
++		end)
++
++		-- (2026-10-08, user request) GameplayPolishing2.0: the gun in hand on the dark plate, its name underneath in the
++		-- game's font; the Grenade / Leaderboard bar under it. PC / console; touch keeps the tappable slot row.
++		t.it("(2026-10-08) shows the gun in hand and its name on the plate (PC / pad); the slot row on touch", function()
++			local host = Instance.new("Folder")
++			local gui = copy("GameplayHUDScreen", host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			local root = gui:FindFirstChild("Screen") :: any
++			local store = world(3) -- slot 2 (InkPistol) in hand
++			local screen = GameplayScreen.new({ Gui = gui, Store = store })
++			screen:Step(frame(1))
++			local view = screen:Inspect()
++			local panel = view.Panel
++			t.expect(panel).never.toBeNil()
++			if panel == nil then
++				return
++			end
++			t.expect(panel.Weapon).toBe("InkPistol")
++			t.expect(panel.Name).toBe(Catalog.weapon("InkPistol").Name)
++			t.expect(panel.Name ~= "").toBe(true)
++			t.expect(panel.Shown).toBe(true)
++			t.expect(view.LoadoutShown).toBe(false) -- the plate replaces the slot column
++			t.expect(root.WeaponPanel.GunName.Text.FontFace.Family).toBe("rbxasset://fonts/families/FredokaOne.json")
++			t.expect(root.WeaponPanel.GunName.Shadow.Text).toBe(panel.Name)
++			if WeaponIcon.HasModel("InkPistol") then
++				local gun = root.WeaponPanel.Gun:FindFirstChild("WeaponView") :: ViewportFrame?
++				t.expect(gun).never.toBeNil()
++				if gun ~= nil then
++					t.expect(gun.Ambient).toBe(Color3.new(1, 1, 1))
++					t.expect(gun.LightColor).toBe(Color3.new(0, 0, 0))
++					t.expect(gun.ImageTransparency).toBe(0)
++				end
++			end
++			t.expect(view.Hints["KeyBar.GrenadeShortcut.GrenadeKey"]).toBe(KeyHints.text("SubWeapon", "KeyboardMouse"))
++			t.expect(view.Hints["KeyBar.LeaderboardShortcut.LeaderboardKey"]).toBe("TAB")
++			-- another gun in hand: the plate follows and pops
++			store:ApplyAttribute(1, ATTR.ActiveSlot, 1)
++			screen:Step(frame(2))
++			t.expect((screen:Inspect().Panel :: any).Weapon).toBe("InkAK")
++			t.expect((screen:Inspect().Panel :: any).Name).toBe(Catalog.weapon("InkAK").Name)
++			if not UiFx.IsReducedMotion() then
++				t.expect(root.WeaponPanel.Gun.PanelPop.Scale < 1).toBe(true)
++			end
++			-- the map open on PC: the bar steps aside, the plate stays (as the slot column did)
++			screen:SetMapOpen(true)
++			t.expect(root.KeyBar.Visible).toBe(false)
++			t.expect(root.WeaponPanel.Visible).toBe(true)
++			screen:SetMapOpen(false)
++			t.expect(root.KeyBar.Visible).toBe(true)
++			-- touch: the tappable slot row, no plate, no bar
++			local touch = frame(3)
++			touch.Device = "Touch"
++			screen:Step(touch)
++			view = screen:Inspect()
++			t.expect((view.Panel :: any).Shown).toBe(false)
++			t.expect(view.LoadoutShown).toBe(true)
++			t.expect(view.Hints["KeyBar.LeaderboardShortcut.LeaderboardKey"]).toBe("(hidden)")
++			-- a pad: the pad's keys
++			local pad = frame(4)
++			pad.Device = "Gamepad"
++			screen:Step(pad)
++			view = screen:Inspect()
++			t.expect(view.LoadoutShown).toBe(false)
++			t.expect(view.Hints["KeyBar.LeaderboardShortcut.LeaderboardKey"]).toBe("VIEW")
++			t.expect(view.Hints["KeyBar.GrenadeShortcut.GrenadeKey"]).toBe(KeyHints.text("SubWeapon", "Gamepad"))
++			screen:Destroy()
++			host:Destroy()
++		end)
+ 	end)
+ 
+ 	t.describe("CombatTextScreen", function()

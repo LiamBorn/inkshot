@@ -1,0 +1,50 @@
+[
+ {
+  "old_string": "\tthe pad's map cursor (right stick + A) picks any pin (Tests/CrossPlatform/Coverage and Glyphs allow exactly that).\n]]\n",
+  "new_string": "\tthe pad's map cursor (right stick + A) picks any pin (Tests/CrossPlatform/Coverage and Glyphs allow exactly that).\n\t(2026-10-14, GameplayNew HUD; reference/gameplay_new/PLAN.md D6 / D14, reference/gameplay_new_live/input) The new\n\tHUD's buttons: Emote (B / hold d-pad down / touch EMOTE), Slide (C / LB / touch SLIDE) and Melee, the quick melee\n\t(F / R3 / touch MELEE). The Special moves to 4 and Q (pad Y): F and R3 are the melee's now, and 4 is gun slot 4.\n\tLB slides, so a pad cycles the slots with RB only (it wraps 1 -> 2 -> 3 -> 1; the wheel still cycles both ways).\n\tKeyGroups: keys that drive their action only where that ContextRules key is on too, decided when pressed (4: the\n\tSpecial where the weapon slots are on, so the held map keeps 4 for Super Jump pin 4). LongPress: seconds a pad\n\tbutton must be held to press the action; a shorter press of a button it shares is the other action's tap (d-pad\n\tdown: held = Emote, tapped = Inspect; InputProcessor). Rollback: the module's GameplayNewInput attribute = false\n\tbrings back the bindings before 2026-10-14 (read when the module loads: the next join).\n]]\n"
+ },
+ {
+  "old_string": "\tToggleOn: { Gamepad: boolean?, Touch: boolean? }?,\n}\n\n",
+  "new_string": "\tToggleOn: { Gamepad: boolean?, Touch: boolean? }?,\n\tKeyGroups: { [Enum.KeyCode]: string }?, -- (2026-10-14, GameplayNew)\n\tLongPress: number?, -- (2026-10-14, GameplayNew)\n}\n\n-- (2026-10-14, GameplayNew) On unless the attribute is false (the rollback).\nlocal GAMEPLAY_NEW = script:GetAttribute(\"GameplayNewInput\") ~= false\n\n"
+ },
+ {
+  "old_string": "\tInspect: boolean, -- (2026-10-10, gun inspect) the mid-match gun inspect\n}\n",
+  "new_string": "\tInspect: boolean, -- (2026-10-10, gun inspect) the mid-match gun inspect\n\t-- (2026-10-14, GameplayNew) the emote wheel, the slide and the quick melee\n\tEmote: boolean,\n\tSlide: boolean,\n\tMelee: boolean,\n}\n"
+ },
+ {
+  "old_string": "\t{\n\t\tName = \"Special\",\n\t\tKind = \"Press\",\n\t\tKeys = { Enum.KeyCode.F, Enum.KeyCode.Q },\n\t\tMouseButtons = {},\n\t\tButtons = { Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonR3 },\n",
+  "new_string": "\t-- (2026-10-14, GameplayNew D6) 4 (gun slot 4 is the Special; only where the weapon slots are on) and Q, pad Y. It\n\t-- was F / Q and pad Y / R3 (the melee's F and R3 now).\n\t{\n\t\tName = \"Special\",\n\t\tKind = \"Press\",\n\t\tKeys = if GAMEPLAY_NEW then { Enum.KeyCode.Four, Enum.KeyCode.Q } else { Enum.KeyCode.F, Enum.KeyCode.Q },\n\t\tMouseButtons = {},\n\t\tButtons = if GAMEPLAY_NEW then { Enum.KeyCode.ButtonY } else { Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonR3 },\n\t\tKeyGroups = if GAMEPLAY_NEW then { [Enum.KeyCode.Four] = \"Slot\" } else nil,\n"
+ },
+ {
+  "old_string": "\t\tGroup = \"Slot\",\n\t},\n\t{\n\t\tName = \"SlotPrevious\",\n",
+  "new_string": "\t\tGroup = \"Slot\",\n\t},\n\t-- (2026-10-14, GameplayNew D14) the wheel only: LB slides now (a pad cycles with RB, which wraps)\n\t{\n\t\tName = \"SlotPrevious\",\n"
+ },
+ {
+  "old_string": "\t\tButtons = { Enum.KeyCode.ButtonL1 },\n",
+  "new_string": "\t\tButtons = if GAMEPLAY_NEW then {} else { Enum.KeyCode.ButtonL1 },\n"
+ },
+ {
+  "old_string": "\n-- Digital movement keys (WASD and arrows); X = right, Y = forward. Normalised to length <= 1.\n",
+  "new_string": "\n-- (2026-10-14, GameplayNew D9 / D8 / D7; reference/gameplay_new/PLAN.md §5) The emote wheel (EmoteController), the\n-- slide (MovementController) and the quick melee (WeaponController), all Gameplay only. A pad's d-pad down is shared\n-- with Inspect: held LongPress seconds it emotes, a tap inspects.\nif GAMEPLAY_NEW then\n\ttable.insert(ACTIONS, {\n\t\tName = \"Emote\",\n\t\tKind = \"Press\",\n\t\tKeys = { Enum.KeyCode.B },\n\t\tMouseButtons = {},\n\t\tButtons = { Enum.KeyCode.DPadDown },\n\t\tLongPress = 0.3,\n\t})\n\ttable.insert(ACTIONS, {\n\t\tName = \"Slide\",\n\t\tKind = \"Press\",\n\t\tKeys = { Enum.KeyCode.C },\n\t\tMouseButtons = {},\n\t\tButtons = { Enum.KeyCode.ButtonL1 },\n\t})\n\ttable.insert(ACTIONS, {\n\t\tName = \"Melee\",\n\t\tKind = \"Press\",\n\t\tKeys = { Enum.KeyCode.F },\n\t\tMouseButtons = {},\n\t\tButtons = { Enum.KeyCode.ButtonR3 },\n\t})\nend\n\n-- Digital movement keys (WASD and arrows); X = right, Y = forward. Normalised to length <= 1.\n"
+ },
+ {
+  "old_string": "\t\tInspect = true, -- (2026-10-10, gun inspect)\n\t},\n",
+  "new_string": "\t\tInspect = true, -- (2026-10-10, gun inspect)\n\t\tEmote = true, -- (2026-10-14, GameplayNew)\n\t\tSlide = true,\n\t\tMelee = true,\n\t},\n"
+ },
+ {
+  "old_string": "\t\tInspect = false, -- (2026-10-10, gun inspect) D-pad down picks the Super Jump base here (target 0)\n\t},\n",
+  "new_string": "\t\tInspect = false, -- (2026-10-10, gun inspect) D-pad down picks the Super Jump base here (target 0)\n\t\t-- (2026-10-14, GameplayNew) the map blocks fighting: no melee (like fire), no slide (LB) and no emote (d-pad down)\n\t\tEmote = false,\n\t\tSlide = false,\n\t\tMelee = false,\n\t},\n"
+ },
+ {
+  "old_string": "\t\tZoom = false,\n\t\tInspect = false, -- (2026-10-10, gun inspect)\n\t},\n\tDisabled = {\n",
+  "new_string": "\t\tZoom = false,\n\t\tInspect = false, -- (2026-10-10, gun inspect)\n\t\tEmote = false, -- (2026-10-14, GameplayNew)\n\t\tSlide = false,\n\t\tMelee = false,\n\t},\n\tDisabled = {\n"
+ },
+ {
+  "old_string": "\t\tInspect = false, -- (2026-10-10, gun inspect)\n\t},\n",
+  "new_string": "\t\tInspect = false, -- (2026-10-10, gun inspect)\n\t\tEmote = false, -- (2026-10-14, GameplayNew)\n\t\tSlide = false,\n\t\tMelee = false,\n\t},\n"
+ },
+ {
+  "old_string": "\tContexts = CONTEXTS,\n})\n",
+  "new_string": "\tContexts = CONTEXTS,\n\n\t-- (2026-10-14, GameplayNew) the new HUD's inputs are on (TouchConfig, KeyHints and InputController's Left Alt read it)\n\tGameplayNew = GAMEPLAY_NEW,\n})\n"
+ }
+]

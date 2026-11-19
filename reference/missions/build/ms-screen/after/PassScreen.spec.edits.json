@@ -1,0 +1,15 @@
+{
+ "script": "ServerStorage.Tests.Lobby.PassScreen.spec",
+ "before": "21102 / 2617563331",
+ "after": "21397 / 1917801364",
+ "edits": [
+  {
+   "old_string": "\tlocal drafts = ui:FindFirstChild(\"Drafts\")\n\tlocal draft = if drafts ~= nil then drafts:FindFirstChild(\"PassScreen_V2\") else nil\n\treturn if draft ~= nil and draft:IsA(\"ScreenGui\") then draft else nil\nend\n",
+   "new_string": "\t-- (2026-11-04, Missions build) once Missions is the live PassScreen, the quests screen is parked as\n\t-- Drafts.PassScreen_QuestsPass (the swap's rollback); Drafts.PassScreen_V2 stays the last resort\n\tlocal drafts = ui:FindFirstChild(\"Drafts\")\n\tlocal draft = if drafts ~= nil then (drafts:FindFirstChild(\"PassScreen_QuestsPass\") or drafts:FindFirstChild(\"PassScreen_V2\")) else nil\n\treturn if draft ~= nil and draft:IsA(\"ScreenGui\") then draft else nil\nend\n"
+  },
+  {
+   "old_string": "\t\tt.skip(\"Lobby/PassScreen (Drafts.PassScreen_V2 is not in this place)\", function() end)\n",
+   "new_string": "\t\tt.skip(\"Lobby/PassScreen (no QuestsPass screen: neither Drafts.PassScreen_QuestsPass nor Drafts.PassScreen_V2)\", function() end)\n"
+  }
+ ]
+}

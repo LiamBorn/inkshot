@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "\t\tif shown then\n\t\t\tlocal grow = 1 - (1 - bar.Shown) ^ 3\n\t\t\tbar.Scale.Scale = grow\n\t\t\tlocal label = bar.Name -- (2026-11-18) SHOW NAMETAGS\n\t\t\tif label ~= nil and label.Visible ~= names then\n\t\t\t\tlabel.Visible = names\n\t\t\tend\n",
+  "new_string": "\t\tif shown then\n\t\t\tlocal grow = 1 - (1 - bar.Shown) ^ 3\n\t\t\tbar.Scale.Scale = grow\n"
+ },
+ {
+  "old_string": "function stepBars(self: EnemyBars, bars: { Bar }, wanted: { [number]: Candidate }, max: number, kind: string, now: number, dt: number)\n\tlocal store = self._store\n\t-- (2026-11-18, NewInkShot Settings: SHOW NAMETAGS) off: the bars without the names above them\n\tlocal names = SettingsReaders == nil or SettingsReaders.flag(\"ShowNametags\", true) == true\n",
+  "new_string": "function stepBars(self: EnemyBars, bars: { Bar }, wanted: { [number]: Candidate }, max: number, kind: string, now: number, dt: number)\n\tlocal store = self._store\n"
+ },
+ {
+  "old_string": "local Store = require(script.Parent.Parent.Store)\n-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:\n-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)\nlocal SettingsReaders: any = (function(): any\n\tlocal controllers = script:FindFirstAncestor(\"Controllers\")\n\tlocal holder = if controllers ~= nil then controllers:FindFirstChild(\"SettingsController\") else nil\n\tlocal module = if holder ~= nil then holder:FindFirstChild(\"Readers\") else nil\n\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\treturn nil\n\tend\n\tlocal ok, readers = pcall(require, module)\n\treturn if ok then readers else nil\nend)()\n",
+  "new_string": "local Store = require(script.Parent.Parent.Store)\n"
+ },
+ {
+  "old_string": "\t(2026-11-18, NewInkShot Settings: SHOW NAMETAGS; reference/settings_newinkshot/build/systems) the player's\n\tShowNametags off hides the name above every bar (enemies' and teammates'); the bars stay. Live: read each Step.\n\t\tEnemyBars.new(options) -> EnemyBars\n",
+  "new_string": "\t\tEnemyBars.new(options) -> EnemyBars\n"
+ }
+]

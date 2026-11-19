@@ -1,0 +1,60 @@
+== step response of the filtered cursor (0 -> 1): time to 50 / 90 / 99 %, overshoot, peak bank rate for a full step
+  Mouse/Touch w10 : 50% 0.167 s, 90% 0.392 s, 99% 0.679 s, overshoot 0.0000, peak bank rate  64.7 deg/s (0 -> x=1)
+  Gamepad w18     : 50% 0.092 s, 90% 0.217 s, 99% 0.383 s, overshoot 0.0000, peak bank rate 117.4 deg/s (0 -> x=1)
+  hover w3.5      : 50% 0.479 s, 90% 1.112 s, 99% 1.912 s, overshoot 0.0000, peak bank rate  22.5 deg/s (0 -> x=1)
+  v1 k42 c12      : 50% 0.246 s, 90% 0.546 s, 99% 0.867 s, overshoot 0.0002
+== frame-rate independence, constant goal (0 -> (1, 0.5)): 30 / 144 fps vs 240 fps after 1/3 s and 1 s
+  w 10.0: 30 fps 13.42165 / 14.99359 deg, 144 fps 13.41992 / 14.99384 deg, 240 fps 13.42165 / 14.99359 deg
+  w 18.0: 30 fps 14.81611 / 14.99998 deg, 144 fps 14.81945 / 14.99999 deg, 240 fps 14.81611 / 14.99998 deg
+== input sampling only (a moving cursor sampled once per frame), mouse trace, bank: 30 / 60 / 144 fps vs 240 fps
+  Mouse    w 10.0:  30 fps max |bank - bank@240| = 1.1142 deg
+  Mouse    w 10.0:  60 fps max |bank - bank@240| = 0.4767 deg
+  Mouse    w 10.0: 144 fps max |bank - bank@240| = 0.0720 deg
+  Gamepad  w 18.0:  30 fps max |bank - bank@240| = 1.8183 deg
+  Gamepad  w 18.0:  60 fps max |bank - bank@240| = 0.7884 deg
+  Gamepad  w 18.0: 144 fps max |bank - bank@240| = 0.1236 deg
+  Touch    w 10.0:  30 fps max |bank - bank@240| = 1.1142 deg
+  Touch    w 10.0:  60 fps max |bank - bank@240| = 0.4767 deg
+  Touch    w 10.0: 144 fps max |bank - bank@240| = 0.0720 deg
+  a 5 s hitch: filtered cursor 0.719, 0.719 (goal 1, 1; never past it)
+== mouse session (60 fps): peak rotation speed / acceleration, tremor jitter while holding
+  v2 w10: peak bank rate   76.0 deg/s, peak bank accel     832 deg/s^2, tremor bank-rate while holding 12.854 deg/s
+  v2 w14: peak bank rate  102.8 deg/s, peak bank accel    1281 deg/s^2, tremor bank-rate while holding 11.165 deg/s
+  v2 w8: peak bank rate   61.4 deg/s, peak bank accel     628 deg/s^2, tremor bank-rate while holding 12.595 deg/s
+  hand tremor 2 px @ 8.5 Hz, cursor held: raw bank wobble +-0.0358 deg -> w 10.0: +-0.00125 deg
+  hand tremor 2 px @ 8.5 Hz, cursor held: raw bank wobble +-0.0358 deg -> w 18.0: +-0.00383 deg
+  v1 (yaw 11, k42 c12): peak yaw rate   32.2 deg/s, peak yaw accel     301 deg/s^2
+== the clip's own (stick) cursor through v2: bank vs the bank measured in the clip
+  w18: RMS (v2 - clip bank) 2.48 deg, mean +0.78 deg, best-fit lag behind the cursor 0.10 s
+  w10: RMS (v2 - clip bank) 3.85 deg, mean +1.07 deg, best-fit lag behind the cursor 0.17 s
+== hover landing (Tidewater 16:9, 1080p, snap 72 px, human re-aim every 0.12 s on what they saw):
+   time to first hover / hover drops / marker drift after the first hover (px) / cursor-to-marker at 2 s (px)
+  v1        (0.0, 0.0)    -> (0.25, -0.55): first hover 0.217 s, stable from 0.217 s, drops 0, marker drift after 1st hover  52.3 px, worst cursor gap after 1st hover  36.5 px
+  v1        (-0.9, 0.0)   -> (0.25, -0.55): first hover 0.233 s, stable from 0.733 s, drops 1, marker drift after 1st hover 229.2 px, worst cursor gap after 1st hover 170.2 px
+  v1        (0.95, 0.9)   -> (-0.25, -0.6): first hover 0.233 s, stable from 0.750 s, drops 1, marker drift after 1st hover 248.0 px, worst cursor gap after 1st hover 184.2 px
+  v1        (0.0, -0.9)   -> (-0.2, 0.62) : first hover 0.217 s, stable from 0.617 s, drops 1, marker drift after 1st hover 155.7 px, worst cursor gap after 1st hover 111.6 px
+  v1        (-0.95, -0.9) -> (0.28, 0.5)  : first hover 0.233 s, stable from 0.750 s, drops 1, marker drift after 1st hover 261.2 px, worst cursor gap after 1st hover 200.7 px
+  v1        (0.9, 0.0)    -> (-0.28, 0.0) : first hover 0.233 s, stable from 0.717 s, drops 1, marker drift after 1st hover 188.2 px, worst cursor gap after 1st hover 139.5 px
+  v2        (0.0, 0.0)    -> (0.25, -0.55): first hover 0.217 s, stable from 0.217 s, drops 0, marker drift after 1st hover  27.6 px, worst cursor gap after 1st hover  33.4 px
+  v2        (-0.9, 0.0)   -> (0.25, -0.55): first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  60.4 px, worst cursor gap after 1st hover  55.1 px
+  v2        (0.95, 0.9)   -> (-0.25, -0.6): first hover 0.233 s, stable from 0.583 s, drops 1, marker drift after 1st hover  98.6 px, worst cursor gap after 1st hover  89.4 px
+  v2        (0.0, -0.9)   -> (-0.2, 0.62) : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  39.4 px, worst cursor gap after 1st hover  35.8 px
+  v2        (-0.95, -0.9) -> (0.28, 0.5)  : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  68.2 px, worst cursor gap after 1st hover  60.8 px
+  v2        (0.9, 0.0)    -> (-0.28, 0.0) : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  41.8 px, worst cursor gap after 1st hover  35.5 px
+  v2+hover  (0.0, 0.0)    -> (0.25, -0.55): first hover 0.217 s, stable from 0.217 s, drops 0, marker drift after 1st hover  27.1 px, worst cursor gap after 1st hover  33.4 px
+  v2+hover  (-0.9, 0.0)   -> (0.25, -0.55): first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  60.0 px, worst cursor gap after 1st hover  45.0 px
+  v2+hover  (0.95, 0.9)   -> (-0.25, -0.6): first hover 0.233 s, stable from 0.450 s, drops 1, marker drift after 1st hover 100.6 px, worst cursor gap after 1st hover  72.8 px
+  v2+hover  (0.0, -0.9)   -> (-0.2, 0.62) : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  39.3 px, worst cursor gap after 1st hover  29.4 px
+  v2+hover  (-0.95, -0.9) -> (0.28, 0.5)  : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  68.0 px, worst cursor gap after 1st hover  50.7 px
+  v2+hover  (0.9, 0.0)    -> (-0.28, 0.0) : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  41.8 px, worst cursor gap after 1st hover  28.8 px
+  v2+hold   (0.0, 0.0)    -> (0.25, -0.55): first hover 0.217 s, stable from 0.217 s, drops 0, marker drift after 1st hover  17.8 px, worst cursor gap after 1st hover  33.4 px, hold at 0.333 s then drift  4.6 px
+  v2+hold   (-0.9, 0.0)   -> (0.25, -0.55): first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  44.6 px, worst cursor gap after 1st hover  52.6 px, hold at 0.383 s then drift  8.9 px
+  v2+hold   (0.95, 0.9)   -> (-0.25, -0.6): first hover 0.233 s, stable from 0.583 s, drops 1, marker drift after 1st hover  99.0 px, worst cursor gap after 1st hover  89.4 px, hold at 0.667 s then drift  1.1 px
+  v2+hold   (0.0, -0.9)   -> (-0.2, 0.62) : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  28.0 px, worst cursor gap after 1st hover  34.3 px, hold at 0.383 s then drift  5.4 px
+  v2+hold   (-0.95, -0.9) -> (0.28, 0.5)  : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  50.3 px, worst cursor gap after 1st hover  59.6 px, hold at 0.400 s then drift  8.3 px
+  v2+hold   (0.9, 0.0)    -> (-0.28, 0.0) : first hover 0.233 s, stable from 0.233 s, drops 0, marker drift after 1st hover  27.3 px, worst cursor gap after 1st hover  32.5 px, hold at 0.367 s then drift  6.4 px
+== sweep across three markers at 1.1 screens/s (bank rate profile): with and without the hover slow-down
+  v2                : peak rate  52.7 deg/s, min rate mid-sweep   1.8 deg/s, deepest dip  45.7 deg/s, time hovered 0.12 s, final bank 10.13 (goal 10.15)
+  v2+hover          : peak rate  58.1 deg/s, min rate mid-sweep   1.8 deg/s, deepest dip  49.7 deg/s, time hovered 0.12 s, final bank 10.13 (goal 10.15)
+  v2+hold           : peak rate  52.7 deg/s, min rate mid-sweep   1.8 deg/s, deepest dip  45.7 deg/s, time hovered 0.12 s, final bank 10.13 (goal 10.15)
+  v2+hold slow sweep: peak rate  23.8 deg/s, min rate mid-sweep   0.1 deg/s, deepest dip  23.1 deg/s, time hovered 0.33 s, final bank 10.15 (goal 10.15)

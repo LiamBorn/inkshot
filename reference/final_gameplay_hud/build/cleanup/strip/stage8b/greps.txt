@@ -1,0 +1,109 @@
+# stage 8b greps (code only: comments and string contents blanked; scratchpad s8a/cgrep.py), 2026-10-29
+# tree: dump/view2330/src (1,572 scripts) with 8b's 4 after files laid over
+
+## 1. removed GameplayScreen / MatchHud members, anywhere (code only)
+-- 0 hits in 1572 files
+
+## 2. removed GameplayScreen fields read as .field anywhere (code only; every hit is another module's own field)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/InventoryController/InventoryScreenV1.lua:580: self._items = {} :: { Item }
+StarterPlayer/StarterPlayerScripts/Client/Controllers/InventoryController/InventoryScreenV1.lua:1150: local items = InventoryModel.visible(self._items, tab)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/InventoryController/InventoryScreenV1.lua:1164: Key = InventoryModel.setKey(self._items, tab),
+StarterPlayer/StarterPlayerScripts/Client/Controllers/InventoryController/InventoryScreenV1.lua:1614: self._items = items
+StarterPlayer/StarterPlayerScripts/Client/Controllers/InventoryController/InventoryScreenV2.lua:408: self._items = {} :: { Item }
+StarterPlayer/StarterPlayerScripts/Client/Controllers/InventoryController/InventoryScreenV2.lua:950: self._items = items
+StarterPlayer/StarterPlayerScripts/Client/Controllers/QuestController/QuestPanel.lua:540: setVisible(self._panel, true)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/QuestController/QuestPanel.lua:547: setVisible(self._panel, false)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/QuestController/QuestPanel.lua:551: setVisible(self._panel, true)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/QuestController/QuestPanel.lua:703: Visible = self._panel.Visible,
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Models/FeedModel.lua:204: table.insert(self._items, item)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Models/FeedModel.lua:206: if #self._items > self.MaxItems then
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Models/FeedModel.lua:207: dropped = table.remove(self._items, 1)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Models/FeedModel.lua:215: while index <= #self._items do
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Models/FeedModel.lua:216: local item = self._items[index]
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Models/FeedModel.lua:218: table.insert(expired, table.remove(self._items, index) :: Item)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Models/FeedModel.lua:233: return table.clone(self._items)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Models/FeedModel.lua:236: table.clear(self._items)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:911: if target > self._hpShown then
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:912: self._hpShown = math.min(target, self._hpShown + math.max(1.2, (target - self._hpShown) * 8) * frame.Dt)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:914: self._hpShown = target
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:916: if self._trailShown < self._hpShown then
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:917: self._trailShown = self._hpShown
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:919: self._trailShown = math.max(self._hpShown, self._trailShown - GameplayHUDNew.TrailRate * frame.Dt)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:923: for _, pair in { { self._fill, self._hpShown }, { self._trail, self._trailShown } } do
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:939: local shownHp = if fill < 1 then math.floor(max * self._hpShown + 0.5) else math.floor(hp + 0.5)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:957: Shown = self._hpShown,
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew.lua:1370: self._hpShown = 1
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew/Trythis.lua:688: if tone ~= self._lobbyTone then
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayHUDNew/Trythis.lua:701: self._lobbyTone = tone
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/SplattedScreenV2.lua:2368: Text = self._lobbyText,
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/SplattedScreenV2.lua:3128: if word ~= self._lobbyText then
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/SplattedScreenV2.lua:3129: self._lobbyText = word
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:449: for index, item in set._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:455: for _, item in set._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:464: for index, item in set._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:551: for _, item in self._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:572: local count = #self._items
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:573: for _, item in self._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:606: for _, item in self._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:641: for _, item in self._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:659: for _, item in self._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:680: for _, item in self._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:703: for _, item in self._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:719: for _, item in self._items do
+StarterPlayer/StarterPlayerScripts/Client/UI/UiFx.lua:734: for _, item in self._items do
+-- 46 hits in 1572 files
+
+## 3. the removed GameplayScreen file locals / constants in its after copy (code only)
+-- 0 hits in 1 files
+
+## 4. GameplayScreen.new call sites (options passed)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayScreen.lua:412:function GameplayScreen.new(options: Options): GameplayScreen
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud.lua:857:		screens.Gameplay = GameplayScreen.new(gameplayOptions)
+ServerStorage/Tests/CrossPlatform/TouchLayout.spec.lua:91:	local screen = GameplayScreen.new({ Gui = gui, Store = HudStore.new() })
+ServerStorage/Tests/CrossPlatform/TouchLayout.spec.lua:341:	local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/CrossPlatform/TouchLayout.spec.lua:753:		local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/SuperJump/Map/MapHint.spec.lua:194:				local screen = GameplayScreen.new({ Gui = hudGui, Store = HudStore.new() })
+ServerStorage/Tests/Hud/HudRedesignAim.spec.lua:131:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/HudRedesignAim.spec.lua:190:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/HudRedesignAim.spec.lua:218:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/HudRedesignAim.spec.lua:292:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/HudRedesignAim.spec.lua:324:			local screen = GameplayScreen.new({ Gui = gui, Store = world(), Motion = motion })
+ServerStorage/Tests/Hud/HudRedesignAim.spec.lua:360:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/HudRedesignAim.spec.lua:425:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/CrosshairRig.spec.lua:299:		local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/CrosshairRig.spec.lua:1614:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/CrosshairRig.spec.lua:1647:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/CrosshairRig.spec.lua:1670:				local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/GameplayHUDNew.spec.lua:456:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/GameplayHUDNew.spec.lua:580:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/FinalHud.spec.lua:212:	local screen = if withScreen == true then GameplayScreen.new({ Gui = gui, Store = store }) else nil
+ServerStorage/Tests/Hud/HudPolish.spec.lua:154:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/HudPolish.spec.lua:263:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/HudPolish.spec.lua:350:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/HudPolish.spec.lua:463:			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/HudScreens.spec.lua:139:			local screen = GameplayScreen.new({ Gui = gui, Store = world(3) })
+ServerStorage/Tests/Hud/CrosshairNew.spec.lua:237:	local screen = GameplayScreen.new({ Gui = gui, Store = store })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:261:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:384:			local screen = GameplayScreen.new({ Gui = gui, Store = world() }) -- (D2) FredokaOne (2026-10-29: the only font)
+ServerStorage/Tests/Hud/StripFeed.spec.lua:443:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:508:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:588:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:632:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:655:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:704:				local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:746:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:778:			local screen = GameplayScreen.new({ Gui = gui, Store = world() })
+ServerStorage/Tests/Hud/StripFeed.spec.lua:816:				return gui, GameplayScreen.new({ Gui = gui, Store = world() })
+
+## 5. raw (comments / strings included) mentions of the removed APIs: comments only, listed as Optional hunks
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud.lua:80:	GameplayScreen's own "Lobby [L]" row went with the Controls column, and with it gameplay:SetLobby and options.Lobby.
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud.lua:112:	    old HUD cleanup stage 8b) GameplayScreen:SetLobby, which got the same pair for its own row, went)
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud.lua:1440:	Grenade key's punch) and its pure test (MatchHud.grenadeThrown) went: :OnGrenade went in stage 8a, so it fed nothi
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/HudKeycaps.lua:8:	TweenService. Only the cap's Position and its shadow's Offset move: GameplayScreen's bumps (SetInspecting 
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayScreen.lua:22:	  Controls         Controls key column (the Settings / Inspect [V] / Lobby [L] rows: MatchHud
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayScreen.lua:101:R1 pills, :SetLobby, options.Lobby and options.SwitchSlot, the Inspect key cap's bump), the A
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/GameplayScreen.lua:1329:	key cap's bump went with the Controls column (no such row on the Final HUD), and :SetLobby 
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/EnemyBars.lua:125:local HEALTH_LOW = 0.3 -- (2026-10-11) the player's bar glows at this fraction and below (Gameplay
+StarterPlayer/StarterPlayerScripts/Client/Controllers/UIController/MatchHud/Screens/EnemyBars.lua:312:	(2026-10-11) A teammate's bar in the player's health colours (GameplayScreen._stepHealth's look):
+ServerStorage/Tests/Hud/HudCues.spec.lua:14:-- (grenadeThrown) went: the hook fed GameplayScreen:OnGrenade, gone since stage 8a.
+ServerStorage/Tests/Hud/StripFeed.spec.lua:997:			-- GameplayHUDNew gets the Lobby row's state (the pair GameplayScreen:SetLobby gets)

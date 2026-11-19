@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\t\tt.it(\"clears the spare only\", function()\n\t\t\tlocal cleared, result = KeyBinds.Clear({}, \"Squid\", 2)\n\t\t\tt.expect(cleared).toEqual({ Squid = { \"LeftShift\" } })\n\t\t\tt.expect(result.Changed).toEqual({ \"Squid\" })\n\t\t\tlocal _, main = KeyBinds.Clear({}, \"Squid\", 1)\n\t\t\tt.expect(main.Error).toBe(\"MainRequired\")\n\t\t\tlocal nothing = KeyBinds.Clear({}, \"Reload\")\n\t\t\tt.expect(nothing).toEqual({})\n\t\tend)\n",
+  "new_string": "\t\t-- (2026-11-18, NewInkShot Settings D24: the trash) slot 1 now empties the whole row (it was \"MainRequired\")\n\t\tt.it(\"clears the spare, or with slot 1 the whole row (no key)\", function()\n\t\t\tlocal cleared, result = KeyBinds.Clear({}, \"Squid\", 2)\n\t\t\tt.expect(cleared).toEqual({ Squid = { \"LeftShift\" } })\n\t\t\tt.expect(result.Changed).toEqual({ \"Squid\" })\n\t\t\tlocal emptied, main = KeyBinds.Clear({}, \"Squid\", 1)\n\t\t\tt.expect(main.Error).toBeNil()\n\t\t\tt.expect(emptied).toEqual({ Squid = {} })\n\t\t\tt.expect(KeyBinds.Resolve(emptied).Squid).toEqual({})\n\t\t\tlocal nothing = KeyBinds.Clear({}, \"Reload\")\n\t\t\tt.expect(nothing).toEqual({})\n\t\tend)\n"
+ }
+]

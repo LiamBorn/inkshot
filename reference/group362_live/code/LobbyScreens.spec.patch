@@ -1,0 +1,96 @@
+--- LobbyScreens.spec (before)
++++ LobbyScreens.spec (Group 362 live)
+@@ -459,11 +459,11 @@
+ 	end)
+ 
+ 	t.describe("LoadoutEditScreen", function()
+-		t.it("fills the slots, previews the focused weapon, and routes picks / special / skins / soon", function()
++		t.it("(Group 362) fills the cards, previews the focused weapon, and routes picks / special / soon / back", function()
+ 			local gui = clone("LoadoutEditScreen") :: ScreenGui
+ 			local picks: { string } = {}
+-			local specials, soon, backs = 0, 0, 0
+-			local skins: { string } = {}
++			local soonFor: { string } = {}
++			local specials, backs = 0, 0
+ 			local binder = LoadoutEditScreen.new(gui, {
+ 				Pick = function(slot: string)
+ 					table.insert(picks, slot)
+@@ -471,12 +471,10 @@
+ 				CycleSpecial = function()
+ 					specials += 1
+ 				end,
+-				CycleSkin = function(slot: string)
+-					table.insert(skins, slot)
++				CycleSkin = function(_slot: string) end,
++				Soon = function(_button: GuiObject, what: string)
++					table.insert(soonFor, what)
+ 				end,
+-				Soon = function()
+-					soon += 1
+-				end,
+ 				Back = function()
+ 					backs += 1
+ 				end,
+@@ -484,38 +482,47 @@
+ 			local data = mockData()
+ 			binder:Refresh(1, data.Loadouts[1], CATALOG)
+ 			local info = binder:Inspect()
+-			t.expect(info.Title).toBe("Loadout 1")
+-			t.expect(info.Names.Primary).toBe("Ink AK  (Gold)")
+-			t.expect(info.Names.Secondary).toBe("Ink Pistol")
+-			t.expect(info.Names.Utility).toBe("Ink Grenade")
++			t.expect(info.Title).toBe("LOADOUT 1")
++			t.expect(info.Names.Primary).toBe("INK AK  (GOLD)")
++			t.expect(info.Names.Secondary).toBe("INK PISTOL")
++			t.expect(info.Names.Utility).toBe("INK GRENADE") -- the design's MELEE card holds the Utility item
+ 			t.expect(info.Special).toBe("TIDAL SLAM")
+-			t.expect(info.EquipHidden).toBe(true)
++			t.expect(info.SoonButtons).toBe(8)
++			t.expect(info.DesignedRenderHidden).toBe(true)
+ 			t.expect(info.Preview.ItemId).toBe("InkAK")
+ 			t.expect(info.Preview.SkinId).toBe("Gold")
+ 			t.expect(info.Preview.HasModel).toBe(WeaponModels.source("InkAK") ~= nil)
++			-- the cards show the game's renders: the designer's placeholder pictures go, the knife is set straight
++			local utilityIcon = Common.find(gui, "Screen.Slots.UtilityBtn.Icon") :: ImageLabel
++			t.expect(utilityIcon.Image).toBe("")
++			t.expect(utilityIcon.Rotation).toBe(0)
+ 			binder:SetFocus("Utility")
+ 			t.expect(binder:Inspect().Preview.ItemId).toBe("InkGrenade")
+-			UiFx.Activate(Common.find(gui, "Screen.Slots.Secondary") :: Instance)
+-			UiFx.Activate(Common.find(gui, "Screen.Slots.Abilities") :: Instance)
+-			UiFx.Activate(Common.find(gui, "Screen.Buttons.SkinsBtn") :: Instance)
+-			UiFx.Activate(Common.find(gui, "Screen.Buttons.CharmsBtn") :: Instance)
+-			UiFx.Activate(Common.find(gui, "Screen.Buttons.FavoriteBtn") :: Instance)
+-			UiFx.Activate(Common.find(gui, "Screen.CloseBtn") :: Instance)
++			UiFx.Activate(Common.find(gui, "Screen.Slots.SecondaryBtn") :: Instance)
++			UiFx.Activate(Common.find(gui, "Screen.Abilities.Ability1Btn") :: Instance)
++			for _, path in { "Abilities.Ability2Btn", "Abilities.Ability3Btn", "Passives.Passive1Btn", "Passives.Passive2Btn", "Kill.KillEffectBtn", "Kill.KillIconBtn", "Currency.Gems.AddBtn", "Currency.Coins.AddBtn" } do
++				UiFx.Activate(Common.find(gui, "Screen." .. path) :: Instance)
++			end
++			UiFx.Activate(Common.find(gui, "Screen.Footer.BackBtn") :: Instance)
+ 			t.expect(picks).toEqual({ "Secondary" })
+ 			t.expect(binder:GetFocus()).toBe("Secondary") -- the pick focused it
++			t.expect(binder:GetDefault()).toBe(Common.find(gui, "Screen.Slots.SecondaryBtn"))
+ 			t.expect(specials).toBe(1)
+-			t.expect(skins).toEqual({ "Secondary" })
+-			t.expect(soon).toBe(2)
++			t.expect(soonFor).toEqual({ "Abilities", "Abilities", "Passive abilities", "Passive abilities", "Kill effects", "Kill icons", "Gems", "Buying coins" })
+ 			t.expect(backs).toBe(1)
+-			-- the preview spins on its own once idle
++			-- the coin counters: the profile's coins; gems 0 (the game has none yet)
++			binder:SetCurrency(1250, nil)
++			t.expect(binder:Inspect().Currency).toEqual({ Coins = "1,250", Gems = "0" })
++			-- the preview fills the Preview area and spins on its own once idle
+ 			local preview = binder.Preview :: any
++			t.expect(preview.Frame.Parent).toBe(Common.find(gui, "Screen.Preview"))
+ 			local before = preview:GetState().Look
+ 			for _ = 1, 240 do
+ 				binder:Step(1 / 60)
+ 			end
+ 			local after = preview:GetState().Look
+ 			t.expect(math.abs(after[1] - before[1]) + math.abs(after[3] - before[3]) > 1e-3).toBe(true)
+-			checkLayout(t, gui, preview.Frame, { "Slots", "Buttons", "Header", "CloseBtn" })
++			checkLayout(t, gui, Common.find(gui, "Screen.Preview") :: GuiObject, { "Slots", "Abilities", "Passives", "Kill", "Header", "Currency", "Footer" })
+ 			binder:Destroy()
+ 			gui:Destroy()
+ 		end)

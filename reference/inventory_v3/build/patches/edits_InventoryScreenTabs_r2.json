@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\nlocal UserInputService = game:GetService(\"UserInputService\")",
+  "new_string": "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\nlocal RunService = game:GetService(\"RunService\")\nlocal UserInputService = game:GetService(\"UserInputService\")"
+ },
+ {
+  "old_string": "\tself:_bindInput()\n\tself:_buildTab(true)\n\treturn self\nend",
+  "new_string": "\tself:_bindInput()\n\tself:_buildTab(true)\n\t-- Studio only: a bridge for scripted playtests (Press / Hover / Scroll / Inspect), next to the controller's DevBridge\n\tif RunService:IsStudio() then\n\t\tlocal bridge = Instance.new(\"BindableFunction\")\n\t\tbridge.Name = \"InventoryTabsBridge\"\n\t\tmark(bridge)\n\t\tbridge.OnInvoke = function(command: string, argument: any): any\n\t\t\tif command == \"Press\" then\n\t\t\t\treturn self:_press(argument)\n\t\t\telseif command == \"Hover\" then\n\t\t\t\treturn self:_hover(argument, true)\n\t\t\telseif command == \"Unhover\" then\n\t\t\t\treturn self:_hover(argument, false)\n\t\t\telseif command == \"Scroll\" then\n\t\t\t\tself:_scroll(argument)\n\t\t\t\treturn true\n\t\t\telseif command == \"Tab\" then\n\t\t\t\tself:SetTab(argument)\n\t\t\t\treturn true\n\t\t\tend\n\t\t\treturn self:Inspect()\n\t\tend\n\t\tbridge.Parent = gui\n\t\tself.bridge = bridge\n\tend\n\treturn self\nend"
+ },
+ {
+  "old_string": "function Binder.Destroy(self: any)\n\tself.shown = false",
+  "new_string": "function Binder.Destroy(self: any)\n\tself.shown = false\n\tif self.bridge ~= nil then\n\t\tself.bridge:Destroy()\n\t\tself.bridge = nil\n\tend"
+ }
+]

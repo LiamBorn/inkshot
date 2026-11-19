@@ -1,0 +1,46 @@
+[
+ {
+  "old_string": "\t  on request (WeaponController: squid form, a splat, a weapon switch).\n\tOwner: Chat 02 (private helper of InputController).\n",
+  "new_string": "\t  on request (WeaponController: squid form, a splat, a weapon switch).\n\t* (2026-10-14, GameplayNew) Long presses: a pad button shared by a LongPress action and a plain one, both enabled\n\t  (d-pad down: Emote / Inspect), presses neither at once. Held LongPress seconds (Tick), it presses the LongPress\n\t  action (released with the button); released sooner, it is a tap of the plain one (press and release then). Its\n\t  other actions (SuperJump0) take it as usual. Gated keys (InputBindings.InputGate: 4 = the Special) take their\n\t  action only when the gate is on at the press. SetSuppressed(action) turns an action off like a context would\n\t  (InputController: Fire while Left Alt frees the cursor).\n\tOwner: Chat 02 (private helper of InputController).\n"
+ },
+ {
+  "old_string": "\ntype ProcessorFields = {\n",
+  "new_string": "\n-- (2026-10-14, GameplayNew) a pad button held down whose LongPress action / tap action is not decided yet (or Fired)\ntype PendingPress = { Hold: string, Tap: string, At: number, Fired: boolean }\n\ntype ProcessorFields = {\n"
+ },
+ {
+  "old_string": "\t_lookPitch: number,\n}\n",
+  "new_string": "\t_lookPitch: number,\n\t_suppressed: { [string]: boolean }, -- (2026-10-14, GameplayNew) actions SetSuppressed turned off\n\t_pending: { [string]: PendingPress }, -- (2026-10-14, GameplayNew) long-press buttons held, by source\n}\n"
+ },
+ {
+  "old_string": "\tlocal enabled = InputBindings.IsEnabled(self._effective, state.Name)\n",
+  "new_string": "\tlocal enabled = InputBindings.IsEnabled(self._effective, state.Name) and not self._suppressed[state.Name]\n"
+ },
+ {
+  "old_string": "\nlocal function lookSign(self: InputProcessor): number\n",
+  "new_string": "\n-- (2026-10-14, GameplayNew) The LongPress action and the plain action among `names` when both are on now.\nlocal function longPressPair(self: InputProcessor, names: { string }): (string?, string?)\n\tlocal hold: string?, tap: string? = nil, nil\n\tfor _, name in names do\n\t\tif InputBindings.IsEnabled(self._effective, name) then\n\t\t\tif InputBindings.GetInfo(name).LongPress ~= nil then\n\t\t\t\thold = name\n\t\t\telse\n\t\t\t\ttap = name\n\t\t\tend\n\t\tend\n\tend\n\tif hold ~= nil and tap ~= nil then\n\t\treturn hold, tap\n\tend\n\treturn nil, nil\nend\n\n--[[\n\t(2026-10-14, GameplayNew) A pad button shared by a LongPress action and a plain one (see the header). Returns true\n\twhen it handled the input (a pending press began, a duplicate begin, or the pending press ended).\n]]\nlocal function handleLongPress(self: InputProcessor, names: { string }, sourceId: string, down: boolean, now: number): boolean\n\tlocal pending = self._pending[sourceId]\n\tif not down then\n\t\tif pending == nil then\n\t\t\treturn false\n\t\tend\n\t\tself._pending[sourceId] = nil\n\t\tif pending.Fired then\n\t\t\tsetSource(self, pending.Hold, sourceId, false, now)\n\t\telse\n\t\t\tsetSource(self, pending.Tap, sourceId, true, now) -- a tap: the plain action's press and release\n\t\t\tsetSource(self, pending.Tap, sourceId, false, now)\n\t\tend\n\t\tfor _, name in names do\n\t\t\tif name ~= pending.Hold and name ~= pending.Tap then\n\t\t\t\tsetSource(self, name, sourceId, false, now)\n\t\t\tend\n\t\tend\n\t\treturn true\n\tend\n\tif pending ~= nil then\n\t\treturn true -- a duplicate begin (the button's second ContextActionService binding)\n\tend\n\tlocal hold, tap = longPressPair(self, names)\n\tif hold == nil or tap == nil then\n\t\treturn false\n\tend\n\tself._pending[sourceId] = { Hold = hold, Tap = tap, At = now, Fired = false }\n\tfor _, name in names do\n\t\tif name ~= hold and name ~= tap then\n\t\t\tsetSource(self, name, sourceId, true, now)\n\t\tend\n\tend\n\treturn true\nend\n\n-- (2026-10-14, GameplayNew) Drops the pending presses of `action` (nil: all), releasing a fired LongPress action.\nlocal function dropPending(self: InputProcessor, action: string?, now: number)\n\tfor sourceId, pending in table.clone(self._pending) do\n\t\tif action == nil or pending.Hold == action or pending.Tap == action then\n\t\t\tself._pending[sourceId] = nil\n\t\t\tif pending.Fired then\n\t\t\t\tsetSource(self, pending.Hold, sourceId, false, now)\n\t\t\tend\n\t\tend\n\tend\nend\n\nlocal function lookSign(self: InputProcessor): number\n"
+ },
+ {
+  "old_string": "\t\t_lookPitch = 0,\n\t}\n",
+  "new_string": "\t\t_lookPitch = 0,\n\t\t_suppressed = {},\n\t\t_pending = {},\n\t}\n"
+ },
+ {
+  "old_string": "\treturn InputBindings.IsEnabled(self._effective, action)\n",
+  "new_string": "\treturn InputBindings.IsEnabled(self._effective, action) and not self._suppressed[action]\nend\n\n--[[\n\t(2026-10-14, GameplayNew D13) Turns `action` off while `suppressed` (InputController: Fire while Left Alt frees the\n\tcursor for HUD clicks): a held input releases it and presses do nothing, as in a context without it; lifting it\n\tre-presses a Hold action whose input is still held (like any context change).\n]]\nfunction Processor.SetSuppressed(self: InputProcessor, action: string, suppressed: boolean, now: number)\n\tif (self._suppressed[action] == true) == suppressed then\n\t\treturn\n\tend\n\tself._suppressed[action] = if suppressed then true else nil\n\trefresh(self, now, nil, false)\nend\n\n-- (2026-10-14, GameplayNew) Per frame: a long-press button held its action's LongPress seconds presses that action.\nfunction Processor.Tick(self: InputProcessor, now: number)\n\tfor sourceId, pending in table.clone(self._pending) do\n\t\tif not pending.Fired and self._pending[sourceId] == pending then\n\t\t\tlocal seconds = InputBindings.GetInfo(pending.Hold).LongPress or 0\n\t\t\tif now - pending.At >= seconds then\n\t\t\t\tpending.Fired = true\n\t\t\t\tsetSource(self, pending.Hold, sourceId, true, now)\n\t\t\tend\n\t\tend\n\tend\n"
+ },
+ {
+  "old_string": "\t\tfor _, name in InputBindings.ResolveAll(inputType, keyCode) do\n\t\t\tsetSource(self, name, sourceId, down, now)\n",
+  "new_string": "\t\tlocal names = InputBindings.ResolveAll(inputType, keyCode)\n\t\t-- (2026-10-14, GameplayNew) d-pad down: held = Emote, tapped = Inspect (handleLongPress)\n\t\tif InputBindings.IsGamepad(inputType) and handleLongPress(self, names, sourceId, down, now) then\n\t\t\treturn true\n\t\tend\n\t\tfor _, name in names do\n\t\t\t-- (2026-10-14, GameplayNew) a gated key takes its action only when the gate is on at the press (4 = the\n\t\t\t-- Special in Gameplay; on the held map it is Super Jump pin 4's alone)\n\t\t\tlocal gate = if down then InputBindings.InputGate(inputType, keyCode, name) else nil\n\t\t\tif gate == nil or InputBindings.IsGroupEnabled(self._effective, gate) then\n\t\t\t\tsetSource(self, name, sourceId, down, now)\n\t\t\tend\n"
+ },
+ {
+  "old_string": "\tif cleared then\n\t\trefresh(self, now, nil, false)\n\tend\nend\n\nfunction Processor.CancelMove(self: InputProcessor)\n",
+  "new_string": "\tif cleared then\n\t\trefresh(self, now, nil, false)\n\tend\n\tdropPending(self, action, now) -- (2026-10-14, GameplayNew) another binding took the button: no tap, no hold\nend\n\nfunction Processor.CancelMove(self: InputProcessor)\n"
+ },
+ {
+  "old_string": "function Processor.ReleaseAll(self: InputProcessor, now: number)\n\tfor _, state in self._actions do\n",
+  "new_string": "function Processor.ReleaseAll(self: InputProcessor, now: number)\n\ttable.clear(self._pending) -- (2026-10-14, GameplayNew) their sources are cleared below\n\tfor _, state in self._actions do\n"
+ },
+ {
+  "old_string": "\tself:SetTrigger(\"Right\", 0, now)\n\tlocal cleared = false\n",
+  "new_string": "\tself:SetTrigger(\"Right\", 0, now)\n\ttable.clear(self._pending) -- (2026-10-14, GameplayNew) pad buttons only; their sources are cleared below\n\tlocal cleared = false\n"
+ }
+]

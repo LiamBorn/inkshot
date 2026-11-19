@@ -1,0 +1,70 @@
+--- LobbyLayout.spec.before.lua	2026-10-05 23:16:37
++++ LobbyLayout.spec.lua	2026-10-05 23:26:29
+@@ -129,13 +129,13 @@
+ 	t.describe("lobby layout", function()
+ 		t.it("the lobby screen (side buttons, SPAWN, settings, notice) fits every screen, clear of the top bar", function()
+ 			local gui = clone("LobbyScreen") :: ScreenGui
+-			local close = clone("WeaponShopScreen") :: ScreenGui -- (Group 357) the close art now comes from the shop
++			-- (Group 364) the lobby template carries its own settings button (the shop has a BACK button now)
+ 			local binder = LobbyScreen.new(gui, {
+ 				Open = function() end,
+ 				Deploy = function() end,
+ 				Settings = function() end,
+ 				Soon = function() end,
+-			}, Common.find(close, "Screen.CloseBtn") :: GuiButton)
++			}, nil)
+ 			local problems: { Problem } = {}
+ 			for _, screen in SCREENS do
+ 				for _, problem in audit(gui, screen) do
+@@ -153,7 +153,6 @@
+ 			end
+ 			binder:Destroy()
+ 			gui:Destroy()
+-			close:Destroy()
+ 		end)
+ 
+ 		t.it("the loadout, editor and shop screens fit every screen, clear of the top bar", function()
+@@ -174,24 +173,26 @@
+ 			t.expect(problems).toEqual({})
+ 		end)
+ 
+-		t.it("(Group 357) the loadout screen's whole content moves below the top bar; its bottom edge stays", function()
+-			-- its title and coin rows sit under the bar in Figma, the cards right below them: the content moves
+-			-- (a centre-anchored Screen root: the position moves by the part of the shrink above the anchor)
+-			local gui = clone("LoadoutScreen") :: ScreenGui
+-			local root = gui:FindFirstChild("Screen") :: GuiObject
+-			local authoredPos, authoredSize = root.Position, root.Size
+-			for _, size in { Vector2.new(1920, 1080), Vector2.new(750, 369) } do
+-				root.Position, root.Size = authoredPos, authoredSize
+-				local beforePos, beforeSize = Layout.rect(root, Vector2.zero, size)
+-				local stop = Common.fitTopbar(fakeGui(Vector2.zero, size, TOPBAR), root, {}, function(): number
+-					return TOPBAR
+-				end)
+-				local pos, extent = Layout.rect(root, Vector2.zero, size)
+-				t.expect(pos.Y >= TOPBAR + Layout.TopbarMargin - 0.5).toBe(true)
+-				t.expect(math.abs(pos.Y + extent.Y - (beforePos.Y + beforeSize.Y)) <= 0.5).toBe(true)
+-				stop()
++		t.it("(Group 357 / 364) the loadout screen's and the shop's whole content moves below the top bar; the bottom edge stays", function()
++			-- their titles / tabs and coin rows sit under the bar in Figma, the cards / lists right below them: the
++			-- content moves (a centre-anchored Screen root: the position moves by the part of the shrink above the anchor)
++			for _, name in { "LoadoutScreen", "WeaponShopScreen" } do
++				local gui = clone(name) :: ScreenGui
++				local root = gui:FindFirstChild("Screen") :: GuiObject
++				local authoredPos, authoredSize = root.Position, root.Size
++				for _, size in { Vector2.new(1920, 1080), Vector2.new(750, 369) } do
++					root.Position, root.Size = authoredPos, authoredSize
++					local beforePos, beforeSize = Layout.rect(root, Vector2.zero, size)
++					local stop = Common.fitTopbar(fakeGui(Vector2.zero, size, TOPBAR), root, {}, function(): number
++						return TOPBAR
++					end)
++					local pos, extent = Layout.rect(root, Vector2.zero, size)
++					t.expect(pos.Y >= TOPBAR + Layout.TopbarMargin - 0.5).toBe(true)
++					t.expect(math.abs(pos.Y + extent.Y - (beforePos.Y + beforeSize.Y)) <= 0.5).toBe(true)
++					stop()
++				end
++				gui:Destroy()
+ 			end
+-			gui:Destroy()
+ 		end)
+ 
+ 		-- (Group 357) the live loadout screen has no close button: this check uses the Group 326 screen parked in

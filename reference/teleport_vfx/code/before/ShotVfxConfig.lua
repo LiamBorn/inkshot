@@ -1,0 +1,539 @@
+--!strict
+--[[
+	ShotVfxConfig — the ink shot look (2026-10-08, the user's request): the trail every ink round draws, the
+	ink-mesh drips it sheds, and the impact VFX where it lands. Visual only (client): nothing here changes
+	where a shot goes, what it paints or what it hits.
+
+	Source: the user's VFX pack commSplats2.rbxm (WIP place, ServerStorage.Model; in Workspace until 2026-10-08),
+	values copied exactly (green variant; the colour is the shooter's ink at run time):
+	  * "TrailUno"  -> Trail (two widths, 0.38 and 0.652 studs, their WidthScale curves)
+	  * "ChocoVFX"  -> the ground splat: a splat flipbook lying on the surface + the same flipbook facing
+	                   the camera + "PuddleDrops" (6 teardrops)
+	  * the floating Part -> the burst: "Meh32" swirl ring + "SparksLinger" + "specs233" + a smaller splat
+	                   flipbook (played for rounds that hit a body)
+	Emit counts are the pack's EmitCount attributes (EmitDelay / EmitDuration were all 0).
+	Reference video (Screen Recording 2026-10-03 at 1.07.51 PM): small glossy ink blobs that drop ink as
+	they fly, glossy splats with a soft puff where they land.
+
+	Two pack textures can't be loaded by the group's game at all ("no permission to load asset" for
+	109217745540546, the splat flipbook by purpl3_dev, and 7922645282, "glowspark" by rider286; Studio only
+	showed them from its cache). Since 2026-10-08 (user: "bring back the impact like the video") the game uses
+	copies of the ORIGINAL files (public on Roblox's asset delivery; reference/shot_vfx/pack/original),
+	uploaded to the game's account like its other images. ShotVfx still preloads them and swaps a texture that
+	fails for its Fallbacks entry.
+	Owner: shot VFX (reference/shot_vfx/CHANGES.md).
+]]
+
+local Immutable = require(script.Parent.Parent.Core.Immutable)
+
+-- { time, value } or { time, value, envelope } (NumberSequence keypoints).
+export type Points = { { number } }
+
+export type EmitterSpec = {
+	Texture: string,
+	Size: Points,
+	Transparency: Points,
+	Squash: Points?,
+	Lifetime: { number }, -- { min, max }
+	Speed: { number },
+	SpreadAngle: { number },
+	Rotation: { number },
+	RotSpeed: { number },
+	Acceleration: Vector3,
+	Drag: number,
+	LightEmission: number,
+	LightInfluence: number,
+	Brightness: number,
+	ZOffset: number,
+	EmissionDirection: string, -- Enum.NormalId name
+	Orientation: string, -- Enum.ParticleOrientation name
+	Flipbook: { Layout: string, Mode: string, Framerate: number }?,
+	EmitCount: number, -- the pack's EmitCount
+	SpeedScales: boolean?, -- emit speed grows with the impact's size (sprays); off for the still splats
+}
+
+export type FallbackSpec = {
+	Texture: string,
+	SizeScale: number?, -- a whole image is bigger than the flipbook's drawing inside its frame
+	Transparency: Points?, -- a still image fades instead of breaking up frame by frame
+	Brightness: number?,
+}
+
+export type TierSpec = {
+	CountScale: number, -- particle counts (at least 1 for an emitter that emits)
+	MaxDistance: number, -- studs from the camera: impacts further away play nothing
+	MaxImpactsPerFrame: number, -- full impacts per frame; more only lay their flat splat
+	Blobs: number, -- ink-mesh globs per shot impact (big impacts x Big.BlobScale)
+	Drips: boolean, -- rounds shed falling ink-mesh drips
+	DripDistance: number, -- rounds further than this from the camera shed none
+	MaxBanks: number, -- colour x size emitter banks kept (least recently used dropped)
+	BodyBurst: { string }, -- burst emitters played on a body hit
+}
+
+-- 4x4 glossy toon splash: the original file of purpl3_dev's rbxassetid://109217745540546 (unloadable by the game),
+-- uploaded for the game (an earlier rebuild from its preview: rbxassetid://123316620726866, unused)
+local SPLAT_FLIPBOOK = "rbxassetid://92734552606620"
+local SWIRL_FLIPBOOK = "rbxassetid://125371106485273" -- 4x4 swirl ring "Meh32" (purpl3_dev)
+local SPECS_FLIPBOOK = "rbxassetid://13332328212" -- 4x4 spinning disc "3d coin" (PrimeVoxel)
+local SHARD_DROP = "rbxassetid://8271975883" -- teardrop "ShardDrop" (Yuruzuu)
+-- "glowspark": the original file of rider286's rbxassetid://7922645282 (unloadable by the game), uploaded for the game
+local GLOW_SPARK = "rbxassetid://118023948914656"
+
+local SPLAT_SIZE: Points = {
+	{ 0, 0 },
+	{ 0.0598504, 3.02232 },
+	{ 0.163342, 5.90071 },
+	{ 0.293017, 7.91559 },
+	{ 0.437656, 8.77911 },
+	{ 0.613466, 9.35479 },
+	{ 1, 9.35479 },
+}
+
+return Immutable.deepFreeze({
+	-- Shot impacts are drawn at Size / ReferenceSize (paint ImpactRadius 3.4 studs = the pack's scale), within
+	-- MinScale..MaxScale. Emitter sizes apply to live particles, so they come in a few fixed sizes (banks):
+	-- the nearest of Buckets to the impact's scale.
+	Impact = {
+		ReferenceSize = 3.4, -- InkAK / InkPistol paint ImpactRadius
+		ShotScale = 0.62, -- the pack's 9.4-stud splat x this for a ReferenceSize shot (a design choice: ~6 studs; 1 = the pack's size)
+		MinScale = 0.3,
+		MaxScale = 2.2,
+		Buckets = { 0.4, 0.62, 1.1, 1.8 }, -- multiples of the pack's size
+		Lift = 0.06, -- studs off the surface (the flat splat never sinks into it)
+		BigSize = 6, -- impacts this size or more (bombs, specials, rockets) are "big": more drops and globs
+		Big = { CountScale = 1.6, BlobScale = 1.75 },
+		WallNormalY = 0.5, -- |normal.Y| below this: a wall (the drops still fall)
+	},
+
+	Emitters = {
+		-- ChocoVFX: the splat lying on the surface (its particle faces the emission direction = the normal)
+		SplatFlat = {
+			Texture = SPLAT_FLIPBOOK,
+			Size = SPLAT_SIZE,
+			Transparency = { { 0, 0 }, { 1, 0 } },
+			Lifetime = { 0.690602, 0.690602 },
+			Speed = { 0.00098479, 0.00098479 },
+			SpreadAngle = { 0, 0 },
+			Rotation = { -360, 360 },
+			RotSpeed = { 0, 0 },
+			Acceleration = Vector3.zero,
+			Drag = 0,
+			LightEmission = 0,
+			LightInfluence = 0,
+			-- the splat art is mid grey (body 0.54 sRGB = 0.25 linear, shading bands 0.25 sRGB, white highlights): x4 puts
+			-- the body at the ink itself, like the ground paint (user, 2026-10-08: x2 read too dark; the pack's 5.54
+			-- clipped tangerine to gold)
+			Brightness = 4,
+			ZOffset = 1,
+			EmissionDirection = "Top",
+			Orientation = "VelocityPerpendicular",
+			Flipbook = { Layout = "Grid4x4", Mode = "OneShot", Framerate = 25.8462 },
+			EmitCount = 1,
+		},
+		-- ChocoVFX: the same splash standing up to the camera
+		SplatFace = {
+			Texture = SPLAT_FLIPBOOK,
+			Size = SPLAT_SIZE,
+			Transparency = { { 0, 0 }, { 1, 0 } },
+			Lifetime = { 0.690602, 0.690602 },
+			Speed = { 0.00098479, 0.00098479 },
+			SpreadAngle = { 0, 0 },
+			Rotation = { -360, 360 },
+			RotSpeed = { 0, 0 },
+			Acceleration = Vector3.zero,
+			Drag = 0,
+			LightEmission = 0,
+			LightInfluence = 0,
+			-- the splat art is mid grey (body 0.54 sRGB = 0.25 linear, shading bands 0.25 sRGB, white highlights): x4 puts
+			-- the body at the ink itself, like the ground paint (user, 2026-10-08: x2 read too dark; the pack's 5.54
+			-- clipped tangerine to gold)
+			Brightness = 4,
+			ZOffset = 0.1,
+			EmissionDirection = "Top",
+			Orientation = "FacingCamera",
+			Flipbook = { Layout = "Grid4x4", Mode = "OneShot", Framerate = 25.8462 },
+			EmitCount = 1,
+		},
+		-- ChocoVFX "PuddleDrops": teardrops thrown off the splat
+		PuddleDrops = {
+			Texture = SHARD_DROP,
+			Size = { { 0, 0 }, { 0.12315, 1.27416, 0.574223 }, { 1, 0 } },
+			Transparency = { { 0, 0 }, { 1, 0 } },
+			Squash = { { 0, 0.404651 }, { 1, -0.348837 } },
+			Lifetime = { 0.3216, 0.380073 },
+			Speed = { 49.1018, 52.7844 },
+			SpreadAngle = { 90, 90 },
+			Rotation = { -90, -90 },
+			RotSpeed = { 0, 0 },
+			Acceleration = Vector3.new(0, -49.6886, 0),
+			Drag = 8.55098,
+			LightEmission = 0, -- the pack's -2 darkened the teardrops to brown; 0 / 1 = the ink, like the paint
+			LightInfluence = 0,
+			Brightness = 1,
+			ZOffset = 0,
+			EmissionDirection = "Top",
+			Orientation = "VelocityParallel",
+			EmitCount = 6,
+			SpeedScales = true,
+		},
+		-- the burst Part's "Meh32": a swirl ring
+		Swirl = {
+			Texture = SWIRL_FLIPBOOK,
+			Size = {
+				{ 0, 0 },
+				{ 0.0461347, 2.57558 },
+				{ 0.117207, 3.89819 },
+				{ 0.193267, 4.45507 },
+				{ 0.300499, 4.76831 },
+				{ 0.456359, 4.97715 },
+				{ 1, 5.32519 },
+			},
+			Transparency = {
+				{ 0, 0.680851 },
+				{ 0.0866834, 0.356383 },
+				{ 0.183417, 0.62766 },
+				{ 0.321608, 0.819149 },
+				{ 0.485679, 0.9 },
+				{ 0.656289, 0.96875 },
+				{ 1, 1 },
+			},
+			Lifetime = { 0.690112, 0.690112 },
+			Speed = { 0.00251474, 0.00251474 },
+			SpreadAngle = { 0, 0 },
+			Rotation = { -360, 360 },
+			RotSpeed = { 0, 0 },
+			Acceleration = Vector3.zero,
+			Drag = 0,
+			LightEmission = 0,
+			LightInfluence = 0,
+			Brightness = 1, -- the pack's 3: a white swirl at 1 = the paint's colour (calibrated 2026-10-08)
+			ZOffset = 0,
+			EmissionDirection = "Top",
+			Orientation = "FacingCamera",
+			Flipbook = { Layout = "Grid4x4", Mode = "OneShot", Framerate = 20 },
+			EmitCount = 1,
+		},
+		-- the burst Part's "SparksLinger"
+		SparksLinger = {
+			Texture = GLOW_SPARK,
+			Size = {
+				{ 0, 0 },
+				{ 0.0604113, 0.355503, 0.0375328 },
+				{ 0.116967, 0.284403, 0.0372592 },
+				{ 0.424165, 0.118501, 0.0241017 },
+				{ 1, 0 },
+			},
+			Transparency = { { 0, 0 }, { 1, 0 } },
+			Lifetime = { 0.159509, 1.27607 },
+			Speed = { 13.5953, 50.9822 },
+			SpreadAngle = { 100, 100 },
+			Rotation = { -360, 360 },
+			RotSpeed = { -313.461, 313.461 },
+			Acceleration = Vector3.new(0, 6.44565, 0),
+			Drag = 15.673,
+			LightEmission = -1,
+			LightInfluence = 0.15,
+			Brightness = 6.715,
+			ZOffset = 3.51507,
+			EmissionDirection = "Top",
+			Orientation = "FacingCamera",
+			EmitCount = 15,
+			SpeedScales = true,
+		},
+		-- the burst Part's "specs233": shiny specks (the flipbook stays on its first frame: 0 fps)
+		Specs = {
+			Texture = SPECS_FLIPBOOK,
+			Size = { { 0, 0 }, { 0.100811, 0.471819, 0.0140094 }, { 1, 0 } },
+			Transparency = { { 0, 0 }, { 1, 0 } },
+			Squash = { { 0, -0.5625, 0.375 }, { 1, 0 } },
+			Lifetime = { 0.382822, 1.14847 },
+			Speed = { 9.72455, 29.1737 },
+			SpreadAngle = { 360, 360 },
+			Rotation = { 0, 0 },
+			RotSpeed = { 0, 0 },
+			Acceleration = Vector3.new(0, 2.71251, 0),
+			Drag = 6.94145,
+			LightEmission = 1,
+			LightInfluence = 0,
+			Brightness = 1,
+			ZOffset = 0,
+			EmissionDirection = "Front",
+			Orientation = "VelocityParallel",
+			Flipbook = { Layout = "Grid4x4", Mode = "Loop", Framerate = 0 },
+			EmitCount = 8,
+			SpeedScales = true,
+		},
+		-- the burst Part's splat flipbook (smaller, glowing a little)
+		BurstSplat = {
+			Texture = SPLAT_FLIPBOOK,
+			Size = {
+				{ 0, 0 },
+				{ 0.0598504, 1.75893 },
+				{ 0.163342, 3.43409 },
+				{ 0.293017, 4.60671 },
+				{ 0.437656, 5.10926 },
+				{ 0.613466, 5.44429 },
+				{ 1, 5.44429 },
+			},
+			Transparency = { { 0, 0 }, { 1, 0 } },
+			Lifetime = { 0.590533, 0.590533 },
+			Speed = { 0.000670247, 0.000670247 },
+			SpreadAngle = { 0, 0 },
+			Rotation = { -360, 360 },
+			RotSpeed = { 0, 0 },
+			Acceleration = Vector3.zero,
+			Drag = 0,
+			LightEmission = 0, -- the pack's 0.65 (additive) glowed the burst gold over light backgrounds
+			LightInfluence = 0,
+			-- the splat art is mid grey (body 0.54 sRGB = 0.25 linear, shading bands 0.25 sRGB, white highlights): x4 puts
+			-- the body at the ink itself, like the ground paint (user, 2026-10-08: x2 read too dark; the pack's 5.54
+			-- clipped tangerine to gold)
+			Brightness = 4,
+			ZOffset = 0.1,
+			EmissionDirection = "Top",
+			Orientation = "FacingCamera",
+			Flipbook = { Layout = "Grid4x4", Mode = "OneShot", Framerate = 25.8462 },
+			EmitCount = 1,
+		},
+		-- (all guns, 2026-10-08) the muzzle splash: the burst splat played fast and small, and a few
+		-- teardrops spat along the shot (sizes are x the Muzzle bank's scale)
+		MuzzleSplat = {
+			Texture = SPLAT_FLIPBOOK,
+			Size = { { 0, 0 }, { 0.12, 2.2 }, { 0.4, 3.4 }, { 1, 3.8 } },
+			Transparency = { { 0, 0 }, { 0.7, 0 }, { 1, 0.6 } },
+			Lifetime = { 0.26, 0.3 },
+			Speed = { 0.0007, 0.0007 },
+			SpreadAngle = { 0, 0 },
+			Rotation = { -360, 360 },
+			RotSpeed = { 0, 0 },
+			Acceleration = Vector3.zero,
+			Drag = 0,
+			LightEmission = 0,
+			LightInfluence = 0,
+			Brightness = 4, -- like the splats: the art's grey body = the ink
+			ZOffset = 0.3,
+			EmissionDirection = "Top",
+			Orientation = "FacingCamera",
+			Flipbook = { Layout = "Grid4x4", Mode = "OneShot", Framerate = 25.8462 },
+			EmitCount = 1,
+		},
+		MuzzleDrops = {
+			Texture = SHARD_DROP,
+			Size = { { 0, 0 }, { 0.12315, 1.1, 0.4 }, { 1, 0 } },
+			Transparency = { { 0, 0 }, { 1, 0 } },
+			Squash = { { 0, 0.404651 }, { 1, -0.348837 } },
+			Lifetime = { 0.22, 0.3 },
+			Speed = { 49.1018, 52.7844 },
+			SpreadAngle = { 24, 24 },
+			Rotation = { -90, -90 },
+			RotSpeed = { 0, 0 },
+			Acceleration = Vector3.new(0, -49.6886, 0),
+			Drag = 8.55098,
+			LightEmission = 0,
+			LightInfluence = 0,
+			Brightness = 1,
+			ZOffset = 0.3,
+			EmissionDirection = "Top",
+			Orientation = "VelocityParallel",
+			EmitCount = 3,
+			SpeedScales = true,
+		},
+	} :: { [string]: EmitterSpec },
+
+	-- What plays where. A surface hit (ground, wall, ceiling) lays the ChocoVFX splat; a body hit (predicted
+	-- local rounds) plays the burst Part.
+	Sets = {
+		Surface = { "SplatFlat", "SplatFace", "PuddleDrops" },
+		Body = { "Swirl", "BurstSplat", "SparksLinger", "Specs" },
+		-- big impacts (bombs, specials, rockets) add the burst Part's swirl, specks and sparks to the splat
+		Big = { "Swirl", "Specs", "SparksLinger" },
+		Muzzle = { "MuzzleSplat", "MuzzleDrops" },
+	},
+
+	-- Textures that fail to load (asset permissions) are swapped for these group-owned images.
+	Fallbacks = {
+		-- the splat flipbook -> the group's ink splat silhouette (InkSplatterScreen Splat1), a still image
+		[SPLAT_FLIPBOOK] = {
+			Texture = "rbxassetid://100490368720940",
+			SizeScale = 0.62,
+			Transparency = { { 0, 0 }, { 0.45, 0.05 }, { 0.75, 0.55 }, { 1, 1 } },
+			Brightness = 1, -- a solid white image: 1 = the ink
+		},
+		-- the glowspark -> the coin drop's soft white glow
+		[GLOW_SPARK] = {
+			Texture = "rbxassetid://133418377138852",
+			SizeScale = 1.6,
+		},
+	} :: { [string]: FallbackSpec },
+
+	-- The trail every ink round draws ("TrailUno"): width = WidthPerRadius x the round's hit radius (the pack's
+	-- wide trail, 0.652 studs, on a 0.6-radius round), clamped.
+	Trail = {
+		WidthPerRadius = 0.65167 / 0.6,
+		MinWidth = 0.32,
+		MaxWidth = 1.4,
+		-- the pack flies 0.25 s; at 150-185 studs/s that is a 40-stud streak, so ours is shorter
+		Lifetime = 0.13,
+		MinLength = 0.1,
+		-- the pack's 7.72 washed every ink out to white (its own pink went near white too), and its LightInfluence
+		-- 0.55 let the sun (Lighting.Brightness 3 on the maps) push tangerine to pale yellow (playtests): mostly
+		-- unlit, at 1, the trail keeps the ink's colour in sun and shade
+		Brightness = 1,
+		LightEmission = 0.1,
+		LightInfluence = 0.15,
+		Transparency = { { 0, 0 }, { 0.767218, 0.308511 }, { 0.838843, 0.824468 }, { 0.914601, 0.973404 }, { 1, 1 } },
+		WidthScale = { { 0, 1 }, { 0.30402, 1 }, { 1, 0 } },
+		-- head (newest) -> tail: { time, mix toward white, value scale } of the shooter's ink
+		Color = { { 0, 0.06, 1 }, { 0.35, 0.02, 1 }, { 1, 0, 0.88 } },
+	},
+
+	-- The round itself: the old ink blob, smaller, as the trail's head.
+	Head = {
+		Scale = 0.62, -- of the old round (width max(0.6, 2 x radius), length x 2.4)
+		Reflectance = 0.12,
+	},
+
+	-- Ink-mesh drips falling off a flying round (the round's own sphere mesh, small).
+	Drip = {
+		Every = 7, -- studs of flight between two drips
+		First = 5, -- studs of flight before the first (clear of the muzzle)
+		Size = { 0.24, 0.36 }, -- x the round's width
+		Stretch = 1.9, -- length / width along the drip's velocity
+		Carry = 0.08, -- fraction of the round's velocity a drip keeps
+		Drop = { 2, 6 }, -- studs/s down at the start
+		Jitter = 2.2, -- studs/s sideways
+		Gravity = 72,
+		Life = { 0.32, 0.46 }, -- seconds (shrinking over the last Shrink of it)
+		Shrink = 0.4,
+		Probe = 16, -- studs down to find the floor the drip lands on (it pops there)
+		MaxLive = 140,
+	},
+
+	-- Ink-mesh globs thrown out of an impact (the round's sphere mesh again).
+	Blob = {
+		Size = { 0.32, 0.55 }, -- studs at scale 1 (x the impact's scale)
+		Stretch = 1.7,
+		Speed = { 9, 19 }, -- studs/s at scale 1 (x sqrt(scale))
+		Spread = 62, -- degrees around the normal
+		Gravity = 72,
+		Life = { 0.3, 0.46 },
+		Shrink = 0.45,
+		BodyBack = 0.6, -- a body hit throws them back toward the shooter (blend of -direction and up)
+		MaxLive = 120,
+	},
+
+	-- The charger's shot (ProjectileRenderer:PlayBeam): a straight ribbon in the trail's style, head at the
+	-- target, thinning and fading out, dripping along its length.
+	Beam = {
+		Duration = 0.24,
+		WidthScale = 2.2, -- x the charger's streak width (WeaponConfig BeamWidth 0.35 at full charge)
+		TailWidth = 0.5, -- the muzzle end's width, x the head's
+		Thin = 0.45, -- width lost over the fade
+		DripEvery = 6, -- studs
+		MaxDrips = 14,
+		Brightness = 1,
+		LightEmission = 0.1,
+		LightInfluence = 0.15,
+		MaxLive = 12,
+	},
+
+	-- (all guns, 2026-10-08) the muzzle splash every shot plays where its rounds leave (ProjectileRenderer groups the
+	-- rounds of one shot: a shotgun blast is one bigger splash): the Muzzle set in a small bank + ink-mesh globs.
+	Muzzle = {
+		Scale = 0.4, -- bank scale (MuzzleSplat 3.8 x 0.4 = 1.5 studs)
+		PerExtraRound = 0.08, -- + scale per extra round of the shot (pellets), up to MaxScale
+		MaxScale = 0.62,
+		Globs = 2, -- ink-mesh globs spat along the shot (+1 per 3 extra rounds)
+		GlobSpeed = { 14, 26 },
+		GlobSize = { 0.22, 0.34 },
+		Spread = 22, -- degrees
+		Group = 0.6, -- studs: rounds leaving this close together in one frame are one shot
+		Beam = 0.62, -- the charger's shot: a bigger splash
+		Rocket = 0.62,
+	},
+
+	-- The charger's charge: an ink orb gathering at the muzzle while its laser sight is up (width grows with charge).
+	Orb = {
+		SizePerWidth = 4.6, -- studs of orb per stud of laser width (LaserWidth 0.08 -> 0.2)
+		MinSize = 0.3,
+		MaxSize = 1.1,
+		Pulse = 0.1, -- +- fraction
+		PulseRate = 11, -- rad/s
+		SpeckEvery = 0.12, -- seconds between ink specks thrown off a growing orb
+	},
+
+	-- Ink trails on thrown and launched things (the round trail's look, wider and longer).
+	Trails = {
+		Grenade = { Width = 0.9, Lifetime = 0.22 },
+		Rocket = { Width = 1.1, Lifetime = 0.2 },
+		Canister = { Width = 1.3, Lifetime = 0.26 },
+	},
+	ThrownDrip = {
+		Every = 5, -- studs of flight between two drips off a grenade / canister / rocket
+		MinSpeed = 8, -- studs/s: slower (rolling, resting) drops none
+		Width = 0.9,
+	},
+	Bounce = {
+		MinSpeed = 6, -- studs/s into the surface: softer bounces make no splat
+		Size = 1.6, -- PlayImpact size (a small splat)
+	},
+	-- Tidal Slam: a ring of ink-mesh globs bursting out along the ground.
+	Ring = {
+		Count = 16,
+		Speed = { 22, 34 }, -- studs/s outward
+		Up = { 8, 16 }, -- studs/s up
+		Size = { 0.45, 0.8 },
+		Life = { 0.45, 0.7 },
+	},
+	-- Ink Tempest: small splats where the rain lands under the cloud.
+	Rain = {
+		Every = 0.12, -- seconds between two splats per cloud
+		Size = 1.3,
+		Probe = 80, -- studs down from the cloud
+	},
+
+	-- Quality tiers (FXController's GraphicsQuality rules, FXController/Quality).
+	Quality = {
+		Low = {
+			CountScale = 0.5,
+			MaxDistance = 120,
+			MaxImpactsPerFrame = 6,
+			Blobs = 2,
+			Drips = false,
+			DripDistance = 0,
+			MaxBanks = 4,
+			BodyBurst = { "Swirl", "BurstSplat" },
+		},
+		Medium = {
+			CountScale = 0.75,
+			MaxDistance = 170,
+			MaxImpactsPerFrame = 10,
+			Blobs = 3,
+			Drips = true,
+			DripDistance = 90,
+			MaxBanks = 6,
+			BodyBurst = { "Swirl", "BurstSplat", "SparksLinger", "Specs" },
+		},
+		High = {
+			CountScale = 1,
+			MaxDistance = 220,
+			MaxImpactsPerFrame = 14,
+			Blobs = 4,
+			Drips = true,
+			DripDistance = 140,
+			MaxBanks = 8,
+			BodyBurst = { "Swirl", "BurstSplat", "SparksLinger", "Specs" },
+		},
+	} :: { [string]: TierSpec },
+	TierRefresh = 2, -- seconds between GraphicsQuality checks
+
+	-- The pack's own colours (reference; the game uses the shooter's ink).
+	PackColors = {
+		Green = { { 0, Color3.fromRGB(80, 255, 100) }, { 0.188581, Color3.fromRGB(103, 255, 104) }, { 0.564014, Color3.fromRGB(150, 255, 111) }, { 1, Color3.fromRGB(176, 255, 115) } },
+		Pink = { { 0, Color3.fromRGB(255, 123, 193) }, { 1, Color3.fromRGB(255, 51, 105) } },
+	},
+	-- Impact particles' colour over their life: { time, mix toward white, value scale } of the ink. The ground paint
+	-- renders lighter and less saturated than the raw ink (tangerine #ff8a14 shows ~(220, 155, 60) on the maps),
+	-- so the splats carry a little white too.
+	ParticleColor = { { 0, 0.22, 1 }, { 0.5, 0.16, 1 }, { 1, 0.14, 1 } },
+})

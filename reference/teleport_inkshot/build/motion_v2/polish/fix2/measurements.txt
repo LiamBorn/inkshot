@@ -1,0 +1,61 @@
+motion v2 polish fix round 2 (2026-10-17): Edit-mode numbers in Studio with the real modules (MapCursor, PlayerConfig
+SuperJump.Map, CameraConfig.Flight through FreshRequire; MapCamera from source = the live module after the push).
+Harness: sim/mid.lua (MapController's frame order: craneShown, stepOpen, the settle orbit, the seed once on the first
+travelling frame, blend with the turn fed back). Tidewater 16:9, Down +Z, spot (0, 4, 0), gameplay camera 11 studs
+behind looking 12 deg down; from the launch CameraController's flight camera (yaw damped toward the landing at
+Flight.YawRate 3.5 the short way, pitch toward PitchStart at PitchRate 4, the body rising 60 studs/s).
+Rules: fix1 = closeTurn always (fix round 1 / Polish 2 live), fix2 = seedTurn (this round), none = no seed.
+Starts: "top" = launch with the crane held at the top; "closing k" = let go at the top (hold settled), launch at the first
+frame with k <= that; "opening k" = launch at the first frame with k >= that while it still opens.
+"excess" = the view's turn in a frame minus the flight camera's own turn that frame, per second.
+"over30@60" = frames turning more than 30 deg at 60 fps (1800 deg/s), the verifier's flip count.
+
+== Full grid on the Framed crane (24 facings x 12 landings x 3 cursors = 864 launches per row): xfer/rules_framed.txt
+60 fps                | round 1 (always seed)                 | round 2 (seedTurn)                              | no seed
+                      | worst frame / >30@60 / max excess     | worst / >30@60 / excess / kept / long-way       | long-way
+top k 1.00            |  22.2 /   0 /  1054                   | 22.2 / 0 / 1054 /   0 /  0                      | 41
+closing k 0.97        |  22.4 /   0 /  1048                   | 22.4 / 0 / 1048 /   0 /  0                      | 34
+closing k 0.90        |  30.6 /  14 /  1692                   | 22.4 / 0 / 1042 / 137 / 17                      | 17
+closing k 0.75        |  89.0 / 123 /  5184                   | 24.9 / 0 / 1077 / 123 /  0                      |  0
+closing k 0.60        | 163.5 / 103 /  9680                   | 26.7 / 0 / 1098 / 103 /  0                      |  0
+closing k 0.45        | 132.7 /  83 /  7385                   | 28.3 / 0 / 1100 /  83 /  0                      |  0
+closing k 0.30        |  61.9 /  57 /  3202                   | 22.1 / 0 /  817 /  57 /  0                      |  0
+closing k 0.10        |  12.3 /   0 /   160                   | 12.3 / 0 /  160 /   0 /  0                      |  0
+opening k 0.50        | 180.0 /  99 / 10560                   | 28.2 / 0 / 1114 /  99 /  0                      |  0
+opening k 0.80        |  37.5 / 134 /  2086                   | 22.5 / 0 / 1051 / 135 / 10                      | 10
+opening k 0.95        |  22.4 /   0 /  1046                   | 22.4 / 0 / 1046 /   0 /  0                      | 36
+All 11 starts, frames over 30 deg at 60 fps (round 1 -> round 2): 30 fps 410 -> 0, 60 fps 613 -> 0, 144 fps 715 -> 0.
+Worst single frame (round 1 -> round 2): 30 fps 179.7 -> 54.4 deg (= no seed), 60 fps 180.0 -> 28.3, 144 fps 179.5 -> 12.3.
+Max excess over the flight camera (round 1 -> round 2): 30 fps 5281 -> 1047, 60 fps 10560 -> 1114, 144 fps 25722 -> 1173 deg/s.
+Where round 2 keeps the crane's way it is exactly the no-seed close; where it takes the seed it is exactly round 1's.
+
+== Fine band near the top (k 0.80..0.99 step 0.01, closing + opening, 24 x 12 x 2 cursors = 23040 launches): fine_framed.txt
+30 fps: 0 over 30@60, worst 44.7 deg, max excess 996 deg/s, kept 952, long-way 20 (0.1 %)
+60 fps: 0 over 30@60, worst 23.1 deg, max excess 1040 deg/s, kept 1697, long-way 165 (0.7 %)
+144 fps: 0 over 30@60, worst 9.5 deg, max excess 1057 deg/s, kept 2446, long-way 367 (1.6 %)
+
+== Other setups (launches at k 0.97/0.9/0.75/0.6/0.45/0.3 closing + 0.5/0.8 opening; 24 x 12 x 2 cursors): extra_framed.txt
+TestArena                      60 fps: round 1 404 frames over 30, worst 180.0 -> round 2 0, worst 27.2, excess 1109, long-way 18 / 4608
+TestArena                     144 fps: round 1 478, worst 179.2 -> round 2 0, worst 11.5, excess 1123, long-way 25
+gameplay looking 30 deg up     60 fps: round 1 406, worst 180.0 -> round 2 0, worst 28.0, excess 1041, long-way 18
+gameplay looking 30 deg up    144 fps: round 1 479, worst 178.8 -> round 2 0, worst 11.7, excess 1067, long-way 25
+gameplay looking 50 deg down   60 fps: round 1 404, worst 180.0 -> round 2 0, worst 26.8, excess 1085, long-way 18
+gameplay looking 50 deg down  144 fps: round 1 478, worst 179.2 -> round 2 0, worst 11.4, excess 1103, long-way 25
+
+== Choosing the allowance (first measured on fix round 1's Arc crane, before Polish 2 landed; 9 near-top starts)
+A fixed jump (degrees):           long-way closes at 60 / 144 fps, worst frame
+  2 deg (verifier's "along >= ~0.995"): 159 / 125, 23.0 / 9.5 deg; a launch one frame after letting go at 60 fps (k 0.951,
+          the other way 2.6 deg off) is refused -> 34 of 864 go the long way (extra up to 216 deg)
+  6 deg:  89 / 125;   10 deg: 36 / 58 (worst 12.4 at 144 fps = 1786 deg/s);   15 deg: 36 / 37 (43 frames over 30@60 at 144)
+Chosen: a speed, SeedSpeed 600 deg/s x the frame (10 deg at 60, 4.2 at 144, 20 at 30, frame capped at 1/20 s):
+  a launch one frame after letting go is seeded at every frame rate (2.6 / 0.44 / 10.3 deg needed), and the
+  launch frame never moves faster than the crane already does (0 frames over 30@60 anywhere above).
+
+== Rollbacks / the crane itself (sim/compare2.lua = Polish 2's harness; live Polish 2 module vs this round's): compare2.txt
+V1: 2,125,426 comparisons, 0 differences; Lean: 2,125,426, 0; V1 + Lean: 2,125,426, 0; V2 (Framed): 2,125,426, 0.
+
+== The new spec test standalone (sim/spec_harness.lua, edits/spec_test.lua): harness.txt
+this round's module: passes in 0.74 s; V1 / Lean: pass (the LookAt branch);
+seedTurn replaced by "always the seed": fails (the mid-crane check);
+the replay with round 1's seed in place of seedTurn: fails, e.g. "30 fps, facing 135, landing 270, launch at k 0.60
+closing: 4743 deg/s past the flight camera" (8 listed); the roundOneFlips > 0 guard holds.

@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "\tSettingsController.Changed; WeaponController.AimSettings' attribute AimSettingsEnabled = false turns it off at once.\n",
+  "new_string": "\tSettingsController.Changed; WeaponController.AimSettings' attribute AimSettingsEnabled = false turns it off at once.\n\t(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) ControllerDeadzone (the look stick's dead\n\tzone) and ScrollWheelEquip (the wheel cycles the slots) reach the processor the same way, live on Changed.\n"
+ },
+ {
+  "old_string": "\tToggleAim = true, -- (2026-10-15, InkShot Settings) a right click toggles Zoom\n}",
+  "new_string": "\tToggleAim = true, -- (2026-10-15, InkShot Settings) a right click toggles Zoom\n\tControllerDeadzone = true, -- (2026-11-18, NewInkShot Settings) the look stick's dead zone\n\tScrollWheelEquip = true, -- (2026-11-18) the mouse wheel cycles the slots\n}"
+ },
+ {
+  "old_string": "\t\tend, AimSettings.IsEnabled())),\n\t}, os.clock())",
+  "new_string": "\t\tend, AimSettings.IsEnabled())),\n\t\t-- (2026-11-18, NewInkShot Settings) nil when SettingsConfig lacks them: the processor keeps today's behaviour\n\t\tControllerDeadzone = settings.ControllerDeadzone,\n\t\tScrollWheelEquip = settings.ScrollWheelEquip,\n\t}, os.clock())"
+ }
+]

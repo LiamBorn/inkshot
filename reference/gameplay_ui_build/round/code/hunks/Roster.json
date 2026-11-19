@@ -1,0 +1,66 @@
+[
+ {
+  "old_string": "\tPure (specs): Roster.slotX, toScreen, rankText, spring, filter\n]]\n",
+  "new_string": "\tPure (specs): Roster.slotX, toScreen, rankText, spring, filter\n\t(2026-11-18, the FinalV5 build piece E: reference/gameplay_ui_build/round/CHANGES.md) On a template with Screen.RoundEnd\n\t(FinalV5) this binder hosts GameplayHUDNew.RoundEnd (the Duel's ROUND WON / LOST / DRAW and MATCH POINT): it hands it\n\tevery event first, steps it before the row and fades the whole row by its TopFade (D17: out in 0.15 s while the words\n\tshow, back after). Runtime-built labels take the template's font (its CardTemplate's labels: FinalV5 Luckiest Guy, D29).\n\tInspect().RoundEnd / TopFade.\n]]\n"
+ },
+ {
+  "old_string": "local AVATAR_DEAD = Color3.fromRGB(110, 110, 120) -- a splatted headshot (as the live cards)\nlocal FONT = Font.fromEnum(Enum.Font.FredokaOne)\nlocal EVENT_GRACE = 1.5 -- s an elimination event waits for the record's Alive / Kills to follow it\n",
+  "new_string": "local AVATAR_DEAD = Color3.fromRGB(110, 110, 120) -- a splatted headshot (as the live cards)\nlocal FONT_DEFAULT = Font.fromEnum(Enum.Font.FredokaOne)\n-- the font of the labels built here: (2026-11-18, FinalV5 D29) the template's own (Roster.new: its CardTemplate's labels)\nlocal FONT = FONT_DEFAULT\nlocal EVENT_GRACE = 1.5 -- s an elimination event waits for the record's Alive / Kills to follow it\n"
+ },
+ {
+  "old_string": "local EVENT_GRACE = 1.5 -- s an elimination event waits for the record's Alive / Kills to follow it\n\n",
+  "new_string": "local EVENT_GRACE = 1.5 -- s an elimination event waits for the record's Alive / Kills to follow it\n\n-- (2026-11-18, FinalV5 piece E) the Duel round end (GameplayHUDNew.RoundEnd), when it is there\nlocal RoundEndModule: any = (function(): any\n\tlocal final = script.Parent\n\tlocal folder = if final ~= nil then final.Parent else nil\n\tlocal module = if folder ~= nil then folder:FindFirstChild(\"RoundEnd\") else nil\n\tif module ~= nil and module:IsA(\"ModuleScript\") then\n\t\tlocal ok, result = pcall(require, module)\n\t\tif ok and type(result) == \"table\" then\n\t\t\treturn result\n\t\tend\n\t\twarn(\"[GameplayHUDNew.Final.Roster] RoundEnd could not be loaded: \" .. tostring(result))\n\tend\n\treturn nil\nend)()\n\n"
+ },
+ {
+  "old_string": "\t_onLast: boolean, -- Top10.YouOnLast: below 10th, the 10th card is you\n}\n",
+  "new_string": "\t_onLast: boolean, -- Top10.YouOnLast: below 10th, the 10th card is you\n\t-- (2026-11-18, FinalV5 piece E) the Duel round end hosted here, and the row's share while its words show (D17)\n\t_roundEnd: any?,\n\t_roundEndErrors: number,\n\t_topFade: number,\n\t_trophyBase: number?, -- the trophy picture's transparency at rest (nil until a Step with no screen fade)\n}\n"
+ },
+ {
+  "old_string": "\tcardTemplate.Visible = false\n\t-- what the template's card lacks is built at the drawn proportions (all of it on a card built here)\n",
+  "new_string": "\tcardTemplate.Visible = false\n\t-- (2026-11-18, FinalV5 D29) the labels built here take the template card's own font (FredokaOne without one)\n\tFONT = FONT_DEFAULT\n\tfor _, node in cardTemplate:GetDescendants() do\n\t\tif node:IsA(\"TextLabel\") then\n\t\t\tlocal face = (node :: TextLabel).FontFace\n\t\t\tif face.Family ~= FONT_DEFAULT.Family then\n\t\t\t\tFONT = face\n\t\t\tend\n\t\t\tbreak\n\t\tend\n\tend\n\t-- what the template's card lacks is built at the drawn proportions (all of it on a card built here)\n"
+ },
+ {
+  "old_string": "\t\t_onLast = false,\n\t} :: Fields, Roster)\n",
+  "new_string": "\t\t_onLast = false,\n\t\t_roundEnd = nil,\n\t\t_roundEndErrors = 0,\n\t\t_topFade = 1,\n\t\t_trophyBase = if not fadingNow and trophy:IsA(\"ImageLabel\") then (trophy :: ImageLabel).ImageTransparency else nil,\n\t} :: Fields, Roster)\n"
+ },
+ {
+  "old_string": "\t;(glow :: GuiObject).ZIndex = 1\n\treturn self\n",
+  "new_string": "\t;(glow :: GuiObject).ZIndex = 1\n\t-- (2026-11-18, FinalV5 piece E) the Duel round end, on a template with Screen.RoundEnd (nil on any other)\n\tif RoundEndModule ~= nil then\n\t\tlocal ok, built = pcall(RoundEndModule.new, { Root = root, Gui = gui, Store = store })\n\t\tif ok then\n\t\t\tself._roundEnd = built\n\t\telse\n\t\t\twarn(\"[GameplayHUDNew.Final.Roster] RoundEnd.new: \" .. tostring(built))\n\t\tend\n\tend\n\treturn self\n"
+ },
+ {
+  "old_string": "\treturn self\nend\n",
+  "new_string": "\treturn self\nend\n\n-- (2026-11-18, FinalV5 piece E) A call into the hosted RoundEnd (nil without one); one that keeps failing is dropped\n-- after 5 errors (the row goes on without it).\nlocal function roundEndCall(self: Roster, method: string, ...: any): any\n\tlocal roundEnd = self._roundEnd\n\tif roundEnd == nil then\n\t\treturn nil\n\tend\n\tlocal fn = (roundEnd :: any)[method]\n\tif type(fn) ~= \"function\" then\n\t\treturn nil\n\tend\n\tlocal ok, result = pcall(fn, roundEnd, ...)\n\tif ok then\n\t\treturn result\n\tend\n\tself._roundEndErrors += 1\n\twarn(string.format(\"[GameplayHUDNew.Final.Roster] RoundEnd:%s failed (%d): %s\", method, self._roundEndErrors, tostring(result)))\n\tif self._roundEndErrors >= 5 then\n\t\tself._roundEnd = nil\n\t\tpcall(function()\n\t\t\t(roundEnd :: any):Destroy()\n\t\tend)\n\tend\n\treturn nil\nend\n"
+ },
+ {
+  "old_string": "\tend\n\t-- (R2) the killer's punch\n",
+  "new_string": "\tend\n\talpha *= self._topFade -- (2026-11-18, FinalV5 D17) out while the round-end words show\n\t-- (R2) the killer's punch\n"
+ },
+ {
+  "old_string": "\tsetScale(self._trophyPose, s)\n\tsetVisible(trophy, it - 0.3 > 0 and s > 0.002 and not self._hidden)\nend\n",
+  "new_string": "\tsetScale(self._trophyPose, s)\n\t-- (2026-11-18, FinalV5 D17) it fades with the row while the round-end words show (a screen fade owns it meanwhile)\n\tlocal fade = self._topFade\n\tlocal base = self._trophyBase\n\tif self._roundEnd ~= nil and base ~= nil and not self._fading and trophy:IsA(\"ImageLabel\") then\n\t\tlocal value = 1 - (1 - base) * fade\n\t\tif math.abs((trophy :: ImageLabel).ImageTransparency - value) > 1e-3 then\n\t\t\t(trophy :: ImageLabel).ImageTransparency = value\n\t\tend\n\tend\n\tsetVisible(trophy, it - 0.3 > 0 and s > 0.002 and not self._hidden and fade > 0.001)\nend\n"
+ },
+ {
+  "old_string": "\t\t\tcard.Fade = fader(card.Frame, authored)\n\t\tend\n\tend\n\t-- under the open big map the top bar steps aside (live rule)\n",
+  "new_string": "\t\t\tcard.Fade = fader(card.Frame, authored)\n\t\tend\n\tend\n\t-- (2026-11-18, FinalV5 piece E) the round end first (its words fade the row: D17)\n\tif self._roundEnd ~= nil then\n\t\tlocal trophy = self._trophy\n\t\tif self._trophyBase == nil and not fading and trophy:IsA(\"ImageLabel\") then\n\t\t\tself._trophyBase = (trophy :: ImageLabel).ImageTransparency -- bound mid-fade: its look at rest\n\t\tend\n\t\troundEndCall(self, \"Step\", now, info)\n\t\tlocal share = roundEndCall(self, \"TopFade\", now)\n\t\tself._topFade = if type(share) == \"number\" and share == share then math.clamp(share, 0, 1) else 1\n\t\tsetVisible(self._fxLayer, self._topFade > 0.001)\n\telse\n\t\tself._topFade = 1\n\tend\n\t-- under the open big map the top bar steps aside (live rule)\n"
+ },
+ {
+  "old_string": "\n-- CombatantEliminated: the killer's card punches and sprays at once; the victim's greys (the record follows)\nfunction Roster.OnEvent(self: Roster, name: string, payload: any, now: number?)\n",
+  "new_string": "\n-- CombatantEliminated: the killer's card punches and sprays at once; the victim's greys (the record follows).\n-- (2026-11-18, FinalV5 piece E) every event goes to the hosted RoundEnd first (the Duel's RoundOver / RoundStart banners).\nfunction Roster.OnEvent(self: Roster, name: string, payload: any, now: number?)\n"
+ },
+ {
+  "old_string": "function Roster.OnEvent(self: Roster, name: string, payload: any, now: number?)\n\tif name ~= \"CombatantEliminated\" or type(payload) ~= \"table\" then\n",
+  "new_string": "function Roster.OnEvent(self: Roster, name: string, payload: any, now: number?)\n\tif self._roundEnd ~= nil then\n\t\troundEndCall(self, \"OnEvent\", name, payload, now or self._now)\n\tend\n\tif name ~= \"CombatantEliminated\" or type(payload) ~= \"table\" then\n"
+ },
+ {
+  "old_string": "\tself._glow.Visible = false\nend\n",
+  "new_string": "\tself._glow.Visible = false\n\t-- (2026-11-18, FinalV5 piece E) no round-end words left over, the row back\n\tif self._roundEnd ~= nil then\n\t\troundEndCall(self, \"Reset\")\n\tend\n\tself._topFade = 1\nend\n"
+ },
+ {
+  "old_string": "\t\tRect = { X = r.X, Y = r.Y, W = r.W, H = r.H },\n\t}\n",
+  "new_string": "\t\tRect = { X = r.X, Y = r.Y, W = r.W, H = r.H },\n\t\t-- (2026-11-18, FinalV5 piece E) the hosted round end (nil without Screen.RoundEnd) and the row's share (D17)\n\t\tRoundEnd = if self._roundEnd ~= nil then roundEndCall(self, \"Inspect\") else nil,\n\t\tTopFade = math.floor(self._topFade * 1000 + 0.5) / 1000,\n\t}\n"
+ },
+ {
+  "old_string": "function Roster.Destroy(self: Roster)\n\tfor _, card in self._cards do\n",
+  "new_string": "function Roster.Destroy(self: Roster)\n\t-- (2026-11-18, FinalV5 piece E) the round end's words and flash hidden, the band's attributes cleared\n\tif self._roundEnd ~= nil then\n\t\troundEndCall(self, \"Destroy\")\n\t\tself._roundEnd = nil\n\tend\n\tfor _, card in self._cards do\n"
+ }
+]

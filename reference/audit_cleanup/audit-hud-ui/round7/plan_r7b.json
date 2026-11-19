@@ -1,0 +1,36 @@
+[
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayHUDNew",
+  "Base": 816128839,
+  "After": 2611754077,
+  "Swaps": [
+   [
+    "local Players = game:GetService(\"Players\")\n",
+    "local GuiService = game:GetService(\"GuiService\") -- (2026-11-14, audit client_ui_hud#28; DECISIONS_OVERNIGHT Round 7) TopbarInset\nlocal Players = game:GetService(\"Players\")\n"
+   ],
+   [
+    "GameplayHUDNew.SameGPress = true -- (2026-11-13, R5-1) the recommended option, under the user's standing permission\n",
+    "GameplayHUDNew.SameGPress = true -- (2026-11-13, R5-1) the recommended option, under the user's standing permission\n-- (2026-11-14, audit client_ui_hud#28; DECISIONS_OVERNIGHT Round 7) the top row against Roblox's own top bar. The HUD ScreenGui\n-- (DeviceSafeInsets, IgnoreGuiInset) shares the top bar's band; Roblox's buttons take only its top-left corner\n-- (GuiService.TopbarInset: 208 x 58 px measured on PC, nothing at the right), so on a short screen (a phone) the full\n-- top-10 roster's left end reaches them. true: when the HUD binds, each TopRow part whose box reaches Roblox's buttons\n-- starts TopBarGap px below the band (the parts in its free middle keep their place); false (default) = today's places\nGameplayHUDNew.TopBarClear = false\nGameplayHUDNew.TopBarGap = 4\nGameplayHUDNew.TopRow = { \"Timer\", \"PointsL\", \"PointsR\", \"Top10\", \"ServerStatus\", \"TagCounter\", \"ModeLabel\" }\n"
+   ],
+   [
+    "\tif Ui.gui(root, \"Abilities.AbilityX\") == nil or (Ui.gui(root, \"AllyPoints\") == nil and not trythis) then\n\t\treturn nil\n\tend\n\tlocal self = setmetatable({\n",
+    "\tif Ui.gui(root, \"Abilities.AbilityX\") == nil or (Ui.gui(root, \"AllyPoints\") == nil and not trythis) then\n\t\treturn nil\n\tend\n\t-- (2026-11-14, audit client_ui_hud#28; DECISIONS_OVERNIGHT Round 7) TopBarClear (off by default): before any part's home is\n\t-- read, the top-row parts that reach Roblox's top-bar buttons move below them (the top bar up, the screen laid out)\n\tif GameplayHUDNew.TopBarClear == true and root:IsA(\"GuiObject\") then\n\t\tlocal inset = GuiService.TopbarInset\n\t\tlocal at, size = gui.AbsolutePosition, gui.AbsoluteSize\n\t\tif inset.Max.Y > 0 and size.X > 0 and size.Y > 0 then\n\t\t\tGameplayHUDNew.clearTopBar(root, { X = at.X, Y = at.Y, W = size.X, H = size.Y }, inset)\n\t\tend\n\tend\n\tlocal self = setmetatable({\n"
+   ],
+   [
+    "function GameplayHUDNew.new(options: Options): GameplayHUDNew?\n",
+    "-- (2026-11-14, audit client_ui_hud#28; DECISIONS_OVERNIGHT Round 7) a part's box (px) in its parent's box: scale + offset, its\n-- AnchorPoint, then its UIAspectRatioConstraint (as the engine lays it out; no rotation)\ntype TopBox = { X: number, Y: number, W: number, H: number }\nfunction GameplayHUDNew.layoutBox(object: GuiObject, parent: TopBox): TopBox\n\tlocal w = parent.W * object.Size.X.Scale + object.Size.X.Offset\n\tlocal h = parent.H * object.Size.Y.Scale + object.Size.Y.Offset\n\tlocal x = parent.X + parent.W * object.Position.X.Scale + object.Position.X.Offset\n\tlocal y = parent.Y + parent.H * object.Position.Y.Scale + object.Position.Y.Offset\n\tlocal c = object:FindFirstChildOfClass(\"UIAspectRatioConstraint\")\n\tif c ~= nil and c.AspectRatio > 0 and w > 0 and h > 0 then\n\t\tlocal ratio = c.AspectRatio\n\t\tif c.AspectType == Enum.AspectType.FitWithinMaxSize then\n\t\t\tif w / h > ratio then\n\t\t\t\tw = h * ratio\n\t\t\telse\n\t\t\t\th = w / ratio\n\t\t\tend\n\t\telseif c.DominantAxis == Enum.DominantAxis.Width then\n\t\t\th = w / ratio\n\t\telse\n\t\t\tw = h * ratio\n\t\tend\n\tend\n\treturn { X = x - w * object.AnchorPoint.X, Y = y - h * object.AnchorPoint.Y, W = w, H = h }\nend\n\n-- (2026-11-14, audit client_ui_hud#28; DECISIONS_OVERNIGHT Round 7) how far down (px) a box (screen px) must move to clear\n-- Roblox's buttons: they take the band (y under inset.Max.Y) left of inset.Min.X and right of inset.Max.X; 0 when the\n-- box does not reach them (or there is no top bar)\nfunction GameplayHUDNew.topBarPush(box: TopBox, inset: Rect, gap: number): number\n\tlocal band = inset.Max.Y\n\tif band <= 0 or box.Y >= band then\n\t\treturn 0\n\tend\n\tif box.X >= inset.Min.X and box.X + box.W <= inset.Max.X then\n\t\treturn 0\n\tend\n\treturn band + gap - box.Y\nend\n\n-- (2026-11-14, audit client_ui_hud#28; DECISIONS_OVERNIGHT Round 7) TopBarClear: the TopRow parts of `root` that reach Roblox's\n-- buttons move below the band (their Position's Y offset; each keeps its push in a TopBarPush attribute). `screen` =\n-- the HUD ScreenGui's box in screen px (AbsolutePosition / AbsoluteSize), `inset` = GuiService.TopbarInset. Returns\n-- the pushes made (part name -> px).\nfunction GameplayHUDNew.clearTopBar(root: GuiObject, screen: TopBox, inset: Rect, gap: number?): { [string]: number }\n\tlocal pushed: { [string]: number } = {}\n\tlocal rootBox = GameplayHUDNew.layoutBox(root, screen)\n\tfor _, name in GameplayHUDNew.TopRow do\n\t\tlocal part = root:FindFirstChild(name)\n\t\tif part ~= nil and part:IsA(\"GuiObject\") and part.Visible then\n\t\t\tlocal push = math.ceil(GameplayHUDNew.topBarPush(GameplayHUDNew.layoutBox(part, rootBox), inset, gap or GameplayHUDNew.TopBarGap))\n\t\t\tif push > 0 then\n\t\t\t\tlocal p = part.Position\n\t\t\t\tpart.Position = UDim2.new(p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset + push)\n\t\t\t\tpart:SetAttribute(\"TopBarPush\", push)\n\t\t\t\tpushed[name] = push\n\t\t\tend\n\t\tend\n\tend\n\treturn pushed\nend\n\nfunction GameplayHUDNew.new(options: Options): GameplayHUDNew?\n"
+   ]
+  ]
+ },
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.ServerStatus",
+  "Base": 991531194,
+  "After": 3578945920,
+  "Swaps": [
+   [
+    "\t\tlocal position = UDim2.fromScale(\n\t\t\thome.X.Scale - (scale - 1) * px / 2 / math.max(parent.AbsoluteSize.X, 1),\n\t\t\thome.Y.Scale + (scale - 1) * py / 2 / math.max(parent.AbsoluteSize.Y, 1)\n\t\t)\n",
+    "\t\t-- (2026-11-14, audit client_ui_hud#28; DECISIONS_OVERNIGHT Round 7) the home's offsets stay (a TopBarClear push; today's\n\t\t-- template has none, so the place is the same)\n\t\tlocal position = UDim2.new(\n\t\t\thome.X.Scale - (scale - 1) * px / 2 / math.max(parent.AbsoluteSize.X, 1),\n\t\t\thome.X.Offset,\n\t\t\thome.Y.Scale + (scale - 1) * py / 2 / math.max(parent.AbsoluteSize.Y, 1),\n\t\t\thome.Y.Offset\n\t\t)\n"
+   ]
+  ]
+ }
+]

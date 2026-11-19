@@ -1,0 +1,14 @@
+[
+{
+"old": "\t* Eliminations (DamageService.Eliminated) respawn after the delay (SetDelay; MatchService sets the\n\t  mode's RespawnRules.Delay, default PlayerConfig.Respawn.Time), only while enabled.\n\t* New combatants get their first spawn as soon as respawns are enabled; SpawnNow forces a spawn.",
+"new": "\t* Eliminations (DamageService.Eliminated) respawn after the delay (SetDelay; MatchService sets the\n\t  mode's RespawnRules.Delay, default PlayerConfig.Respawn.Time), only while enabled. (2026-10-11, user request:\n\t  auto respawn 5 s after the death screen's countdown reached 0) The delay ends at the READY time (the countdown's\n\t  0; RESPAWN NOW is allowed from then: GetReadyTime, record attribute RespawnReadyAt); a PLAYER's automatic\n\t  respawn (GetRespawnTime, RespawnAt) comes PlayerConfig.Respawn.RespawnNow.AutoGrace s later, a bot's at once.\n\t* New combatants get their first spawn as soon as respawns are enabled; SpawnNow forces a spawn."
+},
+{
+"old": "\n-- ServerTime of the pending respawn; nil when alive, spawning, or while respawns are disabled.\nfunction RespawnService:GetRespawnTime(combatantId: CombatantId): number?",
+"new": "\n-- ServerTime of the pending (automatic) respawn; nil when alive, spawning, or while respawns are disabled.\nfunction RespawnService:GetRespawnTime(combatantId: CombatantId): number?"
+},
+{
+"old": "\treturn current(\"GetRespawnTime\"):GetRespawnTime(combatantId)\nend",
+"new": "\treturn current(\"GetRespawnTime\"):GetRespawnTime(combatantId)\nend\n\n--[[\n\t(+, 2026-10-11, respawn grace) ServerTime from which the pending respawn may be asked for (the death screen's\n\tcountdown ends; MatchService RespawnNowRules): GetRespawnTime minus a player's PlayerConfig.Respawn.RespawnNow\n\t.AutoGrace, = GetRespawnTime for bots; nil whenever GetRespawnTime is nil.\n]]\nfunction RespawnService:GetReadyTime(combatantId: CombatantId): number?\n\treturn current(\"GetReadyTime\"):GetReadyTime(combatantId)\nend"
+}
+]

@@ -1,0 +1,1447 @@
+--!strict
+--[[
+	SplattedScreen — the splatted (death) screen on the designer's SplattedScreen (Figma "Splatoon UI"
+	Group 310), animated like INKWAVE (src/fx/screenfx.js _simFlood / _startReveal, src/ui/hud.js
+	showSplatted). The snapshot's DeathScreen widget (Chat 29), moved onto the wave H kit by Chat 34: it
+	drives the UiScreens clone of the screen IN PLACE (stripped of scripts, scaled by UiScale, shown and
+	hidden through UiScreens by the host's SetShown) instead of cloning the template into its own guis.
+
+	* Flood (Screen.InkBorder, tinted with the KILLER's ink): the ink rushes in from every edge and covers
+	  the screen in 0.24 s, holds to 0.5 s, then recedes into the goo frame (the frame grows out of a closed
+	  window at the centre while solid ink panels keep the outside covered).
+	* Drips (InkBorder.Drips): they ooze out from behind the frame's top edge and keep lengthening until the
+	  respawn. A drip with the attributes PixelSize (Vector2, the image's pixel size), StretchFrom and
+	  StretchTo (pixel rows of its stem) grows by stretching only that stem, so its drop keeps its shape.
+	* Card (SplatBanner): springs in at 0.15 s (0.6 s from 40 % scale, -8 deg, transparent); the weapon disc
+	  pops at 0.3 s and shows the killer's weapon model (MatchHud/WeaponIcon; a pictogram for weapons
+	  without a model); the name and weapon come from the elimination; the splat and the badge take the
+	  killer's ink; the badge counts the respawn down with a bump each second.
+	* RESPAWN NOW (SplatBanner.RespawnPrompt; Chat 40): GREYED OUT with the countdown ("RESPAWN IN 4") until
+	  PlayerConfig.Respawn.RespawnNow.MinDelay seconds after the splat (2.5 s: 2-3 s left of the 5 s timer),
+	  then GREEN "RESPAWN NOW" with a pop and the ready cue; the bar fills toward the automatic respawn. A
+	  click / tap (UiFx handle; an early click gets the error cue) or the Jump input (Space / gamepad A, the key
+	  cap; TryRespawnNow) calls host.RequestRespawnNow while host.CanRespawn allows it (MatchHud sends the
+	  RequestRespawnNow message — MatchService decides — and starts the respawn splatter). The screen frees the
+	  cursor while shown (ScreenPolicy).
+	* The respawn itself is MatchHud's RespawnFlow (Chat 40): the ink splatter covers this screen, which is
+	  then hidden at once under the cover (Hide(true)); the old own-ink reveal is retired.
+	* "Hold [key] to plan a Super Jump" (Screen.SuperJumpHint) under the card from 1.2 s.
+	Without the screen (no designer templates) there is no splatted screen (warned once); the rest of the
+	HUD keeps working. Owners: Chat 14 / 29 (widget), Chat 34 (kit hosting), Chat 40 (RESPAWN NOW states).
+	(2026-10-06, user request: Figma "DeathScreen" is the live SplattedScreen; Group 310 is parked in Drafts and
+	still drivable) The screen's layout is read from its parts:
+	  * Screen.Border (instead of InkBorder): the slime border tiles, WHITE art painted with the killer's ink
+	    (each tile's "Shine" child, attribute NoTint, stays white); the border's "BaseShade" attribute gives the
+	    flood panels its outer tone. No drips of their own (they are in the art).
+	  * Screen.SplatCard (instead of SplatBanner): KillerName; SplattedBy; Splat and Droplet (attribute InkTint:
+	    painted with the killer's ink, their Shine children stay white); AvatarWell.AvatarClip.Photo shows the
+	    killer's avatar headshot (DeathInfo.KillerUserId; the Glyph person icon without one); Countdown.Well
+	    .Seconds counts the respawn down; RespawnLabel + the countdown are RESPAWN NOW: "Respawn" (dimmed) until
+	    MinDelay, then green "Respawn Now" with a pop, the ready cue and the Jump key on a key cap (a copy of the
+	    hint's TabKey) at the countdown's corner; a click / tap on the countdown or the Jump input respawns;
+	    "Respawning..." once asked.
+	  * Screen.SuperJumpHint: Pill.Outline.HoldLabel ("Hold" / "Tap") and TabKey.Keycap.Key.
+	(2026-10-07, user request: "make the gooey border have a tween effect like the video reference") The
+	Deathscreen layout's goo (gooScale): the screen is covered in the killer's ink at once, a hole pops open just
+	after it and grows into the frame with a little overshoot, then, while the countdown runs, the frame slowly
+	closes in and wobbles. Its drips (Screen.Border.Drips: the art's own drips, cut out of the top tiles, each a
+	tint picture and a white Shine picture with the attributes PixelSize / StretchFrom / StretchTo / DH / Grow /
+	Start) hang as drawn, then from Start stretch by Grow design px until the respawn: their stems lengthen and the
+	drops keep their shape (gooDripLength).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Catalog = require(script.Parent.Parent.Parent.Catalog)
+local Create = require(script.Parent.Parent.Parent.UI.Create)
+local Easing = require(script.Parent.Parent.Parent.ViewModels.Easing)
+local Fade = require(script.Parent.Parent.Parent.UI.Fade)
+local Icons = require(script.Parent.Parent.Parent.UI.Icons)
+local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)
+local Theme = require(script.Parent.Parent.Parent.Theme)
+local UiFx = require(script.Parent.Parent.Parent.Parent.Parent.UI.UiFx)
+local WeaponIcon = require(script.Parent.Parent.WeaponIcon)
+
+-- What the screen needs from its owner (MatchHud; specs pass their own).
+export type Host = {
+	LocalColor: () -> Color3, -- the player's own ink (the progress bar)
+	RequestRespawnNow: (() -> ())?, -- nil: RESPAWN NOW sends nothing
+	-- show / hide the screen (default: the gui's Enabled); `instant`: no transition (under the respawn cover)
+	SetShown: ((shown: boolean, instant: boolean?) -> ())?,
+	IsHudVisible: (() -> boolean)?, -- false while the HUD is hidden (menus): the screen hides too
+	CanRespawn: (() -> boolean)?, -- (Chat 40) false once the respawn transition is under way
+}
+
+export type FrameInfo = { Now: number, ServerNow: number }
+
+local COLOR = Theme.Color
+local TIME = Theme.Time
+local WHITE = Color3.new(1, 1, 1)
+local DESIGN_W, DESIGN_H = 1920, 1080
+
+local OFF_SCREEN = 2 -- goo-frame scale at which the frame lies entirely outside the screen
+local BASE_SHADE = 204 / 255 -- the template ink's base grey (border edges): the solid panels match it
+local FEATHER = 0.035 -- screen fraction over which the solid panels fade into the scaled frame's edge
+local DISC_BG = Color3.fromRGB(232, 232, 232) -- the weapon disc face (icon holes)
+local WAITING_FACE = Color3.fromRGB(150, 150, 150) -- RESPAWN NOW face before it arms (greyed out)
+local READY_FACE = Color3.fromRGB(64, 220, 96) -- (Chat 40) RESPAWN NOW is usable: green
+local WAITING_DIM = 0.25 -- the greyed-out button's extra transparency (the countdown stays readable)
+local READY_SOUND = "SpecialReady" -- (Chat 40) AudioConfig cue (sparkle) when the button turns green
+local READY_POP_TIME = 0.35 -- the button pops (1.14 -> 1) as it turns green
+local CARD_IN, CARD_TIME = 0.15, 0.6 -- INKWAVE iw-spl-in
+local DISC_IN, DISC_TIME = 0.3, 0.55 -- INKWAVE iw-pop
+local PROMPT_IN, PROMPT_TIME = 0.45, 0.45
+local HINT_IN, HINT_TIME = 1.2, 0.5 -- INKWAVE iw-in-up, delay 1.2 s
+local BUMP_TIME = 0.32 -- INKWAVE BUMP (countdown number 1.5 -> 1)
+local PRESS_TIME = 0.3
+local PENDING_TIMEOUT = 2 -- an unanswered RESPAWN NOW re-arms after this long
+-- Drips: length (design px) = speed * (t - start); speed scales with the authored drip length.
+local DRIP_SPEED = 0.38 -- authored lengths per second
+local DRIP_MIN_SPEED, DRIP_MAX_SPEED = 22, 90 -- design px per second
+local DRIP_MAX_STRETCH = 2.8 -- longest drip = this many authored lengths
+local DRIP_MAX_LENGTH = 540 -- design px (half the screen height)
+-- (2026-10-07) The Deathscreen layout's goo (the user's reference video): covered, a hole pops open and grows into
+-- the frame (overshooting a little), settles, then the frame creeps in and wobbles until the respawn.
+local GOO_HOLD = 0.08 -- s fully covered
+local GOO_POP, GOO_POP_SIZE = 0.05, 0.33 -- the hole pops to a third of the frame
+local GOO_OPEN, GOO_OVERSHOOT = 0.35, 1.03 -- then grows a little past the frame
+local GOO_SETTLE = 0.2 -- and settles on it
+local GOO_CREEP = 0.05 -- the frame closes in by this much by the respawn
+local GOO_WOBBLE, GOO_WOBBLE_HZ = 0.004, 1.3 -- the frame's slow jelly wobble
+local GOO_FEATHER = 0.015 -- the flood panels' soft edge at full size (thinner than the frame's band)
+
+export type RespawnNowRules = { Enabled: boolean, MinDelay: number, MinRemaining: number }
+
+local RESPAWN_NOW: RespawnNowRules = PlayerConfig.Respawn.RespawnNow
+
+export type DeathInfo = {
+	KillerName: string?,
+	WeaponId: string?,
+	SubWeaponId: string?,
+	SpecialId: string?,
+	SourceKind: string?,
+	Color: Color3,
+	RespawnAt: number?, -- server time
+	DiedAt: number, -- server time
+	KillerUserId: number?, -- (2026-10-06) the killer's avatar (headshot on the Deathscreen layout's AvatarWell)
+}
+
+export type RespawnNowState = "Hidden" | "Waiting" | "Ready"
+
+type DripParts = { Top: ImageLabel, Stem: ImageLabel, Bottom: ImageLabel, Rows: number, From: number, To: number }
+
+type Drip = {
+	Image: ImageLabel,
+	Ratio: UIAspectRatioConstraint?,
+	RestRatio: number,
+	RestSize: UDim2,
+	Anchor: Vector2,
+	Length: number, -- authored length, design px
+	Speed: number, -- design px per second
+	Start: number, -- seconds after the splat
+	MaxStretch: number,
+	Parts: DripParts?,
+	Shown: number, -- last applied length factor (-1 = never)
+	RestPosition: UDim2,
+	Grow: number?, -- (2026-10-07) Deathscreen drips: design px they stretch by until the respawn (hang as drawn first)
+}
+
+type View = {
+	Gui: ScreenGui,
+	Frame: GuiObject,
+	FloodScale: UIScale,
+	Images: { ImageLabel },
+	Drips: { Drip },
+	Panels: { Frame }, -- top, bottom, left, right
+	Feathers: { UIGradient }, -- the panels' soft inner edges
+	Banner: GuiObject?,
+	BannerScale: UIScale?,
+	BannerParts: { GuiObject },
+	Splat: ImageLabel?,
+	Disc: GuiObject?,
+	DiscScale: UIScale?,
+	Icon: Frame?,
+	IconHolder: GuiObject?,
+	Tag: GuiObject?,
+	Name: GuiObject?,
+	Weapon: GuiObject?,
+	Badge: ImageLabel?,
+	Count: GuiObject?,
+	CountScale: UIScale?,
+	Prompt: GuiObject?,
+	PromptScale: UIScale?,
+	Button: GuiButton?,
+	ButtonFace: GuiObject?,
+	ButtonLabel: GuiObject?,
+	Bar: GuiObject?,
+	Fill: GuiObject?,
+	FillHeight: UDim,
+	KeyCap: GuiObject?,
+	KeyText: TextLabel?,
+	Hint: GuiObject,
+	HintScale: UIScale,
+	HintPrefix: TextLabel?,
+	HintKeyCap: GuiObject?,
+	HintKey: TextLabel?,
+	Fades: { [Instance]: number }, -- last Fade.apply value per root (skips unchanged frames)
+	-- (2026-10-06) the Deathscreen layout
+	Layout: string, -- "Group310" | "Deathscreen"
+	BaseShade: number, -- the border's outer tone (the flood panels' colour = ink * BaseShade)
+	Tinted: { ImageLabel }, -- card art painted with the killer's ink (InkTint)
+	Photo: ImageLabel?, -- the killer's headshot
+	Glyph: GuiObject?, -- the person icon shown without a headshot
+	RespawnLabel: GuiObject?, -- "Respawn" / "Respawn Now" / "Respawning..."
+	RespawnLabelScale: UIScale?,
+}
+
+export type Inspection = {
+	Built: boolean,
+	Flood: number, -- goo-frame scale (0 = fully flooded, 1 = the authored frame)
+	RespawnNow: RespawnNowState,
+	Pending: boolean,
+	Count: string,
+	InkColor: Color3?,
+	Visible: boolean,
+	Drip: number?, -- length factor of the first drip (1 = authored length)
+	ButtonText: string, -- (Chat 40) "RESPAWN IN 3" / "RESPAWN NOW" / "RESPAWNING..."
+	ButtonFace: string?, -- (Chat 40) the face colour as hex ("40dc60" = green, "969696" = grey)
+	ReadyAt: number?, -- (Chat 40) animation time the button turned green (nil: not yet in this death)
+	Layout: string?, -- (2026-10-06) "Group310" | "Deathscreen"
+	Avatar: string?, -- (2026-10-06) the headshot shown on the AvatarWell ("" = the person icon)
+}
+
+export type DeathScreen = {
+	Show: (self: DeathScreen, info: DeathInfo, now: number) -> (),
+	Update: (self: DeathScreen, info: DeathInfo) -> (),
+	Hide: (self: DeathScreen, instant: boolean?) -> (),
+	IsShowing: (self: DeathScreen) -> boolean,
+	GetTint: (self: DeathScreen) -> number,
+	GetHeadline: (self: DeathScreen) -> string,
+	SetHintKey: (self: DeathScreen, key: string) -> (),
+	SetRespawnKey: (self: DeathScreen, key: string) -> (),
+	TryRespawnNow: (self: DeathScreen, now: number?) -> boolean,
+	WantsCursor: (self: DeathScreen) -> boolean,
+	Inspect: (self: DeathScreen) -> Inspection,
+	Step: (self: DeathScreen, frame: FrameInfo) -> (),
+	Destroy: (self: DeathScreen) -> (),
+	_host: Host,
+	_source: () -> ScreenGui?,
+	_view: View?,
+	_warned: boolean,
+	_shown: boolean,
+	_connections: { RBXScriptConnection },
+	_info: DeathInfo?,
+	_headline: string,
+	_shownAt: number,
+	_lastNow: number,
+	_tint: number,
+	_flood: number,
+	_inkColor: Color3?,
+	_countText: string,
+	_countShown: boolean,
+	_bumpAt: number,
+	_pendingAt: number?,
+	_pressedAt: number,
+	_respawnState: RespawnNowState,
+	_readyAt: number?, -- (Chat 40) when the button turned green in this death
+	_buttonText: string,
+	_buttonFace: Color3?,
+	_hintKey: string,
+	_respawnKey: string,
+	_promptShown: boolean,
+}
+
+local DeathScreenModule = {}
+
+------------------------------------------------------------------------------------------------
+-- Pure timeline (unit-tested by Tests/Hud/SplattedScreen.spec)
+------------------------------------------------------------------------------------------------
+
+-- Goo-frame scale `t` seconds after the splat: OFF_SCREEN -> 0 (flooded), hold, -> 1 (the frame).
+function DeathScreenModule.floodScale(t: number): number
+	if t < TIME.FloodSurge then
+		return Easing.lerp(OFF_SCREEN, 0, Easing.inOutSine(t / TIME.FloodSurge))
+	elseif t < TIME.FloodHold then
+		return 0
+	end
+	return Easing.outCubic((t - TIME.FloodHold) / TIME.FloodRecede)
+end
+
+-- (2026-10-07) The Deathscreen layout's goo-frame scale `t` seconds after the splat (0 = covered, 1 = the frame);
+-- `total` = seconds from the splat to the respawn (the creep ends there).
+function DeathScreenModule.gooScale(t: number, total: number): number
+	if t < GOO_HOLD then
+		return 0
+	end
+	local u = t - GOO_HOLD
+	if u < GOO_POP then
+		return GOO_POP_SIZE * Easing.outQuad(u / GOO_POP)
+	end
+	u -= GOO_POP
+	if u < GOO_OPEN then
+		return Easing.lerp(GOO_POP_SIZE, GOO_OVERSHOOT, Easing.outQuad(u / GOO_OPEN))
+	end
+	u -= GOO_OPEN
+	if u < GOO_SETTLE then
+		return Easing.lerp(GOO_OVERSHOOT, 1, Easing.inOutSine(u / GOO_SETTLE))
+	end
+	u -= GOO_SETTLE
+	local settled = GOO_HOLD + GOO_POP + GOO_OPEN + GOO_SETTLE
+	local creep = GOO_CREEP * Easing.inOutSine(math.clamp(u / math.max(0.5, total - settled), 0, 1))
+	local wobble = GOO_WOBBLE * math.sin(u * GOO_WOBBLE_HZ * 2 * math.pi) * math.clamp(u / 0.6, 0, 1)
+	return 1 - creep + wobble
+end
+
+-- (2026-10-07) A Deathscreen drip's length factor (1 = as drawn): from `start` it stretches steadily by `grow` design
+-- px until the respawn (`total` s after the splat); `length` = its picture's design height.
+function DeathScreenModule.gooDripLength(t: number, start: number, total: number, grow: number, length: number): number
+	if length <= 0 or grow <= 0 then
+		return 1
+	end
+	local u = math.clamp((t - start) / math.max(0.5, total - start), 0, 1)
+	return 1 + grow * u / length
+end
+
+-- Drip length as a factor of its authored length, `t` seconds after the splat (0 = hidden).
+function DeathScreenModule.dripLength(t: number, start: number, speed: number, length: number, maxStretch: number): number
+	if length <= 0 then
+		return 0
+	end
+	return math.clamp(speed * (t - start) / length, 0, maxStretch)
+end
+
+-- What RESPAWN NOW shows for `info` at server time `serverNow` (the server decides on its own).
+function DeathScreenModule.respawnNowState(info: DeathInfo?, serverNow: number, rules: RespawnNowRules?): RespawnNowState
+	local config = rules or RESPAWN_NOW
+	if info == nil or not config.Enabled or info.RespawnAt == nil then
+		return "Hidden"
+	end
+	if (info.RespawnAt :: number) - serverNow <= config.MinRemaining then
+		return "Hidden" -- the automatic respawn is about to happen anyway
+	end
+	if serverNow - info.DiedAt < config.MinDelay then
+		return "Waiting"
+	end
+	return "Ready"
+end
+
+-- (Chat 40) The button's words: the automatic respawn's countdown while greyed out ("RESPAWN IN 3").
+function DeathScreenModule.buttonText(state: RespawnNowState, pending: boolean, remaining: number): string
+	if pending then
+		return "RESPAWNING..."
+	elseif state == "Waiting" then
+		return string.format("RESPAWN IN %d", math.max(1, math.ceil(remaining)))
+	end
+	return "RESPAWN NOW"
+end
+
+-- (2026-10-06) The Deathscreen layout's label under the countdown: the countdown already shows the seconds.
+function DeathScreenModule.respawnLabelText(state: RespawnNowState, pending: boolean): string
+	if pending then
+		return "Respawning..."
+	elseif state == "Ready" then
+		return "Respawn Now"
+	end
+	return "Respawn"
+end
+
+-- (Chat 40) The button's face: grey while it waits, green once usable.
+function DeathScreenModule.buttonFace(state: RespawnNowState): Color3
+	return if state == "Ready" then READY_FACE else WAITING_FACE
+end
+
+-- (name line, weapon line, pictogram)
+function DeathScreenModule.headlineFor(info: DeathInfo): (string, string, string)
+	if info.KillerName ~= nil and info.KillerName ~= "" then
+		if info.SpecialId ~= nil and info.SpecialId ~= "" then
+			return info.KillerName, Catalog.specialName(info.SpecialId), Icons.forSpecial(info.SpecialId)
+		elseif info.SubWeaponId ~= nil and info.SubWeaponId ~= "" and info.SourceKind == "Bomb" then
+			return info.KillerName, Catalog.subName(info.SubWeaponId), "Bomb"
+		elseif info.SourceKind == "Environment" then
+			-- (Chat 42) a sea / fall splat credited to the last attacker: no weapon did it (was a blank weapon
+			-- line and the Shooter pictogram); the kill feed shows the same skull
+			return info.KillerName, "The sea", "Skull"
+		end
+		return info.KillerName, Catalog.weapon(info.WeaponId).Name, Icons.forWeapon(info.WeaponId)
+	end
+	if info.SourceKind == "EnemyInk" then
+		return "Enemy ink", "", "Droplet"
+	elseif info.SourceKind == "Environment" then
+		return "The sea", "", "Skull"
+	end
+	return "Splatted!", "", "Skull"
+end
+
+------------------------------------------------------------------------------------------------
+-- Template plumbing
+------------------------------------------------------------------------------------------------
+
+local function uiScale(parent: Instance, name: string): UIScale
+	local existing = parent:FindFirstChild(name)
+	if existing ~= nil and existing:IsA("UIScale") then
+		return existing
+	end
+	local scale = Instance.new("UIScale")
+	scale.Name = name
+	scale.Parent = parent
+	return scale
+end
+
+local function setTexts(container: Instance?, text: string)
+	if container == nil then
+		return
+	end
+	if container:IsA("TextLabel") then
+		container.Text = text
+	elseif container:IsA("TextButton") then
+		container.Text = text
+	end
+	for _, descendant in container:GetDescendants() do
+		if descendant:IsA("TextLabel") then
+			descendant.Text = text
+		end
+	end
+end
+
+local function guiChild(parent: Instance?, name: string, recursive: boolean?): GuiObject?
+	local found = if parent ~= nil then parent:FindFirstChild(name, recursive == true) else nil
+	return if found ~= nil and found:IsA("GuiObject") then found else nil
+end
+
+local function imageChild(parent: Instance?, name: string): ImageLabel?
+	local found = if parent ~= nil then parent:FindFirstChild(name) else nil
+	return if found ~= nil and found:IsA("ImageLabel") then found else nil
+end
+
+local function textChild(parent: Instance?, name: string): TextLabel?
+	local found = if parent ~= nil then parent:FindFirstChild(name) else nil
+	return if found ~= nil and found:IsA("TextLabel") then found else nil
+end
+
+-- A solid flood panel outside the scaled frame; its gradient fades it into the frame's edge
+-- (`rotation` points from the screen edge toward the centre).
+local function panel(parent: Instance, name: string, anchor: Vector2, position: UDim2, z: number, rotation: number): (Frame, UIGradient)
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BorderSizePixel = 0
+	frame.BackgroundColor3 = COLOR.BravoFallback
+	frame.AnchorPoint = anchor
+	frame.Position = position
+	frame.Size = UDim2.fromScale(0, 0)
+	frame.ZIndex = z
+	frame.Visible = false
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = rotation
+	gradient.Parent = frame
+	frame.Parent = parent
+	return frame, gradient
+end
+
+local function label(parent: Instance, name: string, text: string, size: UDim2, z: number, color: Color3): TextLabel
+	local textLabel = Instance.new("TextLabel")
+	textLabel.Name = name
+	textLabel.BackgroundTransparency = 1
+	textLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	textLabel.Position = UDim2.fromScale(0.5, 0.5)
+	textLabel.Size = size
+	textLabel.FontFace = Theme.Font.Display
+	textLabel.TextScaled = true
+	textLabel.TextColor3 = color
+	textLabel.Text = text
+	textLabel.ZIndex = z
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 100
+	limit.Parent = textLabel
+	textLabel.Parent = parent
+	return textLabel
+end
+
+-- Fallback when the template has no RespawnButton.KeyCap (the authored one is preferred).
+local function buildKeyCap(button: Instance): (GuiObject, TextLabel)
+	local cap = Instance.new("Frame")
+	cap.Name = "KeyCap"
+	cap.BorderSizePixel = 0
+	cap.BackgroundColor3 = COLOR.Ink
+	cap.AnchorPoint = Vector2.new(0.5, 0.5)
+	cap.Position = UDim2.fromScale(0.96, 0.06)
+	cap.Size = UDim2.fromScale(0.2, 0.46)
+	cap.Rotation = 6
+	cap.ZIndex = 30
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.25, 0)
+	corner.Parent = cap
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = COLOR.White
+	stroke.Thickness = 3
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke:SetAttribute("BaseThickness", 3)
+	stroke.Parent = cap
+	local key = label(cap, "Key", "", UDim2.fromScale(0.82, 0.62), 31, COLOR.White)
+	cap.Parent = button
+	return cap, key
+end
+
+-- Fallback when the template has no Screen.SuperJumpHint.
+local function buildHint(screen: Instance): GuiObject
+	local hint = Instance.new("Frame")
+	hint.Name = "SuperJumpHint"
+	hint.BorderSizePixel = 0
+	hint.BackgroundColor3 = COLOR.Ink
+	hint.BackgroundTransparency = 0.1
+	hint.AnchorPoint = Vector2.new(0.5, 1)
+	hint.Position = UDim2.fromScale(0.5, 1 - 14 / DESIGN_H)
+	hint.Size = UDim2.fromScale(560 / DESIGN_W, 46 / DESIGN_H)
+	hint.ZIndex = 80
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.AspectRatio = 560 / 46
+	ratio.Parent = hint
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = hint
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0.015, 0)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = hint
+	local prefix = label(hint, "Prefix", "Hold", UDim2.fromScale(0.1, 0.56), 81, COLOR.White)
+	prefix.LayoutOrder = 1
+	local cap = Instance.new("Frame")
+	cap.Name = "KeyCap"
+	cap.BorderSizePixel = 0
+	cap.BackgroundColor3 = COLOR.White
+	cap.Size = UDim2.fromScale(0.11, 0.66)
+	cap.LayoutOrder = 2
+	cap.ZIndex = 81
+	local capCorner = Instance.new("UICorner")
+	capCorner.CornerRadius = UDim.new(0.25, 0)
+	capCorner.Parent = cap
+	label(cap, "Key", "TAB", UDim2.fromScale(0.8, 0.7), 82, COLOR.Ink)
+	cap.Parent = hint
+	local suffix = label(hint, "Suffix", "to plan a Super Jump", UDim2.fromScale(0.55, 0.56), 81, COLOR.White)
+	suffix.LayoutOrder = 3
+	hint.Parent = screen
+	return hint
+end
+
+local function hashUnit(index: number, salt: number): number
+	local x = math.sin(index * 12.9898 + salt * 78.233) * 43758.5453
+	return x - math.floor(x)
+end
+
+-- Splits a drip into a fixed top, a stretchable stem and a fixed drop (same image, ImageRect parts).
+local function splitDrip(image: ImageLabel): DripParts?
+	local size = image:GetAttribute("PixelSize")
+	local from = image:GetAttribute("StretchFrom")
+	local to = image:GetAttribute("StretchTo")
+	if typeof(size) ~= "Vector2" or type(from) ~= "number" or type(to) ~= "number" then
+		return nil
+	end
+	local width, rows = math.floor(size.X), math.floor(size.Y)
+	if width <= 0 or rows <= 0 or from < 0 or to <= from or to > rows then
+		return nil
+	end
+	local function part(name: string, offset: number, height: number): ImageLabel
+		local piece = Instance.new("ImageLabel")
+		piece.Name = name
+		piece.BackgroundTransparency = 1
+		piece.Image = image.Image
+		piece.ImageColor3 = image.ImageColor3
+		piece.ImageRectOffset = Vector2.new(0, offset)
+		piece.ImageRectSize = Vector2.new(width, height)
+		piece.ScaleType = Enum.ScaleType.Stretch
+		piece.ZIndex = image.ZIndex
+		if image:GetAttribute("NoTint") == true then
+			piece:SetAttribute("NoTint", true) -- (2026-10-07) a drip's Shine stays white
+		end
+		piece.Parent = image
+		return piece
+	end
+	local parts: DripParts = {
+		Top = part("InkTop", 0, math.max(from, 1)),
+		Stem = part("InkStem", from, to - from),
+		Bottom = part("InkDrop", to, rows - to),
+		Rows = rows,
+		From = from,
+		To = to,
+	}
+	parts.Top.Visible = from > 0
+	image.ImageTransparency = 1
+	return parts
+end
+
+local function collectDrips(frame: GuiObject): { Drip }
+	local drips: { Drip } = {}
+	local folder = frame:FindFirstChild("Drips")
+	if folder == nil then
+		return drips
+	end
+	local list = folder:GetChildren()
+	table.sort(list, function(a, b)
+		return a.Name < b.Name
+	end)
+	for index, image in list do
+		if not image:IsA("ImageLabel") then
+			continue
+		end
+		local ratio = image:FindFirstChildOfClass("UIAspectRatioConstraint")
+		local designHeight = image:GetAttribute("DH")
+		local length = if type(designHeight) == "number" then designHeight else image.Size.Y.Scale * DESIGN_H + image.Size.Y.Offset
+		-- (2026-10-07) a Deathscreen drip (attribute Grow) has no aspect constraint: it stretches with the screen like
+		-- the border tiles it was cut from
+		local grow = image:GetAttribute("Grow")
+		local start = image:GetAttribute("Start")
+		local growing = type(grow) == "number" and grow > 0
+		local parts = if ratio ~= nil or growing then splitDrip(image) else nil
+		local speed = math.clamp(length * DRIP_SPEED, DRIP_MIN_SPEED, DRIP_MAX_SPEED) * (0.85 + 0.3 * hashUnit(index, 1))
+		table.insert(drips, {
+			Image = image,
+			Ratio = ratio,
+			RestRatio = if ratio ~= nil then ratio.AspectRatio else 1,
+			RestSize = image.Size,
+			Anchor = image.AnchorPoint,
+			Length = length,
+			Speed = speed,
+			Start = if type(start) == "number" then start else TIME.FloodSurge + 0.25 * hashUnit(index, 2),
+			MaxStretch = if growing
+				then 1 + (grow :: number) / math.max(length, 1)
+				elseif parts ~= nil then math.max(1, math.min(DRIP_MAX_STRETCH, DRIP_MAX_LENGTH / math.max(length, 1)))
+				else 1,
+			Parts = parts,
+			Shown = -1,
+			RestPosition = image.Position,
+			Grow = if growing then grow :: number else nil,
+		})
+	end
+	return drips
+end
+
+-- Length factor g: below 1 the drip slides up behind the frame; above 1 its stem stretches.
+local function placeDrip(drip: Drip, g: number)
+	if math.abs(g - drip.Shown) < 1e-4 then
+		return
+	end
+	drip.Shown = g
+	local image = drip.Image
+	image.Visible = g > 0
+	if g <= 0 then
+		return
+	end
+	local stretch = math.max(g, 1)
+	image.AnchorPoint = Vector2.new(drip.Anchor.X, drip.Anchor.Y + math.max(0, 1 - g))
+	local rest = drip.RestSize
+	image.Size = UDim2.new(rest.X.Scale, rest.X.Offset, rest.Y.Scale * stretch, rest.Y.Offset * stretch)
+	-- (2026-10-07) its top stays put: a centre-anchored drip moves down by half of what it grew
+	local grown = (stretch - 1) * drip.Anchor.Y
+	local home = drip.RestPosition
+	image.Position = UDim2.new(home.X.Scale, home.X.Offset, home.Y.Scale + rest.Y.Scale * grown, home.Y.Offset + rest.Y.Offset * grown)
+	if drip.Ratio ~= nil then
+		(drip.Ratio :: UIAspectRatioConstraint).AspectRatio = drip.RestRatio / stretch
+	end
+	local parts = drip.Parts
+	if parts ~= nil then
+		local total = parts.Rows * stretch
+		local top = parts.From / total
+		local bottom = (parts.Rows - parts.To) / total
+		parts.Top.Size = UDim2.new(1, 0, top, 1)
+		parts.Stem.Position = UDim2.fromScale(0, top)
+		parts.Stem.Size = UDim2.new(1, 0, 1 - top - bottom, 1)
+		parts.Bottom.Position = UDim2.fromScale(0, 1 - bottom)
+		parts.Bottom.Size = UDim2.fromScale(1, bottom)
+	end
+end
+
+local function build(gui: ScreenGui): View?
+	local screen = gui:FindFirstChild("Screen")
+	-- (2026-10-06) Group 310's InkBorder, or the Deathscreen layout's Border tiles
+	local frame = guiChild(screen, "InkBorder") or guiChild(screen, "Border")
+	if screen == nil or frame == nil then
+		return nil
+	end
+	local cardScreen = screen :: Instance
+
+	-- Ink
+	frame.AnchorPoint = Vector2.new(0.5, 0.5) -- the flood scales the frame about the screen centre
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	local drips = collectDrips(frame)
+	local images: { ImageLabel } = {}
+	for _, descendant in frame:GetDescendants() do
+		-- (2026-10-06) a "NoTint" picture (the Deathscreen border's Shine layers) keeps its own colours
+		if descendant:IsA("ImageLabel") and descendant:GetAttribute("NoTint") ~= true then
+			table.insert(images, descendant)
+		end
+	end
+	local shadeAttribute = frame:GetAttribute("BaseShade")
+	local baseShade = if type(shadeAttribute) == "number" then shadeAttribute else BASE_SHADE
+	local z = frame.ZIndex + 1 -- above the ink border, below the card (same gui)
+	local panels: { Frame } = {}
+	local feathers: { UIGradient } = {}
+	local floodPanels: { { Name: string, Anchor: Vector2, Position: UDim2, Rotation: number } } = {
+		{ Name = "FloodTop", Anchor = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Rotation = 90 },
+		{ Name = "FloodBottom", Anchor = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Rotation = 270 },
+		{ Name = "FloodLeft", Anchor = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Rotation = 0 },
+		{ Name = "FloodRight", Anchor = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Rotation = 180 },
+	}
+	for _, spec in floodPanels do
+		local made, gradient = panel(screen, spec.Name, spec.Anchor, spec.Position, z, spec.Rotation)
+		table.insert(panels, made)
+		table.insert(feathers, gradient)
+	end
+
+	-- Card (2026-10-06: Group 310's SplatBanner, or the Deathscreen layout's SplatCard)
+	local banner = guiChild(cardScreen, "SplatBanner") or guiChild(cardScreen, "SplatCard")
+	local deathscreen = banner ~= nil and banner.Name == "SplatCard"
+	local prompt = guiChild(cardScreen, "RespawnPrompt", true)
+	local respawnLabel = if deathscreen then guiChild(banner, "RespawnLabel") else nil
+	local bannerParts: { GuiObject } = {}
+	if banner ~= nil then
+		for _, piece in banner:GetChildren() do
+			-- the RESPAWN NOW parts fade on their own (stepPrompt)
+			if piece:IsA("GuiObject") and piece ~= prompt and piece ~= respawnLabel then
+				table.insert(bannerParts, piece)
+			end
+		end
+	end
+	local disc = guiChild(banner, "WeaponIcon")
+	local iconHolder = guiChild(disc, "Icon")
+	local icon: Frame? = nil
+	if iconHolder ~= nil then
+		icon = iconHolder:FindFirstChild("Pictogram") :: Frame?
+		if icon == nil then
+			icon = Icons.create(iconHolder, "Squid", COLOR.Ink, DISC_BG)
+			;(icon :: Frame).Name = "Pictogram"
+		end
+	end
+	local badge = imageChild(banner, "Badge")
+	local count = guiChild(badge, "Count")
+	local buttonInstance = if prompt ~= nil then prompt:FindFirstChild("RespawnButton") else nil
+	local button: GuiButton? = if buttonInstance ~= nil and buttonInstance:IsA("GuiButton") then buttonInstance else nil
+	-- (2026-10-06) Deathscreen: the countdown well counts down; the countdown and its label are RESPAWN NOW (an
+	-- invisible press area over both)
+	local countdown = if deathscreen then guiChild(banner, "Countdown") else nil
+	if countdown ~= nil then
+		count = guiChild(guiChild(countdown, "Well"), "Seconds") or count
+		local hit = Instance.new("TextButton")
+		hit.Name = "RespawnButton"
+		hit.BackgroundTransparency = 1
+		hit.BorderSizePixel = 0
+		hit.Text = ""
+		hit.AnchorPoint = Vector2.new(0.5, 0.5)
+		-- the well (150 x 150) and the label under it (236 x 63.5, centred 97.5 lower): one box in the well's scale
+		hit.Position = UDim2.fromScale(0.5, 0.681)
+		hit.Size = UDim2.fromScale(1.573, 1.362)
+		hit.ZIndex = 40
+		hit.Parent = countdown
+		button = hit
+	end
+	local bar = guiChild(prompt, "ProgressBar")
+	local fill = guiChild(bar, "Fill")
+	local keyCap: GuiObject? = nil
+	local keyText: TextLabel? = nil
+	if button ~= nil then
+		button.AutoButtonColor = false
+		button.Selectable = false -- gamepads press A (Jump) instead of selecting it
+		local legacy = button:FindFirstChild("PressScale")
+		if legacy ~= nil then
+			legacy:Destroy() -- UiFx's UiFxScale drives the button's hover / press scale
+		end
+		keyCap = guiChild(button, "KeyCap")
+		keyText = textChild(keyCap, "Key")
+		if countdown ~= nil and (keyCap == nil or keyText == nil) then
+			-- (2026-10-06) Deathscreen: the hint's key cap, copied onto the countdown's corner
+			local tab = cardScreen:FindFirstChild("SuperJumpHint")
+			local source = if tab ~= nil then tab:FindFirstChild("TabKey", true) else nil
+			if source ~= nil and source:IsA("GuiObject") then
+				local copy = source:Clone()
+				copy.Name = "RespawnKey"
+				copy.AnchorPoint = Vector2.new(0.5, 0.5)
+				copy.Position = UDim2.fromScale(0.88, 0.12)
+				copy.Size = UDim2.fromScale(0.42, 0.24)
+				copy.Rotation = 8
+				copy.ZIndex = 41
+				copy.Visible = false
+				copy.Parent = countdown
+				keyCap = copy
+				local key = copy:FindFirstChild("Key", true)
+				keyText = if key ~= nil and key:IsA("TextLabel") then key else nil
+			end
+		end
+		if keyCap == nil or keyText == nil then
+			keyCap, keyText = buildKeyCap(button)
+		end
+	end
+	local hint = guiChild(cardScreen, "SuperJumpHint") or buildHint(cardScreen)
+	-- (2026-10-06) the Deathscreen hint: Pill.Outline.HoldLabel and TabKey.Keycap.Key
+	local hintCap = guiChild(hint, "KeyCap") or guiChild(hint, "Keycap", true)
+	local hintPrefix = textChild(hint, "Prefix")
+	if hintPrefix == nil then
+		local hold = hint:FindFirstChild("HoldLabel", true)
+		hintPrefix = if hold ~= nil and hold:IsA("TextLabel") then hold else nil
+	end
+	-- (2026-10-06) Deathscreen: card art painted with the killer's ink, the killer's headshot
+	local tinted: { ImageLabel } = {}
+	if banner ~= nil then
+		for _, descendant in banner:GetDescendants() do
+			if descendant:IsA("ImageLabel") and descendant:GetAttribute("InkTint") == true then
+				table.insert(tinted, descendant)
+			end
+		end
+	end
+	local avatarClip = guiChild(guiChild(banner, "AvatarWell"), "AvatarClip")
+
+	local view: View = {
+		Gui = gui,
+		Frame = frame,
+		FloodScale = uiScale(frame, "FloodScale"),
+		Images = images,
+		Drips = drips,
+		Panels = panels,
+		Feathers = feathers,
+		Banner = banner,
+		BannerScale = if banner ~= nil then uiScale(banner, "CardScale") else nil,
+		BannerParts = bannerParts,
+		Splat = imageChild(banner, "Splat"),
+		Disc = disc,
+		DiscScale = if disc ~= nil then uiScale(disc, "PopScale") else nil,
+		Icon = icon,
+		IconHolder = iconHolder,
+		Tag = guiChild(banner, "SplattedBy"),
+		Name = guiChild(banner, "PlayerName") or guiChild(banner, "KillerName"),
+		Weapon = guiChild(banner, "WeaponName"),
+		Badge = badge,
+		Count = count,
+		CountScale = if count ~= nil then uiScale(count, "BumpScale") else nil,
+		Prompt = prompt,
+		PromptScale = if prompt ~= nil then uiScale(prompt, "PromptScale") else nil,
+		Button = button,
+		ButtonFace = guiChild(button, "Face"),
+		ButtonLabel = guiChild(button, "Label"),
+		Bar = bar,
+		Fill = fill,
+		FillHeight = if fill ~= nil then fill.Size.Y else UDim.new(1, 0),
+		KeyCap = keyCap,
+		KeyText = keyText,
+		Hint = hint,
+		HintScale = uiScale(hint, "HintScale"),
+		HintPrefix = hintPrefix,
+		HintKeyCap = hintCap,
+		HintKey = textChild(hintCap, "Key"),
+		Fades = {},
+		Layout = if deathscreen then "Deathscreen" else "Group310",
+		BaseShade = baseShade,
+		Tinted = tinted,
+		Photo = imageChild(avatarClip, "Photo"),
+		Glyph = guiChild(avatarClip, "Glyph"),
+		RespawnLabel = respawnLabel,
+		RespawnLabelScale = if respawnLabel ~= nil then uiScale(respawnLabel, "PromptScale") else nil,
+	}
+	for _, part in bannerParts do
+		Fade.capture(part)
+	end
+	for _, part in { bar, button, hint, respawnLabel } :: { GuiObject? } do
+		if part ~= nil then
+			Fade.capture(part)
+		end
+	end
+	return view
+end
+
+------------------------------------------------------------------------------------------------
+-- Drawing
+------------------------------------------------------------------------------------------------
+
+local function fade(view: View, root: GuiObject, amount: number)
+	if view.Fades[root] == amount then
+		return
+	end
+	view.Fades[root] = amount
+	Fade.apply(root, amount)
+end
+
+local function setFlood(view: View, scale: number)
+	view.FloodScale.Scale = math.max(scale, 0.0005)
+	local band = 0.5 - 0.5 * scale -- uncovered strip outside the frame on each side (screen fraction)
+	local show = band > 0.0005
+	for _, frame in view.Panels do
+		if frame.Visible ~= show then
+			frame.Visible = show
+		end
+	end
+	if show then
+		-- The panels reach a little into the frame and fade there, so its edge never shows.
+		local middle = math.max(scale, 0)
+		-- (2026-10-07) the Deathscreen frame is thin: the feather shrinks with it, so it never hazes the hole
+		local feather = if view.Layout == "Deathscreen" then GOO_FEATHER * middle else FEATHER
+		local depth = band + math.min(feather, band * 1.5)
+		view.Panels[1].Size = UDim2.new(1, 0, depth, 2)
+		view.Panels[2].Size = UDim2.new(1, 0, depth, 2)
+		view.Panels[3].Size = UDim2.new(depth, 2, middle, 2)
+		view.Panels[4].Size = UDim2.new(depth, 2, middle, 2)
+		local solid = math.clamp(band / depth, 0.001, 0.999)
+		local fadeOut = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(solid, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		for _, gradient in view.Feathers do
+			gradient.Transparency = fadeOut
+		end
+	end
+end
+
+local function paint(view: View, ink: Color3)
+	for _, image in view.Images do
+		image.ImageColor3 = ink
+	end
+	local shade = view.BaseShade
+	local base = Color3.new(ink.R * shade, ink.G * shade, ink.B * shade)
+	for _, frame in view.Panels do
+		frame.BackgroundColor3 = base
+	end
+end
+
+local function applyInfo(self: DeathScreen, info: DeathInfo)
+	local nameLine, weaponLine, iconName = DeathScreenModule.headlineFor(info)
+	self._headline = nameLine
+	local view = self._view
+	if view == nil then
+		return
+	end
+	local ink = info.Color
+	paint(view, ink)
+	self._inkColor = ink
+	setTexts(view.Name, nameLine)
+	setTexts(view.Weapon, weaponLine)
+	if view.Weapon ~= nil then
+		view.Weapon.Visible = weaponLine ~= ""
+	end
+	if view.Tag ~= nil then
+		view.Tag.Visible = nameLine ~= "Splatted!"
+	end
+	if view.Splat ~= nil and view.Splat:GetAttribute("InkTint") ~= true then
+		view.Splat.ImageColor3 = ink:Lerp(WHITE, 0.12)
+	end
+	for _, image in view.Tinted do
+		image.ImageColor3 = ink -- (2026-10-06) white art: exactly the killer's ink
+	end
+	local photo = view.Photo
+	if photo ~= nil then
+		local userId = info.KillerUserId
+		local headshot = if type(userId) == "number" and userId > 0
+			then string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", math.floor(userId))
+			else ""
+		photo.Image = headshot
+		photo.Visible = headshot ~= ""
+		if view.Glyph ~= nil then
+			(view.Glyph :: GuiObject).Visible = headshot == ""
+		end
+	end
+	if view.Badge ~= nil then
+		view.Badge.ImageColor3 = ink
+	end
+	local disc = view.Disc
+	local holder = view.IconHolder
+	local modelWeapon = if info.SourceKind == "Bomb" then info.SubWeaponId else info.WeaponId
+	local hasModel = holder ~= nil
+		and info.KillerName ~= nil
+		and (info.SpecialId == nil or info.SpecialId == "")
+		and WeaponIcon.Set(holder :: GuiObject, modelWeapon, Vector2.new(1.55, 1.55))
+	if not hasModel and holder ~= nil then
+		WeaponIcon.Clear(holder :: GuiObject)
+	end
+	if view.Icon ~= nil and disc ~= nil then
+		-- Icons.set rebuilds the pictogram: re-record the disc's authored transparency around it.
+		Fade.apply(disc, 0)
+		Icons.set(view.Icon :: Frame, iconName, Create.shade(ink, 0.45), DISC_BG) -- a dark shade of the killer's ink
+		;(view.Icon :: Frame).Visible = not hasModel
+		Fade.capture(disc)
+		view.Fades[disc] = nil
+	end
+end
+
+-- Shows / hides the screen through the host (UiScreens) only when that changes.
+local function setShown(self: DeathScreen, shown: boolean, instant: boolean?)
+	if self._shown == shown then
+		return
+	end
+	self._shown = shown
+	local setter = self._host.SetShown
+	if setter ~= nil then
+		setter(shown, instant)
+	else
+		local view = self._view
+		if view ~= nil then
+			view.Gui.Enabled = shown
+		end
+	end
+end
+
+local function ensureView(self: DeathScreen): View?
+	if self._view ~= nil then
+		return self._view
+	end
+	local gui = self._source()
+	if gui == nil then
+		if not self._warned then
+			self._warned = true
+			warn("[MatchHud] SplattedScreen: the designer's SplattedScreen is not bound; the splatted screen is off")
+		end
+		return nil
+	end
+	local ok, built = pcall(build, gui)
+	if not ok or built == nil then
+		if not self._warned then
+			self._warned = true
+			warn("[MatchHud] SplattedScreen: the screen could not be used: " .. tostring(built))
+		end
+		return nil
+	end
+	local view = built :: View
+	self._view = view
+	local button = view.Button
+	if button ~= nil then
+		-- (Chat 40) the press cue depends on the state: confirm when it respawns, the error cue while greyed out
+		local handle = UiFx.Button(button, { Sound = false, HoverSound = false })
+		table.insert(
+			self._connections,
+			(handle.Activated :: any):Connect(function()
+				if self:TryRespawnNow(nil) then
+					UiFx.PlaySound(UiFx.Sounds.Confirm)
+				elseif self._info ~= nil and self._respawnState == "Waiting" then
+					UiFx.PlaySound(UiFx.Sounds.Error)
+				end
+			end)
+		)
+	end
+	self:SetHintKey(self._hintKey)
+	self:SetRespawnKey(self._respawnKey)
+	return view
+end
+
+------------------------------------------------------------------------------------------------
+-- Object
+------------------------------------------------------------------------------------------------
+
+-- `source` returns the screen to drive in place (MatchHud: the UiScreens clone; specs: a detached copy).
+function DeathScreenModule.new(host: Host, source: () -> ScreenGui?): DeathScreen
+	local self: DeathScreen = {
+		Show = DeathScreenModule.Show,
+		Update = DeathScreenModule.Update,
+		Hide = DeathScreenModule.Hide,
+		IsShowing = function(self: DeathScreen): boolean
+			return self._info ~= nil
+		end,
+		GetTint = function(self: DeathScreen): number
+			return self._tint
+		end,
+		GetHeadline = function(self: DeathScreen): string
+			return self._headline
+		end,
+		SetHintKey = DeathScreenModule.SetHintKey,
+		SetRespawnKey = DeathScreenModule.SetRespawnKey,
+		TryRespawnNow = DeathScreenModule.TryRespawnNow,
+		WantsCursor = function(self: DeathScreen): boolean
+			return self._promptShown
+		end,
+		Inspect = DeathScreenModule.Inspect,
+		Step = DeathScreenModule.Step,
+		Destroy = DeathScreenModule.Destroy,
+		_host = host,
+		_source = source,
+		_view = nil,
+		_warned = false,
+		_shown = false,
+		_connections = {},
+		_info = nil,
+		_headline = "",
+		_shownAt = -math.huge,
+		_lastNow = 0,
+		_tint = 0,
+		_flood = OFF_SCREEN,
+		_inkColor = nil,
+		_countText = "",
+		_countShown = false,
+		_bumpAt = -math.huge,
+		_pendingAt = nil,
+		_pressedAt = -math.huge,
+		_respawnState = "Hidden",
+		_readyAt = nil,
+		_buttonText = "",
+		_buttonFace = nil,
+		_hintKey = Catalog.key("KeyboardMouse", "Map"),
+		_respawnKey = Catalog.key("KeyboardMouse", "Jump"),
+		_promptShown = false,
+	}
+	ensureView(self)
+	return self
+end
+
+function DeathScreenModule.Show(self: DeathScreen, info: DeathInfo, now: number)
+	self._info = info
+	self._shownAt = now
+	self._lastNow = now
+	self._pendingAt = nil
+	self._pressedAt = -math.huge
+	self._countShown = false
+	self._countText = ""
+	self._bumpAt = -math.huge
+	self._tint = 0
+	self._flood = OFF_SCREEN
+	self._respawnState = "Hidden"
+	self._readyAt = nil
+	self._promptShown = false
+	local view = ensureView(self)
+	if view ~= nil then
+		setFlood(view, OFF_SCREEN)
+		for _, drip in view.Drips do
+			placeDrip(drip, 0)
+		end
+		table.clear(view.Fades)
+	end
+	applyInfo(self, info)
+end
+
+function DeathScreenModule.Update(self: DeathScreen, info: DeathInfo)
+	if self._info == nil then
+		return
+	end
+	self._info = info
+	applyInfo(self, info)
+end
+
+-- Gone (`instant`: no fade — the respawn splatter covers the swap, so nothing may linger behind it).
+function DeathScreenModule.Hide(self: DeathScreen, instant: boolean?)
+	self._info = nil
+	self._pendingAt = nil
+	self._tint = 0
+	self._flood = OFF_SCREEN
+	self._respawnState = "Hidden"
+	self._readyAt = nil
+	self._promptShown = false
+	setShown(self, false, instant)
+	local view = self._view
+	if view ~= nil then
+		setFlood(view, OFF_SCREEN)
+	end
+end
+
+function DeathScreenModule.SetHintKey(self: DeathScreen, key: string)
+	self._hintKey = key
+	local view = self._view
+	if view == nil then
+		return
+	end
+	-- Touch has no key: the map opens from the MAP button.
+	if view.HintKey ~= nil then
+		(view.HintKey :: TextLabel).Text = if key ~= "" then key else "MAP"
+	end
+	if view.HintPrefix ~= nil then
+		(view.HintPrefix :: TextLabel).Text = if key ~= "" then "Hold" else "Tap"
+	end
+end
+
+function DeathScreenModule.SetRespawnKey(self: DeathScreen, key: string)
+	self._respawnKey = key
+	local view = self._view
+	if view == nil then
+		return
+	end
+	if view.KeyText ~= nil then
+		(view.KeyText :: TextLabel).Text = key
+	end
+	if view.KeyCap ~= nil then
+		(view.KeyCap :: GuiObject).Visible = key ~= "" and (view.Layout ~= "Deathscreen" or self._respawnState == "Ready")
+	end
+end
+
+-- RESPAWN NOW (button, tap, or the Jump input through MatchHud:TryRespawnNow): true when a request left.
+function DeathScreenModule.TryRespawnNow(self: DeathScreen, now: number?): boolean
+	if self._info == nil or self._respawnState ~= "Ready" then
+		return false
+	end
+	local at = now or self._lastNow
+	local pendingAt = self._pendingAt
+	if pendingAt ~= nil and at - pendingAt < PENDING_TIMEOUT then
+		return false
+	end
+	local request = self._host.RequestRespawnNow
+	if request == nil then
+		return false
+	end
+	local canRespawn = self._host.CanRespawn
+	if canRespawn ~= nil and not canRespawn() then
+		return false -- the respawn transition is already under way
+	end
+	self._pendingAt = at
+	self._pressedAt = at
+	local ok, err = pcall(function()
+		request()
+	end)
+	if not ok then
+		warn("[UIController] RESPAWN NOW request failed: " .. tostring(err))
+	end
+	return true
+end
+
+function DeathScreenModule.Inspect(self: DeathScreen): Inspection
+	local view = self._view
+	local firstDrip = if view ~= nil then view.Drips[1] else nil
+	return {
+		Built = view ~= nil,
+		Flood = self._flood,
+		RespawnNow = self._respawnState,
+		Pending = self._pendingAt ~= nil,
+		Count = self._countText,
+		InkColor = self._inkColor,
+		Visible = view ~= nil and self._shown,
+		Drip = if firstDrip ~= nil then math.max(firstDrip.Shown, 0) else nil,
+		ButtonText = self._buttonText,
+		ButtonFace = if self._buttonFace ~= nil then (self._buttonFace :: Color3):ToHex() else nil,
+		ReadyAt = self._readyAt,
+		Layout = if view ~= nil then view.Layout else nil,
+		Avatar = if view ~= nil and view.Photo ~= nil then (view.Photo :: ImageLabel).Image else nil,
+	}
+end
+
+-- `respawning`: the request left or the respawn transition runs (the button says so and takes no presses).
+local function stepPrompt(
+	self: DeathScreen,
+	view: View,
+	state: RespawnNowState,
+	respawning: boolean,
+	t: number,
+	now: number,
+	remaining: number,
+	progress: number
+)
+	local prompt = view.Prompt
+	local shown = state ~= "Hidden"
+	self._promptShown = shown
+	local label = view.RespawnLabel
+	if view.Layout == "Deathscreen" and label ~= nil then
+		-- (2026-10-06) the label under the countdown: "Respawn" (dimmed) while waiting, green "Respawn Now" once
+		-- usable (pop, ready cue, the Jump key's cap), "Respawning..." once asked; it fades in with the card
+		local text = DeathScreenModule.respawnLabelText(state, respawning)
+		if text ~= self._buttonText then
+			self._buttonText = text
+			setTexts(label, text)
+		end
+		local usable = state == "Ready" or respawning
+		local face = DeathScreenModule.buttonFace(if respawning then "Ready" else state)
+		self._buttonFace = face
+		local colour = if usable then face else WHITE
+		local press = Easing.progress(now, self._pressedAt, PRESS_TIME)
+		if press < 1 then
+			colour = colour:Lerp(WHITE, 0.6 * (1 - press))
+		end
+		local textLabel = if label:IsA("TextLabel") then label else label:FindFirstChild("Text")
+		if textLabel ~= nil and textLabel:IsA("TextLabel") and textLabel.TextColor3 ~= colour then
+			textLabel.TextColor3 = colour
+		end
+		local cardAmount = 1 - math.clamp(Easing.progress(t, CARD_IN, CARD_TIME) * 2.5, 0, 1)
+		local dim = if state == "Waiting" and not respawning then WAITING_DIM else 0
+		fade(view, label, 1 - (1 - cardAmount) * (1 - dim))
+		local pop = 1
+		local readyAt = self._readyAt
+		if readyAt ~= nil then
+			local k = Easing.progress(now, readyAt, READY_POP_TIME)
+			if k < 1 then
+				pop = Easing.lerp(1.14, 1, Easing.outBack(k, 2.2))
+			end
+		end
+		if view.RespawnLabelScale ~= nil then
+			view.RespawnLabelScale.Scale = pop
+		end
+		if view.Button ~= nil then
+			(view.Button :: GuiButton).Active = state == "Ready" and not respawning
+		end
+		if view.KeyCap ~= nil then
+			local capVisible = self._respawnKey ~= "" and state == "Ready" and not respawning
+			if (view.KeyCap :: GuiObject).Visible ~= capVisible then
+				(view.KeyCap :: GuiObject).Visible = capVisible
+			end
+		end
+		return
+	end
+	if prompt == nil then
+		return
+	end
+	prompt.Visible = shown
+	if not shown then
+		return
+	end
+	local p = Easing.progress(t, PROMPT_IN, PROMPT_TIME)
+	-- (Chat 40) a pop as the button turns green
+	local pop = 1
+	local readyAt = self._readyAt
+	if readyAt ~= nil then
+		local k = Easing.progress(now, readyAt, READY_POP_TIME)
+		if k < 1 then
+			pop = Easing.lerp(1.14, 1, Easing.outBack(k, 2.2))
+		end
+	end
+	if view.PromptScale ~= nil then
+		view.PromptScale.Scale = math.max(0.001, Easing.lerp(0.6, 1, Easing.outBack(p, 2)) * pop)
+	end
+	local appear = 1 - math.clamp(p * 2.5, 0, 1)
+	if view.Bar ~= nil then
+		fade(view, view.Bar :: GuiObject, appear)
+	end
+	local face = DeathScreenModule.buttonFace(if respawning then "Ready" else state)
+	if view.Fill ~= nil then
+		local fill = view.Fill :: GuiObject
+		fill.Size = UDim2.new(math.clamp(progress, 0, 1), 0, view.FillHeight.Scale, view.FillHeight.Offset)
+		fill.BackgroundColor3 = face:Lerp(WHITE, 0.15)
+	end
+	self._buttonFace = face
+	local button = view.Button
+	if button == nil then
+		return
+	end
+	local dim = if state == "Waiting" and not respawning then WAITING_DIM else 0
+	fade(view, button, 1 - (1 - appear) * (1 - dim))
+	button.Active = state == "Ready" and not respawning
+	local text = DeathScreenModule.buttonText(state, respawning, remaining)
+	if text ~= self._buttonText then
+		self._buttonText = text
+		setTexts(view.ButtonLabel, text)
+	end
+	-- The press bounce: the face flashes white for PRESS_TIME (UiFx scales the button itself).
+	local color = face
+	local press = Easing.progress(now, self._pressedAt, PRESS_TIME)
+	if press < 1 then
+		color = color:Lerp(WHITE, 0.6 * (1 - press))
+	end
+	if view.ButtonFace ~= nil then
+		(view.ButtonFace :: GuiObject).BackgroundColor3 = color
+	end
+end
+
+function DeathScreenModule.Step(self: DeathScreen, frame: FrameInfo)
+	local info = self._info
+	local view = self._view
+	if info == nil then
+		setShown(self, false)
+		return
+	end
+	local now = frame.Now
+	self._lastNow = now
+	local t = now - self._shownAt
+	self._tint = Easing.progress(t, 0, 0.3)
+	-- Shown while the HUD is visible (menus hide it).
+	local hudVisible = self._host.IsHudVisible
+	local visible = hudVisible == nil or hudVisible()
+
+	-- RESPAWN NOW from the server clock (the button shows it; the server decides).
+	local state: RespawnNowState = DeathScreenModule.respawnNowState(info, frame.ServerNow)
+	local previous = self._respawnState
+	self._respawnState = state
+	if state == "Ready" and previous == "Waiting" and self._readyAt == nil then
+		self._readyAt = now -- (Chat 40) it just turned green: pop + the ready cue
+		if visible and view ~= nil then
+			UiFx.PlaySound(READY_SOUND)
+		end
+	end
+	local pendingAt = self._pendingAt
+	if pendingAt ~= nil and now - pendingAt >= PENDING_TIMEOUT then
+		self._pendingAt = nil
+	end
+	local canRespawn = self._host.CanRespawn
+	local respawning = self._pendingAt ~= nil or (canRespawn ~= nil and not canRespawn())
+	if respawning and state == "Hidden" and self._promptShown then
+		-- the timer ran into its last moments (or the server cleared it) under the incoming splats: the button
+		-- stays up as RESPAWNING... instead of vanishing mid-transition
+		state = "Ready"
+		self._respawnState = state
+	end
+
+	-- Countdown (same clock as the respawn timer).
+	local total = PlayerConfig.Respawn.Time
+	local target = info.RespawnAt
+	if target ~= nil then
+		total = math.max(0.5, target - info.DiedAt)
+	else
+		target = info.DiedAt + total
+	end
+	local remaining = math.max(0, (target :: number) - frame.ServerNow)
+	local whole = math.ceil(remaining)
+	local countText = if whole > 0 then tostring(whole) else "GO"
+
+	-- (2026-10-07) the Deathscreen layout's goo timeline (the reference video); Group 310 keeps INKWAVE's flood
+	local scale = if view ~= nil and view.Layout == "Deathscreen" then DeathScreenModule.gooScale(t, total) else DeathScreenModule.floodScale(t)
+	self._flood = scale
+	if view == nil then
+		self._countText = countText
+		self._promptShown = false
+		return
+	end
+
+	setShown(self, visible)
+	setFlood(view, scale)
+	for _, drip in view.Drips do
+		local grow = drip.Grow
+		placeDrip(drip, if grow ~= nil
+			then DeathScreenModule.gooDripLength(t, drip.Start, total, grow, drip.Length)
+			else DeathScreenModule.dripLength(t, drip.Start, drip.Speed, drip.Length, drip.MaxStretch))
+	end
+
+	-- Card: spring in.
+	local cardIn = Easing.progress(t, CARD_IN, CARD_TIME)
+	local banner = view.Banner
+	if banner ~= nil then
+		banner.Visible = cardIn > 0
+		local spring = Easing.outBack(cardIn, 2.4)
+		if view.BannerScale ~= nil then
+			view.BannerScale.Scale = math.max(0.001, Easing.lerp(0.4, 1, spring))
+		end
+		banner.Rotation = Easing.lerp(-8, 0, spring)
+		local amount = 1 - math.clamp(cardIn * 2.5, 0, 1)
+		for _, part in view.BannerParts do
+			fade(view, part, amount)
+		end
+	end
+	if view.DiscScale ~= nil then
+		view.DiscScale.Scale = math.max(0.001, Easing.lerp(0.5, 1, Easing.outBack(Easing.progress(t, DISC_IN, DISC_TIME), 2.4)))
+	end
+	if countText ~= self._countText then
+		self._countText = countText
+		setTexts(view.Count, countText)
+		if self._countShown then
+			self._bumpAt = now
+		end
+		self._countShown = true
+	end
+	if view.CountScale ~= nil then
+		local p = Easing.progress(now, self._bumpAt, BUMP_TIME)
+		view.CountScale.Scale = if p < 1 then Easing.lerp(1.5, 1, Easing.outBack(p, 2.2)) else 1
+	end
+
+	stepPrompt(self, view, state, respawning, t, now, remaining, 1 - remaining / total)
+
+	-- Super Jump hint
+	local hintIn = Easing.progress(t, HINT_IN, HINT_TIME)
+	local hint = view.Hint
+	hint.Visible = hintIn > 0
+	if hint.Visible then
+		view.HintScale.Scale = Easing.lerp(0.94, 1, Easing.outBack(hintIn, 1.6))
+		fade(view, hint, 1 - math.clamp(hintIn * 2, 0, 1))
+	end
+end
+
+function DeathScreenModule.Destroy(self: DeathScreen)
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	table.clear(self._connections)
+	setShown(self, false)
+	local view = self._view
+	if view ~= nil then
+		Fade.forget(view.Gui)
+		self._view = nil
+	end
+	self._info = nil
+	self._promptShown = false
+end
+
+return DeathScreenModule

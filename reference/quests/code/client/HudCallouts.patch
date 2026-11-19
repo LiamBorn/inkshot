@@ -1,0 +1,458 @@
+--- before/HudCallouts.lua	2026-10-10 13:32:43
++++ after/HudCallouts.lua	2026-10-10 14:08:02
+@@ -31,6 +31,15 @@
+ 	pop above): it lands as a splat turning into its tilt and throws droplets, the title stamps, it holds STILL (no
+ 	float, no squash), then dries out (a little smaller, fading; UI/Fade). A chain take-over punches it, throws new
+ 	droplets and stamps the title again. The countdown, call-outs and prompt are unchanged. Reduced motion: fades.
++	(weekly quests, client helper 2026-10-10; reference/quests/PLAN.md §5.1, CONTRACT.md §6) Screen.Callout also shows
++	"QUEST COMPLETE!" for the viewer's own completed quest, with the quest's text under the pill (QuestText) and the
++	reward counting up as its coins land on a gold tag at the pill's corner (QuestReward, "+500 Coins"); both built
++	here, hidden until then. It starts when the eruption does (QuestController.QuestEvents.Started: FXController's
++	QuestBurst, so after a respawn too), counts with QuestEvents.Counted and stays until the coins are in (Finished) plus
++	a moment (at least QuestHold, at most QUEST_MAX). It takes the slot like the time call-outs (the kill banner waits);
++	a time call-out cuts in and the quest call-out comes back after it. Several queue. A screen without the call-out
++	shows "QUEST COMPLETE! +500 Coins" in the notification pill instead. Eruptions from the lobby puppet have no HUD.
++		:QuestComplete(info, now)   info { Key, Text, Amount, Kind }   :QuestCount(key, counted, now)   :QuestDone(key, now)
+ ]]
+ 
+ local TextService = game:GetService("TextService")
+@@ -40,6 +49,20 @@
+ local InkSplat = require(script.Parent.Parent.Parent.Parent.Parent.UI.InkSplat)
+ local Fade = require(script.Parent.Parent.Parent.UI.Fade)
+ 
++-- (weekly quests) QuestController.QuestEvents, when there (the eruption's call-out moments); optional
++local QuestEvents: any = (function(): any
++	local controllers = script.Parent.Parent.Parent.Parent
++	local unit = if controllers ~= nil then controllers:FindFirstChild("QuestController") else nil
++	local module = if unit ~= nil then unit:FindFirstChild("QuestEvents") else nil
++	if module ~= nil and module:IsA("ModuleScript") then
++		local ok, result = pcall(require, module)
++		if ok and type(result) == "table" then
++			return result
++		end
++	end
++	return nil
++end)()
++
+ export type FrameInfo = {
+ 	Now: number,
+ 	Dt: number,
+@@ -63,6 +86,17 @@
+ 	At: number, -- queued at
+ }
+ 
++-- (weekly quests) a completed quest's call-out
++type QuestItem = {
++	Key: string,
++	Text: string,
++	Amount: number,
++	Kind: string,
++	Counted: number, -- coins landed so far
++	DoneAt: number?, -- every coin in
++	At: number, -- queued at
++}
++
+ type Showing = {
+ 	Text: string,
+ 	Kind: string,
+@@ -84,6 +118,9 @@
+ HudCallouts.SpecialHold = 3.2
+ HudCallouts.Marks = table.freeze({ 60, 30 }) -- seconds left with a call-out
+ HudCallouts.MarkText = table.freeze({ [60] = "1 Minute Left!", [30] = "30 Seconds Left!" } :: { [number]: string })
++-- (weekly quests, 2026-10-10)
++HudCallouts.QuestTitle = "QUEST COMPLETE!"
++HudCallouts.QuestHold = 2.6 -- seconds the quest call-out holds at least (after its slide in)
+ 
+ local BANNER_IN = 0.36 -- (2026-10-08) the pop in
+ local BANNER_OUT = 0.24 -- the lift away
+@@ -116,6 +153,14 @@
+ local BANNER_TITLE_AT = 0.06 -- the title stamps this long after the banner starts
+ local BANNER_DROPS_AT = 0.03 -- the droplets fly as it hits
+ local BANNER_INK = Color3.fromRGB(158, 232, 32) -- the slash art's green (the KillBanner's InkColor attribute wins)
++-- (weekly quests, 2026-10-10) the quest call-out
++local QUEST_AFTER = 0.7 -- it stays this long after the last coin is in
++local QUEST_MAX = 5.5 -- seconds it shows at most
++local QUEST_STALE = 8 -- a quest call-out still waiting this long after its coins landed is dropped
++local QUEST_QUEUE = 4
++local QUEST_GOLD = Color3.fromRGB(255, 212, 70)
++local QUEST_INK = Color3.fromRGB(10, 7, 18)
++local QUEST_FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
+ 
+ type Fields = {
+ 	_root: Instance,
+@@ -154,6 +199,14 @@
+ 	_bannerSprayedAt: number,
+ 	_bannerFade: number, -- the banner's last Fade.apply amount (-1: not applied)
+ 	_bannerInk: Color3,
++	-- (weekly quests, 2026-10-10)
++	_questQueue: { QuestItem },
++	_questShowing: QuestItem?,
++	_questInbox: { { [string]: any } },
++	_questText: TextLabel?,
++	_questReward: TextLabel?,
++	_questConnections: { any },
++	_questShown: string, -- the reward tag's words shown
+ }
+ 
+ export type HudCallouts = typeof(setmetatable({} :: Fields, HudCallouts))
+@@ -191,6 +244,51 @@
+ 			scale.Scale = value
+ 		end
+ 	end
++end
++
++-- (weekly quests) Thousands commas: 1500 -> "1,500".
++local function commas(n: number): string
++	local text = tostring(math.floor(n))
++	local sign, digits = string.match(text, "^(%-?)(%d+)$")
++	if digits == nil then
++		return text
++	end
++	local out = string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")))
++	if string.sub(out, 1, 1) == "," then
++		out = string.sub(out, 2)
++	end
++	return (sign or "") .. out
++end
++
++-- (weekly quests) The reward tag: "+500 Coins" (the coins landed so far).
++function HudCallouts.questRewardText(counted: number, kind: string?): string
++	local word = if kind == nil or kind == "Coins" then "Coins" elseif kind == "Xp" then "XP" else kind
++	return "+" .. commas(math.max(0, counted)) .. " " .. word
++end
++
++-- (weekly quests) A label of the quest call-out, built under Screen.Callout (hidden until a quest shows).
++local function questLabel(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3, stroke: number, rotation: number): TextLabel
++	local label = Instance.new("TextLabel")
++	label.Name = name
++	label.AnchorPoint = Vector2.new(0.5, 0.5)
++	label.Position = position
++	label.Size = size
++	label.Rotation = rotation
++	label.BackgroundTransparency = 1
++	label.FontFace = QUEST_FONT
++	label.TextScaled = true
++	label.TextColor3 = color
++	label.Text = ""
++	label.ZIndex = 4
++	label.Visible = false
++	local line = Instance.new("UIStroke")
++	line.Color = QUEST_INK
++	line.Thickness = stroke
++	line.LineJoinMode = Enum.LineJoinMode.Round
++	line:SetAttribute("BaseThickness", stroke) -- UiScale scales it with the screen
++	line.Parent = label
++	label.Parent = parent
++	return label
+ end
+ 
+ -- The width of `text` in FredokaOne at 100 px (for the prompt pill's fit).
+@@ -263,8 +361,41 @@
+ 		_bannerSprayedAt = -math.huge,
+ 		_bannerFade = -1,
+ 		_bannerInk = BANNER_INK,
++		_questQueue = {},
++		_questShowing = nil,
++		_questInbox = {},
++		_questText = nil,
++		_questReward = nil,
++		_questConnections = {},
++		_questShown = "",
+ 	}
+ 	local self = setmetatable(fields, HudCallouts)
++	-- (weekly quests, 2026-10-10) the quest call-out's lines under / on the call-out's pill, and its moments
++	if callout ~= nil then
++		local text = callout:FindFirstChild("QuestText")
++		local reward = callout:FindFirstChild("QuestReward")
++		self._questText = if text ~= nil and text:IsA("TextLabel") then text
++			else questLabel(callout, "QuestText", UDim2.fromScale(0.5, 1.13), UDim2.fromScale(1.15, 0.36), Color3.new(1, 1, 1), 3, 0)
++		self._questReward = if reward ~= nil and reward:IsA("TextLabel") then reward
++			else questLabel(callout, "QuestReward", UDim2.fromScale(0.93, 0.02), UDim2.fromScale(0.45, 0.46), QUEST_GOLD, 4, -6)
++		setVisible(self._questText, false)
++		setVisible(self._questReward, false)
++	end
++	local events = QuestEvents
++	if events ~= nil then
++		local inbox = self._questInbox
++		table.insert(self._questConnections, events.Started:Connect(function(info: any)
++			if type(info) == "table" and info.Lobby ~= true then
++				table.insert(inbox, { Kind = "Start", Info = info })
++			end
++		end))
++		table.insert(self._questConnections, events.Counted:Connect(function(key: string, counted: number)
++			table.insert(inbox, { Kind = "Count", Key = key, Counted = counted })
++		end))
++		table.insert(self._questConnections, events.Finished:Connect(function(key: string)
++			table.insert(inbox, { Kind = "Done", Key = key })
++		end))
++	end
+ 	-- (2026-10-09) the banner's Splat motion: droplets on the HUD's ink layer, the banner fades as it dries
+ 	local gui = if screenRoot:IsA("ScreenGui") then screenRoot else screenRoot:FindFirstAncestorOfClass("ScreenGui")
+ 	if gui ~= nil and gui:GetAttribute("MotionStyle") == "Goo" then
+@@ -578,6 +709,14 @@
+ 		return
+ 	end
+ 	self._marksShown[seconds] = true
++	-- (weekly quests) a quest call-out showing gives way and shows again after this one
++	local quest = self._questShowing
++	if quest ~= nil then
++		self._questShowing = nil
++		table.insert(self._questQueue, 1, quest)
++		setVisible(self._questText, false)
++		setVisible(self._questReward, false)
++	end
+ 	self._calloutShowing = { Text = text, Kind = "Time", Started = now, Ends = now + CALLOUT_IN + HudCallouts.CalloutHold, Priority = 0 }
+ 	Ui.setText(self._calloutLabel, text)
+ 	-- (2026-10-06, user request) the call-out is more important: it takes the banner's slot. The line showing
+@@ -602,8 +741,160 @@
+ 		return
+ 	end
+ 	showCallout(self, seconds, now)
++end
++
++------------------------------------------------------------------------------------------------
++-- (weekly quests, 2026-10-10) "QUEST COMPLETE!" in the call-out's slot
++------------------------------------------------------------------------------------------------
++
++local function findQuest(self: HudCallouts, key: string): QuestItem?
++	local showing = self._questShowing
++	if showing ~= nil and showing.Key == key then
++		return showing
++	end
++	for _, item in self._questQueue do
++		if item.Key == key then
++			return item
++		end
++	end
++	return nil
+ end
+ 
++-- Queues the call-out of a completed quest (its eruption just started): info { Key, Text, Amount, Kind }.
++function HudCallouts.QuestComplete(self: HudCallouts, info: { [string]: any }, now: number)
++	if type(info) ~= "table" then
++		return
++	end
++	local key = if type(info.Key) == "string" then info.Key else tostring(now)
++	local amount = if type(info.Amount) == "number" and info.Amount == info.Amount then math.max(0, info.Amount) else 0
++	local kind = if type(info.Kind) == "string" then info.Kind else "Coins"
++	if self._callout == nil then
++		-- no call-out on this screen: the notification pill says it
++		self:Notify(HudCallouts.QuestTitle .. " " .. HudCallouts.questRewardText(amount, kind), now, HudCallouts.QuestHold)
++		return
++	end
++	if findQuest(self, key) ~= nil then
++		return
++	end
++	if #self._questQueue >= QUEST_QUEUE then
++		table.remove(self._questQueue, 1)
++	end
++	table.insert(self._questQueue, {
++		Key = key,
++		Text = if type(info.Text) == "string" then info.Text else "",
++		Amount = amount,
++		Kind = kind,
++		Counted = 0,
++		DoneAt = nil,
++		At = now,
++	})
++end
++
++-- Its coins landed so far (the reward tag counts up).
++function HudCallouts.QuestCount(self: HudCallouts, key: string, counted: number, _now: number)
++	local item = findQuest(self, key)
++	if item ~= nil and type(counted) == "number" then
++		item.Counted = math.clamp(math.max(item.Counted, counted), 0, item.Amount)
++	end
++end
++
++-- Every coin is in: it shows the whole amount and goes a moment later.
++function HudCallouts.QuestDone(self: HudCallouts, key: string, now: number)
++	local item = findQuest(self, key)
++	if item ~= nil then
++		item.Counted = item.Amount
++		item.DoneAt = item.DoneAt or now
++	end
++end
++
++local function drainQuestInbox(self: HudCallouts, now: number)
++	local inbox = self._questInbox
++	if #inbox == 0 then
++		return
++	end
++	local pending = table.clone(inbox)
++	table.clear(inbox)
++	for _, message in pending do
++		if message.Kind == "Start" then
++			self:QuestComplete(message.Info, now)
++		elseif message.Kind == "Count" then
++			self:QuestCount(message.Key, message.Counted, now)
++		elseif message.Kind == "Done" then
++			self:QuestDone(message.Key, now)
++		end
++	end
++end
++
++-- The call-out slot each frame: an ended call-out frees it, a quest call-out holds while its coins land (at least
++-- QuestHold, at most QUEST_MAX), a waiting quest takes the free slot; its words follow the coins.
++local function stepQuest(self: HudCallouts, now: number)
++	local showing = self._calloutShowing
++	local quest = self._questShowing
++	if quest ~= nil and (showing == nil or showing.Kind ~= "Quest") then
++		self._questShowing = nil
++		quest = nil
++	end
++	if quest ~= nil and showing ~= nil then
++		local active = showing :: Showing
++		local doneAt = (quest :: QuestItem).DoneAt
++		local ends = active.Started + CALLOUT_IN + HudCallouts.QuestHold
++		if doneAt == nil then
++			ends = math.max(ends, now + 0.1) -- still counting
++		else
++			ends = math.max(ends, doneAt + QUEST_AFTER)
++		end
++		active.Ends = math.min(ends, active.Started + QUEST_MAX)
++		self._calloutFreeAt = active.Ends + CALLOUT_OUT
++	end
++	if showing ~= nil and now >= showing.Ends + CALLOUT_OUT then
++		-- gone: the slot is free
++		self._calloutShowing = nil
++		self._questShowing = nil
++		showing = nil
++		quest = nil
++	end
++	if showing == nil and now >= self._calloutFreeAt then
++		while #self._questQueue > 0 do
++			local item = table.remove(self._questQueue, 1) :: QuestItem
++			local doneAt = item.DoneAt
++			if doneAt ~= nil and now - doneAt > QUEST_STALE then
++				continue -- long over (the HUD was away): not shown late
++			end
++			quest = item
++			self._questShowing = item
++			local ends = now + CALLOUT_IN + HudCallouts.QuestHold
++			showing = { Text = HudCallouts.QuestTitle, Kind = "Quest", Started = now, Ends = ends, Priority = 0 }
++			self._calloutShowing = showing
++			self._calloutFreeAt = ends + CALLOUT_OUT
++			Ui.setText(self._calloutLabel, HudCallouts.QuestTitle)
++			if self._questText ~= nil then
++				(self._questText :: TextLabel).Text = item.Text
++			end
++			self._questShown = ""
++			-- like a time call-out it takes the banner's slot: the line showing gives way
++			local line = self._bannerShowing
++			if line ~= nil and now < line.Ends then
++				line.Ends = now
++				line.Cut = true
++			end
++			break
++		end
++	end
++	if quest == nil or showing == nil then
++		setVisible(self._questText, false)
++		setVisible(self._questReward, false)
++		return
++	end
++	local current = quest :: QuestItem
++	local words = HudCallouts.questRewardText(current.Counted, current.Kind)
++	if words ~= self._questShown and self._questReward ~= nil then
++		self._questShown = words;
++		(self._questReward :: TextLabel).Text = words
++	end
++	setVisible(self._questText, current.Text ~= "")
++	setVisible(self._questReward, true)
++end
++
+ local function stepCallout(self: HudCallouts, now: number, state: State)
+ 	local remaining = state.Remaining
+ 	local last = self._lastRemaining
+@@ -622,6 +913,7 @@
+ 	if callout == nil then
+ 		return
+ 	end
++	stepQuest(self, now) -- (weekly quests) frees an ended call-out, holds a quest call-out while its coins land
+ 	local showing = self._calloutShowing
+ 	if showing ~= nil and now >= showing.Ends + CALLOUT_OUT then
+ 		self._calloutShowing = nil
+@@ -766,6 +1058,7 @@
+ 	local now = frame.Now
+ 	self._now = now
+ 	self._visible = state.Visible
++	drainQuestInbox(self, now) -- (weekly quests) the eruption's moments since the last frame
+ 	stepBanner(self, now)
+ 	if self._bannerSpray ~= nil then
+ 		(self._bannerSpray :: InkSplat.Spray):Step(now) -- (2026-10-09) the banner's droplets
+@@ -794,6 +1087,12 @@
+ 	for _, part in { self._banner, self._countdown, self._callout, self._prompt } do
+ 		setVisible(part, false)
+ 	end
++	-- (weekly quests) a new match: no quest call-out left over (an eruption still to play starts its own)
++	table.clear(self._questQueue)
++	table.clear(self._questInbox)
++	self._questShowing = nil
++	setVisible(self._questText, false)
++	setVisible(self._questReward, false)
+ end
+ 
+ export type Inspection = {
+@@ -804,6 +1103,9 @@
+ 	Callout: string?,
+ 	Prompt: string?,
+ 	PromptQueue: { string },
++	-- (weekly quests) the quest call-out showing: { Title, Text, Reward } (nil when none), and the ones waiting
++	Quest: { Title: string, Text: string, Reward: string }?,
++	QuestQueue: { string },
+ }
+ 
+ function HudCallouts.Inspect(self: HudCallouts): Inspection
+@@ -818,6 +1120,18 @@
+ 		return gui ~= nil and gui.Visible
+ 	end
+ 	local number = Ui.textLabel(self._number)
++	local questQueue = {}
++	for _, item in self._questQueue do
++		table.insert(questQueue, item.Text)
++	end
++	local quest: { Title: string, Text: string, Reward: string }? = nil
++	if self._questShowing ~= nil and self._calloutShowing ~= nil and shown(self._callout) then
++		quest = {
++			Title = Ui.getText(self._calloutLabel),
++			Text = if self._questText ~= nil and (self._questText :: TextLabel).Visible then (self._questText :: TextLabel).Text else "",
++			Reward = if self._questReward ~= nil and (self._questReward :: TextLabel).Visible then (self._questReward :: TextLabel).Text else "",
++		}
++	end
+ 	return {
+ 		Banner = if self._bannerShowing ~= nil and shown(self._banner) then (self._bannerShowing :: Showing).Text else nil,
+ 		BannerQueue = bannerQueue,
+@@ -826,6 +1140,8 @@
+ 		Callout = if self._calloutShowing ~= nil and shown(self._callout) then (self._calloutShowing :: Showing).Text else nil,
+ 		Prompt = if self._promptShowing ~= nil and shown(self._prompt) then (self._promptShowing :: Showing).Text else nil,
+ 		PromptQueue = promptQueue,
++		Quest = quest,
++		QuestQueue = questQueue,
+ 	}
+ end
+ 
+@@ -842,6 +1158,23 @@
+ 	self._bannerShowing = nil
+ 	self._calloutShowing = nil
+ 	self._promptShowing = nil
++	-- (weekly quests)
++	for _, connection in self._questConnections do
++		pcall(function()
++			connection:Disconnect()
++		end)
++	end
++	table.clear(self._questConnections)
++	table.clear(self._questQueue)
++	table.clear(self._questInbox)
++	self._questShowing = nil
++	for _, label in { self._questText, self._questReward } do
++		if label ~= nil then
++			label:Destroy()
++		end
++	end
++	self._questText = nil
++	self._questReward = nil
+ end
+ 
+ return HudCallouts

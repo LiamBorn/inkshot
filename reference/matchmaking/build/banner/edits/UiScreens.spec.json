@@ -1,0 +1,22 @@
+[
+ {
+  "old": "-- UIKit/UiScreens (Chat 30): the z-order / transition policy of the 23 designer screens, the",
+  "new": "-- UIKit/UiScreens (Chat 30): the z-order / transition policy of the 24 designer screens, the"
+ },
+ {
+  "old": "\t\tt.it(\"has a rule for each of the 23 screens with unique display orders\", function()",
+  "new": "\t\tt.it(\"has a rule for each of the 24 screens with unique display orders\", function()"
+ },
+ {
+  "old": "\t\t\t-- (2026-10-19, reference/lobby_hud_new) + GamemodesScreen, PassScreen\n\t\t\tt.expect(#SCREEN_NAMES).toBe(23)",
+  "new": "\t\t\t-- (2026-10-19, reference/lobby_hud_new) + GamemodesScreen, PassScreen\n\t\t\t-- (2026-10-20, reference/matchmaking/build) + MatchmakingScreen\n\t\t\tt.expect(#SCREEN_NAMES).toBe(24)"
+ },
+ {
+  "old": "\t\tt.it(\"frees the cursor for menus, results, the splatted screen and the map; never for the HUD\", function()",
+  "new": "\t\t-- (2026-10-20, reference/matchmaking/build/CONTRACT.md) the search banner: over the menus (39-45) and the Equip\n\t\t-- frame (53), under the quest banner, the settings panel and the ink transition; never the cursor, no transition\n\t\tt.it(\"puts the matchmaking banner at 54: over the menus and the Equip frame, under the quest banner, settings and the splatter\", function()\n\t\t\tlocal banner = ScreenPolicy.displayOrder(\"MatchmakingScreen\")\n\t\t\tt.expect(banner).toBe(54)\n\t\t\tfor _, name in SCREEN_NAMES do\n\t\t\t\tlocal layer = ScreenPolicy.Screens[name].Layer\n\t\t\t\tif layer == \"Menu\" or layer == \"Popup\" or layer == \"Results\" or layer == \"Hud\" or layer == \"HudText\" or layer == \"Overlay\" then\n\t\t\t\t\tt.expect(ScreenPolicy.displayOrder(name)).toBeLessThan(banner)\n\t\t\t\tend\n\t\t\tend\n\t\t\tt.expect(banner).toBeLessThan(ScreenPolicy.displayOrder(\"QuestCompletedScreen\"))\n\t\t\tt.expect(banner).toBeLessThan(ScreenPolicy.displayOrder(\"SettingsScreen\"))\n\t\t\tt.expect(banner).toBeLessThan(ScreenPolicy.displayOrder(\"InkSplatterScreen\"))\n\t\t\tt.expect(ScreenPolicy.freesCursor(\"MatchmakingScreen\")).toBe(false)\n\t\t\tt.expect(ScreenPolicy.layer(\"MatchmakingScreen\").Modal).toBe(false)\n\t\t\tt.expect(ScreenPolicy.layer(\"MatchmakingScreen\").Exclusive).toBe(false)\n\t\t\tt.expect(ScreenPolicy.rule(\"MatchmakingScreen\").Transition).toBe(\"None\")\n\t\t\tt.expect(ScreenPolicy.rule(\"MatchmakingScreen\").OpenWipe == true).toBe(false)\n\t\tend)\n\n\t\tt.it(\"frees the cursor for menus, results, the splatted screen and the map; never for the HUD\", function()"
+ },
+ {
+  "old": "\t\t-- appeared): the 23 screens the game binds must all be there with a design size; extra screens are allowed.\n\t\tt.it(\"include the 23 Keys.UiScreens screens, each with a design size (extra designer screens allowed)\", function()",
+  "new": "\t\t-- appeared): the 24 screens the game binds must all be there with a design size; extra screens are allowed.\n\t\tt.it(\"include the 24 Keys.UiScreens screens, each with a design size (extra designer screens allowed)\", function()"
+ }
+]

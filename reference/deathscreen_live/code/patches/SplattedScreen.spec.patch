@@ -1,0 +1,379 @@
+--- received/SplattedScreen.spec.lua	2026-10-06 21:42:38
++++ new/SplattedScreen.spec.lua	2026-10-06 21:54:51
+@@ -5,6 +5,9 @@
+ -- the countdown, RESPAWN NOW (Chat 40: greyed out with "RESPAWN IN n" until MinDelay = 2.5 s, then green with
+ -- the ready cue; one request per press; none while the respawn transition runs), the instant hide under the
+ -- respawn splatter and clean-up, on DETACHED copies driven with a fixed clock.
++-- (2026-10-06) The live template is Figma "DeathScreen": Border tiles and card art painted with the killer's ink
++-- (their Shine layers stay white), the killer's headshot, the countdown well and the "Respawn" label as RESPAWN
++-- NOW. Group 310 (parked as Drafts.SplattedScreen_Group310) is still drivable: one rollback test.
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local StarterGui = game:GetService("StarterGui")
+@@ -36,6 +39,14 @@
+ 	return if found ~= nil and found:IsA("ScreenGui") then found else nil
+ end
+ 
++-- (2026-10-06) Group 310, parked in Drafts when DeathScreen went live.
++local function group310(): ScreenGui?
++	local folder = StarterGui:FindFirstChild("UI")
++	local drafts = if folder ~= nil then folder:FindFirstChild("Drafts") else nil
++	local found = if drafts ~= nil then drafts:FindFirstChild("SplattedScreen_Group310") else nil
++	return if found ~= nil and found:IsA("ScreenGui") then found else nil
++end
++
+ -- `root.A.B.C` by names (nil when a step is missing).
+ local function node(root: Instance?, path: string): any
+ 	local current: Instance? = root
+@@ -51,11 +62,14 @@
+ 
+ -- A screen driving a detached, script-free copy of the template (as UiScreens' clone); the host's SetShown
+ -- toggles the copy (UiScreens:Show / Hide in the game).
+-local function rig(withRequest: boolean?, source: (() -> ScreenGui?)?): (DeathScreen.DeathScreen, Folder, { number }, Log)
++local function rig(withRequest: boolean?, source: (() -> ScreenGui?)?, authoredOverride: ScreenGui?): (DeathScreen.DeathScreen, Folder, { number }, Log)
+ 	local host = Instance.new("Folder")
+ 	host.Name = "SplattedScreenSpec"
+-	local authored = template()
++	local authored = authoredOverride or template()
+ 	local gui: ScreenGui? = if authored ~= nil then ScreenCloner.CloneScreen(authored, host, 22) else nil
++	if gui ~= nil then
++		gui.Name = "SplattedScreen" -- (the parked Group 310 copy answers to the live name too)
++	end
+ 	local requests: { number } = {}
+ 	local log: Log = { Requests = requests, Shown = {}, CanRespawn = true }
+ 	local hostApi: DeathScreen.Host = {
+@@ -90,6 +104,7 @@
+ 		Color = MAGENTA,
+ 		RespawnAt = DIED + ROTATION_DELAY,
+ 		DiedAt = DIED,
++		KillerUserId = 156,
+ 	}
+ end
+ 
+@@ -140,6 +155,14 @@
+ 			t.expect(math.abs(grey.R - grey.G) < 0.02 and math.abs(grey.G - grey.B) < 0.02).toBe(true) -- grey
+ 		end)
+ 
++		t.it("(2026-10-06) words the Deathscreen label under the countdown: Respawn, Respawn Now, Respawning...", function()
++			t.expect(DeathScreen.respawnLabelText("Waiting", false)).toBe("Respawn")
++			t.expect(DeathScreen.respawnLabelText("Hidden", false)).toBe("Respawn")
++			t.expect(DeathScreen.respawnLabelText("Ready", false)).toBe("Respawn Now")
++			t.expect(DeathScreen.respawnLabelText("Ready", true)).toBe("Respawning...")
++			t.expect(DeathScreen.respawnLabelText("Waiting", true)).toBe("Respawning...")
++		end)
++
+ 		t.it("(Chat 40) RESPAWN NOW is usable from MinDelay = 2.5 s, i.e. with 2-3 s left of the 5 s timer", function()
+ 			t.expect(RULES.MinDelay).toBe(2.5)
+ 			local splat = info()
+@@ -196,34 +219,46 @@
+ 	end)
+ 
+ 	t.describe("SplattedScreen template", function()
+-		t.it("the authored StarterGui.UI.SplattedScreen has every part the widget drives", function()
++		t.it("the authored StarterGui.UI.SplattedScreen is Figma DeathScreen with every part the screen drives", function()
+ 			local gui = template()
+ 			t.expect(gui).never.toBeNil()
+ 			local screen = node(gui, "Screen")
+ 			for _, path in {
+-				"InkBorder.Drips",
+-				"InkBorder.Border.TopLeft",
+-				"SplatBanner.Splat",
+-				"SplatBanner.WeaponIcon.Icon",
+-				"SplatBanner.SplattedBy",
+-				"SplatBanner.PlayerName.Text",
+-				"SplatBanner.WeaponName.Text",
+-				"SplatBanner.Badge.Count.Text",
+-				"SplatBanner.RespawnPrompt.RespawnButton.Face",
+-				"SplatBanner.RespawnPrompt.RespawnButton.Label.Text",
+-				"SplatBanner.RespawnPrompt.RespawnButton.KeyCap.Key",
+-				"SplatBanner.RespawnPrompt.ProgressBar.Fill",
+-				"SuperJumpHint.Prefix",
+-				"SuperJumpHint.KeyCap.Key",
++				"Border.TileR0C0.Shine",
++				"Border.TileR2C2.Shine",
++				"SplatCard.Splat.Shine",
++				"SplatCard.Droplet.Shine",
++				"SplatCard.SplattedBy",
++				"SplatCard.KillerName.Text",
++				"SplatCard.AvatarWell.AvatarClip.Photo",
++				"SplatCard.AvatarWell.AvatarClip.Glyph",
++				"SplatCard.Countdown.Well.Seconds",
++				"SplatCard.RespawnLabel",
++				"SuperJumpHint.Pill.Outline.HoldLabel",
++				"SuperJumpHint.TabKey.Keycap.Key",
+ 			} do
+ 				if node(screen, path) == nil then
+ 					t.fail("the template is missing Screen." .. path)
+ 				end
+ 			end
+-			for _, drip in (node(screen, "InkBorder.Drips") :: Instance):GetChildren() do
+-				t.expect(typeof(drip:GetAttribute("PixelSize"))).toBe("Vector2")
+-				t.expect(drip:GetAttribute("StretchTo")).toBeGreaterThan(drip:GetAttribute("StretchFrom") :: number)
++			t.expect(node(screen, "InkBorder")).toBeNil()
++			t.expect(type((node(screen, "Border") :: Instance):GetAttribute("BaseShade"))).toBe("number")
++			for _, path in { "SplatCard.Splat", "SplatCard.Droplet" } do
++				t.expect((node(screen, path) :: Instance):GetAttribute("InkTint")).toBe(true)
+ 			end
++			for _, tile in (node(screen, "Border") :: Instance):GetChildren() do
++				if tile:IsA("ImageLabel") then
++					t.expect((tile:FindFirstChild("Shine") :: Instance):GetAttribute("NoTint")).toBe(true)
++				end
++			end
++			-- the user's rule for imports: every GuiObject anchored at its centre
++			for _, d in (gui :: ScreenGui):GetDescendants() do
++				if d:IsA("GuiObject") then
++					t.expect(d.AnchorPoint).toBe(Vector2.new(0.5, 0.5))
++				end
++			end
++			-- Group 310 is parked, not deleted
++			t.expect(group310()).never.toBeNil()
+ 		end)
+ 
+ 		t.it("drives the given screen in place: no copies of its own, the screen stays on Destroy", function()
+@@ -239,12 +274,15 @@
+ 			t.expect(gui).never.toBeNil()
+ 			t.expect(gui.Enabled).toBe(false)
+ 			t.expect(screen:Inspect().Built).toBe(true)
+-			-- the flood panels sit between the ink border and the card (one gui now)
+-			local border = node(gui, "Screen.InkBorder") :: GuiObject
++			t.expect(screen:Inspect().Layout).toBe("Deathscreen")
++			-- the flood panels sit between the border and the card (one gui)
++			local border = node(gui, "Screen.Border") :: GuiObject
+ 			local panel = node(gui, "Screen.FloodTop") :: GuiObject
+-			local banner = node(gui, "Screen.SplatBanner") :: GuiObject
++			local banner = node(gui, "Screen.SplatCard") :: GuiObject
++			local hint = node(gui, "Screen.SuperJumpHint") :: GuiObject
+ 			t.expect(panel.ZIndex).toBeGreaterThan(border.ZIndex)
+ 			t.expect(panel.ZIndex).toBeLessThan(banner.ZIndex)
++			t.expect(panel.ZIndex).toBeLessThan(hint.ZIndex)
+ 			screen:Show(info(), 0)
+ 			at(screen, 0.3)
+ 			t.expect(gui.Enabled).toBe(true)
+@@ -283,43 +321,45 @@
+ 			t.expect(screen:GetTint()).toBe(1)
+ 			local top = node(host, "SplattedScreen.Screen.FloodTop") :: Frame
+ 			t.expect(top.Visible).toBe(true)
+-			local shade = 204 / 255
++			local shade = (node(host, "SplattedScreen.Screen.Border") :: Instance):GetAttribute("BaseShade") :: number
+ 			t.expect(top.BackgroundColor3).toBe(Color3.new(MAGENTA.R * shade, MAGENTA.G * shade, MAGENTA.B * shade))
+-			t.expect((node(host, "SplattedScreen.Screen.InkBorder.Border.TopLeft") :: ImageLabel).ImageColor3).toBe(MAGENTA)
+-			local banner = node(host, "SplattedScreen.Screen.SplatBanner") :: Frame
+-			t.expect((node(banner, "Badge") :: ImageLabel).ImageColor3).toBe(MAGENTA)
+-			t.expect((node(banner, "Splat") :: ImageLabel).ImageColor3).toBe(MAGENTA:Lerp(WHITE, 0.12))
+-			t.expect((node(banner, "PlayerName.Text") :: TextLabel).Text).toBe("Juno")
+-			t.expect((node(banner, "WeaponName.Text") :: TextLabel).Text).toBe(Catalog.weapon("InkSniper").Name)
++			-- white art in the killer's ink; the highlights stay white
++			local tile = node(host, "SplattedScreen.Screen.Border.TileR0C0") :: ImageLabel
++			t.expect(tile.ImageColor3).toBe(MAGENTA)
++			t.expect((node(tile, "Shine") :: ImageLabel).ImageColor3).toBe(WHITE)
++			local banner = node(host, "SplattedScreen.Screen.SplatCard") :: Frame
++			t.expect((node(banner, "Splat") :: ImageLabel).ImageColor3).toBe(MAGENTA)
++			t.expect((node(banner, "Droplet") :: ImageLabel).ImageColor3).toBe(MAGENTA)
++			t.expect((node(banner, "Splat.Shine") :: ImageLabel).ImageColor3).toBe(WHITE)
++			t.expect((node(banner, "KillerName.Text") :: TextLabel).Text).toBe("Juno")
++			t.expect((node(banner, "KillerName.Shadow") :: TextLabel).Text).toBe("Juno")
++			-- the killer's headshot in the round well
++			local photo = node(banner, "AvatarWell.AvatarClip.Photo") :: ImageLabel
++			t.expect(photo.Visible).toBe(true)
++			t.expect(photo.Image).toBe("rbxthumb://type=AvatarHeadShot&id=156&w=150&h=150")
++			t.expect((node(banner, "AvatarWell.AvatarClip.Glyph") :: GuiObject).Visible).toBe(false)
++			t.expect(view.Avatar).toBe(photo.Image)
+ 			-- recedes into the frame; the card is fully in
+ 			at(screen, TIME.FloodHold + TIME.FloodRecede + 0.3)
+ 			t.expect(screen:Inspect().Flood).toBeCloseTo(1, 1e-6)
+ 			t.expect(top.Visible).toBe(false)
+ 			t.expect(banner.Visible).toBe(true)
+-			t.expect((node(banner, "PlayerName.Text") :: TextLabel).TextTransparency).toBe(0)
++			t.expect((node(banner, "KillerName.Text") :: TextLabel).TextTransparency).toBe(0)
+ 			cleanup(screen, host)
+ 		end)
+ 
+-		t.it("drips ooze out and keep lengthening by stretching only their stems", function()
++		t.it("shows the person icon when the killer has no avatar (the sea, enemy ink)", function()
+ 			local screen, host = rig()
+-			screen:Show(info(), 0)
++			local sea = info()
++			sea.KillerName = nil
++			sea.KillerUserId = nil
++			sea.SourceKind = "Environment"
++			screen:Show(sea, 0)
+ 			at(screen, 1)
+-			local early = screen:Inspect().Drip :: number
+-			t.expect(early).toBeGreaterThan(0)
+-			t.expect(early).toBeLessThan(1)
+-			at(screen, 5)
+-			local late = screen:Inspect().Drip :: number
+-			t.expect(late).toBeGreaterThan(1)
+-			local drip = node(host, "SplattedScreen.Screen.InkBorder.Drips.Drip01") :: ImageLabel
+-			t.expect(drip.ImageTransparency).toBe(1) -- drawn by its three parts
+-			local top = drip:FindFirstChild("InkTop") :: ImageLabel
+-			local stem = drip:FindFirstChild("InkStem") :: ImageLabel
+-			local drop = drip:FindFirstChild("InkDrop") :: ImageLabel
+-			t.expect(top.Size.Y.Scale + stem.Size.Y.Scale + drop.Size.Y.Scale).toBeCloseTo(1, 1e-6)
+-			local pixel = drip:GetAttribute("PixelSize") :: Vector2
+-			local to = drip:GetAttribute("StretchTo") :: number
+-			t.expect(drop.Size.Y.Scale).toBeCloseTo((pixel.Y - to) / (pixel.Y * late), 1e-6) -- the drop keeps its shape
+-			t.expect(drop.ImageColor3).toBe(MAGENTA)
++			local banner = node(host, "SplattedScreen.Screen.SplatCard") :: Frame
++			t.expect((node(banner, "AvatarWell.AvatarClip.Photo") :: GuiObject).Visible).toBe(false)
++			t.expect((node(banner, "AvatarWell.AvatarClip.Glyph") :: GuiObject).Visible).toBe(true)
++			t.expect((node(banner, "KillerName.Text") :: TextLabel).Text).toBe("The sea")
+ 			cleanup(screen, host)
+ 		end)
+ 
+@@ -332,7 +372,7 @@
+ 			t.expect(screen:Inspect().Count).toBe(tostring(math.ceil(ROTATION_DELAY - 2.2)))
+ 			at(screen, 6, ROTATION_DELAY + 0.1)
+ 			t.expect(screen:Inspect().Count).toBe("GO")
+-			t.expect((node(host, "SplattedScreen.Screen.SplatBanner.Badge.Count.Text") :: TextLabel).Text).toBe("GO")
++			t.expect((node(host, "SplattedScreen.Screen.SplatCard.Countdown.Well.Seconds") :: TextLabel).Text).toBe("GO")
+ 			cleanup(screen, host)
+ 		end)
+ 
+@@ -373,39 +413,41 @@
+ 	end)
+ 
+ 	t.describe("SplattedScreen RESPAWN NOW", function()
+-		t.it("greys out with the countdown, turns green at MinDelay and sends one request per press", function()
++		t.it("dims Respawn until MinDelay, then shows a green Respawn Now and sends one request per press", function()
+ 			local screen, host, requests = rig()
+ 			screen:Show(info(), 0)
+ 			local early = RULES.MinDelay - 0.5
+ 			at(screen, early)
+ 			local waiting = screen:Inspect()
+ 			t.expect(waiting.RespawnNow).toBe("Waiting")
+-			t.expect(waiting.ButtonText).toBe("RESPAWN IN " .. math.ceil(ROTATION_DELAY - early))
+-			t.expect(waiting.ButtonFace).toBe(DeathScreen.buttonFace("Waiting"):ToHex())
++			t.expect(waiting.ButtonText).toBe("Respawn")
+ 			t.expect(waiting.ReadyAt).toBeNil()
+ 			t.expect(screen:WantsCursor()).toBe(true)
+ 			t.expect(screen:TryRespawnNow(early)).toBe(false)
+ 			t.expect(#requests).toBe(0)
+-			local prompt = node(host, "SplattedScreen.Screen.SplatBanner.RespawnPrompt") :: GuiObject
+-			t.expect(prompt.Visible).toBe(true)
+-			t.expect((node(prompt, "RespawnButton.Label.Text") :: TextLabel).Text).toBe(waiting.ButtonText)
+-			t.expect((node(prompt, "RespawnButton") :: GuiButton).Active).toBe(false)
++			local card = node(host, "SplattedScreen.Screen.SplatCard") :: GuiObject
++			local label = node(card, "RespawnLabel") :: TextLabel
++			local button = node(card, "Countdown.RespawnButton") :: GuiButton
++			t.expect(label.Text).toBe("Respawn")
++			t.expect(label.TextColor3).toBe(WHITE)
++			t.expect(button.Active).toBe(false)
+ 			local ready = RULES.MinDelay + 0.05
+ 			at(screen, ready)
+ 			local armed = screen:Inspect()
+ 			t.expect(armed.RespawnNow).toBe("Ready")
+-			t.expect(armed.ButtonText).toBe("RESPAWN NOW")
++			t.expect(armed.ButtonText).toBe("Respawn Now")
+ 			t.expect(armed.ReadyAt).toBe(ready) -- the pop + ready cue start here
+-			t.expect((node(prompt, "RespawnButton.Face") :: Frame).BackgroundColor3).toBe(DeathScreen.buttonFace("Ready")) -- green
+-			t.expect((node(prompt, "RespawnButton.Label.Text") :: TextLabel).Text).toBe("RESPAWN NOW")
+-			t.expect((node(prompt, "RespawnButton") :: GuiButton).Active).toBe(true)
++			t.expect(label.Text).toBe("Respawn Now")
++			t.expect(label.TextColor3).toBe(DeathScreen.buttonFace("Ready")) -- green (nothing pressed yet: no flash)
++			t.expect(button.Active).toBe(true)
+ 			t.expect(screen:TryRespawnNow(ready)).toBe(true)
+ 			t.expect(#requests).toBe(1)
+ 			t.expect(screen:TryRespawnNow(ready + 0.2)).toBe(false) -- still waiting for the server
+ 			t.expect(#requests).toBe(1)
+ 			at(screen, ready + 0.3)
+-			t.expect((node(prompt, "RespawnButton.Label.Text") :: TextLabel).Text).toBe("RESPAWNING...")
+-			-- an unanswered request re-arms the button (2 s later, still before the timer's last MinRemaining)
++			t.expect(label.Text).toBe("Respawning...")
++			t.expect(button.Active).toBe(false)
++			-- an unanswered request re-arms (2 s later, still before the timer's last MinRemaining)
+ 			at(screen, ready + 2.05)
+ 			t.expect(screen:Inspect().Pending).toBe(false)
+ 			t.expect(screen:TryRespawnNow(ready + 2.05)).toBe(true)
+@@ -420,14 +462,13 @@
+ 			at(screen, ready)
+ 			log.CanRespawn = false -- the timer's splatter started (MatchHud RespawnFlow)
+ 			at(screen, ready + 0.05)
+-			t.expect(screen:Inspect().ButtonText).toBe("RESPAWNING...")
+-			t.expect((node(host, "SplattedScreen.Screen.SplatBanner.RespawnPrompt.RespawnButton") :: GuiButton).Active).toBe(false)
++			t.expect(screen:Inspect().ButtonText).toBe("Respawning...")
++			t.expect((node(host, "SplattedScreen.Screen.SplatCard.Countdown.RespawnButton") :: GuiButton).Active).toBe(false)
+ 			t.expect(screen:TryRespawnNow(ready + 0.05)).toBe(false)
+ 			t.expect(#requests).toBe(0)
+-			-- the timer's last moments under the incoming splats: the button stays up (no vanishing mid-cover)
++			-- the timer's last moments under the incoming splats: the label keeps saying so
+ 			at(screen, ROTATION_DELAY - 0.1)
+-			t.expect((node(host, "SplattedScreen.Screen.SplatBanner.RespawnPrompt") :: GuiObject).Visible).toBe(true)
+-			t.expect(screen:Inspect().ButtonText).toBe("RESPAWNING...")
++			t.expect(screen:Inspect().ButtonText).toBe("Respawning...")
+ 			cleanup(screen, host)
+ 		end)
+ 
+@@ -439,7 +480,8 @@
+ 			at(screen, 3)
+ 			t.expect(screen:Inspect().RespawnNow).toBe("Hidden")
+ 			t.expect(screen:WantsCursor()).toBe(false)
+-			t.expect((node(host, "SplattedScreen.Screen.SplatBanner.RespawnPrompt") :: GuiObject).Visible).toBe(false)
++			t.expect((node(host, "SplattedScreen.Screen.SplatCard.RespawnLabel") :: TextLabel).Text).toBe("Respawn")
++			t.expect((node(host, "SplattedScreen.Screen.SplatCard.Countdown.RespawnButton") :: GuiButton).Active).toBe(false)
+ 			screen:Show(info(), 3)
+ 			at(screen, 3 + RULES.MinDelay + 0.2, RULES.MinDelay + 0.2)
+ 			t.expect(screen:Inspect().RespawnNow).toBe("Ready")
+@@ -459,22 +501,53 @@
+ 			cleanup(screen, host)
+ 		end)
+ 
+-		t.it("shows the device's keys (none on touch)", function()
++		t.it("shows the device's keys: the Jump key on the countdown once usable, the map key on the hint", function()
+ 			local screen, host = rig()
+ 			local pad = Catalog.key("Gamepad", "Jump")
+ 			screen:SetRespawnKey(pad)
+-			local cap = node(host, "SplattedScreen.Screen.SplatBanner.RespawnPrompt.RespawnButton.KeyCap") :: GuiObject
++			screen:Show(info(), 0)
++			at(screen, 1)
++			local cap = node(host, "SplattedScreen.Screen.SplatCard.Countdown.RespawnKey") :: GuiObject
++			t.expect(cap).never.toBeNil()
++			t.expect(cap.Visible).toBe(false) -- not usable yet
++			at(screen, RULES.MinDelay + 0.1)
+ 			t.expect(cap.Visible).toBe(true)
+-			t.expect((node(cap, "Key") :: TextLabel).Text).toBe(pad)
++			t.expect((cap:FindFirstChild("Key", true) :: TextLabel).Text).toBe(pad)
+ 			screen:SetRespawnKey("")
+-			t.expect(cap.Visible).toBe(false)
++			at(screen, RULES.MinDelay + 0.2)
++			t.expect(cap.Visible).toBe(false) -- touch: no key, tap the countdown
+ 			screen:SetHintKey("")
+-			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.Prefix") :: TextLabel).Text).toBe("Tap")
+-			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.KeyCap.Key") :: TextLabel).Text).toBe("MAP")
+-			screen:SetHintKey(Catalog.key("KeyboardMouse", "Map"))
+-			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.Prefix") :: TextLabel).Text).toBe("Hold")
+-			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.KeyCap.Key") :: TextLabel).Text).toBe(Catalog.key("KeyboardMouse", "Map"))
++			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.Pill.Outline.HoldLabel") :: TextLabel).Text).toBe("Tap")
++			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.TabKey.Keycap.Key") :: TextLabel).Text).toBe("MAP")
++			screen:SetHintKey("TAB")
++			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.Pill.Outline.HoldLabel") :: TextLabel).Text).toBe("Hold")
++			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.TabKey.Keycap.Key") :: TextLabel).Text).toBe("TAB")
+ 			cleanup(screen, host)
+ 		end)
+ 	end)
++
++	t.describe("SplattedScreen rollback", function()
++		t.it("still drives the parked Group 310 screen: ink, drips, countdown badge and RESPAWN NOW button", function()
++			local parked = group310()
++			if parked == nil then
++				t.fail("Drafts.SplattedScreen_Group310 is missing")
++				return
++			end
++			local screen, host, requests = rig(true, nil, parked)
++			t.expect(screen:Inspect().Layout).toBe("Group310")
++			screen:Show(info(), 0)
++			at(screen, 1)
++			t.expect((node(host, "SplattedScreen.Screen.InkBorder.Border.TopLeft") :: ImageLabel).ImageColor3).toBe(MAGENTA)
++			t.expect((node(host, "SplattedScreen.Screen.SplatBanner.PlayerName.Text") :: TextLabel).Text).toBe("Juno")
++			t.expect(screen:Inspect().Drip :: number).toBeGreaterThan(0)
++			t.expect(screen:Inspect().ButtonText).toBe("RESPAWN IN " .. math.ceil(ROTATION_DELAY - 1))
++			t.expect((node(host, "SplattedScreen.Screen.SplatBanner.Badge.Count.Text") :: TextLabel).Text).toBe(tostring(math.ceil(ROTATION_DELAY - 1)))
++			local ready = RULES.MinDelay + 0.05
++			at(screen, ready)
++			t.expect(screen:Inspect().ButtonText).toBe("RESPAWN NOW")
++			t.expect(screen:TryRespawnNow(ready)).toBe(true)
++			t.expect(#requests).toBe(1)
++			cleanup(screen, host)
++		end)
++	end)
+ end

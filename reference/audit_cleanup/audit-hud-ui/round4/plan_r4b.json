@@ -1,0 +1,20 @@
+{
+ "plan": [
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.Final.Coins",
+   "Base": 4111127110,
+   "After": 3714271942,
+   "Swaps": [
+    [
+     "\tlocal reward = if type(store) == \"table\" then store.Reward else nil\n\tif reward ~= self._reward then\n\t\tself._reward = reward\n\t\tif reward ~= nil and self._earned > 0 then\n\t\t\tself._payout = { At = now, Profile = profile }\n\t\tend\n\tend\n",
+     "\tlocal reward = if type(store) == \"table\" then store.Reward else nil\n\tif reward ~= self._reward then\n\t\tself._reward = reward\n\t\tif reward ~= nil then\n\t\t\t-- (2026-11-13, audit client_ui_hud#13) the payout carries every coin of the round, also the ones still flying or\n\t\t\t-- waiting to leave: they finish their flight but add nothing (no count on top of the profile that has them)\n\t\t\tfor _, flying in self._flying do\n\t\t\t\tflying.Amount = 0\n\t\t\tend\n\t\t\tfor _, entry in self._pending do\n\t\t\t\tentry.Amount = 0\n\t\t\tend\n\t\tend\n\t\tif reward ~= nil and self._earned > 0 then\n\t\t\tself._payout = { At = now, Profile = profile }\n\t\tend\n\tend\n"
+    ]
+   ]
+  }
+ ],
+ "spec": {
+  "Name": "CoinPayout.spec",
+  "Sum": 2659956273,
+  "Bytes": 3366
+ }
+}

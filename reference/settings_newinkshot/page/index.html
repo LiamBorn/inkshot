@@ -1,0 +1,439 @@
+<title>NewInkShot Settings Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column led by the videos, dressed in the frame's own parts: the baseplate sky as the band, the
+   slanted #353545 row plates with their #4A495E rim as panels, the white selected tab for section heads, the cyan slider
+   fill for progress marks, the toggle green for ★ picks and your pink for warnings. Luckiest Guy (the screen's face) for
+   headings only, Nunito Sans for reading, JetBrains Mono for numbers. */
+:root {
+  --bg: #edf3fa; --surface: #ffffff; --row: #e5edf7; --line: #cddbea; --fg: #0c1424; --fg2: #3d4c63; --fg3: #697991;
+  --band: #2f8ee6; --band-2: #8cc8f3; --band-fg: #ffffff; --plate: #353545; --rim: #4a495e; --navy: #040a51; --panel: #00051b;
+  --cyan: #02c3fe; --cyan-ink: #0072a3; --green: #04f3ae; --green-ink: #0b7a4c; --green-bg: #dcf8ec;
+  --pink: #f5017c; --pink-ink: #b0045c; --pink-bg: #fde1ef; --amber-ink: #8a5300; --amber-bg: #fff0d4;
+  --link: #0b5fbf; --shadow: 0 1px 2px rgba(12, 20, 36, .06), 0 10px 24px rgba(12, 20, 36, .1);
+  --display: "Luckiest Guy", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #080c18; --surface: #10172a; --row: #161f37; --line: #24304d; --fg: #edf2fb; --fg2: #b5c2d8; --fg3: #8594ae;
+  --band: #0d3f86; --band-2: #1c63b4; --band-fg: #ffffff; --plate: #353545; --rim: #4a495e; --navy: #040a51; --panel: #00051b;
+  --cyan: #02c3fe; --cyan-ink: #5fd6ff; --green: #04f3ae; --green-ink: #5ef0bd; --green-bg: #0b2b22;
+  --pink: #f5017c; --pink-ink: #ff7db8; --pink-bg: #3a0c22; --amber-ink: #f3b55c; --amber-bg: #33240d;
+  --link: #8cc2ff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .36); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #080c18; --surface: #10172a; --row: #161f37; --line: #24304d; --fg: #edf2fb; --fg2: #b5c2d8; --fg3: #8594ae;
+  --band: #0d3f86; --band-2: #1c63b4; --band-fg: #ffffff; --plate: #353545; --rim: #4a495e; --navy: #040a51; --panel: #00051b;
+  --cyan: #02c3fe; --cyan-ink: #5fd6ff; --green: #04f3ae; --green-ink: #5ef0bd; --green-bg: #0b2b22;
+  --pink: #f5017c; --pink-ink: #ff7db8; --pink-bg: #3a0c22; --amber-ink: #f3b55c; --amber-bg: #33240d;
+  --link: #8cc2ff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .36); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 80px; }
+.band { background: linear-gradient(180deg, var(--band), var(--band-2)); color: var(--band-fg); }
+.band .wrap { padding-block: 40px 34px; }
+.eyebrow { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; font: 700 13px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; }
+.tabchip { display: inline-block; font: 400 15px/1 var(--display); letter-spacing: .03em; color: var(--navy); background: #fff; padding: 7px 14px 4px;
+  clip-path: polygon(3% 0, 100% 0, 98% 100%, 0 100%); box-shadow: 3px 4px 0 rgba(0,0,0,.4); }
+h1, h2 { text-transform: uppercase; }
+h1 { font: 400 clamp(40px, 6.6vw, 70px)/1.02 var(--display); margin: 16px 0 12px; text-wrap: balance; text-shadow: 3px 4px 0 rgba(0,0,0,.4); letter-spacing: .01em; }
+.lede { max-width: 72ch; font-size: 18px; margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fact { background: rgba(0, 5, 27, .42); padding: 8px 16px 7px 14px; font-weight: 700; font-size: 15px; clip-path: polygon(0 0, 100% 0, 97% 100%, 1% 100%); }
+.fact b { font: 400 21px var(--display); margin-right: 6px; color: var(--green); }
+.note { margin-top: 22px; background: rgba(0, 5, 27, .42); border-radius: 12px; padding: 14px 18px; max-width: 84ch; font-size: 15px; }
+.note p { margin: 0 0 6px; max-width: none; } .note p:last-child { margin: 0; }
+.note code { background: rgba(255,255,255,.14); color: #fff; }
+.band a { color: #fff; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 14px; font-weight: 700; }
+nav.toc a { color: var(--band-fg); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.45); }
+section { margin-top: 58px; scroll-margin-top: 16px; }
+h2 { display: inline-block; font: 400 30px/1.1 var(--display); margin: 0 0 12px; letter-spacing: .01em; color: #fff; background: var(--plate);
+  padding: 10px 26px 6px 18px; clip-path: polygon(0 0, 100% 0, 98.5% 100%, 1% 100%); text-shadow: 0 1.5px 0 rgba(0,0,0,.35); box-shadow: inset 0 0 0 2px var(--rim); text-wrap: balance; }
+h3 { font: 800 19px/1.3 var(--body); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 74ch; margin: 0 0 18px; }
+p, li { max-width: 78ch; }
+code { font-family: var(--mono); font-size: .86em; background: var(--row); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--link); }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.star { color: var(--green-ink); font-weight: 800; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.hero-video { margin-top: 6px; box-shadow: var(--shadow); }
+.vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); box-shadow: var(--shadow); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.vcard .cap { padding: 12px 14px 14px; }
+.vcard h3 { margin: 0 0 4px; font-size: 17px; display: flex; justify-content: space-between; gap: 10px; }
+.vcard h3 span { font: 500 13px var(--mono); color: var(--fg3); white-space: nowrap; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 14.5px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-top: 14px; }
+figure { margin: 0; background: var(--surface); box-shadow: var(--shadow); border-radius: 10px; overflow: hidden; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+figcaption b { color: var(--fg); }
+.wide figure { grid-column: 1 / -1; }
+.tablewrap { overflow-x: auto; background: var(--surface); box-shadow: var(--shadow); border-radius: 10px; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font: 800 12.5px/1.3 var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--fg3); background: var(--row); position: sticky; top: 0; }
+tr:last-child td { border-bottom: 0; }
+td.num, .num { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.m { font: 400 16px var(--display); color: var(--cyan-ink); white-space: nowrap; }
+.st { display: inline-block; font: 800 12px/1 var(--body); padding: 5px 9px 4px; white-space: nowrap; clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); }
+.st.live { background: var(--green-bg); color: var(--green-ink); }
+.st.near { background: #e2f5fd; color: var(--cyan-ink); }
+.st.new { background: var(--amber-bg); color: var(--amber-ink); }
+.st.sys { background: var(--pink-bg); color: var(--pink-ink); }
+:root[data-theme="dark"] .st.near { background: #0a2a3a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st.near { background: #0a2a3a; } }
+.pick { color: var(--green-ink); font-weight: 800; }
+td.pickcell { background: var(--green-bg); }
+.keep { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+.keep div { background: var(--surface); box-shadow: var(--shadow); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; min-width: 0; }
+.keep b.d { display: block; font: 400 15px var(--display); color: var(--cyan-ink); letter-spacing: .02em; }
+pre { overflow-x: auto; background: var(--panel); color: #dce6ff; padding: 16px 18px; border-radius: 10px; font: 500 12.5px/1.55 var(--mono); box-shadow: inset 0 0 0 2px var(--rim); }
+.fill { height: 8px; background: var(--row); border-radius: 0; margin-top: 6px; clip-path: polygon(0 0, 100% 0, 99.5% 100%, 0.3% 100%); }
+.fill i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan) 85%, #a6f2ff); }
+ol.route li { margin-bottom: 8px; }
+.foot { margin-top: 64px; color: var(--fg3); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow"><span class="tabchip">SETTINGS</span><span>InkShot · Splatoon UI › NewInkShot · plan of 18 Nov 2026 · built 19 Nov</span></div>
+    <h1>Your new Settings, in Roblox</h1>
+    <p class="lede">How your five NewInkShot Settings boards (General, Visuals, Keybinds, Crosshair, Audio) will look, move and scale in the game,
+      with videos rendered from your Figma art. Every row is mapped to the game's real setting, and the ~30 live settings your frames
+      don't show are kept as extra rows. <b>All 26 recommended picks are applied</b> to your Figma boards, the preview and every video.</p>
+    <div class="facts">
+      <div class="fact"><b>7</b>videos</div>
+      <div class="fact"><b>5</b>tabs</div>
+      <div class="fact"><b>28</b>rows mapped</div>
+      <div class="fact"><b>≈0.7 s</b>open after the wipe</div>
+      <div class="fact"><b>≤0.3 s</b>every control</div>
+      <div class="fact"><b>5</b>device layouts</div>
+      <div class="fact"><b>26</b>★ picks applied</div>
+    </div>
+    <div class="note">
+      <p><b>Built on 19 Nov, at your word "Build it":</b> this is now the Settings screen in the WIP place (not published). Your old
+        Settings screen is kept in Drafts and comes back with one rollback script. The 8 new settings work in the game, the trash clears
+        both keys, the world behind is blurred with no dark dim, and the lobby HUD hides while Settings is open. Still owed: a playtest on
+        screen (the Mac was locked during the build).</p>
+      <p><b>New on 18 Nov, at your word "Add the ★ picks":</b> your five boards now sit centred on a blurred world, show the game's values,
+        hide the four rows whose systems don't exist yet, carry the kept live rows and the key fixes, and each imports at exactly 1920 × 1080.
+        The first round's videos are kept for going back.</p>
+      <p><b>No recording this time</b>, so it moves at your live Settings' pace: the SettingsMotion numbers the FinalSettings build
+        shipped on 2 Nov (measured from your Mamba recording). The build can keep that module.</p>
+      <p><b>Kept from you:</b> the SPAWN splat wipe on open at menu speed, no wipe on close, no ink on NewInkShot screens (your 17 Nov
+        rule), hover that never recolours, buttons hidden until usable, and the tab dots and grain you removed in your copies stay removed.</p>
+    </div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#picks">Picks applied</a><a href="#watch">Videos</a><a href="#tabs">Your tabs in Roblox</a><a href="#figma">Figma vs preview</a><a href="#pace">The pace</a>
+      <a href="#kept">Picks kept</a><a href="#look">Roblox look</a><a href="#rows">Every row</a><a href="#tweens">Every tween</a>
+      <a href="#devices">Devices</a><a href="#decisions">Decisions</a><a href="#build">Building it</a><a href="#files">Files</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="picks">
+  <h2>★ Picks applied</h2>
+  <p class="sub">Added 18 Nov at your request. Every change is in your Figma boards as well as the preview; hidden rows stay in Figma, switched off, so they come back with one click.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Board</th><th>What changed</th></tr></thead>
+    <tbody>
+      <tr><td>All five</td><td>a Board Clip, so each board is exactly 1920 × 1080 (D19) · the world behind blurred, as a preview layer over your untouched background (D18) · the window centred (D1) with General's divider gap (D2) · the status line's sample words "United States" and "Version 1345" (D9) · info titles in Luckiest Guy (D6) · the scroll bar sized to the list (D17) · a hidden LOBBY + RESET TAB foot (D11, D12)</td></tr>
+      <tr><td>GENERAL</td><td>82 · 1.00 · 0.11 (D7) · AUTO FIRE and SAFE AREA hidden until their systems exist, the rows close up (D14) · the list at the top · 9 kept live rows, from MOUSE SENSITIVITY to PARTY INVITES (D13) · your hovered TOGGLE MATCH INFO kept</td></tr>
+      <tr><td>VISUALS</td><td>SHOW VERIFIED BADGE hidden (D14) · DAMAGE MARKER TYPE = STACKED (D21) · GRAPHICS QUALITY, PARTICLES, CAMERA SHAKE, SHOW FPS kept · the info panel shows SHADOWS (D22)</td></tr>
+      <tr><td>KEYBINDS</td><td>USE ITEM → SHOOT, RMB · SPACE · LMB in the blank boxes, CTR → LCTRL (D10) · the 10 live binds below</td></tr>
+      <tr><td>CROSSHAIR</td><td>DOT SIZE, LINE WIDTH, LINE LENGTH, OUTLINE, OUTLINE OPACITY kept · the info panel shows COLOR</td></tr>
+      <tr><td>AUDIO</td><td>80 % · 60 % · 85 % · VISUALIZE SOUND EFFECTS hidden (D14) · WEAPONS, MOVEMENT, UI SOUNDS, HIT SOUNDS, MUTE IN BACKGROUND kept</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">The tour starts in today's lobby: the gear, your SPAWN wipe at menu speed, the open, then every tab, a toggle, a drag, a dropdown,
+    the scroll, RESET TAB and the X. Captions name each motion (M1, M2 …) so you can find its numbers below.</p>
+  <video class="hero-video" controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video>
+  <div class="vgrid">
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <div class="cap"><h3>Tour at half speed <span>35.2 s</span></h3><p>The same tour slowed down, to read each tween.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/controls.jpg" src="videos/controls.mp4"></video>
+      <div class="cap"><h3>Every control <span>17.2 s</span></h3><p>Hold + to repeat, drag, toggles, PARTY INVITES' list opening upward, the colour palette and the crosshair preview.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/keybinds.jpg" src="videos/keybinds.mp4"></video>
+      <div class="cap"><h3>Key binds <span>13.4 s</span></h3><p>Rebind, the clash rule (F moves to RELOAD, INSPECT ITEM gets V back), the trash, the 10 live binds below, Esc cancels.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <div class="cap"><h3>Console / gamepad <span>15.0 s</span></h3><p>TV title-safe ×0.92, your white outline as the focus, ▲▼ ◀▶ A, LB / RB, KEYBINDS read-only, B closes.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <div class="cap"><h3>Phone <span>13.6 s</span></h3><p>844 × 390 pt touch layout: the X beside the tabs, captions hidden, swipe to scroll, no KEYBINDS tab.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <div class="cap"><h3>Five devices <span>11.0 s</span></h3><p>PC 16:9, ultrawide, tablet, console and phone side by side, switching tabs together.</p></div></div>
+  </div>
+</section>
+
+<section id="tabs">
+  <h2>Your five tabs, with the picks</h2>
+  <p class="sub">Each tab at rest in the planned layout: the window centred, the game's values in their own units, Luckiest Guy throughout the
+    headings. Below them, each tab scrolled down to the live settings it keeps.</p>
+  <div class="gallery">
+    <figure><img src="stills/general.jpg" alt="GENERAL tab: field of view 82, controller sensitivity 1.00, deadzone 0.11, toggles, SAFE AREA TV ONLY" loading="lazy"><figcaption><b>GENERAL.</b> FIELD OF VIEW 82 (degrees, first person adds 30), sensitivity 1.00, deadzone 0.11; AUTO FIRE and SAFE AREA wait, hidden, for their systems.</figcaption></figure>
+    <figure><img src="stills/visuals.jpg" alt="VISUALS tab with toggles and two dropdowns" loading="lazy"><figcaption><b>VISUALS.</b> PREFERRED TEAM COLOR = DYNAMIC / COLOR-BLIND, DAMAGE MARKER TYPE = STACKED (today's look); SHOW VERIFIED BADGE hidden for now.</figcaption></figure>
+    <figure><img src="stills/keybinds.jpg" alt="KEYBINDS tab with live keys" loading="lazy"><figcaption><b>KEYBINDS.</b> The blank boxes show the live keys (RMB, SPACE, LMB); USE ITEM reads SHOOT; CTR reads LCTRL.</figcaption></figure>
+    <figure><img src="stills/crosshair.jpg" alt="CROSSHAIR tab with the preview box" loading="lazy"><figcaption><b>CROSSHAIR.</b> The preview box sits in the info panel; the title moves under it, as on your board.</figcaption></figure>
+    <figure><img src="stills/audio.jpg" alt="AUDIO tab with three volume sliders" loading="lazy"><figcaption><b>AUDIO.</b> The live volumes: 80 %, 60 %, 85 %; VISUALIZE SOUND EFFECTS hidden for now.</figcaption></figure>
+    <figure><img src="stills/match_foot.jpg" alt="AUDIO in a match: LOBBY armed as LEAVE? and RESET TAB at the info panel's foot" loading="lazy"><figcaption><b>In a match.</b> LOBBY (the only way to leave a match while alive) and RESET TAB pop in at the info panel's foot; the first press asks LEAVE? / SURE?.</figcaption></figure>
+  </div>
+  <h3>The live settings each tab keeps (your FinalSettings D12)</h3>
+  <div class="gallery">
+    <figure><img src="stills/rows_general.jpg" alt="GENERAL scrolled: aim, camera view, UI scale, party invites" loading="lazy"><figcaption><b>GENERAL</b> + mouse / aim sensitivity, aim zoom, invert, aim mode, toggle squid, camera view, UI scale, party invites.</figcaption></figure>
+    <figure><img src="stills/rows_visuals.jpg" alt="VISUALS scrolled: graphics quality, particles, camera shake, show fps" loading="lazy"><figcaption><b>VISUALS</b> + graphics quality, particles, camera shake, show FPS.</figcaption></figure>
+    <figure><img src="stills/rows_keybinds.jpg" alt="KEYBINDS scrolled to the live binds" loading="lazy"><figcaption><b>KEYBINDS</b> + slot 3, grenade, melee, squid form, special, emote, map, match info, lobby, free cursor.</figcaption></figure>
+    <figure><img src="stills/rows_crosshair.jpg" alt="CROSSHAIR scrolled: dot size, line width, length, outline" loading="lazy"><figcaption><b>CROSSHAIR</b> + dot size, line width, line length, outline, outline opacity.</figcaption></figure>
+    <figure><img src="stills/rows_audio.jpg" alt="AUDIO scrolled: weapons, movement, UI sounds, hit sounds, mute in background" loading="lazy"><figcaption><b>AUDIO</b> + weapons, movement and UI volumes, hit sounds, mute in background.</figcaption></figure>
+  </div>
+</section>
+
+<section id="figma">
+  <h2>Figma vs preview</h2>
+  <p class="sub">Your board after the picks on the left, the preview on the right. Mean difference 2.3–4.4 out of 255; what differs is the
+    fonts Roblox swaps in (captions in Builder Sans, the values' and descriptions' weights).</p>
+  <div class="gallery">
+    <figure><img src="stills/compare_general.jpg" alt="General: Figma left, preview right" loading="lazy"><figcaption><b>GENERAL</b> · 2.6 / 255</figcaption></figure>
+    <figure><img src="stills/compare_visuals.jpg" alt="Visuals: Figma left, preview right" loading="lazy"><figcaption><b>VISUALS</b> · 2.3 / 255</figcaption></figure>
+    <figure><img src="stills/compare_keybinds.jpg" alt="Keybinds: Figma left, preview right" loading="lazy"><figcaption><b>KEYBINDS</b> · 3.7 / 255</figcaption></figure>
+    <figure><img src="stills/compare_crosshair.jpg" alt="Crosshair: Figma left, preview right" loading="lazy"><figcaption><b>CROSSHAIR</b> · 4.1 / 255</figcaption></figure>
+    <figure><img src="stills/compare_audio.jpg" alt="Audio: Figma left, preview right" loading="lazy"><figcaption><b>AUDIO</b> · 4.4 / 255</figcaption></figure>
+  </div>
+</section>
+
+<section id="pace">
+  <h2>The pace</h2>
+  <p class="sub">Your Mamba recording as measured on 2 Nov, and the live module built from it. This plan uses the live numbers wherever the moment exists.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Moment</th><th>Mamba (measured 2 Nov)</th><th>Live SettingsMotion → this plan</th></tr></thead>
+    <tbody>
+      <tr><td>Open</td><td>tabs ~50 ms apart, panel ~200 ms, rows ~40 ms apart, ≈ 0.6 s</td><td>tabs 0.16 s fade / 0.24 s slide, 50 ms apart · panels 0.22 s + scale 0.97 → 1 · rows 0.17 / 0.24 s, 40 ms apart · the X at +0.43 s · ≈ 0.7 s</td></tr>
+      <tr><td>Hover</td><td>the button grows ~5 %, its glow brightens</td><td>grows to 1.05 in 0.12 s Quad Out (no glow: hover never recolours)</td></tr>
+      <tr><td>Press</td><td>—</td><td>0.94 in 0.07 s, back in 0.17 s Back Out</td></tr>
+      <tr><td>Tab switch</td><td>—</td><td>old rows 0.09 s · new rows 0.16 / 0.23 s, 35 ms apart · the tab pops 1.05</td></tr>
+      <tr><td>Close</td><td>a fade of ~150 ms</td><td>rows fold bottom-first (0.11 s, 22 ms apart), then the window 0.17 s to 0.985 · no wipe</td></tr>
+      <tr><td>Never</td><td>bounces, loops, idle motion</td><td>the same: a calm screen at rest</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="kept">
+  <h2>Your picks it keeps</h2>
+  <div class="keep">
+    <div><b class="d">10 + 6 Nov · the wipe</b>Menus open with your SPAWN splat wipe at 3× speed (≈ 0.8 s); no wipe on close.</div>
+    <div><b class="d">FinalSettings D1 · D2 · D3</b>The rows drop in after the wipe; every control ≤ ~0.3 s; values in the game's units (your D2 of 10-15).</div>
+    <div><b class="d">FinalSettings D12</b>Live settings a new design drops become extra rows on their tab (~30 kept here).</div>
+    <div><b class="d">FinalSettings D13–D16</b>A touch layout · console ×0.92 with glyphs and focus · no key binds on touch · auto-save.</div>
+    <div><b class="d">10-15 D11 · RESET</b>Kept as RESET TAB, SURE? before it resets.</div>
+    <div><b class="d">10 Nov · LOBBY</b>Settings' LOBBY is the only way to leave a match while alive: it moves to the info panel's foot.</div>
+    <div><b class="d">10 Nov · CAMERA VIEW</b>1ST / 3RD PERSON stays as a kept row (1ST PERSON by default).</div>
+    <div><b class="d">17 Nov · no ink</b>No splats on NewInkShot screens. If ink returns, your 4 Nov rule: left end, on click, the button's colour.</div>
+    <div><b class="d">4 Nov · hidden until usable</b>LOBBY and RESET TAB stay hidden until they can be used, then pop in.</div>
+    <div><b class="d">Hover rule</b>Hover is motion only (grow, your outline), never a recolour. Nothing moves at rest.</div>
+    <div><b class="d">18 Nov · your copies</b>The tab dots and the panel grain you removed stay removed; the square overlay stays.</div>
+    <div><b class="d">Fonts</b>Luckiest Guy draws lowercase as small capitals; every text keeps its own case.</div>
+  </div>
+</section>
+
+<section id="look">
+  <h2>How it looks in Roblox</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Your frame</th><th>Roblox</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Luckiest Guy: tabs, row titles, dropdown values, keys, the X, the status line</td><td>Luckiest Guy, your sizes</td><td>Roblox's file measures the same as Figma's</td></tr>
+      <tr><td>Inter Bold captions (#9C9BA6)</td><td class="pickcell"><span class="pick">★</span> Builder Sans Bold</td><td>Roblox has no Inter (D5)</td></tr>
+      <tr><td>Montserrat ExtraBold values</td><td>Montserrat, Extra Bold weight</td><td>Roblox loads that weight on demand</td></tr>
+      <tr><td>Montserrat SemiBold descriptions (line height 22)</td><td>Montserrat, Semi Bold weight</td><td>the same</td></tr>
+      <tr><td>Titan One info title</td><td class="pickcell"><span class="pick">★</span> Luckiest Guy at your cap height</td><td>Roblox has no Titan One (D6)</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Shapes:</b> every slanted plate (tabs, rows, buttons, the track and fill, value boxes, the toggle, the dropdown, the swatch) is one white
+    picture tinted in Roblox, so a state change is a colour tween. Rows of any height share a 3-slice picture; the drop shadows are baked pictures
+    under their plates. The X is SELECT A MODE's art, already in the game. <b>The square overlay</b> is SELECT A MODE's tiled grid with its fade.
+    <b>Behind it</b>, the live lobby (or match) blurs and the lobby HUD hides; your baseplate picture is only the preview's stand-in.</p>
+  <h3>Screen tree</h3>
+<pre>UI.SettingsScreen   Design "Tabs" (new) · "Final" = today's FinalSettings, kept as the rollback
+  DisplayOrder 57 · IgnoreGuiInset · ScreenInsets DeviceSafeInsets · OpenWipe on
+  Squares        tiled grid + UIGradient, full screen
+  ServerStatus   region · ping · FPS · version   (PC / console)
+  Board          1149 × 820, AnchorPoint 0.5 / 0.5, UIScale = min(W/1920, H/1080) (× 0.92 on a TV)
+    TabBar       Tab1..5 { Shadow, Plate, Label, Pop }   LB / RB glyphs on a pad
+    List         Panel · Viewport › Rows · ScrollBar (only when it scrolls)
+      SliderRow  Face, Rim, Title, Caption, Minus, Track, Fill, Plus, ValueBox
+      ToggleRow  Face, Rim, Title, Caption, Pill, Knob
+      DropRow    Face, Rim, Title, Caption, Box { Value, Arrow }, List
+      KeyRow     Face, Rim, Title, Key1, Key2, Trash
+      SwatchRow  Face, Rim, Title, Swatch, Palette
+      Outline    3 px white (hover / pad focus)
+    Divider · Info { Panel, Preview (CROSSHAIR), Title, Underline, Description, Foot { Lobby, ResetTab } }
+    Close        your pink X
+    Hints        A SELECT · B BACK · X RESET TAB · Y LOBBY   (pad)</pre>
+  <h3>Copy fixes</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Your frame</th><th>Becomes</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td class="num">85.0 · 1.2 · 0.1 · 100.0%</td><td class="num">82 · 1.00 · 0.11 · 80 %</td><td>the live defaults in the game's units (D7)</td></tr>
+      <tr><td>SAFE AREA "CONTROLL" (clipped)</td><td>TV ONLY · CONTROLLER · ALWAYS, each fitting</td><td>the clip was the other game's (D8)</td></tr>
+      <tr><td>PREFERRED TEAM COLOR "DYNAMIC"</td><td>DYNAMIC · COLOR-BLIND</td><td>the live colour-blind inks (D20)</td></tr>
+      <tr><td>DAMAGE MARKER TYPE "STATIC"</td><td>STACKED (today) · STATIC · OFF</td><td>D21</td></tr>
+      <tr><td>Blank key boxes (ADS, JUMP, USE ITEM)</td><td>RMB · SPACE · LMB</td><td>the live keys</td></tr>
+      <tr><td>USE ITEM · CTR</td><td>SHOOT · LCTRL</td><td>the live action and cap text (D10)</td></tr>
+      <tr><td>Status line sample words</td><td>live region, ping, FPS, version</td><td>D9</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="rows">
+  <h2>Every row → the game</h2>
+  <p class="sub"><span class="st live">✅ live</span> <span class="st near">✅≈ live, new control or unit</span> <span class="st new">🆕 new field + one reader</span>
+    <span class="st sys">🔧 needs a new system</span> · the full map with code references is <code>source/code_map.md</code>.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tab</th><th>Row</th><th>The game's setting · range · default</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="7">GENERAL</td><td>FIELD OF VIEW</td><td>FieldOfView · 65–100° · <b>82</b> (first person +30)</td><td><span class="st near">✅≈</span> − / + new</td></tr>
+      <tr><td>CONTROLLER SENSITIVITY</td><td>GamepadSensitivity · 0.20–3.00 · <b>1.00</b></td><td><span class="st near">✅≈</span></td></tr>
+      <tr><td>CONTROLLER DEADZONE</td><td>new · 0–0.50 · <b>0.11</b> (today's fixed dead zone)</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td>AUTO FIRE</td><td>none: an auto-trigger, a semi-auto rule, a device policy</td><td><span class="st sys">🔧</span></td></tr>
+      <tr><td>SCROLL WHEEL EQUIP</td><td>new · <b>on</b> (the wheel always switches slots today)</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td>TOGGLE MATCH INFO</td><td>new · <b>off</b> (the scoreboard is hold-only today)</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td>SAFE AREA</td><td>none: one shared title-safe rule across ~7 layouts</td><td><span class="st sys">🔧</span></td></tr>
+      <tr><td rowspan="7">VISUALS</td><td>SHADOWS</td><td>Shadows · <b>on</b></td><td><span class="st live">✅</span></td></tr>
+      <tr><td>REDUCED VIGNETTES</td><td>new · <b>off</b> (the hurt / enemy-ink / inspect edges)</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td>SHOW DEATH EFFECTS</td><td>new · <b>on</b> (the death goo burst)</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td>PREFERRED TEAM COLOR</td><td>ColorblindInks · <b>DYNAMIC</b></td><td><span class="st near">✅≈</span> dropdown new</td></tr>
+      <tr><td>SHOW NAMETAGS</td><td>new · <b>on</b> (enemy bar names, titles, lobby tags)</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td>SHOW VERIFIED BADGE</td><td>none: no badge is drawn anywhere yet</td><td><span class="st sys">🔧</span></td></tr>
+      <tr><td>DAMAGE MARKER TYPE</td><td>new · <b>STACKED</b> (today's damage numbers)</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td rowspan="3">KEYBINDS</td><td>The 8 rows</td><td>Zoom RMB · Jump SPACE · Fire LMB · Inspect V · Reload R · Slide C + LCTRL · Slot1 1 · Slot2 2</td><td><span class="st live">✅</span></td></tr>
+      <tr><td>Two key boxes</td><td>the data has a main and a spare; today only the main shows</td><td><span class="st near">✅≈</span></td></tr>
+      <tr><td>Trash</td><td>today only the spare can be cleared</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td rowspan="2">CROSSHAIR</td><td>COLOR</td><td>CrosshairR / G / B · <b>white</b> (three sliders today)</td><td><span class="st near">✅≈</span> swatch new</td></tr>
+      <tr><td>OVERRIDE SPECIAL</td><td>new · <b>off</b> (every class uses the default crosshair)</td><td><span class="st new">🆕</span></td></tr>
+      <tr><td rowspan="2">AUDIO</td><td>MASTER · MUSIC · SOUND EFFECTS</td><td>MasterVolume <b>80</b> · MusicVolume <b>60</b> · SfxVolume <b>85</b> (%, steps of 5)</td><td><span class="st near">✅≈</span></td></tr>
+      <tr><td>VISUALIZE SOUND EFFECTS</td><td>none: a sound-indicator ring</td><td><span class="st sys">🔧</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>Counts: 8 ✅ · 8 ✅≈ · 8 🆕 · 4 🔧. Each 🆕 field is one line in the game's settings list plus one place that reads it. The four 🔧 rows stay
+    hidden until each system exists (D14).</p>
+  <h3>Plumbing that stays</h3>
+  <p>K toggles it, pad Start / Menu opens it, the lobby gear and the touch gear open it; Q / E / LB / RB change tabs; B and Backspace close; the
+    key capture (5 s, Esc cancels, the clash rule) is unchanged. The facade gains one new design, "Tabs", with today's FinalSettings as the rollback.</p>
+</section>
+
+<section id="tweens">
+  <h2>Every tween</h2>
+  <p class="sub">Times in seconds; "+0.21" is a delay after the moment; "50 ms apart" is a stagger. Cubic Out for arrivals, Quad for hovers, Back Out only for small pops.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>Roblox TweenInfo</th></tr></thead>
+    <tbody>
+      <tr><td class="m">M1</td><td>Open (at the wipe's reveal)</td><td>squares fade in · status line · the five tabs drop in left → right (Y −26 → 0) · the panels settle (0.97 → 1) · the info header (Y −10) · the rows drop in (Y −16) · the X pops (0.9 → 1) · the foot · pad focus</td><td class="num">0.15 Quad Out · 0.22 +0.04 · 0.24 Cubic Out / fade 0.16, +0.05, 50 ms apart · 0.22 + 0.28, +0.08 · 0.24, +0.16 · 0.24 / 0.17, +0.21, 40 ms apart · 0.26 Back Out, +0.43 · +0.47 · 0.15, +0.21</td></tr>
+      <tr><td class="m">M2</td><td>Tab switch</td><td>plates and labels swap white ↔ dark · the new tab pops 1.05 · old rows leave (Y −12) · new rows rise (Y +16) · the info header swaps · the crosshair preview fades with its tab</td><td class="num">0.23 Cubic Out · 0.30 Sine · 0.09 Quad In · 0.23 / 0.16, +0.09, 35 ms apart · out 0.09, in 0.17 / 0.23 · 0.17 +0.07</td></tr>
+      <tr><td class="m">M3</td><td>Hover a row</td><td>your white outline · the info header shows that row</td><td class="num">0.12 Quad Out</td></tr>
+      <tr><td class="m">M4</td><td>Hover a tab</td><td>grows to 1.05, no recolour</td><td class="num">0.12 Quad Out</td></tr>
+      <tr><td class="m">M5</td><td>The X</td><td>hover 1.05 · press 0.94 → back · then M12</td><td class="num">0.12 · 0.07 / 0.17 Back Out</td></tr>
+      <tr><td class="m">M6</td><td>Toggle</td><td>the knob slides and stretches 1.24 mid-way · pink ↔ green · the pill presses 0.94</td><td class="num">0.24 Cubic Out · 0.07 / 0.17</td></tr>
+      <tr><td class="m">M7</td><td>Slider</td><td>− / + press 0.94 · the fill eases · the value pops 1.12 · held: repeats after 0.4 s every 0.08 s · drag: the fill follows the pointer, release pops</td><td class="num">0.16 Cubic Out · pop 0.16 Sine</td></tr>
+      <tr><td class="m">M8</td><td>Value box</td><td>text centred, whole units unless the step has decimals</td><td class="num">—</td></tr>
+      <tr><td class="m">M9</td><td>Dropdown</td><td>the list grows from the box (0.92 → 1), ▼ turns 180°, options fade in; the last rows open upward · a pick folds it, the value pops 1.08</td><td class="num">0.23 Cubic Out · 35 ms apart · fold 0.11 Cubic In · pop 0.28</td></tr>
+      <tr><td class="m">M10</td><td>Rebind</td><td>the key sinks 4 px and rises · PRESS A KEY pulses 1.4×/s (5 s) · the new key pops 1.15 · a moved key shakes 7 px (3 swings) then shows the spare / default / — · the trash shrinks the keys away</td><td class="num">0.07 / 0.14 · 0.26 · 0.30 Linear · 0.12 Quad In</td></tr>
+      <tr><td class="m">M11</td><td>Scroll</td><td>90 px per wheel notch; a drag follows then settles; the bar follows</td><td class="num">0.42 Cubic Out</td></tr>
+      <tr><td class="m">M12</td><td>Close (X, K, Backspace, B)</td><td>rows fold bottom-first · the window fades to 0.985 · squares and status fade · the lobby returns · no wipe</td><td class="num">0.11 Cubic In, 22 ms apart · 0.17 Cubic In +0.12 · 0.15</td></tr>
+      <tr><td class="m">M13</td><td>COLOR</td><td>a palette of 8 pops out · a pick recolours the swatch and the preview crosshair</td><td class="num">0.28 Back Out from 0.9 · 0.11 Cubic In</td></tr>
+      <tr><td class="m">M14</td><td>Pad focus</td><td>your outline + the info header; keeps the row in view</td><td class="num">0.15 Cubic Out · 0.42</td></tr>
+      <tr><td class="m">M15</td><td>RESET TAB · LOBBY</td><td>pop in when usable · SURE? / LEAVE? in your pink, back after 3 s · RESET glides every control back, 40 ms apart</td><td class="num">0.28 Back Out · 0.14 Quad Out · sliders 0.38 Cubic Out</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Effects</h3>
+  <p><b>E1</b> the square overlay fades with the screen · <b>E2</b> the world behind blurs and the lobby HUD hides · <b>E3</b> your SPAWN wipe on open.
+    <b>Left out on purpose:</b> ink and droplets (your 17 Nov rule), the dots and grain you removed, idle loops, glows, shines, bounces on whole panels, a typewriter.</p>
+</section>
+
+<section id="devices">
+  <h2>Console, PC and mobile</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Device</th><th>Layout</th><th>What changes</th></tr></thead>
+    <tbody>
+      <tr><td>PC 16:9</td><td>the window centred at 100 %</td><td>—</td></tr>
+      <tr><td>Ultrawide / 4:3</td><td>the same window, centred</td><td>the squares fill the sides</td></tr>
+      <tr><td>Console / TV</td><td>×0.92 title-safe</td><td>LB / RB on the tab bar's ends · hint line (A SELECT · B BACK · X RESET TAB · Y LOBBY) · row 1 focused · KEYBINDS shows the fixed pad buttons</td></tr>
+      <tr><td>Tablet (touch)</td><td>window ×1.2 on 4:3</td><td>no KEYBINDS tab · 44 pt touch areas · no status line</td></tr>
+      <tr><td>Phone (touch)</td><td>window ×0.95, the X beside the tabs, panels fit the height</td><td>no KEYBINDS tab · captions hide · rows 52 pt · descriptions 14 pt · − / + and the trash get 44 pt touch areas</td></tr>
+    </tbody>
+  </table></div>
+  <div class="gallery">
+    <figure><img src="stills/console.jpg" alt="Console layout: KEYBINDS with pad buttons and the hint line" loading="lazy"><figcaption><b>Console.</b> KEYBINDS shows your pad's fixed buttons; the info panel says so.</figcaption></figure>
+    <figure><img src="stills/phone.jpg" alt="Phone layout: four tabs, the X beside them, big rows" loading="lazy"><figcaption><b>Phone.</b> Four tabs, the X beside them, captions hidden.</figcaption></figure>
+  </div>
+  <p><b>Gamepad:</b> ▲▼ move between rows (row 1 ▲ goes to its tab) · ◀▶ step a slider or a dropdown's choice · A flips, opens, picks · LB / RB change tabs ·
+    B closes a list, then the screen · X RESET TAB (X is RESET today) · Y LOBBY in a match (Y was SAVE). <b>Touch:</b> press on touch-down, drag a fill,
+    swipe the list, tap a row to see it in the info panel.</p>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <p class="sub">All ★ chosen and applied on 18 Nov. Name any number to change it; the first round stays archived.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Question</th><th>★ Chosen</th><th>Other options</th></tr></thead>
+    <tbody>
+      <tr><td class="m">D1</td><td>Where the window sits (your boards differ by up to 68 px)</td><td class="pickcell"><span class="pick">★</span> one spot for every tab, the whole window centred (within 9 px of four of your boards)</td><td>General's spot (the panels centred, the X hanging right)</td></tr>
+      <tr><td class="m">D2</td><td>The gap before the divider</td><td class="pickcell"><span class="pick">★</span> General's 9 px (4 of 5 boards)</td><td>Visuals' (touching)</td></tr>
+      <tr><td class="m">D3</td><td>The pace</td><td class="pickcell"><span class="pick">★</span> your live Settings' numbers</td><td>everything ≤ 0.2 s</td></tr>
+      <tr><td class="m">D4</td><td>Ink</td><td class="pickcell"><span class="pick">★</span> none (your 17 Nov rule); the SPAWN wipe stays</td><td>click splats at the left end, the button's colour</td></tr>
+      <tr><td class="m">D5</td><td>Caption font</td><td class="pickcell"><span class="pick">★</span> Builder Sans Bold</td><td>Montserrat Bold</td></tr>
+      <tr><td class="m">D6</td><td>Info title font</td><td class="pickcell"><span class="pick">★</span> Luckiest Guy</td><td>FredokaOne</td></tr>
+      <tr><td class="m">D7</td><td>How values print</td><td class="pickcell"><span class="pick">★</span> game units: 82 · 1.00 · 0.11 · 80 %</td><td>your frame's 82.0 · 1.0 · 80.0 %</td></tr>
+      <tr><td class="m">D8</td><td>SAFE AREA's clipped word</td><td class="pickcell"><span class="pick">★</span> every value fits its box</td><td>keep the clip</td></tr>
+      <tr><td class="m">D9</td><td>Status line on Settings</td><td class="pickcell"><span class="pick">★</span> yes, live, PC / console</td><td>hide it</td></tr>
+      <tr><td class="m">D10</td><td>USE ITEM</td><td class="pickcell"><span class="pick">★</span> = SHOOT (LMB / RT)</td><td>= GRENADE (G / B)</td></tr>
+      <tr><td class="m">D11</td><td>LOBBY (leaving a match)</td><td class="pickcell"><span class="pick">★</span> at the info panel's foot, matches only, LEAVE? first</td><td>a button left of the X</td></tr>
+      <tr><td class="m">D12</td><td>RESET</td><td class="pickcell"><span class="pick">★</span> RESET TAB, hidden until the tab changes, SURE? first</td><td>a per-row reset · no reset</td></tr>
+      <tr><td class="m">D13</td><td>The ~30 dropped live settings</td><td class="pickcell"><span class="pick">★</span> kept as extra rows</td><td>drop them</td></tr>
+      <tr><td class="m">D14</td><td>AUTO FIRE, SAFE AREA, VERIFIED BADGE, VISUALIZE SOUND</td><td class="pickcell"><span class="pick">★</span> hidden until each system exists</td><td>build all four now · show "SOON"</td></tr>
+      <tr><td class="m">D15</td><td>KEYBINDS on touch</td><td class="pickcell"><span class="pick">★</span> no tab (no binds on touch today)</td><td>a read-only tab</td></tr>
+      <tr><td class="m">D16</td><td>KEYBINDS on a pad</td><td class="pickcell"><span class="pick">★</span> the fixed pad buttons, read-only</td><td>rebindable pad buttons (🔧)</td></tr>
+      <tr><td class="m">D17</td><td>The scroll bar</td><td class="pickcell"><span class="pick">★</span> only when a list scrolls</td><td>always (your Crosshair / Audio boards)</td></tr>
+      <tr><td class="m">D18</td><td>Behind Settings</td><td class="pickcell"><span class="pick">★</span> the world blurred, the lobby HUD hidden</td><td>the world sharp</td></tr>
+      <tr><td class="m">D19</td><td>The import board</td><td class="pickcell"><span class="pick">★</span> add a Board Clip to each copy first (a Figma edit, your OK)</td><td>take the board from Background</td></tr>
+      <tr><td class="m">D20</td><td>Team colour options</td><td class="pickcell"><span class="pick">★</span> DYNAMIC · COLOR-BLIND</td><td>fixed palettes (🆕)</td></tr>
+      <tr><td class="m">D21</td><td>Damage marker options</td><td class="pickcell"><span class="pick">★</span> STACKED · STATIC · OFF</td><td>POP · INK · CLASSIC</td></tr>
+      <tr><td class="m">D22</td><td>The info panel at open</td><td class="pickcell"><span class="pick">★</span> the tab's first row</td><td>blank until a hover</td></tr>
+      <tr><td class="m">D23</td><td>A typewriter in the info panel</td><td class="pickcell"><span class="pick">★</span> no</td><td>yes (the older InkShot screen's)</td></tr>
+      <tr><td class="m">D24</td><td>The trash</td><td class="pickcell"><span class="pick">★</span> clears both keys ("—")</td><td>only the spare (today)</td></tr>
+      <tr><td class="m">D25</td><td>Two key boxes</td><td class="pickcell"><span class="pick">★</span> main + spare</td><td>main only</td></tr>
+      <tr><td class="m">D26</td><td>Saving</td><td class="pickcell"><span class="pick">★</span> auto-save + a flush on close</td><td>auto-save only</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="build">
+  <h2>Building it, when you say go</h2>
+  <ol class="route">
+    <li><b>Figma:</b> done on 18 Nov. Each board has its Board Clip and imports at 1920 × 1080.</li>
+    <li><b>Import</b> the five boards into Studio as editable frames (the import skill, <code>--board</code>).</li>
+    <li><b>A new Settings screen</b> behind the same opening (K, Start, the gears): design "Tabs", today's FinalSettings kept as the rollback.</li>
+    <li><b>New controls:</b> − / + sliders, dropdowns, the colour swatch, two key boxes + trash, the info panel, RESET TAB, LOBBY.</li>
+    <li><b>8 new settings</b> and the one place each is read (deadzone, scroll wheel, match info toggle, vignettes, death effects, nametags, damage markers, override special) + clearing a main key.</li>
+    <li><b>The 4 new systems</b> stay hidden for now (D14), one plan each when you want them.</li>
+    <li><b>Motion</b> from §5 as data, then go live (swap + rollback), playtest on PC, pad, phone and TV sizes.</li>
+  </ol>
+</section>
+
+<section id="files">
+  <h2>Files</h2>
+  <p>Everything is in <code>reference/settings_newinkshot/</code>: <code>PLAN.md</code> (this page in full), <code>source/code_map.md</code> (every row → the code),
+    <code>figma/</code> (your boards and the art at 2×), <code>preview/</code> (the engine that draws the videos from your Figma geometry), <code>videos/</code>, <code>page/</code>.
+    Re-render with <code>VIDEO_PORT=9235 tools/render_videos.sh</code>.</p>
+  <div class="fill" aria-hidden="true"><i style="width: 100%"></i></div>
+  <p class="foot">Plan only · nothing in the game or in Studio changed · Figma: your five Settings boards edited for the ★ picks on 18 Nov (temporary export pages deleted).</p>
+</section>
+
+</main>

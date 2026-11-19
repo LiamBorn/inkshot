@@ -1,0 +1,1739 @@
+--!strict
+--[[
+	WeaponService — equipped weapons and authoritative firing for humans (remotes) and bots (direct
+	calls with the same WeaponFireRequest).
+
+	Public API (CONTRACTS §6):
+		ShotResolved: Signal<(CombatantId, WeaponFireRequest)>
+		:Equip(combatantId, loadout): boolean        -- writes record WeaponId / SubWeaponId / SpecialId
+		:GetLoadout(combatantId): Loadout?
+		:SubmitFire(combatantId, request): (boolean, string?)
+		:SubmitAction(combatantId, request): (boolean, string?)
+		:SubmitDodgeRoll(combatantId, request): (boolean, string?)
+		:IsBusy(combatantId): boolean
+		:ResetCombatant(combatantId)
+	Additive: ShotRejected: Signal<(CombatantId, reason)>, :GetMuzzlePosition(combatantId, direction),
+		:SetAim(combatantId, yaw, pitch) (bots), :GetStats(), :ResetStats(), :GetFireSequence(id).
+		Chat 25: :GetShotBatchStats(), :SetShotBatching(enabled), :IsShotBatching() — shots go out as
+		batched ShotsFired (ShotBatcher).
+
+	Fire pipeline (the first failure rejects; reject reasons in parentheses, security category if the
+	reject is reported): schema (Malformed, Weapon.Malformed) -> combatant (NoCombatant) -> Seq
+	(Duplicate / SequenceJump, Weapon.Sequence) -> equipped weapon (NotEquipped / ArchetypeUnavailable,
+	Weapon.NotEquipped) -> clock skew (ClockSkew, Weapon.ClockSkew) -> match phase controls lock
+	(ControlsLocked) -> character alive in a CanFire state (CannotFire) -> rate (FireRate,
+	Weapon.FireRate) -> muzzle vs the server's chest history + line of sight (Muzzle, Weapon.Muzzle;
+	a blocked muzzle falls back to chest + aim * 1.2) -> ink via CharacterService:TryConsumeInk (NoInk)
+	-> archetype behaviour (WeaponService/Archetypes/<ArchetypeId>) -> ShotFired to the other players
+	(unreliable, relevance-filtered) -> ShotResolved.
+	Spread seed: ShotMath.ShotSeed(id, Seq) when Seq == previous + 1 (what an honest client predicts);
+	a skipped Seq gets a server-random seed, so choosing Seqs cannot pick favourable spread.
+	Equip hooks: combatants get a loadout when registered (InventoryService:GetLoadout for players,
+	ItemCatalog.DefaultLoadout for bots); InventoryService.LoadoutChanged and DataService.ProfileLoaded
+	re-equip players outside matches (MatchPhases.IsInMatch). Also starts CharacterService/AimRelay.
+	Chat 12 (additive): the behaviour `Validate` hook (after the equip + clock checks, before the
+	controls/state/rate checks; its security category is reported at Medium) and the extra
+	ServerContext fields (state, ink, paint, world casts, hostile targets, relayed aim, telegraph
+	ShotFired) — TeamService joined the dependencies for the hostile-target query.
+	Chat 24B (security, SECURITY.md §4; knobs in SecurityConfig.Validation.Weapons):
+	  W2/W7/W8  every client time anchor is bounded by the MEASURED latency: the archetype sees (shots,
+	            Begin/EndPrimary, dodges) max(ClientTime, arrival - (one-way ping + TimingSlack)), lag
+	            compensation (projectile SpawnTime, victim ViewDelay, muzzle history) max(ClientTime,
+	            arrival - min(one-way ping + RewindSlack, MaxLagCompensation)). One-way ping =
+	            Player:GetNetworkPing() / 2 (SetLatencyOverride in specs); bots keep the server clock.
+	  W3        the controls lock and CanFire run before the archetype Validate (a charged shot in flight
+	            at a death is no longer reported as Weapon.Charge).
+	  W5        a spacing violation stays Weapon.FireRate (Medium); an arrival-budget overflow (network
+	            bunching) is Weapon.FireBurst (Low, Lag class), reject reason "FireBurst".
+	  W1        besides the 8.32-stud chest distance, the origin may be no higher above the highest chest
+	            the server saw in the (latency-bounded) window than a muzzle can be (MuzzleForward +
+	            MuzzleUp, aiming straight up) plus MuzzleSlack and the vertical motion over MuzzleLead: no
+	            periscope origins over cover; line of sight from the history chest nearest the origin.
+	  Context   CanFire(id), TimingAllowance(id) for the archetypes (charges do not build while the
+	            combatant cannot fire).
+
+	Wave H (Chat 32, Documentation/WAVE_H.md §4.4; rules in Shared/Weapons/Arsenal, WeaponSlots,
+	Magazine — the client predicts with the same modules):
+	  Slots     every combatant carries Primary / Secondary / Utility (item ids: WeaponConfig weapons, or
+	            the Ink Grenade throwable). The runtime's Definition / Behaviour / ArchetypeState are the
+	            ACTIVE slot's weapon (nil for a throwable: its throws go through BombService). Players get
+	            their selected loadout (InventoryService:GetLoadout: Primary / Secondary / Utility / Special
+	            / Skins, profile v4) on every spawn in "Loadout" modes and on LoadoutChanged outside matches;
+	            bots and modes keep using Equip(legacy loadout) (Primary = its WeaponId). EquipSlots(id, slots).
+	  Switch    RequestSwitchSlot { Seq, Slot, ClientTime } / SubmitSwitchSlot: stream "Switch"; alive;
+	            the slot holds an item; the switch time (Framework.Slots.SwitchTime) starts at the
+	            latency-bounded ClientTime; it cancels a reload; each slot keeps its own fire-rate state
+	            (switching back never skips a bolt / pump). Rejects: BadSlot / EmptySlot (Weapon.Switch).
+	  Magazine  a weapon with a Magazine fires rounds, not ink (the kid refill still pauses on a shot):
+	            Switching (Weapon.Switch, Low), Reloading (Weapon.Reload, Low), NoAmmo (Weapon.Ammo, Low)
+	            refuse a shot. The shot that empties a magazine starts an automatic reload
+	            Magazine.AutoReloadDelay later when the tank holds a round's ink.
+	  Reload    RequestReload { Seq, Slot, ClientTime } / SubmitReload: stream "Reload"; the ACTIVE slot
+	            (NotActive / NoMagazine: Weapon.Reload); not switching or reloading; something missing;
+	            one round's ink. It completes ReloadTime after its latency-bounded start (never before
+	            the slot's last shot) and draws InkPerRound x the rounds it adds from the tank THEN
+	            (partial when the tank ran low). A forged early ClientTime is moved up to the allowance.
+	  Spawn     every (re)spawn refills the magazines and makes slot 1 active.
+	  State     record attributes WeaponPrimary / WeaponSecondary / WeaponUtility, SkinPrimary / ...,
+	            ActiveSlot, Ammo, MagSize (0 = no magazine), Reloading, ReloadEndsAt (server time);
+	            WeaponId = the PRIMARY (the legacy "main weapon"), SubWeaponId = a throwable utility or "".
+	  Semi-auto per-click enforcement lives in the Shooter behaviour (Archetypes/Shooter).
+
+	Zoom (2026-10-07, Shared/Weapons/Zoom): RequestWeaponAction BeginZoom / EndZoom (any archetype; the weapon
+	needs a WeaponConfig `Zoom` block, else "NoZoom") mark when the gun in hand was aimed down the sights; the
+	start is latency-bounded like every timing anchor (a backdated BeginZoom gains at most the measured latency +
+	TimingSlack of the accuracy ramp, like a backdated charge start). Every shot's
+	ValidatedShot.Zoom is the ramp at its own ClientTime: the Shooter / Blaster behaviours shrink their cones with
+	it. A slot switch, an equip, ResetCombatant and every (re)spawn drop the zoom. Bots never zoom.
+	Additive API: :GetZoom(combatantId, time?): number (0..1).
+	Owner: Chat 07 (archetype behaviours: Chat 12; wave H slots / magazines: Chat 32).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+local Combat = require(ReplicatedStorage.Shared.Types.Combat)
+local Core = require(ReplicatedStorage.Shared.Types.Core)
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local NetTypes = require(ReplicatedStorage.Shared.Types.Net)
+local CharacterVisualConfig = require(ReplicatedStorage.Shared.Config.CharacterVisualConfig)
+local ItemCatalog = require(ReplicatedStorage.Shared.Config.ItemCatalog)
+local NetworkConfig = require(ReplicatedStorage.Shared.Config.NetworkConfig)
+local SecurityConfig = require(ReplicatedStorage.Shared.Config.SecurityConfig)
+local MatchPhases = require(ReplicatedStorage.Shared.Modes.MatchPhases)
+local Net = require(ReplicatedStorage.Shared.Networking.Net)
+local RequestSchemas = require(ReplicatedStorage.Shared.Networking.RequestSchemas)
+local Schema = require(ReplicatedStorage.Shared.Networking.Schema)
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+local Maid = require(ReplicatedStorage.Shared.Utilities.Maid)
+local Signal = require(ReplicatedStorage.Shared.Utilities.Signal)
+local ArchetypeRegistry = require(ReplicatedStorage.Shared.Weapons.ArchetypeRegistry)
+local Arsenal = require(ReplicatedStorage.Shared.Weapons.Arsenal)
+local Magazine = require(ReplicatedStorage.Shared.Weapons.Magazine)
+local ShotMath = require(ReplicatedStorage.Shared.Weapons.ShotMath)
+local Spread = require(ReplicatedStorage.Shared.Weapons.Spread)
+local WeaponData = require(ReplicatedStorage.Shared.Weapons.WeaponData)
+local WeaponSlots = require(ReplicatedStorage.Shared.Weapons.WeaponSlots)
+local WorldQuery = require(ReplicatedStorage.Shared.Weapons.WorldQuery)
+local Zoom = require(ReplicatedStorage.Shared.Weapons.Zoom)
+local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+local CharacterService = require(script.Parent.CharacterService)
+local DataService = require(script.Parent.DataService)
+local InventoryService = require(script.Parent.InventoryService)
+local ModeService = require(script.Parent.ModeService)
+local PaintService = require(script.Parent.PaintService)
+local ProjectileService = require(script.Parent.ProjectileService)
+local SecurityService = require(script.Parent.SecurityService)
+local TeamService = require(script.Parent.TeamService)
+local AimRelay = require(script.Parent.CharacterService.AimRelay)
+local FireValidator = require(script.FireValidator)
+local ShotBatcher = require(script.ShotBatcher)
+local WeaponTypes = require(script.WeaponTypes)
+
+type CombatantId = Core.CombatantId
+type Combatant = Core.Combatant
+type Loadout = Combat.Loadout
+type WeaponFireRequest = Combat.WeaponFireRequest
+type WeaponActionRequest = Combat.WeaponActionRequest
+type DodgeRollRequest = NetTypes.DodgeRollRequest
+type SwitchSlotRequest = NetTypes.SwitchSlotRequest
+type ReloadRequest = NetTypes.ReloadRequest
+type Runtime = WeaponTypes.Runtime
+type Behaviour = WeaponTypes.Behaviour
+type SlotLoadout = WeaponSlots.SlotLoadout
+
+-- A slot's fire-rate state while another slot is active (FireValidator.Entry fields).
+type SavedRate = { LastShotTime: number?, Budget: number, BudgetTime: number? }
+
+-- Runtime + validator bookkeeping per combatant.
+type Record = {
+	Runtime: Runtime,
+	Entry: FireValidator.Entry,
+	-- Wave H (Chat 32)
+	Slots: SlotLoadout?,
+	Arsenal: Arsenal.Arsenal?,
+	Rates: { [number]: SavedRate },
+	-- (2026-10-07) the latency-bounded ClientTime of the active weapon's BeginZoom (nil = not zoomed)
+	ZoomSince: number?,
+}
+
+export type Stats = {
+	Accepted: number,
+	Rejected: { [string]: number },
+	ShotFiredSent: number,
+	-- Wave H (Chat 32)
+	Switches: number,
+	Reloads: number,
+	AutoReloads: number,
+	ReloadsCompleted: number,
+	SwitchRejected: { [string]: number },
+	ReloadRejected: { [string]: number },
+}
+
+-- Wave H (Chat 32): a combatant's slots, ammo and reload as the server sees them (specs, tools, bots).
+export type ArsenalInfo = {
+	Slots: SlotLoadout,
+	ActiveSlot: number,
+	Ammo: { number },
+	MagSize: { number },
+	Reloading: boolean,
+	ReloadEndsAt: number?,
+	ReadyAt: number,
+}
+
+local FRAMEWORK = WeaponData.Framework
+local VALIDATION = FRAMEWORK.Validation
+local ATTRIBUTES = Keys.CombatantAttributes
+local MAX_MUZZLE_DISTANCE = NetworkConfig.MaxMuzzleOffset + VALIDATION.MuzzleSlack
+local SEED_LIMIT = 2147483646
+local WEAPON_SECURITY = SecurityConfig.Validation.Weapons
+-- W1: how far above the chest a muzzle can be (aiming straight up).
+local MUZZLE_RISE = FRAMEWORK.MuzzleForward + math.max(FRAMEWORK.MuzzleUp, 0)
+-- Wave H: the slack on switch / reload / fire times (client and server round their clocks differently).
+local TIMING_SLACK = FRAMEWORK.Magazine.TimingSlack
+
+local MESSAGE_FIRE = "RequestWeaponFire"
+local MESSAGE_ACTION = "RequestWeaponAction"
+local MESSAGE_DODGE = "RequestDodgeRoll"
+local MESSAGE_SWITCH = "RequestSwitchSlot"
+local MESSAGE_RELOAD = "RequestReload"
+local STREAM_SWITCH: FireValidator.Stream = "Switch"
+local STREAM_RELOAD: FireValidator.Stream = "Reload"
+
+local log = Log.new("WeaponService")
+
+-- Wire shapes (game-state checks happen in the pipeline).
+local validateFire = Schema.table({
+	Seq = Schema.number({ min = 1, integer = true }),
+	WeaponId = Schema.string({ maxLength = 32 }),
+	Origin = Schema.vector3(),
+	Direction = Schema.unitVector(),
+	ClientTime = Schema.number({ min = 0 }),
+	Charge = Schema.optional(Schema.number({ min = 0, max = 1 })),
+	Variant = Schema.optional(Schema.string({ maxLength = 24 })),
+})
+local validateAction = Schema.table({
+	Seq = Schema.number({ min = 1, integer = true }),
+	WeaponId = Schema.string({ maxLength = 32 }),
+	Action = Schema.string({ oneOf = { "BeginPrimary", "EndPrimary", "Secondary", "BeginZoom", "EndZoom" } }),
+	ClientTime = Schema.number({ min = 0 }),
+})
+local validateDodge = Schema.table({
+	Seq = Schema.number({ min = 1, integer = true }),
+	Direction = Schema.vector3({ maxMagnitude = 10 }),
+	ClientTime = Schema.number({ min = 0 }),
+})
+-- Wave H: the contract validators (Shared/Networking/RequestSchemas).
+local validateSwitch = RequestSchemas.Validators.RequestSwitchSlot
+local validateReload = RequestSchemas.Validators.RequestReload
+
+local WeaponService = {
+	Name = "WeaponService",
+	Dependencies = {
+		"CharacterService",
+		"ProjectileService",
+		"PaintService",
+		"DamageService",
+		"InventoryService",
+		"SecurityService",
+		"DataService",
+		"TeamService", -- Chat 12: hostile targets for splash / roll / area damage
+		"ModeService", -- Chat 32: the running mode's WeaponRules decide whether a spawn applies the saved loadout
+	},
+
+	ShotResolved = Signal.new() :: Signal.Signal<CombatantId, WeaponFireRequest>,
+	ShotRejected = Signal.new() :: Signal.Signal<CombatantId, string>,
+	-- Wave H (Chat 32): a combatant's active slot / magazine / reload changed (also on equip and spawn).
+	ArsenalChanged = Signal.new() :: Signal.Signal<CombatantId>,
+}
+
+local maid = Maid.new()
+local records: { [CombatantId]: Record } = {}
+local behaviours: { [string]: Behaviour } = {}
+local missingBehaviours: { [string]: boolean } = {}
+local serverRandom = Random.new()
+local relay: AimRelay.Relay? = nil
+
+local function freshStats(): Stats
+	return {
+		Accepted = 0,
+		Rejected = {},
+		ShotFiredSent = 0,
+		Switches = 0,
+		Reloads = 0,
+		AutoReloads = 0,
+		ReloadsCompleted = 0,
+		SwitchRejected = {},
+		ReloadRejected = {},
+	}
+end
+local stats: Stats = freshStats()
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+-- Chat 25: shots reach clients as batched ShotsFired buffers (ShotBatcher / Shared/Weapons/ShotCodec).
+local shotBatcher = ShotBatcher.new()
+
+local function sendShotFired(shooter: Combatant, payload: NetTypes.ShotFired)
+	local origin = payload.Origin
+	local recipients: { Player } = {}
+	for _, player in Players:GetPlayers() do
+		if player ~= shooter.Player then
+			local character = player.Character
+			local root = if character ~= nil then character:FindFirstChild("HumanoidRootPart") else nil
+			if root == nil or not root:IsA("BasePart") or (root.Position - origin).Magnitude <= FRAMEWORK.RemoteShotMaxDistance then
+				table.insert(recipients, player)
+			end
+		end
+	end
+	if #recipients > 0 then
+		stats.ShotFiredSent += 1
+		shotBatcher:Queue(recipients, payload)
+	end
+end
+
+-- Chat 12: world casts for behaviours (the shot rules; characters excluded, refreshed every second).
+local worldQuery: WorldQuery.Query? = nil
+local worldQueryAge = 0
+
+local function getWorldQuery(): WorldQuery.Query
+	local current = worldQuery
+	if current == nil then
+		local created = WorldQuery.new()
+		worldQuery = created
+		worldQueryAge = 0
+		return created
+	end
+	return current
+end
+
+-- Chat 12: hostile, alive hurtboxes near `center` as the hit history saw them at `time`.
+local function getTargets(ownerId: CombatantId, center: Vector3, reach: number, time: number): { WeaponTypes.Target }
+	local targets: { WeaponTypes.Target } = {}
+	for _, combatant in CharacterService:GetCombatants() do
+		local id = combatant.Id
+		if id ~= ownerId then
+			local sample = ProjectileService:GetHistorySample(id, time)
+			if
+				sample ~= nil
+				and sample.Alive
+				and math.abs(sample.Feet.X - center.X) <= reach
+				and math.abs(sample.Feet.Z - center.Z) <= reach
+			then
+				local ok, hostile = pcall(TeamService.CanDamage, TeamService, ownerId, id)
+				if ok and hostile == true then
+					table.insert(targets, { CombatantId = id, Feet = sample.Feet, Height = sample.Height })
+				end
+			end
+		end
+	end
+	return targets
+end
+
+------------------------------------------------------------------------------------------------
+-- Chat 24B (security): client time anchors bounded by the measured latency (W2 / W7 / W8)
+------------------------------------------------------------------------------------------------
+
+local latencyOverride: ((player: Player) -> number?)? = nil -- specs: the simulated round trip
+
+-- A player's one-way latency in seconds: Player:GetNetworkPing() (a round trip) / 2, never a claim.
+local function oneWayLatency(player: Player): number
+	local override = latencyOverride
+	local ok, rtt = pcall(function(): any
+		if override ~= nil then
+			return override(player)
+		end
+		return (player :: any):GetNetworkPing()
+	end)
+	if ok and type(rtt) == "number" and rtt == rtt and rtt >= 0 and rtt < math.huge then
+		return rtt / 2
+	end
+	return 0
+end
+
+-- Seconds a player's timing anchor (shot, charge start, roller press, dodge) may predate its arrival.
+local function timingAllowance(player: Player): number
+	return FireValidator.Allowance(oneWayLatency(player), WEAPON_SECURITY.TimingSlack, NetworkConfig.MaxClientTimeSkew)
+end
+
+-- Seconds a player's shot may be lag-compensated (projectile catch-up, victim rewind, muzzle history).
+local function rewindAllowance(player: Player): number
+	return FireValidator.Allowance(oneWayLatency(player), WEAPON_SECURITY.RewindSlack, NetworkConfig.MaxLagCompensation)
+end
+
+-- `request` with its ClientTime bounded by the timing allowance (a copy only when it moves). Bots keep
+-- theirs (server clock).
+local function anchored<T>(player: Player?, request: T, time: number): T
+	if player == nil then
+		return request
+	end
+	local clientTime = (request :: any).ClientTime
+	local bounded = FireValidator.Anchor(clientTime, time, timingAllowance(player))
+	if bounded == clientTime then
+		return request
+	end
+	local copy = table.clone(request :: any)
+	copy.ClientTime = bounded
+	return copy :: any
+end
+
+local function controlsLockedNow(): boolean
+	local phase = ReplicatedStorage:GetAttribute(Keys.MatchAttributes.MatchPhase)
+	return MatchPhases.ControlsLocked(if type(phase) == "string" then phase else nil)
+end
+
+local context: WeaponTypes.ServerContext = {
+	Now = now,
+	Projectiles = ProjectileService,
+	ApplyDamage = function(request: Combat.DamageRequest): Combat.DamageResult?
+		return ProjectileService:ApplyDamage(request)
+	end,
+	GetPosition = function(combatantId: CombatantId): Vector3?
+		return CharacterService:GetPosition(combatantId)
+	end,
+	GetRootPart = function(combatantId: CombatantId): BasePart?
+		return CharacterService:GetRootPart(combatantId)
+	end,
+	GetState = function(combatantId: CombatantId): number
+		return CharacterService:GetState(combatantId)
+	end,
+	SetState = function(combatantId: CombatantId, state: number, reason: string): boolean
+		return CharacterService:SetState(combatantId, state, reason)
+	end,
+	GetPaintOwnerId = function(combatantId: CombatantId): number
+		local combatant = CharacterService:GetCombatant(combatantId)
+		return if combatant ~= nil then combatant.PaintOwnerId else 0
+	end,
+	GetInk = function(combatantId: CombatantId): number
+		return CharacterService:GetInk(combatantId)
+	end,
+	ConsumeInk = function(combatantId: CombatantId, amount: number): boolean
+		return CharacterService:TryConsumeInk(combatantId, amount)
+	end,
+	Paint = function(source, splat): number
+		local ok, result = pcall(PaintService.Paint, PaintService, source, splat)
+		if not ok then
+			log:Error("PaintService:Paint failed for combatant %s: %s", tostring(source.CombatantId), tostring(result))
+			return 0
+		end
+		return (result :: any).CellsClaimed or 0
+	end,
+	Cast = function(origin: Vector3, displacement: Vector3): WorldQuery.Hit?
+		return getWorldQuery():Cast(origin, displacement)
+	end,
+	IsLineBlocked = function(from: Vector3, to: Vector3): boolean
+		return ProjectileService:IsLineBlocked(from, to)
+	end,
+	GetTargets = getTargets,
+	GetAim = function(combatantId: CombatantId): (number?, number?)
+		local current = relay
+		if current == nil then
+			return nil, nil
+		end
+		return current:GetAim(combatantId)
+	end,
+	SendTelegraph = function(combatantId: CombatantId, payload: NetTypes.ShotFired)
+		local shooter = CharacterService:GetCombatant(combatantId)
+		if shooter ~= nil then
+			sendShotFired(shooter, payload)
+		end
+	end,
+	-- Chat 24B (W7): may the combatant fire right now (a CanFire state, controls unlocked), and how far
+	-- its timing anchors may predate their arrival (0 for bots).
+	CanFire = function(combatantId: CombatantId): boolean
+		return CharacterState.GetInfo(CharacterService:GetState(combatantId)).CanFire and not controlsLockedNow()
+	end,
+	TimingAllowance = function(combatantId: CombatantId): number
+		local combatant = CharacterService:GetCombatant(combatantId)
+		local player = if combatant ~= nil then combatant.Player else nil
+		return if player ~= nil then timingAllowance(player) else 0
+	end,
+}
+
+------------------------------------------------------------------------------------------------
+-- Archetype behaviours
+------------------------------------------------------------------------------------------------
+
+local function getBehaviour(archetype: string): Behaviour?
+	local cached = behaviours[archetype]
+	if cached ~= nil or missingBehaviours[archetype] then
+		return cached
+	end
+	local folder = script:FindFirstChild("Archetypes")
+	local module = if folder ~= nil then folder:FindFirstChild(archetype) else nil
+	if module ~= nil and module:IsA("ModuleScript") then
+		local ok, result = pcall(require, module)
+		if ok and type(result) == "table" and type((result :: any).Resolve) == "function" then
+			behaviours[archetype] = result :: any
+			return result :: any
+		end
+		log:Error("archetype behaviour %s failed to load: %s", archetype, tostring(result))
+	end
+	missingBehaviours[archetype] = true
+	return nil
+end
+
+-- A weapon is usable when both its server behaviour and its client archetype module exist.
+local function isImplemented(weaponId: string): boolean
+	local definition = WeaponData.Get(weaponId)
+	return definition ~= nil
+		and getBehaviour(definition.Archetype) ~= nil
+		and ArchetypeRegistry.Get(definition.Archetype) ~= nil
+end
+
+------------------------------------------------------------------------------------------------
+-- Helpers
+------------------------------------------------------------------------------------------------
+
+local function playerOf(combatantId: CombatantId): Player?
+	local combatant = CharacterService:GetCombatant(combatantId)
+	return if combatant ~= nil then combatant.Player else nil
+end
+
+local function report(player: Player?, category: string, severity: "Info" | "Low" | "Medium" | "High", detail: string)
+	if player ~= nil then
+		SecurityService:ReportViolation(player, category, severity, detail)
+	else
+		log:Debug("bot request rejected (%s): %s", category, detail)
+	end
+end
+
+local function reject(combatantId: CombatantId, reason: string): (boolean, string?)
+	stats.Rejected[reason] = (stats.Rejected[reason] or 0) + 1
+	WeaponService.ShotRejected:Fire(combatantId, reason)
+	return false, reason
+end
+
+local function matchPhase(): string?
+	local phase = ReplicatedStorage:GetAttribute(Keys.MatchAttributes.MatchPhase)
+	return if type(phase) == "string" then phase else nil
+end
+
+local function recordFor(combatantId: CombatantId): Record?
+	return records[combatantId]
+end
+
+local function ensureRecord(combatantId: CombatantId): Record
+	local record = records[combatantId]
+	if record == nil then
+		record = {
+			Runtime = {
+				CombatantId = combatantId,
+				Loadout = nil,
+				Definition = nil,
+				Behaviour = nil,
+				ArchetypeState = {},
+			},
+			Entry = FireValidator.newEntry(),
+			Slots = nil,
+			Arsenal = nil,
+			Rates = {},
+			ZoomSince = nil,
+		}
+		records[combatantId] = record
+	end
+	return record
+end
+
+local function copyLoadout(loadout: Loadout): Loadout
+	return { WeaponId = loadout.WeaponId, SubWeaponId = loadout.SubWeaponId, SpecialId = loadout.SpecialId }
+end
+
+local function copySlots(slots: SlotLoadout): SlotLoadout
+	return {
+		Primary = slots.Primary,
+		Secondary = slots.Secondary,
+		Utility = slots.Utility,
+		Special = slots.Special,
+		Skins = if slots.Skins ~= nil then table.clone(slots.Skins) else nil,
+	}
+end
+
+local function defaultLoadout(): Loadout
+	return copyLoadout(ItemCatalog.DefaultLoadout :: any)
+end
+
+-- The weapon's catalog kit fills empty sub/special slots (MatchService may pass "").
+local function kitFor(weaponId: string): (string?, string?)
+	local item = (ItemCatalog.Items :: any)[weaponId]
+	if type(item) ~= "table" then
+		return nil, nil
+	end
+	return item.DefaultSubWeaponId, item.DefaultSpecialId
+end
+
+--[[
+	(Chat 26, QA-05) Only the runtime that started a dodge roll ends its server-owned DodgeRoll state
+	(Dualies' Step, at the roll's clear time). Whoever replaces or resets that runtime state mid-roll
+	(Equip: Gun Game step-ups, loadout changes; ResetCombatant: specials, Duels rounds, match start)
+	ends the roll here as the runtime would have; before, the character stayed in DodgeRoll, refusing
+	every shot and locomotion request, until it died.
+]]
+local function endOrphanedRoll(combatantId: CombatantId)
+	if CharacterService:GetState(combatantId) == CharacterState.Id.DodgeRoll then
+		CharacterService:SetState(combatantId, CharacterState.Id.KidGround, "DodgeRollEnd")
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Wave H (Chat 32): slots, magazines and their replicated state
+------------------------------------------------------------------------------------------------
+
+local function setAttribute(folder: Instance, name: string, value: any)
+	if folder:GetAttribute(name) ~= value then
+		folder:SetAttribute(name, value)
+	end
+end
+
+-- ActiveSlot / Ammo / MagSize / Reloading / ReloadEndsAt of the active slot.
+local function publishArsenal(combatantId: CombatantId, record: Record)
+	local arsenal = record.Arsenal
+	local combatant = CharacterService:GetCombatant(combatantId)
+	if arsenal == nil or combatant == nil then
+		return
+	end
+	local folder = combatant.Record
+	local reload = arsenal.Reload
+	setAttribute(folder, ATTRIBUTES.ActiveSlot, arsenal.Active)
+	setAttribute(folder, ATTRIBUTES.Ammo, Arsenal.GetAmmo(arsenal))
+	setAttribute(folder, ATTRIBUTES.MagSize, Arsenal.GetMagSize(arsenal))
+	setAttribute(folder, ATTRIBUTES.Reloading, reload ~= nil)
+	setAttribute(folder, ATTRIBUTES.ReloadEndsAt, if reload ~= nil then reload.End else nil)
+	WeaponService.ArsenalChanged:Fire(combatantId)
+end
+
+-- The slot item and skin attributes plus the legacy WeaponId / SubWeaponId / SpecialId.
+local function publishSlots(combatant: Combatant, record: Record)
+	local slots = record.Slots
+	local loadout = record.Runtime.Loadout
+	if slots == nil or loadout == nil then
+		return
+	end
+	local folder = combatant.Record
+	for _, name in WeaponSlots.Names do
+		setAttribute(folder, WeaponSlots.WeaponAttribute(name), (slots :: any)[name])
+		setAttribute(folder, WeaponSlots.SkinAttribute(name), WeaponSlots.SkinOf(slots, name))
+	end
+	setAttribute(folder, ATTRIBUTES.WeaponId, loadout.WeaponId)
+	setAttribute(folder, ATTRIBUTES.SubWeaponId, loadout.SubWeaponId)
+	setAttribute(folder, ATTRIBUTES.SpecialId, loadout.SpecialId)
+end
+
+-- Makes slot `index` the runtime's weapon (a throwable slot leaves no weapon: throws are BombService's).
+local function activate(record: Record, index: number)
+	local runtime = record.Runtime
+	local arsenal = record.Arsenal
+	local slot = if arsenal ~= nil then Arsenal.GetSlot(arsenal, index) else nil
+	local definition = if slot ~= nil and slot.Kind == "Weapon" then WeaponData.Get(slot.ItemId) else nil
+	local behaviour = if definition ~= nil then getBehaviour(definition.Archetype) else nil
+	runtime.Definition = if behaviour ~= nil then definition else nil
+	runtime.Behaviour = behaviour
+	runtime.ArchetypeState = if behaviour ~= nil and definition ~= nil then behaviour.NewState(definition) else {}
+	record.ZoomSince = nil -- (2026-10-07) the zoom belongs to the gun in hand
+end
+
+-- Moves the validator's rate state into the leaving slot and out of the arriving one.
+local function swapRates(record: Record, from: number, to: number)
+	local entry = record.Entry
+	record.Rates[from] = { LastShotTime = entry.LastShotTime, Budget = entry.Budget, BudgetTime = entry.BudgetTime }
+	local saved = record.Rates[to]
+	record.Rates[to] = nil
+	entry.LastShotTime = if saved ~= nil then saved.LastShotTime else nil
+	entry.Budget = if saved ~= nil then saved.Budget else 0
+	entry.BudgetTime = if saved ~= nil then saved.BudgetTime else nil
+end
+
+--[[
+	Equips `requested` slots (sanitized: unknown items and unimplemented weapons fall back to that slot's
+	default). The primary must be an implemented weapon. A fresh arsenal: full magazines, slot 1 active.
+]]
+local function equipSlots(combatantId: CombatantId, requested: SlotLoadout): boolean
+	local combatant = CharacterService:GetCombatant(combatantId)
+	if combatant == nil then
+		return false
+	end
+	local slots = WeaponSlots.Sanitize(requested)
+	local defaults = WeaponSlots.Defaults()
+	for _, name in WeaponSlots.Names do
+		local item = (slots :: any)[name]
+		if WeaponSlots.KindOf(item) == "Weapon" and not isImplemented(item) then
+			if name == "Primary" then
+				log:Warn("Equip: weapon %s has no archetype implementation yet", tostring(item))
+				return false
+			end
+			(slots :: any)[name] = (defaults :: any)[name]
+		end
+	end
+	local primary = WeaponData.Get(slots.Primary)
+	if primary == nil then
+		return false
+	end
+	local record = ensureRecord(combatantId)
+	local runtime = record.Runtime
+	endOrphanedRoll(combatantId)
+	-- (Chat 26, QA-04) a new weapon fires at once: the previous weapon's shots never throttle it; a slot
+	-- that keeps its item keeps its cadence (re-equipping the same weapon is not a free shot). Slot 1
+	-- becomes active: its kept rate goes live.
+	local entry = record.Entry
+	local previous = record.Arsenal
+	local previousSlots = record.Slots
+	local kept: { [number]: SavedRate } = {}
+	if previous ~= nil and previousSlots ~= nil then
+		record.Rates[previous.Active] = { LastShotTime = entry.LastShotTime, Budget = entry.Budget, BudgetTime = entry.BudgetTime }
+		for index, saved in record.Rates do
+			local name = WeaponSlots.NameOf(index)
+			if name ~= nil and (previousSlots :: any)[name] == (slots :: any)[name] then
+				kept[index] = saved
+			end
+		end
+	end
+	local live = kept[1]
+	kept[1] = nil
+	if live ~= nil then
+		entry.LastShotTime = live.LastShotTime
+		entry.Budget = live.Budget
+		entry.BudgetTime = live.BudgetTime
+	else
+		FireValidator.ResetRate(entry)
+	end
+	record.Rates = kept
+	record.Slots = slots
+	record.Arsenal = Arsenal.new(slots)
+	local _, kitSpecial = kitFor(primary.Id)
+	local legacy = WeaponSlots.ToLegacy(slots)
+	legacy.SpecialId = if slots.Special ~= nil then slots.Special else kitSpecial or primary.SpecialId
+	slots.Special = legacy.SpecialId
+	runtime.Loadout = legacy
+	activate(record, 1)
+	publishSlots(combatant, record)
+	publishArsenal(combatantId, record)
+	return true
+end
+
+------------------------------------------------------------------------------------------------
+-- Equip
+------------------------------------------------------------------------------------------------
+
+--[[
+	The legacy one-weapon API (modes, Gun Game, bots, MatchService): the loadout's weapon becomes the
+	PRIMARY (any weapon), its SubWeaponId the utility when it names a throwable ("" keeps the current /
+	default utility; legacy callers pass "" for "the kit"), the secondary stays. Slot 1 becomes active.
+]]
+function WeaponService:Equip(combatantId: CombatantId, loadout: Loadout): boolean
+	if type(combatantId) ~= "number" then
+		error("WeaponService:Equip: combatantId must be a CombatantId", 2)
+	end
+	if type(loadout) ~= "table" or type(loadout.WeaponId) ~= "string" then
+		error("WeaponService:Equip: loadout must be a Loadout table with a WeaponId", 2)
+	end
+	if CharacterService:GetCombatant(combatantId) == nil then
+		return false
+	end
+	local definition = WeaponData.Get(loadout.WeaponId)
+	if definition == nil then
+		log:Warn("Equip: unknown weapon %s for combatant %d", tostring(loadout.WeaponId), combatantId)
+		return false
+	end
+	if not isImplemented(definition.Id) then
+		log:Warn("Equip: weapon %s (%s) has no archetype implementation yet", definition.Id, definition.Archetype)
+		return false
+	end
+	local record = recordFor(combatantId)
+	local current = if record ~= nil then record.Slots else nil
+	local slots = WeaponSlots.FromLegacy(loadout, current)
+	if type(loadout.SpecialId) ~= "string" or loadout.SpecialId == "" then
+		slots.Special = nil -- the primary's kit special
+	end
+	return equipSlots(combatantId, slots)
+end
+
+--[[
+	Wave H (Chat 32, additive): equips three slots { Primary, Secondary, Utility, Special?, Skins? } (item
+	ids; Skins maps a slot name to a WeaponModels skin name). Unknown items fall back to that slot's
+	default; false when the combatant is unknown or the primary cannot be equipped. Refills the magazines.
+]]
+function WeaponService:EquipSlots(combatantId: CombatantId, slots: SlotLoadout): boolean
+	if type(combatantId) ~= "number" then
+		error("WeaponService:EquipSlots: combatantId must be a CombatantId", 2)
+	end
+	if type(slots) ~= "table" then
+		error("WeaponService:EquipSlots: slots must be a { Primary, Secondary, Utility } table", 2)
+	end
+	return equipSlots(combatantId, slots)
+end
+
+function WeaponService:GetLoadout(combatantId: CombatantId): Loadout?
+	local record = recordFor(combatantId)
+	local loadout = if record ~= nil then record.Runtime.Loadout else nil
+	return if loadout ~= nil then copyLoadout(loadout) else nil
+end
+
+-- Wave H (Chat 32, additive): the combatant's slots (a copy) or nil before its first equip.
+function WeaponService:GetSlots(combatantId: CombatantId): SlotLoadout?
+	local record = recordFor(combatantId)
+	local slots = if record ~= nil then record.Slots else nil
+	return if slots ~= nil then copySlots(slots) else nil
+end
+
+-- Wave H (Chat 32, additive): slots, magazines and reload as the server sees them (specs, tools, bots).
+function WeaponService:GetArsenal(combatantId: CombatantId): ArsenalInfo?
+	local record = recordFor(combatantId)
+	local arsenal = if record ~= nil then record.Arsenal else nil
+	local slots = if record ~= nil then record.Slots else nil
+	if arsenal == nil or slots == nil then
+		return nil
+	end
+	local ammo: { number } = {}
+	local sizes: { number } = {}
+	for index = 1, WeaponSlots.Count do
+		table.insert(ammo, Arsenal.GetAmmo(arsenal, index))
+		table.insert(sizes, Arsenal.GetMagSize(arsenal, index))
+	end
+	local reload = arsenal.Reload
+	return {
+		Slots = copySlots(slots),
+		ActiveSlot = arsenal.Active,
+		Ammo = ammo,
+		MagSize = sizes,
+		Reloading = reload ~= nil,
+		ReloadEndsAt = if reload ~= nil then reload.End else nil,
+		ReadyAt = arsenal.ReadyAt,
+	}
+end
+
+-- Wave H (Chat 32, additive): rounds in the active magazine (0 without one) and its size (0 = none).
+function WeaponService:GetAmmo(combatantId: CombatantId): (number, number)
+	local record = recordFor(combatantId)
+	local arsenal = if record ~= nil then record.Arsenal else nil
+	if arsenal == nil then
+		return 0, 0
+	end
+	return Arsenal.GetAmmo(arsenal), Arsenal.GetMagSize(arsenal)
+end
+
+function WeaponService:IsReloading(combatantId: CombatantId): boolean
+	local record = recordFor(combatantId)
+	local arsenal = if record ~= nil then record.Arsenal else nil
+	return arsenal ~= nil and arsenal.Reload ~= nil
+end
+
+function WeaponService:GetActiveSlot(combatantId: CombatantId): number
+	local record = recordFor(combatantId)
+	local arsenal = if record ~= nil then record.Arsenal else nil
+	return if arsenal ~= nil then arsenal.Active else 1
+end
+
+-- Wave H (Chat 32, specs only): ammo of a slot (default: the active one; math.huge = a full magazine),
+-- cancelling that slot's running reload, published at once.
+function WeaponService:_SetAmmo(combatantId: CombatantId, ammo: number, index: number?)
+	local record = recordFor(combatantId)
+	local arsenal = if record ~= nil then record.Arsenal else nil
+	local slot = if arsenal ~= nil then Arsenal.GetSlot(arsenal, index) else nil
+	if record ~= nil and arsenal ~= nil and slot ~= nil and slot.Magazine ~= nil then
+		slot.Ammo = math.clamp(math.floor(ammo), 0, (slot.Magazine :: Magazine.Params).Size)
+		local reload = arsenal.Reload
+		if reload ~= nil and reload.Slot == slot.Index then
+			Arsenal.CancelReload(arsenal)
+		end
+		publishArsenal(combatantId, record)
+	end
+end
+
+-- Admin panel 2026-10-08 (players helper, additive; CONTRACT.md §1 wave 2): fills every slot's magazine.
+-- Each slot goes through _SetAmmo(id, math.huge, slot): math.huge clamps to that magazine's size, a running
+-- reload of the slot is cancelled, and the state is published at once. Slots without a magazine are left
+-- alone; ink is CharacterService's (AddInk). False when the combatant has no arsenal.
+function WeaponService:RefillAmmo(combatantId: CombatantId): boolean
+	if type(combatantId) ~= "number" then
+		error("WeaponService:RefillAmmo: combatantId must be a CombatantId", 2)
+	end
+	local record = recordFor(combatantId)
+	if record == nil or record.Arsenal == nil then
+		return false
+	end
+	for index = 1, WeaponSlots.Count do
+		self:_SetAmmo(combatantId, math.huge, index)
+	end
+	return true
+end
+
+-- Clears archetype state (bloom, charges, rolls: a roll in progress ends at once, QA-05). Sequences
+-- and the rate budget are kept; so are the magazines and a running reload (wave H).
+function WeaponService:ResetCombatant(combatantId: CombatantId)
+	local record = recordFor(combatantId)
+	if record == nil then
+		return
+	end
+	endOrphanedRoll(combatantId)
+	local runtime = record.Runtime
+	local behaviour = runtime.Behaviour
+	local definition = runtime.Definition
+	runtime.ArchetypeState = if behaviour ~= nil and definition ~= nil then behaviour.NewState(definition) else {}
+	record.ZoomSince = nil
+end
+
+function WeaponService:IsBusy(combatantId: CombatantId): boolean
+	local record = recordFor(combatantId)
+	if record == nil then
+		return false
+	end
+	local behaviour = record.Runtime.Behaviour
+	return behaviour ~= nil and behaviour.IsBusy ~= nil and behaviour.IsBusy(record.Runtime)
+end
+
+--[[
+	Wave H (Chat 32): the slots of a loadout as InventoryService reports it (profile v4, Chat 35:
+	{ Index, Primary, Secondary, Utility, Special, Skins, + the legacy WeaponId / SubWeaponId / SpecialId });
+	a legacy-only table (no Primary) maps onto `current` by WeaponSlots.FromLegacy.
+]]
+local function slotsOf(loadout: any, current: SlotLoadout?): SlotLoadout
+	if type(loadout) == "table" and type(loadout.Primary) == "string" then
+		return WeaponSlots.Sanitize(loadout)
+	end
+	if type(loadout) == "table" and type(loadout.WeaponId) == "string" then
+		return WeaponSlots.FromLegacy(loadout, current)
+	end
+	return WeaponSlots.Sanitize(current or WeaponSlots.Defaults())
+end
+
+-- A player's selected loadout (InventoryService:GetLoadout: the starter loadout until the profile loads).
+local function savedSlots(player: Player, current: SlotLoadout?): SlotLoadout
+	local ok, loadout = pcall(InventoryService.GetLoadout, InventoryService, player)
+	return slotsOf(if ok then loadout else nil, current)
+end
+
+local function equipInitial(combatant: Combatant)
+	local player = combatant.Player
+	if player ~= nil then
+		if not equipSlots(combatant.Id, savedSlots(player, nil)) then
+			WeaponService:Equip(combatant.Id, defaultLoadout())
+		end
+		return
+	end
+	if not WeaponService:Equip(combatant.Id, defaultLoadout()) then
+		log:Warn("could not equip the default loadout on combatant %d", combatant.Id)
+	end
+end
+
+-- The saved loadout is a preference: it re-equips only outside matches (wave H: all three slots, the
+-- special and the skins; unchanged slots keep their magazines only if nothing changed at all).
+local function reequipOutsideMatch(player: Player, loadout: any?)
+	if MatchPhases.IsInMatch(matchPhase()) then
+		return
+	end
+	local combatant = CharacterService:GetCombatantByPlayer(player)
+	if combatant == nil then
+		return
+	end
+	local record = recordFor(combatant.Id)
+	local current = if record ~= nil then record.Slots else nil
+	local wanted = if loadout ~= nil then slotsOf(loadout, current) else savedSlots(player, current)
+	if WeaponSlots.Equal(wanted, current) then
+		return
+	end
+	if not equipSlots(combatant.Id, wanted) then
+		log:Warn("could not equip %s's loadout", player.Name)
+	end
+end
+
+-- Wave H: whether a spawn may apply a player's own loadout (outside a match, or a "Loadout" mode).
+local function ownLoadoutsAllowed(): boolean
+	if not MatchPhases.IsInMatch(matchPhase()) then
+		return true
+	end
+	local modeId = ReplicatedStorage:GetAttribute(Keys.MatchAttributes.ModeId)
+	if type(modeId) ~= "string" then
+		return true
+	end
+	local ok, mode = pcall(ModeService.Get, ModeService, modeId)
+	local rules = if ok and type(mode) == "table" then (mode :: any).WeaponRules else nil
+	return rules == nil or (rules.Mode == "Loadout" and rules.AllowedWeapons == nil)
+end
+
+-- Wave H: every (re)spawn starts a new life with full magazines on slot 1; a player whose selected
+-- loadout changed (lobby, loadout screen) gets it now ("loadout changes apply on the next spawn").
+local function onCharacterSpawned(combatant: Combatant)
+	local record = recordFor(combatant.Id)
+	if record == nil then
+		return
+	end
+	record.ZoomSince = nil -- (2026-10-07) a new life starts unzoomed
+	local player = combatant.Player
+	if player ~= nil and player.Parent ~= nil and ownLoadoutsAllowed() then
+		local wanted = savedSlots(player, record.Slots)
+		if not WeaponSlots.Equal(wanted, record.Slots) and equipSlots(combatant.Id, wanted) then
+			return -- a fresh arsenal is already full, slot 1
+		end
+	end
+	local arsenal = record.Arsenal
+	if arsenal == nil then
+		return
+	end
+	local previous = arsenal.Active
+	Arsenal.Refill(arsenal)
+	FireValidator.ResetRate(record.Entry)
+	record.Rates = {}
+	if previous ~= arsenal.Active then
+		endOrphanedRoll(combatant.Id)
+		activate(record, arsenal.Active)
+	end
+	publishArsenal(combatant.Id, record)
+end
+
+------------------------------------------------------------------------------------------------
+-- Firing
+------------------------------------------------------------------------------------------------
+
+-- The server-side muzzle for `direction` (bots; the same rule a client uses).
+function WeaponService:GetMuzzlePosition(combatantId: CombatantId, direction: Vector3): Vector3?
+	local root = CharacterService:GetRootPart(combatantId)
+	if root == nil or typeof(direction) ~= "Vector3" or direction.Magnitude < 1e-6 then
+		return nil
+	end
+	local chest = ShotMath.GetChest(ShotMath.GetFeet(root.Position))
+	local muzzle = ShotMath.GetMuzzle(chest, direction)
+	if ProjectileService:IsLineBlocked(chest, muzzle) then
+		return ShotMath.GetFallbackOrigin(chest, direction)
+	end
+	return muzzle
+end
+
+--[[
+	The claimed origin must be near the shooter's chest as the server saw it around the fire time (the
+	window starts MuzzleHistoryWindow before `rewind`, the latency-bounded fire time), and (Chat 24B, W1)
+	no higher above the highest chest in that window than a muzzle can be (MuzzleForward + MuzzleUp:
+	aiming straight up) plus MuzzleSlack and the shooter's vertical motion over MuzzleLead: an origin
+	raised over cover (a periscope) is refused whatever direction it claims. Line of sight is checked from
+	the history chest nearest the origin.
+]]
+local function validateOrigin(combatantId: CombatantId, origin: Vector3, direction: Vector3, rewind: number, time: number): Vector3?
+	local root = CharacterService:GetRootPart(combatantId)
+	if root == nil then
+		return nil
+	end
+	local fromTime = rewind - VALIDATION.MuzzleHistoryWindow
+	local distance = ProjectileService:GetChestDistance(combatantId, origin, fromTime, time)
+	local chest = ShotMath.GetChest(ShotMath.GetFeet(root.Position))
+	local current = (chest - origin).Magnitude
+	if distance == nil or current < distance then
+		distance = current
+	end
+	if (distance :: number) > MAX_MUZZLE_DISTANCE then
+		return nil
+	end
+	-- W1: the height cap over the highest chest the server saw in the window.
+	local lowestNegative = ProjectileService:FindChest(combatantId, fromTime, time, function(sample: Vector3): number
+		return -sample.Y
+	end)
+	local top = if lowestNegative ~= nil then math.max(chest.Y, -lowestNegative) else chest.Y
+	local velocity = ProjectileService:GetObservedVelocity(combatantId, time, WEAPON_SECURITY.MuzzleLead) or Vector3.zero
+	if origin.Y > top + MUZZLE_RISE + VALIDATION.MuzzleSlack + math.abs(velocity.Y) * WEAPON_SECURITY.MuzzleLead then
+		return nil
+	end
+	local _, nearest = ProjectileService:FindChest(combatantId, fromTime, time, function(sample: Vector3): number
+		return (sample - origin).Magnitude
+	end)
+	local from = if nearest ~= nil and (nearest - origin).Magnitude < current then nearest else chest
+	if ProjectileService:IsLineBlocked(from, origin) then
+		return ShotMath.GetFallbackOrigin(from, direction)
+	end
+	return origin
+end
+
+-- Wave H: the arsenal refusals of a shot and how they are reported (an honest client predicts them).
+local ARSENAL_REPORTS: { [string]: string } = {
+	Switching = "Weapon.Switch",
+	Reloading = "Weapon.Reload",
+	NoAmmo = "Weapon.Ammo",
+}
+
+-- Wave H: starts the automatic reload of the magazine a shot just emptied (when the tank can pay).
+local function autoReload(combatantId: CombatantId, record: Record, at: number)
+	local arsenal = record.Arsenal
+	local slot = if arsenal ~= nil then Arsenal.GetSlot(arsenal) else nil
+	local magazine = if slot ~= nil then slot.Magazine else nil
+	if arsenal == nil or slot == nil or magazine == nil then
+		return
+	end
+	if Magazine.CanReload(magazine, slot.Ammo, CharacterService:GetInk(combatantId)) then
+		Arsenal.StartReload(arsenal, at, true)
+		stats.AutoReloads += 1
+	end
+end
+
+local function submitFire(combatantId: CombatantId, player: Player?, request: any): (boolean, string?)
+	local shapeOk, shapeProblem = validateFire(request)
+	if not shapeOk then
+		report(player, "Weapon.Malformed", "Medium", tostring(shapeProblem))
+		return reject(combatantId, "Malformed")
+	end
+	local fire = request :: WeaponFireRequest
+	local record = recordFor(combatantId)
+	local combatant = CharacterService:GetCombatant(combatantId)
+	if record == nil or combatant == nil then
+		return reject(combatantId, "NoCombatant")
+	end
+	local entry = record.Entry
+	local sequenceOk, sequenceReason, contiguous = FireValidator.CheckSequence(entry, "Fire", fire.Seq)
+	if not sequenceOk then
+		report(player, "Weapon.Sequence", if sequenceReason == "Duplicate" then "Low" else "Medium", string.format("Seq %s (%s)", tostring(fire.Seq), tostring(sequenceReason)))
+		return reject(combatantId, sequenceReason :: string)
+	end
+	local runtime = record.Runtime
+	local definition = runtime.Definition
+	local behaviour = runtime.Behaviour
+	if definition == nil or behaviour == nil or fire.WeaponId ~= definition.Id then
+		report(player, "Weapon.NotEquipped", "Low", string.format("fired %s, equipped %s", fire.WeaponId, if definition then definition.Id else "none"))
+		return reject(combatantId, "NotEquipped")
+	end
+	local time = now()
+	local clockOk = FireValidator.CheckClock(fire.ClientTime, time)
+	if not clockOk then
+		report(player, "Weapon.ClockSkew", "Low", string.format("ClientTime off by %.3f s", fire.ClientTime - time))
+		return reject(combatantId, "ClockSkew")
+	end
+	-- Chat 24B (W3): the controls lock and the character state first — a shot in flight when the shooter
+	-- died or was reset is a race, not an archetype violation (it was reported Medium).
+	if MatchPhases.ControlsLocked(matchPhase()) then
+		return reject(combatantId, "ControlsLocked")
+	end
+	local stateId = CharacterService:GetState(combatantId)
+	local stateInfo = CharacterState.GetInfo(stateId)
+	if not stateInfo.CanFire or CharacterService:GetRootPart(combatantId) == nil then
+		return reject(combatantId, "CannotFire")
+	end
+	-- Chat 24B (W2 / W7): the archetype judges the shot at its latency-bounded time.
+	local timed = anchored(player, fire, time)
+	-- Wave H (Chat 32): the weapon must be in hand (switch over, no reload) with a round in the magazine.
+	local arsenal = record.Arsenal
+	if arsenal ~= nil then
+		local ready, why = Arsenal.CheckFire(arsenal, timed.ClientTime, TIMING_SLACK)
+		if not ready then
+			local reason = why or "NotReady"
+			local category = ARSENAL_REPORTS[reason]
+			if category ~= nil then
+				report(player, category, "Low", string.format("%s shot %d refused: %s", definition.Id, fire.Seq, reason))
+			end
+			return reject(combatantId, reason)
+		end
+	end
+	if behaviour.Validate ~= nil then
+		local called, valid, reason, category = pcall(behaviour.Validate :: any, context, runtime, timed, time)
+		if not called then
+			log:Error("%s Validate failed: %s", definition.Archetype, tostring(valid))
+			return reject(combatantId, "ValidateFailed")
+		end
+		if valid ~= true then
+			if type(category) == "string" then
+				report(player, category, "Medium", string.format("%s shot %d: %s", definition.Id, fire.Seq, tostring(reason)))
+			end
+			return reject(combatantId, if type(reason) == "string" then reason else "Invalid")
+		end
+	end
+	local interval = if behaviour.FireInterval ~= nil then behaviour.FireInterval(definition, fire, runtime) else definition.FireInterval
+	local rateOk, rateReason = FireValidator.CheckRate(entry, fire.ClientTime, time, interval)
+	if not rateOk then
+		-- Chat 24B (W5): spacing is evidence (Medium); an arrival-budget overflow is network bunching.
+		if rateReason == "FireBurst" then
+			report(player, "Weapon.FireBurst", "Low", string.format("%s shot %d arrived in a burst", definition.Id, fire.Seq))
+			return reject(combatantId, "FireBurst")
+		end
+		report(player, "Weapon.FireRate", "Medium", string.format("%s shot %d too fast", definition.Id, fire.Seq))
+		return reject(combatantId, "FireRate")
+	end
+	local direction = fire.Direction.Unit
+	local isBot = player == nil
+	-- Bots have no latency: their shots leave now and see victims where they are. Players' shots are
+	-- compensated for at most their measured latency (Chat 24B, W2).
+	local clientTime = if player == nil then time else FireValidator.Anchor(fire.ClientTime, time, rewindAllowance(player))
+	local origin = validateOrigin(combatantId, fire.Origin, direction, clientTime, time)
+	if origin == nil then
+		report(player, "Weapon.Muzzle", "Medium", string.format("origin %.1f studs from the chest", ((CharacterService:GetPosition(combatantId) or fire.Origin) - fire.Origin).Magnitude))
+		return reject(combatantId, "Muzzle")
+	end
+	-- Wave H: a magazine weapon pays with a round (below); the kid refill still pauses on every shot.
+	local usesMagazine = arsenal ~= nil and Arsenal.UsesMagazine(arsenal)
+	if usesMagazine then
+		CharacterService:MarkInkUse(combatantId)
+	else
+		local inkCost = if behaviour.InkCost ~= nil then behaviour.InkCost(definition, fire, runtime) else definition.InkCost
+		if not CharacterService:TryConsumeInk(combatantId, inkCost) then
+			return reject(combatantId, "NoInk")
+		end
+	end
+	FireValidator.CommitShot(entry, fire.ClientTime, time, interval)
+	if arsenal ~= nil then
+		local autoAt = Arsenal.Fire(arsenal, timed.ClientTime)
+		if autoAt ~= nil then
+			autoReload(combatantId, record, autoAt)
+		end
+		publishArsenal(combatantId, record)
+	end
+
+	local seed = if contiguous then ShotMath.ShotSeed(combatantId, fire.Seq) else serverRandom:NextInteger(0, SEED_LIMIT)
+	local shot: WeaponTypes.ValidatedShot = {
+		CombatantId = combatantId,
+		Player = player,
+		Request = timed,
+		Definition = definition,
+		Runtime = runtime,
+		Origin = origin :: Vector3,
+		Direction = direction,
+		ClientTime = timed.ClientTime,
+		SpawnTime = clientTime,
+		ViewDelay = if isBot then 0 else FireValidator.ViewDelay(clientTime, time),
+		Seed = seed,
+		Grounded = stateInfo.Grounded,
+		PaintOwnerId = combatant.PaintOwnerId,
+		-- (2026-10-07) the zoom's ramp at the shot's (latency-bounded) time; bots never zoom
+		Zoom = Zoom.Factor(Zoom.Params(definition), record.ZoomSince, timed.ClientTime),
+	}
+	local ok, resolved = pcall(behaviour.Resolve, context, shot)
+	if not ok then
+		log:Error("%s behaviour failed to resolve a shot: %s", definition.Archetype, tostring(resolved))
+		return reject(combatantId, "ResolveFailed")
+	end
+	if resolved == nil then
+		return reject(combatantId, "ResolveFailed")
+	end
+	stats.Accepted += 1
+	local finalDirection = resolved.Direction
+	if relay ~= nil then
+		local yaw, pitch = Spread.ToYawPitch(direction)
+		relay:SetAim(combatantId, yaw, pitch)
+	end
+	sendShotFired(combatant, {
+		ShooterId = combatantId,
+		WeaponId = definition.Id,
+		Origin = origin :: Vector3,
+		Direction = finalDirection,
+		Seed = resolved.Seed,
+		ServerTime = clientTime,
+		Charge = resolved.Charge or fire.Charge,
+		-- Chat 24 (security): only a Variant the archetype validated and resolved (Roller flicks,
+		-- Dualies hands) is echoed. A raw client string made remote FX play "ChargeBegin" / "ChargeEnd"
+		-- telegraphs instead of the shot: silent, beamless charger shots.
+		Variant = resolved.Variant,
+	})
+	WeaponService.ShotResolved:Fire(combatantId, fire)
+	return true, nil
+end
+
+function WeaponService:SubmitFire(combatantId: CombatantId, request: WeaponFireRequest): (boolean, string?)
+	if type(combatantId) ~= "number" then
+		error("WeaponService:SubmitFire: combatantId must be a CombatantId", 2)
+	end
+	return submitFire(combatantId, playerOf(combatantId), request)
+end
+
+local function submitAction(combatantId: CombatantId, player: Player?, request: any): (boolean, string?)
+	local shapeOk, shapeProblem = validateAction(request)
+	if not shapeOk then
+		report(player, "Weapon.Malformed", "Medium", tostring(shapeProblem))
+		return false, "Malformed"
+	end
+	local action = request :: WeaponActionRequest
+	local record = recordFor(combatantId)
+	if record == nil then
+		return false, "NoCombatant"
+	end
+	local sequenceOk, sequenceReason = FireValidator.CheckSequence(record.Entry, "Action", action.Seq)
+	if not sequenceOk then
+		report(player, "Weapon.Sequence", "Low", string.format("action Seq %s (%s)", tostring(action.Seq), tostring(sequenceReason)))
+		return false, sequenceReason
+	end
+	local runtime = record.Runtime
+	local definition = runtime.Definition
+	local behaviour = runtime.Behaviour
+	if definition == nil or behaviour == nil or action.WeaponId ~= definition.Id then
+		report(player, "Weapon.NotEquipped", "Low", string.format("action for %s", action.WeaponId))
+		return false, "NotEquipped"
+	end
+	local time = now()
+	if not FireValidator.CheckClock(action.ClientTime, time) then
+		report(player, "Weapon.ClockSkew", "Low", "action ClientTime outside the allowed skew")
+		return false, "ClockSkew"
+	end
+	-- (2026-10-07) Zoom: the start is latency-bounded like a charge start (an unbounded backdated BeginZoom
+	-- would skip the accuracy ramp); a second BeginZoom keeps the first, an EndZoom while unzoomed changes nothing.
+	if action.Action == "BeginZoom" or action.Action == "EndZoom" then
+		if Zoom.Params(definition) == nil then
+			return false, "NoZoom"
+		end
+		if action.Action == "EndZoom" then
+			record.ZoomSince = nil
+		elseif record.ZoomSince == nil then
+			record.ZoomSince = anchored(player, action, time).ClientTime
+		end
+		return true, nil
+	end
+	if behaviour.OnAction == nil then
+		return true, nil -- the archetype streams nothing (e.g. Shooter): accepted, no effect
+	end
+	-- Chat 24B (W7): a charge start / roller press is at most the measured latency (+ slack) old: a
+	-- BeginPrimary backdated by up to MaxClientTimeSkew gave an instant full charge or no wind-up.
+	local ok, accepted, reason = pcall(behaviour.OnAction, context, runtime, anchored(player, action, time))
+	if not ok then
+		log:Error("%s OnAction failed: %s", definition.Archetype, tostring(accepted))
+		return false, "ActionFailed"
+	end
+	return accepted == true, reason
+end
+
+function WeaponService:SubmitAction(combatantId: CombatantId, request: WeaponActionRequest): (boolean, string?)
+	if type(combatantId) ~= "number" then
+		error("WeaponService:SubmitAction: combatantId must be a CombatantId", 2)
+	end
+	return submitAction(combatantId, playerOf(combatantId), request)
+end
+
+-- (2026-10-07, additive) How far the combatant's zoom has come at `time` (default now): 0..1, the value a shot
+-- leaving then gets (0 when not zoomed, unknown, or the weapon in hand cannot zoom).
+function WeaponService:GetZoom(combatantId: CombatantId, time: number?): number
+	local record = recordFor(combatantId)
+	if record == nil then
+		return 0
+	end
+	return Zoom.Factor(Zoom.Params(record.Runtime.Definition), record.ZoomSince, time or now())
+end
+
+local function submitDodgeRoll(combatantId: CombatantId, player: Player?, request: any): (boolean, string?)
+	local shapeOk, shapeProblem = validateDodge(request)
+	if not shapeOk then
+		report(player, "Weapon.Malformed", "Medium", tostring(shapeProblem))
+		return false, "Malformed"
+	end
+	local roll = request :: DodgeRollRequest
+	local record = recordFor(combatantId)
+	if record == nil then
+		return false, "NoCombatant"
+	end
+	local sequenceOk, sequenceReason = FireValidator.CheckSequence(record.Entry, "Dodge", roll.Seq)
+	if not sequenceOk then
+		report(player, "Weapon.Sequence", "Low", string.format("dodge Seq %s (%s)", tostring(roll.Seq), tostring(sequenceReason)))
+		return false, sequenceReason
+	end
+	local time = now()
+	if not FireValidator.CheckClock(roll.ClientTime, time) then
+		report(player, "Weapon.ClockSkew", "Low", "dodge ClientTime outside the allowed skew")
+		return false, "ClockSkew"
+	end
+	local runtime = record.Runtime
+	local behaviour = runtime.Behaviour
+	if behaviour == nil or behaviour.OnDodgeRoll == nil then
+		report(player, "Weapon.DodgeRoll", "Low", "dodge roll with a weapon that cannot roll")
+		return false, "NotSupported"
+	end
+	-- Chat 24B (W8): the roll window starts at most the measured latency (+ slack) before its arrival.
+	local ok, accepted, reason = pcall(behaviour.OnDodgeRoll, context, runtime, anchored(player, roll, time))
+	if not ok then
+		log:Error("OnDodgeRoll failed: %s", tostring(accepted))
+		return false, "DodgeFailed"
+	end
+	return accepted == true, reason
+end
+
+function WeaponService:SubmitDodgeRoll(combatantId: CombatantId, request: DodgeRollRequest): (boolean, string?)
+	if type(combatantId) ~= "number" then
+		error("WeaponService:SubmitDodgeRoll: combatantId must be a CombatantId", 2)
+	end
+	return submitDodgeRoll(combatantId, playerOf(combatantId), request)
+end
+
+------------------------------------------------------------------------------------------------
+-- Wave H (Chat 32): switching slots and reloading
+------------------------------------------------------------------------------------------------
+
+local function refuseSwitch(reason: string): (boolean, string?)
+	stats.SwitchRejected[reason] = (stats.SwitchRejected[reason] or 0) + 1
+	return false, reason
+end
+
+local function refuseReload(reason: string): (boolean, string?)
+	stats.ReloadRejected[reason] = (stats.ReloadRejected[reason] or 0) + 1
+	return false, reason
+end
+
+local function submitSwitch(combatantId: CombatantId, player: Player?, request: any): (boolean, string?)
+	local shapeOk, shapeProblem = validateSwitch(request)
+	if not shapeOk then
+		report(player, "Weapon.Malformed", "Medium", "switch: " .. tostring(shapeProblem))
+		return refuseSwitch("Malformed")
+	end
+	local switch = request :: SwitchSlotRequest
+	local record = recordFor(combatantId)
+	local arsenal = if record ~= nil then record.Arsenal else nil
+	if record == nil or arsenal == nil then
+		return refuseSwitch("NoCombatant")
+	end
+	local sequenceOk, sequenceReason = FireValidator.CheckSequence(record.Entry, STREAM_SWITCH, switch.Seq)
+	if not sequenceOk then
+		report(player, "Weapon.Sequence", if sequenceReason == "Duplicate" then "Low" else "Medium", string.format("switch Seq %s (%s)", tostring(switch.Seq), tostring(sequenceReason)))
+		return refuseSwitch(sequenceReason or "Sequence")
+	end
+	local time = now()
+	if not FireValidator.CheckClock(switch.ClientTime, time) then
+		report(player, "Weapon.ClockSkew", "Low", "switch ClientTime outside the allowed skew")
+		return refuseSwitch("ClockSkew")
+	end
+	if MatchPhases.ControlsLocked(matchPhase()) then
+		return refuseSwitch("ControlsLocked")
+	end
+	if not CharacterState.GetInfo(CharacterService:GetState(combatantId)).Alive then
+		return refuseSwitch("Dead")
+	end
+	local from = arsenal.Active
+	local at = anchored(player, switch, time).ClientTime
+	local switched, reason = Arsenal.Switch(arsenal, switch.Slot, at)
+	if not switched then
+		report(player, "Weapon.Switch", "Low", string.format("switch to slot %s: %s", tostring(switch.Slot), tostring(reason)))
+		return refuseSwitch(reason or "Invalid")
+	end
+	if reason == "Same" then
+		return true, nil
+	end
+	stats.Switches += 1
+	swapRates(record, from, arsenal.Active)
+	endOrphanedRoll(combatantId)
+	activate(record, arsenal.Active)
+	publishArsenal(combatantId, record)
+	return true, nil
+end
+
+--[[
+	Wave H (Chat 32, additive): RequestSwitchSlot for bots and specs ({ Seq, Slot, ClientTime }; players
+	go through the remote). Returns (accepted, reason?).
+]]
+function WeaponService:SubmitSwitchSlot(combatantId: CombatantId, request: SwitchSlotRequest): (boolean, string?)
+	if type(combatantId) ~= "number" then
+		error("WeaponService:SubmitSwitchSlot: combatantId must be a CombatantId", 2)
+	end
+	return submitSwitch(combatantId, playerOf(combatantId), request)
+end
+
+local function submitReload(combatantId: CombatantId, player: Player?, request: any): (boolean, string?)
+	local shapeOk, shapeProblem = validateReload(request)
+	if not shapeOk then
+		report(player, "Weapon.Malformed", "Medium", "reload: " .. tostring(shapeProblem))
+		return refuseReload("Malformed")
+	end
+	local reload = request :: ReloadRequest
+	local record = recordFor(combatantId)
+	local arsenal = if record ~= nil then record.Arsenal else nil
+	if record == nil or arsenal == nil then
+		return refuseReload("NoCombatant")
+	end
+	local sequenceOk, sequenceReason = FireValidator.CheckSequence(record.Entry, STREAM_RELOAD, reload.Seq)
+	if not sequenceOk then
+		report(player, "Weapon.Sequence", if sequenceReason == "Duplicate" then "Low" else "Medium", string.format("reload Seq %s (%s)", tostring(reload.Seq), tostring(sequenceReason)))
+		return refuseReload(sequenceReason or "Sequence")
+	end
+	local time = now()
+	if not FireValidator.CheckClock(reload.ClientTime, time) then
+		report(player, "Weapon.ClockSkew", "Low", "reload ClientTime outside the allowed skew")
+		return refuseReload("ClockSkew")
+	end
+	if MatchPhases.ControlsLocked(matchPhase()) then
+		return refuseReload("ControlsLocked")
+	end
+	if not CharacterState.GetInfo(CharacterService:GetState(combatantId)).Alive then
+		return refuseReload("Dead")
+	end
+	-- An instant reload is impossible: a ClientTime older than the latency allowance moves up to it.
+	local at = anchored(player, reload, time).ClientTime
+	local ok, reason = Arsenal.CheckReload(arsenal, reload.Slot, CharacterService:GetInk(combatantId), at, TIMING_SLACK)
+	if not ok then
+		if reason == "NotActive" or reason == "NoMagazine" then
+			report(player, "Weapon.Reload", "Low", string.format("reload of slot %d refused: %s", reload.Slot, tostring(reason)))
+		end
+		return refuseReload(reason or "Invalid")
+	end
+	Arsenal.StartReload(arsenal, at, false)
+	stats.Reloads += 1
+	publishArsenal(combatantId, record)
+	return true, nil
+end
+
+--[[
+	Wave H (Chat 32, additive): RequestReload for bots and specs ({ Seq, Slot, ClientTime }). Returns
+	(accepted, reason?): Full / NoInk / Reloading / Switching / NotActive / NoMagazine / ...
+]]
+function WeaponService:SubmitReload(combatantId: CombatantId, request: ReloadRequest): (boolean, string?)
+	if type(combatantId) ~= "number" then
+		error("WeaponService:SubmitReload: combatantId must be a CombatantId", 2)
+	end
+	return submitReload(combatantId, playerOf(combatantId), request)
+end
+
+-- Completes due reloads (ink drawn now) and drops the reloads of combatants that left the fight.
+local function stepReloads()
+	local time = now()
+	for id, record in records do
+		local arsenal = record.Arsenal
+		local reload = if arsenal ~= nil then arsenal.Reload else nil
+		if arsenal ~= nil and reload ~= nil then
+			if not CharacterState.GetInfo(CharacterService:GetState(id)).Alive then
+				Arsenal.CancelReload(arsenal)
+				publishArsenal(id, record)
+			elseif time >= reload.End then
+				local rounds = Arsenal.CompleteReload(arsenal, CharacterService:GetInk(id), function(cost: number): boolean
+					return CharacterService:TryConsumeInk(id, cost)
+				end)
+				if rounds > 0 then
+					stats.ReloadsCompleted += 1
+				end
+				publishArsenal(id, record)
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Misc
+------------------------------------------------------------------------------------------------
+
+-- Bots: publish an upper-body aim (players send AimUpdate).
+function WeaponService:SetAim(combatantId: CombatantId, yaw: number, pitch: number)
+	if relay ~= nil then
+		relay:SetAim(combatantId, yaw, pitch)
+	end
+end
+
+function WeaponService:GetFireSequence(combatantId: CombatantId): number
+	local record = recordFor(combatantId)
+	return if record ~= nil then record.Entry.LastSeq.Fire or 0 else 0
+end
+
+-- Specs only: put a combatant's fire sequence back after injecting requests on a live player's
+-- behalf, so that player's own client (which keeps counting from its last Seq) is not rejected.
+function WeaponService:_SetFireSequence(combatantId: CombatantId, seq: number)
+	local record = recordFor(combatantId)
+	if record ~= nil then
+		record.Entry.LastSeq.Fire = seq
+	end
+end
+
+--[[
+	Chat 24B (specs only): the round trip (seconds) used for a player's latency bound instead of
+	Player:GetNetworkPing() — a playtest that delays the client's weapon messages (WeaponController
+	SetLatency) passes what it simulates; nil restores the measured ping.
+]]
+function WeaponService:SetLatencyOverride(override: ((player: Player) -> number?)?)
+	if override ~= nil and type(override) ~= "function" then
+		error("WeaponService:SetLatencyOverride: override must be a function or nil", 2)
+	end
+	latencyOverride = override
+end
+
+-- Chat 24B: the seconds a player's timing anchors may predate their arrival (diagnostics, specs).
+function WeaponService:GetTimingAllowance(player: Player): number
+	return timingAllowance(player)
+end
+
+-- Chat 24B (specs only): the last accepted Seq of a request stream ("Fire", "Action", "Dodge"; wave H:
+-- "Switch", "Reload"), and a setter so an exploit spec that forges a stream can hand the real client
+-- its counter back.
+function WeaponService:GetSequence(combatantId: CombatantId, stream: string): number
+	local record = recordFor(combatantId)
+	return if record ~= nil then record.Entry.LastSeq[stream] or 0 else 0
+end
+
+function WeaponService:_SetSequence(combatantId: CombatantId, stream: string, seq: number)
+	local record = recordFor(combatantId)
+	if record ~= nil then
+		record.Entry.LastSeq[stream] = seq
+	end
+end
+
+function WeaponService:GetStats(): Stats
+	local copy = table.clone(stats)
+	copy.Rejected = table.clone(stats.Rejected)
+	copy.SwitchRejected = table.clone(stats.SwitchRejected)
+	copy.ReloadRejected = table.clone(stats.ReloadRejected)
+	return copy
+end
+
+function WeaponService:ResetStats()
+	stats = freshStats()
+	shotBatcher:ResetStats()
+end
+
+-- Chat 25 (additive): the shot transport counters (ShotBatcher.Stats) and its switch (perf A/B runs,
+-- kill switch): false sends every shot as a legacy ShotFired table.
+function WeaponService:GetShotBatchStats(): ShotBatcher.Stats
+	return shotBatcher:GetStats()
+end
+
+function WeaponService:SetShotBatching(enabled: boolean)
+	shotBatcher:SetEnabled(enabled)
+end
+
+function WeaponService:IsShotBatching(): boolean
+	return shotBatcher:IsEnabled()
+end
+
+function WeaponService:IsImplemented(weaponId: string): boolean
+	return isImplemented(weaponId)
+end
+
+------------------------------------------------------------------------------------------------
+-- Lifecycle
+------------------------------------------------------------------------------------------------
+
+local function onCombatantAdded(combatant: Combatant)
+	ensureRecord(combatant.Id)
+	equipInitial(combatant)
+end
+
+--[[
+	Wave H (Chat 32): the ink backpack the puppets wear (CharacterVisualController, CharacterVisualConfig
+	.Backpack). Workspace.InkBackpack is authored in the place (never synced, never edited): it is
+	unanchored and may not stream to clients, so a runtime clone (anchored, non-colliding, no scripts) goes
+	to ReplicatedStorage at boot, before physics moves the source. Missing source: puppets keep the tank.
+]]
+local function prepareBackpackTemplate()
+	local config = CharacterVisualConfig.Backpack
+	if ReplicatedStorage:FindFirstChild(config.Template) ~= nil then
+		return
+	end
+	local source = Workspace:FindFirstChild(config.Source)
+	if source == nil or not source:IsA("Model") then
+		log:Info("no Workspace.%s: puppets keep the code-built ink tank", config.Source)
+		return
+	end
+	local ok, result = pcall(function(): any
+		return (source :: Model):Clone()
+	end)
+	local clone: Model? = if ok and typeof(result) == "Instance" and result:IsA("Model") then result else nil
+	if clone == nil then
+		log:Warn("could not clone Workspace.%s: %s", config.Source, tostring(result))
+		return
+	end
+	for _, item in clone:GetDescendants() do
+		if item:IsA("LuaSourceContainer") then
+			item:Destroy()
+		elseif item:IsA("BasePart") then
+			item.Anchored = true
+			item.CanCollide = false
+			item.CanQuery = false
+			item.CanTouch = false
+		end
+	end
+	clone.Name = config.Template
+	clone.Parent = ReplicatedStorage
+end
+
+function WeaponService:Init()
+	prepareBackpackTemplate()
+	Net.Server.SetValidator(MESSAGE_FIRE, validateFire)
+	Net.Server.SetValidator(MESSAGE_ACTION, validateAction)
+	Net.Server.SetValidator(MESSAGE_DODGE, validateDodge)
+	Net.Server.SetValidator(MESSAGE_SWITCH, validateSwitch)
+	Net.Server.SetValidator(MESSAGE_RELOAD, validateReload)
+	maid:Add(Net.Server.On(MESSAGE_FIRE, function(player: Player, payload: any)
+		local combatant = CharacterService:GetCombatantByPlayer(player)
+		if combatant ~= nil then
+			submitFire(combatant.Id, player, payload)
+		end
+	end))
+	maid:Add(Net.Server.On(MESSAGE_ACTION, function(player: Player, payload: any)
+		local combatant = CharacterService:GetCombatantByPlayer(player)
+		if combatant ~= nil then
+			submitAction(combatant.Id, player, payload)
+		end
+	end))
+	maid:Add(Net.Server.On(MESSAGE_DODGE, function(player: Player, payload: any)
+		local combatant = CharacterService:GetCombatantByPlayer(player)
+		if combatant ~= nil then
+			submitDodgeRoll(combatant.Id, player, payload)
+		end
+	end))
+	-- Wave H (Chat 32): the slot and reload requests.
+	maid:Add(Net.Server.On(MESSAGE_SWITCH, function(player: Player, payload: any)
+		local combatant = CharacterService:GetCombatantByPlayer(player)
+		if combatant ~= nil then
+			submitSwitch(combatant.Id, player, payload)
+		end
+	end))
+	maid:Add(Net.Server.On(MESSAGE_RELOAD, function(player: Player, payload: any)
+		local combatant = CharacterService:GetCombatantByPlayer(player)
+		if combatant ~= nil then
+			submitReload(combatant.Id, player, payload)
+		end
+	end))
+
+	maid:Add(CharacterService.CombatantAdded:Connect(onCombatantAdded))
+	maid:Add(CharacterService.CombatantRemoving:Connect(function(combatant: Combatant)
+		records[combatant.Id] = nil
+		if relay ~= nil then
+			relay:Remove(combatant.Id)
+		end
+	end))
+	maid:Add(CharacterService.CharacterSpawned:Connect(function(combatant: Combatant)
+		onCharacterSpawned(combatant)
+	end))
+	maid:Add(InventoryService.LoadoutChanged:Connect(function(player: Player, loadout: any)
+		reequipOutsideMatch(player, loadout)
+	end))
+	maid:Add(DataService.ProfileLoaded:Connect(function(player: Player)
+		reequipOutsideMatch(player, nil)
+	end))
+
+	local aimRelay = AimRelay.new({
+		GetCombatantByPlayer = function(player: Player): Combatant?
+			return CharacterService:GetCombatantByPlayer(player)
+		end,
+	})
+	aimRelay:Init()
+	relay = aimRelay
+end
+
+function WeaponService:Start()
+	-- Combatants registered before this service booted (Studio players present at boot).
+	for _, combatant in CharacterService:GetCombatants() do
+		if records[combatant.Id] == nil then
+			onCombatantAdded(combatant)
+		end
+	end
+	if relay ~= nil then
+		relay:Start()
+	end
+	maid:Add(RunService.Heartbeat:Connect(PerfProbe.Wrap("WeaponService", function(dt: number)
+		worldQueryAge += dt
+		if worldQueryAge >= 1 and worldQuery ~= nil then
+			worldQueryAge = 0
+			getWorldQuery():Refresh()
+		end
+		for id, record in records do
+			local runtime = record.Runtime
+			local behaviour = runtime.Behaviour
+			if behaviour ~= nil then
+				if behaviour.Step ~= nil then
+					local ok, problem = pcall(behaviour.Step :: any, context, runtime, dt)
+					if not ok then
+						log:Error("%s Step failed: %s", behaviour.Archetype, tostring(problem))
+					end
+				end
+				-- INKWAVE blocks the kid refill while the weapon is busy (charging, rolling...).
+				if behaviour.IsBusy ~= nil and behaviour.IsBusy(runtime) then
+					CharacterService:MarkInkUse(id)
+				end
+			end
+		end
+		stepReloads()
+	end)))
+end
+
+function WeaponService:Stop()
+	if relay ~= nil then
+		relay:Stop()
+	end
+	maid:Cleanup()
+end
+
+return WeaponService

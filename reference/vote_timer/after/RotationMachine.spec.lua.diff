@@ -1,0 +1,77 @@
+--- before/RotationMachine.spec.lua	2026-10-11 20:43:19
++++ after/RotationMachine.spec.lua	2026-10-11 20:49:20
+@@ -8,6 +8,8 @@
+ -- the prebuilt-look requests (StageBotLooks) along the round.
+ -- (Chat 47) Friends on the same team: friend pairs, groups of 3-4, full teams, friends on both teams, two deploys
+ -- in one frame, FollowUserId through a real FriendLinks, unknown friendships, test pairs (a bot standing in).
++-- (2026-10-11, user request) The vote runs its full VoteDuration also when every human voted (EndsAt never moves);
++-- Chat 39's early lock only with VoteLockWhenAllVoted = true. Tests/Rotation/VoteCountdown has the countdown itself.
+ 
+ local ServerScriptService = game:GetService("ServerScriptService")
+ 
+@@ -440,9 +442,45 @@
+ 			end
+ 		end)
+ 
+-		t.it("every human voted: the vote locks VoteEarlyLock (1.5 s) later, never extended (Chat 39)", function()
+-			-- one human: the first ballot arms the lock (EndsAt moves up), the reveal is not instant
++		t.it("(2026-10-11, user request) the vote runs its full VoteDuration, also when every human voted", function()
++			-- the user's report: a solo human voted with 8 s left and the countdown jumped to 1 s (Chat 39's early lock)
+ 			local fake, players = playing(1)
++			local alice = players[1]
++			toResults(fake)
++			fake:Run(12.1)
++			t.expect(fake.Machine:GetPhase()).toBe("Voting")
++			local opened = fake:LastState(alice).Vote.EndsAt
++			t.expect(opened).toBeCloseTo(fake.Time + 10, 0.15)
++			fake:Run(1.9) -- about 8 s left
++			t.expect((fake.Machine:SubmitVote(alice, "MapB"))).toBe(true)
++			fake:Run(0.1)
++			t.expect(fake:LastState(alice).Vote.EndsAt).toBe(opened) -- the only human voted: EndsAt stays
++			t.expect((fake.Machine:SubmitVote(alice, "MapA"))).toBe(true) -- a changed ballot moves nothing either
++			fake:Run(opened - fake.Time - 0.05) -- just before 0
++			t.expect(fake:LastState(alice).Vote.EndsAt).toBe(opened)
++			t.expect(fake.Machine:GetPhase()).toBe("Voting")
++			t.expect(fake:LastState(alice).Vote.WinnerMapId).toBeNil()
++			fake:Run(0.1) -- 0: the lock, with the last ballot
++			t.expect(fake.Machine:GetPhase()).toBe("Loading")
++			t.expect(fake:LastState(alice).Vote.WinnerMapId).toBe("MapA")
++			t.expect(fake:LastState(alice).Vote.EndsAt).toBe(opened)
++			-- two humans, both voted, and a leaver: still the full time
++			local fake2, two = playing(2)
++			toResults(fake2)
++			fake2:Run(12.1)
++			local full = fake2:LastState(two[1]).Vote.EndsAt
++			t.expect((fake2.Machine:SubmitVote(two[1], "MapA"))).toBe(true)
++			t.expect((fake2.Machine:SubmitVote(two[2], "MapB"))).toBe(true)
++			fake2:Run(2)
++			fake2:Leave(two[2].CombatantId)
++			fake2:Run(2)
++			t.expect(fake2:LastState(two[1]).Vote.EndsAt).toBe(full)
++			t.expect(fake2.Machine:GetPhase()).toBe("Voting")
++		end)
++
++		t.it("VoteLockWhenAllVoted = true (Chat 39, off since 2026-10-11): every human voted -> the lock VoteEarlyLock (1.5 s) later, never extended", function()
++			-- one human: the first ballot arms the lock (EndsAt moves up), the reveal is not instant
++			local fake, players = playing(1, { Config = RotationFakes.config({ VoteLockWhenAllVoted = true }) })
+ 			local alice = players[1]
+ 			toResults(fake)
+ 			fake:Run(12.1)
+@@ -463,7 +501,7 @@
+ 			t.expect(fake.Machine:GetPhase()).toBe("Loading")
+ 			t.expect(fake:LastState(alice).Vote.WinnerMapId).toBe("MapA")
+ 			-- two humans: one ballot waits for the other; a leaver without a ballot completes the set
+-			local fake2, two = playing(2)
++			local fake2, two = playing(2, { Config = RotationFakes.config({ VoteLockWhenAllVoted = true }) })
+ 			toResults(fake2)
+ 			fake2:Run(12.1)
+ 			local full = fake2:LastState(two[1]).Vote.EndsAt
+@@ -476,7 +514,7 @@
+ 			fake2:Run(1.7)
+ 			t.expect(fake2:LastState(two[1]).Vote.WinnerMapId).toBe("MapA")
+ 			-- without VoteEarlyLock the vote always runs to its end
+-			local fake3 = playing(1, { Config = RotationFakes.config({ VoteEarlyLock = false }) })
++			local fake3 = playing(1, { Config = RotationFakes.config({ VoteLockWhenAllVoted = true, VoteEarlyLock = false }) })
+ 			toResults(fake3)
+ 			fake3:Run(12.1)
+ 			local endsAt = fake3:LastState(fake3.Players[1]).Vote.EndsAt

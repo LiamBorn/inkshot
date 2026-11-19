@@ -1,0 +1,133 @@
+--- SpecialService.before.lua	2026-10-07 16:54:37
++++ SpecialService.lua	2026-10-07 16:54:37
+@@ -34,6 +34,11 @@
+ 	(CannotUse) -> gauge full (NotReady, Special.NotReady) -> behaviour Start (a failure refunds).
+ 	SpecialEvent phases: "Activate", then the behaviour's ("Rise", "Hang", "Slam", "Impact" / "Throw",
+ 	"Cloud", "CloudEnd"), "End" when the combatant is free again, "Cancel" when cut short.
++	(2026-10-07, Gameplay Polishing) Lock: SpecialConfig.Lock.Seconds after every spawn (CharacterService.
++	CharacterSpawned) and after every use (from the moment it ends or is cut short) the special is locked:
++	submitUse rejects "Locked" (no security report) while a match is live (MatchPhases.IsLive; spec hook
++	_SetLockEnforced). Replicated as the record attribute SpecialLockedUntil (ServerTime); reset when a match starts
++	loading. :GetLockedUntil(id).
+ 	Late joiners (Chat 25): the events of what is still running — a special from "Activate" to "End" /
+ 	"Cancel", an Ink Tempest canister ("Throw") and cloud ("Cloud" until "CloudEnd", keyed by StormId)
+ 	— are replayed to a client when it sends ClientReady (Shared/Networking/LateJoinReplay).
+@@ -99,6 +104,7 @@
+ 	LastCharge: number?,
+ 	LastReady: boolean?,
+ 	NextChargeWrite: number?, -- (Chat 28) os.clock() before which paint-driven charge writes wait
++	LockedUntil: number?, -- (2026-10-07) ServerTime before which the special can't be used (spawn / use lock)
+ 	Connections: { RBXScriptConnection },
+ }
+ 
+@@ -339,6 +345,7 @@
+ 		Behaviour = nil,
+ 		LastCharge = nil,
+ 		LastReady = nil,
++		LockedUntil = nil,
+ 		Connections = {},
+ 	}
+ 	records[combatant.Id] = created
+@@ -499,9 +506,31 @@
+ 	end)
+ 	if not ok then
+ 		log:Error("%s failed: %s", label, tostring(err))
++	end
++end
++
++-- (2026-10-07, Gameplay Polishing) the lock after a spawn / a use: SpecialConfig.Lock.Seconds from `time`,
++-- replicated as SpecialLockedUntil (nil clears it). Enforced only while a match is live, unless a spec forces it.
++local lockOverride: boolean? = nil
++local function setLock(record: Record, untilTime: number?)
++	record.LockedUntil = untilTime
++	local combatant = CharacterService:GetCombatant(record.Id)
++	if combatant ~= nil and combatant.Record ~= nil then
++		combatant.Record:SetAttribute(ATTRIBUTES.SpecialLockedUntil, untilTime)
+ 	end
+ end
+ 
++local function lockFrom(record: Record, time: number)
++	setLock(record, time + SpecialConfig.Lock.Seconds)
++end
++
++local function lockEnforced(): boolean
++	if lockOverride ~= nil then
++		return lockOverride
++	end
++	return MatchPhases.IsLive(matchPhase())
++end
++
+ -- The combatant is free again: clear the activation (the gauge charges again).
+ local function finish(record: Record)
+ 	record.Active = nil
+@@ -526,6 +555,7 @@
+ 	end
+ 	stats.Cancelled += 1
+ 	finish(record)
++	lockFrom(record, now()) -- (2026-10-07) a use cut short locks like one that ended
+ 	fireEvent(record.Id, active.SpecialId, "Cancel", nil, { Reason = reason })
+ end
+ 
+@@ -558,6 +588,7 @@
+ 					else
+ 						stats.Ended += 1
+ 						finish(record)
++						lockFrom(record, now()) -- (2026-10-07) locked for SpecialConfig.Lock.Seconds after a use
+ 					end
+ 				end
+ 			end
+@@ -620,6 +651,11 @@
+ 	if not info.Alive or not info.CanUseSpecial or not DamageService:IsAlive(combatantId) or CharacterService:GetRootPart(combatantId) == nil then
+ 		return reject(combatantId, "CannotUse")
+ 	end
++	-- (2026-10-07, Gameplay Polishing) locked after a spawn / a use (SpecialConfig.Lock), while a match is live
++	local lockedUntil = record.LockedUntil
++	if lockedUntil ~= nil and time < lockedUntil and lockEnforced() then
++		return reject(combatantId, "Locked")
++	end
+ 	local gauge = record.Gauge
+ 	SpecialGauge.SetCost(gauge, costOf(combatantId))
+ 	if not SpecialGauge.IsReady(gauge) then
+@@ -819,6 +855,17 @@
+ end
+ 
+ -- Specs only: hand a combatant's Use / Action Seq back (a live player's client keeps its own count).
++-- (2026-10-07, Gameplay Polishing) ServerTime before which the special is locked (nil: not locked).
++function SpecialService:GetLockedUntil(id: CombatantId): number?
++	local record = records[id]
++	return if record ~= nil then record.LockedUntil else nil
++end
++
++-- spec-only: force the spawn / use lock on or off (nil: enforced only while a match is live).
++function SpecialService:_SetLockEnforced(enforced: boolean?)
++	lockOverride = enforced
++end
++
+ function SpecialService:_SetUseSequence(id: CombatantId, seq: number, stream: string?)
+ 	local record = recordFor(id)
+ 	if record ~= nil then
+@@ -868,6 +915,7 @@
+ 			cancelActive(record, "MatchStart")
+ 			SpecialGauge.Consume(record.Gauge)
+ 			publish(record)
++			setLock(record, nil) -- (2026-10-07) a new match starts unlocked (its spawns lock again)
+ 		end
+ 		clearWorld(nil, "MatchStart")
+ 	elseif MatchPhases.ControlsLocked(phase) then
+@@ -918,8 +966,15 @@
+ 		end
+ 		clearWorld(combatant.Id, "OwnerRemoved")
+ 	end))
+-	maid:Add(CharacterService.CharacterSpawned:Connect(function()
++	maid:Add(CharacterService.CharacterSpawned:Connect(function(combatant: Combatant?)
+ 		queryDirty = true
++		-- (2026-10-07, Gameplay Polishing) every spawn locks the special for SpecialConfig.Lock.Seconds
++		if combatant ~= nil then
++			local record = recordFor(combatant.Id)
++			if record ~= nil then
++				lockFrom(record, now())
++			end
++		end
+ 	end))
+ 	maid:Add(CharacterService.CharacterRemoving:Connect(function(combatant: Combatant)
+ 		queryDirty = true

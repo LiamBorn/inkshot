@@ -1,0 +1,235 @@
+--- before/FXController.lua	2026-10-10 13:32:43
++++ after/FXController.lua	2026-10-10 14:08:02
+@@ -41,7 +41,12 @@
+ 	Position? }, "KillFlash" { Color? }, "HurtPulse" { Amount }, "BlurPulse" { Strength }, "LowInk".
+ 	Additive: GetStats(), GetTier(). Studio only: FXController.DevBridge (BindableFunction):
+ 	"Ping", "Stats", "Trace", "ClearTrace", "Play", "Freeze", "FreezeOn", "Unfreeze", "SetTier", "Screen", "SpeedLines",
+-	"Coins".
++	"Coins", "QuestBurst".
++	(weekly quests, client helper 2026-10-10; reference/quests) Notify "QuestComplete": the quest's reward eruption
++	(the child QuestBurst: its own CoinDrop copies and limits, the queue rules of PLAN.md §5.2; the splat coins are
++	untouched). Public FXController:QuestBurst(data) queues one ({ Amount, Kind?, Text?, UserId?, CombatantId?,
++	Owner?, Position? }); DevBridge "QuestBurst" { Amount, Owner?, Text?, Position? (Vector3 | "Camera"), CombatantId? } |
++	"State" | "Clear".
+ 	Owner: Chat 19.
+ ]]
+ 
+@@ -77,6 +82,7 @@
+ local ProjectileRenderer = require(script.Parent.Parent.Rendering.ProjectileRenderer)
+ 
+ local CoinDrop = require(script.CoinDrop)
++local QuestBurst = require(script.QuestBurst) -- (weekly quests, 2026-10-10) the quest reward eruption
+ local FeedbackMap = require(script.FeedbackMap)
+ local Particles = require(script.Particles)
+ local Quality = require(script.Quality)
+@@ -200,6 +206,7 @@
+ local screen: ScreenFx.ScreenFx? = nil
+ local speedLines: SpeedLines.SpeedLines? = nil
+ local coins: CoinDrop.CoinDrop? = nil
++local questBurst: QuestBurst.QuestBurst? = nil -- (weekly quests, 2026-10-10) its own CoinDrop copies and limits
+ -- elimination events that already dropped their coins (a death can reach playDeathBurst twice)
+ local coinEvents: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+ -- (2026-10-08) splats in a row per combatant this round (KillRewards.advanceStreak, like the server's
+@@ -1537,6 +1544,13 @@
+ end
+ 
+ local function onNotify(payload: any)
++	if type(payload) == "table" and payload.Kind == "QuestComplete" then
++		-- (weekly quests, 2026-10-10) a quest paid: its eruption (queued: after a respawn, the round-end show, in the lobby)
++		if questBurst then
++			(questBurst :: QuestBurst.QuestBurst):Notify(payload)
++		end
++		return
++	end
+ 	if type(payload) ~= "table" or payload.Kind ~= "Callout" or type(payload.Data) ~= "table" then
+ 		return
+ 	end
+@@ -1819,6 +1833,9 @@
+ 		updateRemote(dt)
+ 		if coins then
+ 			(coins :: CoinDrop.CoinDrop):Step(dt, coinTarget())
++		end
++		if questBurst then
++			(questBurst :: QuestBurst.QuestBurst):Step(dt) -- (weekly quests)
+ 		end
+ 	end)
+ 	if not ok then
+@@ -2107,6 +2124,36 @@
+ 				return drop:GetCoins()
+ 			end
+ 			return drop:GetState()
++		elseif command == "QuestBurst" then
++			-- (weekly quests, 2026-10-10) previews: a table queues an eruption { Amount (250 / 500 / 1000), Owner? (default
++			-- true: mine, with pickup ticks; a preview never holds the lobby counter), Text?, Position? (a Vector3: a fixed
++			-- spot; "Camera": 12 studs ahead of the camera; nil: the queue rules, from my character or the lobby puppet),
++			-- CombatantId? (someone else's character) }; "Clear" stops them; "State" (or anything else) only reads.
++			-- Always returns the state
++			local burst = questBurst
++			if burst == nil then
++				return nil
++			end
++			if a == "Clear" then
++				burst:Clear()
++			elseif type(a) == "table" then
++				local position = a.Position
++				local owner = a.Owner ~= false
++				if position == "Camera" then
++					local camera = Workspace.CurrentCamera
++					position = if camera then camera.CFrame.Position + camera.CFrame.LookVector * 12 else Vector3.zero
++				end
++				burst:Queue({
++					Amount = if type(a.Amount) == "number" then a.Amount else 500,
++					Kind = if type(a.Kind) == "string" then a.Kind else "Coins",
++					Text = if type(a.Text) == "string" then a.Text else "Splat 25 enemies with the Ink Pistol",
++					Owner = owner,
++					UserId = if owner then nil else -1,
++					CombatantId = if type(a.CombatantId) == "number" then a.CombatantId else nil,
++					Position = if typeof(position) == "Vector3" then position else nil,
++				})
++			end
++			return burst:GetState()
+ 		end
+ 		error("FXController.DevBridge: unknown command " .. tostring(command), 2)
+ 	end
+@@ -2151,6 +2198,123 @@
+ 			coins = nil
+ 		end
+ 	end)
++	-- (weekly quests, 2026-10-10) the quest reward eruption: its own folder, CoinDrop copies and limits (QuestBurst)
++	local questFolder = Instance.new("Folder")
++	questFolder.Name = "QuestCoins"
++	questFolder.Parent = folder
++	local controllers = script.Parent
++	-- a lifecycle unit's public API, looked up when used (FXController doesn't depend on them; all booted by then)
++	local function unit(name: string): any
++		local module = controllers:FindFirstChild(name)
++		if module == nil or not module:IsA("ModuleScript") then
++			return nil
++		end
++		local ok, result = pcall(require, module)
++		return if ok then result else nil
++	end
++	local function shown(ui: any, name: string?): boolean
++		if ui == nil or name == nil then
++			return false
++		end
++		local ok, result = pcall(ui.IsShown, ui, name)
++		return ok and result == true
++	end
++	local SCREENS = Keys.UiScreens
++	local burst = QuestBurst.new({
++		Parent = questFolder,
++		Effects = {
++			Now = os.clock,
++			LocalUserId = function(): number?
++				local player = Players.LocalPlayer
++				return if player then player.UserId else nil
++			end,
++			LocalId = localId,
++			Deployed = function(): boolean
++				local player = Players.LocalPlayer
++				return player ~= nil and player:GetAttribute(Keys.PlayerAttributes.Deployed) == true
++			end,
++			ShowRunning = function(): boolean
++				local phase = ReplicatedStorage:GetAttribute(Keys.MatchAttributes.MatchPhase)
++				if phase == "Ended" or phase == "Results" then
++					return true
++				end
++				local ui = unit("UiScreens")
++				return shown(ui, SCREENS.MVPWinnerScreen) or shown(ui, SCREENS.JudgingMeterScreen)
++					or shown(ui, SCREENS.Top5PlayersScreen) or shown(ui, SCREENS.ResultsScreen) or shown(ui, SCREENS.JudgingScreen)
++			end,
++			Alive = function(id: number): boolean
++				local record = records[id]
++				return record ~= nil and record.Alive
++			end,
++			Anchor = function(id: number): Vector3?
++				local anchor = anchorOf(id)
++				if anchor == nil and id == localId() then
++					local feet = localFeet()
++					anchor = if feet then feet + Vector3.new(0, COIN.OriginLift, 0) else nil
++				end
++				return anchor
++			end,
++			LobbyAnchor = function(): Vector3?
++				-- the lobby's display puppet (LobbyView: Workspace.InkLobbyStage) while the main lobby screen shows
++				local player = Players.LocalPlayer
++				if player == nil or player:GetAttribute(Keys.PlayerAttributes.Deployed) == true then
++					return nil
++				end
++				local lobby = unit("LobbyController")
++				if lobby == nil then
++					return nil
++				end
++				local ok, onMain = pcall(function(): boolean
++					return lobby:IsInLobby() and lobby:GetScreen() == SCREENS.LobbyScreen
++				end)
++				if not (ok and onMain) then
++					return nil
++				end
++				local ui = unit("UiScreens")
++				if shown(ui, SCREENS.MonetizationPackScreen) or shown(ui, SCREENS.GunPreviewScreen) then
++					return nil
++				end
++				local stage = Workspace:FindFirstChild("InkLobbyStage")
++				local top = if stage then stage:FindFirstChild("PedestalTop") else nil
++				local camera = cameraPosition()
++				if top == nil or not top:IsA("BasePart") or camera == nil or (top.Position - camera).Magnitude > 80 then
++					return nil -- no pedestal, or dropped out of sight under a screen with its own preview
++				end
++				return top.Position + Vector3.new(0, 3.2, 0) -- the puppet's chest
++			end,
++			Camera = cameraPosition,
++			Floor = function(position: Vector3): number?
++				local ground = groundBelow(position)
++				return if ground then ground.Y else nil
++			end,
++			Ground = coinGround,
++			Pop = function(position: Vector3, owner: boolean)
++				if not started then
++					return
++				end
++				playRecipe("CoinBurst", position, { Color = COIN.ParticleColor, Critical = true, Local = owner, Scale = 1.6 })
++				-- a ring of gold splash at the feet (the floor under the chest, else the lobby pedestal's height)
++				local ground = groundBelow(position)
++				local ring = if ground and position.Y - ground.Y < 6 then ground + Vector3.new(0, 0.1, 0) else position - Vector3.new(0, 3.1, 0)
++				pcall(function()
++					ProjectileRenderer:PlayInkRing(ring, 4.5, COIN.ParticleColor)
++				end)
++				play(COIN.Sound.Cue, if owner then nil else position, COIN.Sound.Volume, 1.3)
++			end,
++			Pickup = function(position: Vector3, chain: number)
++				onCoinCollected(position, chain)
++			end,
++			Land = onCoinLanded,
++			Trace = recordTrace,
++		},
++	})
++	questBurst = burst
++	maid:Add(function()
++		burst:Destroy()
++		if questBurst == burst then
++			questBurst = nil
++		end
++	end)
+ 	maid:Add(folder)
+ end
+ 
+@@ -2278,6 +2442,17 @@
+ 	started = true
+ end
+ 
++-- (weekly quests, 2026-10-10) Queues a quest reward eruption (QuestBurst): { Amount, Kind?, Text?, UserId?,
++-- CombatantId?, Owner? (default: UserId is mine), Position? (a fixed spot) }. The server's Notify QuestComplete plays
++-- through here too (with the lobby counter's hold). Returns whether it was queued.
++function FXController:QuestBurst(data: { [string]: any }): boolean
++	local burst = questBurst
++	if burst == nil or type(data) ~= "table" then
++		return false
++	end
++	return burst:Queue(data :: any)
++end
++
+ function FXController:Stop()
+ 	started = false
+ 	maid:Cleanup()

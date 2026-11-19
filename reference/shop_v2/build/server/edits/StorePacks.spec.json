@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "\tOwner: Shop build, shop-systems.\n]]",
+  "new_string": "\tOwner: Shop build, shop-systems.\n\t(Shop v2, shop2-server, 2026-11-11) The catalog's Giftable on packs and deals. Coin packs, offers and gifts of deals /\n\tpacks: Tests/Shop/ShopGems and Tests/Shop/ShopGifts.\n]]"
+ },
+ {
+  "old_string": "\t\t\tlocal catalog = env.Store:CatalogFor(alpha)\n\t\t\tt.expect(catalog.Packs.Gems500).toEqual({ PriceRobux = 99, Purchasable = true })\n\t\t\tt.expect(catalog.Packs.GemsTest).toEqual({ Purchasable = false }) -- no product, no price\n\t\t\tt.expect(catalog.Deals.DealAK).toEqual({ PriceRobux = 149, Owned = false, Purchasable = true })\n\t\t\tt.expect(catalog.Deals.DealFree).toEqual({ Owned = false, Purchasable = false })\n\t\t\tt.expect(catalog.Deals.DealBroken.Purchasable).toBe(false)",
+  "new_string": "\t\t\tlocal catalog = env.Store:CatalogFor(alpha)\n\t\t\t-- (Shop v2) + Giftable: these test packs and deals have no gift product, so only Studio could test a gift\n\t\t\tt.expect(catalog.Packs.Gems500).toEqual({ PriceRobux = 99, Purchasable = true, Giftable = false })\n\t\t\tt.expect(catalog.Packs.GemsTest).toEqual({ Purchasable = false, Giftable = false }) -- no product, no price\n\t\t\tt.expect(catalog.Deals.DealAK).toEqual({ PriceRobux = 149, Owned = false, Purchasable = true, Giftable = false })\n\t\t\tt.expect(catalog.Deals.DealFree).toEqual({ Owned = false, Purchasable = false, Giftable = false })\n\t\t\tt.expect(catalog.Deals.DealBroken.Purchasable).toBe(false)"
+ },
+ {
+  "old_string": "\t\t\tt.expect(studio.Deals.DealFree.Purchasable).toBe(true)\n\t\tend)",
+  "new_string": "\t\t\tt.expect(studio.Deals.DealFree.Purchasable).toBe(true)\n\t\t\tt.expect(studio.Packs.Gems500.Giftable).toBe(true) -- (Shop v2) Studio tests gift products that are still 0\n\t\t\tt.expect(studio.Deals.DealAK.Giftable).toBe(true)\n\t\t\tt.expect(studio.Deals.DealBroken.Giftable).toBe(false) -- misconfigured: never\n\t\tend)"
+ }
+]

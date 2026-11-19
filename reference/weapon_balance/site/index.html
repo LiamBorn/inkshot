@@ -1,0 +1,2128 @@
+<title>InkShot Weapon Balance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=JetBrains+Mono:wght@400;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap">
+<style>/* Layout: a light "ink lab" page: a header with the two team inks, three tabs (Plan, Editor, Build), max 1180px. */
+:root {
+  --paper: #f2f4f8;
+  --surface: #fbfcfe;
+  --surface-2: #eef1f6;
+  --ink: #121726;
+  --ink-2: #474f63;
+  --muted: #6f778b;
+  --line: #dbe0e9;
+  --grid: #e5e9f0;
+  --axis: #c3c9d4;
+  --accent: #b8155f;
+  --accent-ink: #ffffff;
+  --accent-soft: #f8e4ee;
+  --yours: #0a6f69;
+  --yours-soft: #ddf2ef;
+  --lime: #8fd400;
+  --magenta: #e0218a;
+  --good: #0f7a0f;
+  --warn-bg: #fff4d6;
+  --warn-ink: #6b4a00;
+  --bad: #b3261e;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+  --on-s1: #ffffff; --on-s2: #ffffff; --on-s3: #ffffff; --on-s4: #0b0b0b; --on-s5: #ffffff; --on-s6: #ffffff;
+  --display: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif;
+  --body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0d1019; --surface: #151925; --surface-2: #1b2030; --ink: #e8ebf3; --ink-2: #b6bdcc; --muted: #8a92a6;
+    --line: #283043; --grid: #20263a; --axis: #39415a; --accent: #f05a9f; --accent-ink: #12020a; --accent-soft: #3b1b2d;
+    --yours: #45c8bd; --yours-soft: #12302e; --good: #3ccf55; --warn-bg: #3a2f10; --warn-ink: #f3d27a; --bad: #ff7b72;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300;
+    --on-s4: #0b0b0b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0d1019; --surface: #151925; --surface-2: #1b2030; --ink: #e8ebf3; --ink-2: #b6bdcc; --muted: #8a92a6;
+  --line: #283043; --grid: #20263a; --axis: #39415a; --accent: #f05a9f; --accent-ink: #12020a; --accent-soft: #3b1b2d;
+  --yours: #45c8bd; --yours-soft: #12302e; --good: #3ccf55; --warn-bg: #3a2f10; --warn-ink: #f3d27a; --bad: #ff7b72;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300;
+  --on-s4: #0b0b0b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+a { color: var(--accent); }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; line-height: 1.15; margin: 0; }
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.12rem; }
+p { margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.muted { color: var(--muted); }
+.small { font-size: 0.86rem; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* header */
+.head { background: var(--surface); border-bottom: 1px solid var(--line); }
+.head .wrap { padding-block: 22px 0; display: grid; gap: 8px; }
+.ink-stripe { height: 6px; background: linear-gradient(90deg, var(--magenta) 0 50%, var(--lime) 50% 100%); }
+.eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); }
+.lede { color: var(--ink-2); max-width: 70ch; }
+.built { font-size: 0.9rem; color: var(--ink-2); background: var(--yours-soft); border-radius: 8px; padding: 8px 12px; max-width: 80ch; }
+.tabs { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; align-items: flex-end; }
+.tab { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; color: var(--ink-2); padding: 10px 14px 12px; border-bottom: 3px solid transparent; cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab:hover { color: var(--ink); }
+.status { margin-left: auto; align-self: center; font-size: 0.82rem; color: var(--muted); display: flex; gap: 8px; align-items: center; padding-bottom: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.dot.ok { background: var(--good); }
+.dot.busy { background: var(--accent); }
+
+main .wrap { padding-block: 26px 60px; display: grid; gap: 34px; }
+section.block { display: grid; gap: 14px; min-width: 0; }
+.cols { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
+
+/* the short version */
+.short { display: grid; gap: 10px; }
+.short li { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.short ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.short b { font-weight: 800; }
+.fromto { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); font-size: 0.92rem; }
+.fromto .to { color: var(--accent); font-weight: 800; }
+@media (max-width: 640px) { .short li { grid-template-columns: 1fr; } .fromto { white-space: normal; } }
+
+/* tables */
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; background: var(--surface-2); position: sticky; top: 0; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .why { color: var(--ink-2); font-size: 0.85rem; max-width: 62ch; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: baseline; }
+.gun { white-space: nowrap; font-weight: 700; }
+.chg { color: var(--accent); font-weight: 800; }
+.same { color: var(--muted); }
+
+/* findings */
+.findings { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.finding { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 6px; min-width: 0; }
+.finding .tag { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.sev { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.sev::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+.sev.high { color: var(--bad); }
+.sev.mid { color: var(--warn-ink); }
+.sev.low { color: var(--muted); }
+
+/* charts */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--body); fill: var(--muted); font-size: 11px; }
+.chart .lbl { fill: var(--ink-2); font-size: 11.5px; font-weight: 700; }
+.chart .seglbl { font-size: 11px; font-weight: 800; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; box-shadow: 0 6px 18px rgba(10, 14, 30, 0.14); z-index: 5; min-width: 150px; font-variant-numeric: tabular-nums; }
+.tip .row { display: flex; justify-content: space-between; gap: 12px; }
+.tip .k { display: inline-flex; align-items: center; gap: 6px; }
+.chartcap { font-size: 0.82rem; color: var(--muted); }
+.pair { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+
+/* controls */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { appearance: none; border: 0; background: none; font: inherit; font-size: 0.85rem; font-weight: 700; color: var(--ink-2); padding: 6px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.86rem; font-weight: 700; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover { border-color: var(--ink-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost { border-color: transparent; background: none; color: var(--ink-2); padding: 4px 6px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.toolbar label { font-size: 0.82rem; color: var(--muted); font-weight: 700; display: inline-flex; gap: 8px; align-items: center; }
+input[type="range"] { accent-color: var(--accent); width: 120px; }
+.inline-confirm { display: inline-flex; gap: 8px; align-items: center; font-size: 0.85rem; background: var(--warn-bg); color: var(--warn-ink); padding: 4px 8px; border-radius: 8px; }
+
+/* editor */
+.editor { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .editor { grid-template-columns: 1fr; } }
+.nav { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); }
+@media (max-width: 860px) { .nav { position: static; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .nav .sec { grid-column: 1 / -1; } }
+.nav .sec { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 800; padding: 8px 8px 2px; }
+.nav button { appearance: none; border: 0; background: none; font: inherit; text-align: left; padding: 6px 8px; border-radius: 6px; cursor: pointer; color: var(--ink); display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.nav button:hover { background: var(--surface-2); }
+.nav button[aria-current="true"] { background: var(--ink); color: var(--surface); }
+.nav .mark { margin-left: auto; font-size: 0.7rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--yours-soft); color: var(--yours); }
+.nav button[aria-current="true"] .mark { background: var(--surface); color: var(--ink); }
+.panel { display: grid; gap: 14px; min-width: 0; }
+.tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.tile .k { font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+.tile .v { font-size: 1.35rem; font-weight: 800; color: var(--yours); }
+.tile .v.same { color: var(--ink); }
+.tile .cmp { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.knobs td { vertical-align: middle; }
+.knobs .label { font-weight: 700; }
+.knobs .help { color: var(--muted); font-size: 0.8rem; font-weight: 400; max-width: 52ch; }
+.knobs input[type="number"] { width: 92px; font: inherit; font-variant-numeric: tabular-nums; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); text-align: right; }
+.knobs input.changed { border-color: var(--yours); background: var(--yours-soft); color: var(--ink); font-weight: 800; }
+.knobs .unit { color: var(--muted); font-size: 0.8rem; margin-left: 4px; }
+.chip { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; margin: 2px 4px 2px 0; white-space: nowrap; }
+.chip.code { background: var(--warn-bg); color: var(--warn-ink); }
+.chip.owner { background: var(--accent-soft); color: var(--accent); }
+.chip.plan { background: var(--surface-2); color: var(--ink-2); }
+.plancell.diff { color: var(--accent); font-weight: 800; }
+.checks { display: grid; gap: 6px; }
+.check { font-size: 0.88rem; display: flex; gap: 8px; align-items: baseline; }
+.check::before { content: "✓"; color: var(--good); font-weight: 900; }
+.check.bad::before { content: "!"; color: var(--bad); }
+.note { background: var(--surface-2); border-radius: var(--r); padding: 12px 14px; font-size: 0.9rem; color: var(--ink-2); }
+.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--r); padding: 10px 14px; font-size: 0.9rem; }
+
+/* decisions */
+.decisions { display: grid; gap: 10px; }
+.dec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 8px; }
+.dec .dtitle { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.dec .did { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.85rem; text-align: left; padding: 6px 10px; border-radius: 8px; cursor: pointer; max-width: 100%; }
+.opt:hover { border-color: var(--ink-2); }
+.opt .ok { font-weight: 800; margin-right: 4px; }
+.opt.star { border-color: var(--accent); }
+.opt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.picked { font-size: 0.8rem; color: var(--muted); }
+
+/* lists */
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+ol.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: s; }
+ol.steps > li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px 14px 56px; position: relative; counter-increment: s; display: grid; gap: 6px; min-width: 0; }
+ol.steps > li::before { content: "B" counter(s); position: absolute; left: 14px; top: 13px; font-family: var(--mono); font-weight: 800; font-size: 0.85rem; color: var(--accent); }
+pre.lua { margin: 0; max-height: 460px; overflow: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; color: var(--ink); white-space: pre; }
+.keep li::marker { color: var(--good); }
+.flip li::marker { color: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile .v, .plancell { transition: color 0.2s ease; }
+}
+</style>
+
+<header class="head">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · WIP place · read from the live game on 3 Nov 2026</div>
+    <h1>InkShot Weapon Balance</h1>
+    <p class="lede">Every gun and ability, measured with the game's own damage rules. The plan says what to change and why. The editor lets you change any number and see straight away who wins at each distance.</p>
+    <p class="built"><b>Built 4 Nov 2026:</b> the WIP place now runs the Plan column, from one file, <code>Shared.Config.BalanceConfig</code>. "Today" on this page means the numbers from before the rebalance.</p>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-plan" data-tab="plan" aria-selected="true">Plan</button>
+      <button class="tab" role="tab" id="tab-editor" data-tab="editor" aria-selected="false">Editor</button>
+      <button class="tab" role="tab" id="tab-build" data-tab="build" aria-selected="false">Build</button>
+      <span class="status" id="save-status"><span class="dot" id="save-dot"></span><span id="save-text">Your numbers: a copy of the plan</span></span>
+    </nav>
+  </div>
+  <div class="ink-stripe" aria-hidden="true"></div>
+</header>
+
+<main>
+  <!-- ================================================================== PLAN -->
+  <div class="wrap" id="view-plan" role="tabpanel" aria-labelledby="tab-plan">
+
+    <section class="block short">
+      <h2>The short version</h2>
+      <ul>
+        <li><span><b>The Burst Rifle out-classes the AK.</b> Same body splat time, more range, and one burst of headshots splats in 0.14 s.</span><span class="fromto">40 dmg → <span class="to">36</span></span></li>
+        <li><span><b>The Shotgun wins at no range.</b> Two pumps take 0.60 s even at 5 studs; the AK takes 0.50.</span><span class="fromto">0.60 s → <span class="to">0.45 s</span> up close</span></li>
+        <li><span><b>The RPG has no cooldown.</b> A rocket every 2.2 s in the slot where the grenade waits 10 s, and every direct hit splats.</span><span class="fromto">27 → <span class="to">7.5</span> rockets a minute</span></li>
+        <li><span><b>Tidal Slam is a free splat every 11 s.</b> 360 damage to everyone within 12.8 studs, with 75% of damage blocked mid-air.</span><span class="fromto">12.8 → <span class="to">8</span> studs, 10 → <span class="to">20</span> s</span></li>
+        <li><span><b>Balancing means editing 7 files.</b> One Balance file in Studio, filled from this page, replaces that.</span><span class="fromto">7 files → <span class="to">1</span></span></li>
+      </ul>
+      <p class="muted small">Untouched: the AK, the grenade, melee, slide, health, headshot ×1.75, ink, every gun's range, and your earlier picks except the one listed under "Your earlier picks".</p>
+    </section>
+
+    <section class="block">
+      <h2>Who wins at each distance</h2>
+      <p class="muted">The primary with the quickest median splat at each distance, both players zoomed and aiming at the chest, with a player's own aim error of <span class="aimerr">0.75°</span>. A healthy arsenal gives each gun a stretch of its own.</p>
+      <div class="card"><div class="chart" id="strip-plan"></div><div class="legend" id="legend-strip"></div></div>
+      <p class="chartcap">Hover a band for the times. Change the aim, zoom and aim error in the Editor tab. The numbers behind every band are in the table under "Time to splat".</p>
+    </section>
+
+    <section class="block">
+      <h2>Time to splat by distance</h2>
+      <div class="pair">
+        <div class="card"><h3>Today</h3><div class="chart" id="ttk-today"></div></div>
+        <div class="card"><h3>Plan</h3><div class="chart" id="ttk-plan"></div></div>
+      </div>
+      <div class="legend" id="legend-ttk"></div>
+      <div class="tablebox" id="gun-table"></div>
+      <p class="chartcap">Median of 300 simulated duels per point: zoomed, chest aim, 0.75° aim error, a target standing still, the trigger held (the Pistol at its fastest legal click). The model copies the game's rules for hit zones, falloff, spread and bloom, bursts, magazines and bullet drop. Movement, ping and aim assist are not in it, so treat a gap under 0.05 s as a tie.</p>
+    </section>
+
+    <section class="block">
+      <h2>What's wrong today</h2>
+      <div class="findings">
+        <div class="finding"><span class="sev high">High</span><h3>The Burst Rifle beats the AK</h3><p>Its body splat ties the AK (0.51 s vs 0.50 s), yet it reaches further (77 vs 64 studs) and spreads less (3.2° vs 5.5°). A burst of three headshots (3 × 70 = 210) splats in 0.14 s out to ~40 studs. It wins from 30 studs hip-firing and from 60 zoomed, for 1,500 coins.</p><span class="tag">F1 · WeaponConfig.InkBurstRifle</span></div>
+        <div class="finding"><span class="sev high">High</span><h3>The Shotgun wins nowhere</h3><p>Two full pumps (2 × 128) take 0.60 s even at 5 studs. Past 20 studs it needs three. A pump plus a melee swing (128 + 70) leaves the target on 2 HP, and it moves slower while firing (17.6) than the AK (18.4).</p><span class="tag">F2 · WeaponConfig.InkShotgun</span></div>
+        <div class="finding"><span class="sev high">High</span><h3>The RPG has no cooldown</h3><p>One rocket every 2.2 s (27 a minute) from the utility slot, where the grenade waits 10 s (6 a minute). Any direct hit splats (150 + ~79 blast), and the 90-damage blast makes near-misses count. Bots never use it, so only players can spam it.</p><span class="tag">F3 · WeaponConfig.InkRPG</span></div>
+        <div class="finding"><span class="sev high">High</span><h3>Tidal Slam is a free splat every 11 s</h3><p>360 damage (1.8 health bars) to everyone within 12.8 studs, 185 → 110 out to 20.8 studs. The slammer takes a quarter of the damage in the air and is untouchable 0.3 s after landing. That is 5.5 Slams a minute, each with a 515 studs² kill zone.</p><span class="tag">F4 · SpecialConfig.TidalSlam + Lock</span></div>
+        <div class="finding"><span class="sev mid">Medium</span><h3>Ink Tempest rains 60% of the time</h3><p>A 6.2 s cloud every ~10.4 s per player. Walking out of it costs ~39 HP; standing under it splats in 2.9 s. Next to the Slam it rarely kills, so the two specials are far apart.</p><span class="tag">F5 · SpecialConfig.InkTempest</span></div>
+        <div class="finding"><span class="sev mid">Medium</span><h3>The Sniper fires before you can react</h3><p>Full charge in 0.55 s gives a one-shot headshot (210) at about the speed people react to its laser sight.</p><span class="tag">F6 · Charger.ChargeTime</span></div>
+        <div class="finding"><span class="sev low">Low</span><h3>The Pistol is a slow way out</h3><p>Seven clicks (0.90 s) to splat. Switching to it when the AK runs dry (0.3 + 0.9 s) barely beats reloading (1.8 s).</p><span class="tag">F7 · WeaponConfig.InkPistol</span></div>
+        <div class="finding"><span class="sev mid">Medium</span><h3>Bots copy the Slam problem</h3><p>AK and Burst Rifle bots always carry the Tidal Slam (their weapon's default special) and slam anyone within 18 studs.</p><span class="tag">F8 · BotConfig + SpecialConfig Bots.Range</span></div>
+        <div class="finding"><span class="sev mid">Medium</span><h3>The numbers are scattered</h3><p>Balance lives in 7 config files plus one constant in code (the 0.5 s refill delay in Arsenal). Both specials share one cooldown. Each weapon's special gauge cost does nothing in matches, because the countdown fills the gauge.</p><span class="tag">F9 · 7 configs + Arsenal.TopUpDelay</span></div>
+        <div class="finding"><span class="sev low">Low</span><h3>Some text goes stale when numbers move</h3><p>Passive descriptions spell out today's numbers ("Reload 1.6 s → 1.36 s"), the old Loadout stat bars are hand-set, and about 25 test files pin today's values.</p><span class="tag">F10 · PassiveConfig, LoadoutModel, Tests</span></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>What the plan aims for</h2>
+      <div class="cols">
+        <div class="card"><h3>Every primary owns a range</h3><p class="muted">Shotgun up to ~25 studs, AK ~25–55, Burst Rifle ~55–110, Sniper past that.</p></div>
+        <div class="card"><h3>Splats take about half a second</h3><p class="muted">0.45–0.6 s to splat with body shots at a gun's best range. Headshots are 30–40% faster. Only two shots splat in one hit: a charged Sniper headshot and a point-blank Shotgun headshot.</p></div>
+        <div class="card"><h3>Abilities are a choice, not a rotation</h3><p class="muted">Anything that can splat on its own waits 15 s or more. No ability kills a wider area than a Shotgun pump covers.</p></div>
+        <div class="card"><h3>The two utilities match up</h3><p class="muted">The RPG and the grenade cost about the same per minute. The Pistol splats in about 1.5 times the AK's time.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>The changes</h2>
+      <p class="muted">21 numbers on 7 items, plus 4 new settings. Everything else keeps today's value.</p>
+      <div class="tablebox" id="changes-table"></div>
+    </section>
+
+    <section class="block">
+      <h2>Abilities and utilities, today and after</h2>
+      <div class="tablebox" id="ability-table"></div>
+      <div class="tablebox" id="combo-table"></div>
+    </section>
+
+    <section class="block">
+      <h2>Your earlier picks</h2>
+      <div class="cols">
+        <div class="card"><h3>Kept as you chose them</h3>
+          <ul class="plain keep">
+            <li>200 HP for everyone (wave H).</li>
+            <li>Rounds fly straight across each gun's range, then drop a little; range order Shotgun &lt; Pistol &lt; AK &lt; Burst &lt; Sniper (10-12, and the longer range of 10-04). No range changes.</li>
+            <li>Unlimited grenades paid with half the tank (50 ink), throw speed 72 (10-10), and the 10 s grenade cooldown (10-16, D10).</li>
+            <li>The gun refills by itself when you stop shooting (10-12). Only its 0.5 s wait becomes editable.</li>
+            <li>Zoom on every gun (10-07). Specials unlock 5 s after you spawn, by waiting (10-07).</li>
+            <li>Passives on, two per weapon (10-13). Quick Melee 70 and Slide (10-14).</li>
+          </ul>
+        </div>
+        <div class="card"><h3>Changed, and why</h3>
+          <ul class="plain flip">
+            <li><b>The 10 s cooldown after a special (10-16, D9).</b> The plan gives each special its own cooldown: Slam 20 s, Tempest 16 s. Your 10 s stays the shared default; set either back to 10 in the editor any time. Decision D6 offers keeping 10 s with a weaker Slam instead.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Decisions</h2>
+      <p class="muted">★ is the plan's pick. Click an option to choose it; your choices save with this page and I read them before building.</p>
+      <div class="decisions" id="decisions"></div>
+    </section>
+
+    <section class="block">
+      <h2>Not in this plan</h2>
+      <ul class="plain">
+        <li>Gun Game's ladder: its three retired weapons (Swell Roller, Tidebucket Slosher, Gyre Splatling) keep their INKWAVE numbers.</li>
+        <li>Bot difficulty (reaction and aim error) and which guns bots carry.</li>
+        <li>Ability 2 on Z: it still shows SOON in the HUD.</li>
+        <li>Movement speeds (run 24, swim 47.2) and super jump.</li>
+        <li>Shop prices and coin rewards (decision D12 keeps them).</li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ================================================================== EDITOR -->
+  <div class="wrap" id="view-editor" role="tabpanel" aria-labelledby="tab-editor" hidden>
+    <section class="block">
+      <div class="toolbar">
+        <span class="muted small">Start from</span>
+        <button class="btn" id="from-today">Today's numbers</button>
+        <button class="btn" id="from-plan">The plan</button>
+        <span id="confirm-slot"></span>
+        <label>Aim <span class="seg" id="aim-seg"><button data-v="Chest" aria-pressed="true">Chest</button><button data-v="Head" aria-pressed="false">Head</button></span></label>
+        <label>View <span class="seg" id="zoom-seg"><button data-v="hip" aria-pressed="false">Hip fire</button><button data-v="zoom" aria-pressed="true">Zoomed</button></span></label>
+        <label for="wobble">Aim error <input type="range" id="wobble" min="0" max="2" step="0.05" value="0.75"><span class="num aimerr" id="wobble-v">0.75°</span></label>
+      </div>
+      <div class="banner" id="readonly-banner" hidden>You can try numbers here, but only the page's owner and editors can save them.</div>
+    </section>
+
+    <section class="editor">
+      <nav class="nav" id="item-nav" aria-label="Weapons and abilities"></nav>
+      <div class="panel" id="item-panel"></div>
+    </section>
+
+    <section class="block">
+      <h2>Your numbers against the field</h2>
+      <div class="card"><div class="chart" id="strip-editor"></div><div class="legend" id="legend-strip-2"></div></div>
+      <div class="card"><h3>Time to splat by distance <span class="muted small">(yours; today's faint)</span></h3><div class="chart" id="ttk-yours"></div><div class="legend" id="legend-ttk-2"></div></div>
+      <div class="card"><h3>Checks</h3><div class="checks" id="checks"></div></div>
+    </section>
+  </div>
+
+  <!-- ================================================================== BUILD -->
+  <div class="wrap" id="view-build" role="tabpanel" aria-labelledby="tab-build" hidden>
+    <section class="block">
+      <h2>How editing works in the game</h2>
+      <p class="lede">Today a balance change means finding the number in one of seven config files. The build adds one file, <code>ReplicatedStorage.Shared.Config.BalanceConfig</code>, holding every number listed in this editor. Each config reads its numbers from it when the game starts. You change a number in that one file and press Play. Turn the file off and every config uses its own numbers again.</p>
+      <div class="cols">
+        <div class="card"><h3>From this page</h3><p class="muted">Your numbers save here as you type. Tell me "apply my balance sheet" and I read them from this page and put them in the game, with the tests updated.</p></div>
+        <div class="card"><h3>By hand in Studio</h3><p class="muted">Copy the file below into the BalanceConfig module, or edit one number there yourself. Each line is commented with what it does and today's value.</p></div>
+        <div class="card"><h3>Undo</h3><p class="muted">Set the BalanceConfig module's attribute <code>Enabled</code> to false. The game goes straight back to the numbers in its own config files.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Build steps</h2>
+      <p class="muted">B1–B4 are done in the WIP place (4 Nov 2026). B5, the playtest, is the last check.</p>
+      <ol class="steps">
+        <li><h3>One Balance file <span class="chip plan">done</span></h3><p>Add <code>BalanceConfig</code> with today's numbers, plus its generated path map (<code>BalanceConfig.Paths</code>, 184 entries). Each of the 7 configs runs one <code>Balance.apply</code> line before it freezes. A new spec checks that every path exists and that the rules hold: range order, straight shots inside each range, and sky shots ending short of the Sniper. The full suite must give today's result. Rollback: <code>Enabled = false</code>.</p></li>
+        <li><h3>The 4 new settings <span class="chip plan">done</span></h3><p>Each special gets its own cooldown (SpecialService reads the special's <code>Cooldown</code> before the shared one). The RPG gets the grenade's G-slot cooldown: WeaponService refuses a rocket while <code>GrenadeLockedUntil</code> is ahead and sets it after each shot, so the HUD's countdown works as it is. The refill wait moves out of Arsenal's code. The Hot Loader passive shortens the RPG cooldown. Specs: SpecialTimelines, GrenadeCooldown, and a new RPG cooldown spec.</p></li>
+        <li><h3>Text that can't go stale <span class="chip plan">done</span></h3><p>Passive descriptions are written from the numbers ("Reload 1.6 s → 1.36 s" is computed, never typed). The old Loadout stat bars are worked out from the numbers too. WeaponConfig's comments point to the Balance file.</p></li>
+        <li><h3>Put in the numbers <span class="chip plan">done</span></h3><p>Paste the plan's numbers (or yours) into BalanceConfig. Update the ~25 specs that pin today's values: Combat/Arsenal, Weapons/ShooterVariants, Weapons/Archetypes/Blaster, Bombs/ThrowAndBlast, Weapons/Melee, Specials/SpecialTimelines and SpecialLive, Damage/HitZoneFeedback, Lobby/WeaponsModel, QA/Probe/ThreeHitSplat and others. Then run the full suite.</p></li>
+        <li><h3>Playtest</h3><p>Duels against bots with each primary at its best range. Check the Slam, Tempest and RPG countdowns on the HUD, the Shotgun pump + melee splat and the passive texts on the Weapons screen. Finish with one 10v10 Team Deathmatch round for feel. Studio is shared, so I'll ask the other sessions before taking it.</p></li>
+      </ol>
+    </section>
+
+    <section class="block">
+      <h2>The Balance file, with your numbers</h2>
+      <div class="toolbar">
+        <span class="seg" id="lua-source"><button data-v="yours" aria-pressed="true">Your numbers</button><button data-v="plan" aria-pressed="false">Plan</button><button data-v="today" aria-pressed="false">Today</button></span>
+        <button class="btn primary" id="copy-lua">Copy for Studio</button>
+        <button class="btn" id="dl-lua" hidden>Download as .txt</button>
+        <span class="muted small" id="copy-msg" role="status"></span>
+      </div>
+      <pre class="lua" id="lua-preview" tabindex="0"></pre>
+    </section>
+  </div>
+</main>
+
+<script>/*
+  balance.cjs - the InkShot balance model (2026-11-03, reference/weapon_balance).
+
+  ONE copy of the maths, used by:
+    * node model/run.cjs      -> the plan's tables (plan/metrics_*.json)
+    * site/index.html          -> the Balance Editor (this file is inlined, so the page and the plan agree)
+
+  It mirrors the live rules read from the WIP place (all byte-identical to live on 2026-11-03):
+    damage zones   Shared/Weapons/HitZones   (zone by shot height: Head >= 4.6, Limb < 2.4; round(x * mult))
+    falloff        HitZones.Falloff           (scale by distance flown, then the zone)
+    hurtbox        Shared/Weapons/Hurtbox      (capsule axis feet+1.52 .. feet+4.28, hit = 1.52*0.95 + round radius)
+    spread         Shared/Weapons/Spread       (r = cone*sqrt(U), vertical x0.55, bloom BEFORE the shot sets the cone)
+    bursts         Archetypes/Common/ShooterRules
+    magazines      Shared/Weapons/Magazine + Arsenal (auto reload 0.2 s after the emptying shot)
+    flight         Shared/Weapons/Ballistics (straight for StraightTime, then gravity + v *= (1 - drag*dt))
+    sniper         Archetypes/Common/ChargerRules (hitscan, full charge = Damage, else lerp(DamageMin, PartialMax, c))
+    rocket splash  WeaponService/Archetypes/Common/ServerKit.Splash (linear Near -> Far over Radius from feet+2.8)
+    grenade        SubWeaponConfig Blast: lerp(Min, Max, k^2), k = 1 - clamp((d - Full)/(Radius - Full))
+    tidal slam     SpecialConfig Blast: Max inside KillRadius, else Min + (Max - Min)*OuterScale*(1 - u)
+    ink tempest    PerSecond in a Radius column for Duration - RainStopsBefore
+  Not modelled: movement, strafing, latency, aim assist, terrain. The target stands still; the shooter is
+  grounded and holds the trigger (semi-auto: the fastest legal pull). Monte Carlo is seeded: same input, same output.
+*/
+(function (root) {
+  "use strict";
+
+  // ---------------------------------------------------------------- helpers
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function get(obj, path) {
+    let node = obj;
+    for (const part of path.split(".")) {
+      if (node == null) return undefined;
+      node = node[part];
+    }
+    return node;
+  }
+  function set(obj, path, value) {
+    const parts = path.split(".");
+    let node = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (node[parts[i]] == null || typeof node[parts[i]] !== "object") node[parts[i]] = {};
+      node = node[parts[i]];
+    }
+    node[parts[parts.length - 1]] = value;
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function roundHp(x) { return x <= 0 ? 0 : Math.max(1, Math.floor(x + 0.5)); }
+  function num(v, fallback) { return typeof v === "number" && isFinite(v) ? v : fallback; }
+  // mulberry32: a small seeded generator so Node and the browser draw the same numbers
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------------------------------------------------------------- the items the model knows
+  const GUNS = ["InkAK", "InkBurstRifle", "InkShotgun", "InkSniper", "InkPistol", "InkRPG"];
+  const PRIMARIES = ["InkAK", "InkBurstRifle", "InkShotgun", "InkSniper"];
+  const DISTANCES = [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100, 120, 140];
+  const SHORT = {
+    InkAK: "AK", InkBurstRifle: "Burst Rifle", InkShotgun: "Shotgun", InkSniper: "Sniper",
+    InkPistol: "Pistol", InkRPG: "RPG", InkGrenade: "Grenade", TidalSlam: "Tidal Slam",
+    InkTempest: "Ink Tempest", Melee: "Quick Melee", Slide: "Slide",
+  };
+
+  // ---------------------------------------------------------------- world built from the configs
+  function world(cfg) {
+    const P = cfg.PlayerConfig, F = cfg.WeaponConfig.Framework;
+    return {
+      HP: P.Health.Max,
+      RegenDelay: P.Health.RegenDelay,
+      RegenRate: P.Health.RegenRate,
+      RegenSwim: P.Health.RegenRateSubmerged,
+      InkMax: P.Ink.Max,
+      InkSwim: P.Ink.RefillSubmerged,
+      InkKid: P.Ink.RefillKid,
+      InkKidDelay: P.Ink.RefillKidDelay,
+      RunSpeed: P.Movement.Run.TopSpeed,
+      SwimSpeed: P.Movement.Swim.TopSpeed,
+      Hurt: { Radius: P.Hurtbox.Radius, Scale: P.Hurtbox.ProjectileRadiusScale, Height: P.Hurtbox.KidHeight },
+      HeadMin: F.HitZones.HeadMin,
+      LimbMax: F.HitZones.LimbMax,
+      Mult: F.HitZones.Multipliers,
+      VerticalScale: F.SpreadVerticalScale,
+      SwitchTime: F.Slots.SwitchTime,
+      AutoReload: F.Magazine.AutoReloadDelay,
+      TopUpDelay: num(F.Magazine.TopUpDelay, num(cfg["Arsenal.TopUpDelay"], 0.5)),
+    };
+  }
+
+  // ---------------------------------------------------------------- zones and damage
+  function zoneMult(W, def, zone) {
+    if (def.Zones && typeof def.Zones[zone] === "number") return def.Zones[zone];
+    return W.Mult[zone] != null ? W.Mult[zone] : 1;
+  }
+  function falloffScale(def, distance) {
+    const f = def.Falloff;
+    if (!f || distance <= f.Start) return 1;
+    const t = clamp((distance - f.Start) / (f.End - f.Start), 0, 1);
+    return 1 + (f.MinScale - 1) * t;
+  }
+  function hitDamage(W, def, zone, distance, base) {
+    let amount = (base != null ? base : def.Damage) * falloffScale(def, distance);
+    return roundHp(amount * zoneMult(W, def, zone));
+  }
+  function zoneDamages(W, def, distance) {
+    if (def.Archetype === "Blaster") {
+      const d = roundHp(def.Damage);
+      return { Head: d, Body: d, Limb: d }; // rockets ignore hit zones (WeaponConfig InkRPG)
+    }
+    return {
+      Head: hitDamage(W, def, "Head", distance || 0),
+      Body: hitDamage(W, def, "Body", distance || 0),
+      Limb: hitDamage(W, def, "Limb", distance || 0),
+    };
+  }
+
+  // ---------------------------------------------------------------- cadence: when does the k-th shot leave?
+  // Holds the trigger from t = 0 (sniper: starts charging at 0). Returns { times, reloads } for n shots.
+  function shotSchedule(W, def, n, opts) {
+    opts = opts || {};
+    const times = [];
+    const mag = def.Magazine;
+    let ammo = mag ? mag.Size : Infinity;
+    let t = 0;
+    let burstCount = 0;
+    let reloads = 0;
+    const isCharger = def.Archetype === "Charger";
+    const burst = def.Burst && def.Burst.Shots >= 2 ? def.Burst : null;
+    const pull = def.SemiAuto ? Math.max(def.FireInterval, opts.SemiAutoPull || def.FireInterval) : def.FireInterval;
+    if (isCharger) t = def.Charger.ChargeTime;
+    for (let k = 0; k < n; k++) {
+      if (ammo <= 0) {
+        const last = times[times.length - 1];
+        t = Math.max(t, last + W.AutoReload + mag.ReloadTime);
+        if (isCharger) t += def.Charger.ChargeTime;
+        ammo = mag.Size;
+        burstCount = 0;
+        reloads++;
+      }
+      times.push(t);
+      ammo--;
+      if (burst) {
+        burstCount = burstCount >= burst.Shots ? 1 : burstCount + 1;
+        t += burstCount < burst.Shots ? burst.ShotInterval : def.FireInterval;
+        if (burstCount >= burst.Shots) burstCount = 0;
+      } else if (isCharger) {
+        t += def.FireInterval + def.Charger.ChargeTime;
+      } else {
+        t += pull;
+      }
+    }
+    return { times, reloads };
+  }
+
+  // (2026-11-04) where a direct rocket bursts: on contact, the rocket's centre sits hurtbox reach + its own radius from
+  // the body's axis, ~0.6 studs above the blast's victim point (feet + 2.8): ~2.7 studs for the Ink RPG
+  function directBlastDistance(W, def) {
+    const r = W.Hurt.Radius * W.Hurt.Scale + (def.Projectile ? def.Projectile.Radius : 0);
+    return Math.hypot(r, 0.6);
+  }
+
+  // rounds per shot (pellets) and the per-round body damage at point blank
+  function pelletsOf(def) { return def.Pellets && def.Pellets.Count >= 1 ? def.Pellets.Count : 1; }
+
+  // ---------------------------------------------------------------- perfect aim (every round lands in the zone)
+  function perfect(W, def, zone, distance) {
+    const per = hitDamage(W, def, zone, distance || 0) * pelletsOf(def);
+    if (def.Archetype === "Blaster") {
+      // a direct rocket: Damage (no zones) + the blast at the impact (~2.7 studs from feet + 2.8)
+      const b = def.Blaster;
+      const splash = b.DirectSplash ? lerp(b.SplashDamageNear, b.SplashDamageFar, clamp(directBlastDistance(W, def) / b.SplashRadius, 0, 1)) : 0;
+      const hit = def.Damage + splash;
+      const shots = Math.ceil(W.HP / hit);
+      const sched = shotSchedule(W, def, shots);
+      return { PerShot: Math.round(hit), Shots: shots, TTK: sched.times[shots - 1], Reloads: sched.reloads };
+    }
+    const shots = Math.ceil(W.HP / per);
+    const sched = shotSchedule(W, def, shots);
+    return { PerShot: per, Shots: shots, TTK: sched.times[shots - 1], Reloads: sched.reloads };
+  }
+
+  // ---------------------------------------------------------------- flight past the straight phase
+  // Vertical drop (studs) of a round reaching `distance`, or null when it cannot get there.
+  function dropAt(def, distance) {
+    const p = def.Projectile;
+    if (!p) return def.Archetype === "Charger" ? (distance <= def.Charger.RangeMax + 1e-6 ? 0 : null) : 0;
+    const straightTime = p.StraightTime === "math.huge" ? Infinity : p.StraightTime;
+    const straight = p.Speed * straightTime;
+    if (distance <= straight) {
+      return distance / p.Speed <= p.Lifetime + 1e-9 ? 0 : null;
+    }
+    const s = distance - straight;
+    const k = p.Drag;
+    let t;
+    if (k > 1e-9) {
+      const arg = 1 - (s * k) / p.Speed;
+      if (arg <= 0) return null;
+      t = -Math.log(arg) / k;
+    } else {
+      t = s / p.Speed;
+    }
+    if (straightTime + t > p.Lifetime + 1e-9) return null;
+    const g = p.Gravity;
+    if (k > 1e-9) return (g / k) * (t - (1 - Math.exp(-k * t)) / k);
+    return 0.5 * g * t * t;
+  }
+  // The furthest a level shot travels before it ends (straight + drag tail, capped by Lifetime).
+  function maxReach(def) {
+    const p = def.Projectile;
+    if (!p) return def.Archetype === "Charger" ? def.Charger.RangeMax : 0;
+    const st = p.StraightTime === "math.huge" ? Infinity : p.StraightTime;
+    if (st >= p.Lifetime) return p.Speed * p.Lifetime;
+    const tail = p.Lifetime - st;
+    const k = p.Drag;
+    const s = k > 1e-9 ? (p.Speed * (1 - Math.exp(-k * tail))) / k : p.Speed * tail;
+    return p.Speed * st + s;
+  }
+
+  // ---------------------------------------------------------------- the capsule hit test (a level shot)
+  function hitZone(W, x, y, roundRadius) {
+    const H = W.Hurt;
+    const reach = H.Radius * H.Scale + roundRadius;
+    const bottom = H.Radius, top = Math.max(H.Radius, H.Height - H.Radius);
+    const cy = clamp(y, bottom, top);
+    const d = Math.hypot(x, y - cy);
+    if (d >= reach) return null;
+    const h = clamp(y, 0, H.Height);
+    if (h >= W.HeadMin) return "Head";
+    if (h < W.LimbMax) return "Limb";
+    return "Body";
+  }
+
+  // ---------------------------------------------------------------- Monte Carlo duel at a distance
+  // opts: { aim: "Chest"|"Head", zoom: bool, trials, seed, cap (s), semiPull }
+  function simulate(W, def, distance, opts) {
+    opts = opts || {};
+    const trials = opts.trials || 400;
+    const rand = rng((opts.seed || 1) * 7919 + Math.round(distance * 13) + (def.Id ? def.Id.length * 101 : 0));
+    const cap = opts.cap || 6;
+    const wobble = ((opts.wobble || 0) * Math.PI) / 180;
+    const aimY = opts.aim === "Head" ? 5.2 : 3.4;
+    const zoomP = def.Zoom || null;
+    const spreadScale = opts.zoom && zoomP ? zoomP.SpreadScale : 1;
+    const pelletScale = opts.zoom && zoomP && zoomP.PelletScale != null ? zoomP.PelletScale : 1;
+    const isCharger = def.Archetype === "Charger";
+    const isBlaster = def.Archetype === "Blaster";
+    const pellets = def.Pellets && def.Pellets.Count >= 1 ? def.Pellets : null;
+    const spread = def.Spread || { Ground: 0, Air: 0, FirstShotScale: 1, BloomPerShot: 0, BloomRecoveryTime: 1 };
+    const roundRadius = isCharger ? Math.max(0, def.Charger.HitRadius - W.Hurt.Radius * W.Hurt.Scale) : (def.Projectile ? def.Projectile.Radius : 0.6);
+    const drop = dropAt(def, distance);
+    const sched = shotSchedule(W, def, 200, { SemiAutoPull: opts.semiPull });
+    const ttks = [];
+    let shotsFired = 0, roundsLanded = 0, roundsFired = 0, heads = 0, inkUsed = 0;
+    const inkPer = def.Magazine ? def.Magazine.InkPerRound : def.InkCost || 0;
+    for (let trial = 0; trial < trials; trial++) {
+      let hp = W.HP;
+      let bloomAfter = 0, last = null, ttk = null;
+      for (let k = 0; k < sched.times.length; k++) {
+        const t = sched.times[k];
+        if (t > cap) break;
+        shotsFired++;
+        inkUsed += inkPer;
+        const bloom = last == null ? 0 : (function () {
+          const idle = t - last - def.FireInterval;
+          return idle <= 0 ? clamp(bloomAfter, 0, 1) : Math.max(0, Math.min(1, bloomAfter) - idle / spread.BloomRecoveryTime);
+        })();
+        const cone = isCharger ? 0 : spread.Ground * (spread.FirstShotScale + (1 - spread.FirstShotScale) * bloom) * spreadScale;
+        bloomAfter = clamp(bloom + spread.BloomPerShot, 0, 1);
+        last = t;
+        // the shot's own aim error
+        const r = (cone * Math.PI / 180) * Math.sqrt(rand());
+        const th = rand() * 2 * Math.PI;
+        let yaw = r * Math.cos(th), pitch = r * Math.sin(th) * W.VerticalScale;
+        if (wobble > 0) {
+          // Box-Muller: the player's own tracking error against a moving target (not a game rule)
+          const u1 = Math.max(1e-12, rand()), u2 = rand();
+          const mag = Math.sqrt(-2 * Math.log(u1)) * wobble;
+          yaw += mag * Math.cos(2 * Math.PI * u2);
+          pitch += mag * Math.sin(2 * Math.PI * u2);
+        }
+        if (drop == null) { continue; } // out of reach: the round never arrives
+        let damage = 0;
+        const n = pellets ? pellets.Count : 1;
+        for (let i = 0; i < n; i++) {
+          let py = pitch, px = yaw;
+          if (pellets && i > 0) {
+            const pr = (pellets.Cone * pelletScale * Math.PI / 180) * Math.sqrt(rand());
+            const pt = rand() * 2 * Math.PI;
+            px += pr * Math.cos(pt);
+            py += pr * Math.sin(pt) * (pellets.VerticalScale != null ? pellets.VerticalScale : W.VerticalScale);
+          }
+          const x = distance * Math.tan(px);
+          const y = aimY + distance * Math.tan(py) - drop;
+          roundsFired++;
+          const zone = hitZone(W, x, y, roundRadius);
+          if (isBlaster) {
+            // direct hit: Damage + blast at the impact; a miss bursts behind/under the target: blast by miss distance
+            const b = def.Blaster;
+            if (zone) {
+              roundsLanded++;
+              damage += def.Damage + (b.DirectSplash ? lerp(b.SplashDamageNear, b.SplashDamageFar, clamp(directBlastDistance(W, def) / b.SplashRadius, 0, 1)) : 0);
+            } else {
+              const miss = Math.hypot(x, Math.max(0, y - 2.8)) + 1.0; // it lands a little behind the target
+              if (miss <= b.SplashRadius) damage += lerp(b.SplashDamageNear, b.SplashDamageFar, clamp(miss / b.SplashRadius, 0, 1));
+            }
+            continue;
+          }
+          if (!zone) continue;
+          roundsLanded++;
+          if (zone === "Head") heads++;
+          const base = isCharger ? def.Damage : def.Damage;
+          damage += hitDamage(W, def, zone, distance, base);
+        }
+        hp -= damage;
+        if (hp <= 0) { ttk = t - (isCharger ? 0 : 0); break; }
+      }
+      ttks.push(ttk);
+    }
+    const kills = ttks.filter((v) => v != null).sort((a, b) => a - b);
+    const median = kills.length >= trials / 2 ? kills[Math.floor(trials / 2)] : null;
+    const within = (s) => ttks.filter((v) => v != null && v <= s).length / trials;
+    return {
+      Distance: distance,
+      Median: median,
+      Mean: kills.length ? kills.reduce((a, b) => a + b, 0) / kills.length : null,
+      KillRate: kills.length / trials,
+      Within1s: within(1.0),
+      Within06: within(0.6),
+      HitRate: roundsFired ? roundsLanded / roundsFired : 0,
+      HeadShare: roundsLanded ? heads / roundsLanded : 0,
+      InkPerKill: kills.length ? (inkUsed / trials) / Math.max(1e-9, kills.length / trials) : null,
+      Reach: drop != null,
+    };
+  }
+
+  // ---------------------------------------------------------------- per-gun summary
+  function gunSummary(W, def, opts) {
+    opts = opts || {};
+    const zones = zoneDamages(W, def, 0);
+    const out = {
+      Id: def.Id, Name: SHORT[def.Id] || def.DisplayName, Slot: def.Slot, Archetype: def.Archetype,
+      Zones: zones,
+      PerShotBody: zones.Body * pelletsOf(def),
+      PerShotHead: zones.Head * pelletsOf(def),
+      Body: perfect(W, def, "Body", 0),
+      Head: perfect(W, def, "Head", 0),
+      Range: def.Archetype === "Charger" ? def.Charger.RangeMax : def.Range,
+      Reach: Math.round(maxReach(def)),
+      MoveSpeedFiring: def.Archetype === "Charger" ? def.Charger.MoveSpeedCharging : def.MoveSpeedFiring,
+    };
+    // sustained body DPS over a magazine and its reload
+    const mag = def.Magazine;
+    if (mag) {
+      const sched = shotSchedule(W, def, mag.Size);
+      const isCharger = def.Archetype === "Charger";
+      const span = sched.times[mag.Size - 1] - sched.times[0]; // first shot -> last shot of a full magazine
+      const after = isCharger ? def.FireInterval + def.Charger.ChargeTime : def.FireInterval; // owed after the last shot
+      const magDamage = out.PerShotBody * mag.Size;
+      // the next magazine's first shot: AutoReloadDelay + ReloadTime after the last shot (+ a fresh charge)
+      const cycle = span + Math.max(after, W.AutoReload + mag.ReloadTime + (isCharger ? def.Charger.ChargeTime : 0));
+      out.MagDamage = magDamage;
+      out.MagKills = magDamage / W.HP;
+      out.MagTime = span + after;
+      out.BurstDPS = magDamage / Math.max(1e-6, span + after);
+      out.SustainDPS = magDamage / cycle;
+      out.FullReloadInk = mag.Size * mag.InkPerRound;
+      out.InkPerBodyKill = out.Body.Shots * mag.InkPerRound;
+      out.KillsPerTank = W.InkMax / out.InkPerBodyKill;
+      out.Cycle = cycle;
+    }
+    if (def.Archetype === "Blaster") {
+      const b = def.Blaster;
+      out.Splash = { Radius: b.SplashRadius, Near: b.SplashDamageNear, Far: b.SplashDamageFar };
+      out.RocketCycle = Math.max(def.FireInterval, W.AutoReload + (mag ? mag.ReloadTime : 0), num(def.Cooldown, 0));
+      out.UtilityCooldown = num(def.Cooldown, 0);
+      out.RocketsPerMinute = 60 / out.RocketCycle;
+      out.SplashOnlyHits = Math.ceil(W.HP / b.SplashDamageNear);
+    }
+    if (opts.curves !== false) {
+      const trials = opts.trials || 400;
+      const dist = opts.distances || DISTANCES;
+      const wobble = opts.wobble != null ? opts.wobble : 0;
+      out.Hip = dist.map((d) => simulate(W, def, d, { aim: "Chest", zoom: false, trials, seed: opts.seed, wobble }));
+      out.Ads = dist.map((d) => simulate(W, def, d, { aim: "Chest", zoom: true, trials, seed: opts.seed, wobble }));
+      out.AdsHead = dist.map((d) => simulate(W, def, d, { aim: "Head", zoom: true, trials, seed: opts.seed, wobble }));
+      // effective range: the furthest distance whose zoomed chest-aim median stays within 1.5x the point-blank perfect TTK
+      // (and at least 0.25 s more, so instant guns are not judged on a few ms)
+      const limit = Math.max(out.Body.TTK * 1.5, out.Body.TTK + 0.25);
+      let eff = 0;
+      out.Ads.forEach((s) => { if (s.Median != null && s.Median <= limit + 1e-9) eff = s.Distance; });
+      out.EffectiveRange = eff;
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- explosives and abilities
+  function grenadeDamage(g, d) {
+    const b = g.Blast;
+    if (d > b.Radius) return 0;
+    const k = 1 - clamp((d - b.FullDamageRadius) / (b.Radius - b.FullDamageRadius), 0, 1);
+    return lerp(b.DamageMin, b.DamageMax, k * k);
+  }
+  function slamDamage(s, d) {
+    const b = s.Blast;
+    if (d > b.Radius) return 0;
+    if (d <= b.KillRadius) return b.DamageMax;
+    const u = clamp((d - b.KillRadius) / (b.Radius - b.KillRadius), 0, 1);
+    return b.DamageMin + (b.DamageMax - b.DamageMin) * b.OuterScale * (1 - u);
+  }
+  function rocketSplash(def, d) {
+    const b = def.Blaster;
+    if (d > b.SplashRadius) return 0;
+    return lerp(b.SplashDamageNear, b.SplashDamageFar, clamp(d / b.SplashRadius, 0, 1));
+  }
+  function radiusWhere(fn, maxR, threshold) {
+    let r = -1;
+    for (let d = 0; d <= maxR + 1e-9; d += 0.1) if (fn(d) >= threshold) r = d;
+    return r < 0 ? 0 : Math.round(r * 10) / 10;
+  }
+
+  function abilities(W, cfg) {
+    const subs = cfg.SubWeaponConfig, sp = cfg.SpecialConfig, melee = cfg.MeleeConfig, slide = cfg.SlideConfig;
+    const g = subs.Subs.InkGrenade;
+    const slam = sp.Specials.TidalSlam, storm = sp.Specials.InkTempest;
+    const lock = sp.Lock;
+    const slamCd = num(slam.Cooldown, lock.UseSeconds), stormCd = num(storm.Cooldown, lock.UseSeconds);
+    // Tidal Slam timing: rise, hang, then a fall at Fall.Speed from the apex
+    const rise = slam.Rise, hang = slam.Hang;
+    const apex = rise.Speed * rise.Time - 0.5 * rise.Gravity * rise.Time * rise.Time + hang.EntrySpeed * 0 + hang.Speed * hang.Time;
+    const slamTime = rise.Time + hang.Time + Math.max(0, apex) / slam.Fall.Speed;
+    const stormRain = storm.Cloud.Duration - storm.Cloud.RainStopsBefore;
+    const escape = storm.Cloud.Radius / W.RunSpeed;
+    const meleeHits = Math.ceil(W.HP / melee.Damage);
+    const out = {
+      Grenade: {
+        InkCost: g.InkCost, Cooldown: subs.GrenadeCooldown, Fuse: g.Fuse,
+        Max: g.Blast.DamageMax, Min: g.Blast.DamageMin, Radius: g.Blast.Radius, Full: g.Blast.FullDamageRadius,
+        R100: radiusWhere((d) => grenadeDamage(g, d), g.Blast.Radius, 100),
+        R70: radiusWhere((d) => grenadeDamage(g, d), g.Blast.Radius, 70),
+        PerMinute: 60 / Math.max(subs.GrenadeCooldown, 0.25),
+        InkPerMinuteCap: (60 / Math.max(subs.GrenadeCooldown, 0.25)) * g.InkCost,
+        Curve: [0, 2, 4, 6, 8, 10, 12].map((d) => ({ d, dmg: Math.round(grenadeDamage(g, d)) })),
+        ThrowSpeed: g.Throw.Speed,
+      },
+      TidalSlam: {
+        Cooldown: slamCd, SpawnLock: lock.Seconds, Duration: slamTime,
+        KillRadius: slam.Blast.KillRadius, Radius: slam.Blast.Radius, Max: slam.Blast.DamageMax, Min: slam.Blast.DamageMin,
+        EdgeOfKill: Math.round(slamDamage(slam, slam.Blast.KillRadius + 0.001)),
+        Lethal: radiusWhere((d) => slamDamage(slam, d), slam.Blast.Radius, W.HP),
+        Armor: slam.ArmorMultiplier, Invulnerable: slam.InvulnerableAfter,
+        UsesPerMinute: 60 / (slamCd + slamTime),
+        LethalArea: Math.PI * Math.pow(radiusWhere((d) => slamDamage(slam, d), slam.Blast.Radius, W.HP), 2),
+        Curve: [0, 4, 8, 12, 12.8, 14, 16, 18, 20.8].map((d) => ({ d, dmg: Math.round(slamDamage(slam, d)) })),
+      },
+      InkTempest: {
+        Cooldown: stormCd, SpawnLock: lock.Seconds, DPS: storm.Damage.PerSecond, Radius: storm.Cloud.Radius,
+        Duration: stormRain, TTKUnder: W.HP / storm.Damage.PerSecond, EscapeTime: escape,
+        EscapeDamage: Math.round(storm.Damage.PerSecond * escape),
+        MaxDamage: Math.round(storm.Damage.PerSecond * stormRain),
+        UsesPerMinute: 60 / (stormCd + storm.ThrowLock),
+        Uptime: Math.min(1, stormRain / (stormCd + storm.ThrowLock)),
+      },
+      Melee: {
+        Damage: melee.Damage, Range: melee.Range, Cooldown: melee.Cooldown, WindUp: melee.WindUp,
+        Hits: meleeHits, TTK: melee.WindUp + (meleeHits - 1) * melee.Cooldown, FromFirstHit: (meleeHits - 1) * melee.Cooldown,
+      },
+      Slide: {
+        Duration: slide.Duration, Peak: slide.PeakScale, Cooldown: slide.Cooldown,
+        Distance: Math.round(W.RunSpeed * slide.Duration * (1 + (slide.PeakScale - 1) / (1 + slide.DecayPower)) * 10) / 10,
+        ExtraDistance: Math.round(W.RunSpeed * slide.Duration * ((slide.PeakScale - 1) / (1 + slide.DecayPower)) * 10) / 10,
+      },
+    };
+    return out;
+  }
+
+  // what finishes a target after a first hit: e.g. a grenade at its centre then AK body hits
+  function combos(W, cfg, guns) {
+    const g = cfg.SubWeaponConfig.Subs.InkGrenade;
+    const melee = cfg.MeleeConfig;
+    const rpg = guns.InkRPG;
+    const firsts = [
+      { Id: "GrenadeCentre", Name: "Grenade (centre)", Damage: Math.round(grenadeDamage(g, 0)) },
+      { Id: "GrenadeEdge", Name: "Grenade (6 studs)", Damage: Math.round(grenadeDamage(g, 6)) },
+      { Id: "RocketSplash", Name: "RPG splash (3 studs)", Damage: rpg ? Math.round(rocketSplash(rpg, 3)) : 0 },
+      { Id: "Melee", Name: "Quick Melee", Damage: melee.Damage },
+      { Id: "ShotgunPump", Name: "Shotgun pump (all pellets)", Damage: guns.InkShotgun ? hitDamage(W, guns.InkShotgun, "Body", 0) * pelletsOf(guns.InkShotgun) : 0 },
+      { Id: "SniperBody", Name: "Sniper body (full)", Damage: guns.InkSniper ? hitDamage(W, guns.InkSniper, "Body", 0) : 0 },
+    ];
+    const finishers = [
+      { Id: "AK", def: guns.InkAK }, { Id: "Burst Rifle", def: guns.InkBurstRifle }, { Id: "Pistol", def: guns.InkPistol },
+      { Id: "Melee", melee: melee.Damage },
+    ];
+    return firsts.map((f) => {
+      const left = W.HP - f.Damage;
+      const row = { Id: f.Id, Name: f.Name, Damage: f.Damage, Left: Math.max(0, left), Finish: {} };
+      finishers.forEach((fin) => {
+        if (left <= 0) { row.Finish[fin.Id] = 0; return; }
+        const per = fin.melee != null ? fin.melee : hitDamage(W, fin.def, "Body", 0);
+        row.Finish[fin.Id] = Math.ceil(left / per);
+      });
+      return row;
+    });
+  }
+
+  // which primary wins (lowest zoomed chest-aim median) at each distance
+  function winners(summaries, ids, key) {
+    key = key || "Ads";
+    return DISTANCES.map((d, i) => {
+      let best = null;
+      ids.forEach((id) => {
+        const s = summaries[id];
+        if (!s || !s[key]) return;
+        const m = s[key][i].Median;
+        if (m == null) return;
+        if (!best || m < best.ttk) best = { id, ttk: m };
+      });
+      return { d, best: best ? best.id : null, ttk: best ? best.ttk : null };
+    });
+  }
+
+  // ---------------------------------------------------------------- the whole report for one config set
+  function report(cfg, opts) {
+    opts = opts || {};
+    const W = world(cfg);
+    const defs = cfg.WeaponConfig.Weapons;
+    const guns = {};
+    GUNS.forEach((id) => { if (defs[id]) guns[id] = defs[id]; });
+    const summaries = {};
+    GUNS.forEach((id) => { if (guns[id]) summaries[id] = gunSummary(W, guns[id], opts); });
+    return {
+      World: W,
+      Guns: summaries,
+      Abilities: abilities(W, cfg),
+      Combos: combos(W, cfg, guns),
+      Winners: opts.curves === false ? null : winners(summaries, PRIMARIES, "Ads"),
+      WinnersHip: opts.curves === false ? null : winners(summaries, PRIMARIES, "Hip"),
+    };
+  }
+
+  const api = {
+    GUNS, PRIMARIES, DISTANCES, SHORT,
+    clone, get, set, lerp, clamp, roundHp, rng,
+    world, zoneDamages, hitDamage, falloffScale, shotSchedule, perfect, dropAt, maxReach, hitZone, simulate,
+    gunSummary, grenadeDamage, slamDamage, rocketSplash, abilities, combos, winners, report,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.BalanceModel = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+</script>
+<script>/*
+  sheet.cjs - the Balance Sheet: every number you can tune, where it lives in the game, and the plan's pick.
+
+  One row per knob:
+    id       the key in the Balance Sheet (and the future ReplicatedStorage.Shared.Config.BalanceConfig)
+    item     the weapon / ability it belongs to (groups the editor)
+    label    what it does, in plain words
+    path     where the number lives today ("WeaponConfig.Weapons.InkAK.Damage"); "Extra.*" = not in the game yet
+    unit, min, max, step
+    rec      the plan's recommended value (omitted = keep today's)
+    why      the reason (shown in the plan and the editor)
+    code     true: the knob needs a small code change before the game reads it (plan §7, build B2)
+    owner    a past decision of yours this knob touches (the plan must say so when it changes)
+  apply(current, values) builds the full config set the model (and the export) uses, with the derived numbers:
+    shooters: StraightTime = Range / Speed (your 2026-10-12 straight-shot rule), Lifetime keeps its tail;
+    RPG: Range = Speed x Lifetime; Sniper: Range = RangeMax; Slide: Server.Cooldown = Cooldown - 0.3.
+*/
+(function (root) {
+  "use strict";
+  const M = typeof module !== "undefined" && module.exports ? require("./balance.cjs") : root.BalanceModel;
+
+  const W = "WeaponConfig.Weapons.";
+  const SUB = "SubWeaponConfig.Subs.InkGrenade.";
+  const SP = "SpecialConfig.Specials.";
+
+  const ITEMS = [
+    { id: "Rules", name: "Match rules", section: "Rules", blurb: "Health, headshots, ink and the numbers every weapon shares." },
+    { id: "InkAK", name: "Ink AK", section: "Primary", blurb: "The all-rounder and the yardstick: everything else is tuned against it." },
+    { id: "InkBurstRifle", name: "Ink Burst Rifle", section: "Primary", blurb: "Three-round bursts; the mid-to-long-range precision rifle." },
+    { id: "InkShotgun", name: "Ink Shotgun", section: "Primary", blurb: "Eight pellets per pump; owns close range." },
+    { id: "InkSniper", name: "Ink Sniper", section: "Primary", blurb: "Hold to charge, hitscan on release; one-shot headshots." },
+    { id: "InkPistol", name: "Ink Pistol", section: "Secondary", blurb: "Semi-auto sidearm: one shot per click." },
+    { id: "InkRPG", name: "Ink RPG", section: "Utility", blurb: "A slow rocket: direct hits splat, the blast softens." },
+    { id: "InkGrenade", name: "Ink Grenade", section: "Utility", blurb: "Thrown from the ink tank on G, with a cooldown." },
+    { id: "Specials", name: "Specials (shared)", section: "Ability", blurb: "The lock after a spawn and after each use (the X ability)." },
+    { id: "TidalSlam", name: "Tidal Slam", section: "Ability", blurb: "Leap and ground-pound shockwave, armoured while airborne." },
+    { id: "InkTempest", name: "Ink Tempest", section: "Ability", blurb: "A thrown rain cloud that drips damage on whoever stands under it." },
+    { id: "Melee", name: "Quick Melee", section: "Always on", blurb: "F: swing the gun butt at whoever is right in front of you." },
+    { id: "Slide", name: "Slide", section: "Always on", blurb: "C: a short speed burst along the ground." },
+    { id: "Passives", name: "Passives", section: "Passives", blurb: "Unlocked by kills with a weapon, two equipped per weapon." },
+    { id: "Shop", name: "Shop prices", section: "Shop", blurb: "Coins to buy each weapon (wins pay ~200, splats 5 each)." },
+  ];
+
+  const K = [];
+  function k(item, id, label, path, unit, min, max, step, extra) {
+    K.push(Object.assign({ item, id: `${item}.${id}`, label, path, unit, min, max, step }, extra || {}));
+  }
+
+  // ---------------------------------------------------------------- rules
+  k("Rules", "HP", "Health of every player and bot", "PlayerConfig.Health.Max", "HP", 100, 400, 10, { help: "Every breakpoint moves with it. Wave H set 200." });
+  k("Rules", "HeadMult", "Headshot multiplier", "WeaponConfig.Framework.HitZones.Multipliers.Head", "x", 1, 3, 0.05, { help: "Direct hits above 4.6 studs. A weapon's own Head override wins." });
+  k("Rules", "LimbMult", "Leg-shot multiplier", "WeaponConfig.Framework.HitZones.Multipliers.Limb", "x", 0.5, 1, 0.05, { help: "Direct hits below 2.4 studs." });
+  k("Rules", "RegenDelay", "Regen starts after (no damage)", "PlayerConfig.Health.RegenDelay", "s", 0.5, 5, 0.1);
+  k("Rules", "RegenRate", "Regen speed", "PlayerConfig.Health.RegenRate", "HP/s", 10, 120, 2);
+  k("Rules", "RegenSwim", "Regen speed while swimming in your ink", "PlayerConfig.Health.RegenRateSubmerged", "HP/s", 20, 300, 5);
+  k("Rules", "SwitchTime", "Weapon switch time", "WeaponConfig.Framework.Slots.SwitchTime", "s", 0.05, 1, 0.05, { help: "From a switch until the new slot can fire. The Quick Draw passive halves it." });
+  k("Rules", "AutoReload", "Auto reload starts after the last round", "WeaponConfig.Framework.Magazine.AutoReloadDelay", "s", 0, 1, 0.05);
+  k("Rules", "TopUpDelay", "Gun refills by itself after you stop firing", "WeaponConfig.Framework.Magazine.TopUpDelay", "s", 0.1, 3, 0.1, { code: true, help: "Was hard-coded in Shared.Weapons.Arsenal (0.5); the build moved it to WeaponConfig.Framework.Magazine.", owner: "2026-10-12: the gun refills when you stop shooting (your pick)" });
+  k("Rules", "InkMax", "Ink tank size", "PlayerConfig.Ink.Max", "ink", 50, 200, 5, { help: "Reloads, grenades and rockets all draw from it." });
+  k("Rules", "InkSwim", "Ink refill while swimming", "PlayerConfig.Ink.RefillSubmerged", "ink/s", 10, 100, 1);
+  k("Rules", "InkKid", "Ink refill standing up", "PlayerConfig.Ink.RefillKid", "ink/s", 0, 40, 0.5);
+  k("Rules", "InkKidDelay", "Standing refill waits after ink use", "PlayerConfig.Ink.RefillKidDelay", "s", 0, 3, 0.1);
+  k("Rules", "EnemyInkDPS", "Damage per second on enemy ink", "PlayerConfig.EnemyInk.DamagePerSecond", "HP/s", 0, 100, 2, { help: "Never splats on its own (stops at 1 HP)." });
+  k("Rules", "SpawnProtection", "Spawn protection", "PlayerConfig.Respawn.SpawnProtection", "s", 0, 5, 0.1);
+  k("Rules", "AssistWindow", "Assist window", "PlayerConfig.Health.AssistWindow", "s", 1, 10, 0.5);
+
+  // ---------------------------------------------------------------- shooters
+  function shooter(id, o) {
+    const p = W + id + ".";
+    k(id, "Damage", o.dmgLabel || "Damage per hit (body)", p + "Damage", "HP", 1, o.dmgMax || 200, 1, o.Damage);
+    if (o.head !== false) k(id, "HeadMult", "Headshot multiplier (this gun)", p + "Zones.Head", "x", 1, 3, 0.05, Object.assign({ help: "Empty = the shared multiplier.", optional: true }, o.Head));
+    k(id, "FireInterval", o.fiLabel || "Time between shots", p + "FireInterval", "s", 0.03, 3, 0.01, o.FireInterval);
+    if (o.burst) {
+      k(id, "BurstShots", "Rounds per burst", p + "Burst.Shots", "rounds", 2, 6, 1, o.BurstShots);
+      k(id, "BurstGap", "Time between rounds in a burst", p + "Burst.ShotInterval", "s", 0.03, 0.2, 0.01, o.BurstGap);
+    }
+    if (o.pellets) {
+      k(id, "Pellets", "Pellets per pump", p + "Pellets.Count", "pellets", 1, 16, 1, o.Pellets);
+      k(id, "Cone", "Pellet cone", p + "Pellets.Cone", "deg", 1, 20, 0.5, o.Cone);
+      k(id, "FalloffStart", "Full damage up to", p + "Falloff.Start", "studs", 0, 60, 1, o.FalloffStart);
+      k(id, "FalloffEnd", "Weakest at", p + "Falloff.End", "studs", 5, 100, 1, o.FalloffEnd);
+      k(id, "FalloffMin", "Weakest damage share", p + "Falloff.MinScale", "x", 0.05, 1, 0.05, o.FalloffMin);
+    }
+    k(id, "MagSize", "Magazine", p + "Magazine.Size", "rounds", 1, 100, 1, o.MagSize);
+    k(id, "Reload", "Reload time", p + "Magazine.ReloadTime", "s", 0.2, 8, 0.05, o.Reload);
+    k(id, "InkPerRound", "Ink per round reloaded", p + "Magazine.InkPerRound", "ink", 0, 60, 0.05, o.InkPerRound);
+    if (o.range !== false) {
+      k(id, "Range", "Straight-shot range", p + "Range", "studs", 10, 200, 1, Object.assign({ help: "Rounds fly dead straight this far, then drop a little. Order must stay Shotgun < Pistol < AK < Burst < Sniper.", owner: "2026-10-12 straight shots / 10-04 longer range (your picks)" }, o.Range));
+      k(id, "Speed", "Round speed", p + "Projectile.Speed", "studs/s", 30, 400, 1, o.Speed);
+    }
+    if (o.spread !== false) {
+      k(id, "SpreadGround", "Spread at full bloom (on the ground)", p + "Spread.Ground", "deg", 0, 20, 0.1, o.SpreadGround);
+      k(id, "SpreadAir", "Spread in the air", p + "Spread.Air", "deg", 0, 30, 0.1, o.SpreadAir);
+      if (o.bloom !== false) {
+        k(id, "FirstShot", "First-shot spread share", p + "Spread.FirstShotScale", "x", 0, 1, 0.05, o.FirstShot);
+        k(id, "BloomPerShot", "Bloom per shot", p + "Spread.BloomPerShot", "x", 0, 1, 0.05, o.BloomPerShot);
+        k(id, "BloomRecovery", "Bloom recovers in", p + "Spread.BloomRecoveryTime", "s", 0.05, 2, 0.01, o.BloomRecovery);
+      }
+    }
+    k(id, "MoveFiring", "Move speed while firing", p + "MoveSpeedFiring", "studs/s", 4, 30, 0.2, Object.assign({ help: "Running is 24." }, o.MoveFiring));
+    k(id, "ZoomSpread", "Zoomed spread share", p + "Zoom.SpreadScale", "x", 0.05, 1, 0.05, o.ZoomSpread);
+    if (o.pellets) k(id, "ZoomPellets", "Zoomed pellet cone share", p + "Zoom.PelletScale", "x", 0.1, 1, 0.05, o.ZoomPellets);
+    k(id, "ZoomIn", "Zoom-in time", p + "Zoom.InTime", "s", 0.05, 1, 0.01, o.ZoomIn);
+    k(id, "ZoomMove", "Move speed while zoomed", p + "Zoom.MoveSpeed", "studs/s", 4, 30, 0.5, o.ZoomMove);
+  }
+
+  shooter("InkAK", {});
+  shooter("InkBurstRifle", {
+    burst: true,
+    Damage: { rec: 36, why: "A whole burst of headshots (3 x 70 = 210) splats in 0.14 s today, and its body kill (0.51 s) ties the AK while it out-ranges it. At 36: no one-burst kill (3 heads = 189), body 0.58 s, so the AK wins up close and the rifle wins past ~60 studs." },
+  });
+  shooter("InkShotgun", {
+    pellets: true, dmgLabel: "Damage per pellet (body)",
+    Damage: { rec: 21, why: "Two pumps of 128 (0.60 s) lose to the AK (0.50 s) even at 5 studs, so the shotgun wins nowhere. 21 x 8 = 168 a pump: still two pumps, now with a faster pump." },
+    FireInterval: { rec: 0.45, why: "Two pumps in 0.45 s beat the AK (0.50 s) inside ~20 studs, the shotgun's job." },
+    Head: { rec: 1.2, why: "With 21 a pellet, the old 1.5 (32 a head pellet) would splat with any 5 head pellets of 8, even zoomed at 15 studs. 1.2 (25) needs all 8 on the head: a one-pump kill only for a point-blank headshot." },
+    MoveFiring: { rec: 20, why: "The close-range gun was slower than the AK while firing (17.6 vs 18.4). 20 lets it chase." },
+  });
+  shooter("InkPistol", {
+    Damage: { rec: 35, why: "Seven clicks (0.90 s) is slow even for a sidearm. 35 splats in six (0.75 s), so switching to it beats reloading the AK (1.8 s)." },
+    bloom: true,
+  });
+
+  // ---------------------------------------------------------------- sniper (Charger)
+  (function () {
+    const id = "InkSniper", p = W + id + ".";
+    k(id, "Damage", "Full-charge damage (body)", p + "Damage", "HP", 30, 300, 1, { help: "Head x1.75 = 210: a one-shot headshot." });
+    k(id, "HeadMult", "Headshot multiplier (this gun)", p + "Zones.Head", "x", 1, 3, 0.05, { help: "Empty = the shared multiplier.", optional: true });
+    k(id, "ChargeTime", "Charge time to full", p + "Charger.ChargeTime", "s", 0.2, 2, 0.05, { rec: 0.65, why: "0.55 s from scoping to a one-shot headshot leaves almost no time to react to the laser. 0.65 keeps it snappy." });
+    k(id, "Bolt", "Bolt time after a shot", p + "FireInterval", "s", 0.1, 2, 0.05);
+    k(id, "PartialMin", "Quick-shot damage (no charge)", p + "Charger.DamageMin", "HP", 0, 200, 1);
+    k(id, "PartialMax", "Quick-shot damage (almost full)", p + "Charger.DamagePartialMax", "HP", 0, 200, 1, { help: "Partial charges never one-shot." });
+    k(id, "RangeMin", "Range of a tap", p + "Charger.RangeMin", "studs", 10, 200, 1);
+    k(id, "RangeMax", "Range at full charge", p + "Charger.RangeMax", "studs", 30, 300, 1, { owner: "2026-10-04 longer range (your pick)" });
+    k(id, "MagSize", "Magazine", p + "Magazine.Size", "rounds", 1, 20, 1);
+    k(id, "Reload", "Reload time", p + "Magazine.ReloadTime", "s", 0.2, 8, 0.05);
+    k(id, "InkPerRound", "Ink per round reloaded", p + "Magazine.InkPerRound", "ink", 0, 60, 0.5);
+    k(id, "MoveCharging", "Move speed while charged", p + "Charger.MoveSpeedCharging", "studs/s", 2, 24, 0.2);
+    k(id, "ZoomIn", "Scope-in time", p + "Zoom.InTime", "s", 0.05, 1, 0.01);
+    k(id, "ZoomMove", "Move speed while scoped", p + "Zoom.MoveSpeed", "studs/s", 2, 24, 0.5);
+  })();
+
+  // ---------------------------------------------------------------- RPG (Blaster + Rocket)
+  (function () {
+    const id = "InkRPG", p = W + id + ".";
+    k(id, "Damage", "Direct-hit damage", p + "Damage", "HP", 0, 400, 5, { rec: 140, why: "A direct rocket bursts ~2.7 studs from the blast's victim point, so it adds ~65 of the 80 blast: 140 + ~65 still splats (130 would not). The softer blast keeps the rocket a skill shot, not a cannon." });
+    k(id, "SplashNear", "Blast damage at the centre", p + "Blaster.SplashDamageNear", "HP", 0, 300, 5, { rec: 80, why: "Two near-misses (2 x 90) plus any hit were splats every 4.4 s." });
+    k(id, "SplashFar", "Blast damage at the edge", p + "Blaster.SplashDamageFar", "HP", 0, 200, 5);
+    k(id, "SplashRadius", "Blast radius", p + "Blaster.SplashRadius", "studs", 2, 30, 0.5);
+    k(id, "Cooldown", "Cooldown after each rocket (like the grenade's)", p + "Cooldown", "s", 0, 30, 0.5, { code: true, rec: 8, why: "Today the RPG has no cooldown: a rocket every 2.2 s (27 a minute) in the slot where the grenade waits 10 s. 8 s makes it a choice against the grenade, not a better grenade.", help: "New: the RPG shares the grenade's G-slot cooldown (GrenadeLockedUntil), so the HUD's countdown just works." });
+    k(id, "Speed", "Rocket speed", p + "Projectile.Speed", "studs/s", 20, 300, 1, { help: "Slow enough to dodge is the point." });
+    k(id, "Lifetime", "Rocket flight time", p + "Projectile.Lifetime", "s", 0.2, 5, 0.05, { help: "Range = speed x flight time (bursts mid-air at the end)." });
+    k(id, "Reload", "Reload time", p + "Magazine.ReloadTime", "s", 0.2, 8, 0.05);
+    k(id, "InkPerRound", "Ink per rocket", p + "Magazine.InkPerRound", "ink", 0, 100, 1);
+    k(id, "FireInterval", "Time between rockets", p + "FireInterval", "s", 0.2, 5, 0.05);
+    k(id, "MoveFiring", "Move speed while firing", p + "MoveSpeedFiring", "studs/s", 4, 30, 0.2);
+    k(id, "Spread", "Aim error (on the ground)", p + "Spread.Ground", "deg", 0, 10, 0.1);
+    k(id, "ZoomIn", "Zoom-in time", p + "Zoom.InTime", "s", 0.05, 1, 0.01);
+  })();
+
+  // ---------------------------------------------------------------- grenade
+  k("InkGrenade", "InkCost", "Ink per throw", SUB + "InkCost", "ink", 0, 100, 1, { owner: "2026-10-10: unlimited grenades paid with half the tank (your pick)" });
+  k("InkGrenade", "Cooldown", "Cooldown after each throw", "SubWeaponConfig.GrenadeCooldown", "s", 0, 30, 0.5, { owner: "2026-10-16 GameplayHUDNew D10: 10 s per throw (your pick)" });
+  k("InkGrenade", "ThrowSpeed", "Throw speed (range)", SUB + "Throw.Speed", "studs/s", 20, 150, 1, { owner: "2026-10-10: longer throw, 72 (your pick)" });
+  k("InkGrenade", "Fuse", "Fuse after it lands", SUB + "Fuse", "s", 0.1, 3, 0.05);
+  k("InkGrenade", "Radius", "Blast radius", SUB + "Blast.Radius", "studs", 2, 30, 0.5);
+  k("InkGrenade", "FullRadius", "Full damage inside", SUB + "Blast.FullDamageRadius", "studs", 0, 10, 0.5);
+  k("InkGrenade", "Max", "Damage at the centre", SUB + "Blast.DamageMax", "HP", 0, 400, 5);
+  k("InkGrenade", "Min", "Damage at the edge", SUB + "Blast.DamageMin", "HP", 0, 200, 5);
+
+  // ---------------------------------------------------------------- specials
+  k("Specials", "SpawnLock", "Locked after every spawn", "SpecialConfig.Lock.Seconds", "s", 0, 30, 0.5, { owner: "2026-10-07: unlocked only by waiting out the countdown (your rule)" });
+  k("Specials", "Cooldown", "Locked after every use (both specials)", "SpecialConfig.Lock.UseSeconds", "s", 0, 60, 0.5, { owner: "2026-10-16 GameplayHUDNew D9: 10 s after each use (your pick)", help: "Each special can override it below (new)." });
+
+  k("TidalSlam", "Cooldown", "Cooldown after a Slam (overrides the shared one)", SP + "TidalSlam.Cooldown", "s", 0, 60, 0.5, { code: true, rec: 20, owner: "2026-10-16 D9: 10 s for both specials (your pick)", why: "A guaranteed splat inside 12.8 studs every ~11 s, with 75% damage taken off while airborne, beats every gun up close. Reverses your 10 s pick for the Slam only; set it back to 10 any time." });
+  k("TidalSlam", "KillRadius", "Splats everyone inside", SP + "TidalSlam.Blast.KillRadius", "studs", 0, 30, 0.2, { rec: 8, why: "12.8 studs is a third of the shotgun's whole range. 8 still splats anyone you land on." });
+  k("TidalSlam", "Max", "Damage inside the kill radius", SP + "TidalSlam.Blast.DamageMax", "HP", 0, 500, 5, { rec: 220, why: "360 was 1.8 x the health bar; 220 still splats (200 HP) with a little room for armour rules later." });
+  k("TidalSlam", "Radius", "Shockwave radius", SP + "TidalSlam.Blast.Radius", "studs", 2, 40, 0.2, { rec: 16 });
+  k("TidalSlam", "Min", "Damage at the shockwave edge", SP + "TidalSlam.Blast.DamageMin", "HP", 0, 300, 5, { rec: 60, why: "110 at the very edge plus one AK burst was a splat from 20 studs away." });
+  k("TidalSlam", "OuterScale", "Ring damage curve", SP + "TidalSlam.Blast.OuterScale", "x", 0, 1, 0.05, { rec: 0.5, help: "Ring damage = Min + (Max - Min) x this x (1 - how far out)." });
+  k("TidalSlam", "Armor", "Damage taken while leaping", SP + "TidalSlam.ArmorMultiplier", "x", 0, 1, 0.05, { rec: 0.5, why: "x0.25 made the leap nearly untouchable; x0.5 lets a focused enemy shoot it down." });
+  k("TidalSlam", "Invulnerable", "Untouchable after landing", SP + "TidalSlam.InvulnerableAfter", "s", 0, 2, 0.05, { rec: 0.15 });
+  k("TidalSlam", "BotRange", "Bots slam when an enemy is within", SP + "TidalSlam.Bots.Range", "studs", 2, 40, 0.5, { rec: 9, why: "Bots should only slam when the target is inside the new kill radius." });
+
+  k("InkTempest", "Cooldown", "Cooldown after a Tempest (overrides the shared one)", SP + "InkTempest.Cooldown", "s", 0, 60, 0.5, { code: true, rec: 16, owner: "2026-10-16 D9: 10 s for both specials (your pick)", why: "A 6.5 s cloud every ~10 s keeps one over the fight 60% of the time per player. 16 s: about 38%." });
+  k("InkTempest", "DPS", "Damage per second under the cloud", SP + "InkTempest.Damage.PerSecond", "HP/s", 0, 200, 1, { rec: 76, why: "With fewer clouds, each one should matter: a splat in 2.6 s standing under it." });
+  k("InkTempest", "Duration", "Cloud lasts", SP + "InkTempest.Cloud.Duration", "s", 1, 15, 0.1);
+  k("InkTempest", "Radius", "Cloud radius", SP + "InkTempest.Cloud.Radius", "studs", 2, 30, 0.2);
+  k("InkTempest", "Drift", "Cloud drift speed", SP + "InkTempest.Cloud.DriftSpeed", "studs/s", 0, 20, 0.2);
+  k("InkTempest", "ThrowSpeed", "Throw speed", SP + "InkTempest.Throw.Speed", "studs/s", 20, 150, 1);
+
+  // ---------------------------------------------------------------- always on
+  k("Melee", "Damage", "Damage per swing", "MeleeConfig.Damage", "HP", 0, 200, 1, { help: "With the new shotgun, a pump (168) + a swing splats; today a pump + a swing leaves 2 HP." });
+  k("Melee", "Range", "Reach", "MeleeConfig.Range", "studs", 0.5, 10, 0.1);
+  k("Melee", "HalfAngle", "Cone (each side of the aim)", "MeleeConfig.HalfAngle", "deg", 10, 90, 1);
+  k("Melee", "WindUp", "Wind-up before the hit", "MeleeConfig.WindUp", "s", 0, 1, 0.01);
+  k("Melee", "Cooldown", "Time between swings", "MeleeConfig.Cooldown", "s", 0.2, 3, 0.05);
+  k("Slide", "Duration", "Slide length", "SlideConfig.Duration", "s", 0.1, 1.5, 0.05);
+  k("Slide", "Peak", "Speed boost at the start", "SlideConfig.PeakScale", "x", 1, 3, 0.05);
+  k("Slide", "Cooldown", "Cooldown", "SlideConfig.Cooldown", "s", 0.3, 5, 0.1);
+
+  // ---------------------------------------------------------------- passives (generated from the live list)
+  const PASSIVE_REC = {
+    // RPG Hot Loader: once the RPG has a cooldown, a faster reload alone barely matters; it should shorten the cooldown.
+    "InkRPG.HotLoader": { why: "With the new 8 s RPG cooldown, Hot Loader should shorten the cooldown (x0.85 = 6.8 s), not the reload.", note: "the build points its Mod at the cooldown" },
+  };
+  function passives(current) {
+    const list = current.PassiveConfig.Weapons;
+    for (const weapon of Object.keys(list)) {
+      list[weapon].forEach((ps, i) => {
+        ps.Mods.forEach((m, j) => {
+          const extra = PASSIVE_REC[`${weapon}.${ps.Id}`] || {};
+          const last = m.Path.split(".").pop();
+          k("Passives", `${weapon}.${ps.Id}${ps.Mods.length > 1 ? "." + last : ""}`, `${M.SHORT[weapon] || weapon}: ${ps.Name}${ps.Mods.length > 1 ? " (" + last + ")" : ""}`,
+            `PassiveConfig.Weapons.${weapon}.${i}.Mods.${j}.Value`, m.Op === "*" ? "x" : "+", m.Op === "*" ? 0.3 : -10, m.Op === "*" ? 2 : 20, m.Op === "*" ? 0.01 : 1,
+            Object.assign({ help: ps.Text, passive: { weapon, id: ps.Id, name: ps.Name, tier: i + 1, path: m.Path, op: m.Op } }, extra));
+        });
+      });
+    }
+    k("Passives", "Unlock1", "Kills to unlock tier I", "PassiveConfig.Unlocks.0", "kills", 0, 1000, 1);
+    k("Passives", "Unlock2", "Kills to unlock tier II", "PassiveConfig.Unlocks.1", "kills", 0, 2000, 1);
+    k("Passives", "Unlock3", "Kills to unlock tier III", "PassiveConfig.Unlocks.2", "kills", 0, 5000, 1);
+    k("Passives", "Slots", "Passives equipped per weapon", "PassiveConfig.Slots", "slots", 0, 3, 1, { owner: "2026-10-13: passives on, 2 per weapon (your pick)" });
+  }
+
+  // ---------------------------------------------------------------- shop
+  ["InkBurstRifle", "InkShotgun", "InkSniper", "InkRPG"].forEach((id) =>
+    k("Shop", id, `${M.SHORT[id]} price`, `ItemCatalog.Arsenal.${id}.Price`, "coins", 0, 50000, 50));
+
+  // ---------------------------------------------------------------- building the list (passives need the live data)
+  let built = null;
+  function knobs(current) {
+    if (built) return built;
+    passives(current);
+    built = K.slice();
+    return built;
+  }
+
+  // fields the build added (absent from configs read before it): their behaviour before the build
+  const BEFORE_BUILD = {
+    "Rules.TopUpDelay": (c) => (c["Arsenal.TopUpDelay"] != null ? c["Arsenal.TopUpDelay"] : 0.5),
+    "InkRPG.Cooldown": () => 0,
+    "TidalSlam.Cooldown": (c) => c.SpecialConfig.Lock.UseSeconds,
+    "InkTempest.Cooldown": (c) => c.SpecialConfig.Lock.UseSeconds,
+  };
+  function currentValue(current, knob) {
+    const v = M.get(current, knob.path);
+    if (v === undefined && BEFORE_BUILD[knob.id]) return BEFORE_BUILD[knob.id](current);
+    return v === undefined ? null : v;
+  }
+
+  // values(name, current): { [id]: value } for "Current" or "Recommended"
+  function values(name, current) {
+    const out = {};
+    for (const knob of knobs(current)) {
+      const cur = currentValue(current, knob);
+      out[knob.id] = name === "Recommended" && knob.rec !== undefined ? knob.rec : cur;
+    }
+    return out;
+  }
+
+  // apply(current, values) -> a full config set with the values written in and the derived numbers updated
+  function apply(current, vals) {
+    const cfg = M.clone(current);
+    cfg.Extra = cfg.Extra || {};
+    for (const knob of knobs(current)) {
+      if (!(knob.id in vals)) continue;
+      const v = vals[knob.id];
+      if (v === null || v === undefined || v === "") continue;
+      M.set(cfg, knob.path, v);
+    }
+    const weapons = cfg.WeaponConfig.Weapons, base = current.WeaponConfig.Weapons;
+    // shooters: straight across Range (StraightTime = Range / Speed), the drop tail kept
+    // (only when a source number moved, so today's values stay byte-for-byte today's)
+    for (const id of ["InkAK", "InkBurstRifle", "InkShotgun", "InkPistol"]) {
+      const w = weapons[id], b = base[id];
+      if (!w || !w.Projectile) continue;
+      if (w.Range === b.Range && w.Projectile.Speed === b.Projectile.Speed) continue;
+      const tail = b.Projectile.Lifetime - b.Projectile.StraightTime;
+      w.Projectile.StraightTime = Math.round((w.Range / w.Projectile.Speed) * 1000) / 1000;
+      w.Projectile.Lifetime = Math.round((w.Projectile.StraightTime + tail) * 1000) / 1000;
+    }
+    const rpg = weapons.InkRPG, rpgBase = base.InkRPG;
+    if (rpg && (rpg.Projectile.Speed !== rpgBase.Projectile.Speed || rpg.Projectile.Lifetime !== rpgBase.Projectile.Lifetime)) {
+      rpg.Range = Math.round(rpg.Projectile.Speed * rpg.Projectile.Lifetime);
+    }
+    if (weapons.InkSniper) weapons.InkSniper.Range = weapons.InkSniper.Charger.RangeMax;
+    if (cfg.SlideConfig && cfg.SlideConfig.Server && cfg.SlideConfig.Cooldown !== current.SlideConfig.Cooldown) {
+      cfg.SlideConfig.Server.Cooldown = Math.max(0, Math.round((cfg.SlideConfig.Cooldown - 0.3) * 100) / 100);
+    }
+    return cfg;
+  }
+
+  // ---------------------------------------------------------------- the in-game Balance file (BalanceConfig.lua)
+  function luaNumber(v) {
+    if (typeof v === "boolean") return v ? "true" : "false";
+    if (typeof v !== "number" || !isFinite(v)) return "nil";
+    const r = Math.round(v * 1e6) / 1e6;
+    return String(r);
+  }
+  function luaKey(key) { return /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : `["${key}"]`; }
+  // values -> the module text; meta = { source: "Plan" | "Yours" | "Today", stamp: string }
+  function toLua(current, vals, meta) {
+    meta = meta || {};
+    const list = knobs(current);
+    const lines = [];
+    lines.push("--!strict");
+    lines.push("--[[");
+    lines.push("\tBalanceConfig - every weapon and ability balance number of InkShot in one place.");
+    lines.push(`\tWritten by the Balance Editor page (reference/weapon_balance), ${meta.source || "Plan"} values${meta.stamp ? ", " + meta.stamp : ""}.`);
+    lines.push("\tEdit a number, then press Play. Each value overrides the number at its path in WeaponConfig,");
+    lines.push("\tSubWeaponConfig, SpecialConfig, PlayerConfig, MeleeConfig, SlideConfig, PassiveConfig or ItemCatalog");
+    lines.push("\t(the map lives in BalanceConfig.Paths). Worked out on load, never typed here: a shooter's");
+    lines.push("\tProjectile.StraightTime = Range / Speed and its Lifetime keeps its drop tail; the RPG's Range = Speed x Lifetime;");
+    lines.push("\tthe Sniper's Range = RangeMax; the Slide's server cooldown = Cooldown - 0.3; passive texts from the numbers.");
+    lines.push("\tRollback: set this ModuleScript's attribute Enabled = false (every config keeps its own numbers).");
+    lines.push("]]");
+    lines.push("");
+    lines.push("return {");
+    lines.push("\tVersion = 1,");
+    lines.push(`\tSource = "${(meta.source || "Plan") + (meta.stamp ? " " + meta.stamp : "")}",`);
+    for (const item of ITEMS) {
+      const rows = list.filter((kn) => kn.item === item.id);
+      if (!rows.length) continue;
+      lines.push("");
+      lines.push(`\t-- ${item.name}: ${item.blurb}`);
+      lines.push(`\t${luaKey(item.id)} = {`);
+      // nest the rest of the id (Passives.InkAK.QuickMag -> InkAK = { QuickMag = ... }); Maps keep the order
+      const root = new Map();
+      for (const kn of rows) {
+        const rest = kn.id.slice(item.id.length + 1).split(".");
+        let node = root;
+        for (let i = 0; i < rest.length - 1; i++) {
+          if (!node.has(rest[i])) node.set(rest[i], new Map());
+          node = node.get(rest[i]);
+        }
+        node.set(rest[rest.length - 1], kn);
+      }
+      function emit(node, depth) {
+        const tabs = "\t".repeat(depth);
+        for (const [key, entry] of node) {
+          if (entry instanceof Map) {
+            lines.push(`${tabs}${luaKey(key)} = {`);
+            emit(entry, depth + 1);
+            lines.push(`${tabs}},`);
+            continue;
+          }
+          const kn = entry;
+          const v = vals[kn.id];
+          const today = currentValue(current, kn);
+          const note = `${kn.label}${kn.unit ? " (" + kn.unit + ")" : ""}${today !== v && today != null ? ", today " + luaNumber(today) : ""}${kn.code ? " [new: needs the build's code change]" : ""}`;
+          if (v === null || v === undefined || v === "") lines.push(`${tabs}-- ${luaKey(key)} = nil, -- ${note}; unset = the shared value`);
+          else lines.push(`${tabs}${luaKey(key)} = ${luaNumber(v)}, -- ${note}`);
+        }
+      }
+      emit(root, 2);
+      lines.push("\t},");
+    }
+    lines.push("}");
+    return lines.join("\n") + "\n";
+  }
+
+  // knob id -> { module, path } for BalanceConfig.Paths (generated, never hand-edited)
+  function pathsLua(current) {
+    const lines = ["--!strict", "-- BalanceConfig.Paths - generated from reference/weapon_balance/model/sheet.cjs. Do not edit by hand.", "return {"];
+    for (const kn of knobs(current)) {
+      const dot = kn.path.indexOf(".");
+      const luaPath = kn.path.slice(dot + 1).split(".").map((seg) => (/^\d+$/.test(seg) ? String(Number(seg) + 1) : seg)).join(".");
+      lines.push(`\t["${kn.id}"] = { "${kn.path.slice(0, dot)}", "${luaPath}" },`);
+    }
+    lines.push("}");
+    return lines.join("\n") + "\n";
+  }
+
+  const api = { ITEMS, knobs, currentValue, values, apply, toLua, pathsLua };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.BalanceSheet = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+</script>
+<script>window.__BALANCE_CURRENT__ = {"WeaponConfig":{"Framework":{"SimulationStep":0.016666666666666666,"MaxStepsPerFrame":12,"KillPlaneY":-13.6,"ActorBroadphase":12,"AimPointDistance":280,"MinConvergeDistance":8,"ChestHeightKid":4.2,"ChestHeightSquid":1.6,"MuzzleRight":1.0,"MuzzleUp":0,"MuzzleForward":2.0,"MuzzleFallbackForward":1.2,"BallisticSolve":{"MinDistance":6,"MaxPitch":1.2,"Tolerance":1,"MaxCorrection":0.35,"Iterations":8},"SpreadVerticalScale":0.55,"MaxShotsPerFrame":3,"FiringLinger":0.35,"FireFacingTime":0.5,"EmptyClickInterval":0.45,"LowInkThreshold":18,"ImpactNormalOffset":0.56,"TrailProbeDistance":16,"RemoteShotMaxCatchUp":0.1,"RemoteShotMaxDistance":600,"Validation":{"IntervalTolerance":0.015,"BurstShots":3,"BurstSeconds":1,"MaxFutureSkew":0.25,"InterpolationDelay":0.05,"MuzzleSlack":2,"MuzzleHistoryWindow":0.15,"OriginLeadSlack":0.1,"OriginLeadMax":0.35,"OriginLeadMaxDistance":36,"OriginLeadVelocitySpan":0.1,"HistoryDuration":1.0},"Aim":{"SendInterval":0.05,"MinDelta":0.01,"KeepAlive":0.5,"StaleAfter":1.0,"MaxEntriesPerSnapshot":120},"HitZones":{"HeadMin":4.6,"LimbMax":2.4,"Multipliers":{"Head":1.75,"Body":1,"Limb":0.8},"LineReach":4},"Slots":{"SwitchTime":0.3,"Defaults":{"Primary":"InkAK","Secondary":"InkPistol","Utility":"InkGrenade"},"DefaultSkin":"Default","ReturnAfterThrow":true},"Magazine":{"AutoReloadDelay":0.2,"TimingSlack":0.03},"SemiAuto":{"PressSlack":0.25},"Zoom":{"MinChangeInterval":0.1,"FacingTime":0.15}},"Weapons":{"InkAK":{"Id":"InkAK","DisplayName":"Ink AK","Archetype":"Shooter","Reticle":"Shooter","Slot":"Primary","SpecialId":"TidalSlam","SpecialPoints":190,"Range":64,"FireInterval":0.1,"Damage":34,"InkCost":0.95,"Magazine":{"Size":30,"ReloadTime":1.6,"InkPerRound":1},"MoveSpeedFiring":18.4,"Recoil":0,"Projectile":{"Speed":160,"StraightTime":0.4,"Gravity":100,"Drag":0.5,"Lifetime":0.8,"Radius":0.6,"BallisticSolve":true},"Spread":{"Ground":5.5,"Air":11,"FirstShotScale":0.45,"BloomPerShot":0.3,"BloomRecoveryTime":0.28},"Paint":{"ImpactRadius":3.4,"ImpactJitterMin":0.85,"ImpactJitterMax":1.15,"ImpactStretch":0.7,"TrailRadius":1.76,"TrailJitterMin":0.8,"TrailJitterMax":1.2,"TrailEvery":4.2,"TrailFirst":10},"Zoom":{"FovKick":-18,"Boom":-7,"SpreadScale":0.4,"InTime":0.2,"MoveSpeed":15}},"InkPistol":{"Id":"InkPistol","DisplayName":"Ink Pistol","Archetype":"Shooter","Reticle":"Shooter","Slot":"Secondary","Sound":"Pistol","SpecialId":"InkTempest","SpecialPoints":170,"Range":59,"FireInterval":0.15,"Damage":32,"InkCost":1.4,"Magazine":{"Size":12,"ReloadTime":1.1,"InkPerRound":1.5},"MoveSpeedFiring":21.6,"Recoil":0,"SemiAuto":true,"Projectile":{"Speed":154,"StraightTime":0.38,"Gravity":100,"Drag":0.5,"Lifetime":0.75,"Radius":0.6,"BallisticSolve":true},"Spread":{"Ground":2,"Air":6,"FirstShotScale":0.5,"BloomPerShot":0.35,"BloomRecoveryTime":0.3},"Paint":{"ImpactRadius":3.4,"ImpactJitterMin":0.85,"ImpactJitterMax":1.15,"ImpactStretch":0.7,"TrailRadius":1.6,"TrailJitterMin":0.8,"TrailJitterMax":1.2,"TrailEvery":5,"TrailFirst":10},"Zoom":{"FovKick":-14,"Boom":-6,"SpreadScale":0.5,"InTime":0.15,"MoveSpeed":17}},"SwellRoller":{"Id":"SwellRoller","DisplayName":"Swell Roller","Archetype":"Roller","Reticle":"Roller","Slot":"Primary","Retired":true,"SpecialId":"TidalSlam","SpecialPoints":170,"Range":24,"FireInterval":0.62,"Damage":140,"InkCost":9,"MoveSpeedFiring":17.6,"Recoil":0.007,"Roller":{"RollSpeed":17.6,"RollRampTime":0.45,"RollStartFlickCooldown":0.25,"RollMinInk":0.5,"RollRehitInterval":0.5,"RollInkPerStud":0.275,"RollInkStep":1.12,"RollMinOwnSpeed":4,"RollHitForwardMin":-0.8,"RollHitForwardMax":5.4,"RollHitHalfWidth":5.2,"RollHitMaxDy":4.8,"RollWidth":7.6,"RollPaintRadius":2.48,"RollPaintLateral":2.508,"RollPaintAhead":3.0,"RollPaintHeight":1.4,"RollPaintHalfLength":1.36,"RollPaintHalfWidth":1.52,"FlickWindup":0.22,"FlickDrops":9,"FlickFanDegrees":34,"FlickYawJitter":0.025,"FlickDropSpeed":68,"FlickLaunchUp":5.2,"FlickLaunchAhead":2.4,"FlickPitchMin":-0.2,"FlickPitchMax":0.5,"FlickPitchOffset":0.32,"FlickPitchJitter":0.06,"VerticalYawFanDegrees":5,"VerticalSpeedMin":0.85,"VerticalSpeedMax":1.35,"VerticalPitchOffset":0.32,"DropGravity":104,"DropDrag":0.4,"DropLifetime":1.4,"DropRadius":0.6,"DropDamageNear":125,"DropDamageFar":30,"DropFalloffDistance":28,"DropHitsPerVictim":9,"DropImpactRadius":4,"DropImpactStretch":0.7,"DropTrailRadius":1.8,"DropTrailEvery":7.2,"MoveSpeedRolling":17.6,"MoveSpeedWindupScale":0.45,"FlickRecoveryTime":0.18,"FlickRecoveryScale":0.6,"FlickFiringLinger":0.25,"PressWindowSlack":0.6,"TimingTolerance":0.03}},"InkSniper":{"Id":"InkSniper","DisplayName":"Ink Sniper","Archetype":"Charger","Reticle":"Charger","Slot":"Primary","SpecialId":"InkTempest","SpecialPoints":180,"Range":138,"FireInterval":0.35,"Damage":120,"InkCost":18,"Magazine":{"Size":5,"ReloadTime":2.4,"InkPerRound":6},"MoveSpeedFiring":7.2,"Recoil":0.005,"Charger":{"ChargeTime":0.55,"TapPortion":0.2,"TapCharge":0.25,"MinCharge":0.12,"StartInkFraction":0.2,"RangeMin":56,"RangeMax":138,"DamageMin":30,"DamagePartialMax":75,"FullChargeThreshold":0.999,"HitRadius":2.08,"LinePaintEvery":4.8,"LinePaintEndMargin":1.2,"LinePaintProbe":14,"LinePaintRadius":2.2,"LinePaintStretch":1.2,"EndSplatRadius":4.8,"EndSplatStretch":0.6,"MoveSpeedChargingStart":16.8,"MoveSpeedCharging":7.2,"ChargeSpeedRamp":3,"RecoilPerCharge":0.013,"FovKickFull":-14,"FovKickPerCharge":-6,"FullZoomThreshold":0.99,"BoomPerCharge":-2.4,"ChargeTolerance":0.05,"TelegraphInterval":0.5,"TelegraphTtl":1.2,"LaserWidthMin":0.08,"LaserWidthMax":0.2,"BeamWidth":0.35},"Zoom":{"FovKick":-40,"Boom":-9,"SpreadScale":1,"InTime":0.25,"MoveSpeed":11}},"InkShotgun":{"Id":"InkShotgun","DisplayName":"Ink Shotgun","Archetype":"Shooter","Reticle":"Blaster","Slot":"Primary","Sound":"Shotgun","SpecialId":"InkTempest","SpecialPoints":180,"Range":36,"FireInterval":0.6,"Damage":16,"InkCost":8,"Zones":{"Head":1.5},"Falloff":{"Start":13,"End":36,"MinScale":0.4},"Magazine":{"Size":6,"ReloadTime":2.2,"InkPerRound":5},"MoveSpeedFiring":17.6,"Recoil":0.014,"Projectile":{"Speed":165,"StraightTime":0.22,"Gravity":100,"Drag":2.2,"Lifetime":0.31,"Radius":0.5,"BallisticSolve":false},"Spread":{"Ground":1,"Air":3,"FirstShotScale":1,"BloomPerShot":0,"BloomRecoveryTime":0.28},"Paint":{"ImpactRadius":2.6,"ImpactJitterMin":0.85,"ImpactJitterMax":1.15,"ImpactStretch":0.6,"TrailRadius":1.3,"TrailJitterMin":0.8,"TrailJitterMax":1.2,"TrailEvery":7,"TrailFirst":8},"Pellets":{"Count":8,"Cone":7,"VerticalScale":0.7},"Zoom":{"FovKick":-10,"Boom":-5,"SpreadScale":0.5,"PelletScale":0.7,"InTime":0.15,"MoveSpeed":17}},"InkBurstRifle":{"Id":"InkBurstRifle","DisplayName":"Ink Burst Rifle","Archetype":"Shooter","Reticle":"Shooter","Slot":"Primary","Sound":"BurstRifle","SpecialId":"TidalSlam","SpecialPoints":185,"Range":77,"FireInterval":0.3,"Damage":40,"InkCost":1.1,"Magazine":{"Size":24,"ReloadTime":1.8,"InkPerRound":1.25},"MoveSpeedFiring":18,"Recoil":0,"Projectile":{"Speed":184,"StraightTime":0.42,"Gravity":100,"Drag":0.5,"Lifetime":0.74,"Radius":0.6,"BallisticSolve":true},"Spread":{"Ground":3.2,"Air":8,"FirstShotScale":0.5,"BloomPerShot":0.2,"BloomRecoveryTime":0.28},"Paint":{"ImpactRadius":3.2,"ImpactJitterMin":0.85,"ImpactJitterMax":1.15,"ImpactStretch":0.7,"TrailRadius":1.6,"TrailJitterMin":0.8,"TrailJitterMax":1.2,"TrailEvery":4.6,"TrailFirst":10},"Burst":{"Shots":3,"ShotInterval":0.07},"Zoom":{"FovKick":-26,"Boom":-8,"SpreadScale":0.35,"InTime":0.22,"MoveSpeed":14}},"InkRPG":{"Id":"InkRPG","DisplayName":"Ink RPG","Archetype":"Blaster","Reticle":"Blaster","Slot":"Utility","Sound":"Rocket","SpecialId":"InkTempest","SpecialPoints":200,"Range":98,"FireInterval":1.4,"Damage":150,"InkCost":22,"Magazine":{"Size":1,"ReloadTime":2.0,"InkPerRound":25},"MoveSpeedFiring":12,"Recoil":0.03,"Projectile":{"Speed":82,"StraightTime":"math.huge","Gravity":0,"Drag":0,"Lifetime":1.2,"Radius":1.2,"BallisticSolve":false},"Spread":{"Ground":0.6,"Air":2.5,"FirstShotScale":1,"BloomPerShot":0,"BloomRecoveryTime":0.28},"Paint":{"ImpactRadius":8,"ImpactJitterMin":0.9,"ImpactJitterMax":1.1,"ImpactStretch":0.5,"TrailRadius":1.2,"TrailJitterMin":0.8,"TrailJitterMax":1.2,"TrailEvery":14,"TrailFirst":16},"Blaster":{"SplashRadius":10,"SplashDamageNear":90,"SplashDamageFar":25,"DirectSplash":true,"SplashCentreOffset":2.8,"BurstPaintRadius":11,"BurstPaintProbe":16,"BurstPaintLift":0.8,"BurstLosLift":0.5,"ExplosionFxRadius":12,"Rocket":true},"Zoom":{"FovKick":-16,"Boom":-6,"SpreadScale":0.3,"InTime":0.25,"MoveSpeed":10}},"TidebucketSlosher":{"Id":"TidebucketSlosher","DisplayName":"Tidebucket Slosher","Archetype":"Slosher","Reticle":"Slosher","Slot":"Primary","Retired":true,"SpecialId":"TidalSlam","SpecialPoints":175,"Range":38,"FireInterval":0.62,"Damage":70,"InkCost":7.5,"MoveSpeedFiring":16.8,"Recoil":0,"Slosher":{"Windup":0.13,"EmptyRetry":0.2,"AimYawMinDistance":1.2,"AimMinDistance":4.8,"AimMaxDistance":38,"AimMinDy":-16,"AimMaxDy":20,"HeavePitch":0.32,"MinSpeed":22,"MaxSpeed":60,"MaxPitch":1.2,"Globs":8,"GlobSpeedFalloff":0.18,"GlobPitchStep":0.04,"GlobYawStep":0.028,"GlobLaunchDelay":0.012,"Gravity":88,"Drag":0,"Lifetime":2.4,"HeadRadius":0.8,"TailRadius":0.56,"TailDamage":34,"SplashDamage":26,"SplashRadius":5.6,"SplashCentreOffset":2.4,"HeadPaintRadius":4.2,"PaintScaleA":0.78,"PaintScaleB":0.22,"PaintImpactScale":1.12,"PaintStretch":1.25,"TrailRadius":2,"TrailEvery":5.6,"TrailFirst":8.8,"TrailGlobs":3,"SplashLosLift":1.0,"MoveSpeedHeave":11.76}},"GyreSplatling":{"Id":"GyreSplatling","DisplayName":"Gyre Splatling","Archetype":"Splatling","Reticle":"Splatling","Slot":"Primary","Retired":true,"SpecialId":"InkTempest","SpecialPoints":195,"Range":60,"FireInterval":0.066,"Damage":28,"InkCost":0.6,"MoveSpeedFiring":13.6,"Recoil":0,"Projectile":{"Speed":160,"StraightTime":0.375,"Gravity":100,"Drag":0.5,"Lifetime":0.8,"Radius":0.6,"BallisticSolve":true},"Spread":{"Ground":3.2,"Air":7,"FirstShotScale":0.6,"BloomPerShot":0.05,"BloomRecoveryTime":0.28},"Paint":{"ImpactRadius":3.2,"ImpactJitterMin":0.85,"ImpactJitterMax":1.15,"ImpactStretch":0.7,"TrailRadius":1.68,"TrailJitterMin":0.8,"TrailJitterMax":1.2,"TrailEvery":4.8,"TrailFirst":10},"Splatling":{"ChargeTime":0.85,"StartInk":3.0,"BurstMin":0.3,"BurstMax":1.7,"CooldownAfterStream":0.22,"MoveSpeedChargingStart":18,"MoveSpeedCharging":9.6,"ChargeRamp":2.5,"FovKickFull":-14,"FovKickPerCharge":-6,"FullZoomThreshold":0.99,"BoomPerCharge":-2.4,"ChargeTolerance":0.05,"StreamTolerance":0.03,"FirstShotDelay":0.016666666666666666}}}},"SubWeaponConfig":{"GrenadeCooldown":10,"Framework":{"SimulationStep":0.016666666666666666,"MaxStepsPerFrame":30,"KillPlaneY":-13.6,"MaxLifetime":10,"MaxActivePerOwner":4,"MaxInheritSpeed":60,"BounceEventMinSpeed":16,"MaxBounceEvents":6,"RemoteFastForward":0.5,"Validation":{"MinThrowInterval":0.25,"MaxFutureSkew":0.25,"MaxOriginOffset":6,"OriginHistoryWindow":0.15,"OriginLeadSlack":0.1,"OriginLeadMax":0.35,"OriginLeadMaxDistance":36,"OriginLeadVelocitySpan":0.1}},"Subs":{"InkGrenade":{"Id":"InkGrenade","DisplayName":"Ink Grenade","Kind":"Bomb","Slot":"Utility","InkCost":50,"Throw":{"SpawnHeight":5.4,"Speed":72,"PitchOffset":0.28,"MinPitch":-0.3,"MaxPitch":1.1,"UpBoost":6,"InheritVelocity":0.4},"Gravity":96,"Bounce":{"Restitution":1.35,"FloorDamping":0.45,"WallDamping":0.6,"FloorNormalY":0.6,"SurfaceOffset":0.84},"Fuse":0.95,"Blast":{"Radius":12,"FullDamageRadius":2,"DamageMax":140,"DamageMin":40,"VictimHeight":2.8,"LosHeight":1.2},"Paint":{"Radius":10.8,"Lift":0.8,"Satellites":5,"SatelliteDistanceMin":0.6,"SatelliteDistanceMax":1.0,"SatelliteRadiusMin":2.8,"SatelliteRadiusMax":4.8,"SatelliteLift":2},"Telegraph":{"BeepIntervalStart":0.3,"BeepIntervalEnd":0.1,"Swell":0.35,"DangerRing":true},"Camera":{"Shake":0.6,"RumbleRange":56},"Visual":{"Model":"InkGrenade","Diameter":1.6,"ArcBeadEvery":2,"ArcMaxBeads":50,"ArcBeadSize":0.35},"Bots":{"MinRange":24,"MaxRange":80,"MinInk":58}}}},"SpecialConfig":{"Framework":{"SimulationStep":0.016666666666666666,"MaxStepsPerFrame":30,"MaxFutureSkew":0.25,"SteerSendInterval":0.12,"SteerMinDelta":0.05,"MaxInheritSpeed":60,"RemoteFastForward":0.5},"Lock":{"Seconds":5,"UseSeconds":10},"Specials":{"TidalSlam":{"Id":"TidalSlam","DisplayName":"Tidal Slam","Kind":"Slam","DefaultPoints":180,"Rise":{"Speed":46,"InheritHorizontal":0.3,"Time":0.55,"Gravity":90,"SteerSpeed":10,"SteerDamping":6},"Hang":{"EntrySpeed":2.4,"Speed":1.6,"Time":0.25},"Fall":{"Speed":136,"Timeout":1.2},"ArmorMultiplier":0.25,"InvulnerableAfter":0.3,"Blast":{"Radius":20.8,"KillRadius":12.8,"DamageMax":360,"DamageMin":110,"OuterScale":0.3,"LosHeight":3.2},"Paint":{"CenterRadius":14.976,"CenterLift":1.2,"RingSplats":9,"RingAngleJitter":0.3,"RingDistanceMin":0.55,"RingDistanceMax":0.85,"RingRadiusMin":4.4,"RingRadiusMax":6.8,"RingLift":2.4},"Camera":{"Shake":1.0},"Bots":{"Range":18}},"InkTempest":{"Id":"InkTempest","DisplayName":"Ink Tempest","Kind":"Storm","DefaultPoints":180,"Throw":{"SpawnHeight":5.8,"Speed":64,"PitchOffset":0.28,"MinPitch":-0.3,"MaxPitch":1.1,"UpBoost":6,"InheritVelocity":0.4},"Gravity":96,"CanisterLifetime":1.1,"CanisterSurfaceOffset":0.84,"ThrowLock":0.35,"ThrowSpeedDecay":6,"Cloud":{"Height":18.4,"GroundProbeLift":2,"GroundProbeLength":48,"Duration":6.5,"GrowTime":0.5,"FadeTime":0.6,"RainStopsBefore":0.3,"DriftSpeed":4.4,"Radius":13.6},"Rain":{"Interval":0.045,"DropBelowCloud":3.2,"ProbeLength":48,"RadiusMin":1.8,"RadiusMax":3.2,"SurfaceOffset":0.4},"Damage":{"PerSecond":68,"TickInterval":0.1,"BodyHeight":4.8,"CloudClearance":2.4},"Bots":{"Range":64}}}},"PlayerConfig":{"Health":{"Max":200,"RegenDelay":1.3,"RegenRate":44,"RegenRateSubmerged":120,"AssistWindow":4,"ReplicationInterval":0.1},"Ink":{"Max":100,"RefillSubmerged":42,"RefillKid":9,"RefillKidDelay":0.9,"RefillSquidExposed":4.5,"LowInkThreshold":18,"SwimHintThreshold":25},"EnemyInk":{"DamagePerSecond":40,"DamageCapPerExposure":80,"ExposureDecayPerSecond":60,"MinHealth":1,"SpeedCap":7.6,"Accel":120,"Brake":120,"ReverseBrakeMultiplier":0.5,"JumpMultiplier":0.72,"RegenBlockTime":0.4},"Body":{"Radius":1.52,"KidHeight":5.8,"SquidHeight":2.2,"KidBodyLift":1.4,"SquidBodyLift":0.64,"FootProbeRadius":0.96,"KidStepUp":1.4,"SquidStepUp":0.96,"StepDown":1.8,"KidLedgeAssist":1.4,"SquidLedgeAssist":0.96,"WalkableNormalY":0.68,"ClearStepThreshold":0.48,"GroundFollowMinNormalY":0.35,"PushSeparation":2.58,"PushVerticalWindow":4.8,"ColliderDensity":1,"ColliderFriction":0,"ColliderElasticity":0,"FormFitSkin":0.05,"FormFitMaxPush":1.8,"FormFitRetryInterval":0.05,"GroundHoldMaxAcceleration":20000,"RailEaseSpeed":4.4},"Movement":{"Run":{"TopSpeed":24,"Accel":280,"AccelIn":0.5,"InKnee":6.4,"OutKnee":0.28,"Brake":232,"BrakeMin":0.4,"BrakeKnee":8.8,"TurnRate":859.4},"DrySquid":{"TopSpeed":11.6,"Accel":136,"AccelIn":0.6,"InKnee":4,"OutKnee":0.3,"Brake":104,"BrakeMin":0.5,"BrakeKnee":8,"TurnRate":744.8},"Swim":{"TopSpeed":47.2,"Accel":256,"AccelIn":0.75,"InKnee":12,"OutKnee":0.22,"Brake":168,"BrakeMin":0.5,"BrakeKnee":16,"TurnRate":630.3},"MinAccelFactor":0.22,"SlowTurnBoost":1.5,"ReverseBrake":312,"ReverseAngle":126.05,"ReverseMinSpeed":2,"Air":{"KidAccel":80,"KidDecel":16,"KidMinTargetSpeed":18.4,"SquidAccel":56,"SquidDecel":12,"SquidMinTargetSpeed":11.6},"Gravity":100,"FallGravityMultiplier":1.2,"ApexGravityMultiplier":0.82,"ApexBand":6.4,"TerminalVelocity":160,"JumpVelocity":33.6,"SwimJumpVelocity":37.6,"JumpBuffer":0.13,"CoyoteTime":0.12,"FireBuffer":0.16,"EmergeDelay":0.07,"HardLanding":{"SpeedThreshold":46,"WeightBase":0.5,"WeightRange":24,"SlowFactor":0.28,"RecoveryPerWeight":0.16,"IgnoreRespawnDrop":true,"IgnoreSuperJumpLanding":true},"LandFxSpeed":12,"NoInputThreshold":0.01,"LandingMaxRiseSpeed":2,"LandingTolerance":0.08,"RollPeakFactor":1.5,"Visual":{"SmoothOmega":24,"SmoothClamp":2.8,"GroundedSnapThreshold":0.24,"LandingPopThreshold":0.14},"Prediction":{"ResyncInterval":0.25,"CorrectionBackoff":0.3},"Driver":{"ContactEpsilon":0.05,"ResyncDistance":1.5,"HeadOnCutoff":0.26},"Validation":{"HistorySeconds":2.5,"SpeedWindow":0.5,"SpeedTolerance":1.3,"SpeedSlack":6,"SpeedStrikes":2,"RecentStateWindow":1.5,"MaxRiseSpeed":48,"TeleportSlack":16,"TeleportHighFactor":3,"MaxStall":3,"TrustedStall":1,"StallMoveSpeed":4,"DropRepeatWindow":10,"SustainWindow":2,"SustainTolerance":1.3,"RollMaxSpeed":64,"HoverTime":1.5,"HoverMinHeight":3,"HoverMaxDrop":1,"GroundedTolerance":1.2,"GroundedStateLeniency":6,"RecentGroundedWindow":0.5,"ProbeLength":64,"SpawnGrace":1.5,"GroundContactTime":0.35,"SpawnGraceMax":8,"SpawnGraceTail":0.3}},"Facing":{"KidOmega":20,"KidMaxRate":716.2,"KidMaxAccel":9740,"SquidOmega":26,"SquidMaxRate":974,"SwimMaxRate":802.1,"SquidMaxAccel":14897,"AimOmega":36,"AimMaxRate":1375,"AimMaxAccel":21772,"ClimbOmega":26,"ClimbMaxRate":1031,"FireFacingAfterShot":0.5,"FireFacingWhileCharging":0.4,"FireFacingWhileAimingSub":0.3,"MinMoveInput":0.2,"MinSpeed":2.4,"FeedForwardMaxStep":6.88},"Squid":{"ToggleDefault":false,"VisualTransformTime":0.12,"DiveFxFormGrace":0.2,"WakeInterval":0.1,"WakeMinSpeed":4,"Validation":{"InkRecentWindow":0.4,"InkLookahead":0.3,"InkLookaheadSamples":6,"LookaheadMinSpeed":1,"InkProbeDepth":6,"WallReach":1.5,"WallProbeDirections":8,"StateTimeout":0.75}},"WallSwim":{"ClimbSpeed":30,"ClimbAccel":184,"ClimbBrakeMultiplier":1.6,"SideSpeed":20.8,"HugSpeed":4.8,"AttachDot":0.5,"DetachDot":-0.45,"MinMoveInput":0.2,"WallMaxNormalY":0.5,"ProbeHeight":1.2,"ProbeLength":2.92,"WallGap":0.06,"InkLineProbeHeight":3.4,"InkLineProbeLength":3.32,"LedgePop":{"Clearance":1.68,"ForwardCarry":10,"ProbeForward":2.8,"ProbeStartHeight":5.6,"ProbeLength":8,"MinRise":1,"MaxCarriedClimbSpeed":26,"Gravity":82},"HopOffOutSpeed":12.8,"HopOffUpSpeed":12.8,"InkRanOutMaxUpSpeed":6,"InkRanOutPushSpeed":4.8,"ReattachLockoutInkRanOut":0.2,"ReattachLockoutHopOff":0.3,"ReattachLockoutLedgePop":0.3},"Respawn":{"Time":5.5,"SpawnProtection":1.6,"DropHeight":18,"RingRadius":4.4,"RingSlots":4,"RingAngleOffset":34.3775,"InitialFallSpeed":16,"VictimBurstRadius":6.8,"RetryDelay":1,"CharacterTimeout":10,"BarrierFloorOffset":4,"RespawnNow":{"Enabled":true,"AutoGrace":5,"MinRemaining":0.3},"ClientArea":{"MapWait":6,"MapSettle":2,"StreamTimeout":2,"MapAck":true},"FallGuard":{"Grace":2,"UnlandedGrace":6,"MaxPutBacks":5}},"SuperJump":{"ChargeTime":0.75,"FlightBase":1.15,"FlightPerStud":0.003125,"FlightExtraMax":0.6,"ApexBase":44,"ApexPerStud":0.08,"ArcExponent":0.86,"InvulnerableAfterFlight":0.2,"KidFormAtProgress":0.82,"TeammateOffset":4.4,"LandingProbeHeight":2.4,"LandingProbeLength":10,"LandingMinNormalY":0.6,"LandingClearanceLift":2,"LandingClearanceRadius":1.2,"LandingVelocity":48,"LandingSplatRadius":5.6,"LandingSplatLift":1.2,"LandingGrace":1,"MarkerRadius":6.4,"MarkerPeriod":0.12,"MarkerLife":0.5,"MarkerLinger":0.35,"AllowPlayerCancel":false,"RespawnPlanWindow":4,"Map":{"OpenTime":0.42,"CloseTime":0.34,"OverlayFadeStart":0.3,"OverlayFadeEnd":0.95,"PinsFadeStart":0.62,"InteractiveAt":0.7,"CursorStartX":0.5,"CursorStartY":0.62,"CursorStickSpeed":0.75,"CursorStickDeadZone":0.15,"SnapRadius":72,"PinAnchorLift":34,"ArcLiftBase":40,"ArcLiftPerLength":0.55,"ArcLiftMax":220,"PixelsPerStud":1,"InkRefreshInterval":0.15,"InkRefreshBands":3,"FreshInkFlashTime":0.45}},"Special":{"KeepOnDeath":0.5,"ChargeRate":1,"ReplicationStep":0.001,"ReplicationInterval":0.2,"ReplicationJump":0.05,"ResetOnMatchStart":true},"Hurtbox":{"Radius":1.52,"KidHeight":5.8,"SquidHeight":2.2,"ProjectileRadiusScale":0.95,"SubmergedHittable":true},"SeaDeath":{"Height":-5.8,"GroundCheckWindow":2.4,"GroundProbeLength":512,"KillCreditWindow":4},"SpawnBarrierRadius":16.8},"MeleeConfig":{"WeaponId":"Melee","Tags":["Melee"],"Damage":70,"Range":2.6,"HalfAngle":60,"WindUp":0.25,"Cooldown":0.9,"InkCost":0,"MaxTargets":1,"Attribute":"MeleeAt","Server":{"RangeSlack":0.75,"AngleSlack":15,"CooldownSlack":0.05},"Motion":{"Strike":0.07,"Hold":0.08,"Recover":0.28,"HoldsTrigger":0.4},"Vfx":{"SplatSize":1.1,"Globs":5,"GlobScale":0.55,"MissGlobs":3,"WallReach":0.6},"Sounds":{"Swing":"RollerFlick","HitBody":"InkHitBody","HitWall":"InkHitWall","Volume":0.8},"Enabled":"<function>"},"SlideConfig":{"Enabled":true,"Duration":0.45,"PeakScale":1.6,"DecayPower":1,"Cooldown":1.6,"MinMoveInput":0.2,"AllowOnEnemyInk":false,"Steer":true,"FallbackKey":"Enum.KeyCode.C","CameraDip":1,"DipIn":0.08,"DipOut":0.25,"Server":{"Cooldown":1.3,"LagSlack":0.3},"Fx":{"SpeedLineBurst":0.6,"InkKick":true,"InkKickScale":0.8},"Pose":{"Crouch":1,"Lean":-0.12,"Rate":18}},"GunGameConfig":{"Ladder":["InkAK","InkPistol","SwellRoller","InkBurstRifle","InkShotgun","TidebucketSlosher","GyreSplatling","InkSniper","InkRPG"],"KillsPerLevel":2,"FinalLevelKills":1,"SelfSplatDemotes":true,"Duration":300,"MaxPlayers":10,"RespawnDelay":3},"PassiveConfig":{"Unlocks":[10,50,150],"Slots":2,"EffectsEnabled":true,"Weapons":{"InkAK":[{"Id":"QuickMag","Name":"Quick Mag","Icon":"reload","Text":"Reloads 15% faster","Detail":"Reload 1.6 s -> 1.36 s","Mods":[{"Path":"Magazine.ReloadTime","Op":"*","Value":0.85}]},{"Id":"SteadyGrip","Name":"Steady Grip","Icon":"grip","Text":"Spray stays tighter","Detail":"Bloom per shot -25%","Mods":[{"Path":"Spread.BloomPerShot","Op":"*","Value":0.75}]},{"Id":"DeepMag","Name":"Deep Mag","Icon":"ammo","Text":"+6 rounds per magazine","Detail":"Magazine 30 -> 36","Mods":[{"Path":"Magazine.Size","Op":"+","Value":6}]}],"InkBurstRifle":[{"Id":"SnapBurst","Name":"Snap Burst","Icon":"bolt","Text":"10% less time between bursts","Detail":"Burst gap 0.3 s -> 0.27 s","Mods":[{"Path":"FireInterval","Op":"*","Value":0.9}]},{"Id":"TightGroup","Name":"Tight Group","Icon":"grip","Text":"Bursts land closer together","Detail":"Spread -25%","Mods":[{"Path":"Spread.Ground","Op":"*","Value":0.75},{"Path":"Spread.Air","Op":"*","Value":0.75}]},{"Id":"QuickScope","Name":"Quick Scope","Icon":"scope","Text":"Zooms in 40% faster","Detail":"Zoom 0.22 s -> 0.13 s","Mods":[{"Path":"Zoom.InTime","Op":"*","Value":0.6}]}],"InkShotgun":[{"Id":"Choke","Name":"Choke","Icon":"cone","Text":"Pellet cone 15% tighter","Detail":"Cone 7 -> 6 degrees","Mods":[{"Path":"Pellets.Cone","Op":"*","Value":0.85}]},{"Id":"SlugReach","Name":"Slug Reach","Icon":"reach","Text":"Full damage 4 studs further","Detail":"Falloff starts 13 -> 17 studs","Mods":[{"Path":"Falloff.Start","Op":"+","Value":4}]},{"Id":"FastPump","Name":"Fast Pump","Icon":"reload","Text":"Reloads 15% faster","Detail":"Reload 2.2 s -> 1.87 s","Mods":[{"Path":"Magazine.ReloadTime","Op":"*","Value":0.85}]}],"InkSniper":[{"Id":"HairTrigger","Name":"Hair Trigger","Icon":"bolt","Text":"Charges 10% faster","Detail":"Charge 0.55 s -> 0.5 s","Mods":[{"Path":"Charger.ChargeTime","Op":"*","Value":0.9}]},{"Id":"FastScope","Name":"Fast Scope","Icon":"scope","Text":"Zooms in 40% faster","Detail":"Zoom 0.25 s -> 0.15 s","Mods":[{"Path":"Zoom.InTime","Op":"*","Value":0.6}]},{"Id":"BoltOil","Name":"Bolt Oil","Icon":"reload","Text":"Reloads 15% faster","Detail":"Reload 2.4 s -> 2.04 s","Mods":[{"Path":"Magazine.ReloadTime","Op":"*","Value":0.85}]}],"InkPistol":[{"Id":"QuickDraw","Name":"Quick Draw","Icon":"bolt","Text":"Pulls out twice as fast","Detail":"Switch 0.3 s -> 0.15 s","Mods":[{"Path":"SwitchTime","Op":"*","Value":0.5}]},{"Id":"ExtendedClip","Name":"Extended Clip","Icon":"ammo","Text":"+4 rounds per magazine","Detail":"Magazine 12 -> 16","Mods":[{"Path":"Magazine.Size","Op":"+","Value":4}]},{"Id":"SteadyAim","Name":"Steady Aim","Icon":"grip","Text":"Spread 30% tighter","Detail":"Spread 2 -> 1.4 degrees","Mods":[{"Path":"Spread.Ground","Op":"*","Value":0.7},{"Path":"Spread.Air","Op":"*","Value":0.7}]}],"InkGrenade":[{"Id":"LongThrow","Name":"Long Throw","Icon":"reach","Text":"Throws 12% further","Detail":"Throw speed 72 -> 81","Mods":[{"Path":"Throw.Speed","Op":"*","Value":1.12}]},{"Id":"ShortFuse","Name":"Short Fuse","Icon":"timer","Text":"Bursts 25% sooner","Detail":"Fuse 0.95 s -> 0.71 s","Mods":[{"Path":"Fuse","Op":"*","Value":0.75}]},{"Id":"BigSplash","Name":"Big Splash","Icon":"blast","Text":"Blast 10% wider","Detail":"Blast radius 12 -> 13.2 studs","Mods":[{"Path":"Blast.Radius","Op":"*","Value":1.1}]}],"InkRPG":[{"Id":"BigBang","Name":"Big Bang","Icon":"blast","Text":"Blast 12% wider","Detail":"Splash radius 10 -> 11.2 studs","Mods":[{"Path":"Blaster.SplashRadius","Op":"*","Value":1.12}]},{"Id":"HotLoader","Name":"Hot Loader","Icon":"reload","Text":"Reloads 15% faster","Detail":"Reload 2.0 s -> 1.7 s","Mods":[{"Path":"Magazine.ReloadTime","Op":"*","Value":0.85}]},{"Id":"LongFlight","Name":"Long Flight","Icon":"reach","Text":"Rockets fly 20% further","Detail":"Range 98 -> 118 studs","Mods":[{"Path":"Projectile.Lifetime","Op":"*","Value":1.2},{"Path":"Range","Op":"*","Value":1.2}]}]}},"ItemCatalog":{"Arsenal":{"InkAK":{"Price":0,"Starter":true,"ShopOrder":1},"InkBurstRifle":{"Price":1500,"Starter":false,"ShopOrder":2},"InkShotgun":{"Price":2000,"Starter":false,"ShopOrder":3},"InkSniper":{"Price":3000,"Starter":false,"ShopOrder":4},"InkPistol":{"Price":0,"Starter":true,"ShopOrder":5},"InkGrenade":{"Price":0,"Starter":true,"ShopOrder":6},"InkRPG":{"Price":3500,"Starter":false,"ShopOrder":7}},"Rarity":{"InkAK":"Common","InkBurstRifle":"Uncommon","InkShotgun":"Rare","InkSniper":"Epic","InkPistol":"Common","InkGrenade":"Common","InkRPG":"Legendary","TidalSlam":"Rare","InkTempest":"Epic"},"Weapons":{"InkAK":{"DisplayName":"Ink AK","Archetype":"Shooter","SpecialId":"TidalSlam","UnlockLevel":1,"SortOrder":1},"InkPistol":{"DisplayName":"Ink Pistol","Archetype":"Shooter","SpecialId":"InkTempest","UnlockLevel":1,"SortOrder":2},"SwellRoller":{"DisplayName":"Swell Roller","Archetype":"Roller","SpecialId":"TidalSlam","UnlockLevel":2,"SortOrder":3},"InkBurstRifle":{"DisplayName":"Ink Burst Rifle","Archetype":"Shooter","SpecialId":"TidalSlam","UnlockLevel":3,"SortOrder":4},"InkShotgun":{"DisplayName":"Ink Shotgun","Archetype":"Shooter","SpecialId":"InkTempest","UnlockLevel":4,"SortOrder":5},"TidebucketSlosher":{"DisplayName":"Tidebucket Slosher","Archetype":"Slosher","SpecialId":"TidalSlam","UnlockLevel":5,"SortOrder":6},"GyreSplatling":{"DisplayName":"Gyre Splatling","Archetype":"Splatling","SpecialId":"InkTempest","UnlockLevel":6,"SortOrder":7},"InkSniper":{"DisplayName":"Ink Sniper","Archetype":"Charger","SpecialId":"InkTempest","UnlockLevel":7,"SortOrder":8},"InkRPG":{"DisplayName":"Ink RPG","Archetype":"Blaster","SpecialId":"InkTempest","UnlockLevel":8,"SortOrder":9}},"Gear":{"InkGrenade":{"Kind":"SubWeapon","DisplayName":"Ink Grenade","SortOrder":1},"TidalSlam":{"Kind":"Special","DisplayName":"Tidal Slam","SortOrder":1},"InkTempest":{"Kind":"Special","DisplayName":"Ink Tempest","SortOrder":2}}},"BotConfig":{"Difficulties":{"Chill":{"Name":"Chill","Reaction":0.55,"AimError":0.11,"RiskTolerance":0.45,"Awareness":64,"AimOmega":9,"AimTurnRate":7,"TrackingLag":0.3,"DecisionInterval":[0.2,0.32]},"Fresh":{"Name":"Fresh","Reaction":0.32,"AimError":0.06,"RiskTolerance":0.2,"Awareness":84,"AimOmega":13,"AimTurnRate":10,"TrackingLag":0.15,"DecisionInterval":[0.15,0.25]},"Fierce":{"Name":"Fierce","Reaction":0.17,"AimError":0.03,"RiskTolerance":0.05,"Awareness":104,"AimOmega":18,"AimTurnRate":14,"TrackingLag":0.06,"DecisionInterval":[0.12,0.2]}},"FillWeapons":["InkAK","InkBurstRifle","InkShotgun","InkSniper"],"SemiAutoClick":0.21},"Currency":{"Win":200,"Loss":80,"DrawFactor":0.5,"PerTurfPoint":0.05,"PerSplat":5,"PerAssist":3,"PerMedal":20,"PerLevelUp":150,"PerHeadshot":3,"PerDominating":5},"Arsenal.TopUpDelay":0.5};</script>
+<script>/* InkShot Weapon Balance: the page logic. The model (BalanceModel) and the sheet (BalanceSheet) are inlined above. */
+(function () {
+  "use strict";
+  const M = window.BalanceModel, S = window.BalanceSheet, CURRENT = window.__BALANCE_CURRENT__;
+  const KNOBS = S.knobs(CURRENT);
+  const KNOB = {};
+  KNOBS.forEach((k) => { KNOB[k.id] = k; });
+  const TODAY = S.values("Current", CURRENT);
+  const PLAN = S.values("Recommended", CURRENT);
+  const ITEMS = S.ITEMS;
+
+  // series order = colour slot order (short range -> long), so neighbours in the strip are neighbours in the palette
+  const SERIES = ["InkShotgun", "InkAK", "InkBurstRifle", "InkSniper", "InkPistol", "InkRPG"];
+  const PRIMARY = ["InkShotgun", "InkAK", "InkBurstRifle", "InkSniper"];
+  const LINES = ["InkShotgun", "InkAK", "InkBurstRifle", "InkSniper", "InkPistol"];
+  const SLOT = { InkShotgun: 1, InkAK: 2, InkBurstRifle: 3, InkSniper: 4, InkPistol: 5, InkRPG: 6 };
+  const NAME = M.SHORT;
+  const colorOf = (id) => `var(--s${SLOT[id]})`;
+  const onColorOf = (id) => `var(--on-s${SLOT[id]})`;
+  const DIST = [];
+  for (let d = 5; d <= 140; d += 5) DIST.push(d);
+  const TRIALS = 300;
+  const XMAX = 140, YMAX = 2;
+
+  const state = {
+    tab: "plan",
+    item: "InkAK",
+    yours: Object.assign({}, PLAN),
+    from: "Plan",
+    touched: false,
+    picks: {},
+    settings: { aim: "Chest", zoom: true, wobble: 0.75 },
+    luaSource: "yours",
+    canWrite: null,
+    db: null,
+    downloads: null,
+    loaded: false,
+  };
+
+  // ------------------------------------------------------------------ helpers
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    if (attrs) for (const k of Object.keys(attrs)) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === "text") node.textContent = v;
+      else if (k === "html") node.innerHTML = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v === true ? "" : v);
+    }
+    (children || []).forEach((c) => { if (c != null) node.append(c); });
+    return node;
+  }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function num(v, digits) {
+    if (v == null || (typeof v === "number" && !isFinite(v))) return "–";
+    if (typeof v !== "number") return String(v);
+    const d = digits == null ? 2 : digits;
+    return String(+v.toFixed(d));
+  }
+  const sec = (v) => (v == null ? "–" : `${v.toFixed(2)} s`);
+  const same = (a, b) => (a == null && b == null) || (typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 1e-9) || a === b;
+  function fromTo(a, b, fmt) {
+    fmt = fmt || ((v) => num(v));
+    if (same(a, b)) return `<span class="same">${esc(fmt(a))}</span>`;
+    return `${esc(fmt(a))} → <span class="chg">${esc(fmt(b))}</span>`;
+  }
+  const swatch = (id) => `<span class="swatch" style="background:${colorOf(id)}"></span>`;
+  function hhmm(d) { return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+
+  // ------------------------------------------------------------------ the model runs
+  const cache = new Map();
+  function valuesOf(name) { return name === "today" ? TODAY : name === "plan" ? PLAN : state.yours; }
+  function compute(name) {
+    const vals = valuesOf(name);
+    const key = `${name}|${JSON.stringify(state.settings)}|${name === "yours" ? JSON.stringify(vals) : ""}`;
+    if (cache.has(key)) return cache.get(key);
+    const cfg = name === "today" ? CURRENT : S.apply(CURRENT, vals);
+    const W = M.world(cfg);
+    const defs = cfg.WeaponConfig.Weapons;
+    const guns = {};
+    SERIES.forEach((id) => { guns[id] = M.gunSummary(W, defs[id], { curves: false }); });
+    const curves = {};
+    LINES.forEach((id) => {
+      curves[id] = DIST.map((d) => M.simulate(W, defs[id], d, { aim: state.settings.aim, zoom: state.settings.zoom, trials: TRIALS, seed: 1, wobble: state.settings.wobble }));
+    });
+    LINES.forEach((id) => {
+      const g = guns[id];
+      const limit = Math.max(g.Body.TTK * 1.5, g.Body.TTK + 0.25);
+      let eff = 0;
+      curves[id].forEach((s) => { if (s.Median != null && s.Median <= limit + 1e-9) eff = s.Distance; });
+      g.EffectiveRange = eff;
+    });
+    const winners = DIST.map((d, i) => {
+      let best = null, second = null;
+      PRIMARY.forEach((id) => {
+        const m = curves[id][i].Median;
+        if (m == null) return;
+        if (!best || m < best.ttk - 1e-9) { second = best; best = { id, ttk: m }; }
+        else if (!second || m < second.ttk) second = { id, ttk: m };
+      });
+      return { d, best, second };
+    });
+    const r = { cfg, W, guns, curves, winners, abilities: M.abilities(W, cfg), combos: M.combos(W, cfg, defs) };
+    if (name === "yours") for (const k of Array.from(cache.keys())) if (k.startsWith("yours|")) cache.delete(k);
+    cache.set(key, r);
+    return r;
+  }
+
+  // ------------------------------------------------------------------ charts
+  const tip = el("div", { class: "tip", hidden: true });
+  function showTip(host, html, x, y) {
+    if (tip.parentNode !== host) host.append(tip);
+    tip.innerHTML = html;
+    tip.hidden = false;
+    const w = tip.offsetWidth, hostW = host.clientWidth;
+    let left = x + 14;
+    if (left + w > hostW) left = Math.max(0, x - w - 14);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(0, y - 10)}px`;
+  }
+  function hideTip() { tip.hidden = true; }
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs, text) {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function legend(host, ids) {
+    host.innerHTML = ids.map((id) => `<span><i style="background:${colorOf(id)}"></i>${esc(NAME[id])}</span>`).join("")
+      + (host.dataset.noreach ? "" : `<span><i style="background:var(--surface-2);outline:1px solid var(--line)"></i>No primary reaches</span>`);
+  }
+
+  // who wins at each distance: one tall segmented bar per row
+  function stripChart(host, rows) {
+    const width = Math.max(300, host.clientWidth || 640);
+    const left = width < 480 ? 50 : 64, right = 6, top = 4, rowH = 28, gap = 10, axisH = 24;
+    const plotW = width - left - right;
+    const height = top + rows.length * (rowH + gap) - gap + axisH;
+    const x = (d) => left + (d / XMAX) * plotW;
+    const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Which primary splats quickest at each distance" });
+    const edges = DIST.map((d, i) => [i === 0 ? 0 : (DIST[i - 1] + d) / 2, i === DIST.length - 1 ? XMAX : (d + DIST[i + 1]) / 2]);
+    rows.forEach((row, r) => {
+      const y = top + r * (rowH + gap);
+      svg.append(svgEl("text", { x: left - 8, y: y + rowH / 2 + 4, "text-anchor": "end", class: "lbl" }, row.label));
+      // merge runs of the same winner
+      const runs = [];
+      row.winners.forEach((w, i) => {
+        const id = w.best ? w.best.id : null;
+        const last = runs[runs.length - 1];
+        if (last && last.id === id) last.to = edges[i][1];
+        else runs.push({ id, from: edges[i][0], to: edges[i][1] });
+      });
+      runs.forEach((run) => {
+        const x0 = x(run.from) + 1, x1 = x(run.to) - 1;
+        const w = Math.max(0, x1 - x0);
+        svg.append(svgEl("rect", { x: x0, y, width: w, height: rowH, rx: 4, fill: run.id ? colorOf(run.id) : "var(--surface-2)", stroke: run.id ? "none" : "var(--line)" }));
+        const name = run.id ? NAME[run.id] : "";
+        if (name && w >= name.length * 7 + 14) {
+          svg.append(svgEl("text", { x: x0 + 7, y: y + rowH / 2 + 4, class: "seglbl", style: `fill:${onColorOf(run.id)}` }, name));
+        }
+      });
+    });
+    const axisY = top + rows.length * (rowH + gap) - gap + 4;
+    svg.append(svgEl("line", { x1: left, x2: width - right, y1: axisY, y2: axisY, stroke: "var(--axis)", "stroke-width": 1 }));
+    for (let d = 0; d <= XMAX; d += 20) {
+      svg.append(svgEl("line", { x1: x(d), x2: x(d), y1: axisY, y2: axisY + 4, stroke: "var(--axis)" }));
+      svg.append(svgEl("text", { x: x(d), y: axisY + 16, "text-anchor": d === 0 ? "start" : d === XMAX ? "end" : "middle" }, d === XMAX ? `${d} studs` : String(d)));
+    }
+    const hit = svgEl("rect", { x: left, y: 0, width: plotW, height: axisY, fill: "transparent" });
+    svg.append(hit);
+    hit.addEventListener("mousemove", (ev) => {
+      const box = svg.getBoundingClientRect();
+      const sx = (ev.clientX - box.left) * (width / box.width), sy = (ev.clientY - box.top) * (height / box.height);
+      const r = Math.min(rows.length - 1, Math.max(0, Math.floor((sy - top) / (rowH + gap))));
+      const d = ((sx - left) / plotW) * XMAX;
+      let i = 0;
+      DIST.forEach((v, k) => { if (Math.abs(v - d) < Math.abs(DIST[i] - d)) i = k; });
+      const w = rows[r].winners[i];
+      const html = `<div><b>${esc(rows[r].label)}</b> · ${DIST[i]} studs</div>`
+        + (w.best ? `<div class="row"><span class="k">${swatch(w.best.id)}${esc(NAME[w.best.id])}</span><span>${sec(w.best.ttk)}</span></div>` : `<div>No primary reaches this far</div>`)
+        + (w.second ? `<div class="row muted"><span class="k">${swatch(w.second.id)}next: ${esc(NAME[w.second.id])}</span><span>${sec(w.second.ttk)}</span></div>` : "");
+      showTip(host, html, (ev.clientX - box.left), (ev.clientY - box.top));
+    });
+    hit.addEventListener("mouseleave", hideTip);
+    host.replaceChildren(svg);
+  }
+
+  // time to splat by distance: one line per gun; `ghost` = a faint comparison set
+  function ttkChart(host, main, ghost) {
+    const width = Math.max(300, host.clientWidth || 560);
+    const height = width < 480 ? 220 : 250;
+    const left = 40, right = 78, top = 10, bottom = 28;
+    const plotW = width - left - right, plotH = height - top - bottom;
+    const x = (d) => left + (d / XMAX) * plotW;
+    const y = (t) => top + (1 - Math.min(t, YMAX) / YMAX) * plotH;
+    const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Median time to splat by distance for each gun" });
+    for (let t = 0; t <= YMAX + 1e-9; t += 0.5) {
+      svg.append(svgEl("line", { x1: left, x2: left + plotW, y1: y(t), y2: y(t), stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+      svg.append(svgEl("text", { x: left - 6, y: y(t) + 4, "text-anchor": "end" }, t === 0 ? "0 s" : num(t, 1)));
+    }
+    for (let d = 0; d <= XMAX; d += 20) {
+      svg.append(svgEl("text", { x: x(d), y: height - 8, "text-anchor": d === 0 ? "start" : d === XMAX ? "end" : "middle" }, d === XMAX ? `${d} studs` : String(d)));
+    }
+    function path(curve) {
+      let dstr = "", pen = false;
+      curve.forEach((s, i) => {
+        const m = s.Median;
+        if (m == null || m > YMAX) { pen = false; return; }
+        dstr += `${pen ? "L" : "M"}${x(DIST[i]).toFixed(1)},${y(m).toFixed(1)}`;
+        pen = true;
+      });
+      return dstr;
+    }
+    if (ghost) LINES.forEach((id) => {
+      const d = path(ghost.curves[id]);
+      if (d) svg.append(svgEl("path", { d, fill: "none", stroke: colorOf(id), "stroke-width": 1.5, "stroke-opacity": 0.28, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    });
+    const ends = [];
+    LINES.forEach((id) => {
+      const d = path(main.curves[id]);
+      if (d) svg.append(svgEl("path", { d, fill: "none", stroke: colorOf(id), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      let last = -1;
+      main.curves[id].forEach((s, i) => { if (s.Median != null && s.Median <= YMAX) last = i; });
+      if (last >= 0) ends.push({ id, px: x(DIST[last]), py: y(main.curves[id][last].Median) });
+    });
+    // end dots + selective labels (skip a label that would collide with one already placed)
+    const placed = [];
+    ends.sort((a, b) => a.py - b.py).forEach((e) => {
+      svg.append(svgEl("circle", { cx: e.px, cy: e.py, r: 4, fill: colorOf(e.id), stroke: "var(--surface)", "stroke-width": 2 }));
+      const lx = e.px + 8, ly = e.py + 4;
+      const clash = placed.some((p) => Math.abs(p.y - ly) < 13 && Math.abs(p.x - lx) < 70);
+      if (!clash && lx + 64 <= width) {
+        svg.append(svgEl("text", { x: lx, y: ly, class: "lbl" }, NAME[e.id]));
+        placed.push({ x: lx, y: ly });
+      }
+    });
+    const cross = svgEl("line", { x1: 0, x2: 0, y1: top, y2: top + plotH, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+    svg.append(cross);
+    const hit = svgEl("rect", { x: left, y: top, width: plotW, height: plotH, fill: "transparent" });
+    svg.append(hit);
+    hit.addEventListener("mousemove", (ev) => {
+      const box = svg.getBoundingClientRect();
+      const sx = (ev.clientX - box.left) * (width / box.width);
+      const d = ((sx - left) / plotW) * XMAX;
+      let i = 0;
+      DIST.forEach((v, k) => { if (Math.abs(v - d) < Math.abs(DIST[i] - d)) i = k; });
+      cross.setAttribute("x1", x(DIST[i]));
+      cross.setAttribute("x2", x(DIST[i]));
+      cross.setAttribute("visibility", "visible");
+      let html = `<div><b>${DIST[i]} studs</b>${ghost ? ` <span class="muted">(today)</span>` : ""}</div>`;
+      LINES.forEach((id) => {
+        const m = main.curves[id][i].Median;
+        const g = ghost ? ghost.curves[id][i].Median : undefined;
+        html += `<div class="row"><span class="k">${swatch(id)}${esc(NAME[id])}</span><span>${m == null ? "out of reach" : sec(m)}${ghost ? ` <span class="muted">(${g == null ? "–" : g.toFixed(2)})</span>` : ""}</span></div>`;
+      });
+      showTip(host, html, ev.clientX - box.left, ev.clientY - box.top);
+    });
+    hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
+    host.replaceChildren(svg);
+  }
+
+  // ------------------------------------------------------------------ plan tab
+  function gunTable(today, plan) {
+    const rows = SERIES.map((id) => {
+      const a = today.guns[id], b = plan.guns[id];
+      const pellets = (g) => Math.round(g.PerShotBody / Math.max(1, g.Zones.Body));
+      const dmg = (g) => (id === "InkShotgun" ? `${g.Zones.Body}×${pellets(g)} / ${g.Zones.Head}×${pellets(g)}` : id === "InkRPG" ? `${g.PerShotBody} direct` : `${g.Zones.Body} / ${g.Zones.Head}`);
+      const hits = (g) => `${g.Body.Shots} / ${g.Head.Shots}`;
+      const t = (g) => `${g.Body.TTK.toFixed(2)} / ${g.Head.TTK.toFixed(2)}`;
+      return `<tr><td class="gun">${swatch(id)}${esc(NAME[id])}</td>
+        <td class="n">${fromTo(dmg(a), dmg(b), (v) => v)}</td>
+        <td class="n">${fromTo(hits(a), hits(b), (v) => v)}</td>
+        <td class="n">${fromTo(t(a), t(b), (v) => v)}</td>
+        <td class="n">${id === "InkRPG" ? `<span class="same">one direct hit</span>` : fromTo(a.EffectiveRange, b.EffectiveRange, (v) => `${v} studs`)}</td>
+        <td class="n">${fromTo(a.Range, b.Range)}</td>
+        <td class="n">${fromTo(a.BurstDPS, b.BurstDPS, (v) => num(v, 0))}</td>
+        <td class="n">${fromTo(a.MoveSpeedFiring, b.MoveSpeedFiring)}</td></tr>`;
+    }).join("");
+    return `<table><thead><tr><th>Gun</th><th class="n">Damage body / head</th><th class="n">Hits to splat body / head</th><th class="n">Splat time body / head (s)</th><th class="n">Keeps its pace to</th><th class="n">Straight range</th><th class="n">Damage a second</th><th class="n">Move while firing</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function changesTable() {
+    const rows = KNOBS.filter((k) => k.rec !== undefined || k.note).map((k) => {
+      const itm = ITEMS.find((i) => i.id === k.item);
+      const chips = `${k.code ? '<span class="chip code">new setting</span>' : ""}${k.owner ? '<span class="chip owner">your earlier pick</span>' : ""}`;
+      const today = TODAY[k.id], plan = PLAN[k.id];
+      return `<tr><td class="gun">${SLOT[k.item] ? swatch(k.item) : ""}${esc(itm ? itm.name : k.item)}</td><td>${esc(k.label)}<div>${chips}</div></td>
+        <td class="n">${today == null ? "none" : esc(num(today, 3))}${k.unit && k.unit !== "x" ? " " + esc(k.unit) : k.unit === "x" ? "×" : ""}</td>
+        <td class="n"><span class="chg">${esc(num(plan, 3))}${k.unit && k.unit !== "x" ? " " + esc(k.unit) : k.unit === "x" ? "×" : ""}</span></td>
+        <td><div class="why">${esc(k.why || k.note || "")}</div></td></tr>`;
+    }).join("");
+    const extra = `<tr><td class="gun">${swatch("InkRPG")}Passives</td><td>RPG: Hot Loader<div><span class="chip code">new setting</span></div></td><td class="n">reload ×0.85</td><td class="n"><span class="chg">cooldown ×0.85</span></td><td><div class="why">With the new RPG cooldown, a faster reload alone barely matters. Hot Loader shortens the cooldown instead (8 s → 6.8 s).</div></td></tr>`;
+    return `<table><thead><tr><th>Item</th><th>Setting</th><th class="n">Today</th><th class="n">Plan</th><th>Why</th></tr></thead><tbody>${rows}${extra}</tbody></table>`;
+  }
+
+  function abilityTable(a, b) {
+    const A = a.abilities, B = b.abilities;
+    const rpgA = a.guns.InkRPG, rpgB = b.guns.InkRPG;
+    const rows = [
+      ["InkGrenade", "Ink Grenade", fromTo(A.Grenade.Cooldown, B.Grenade.Cooldown, (v) => `${v} s`), fromTo(A.Grenade.PerMinute, B.Grenade.PerMinute, (v) => num(v, 1)),
+        `${fromTo(A.Grenade.Max, B.Grenade.Max)} at the centre, ${fromTo(A.Grenade.Min, B.Grenade.Min)} at ${num(B.Grenade.Radius)} studs`, "Never splats alone; 50 ink a throw"],
+      ["InkRPG", "Ink RPG", fromTo(rpgA.RocketCycle, rpgB.RocketCycle, (v) => `${num(v, 1)} s`), fromTo(rpgA.RocketsPerMinute, rpgB.RocketsPerMinute, (v) => num(v, 1)),
+        `direct hit ${fromTo(rpgA.PerShotBody, rpgB.PerShotBody)}, blast ${fromTo(rpgA.Splash.Near, rpgB.Splash.Near)} → ${num(rpgB.Splash.Far)} over ${num(rpgB.Splash.Radius)} studs`, "A direct hit still splats"],
+      ["TidalSlam", "Tidal Slam", fromTo(A.TidalSlam.Cooldown, B.TidalSlam.Cooldown, (v) => `${v} s`), fromTo(A.TidalSlam.UsesPerMinute, B.TidalSlam.UsesPerMinute, (v) => num(v, 1)),
+        `${fromTo(A.TidalSlam.Max, B.TidalSlam.Max)} inside ${fromTo(A.TidalSlam.KillRadius, B.TidalSlam.KillRadius)} studs, ring ${fromTo(A.TidalSlam.EdgeOfKill, B.TidalSlam.EdgeOfKill)} → ${fromTo(A.TidalSlam.Min, B.TidalSlam.Min)} out to ${fromTo(A.TidalSlam.Radius, B.TidalSlam.Radius)}`,
+        `Kill zone ${fromTo(A.TidalSlam.LethalArea, B.TidalSlam.LethalArea, (v) => `${num(v, 0)} studs²`)}; damage taken mid-air ×${fromTo(A.TidalSlam.Armor, B.TidalSlam.Armor)}`],
+      ["InkTempest", "Ink Tempest", fromTo(A.InkTempest.Cooldown, B.InkTempest.Cooldown, (v) => `${v} s`), fromTo(A.InkTempest.UsesPerMinute, B.InkTempest.UsesPerMinute, (v) => num(v, 1)),
+        `${fromTo(A.InkTempest.DPS, B.InkTempest.DPS)} a second for ${num(B.InkTempest.Duration, 1)} s; splats in ${fromTo(A.InkTempest.TTKUnder, B.InkTempest.TTKUnder, (v) => `${num(v, 1)} s`)}`,
+        `Raining ${fromTo(A.InkTempest.Uptime * 100, B.InkTempest.Uptime * 100, (v) => `${num(v, 0)}%`)} of the time; walking out costs ${fromTo(A.InkTempest.EscapeDamage, B.InkTempest.EscapeDamage)}`],
+      ["Melee", "Quick Melee", fromTo(A.Melee.Cooldown, B.Melee.Cooldown, (v) => `${v} s`), fromTo(60 / A.Melee.Cooldown, 60 / B.Melee.Cooldown, (v) => num(v, 0)),
+        `${fromTo(A.Melee.Damage, B.Melee.Damage)} a swing; ${B.Melee.Hits} swings splat`, "Unchanged; now finishes a Shotgun pump"],
+      ["Slide", "Slide", fromTo(A.Slide.Cooldown, B.Slide.Cooldown, (v) => `${v} s`), fromTo(60 / A.Slide.Cooldown, 60 / B.Slide.Cooldown, (v) => num(v, 0)),
+        `${num(B.Slide.Duration)} s at up to ${num(B.Slide.Peak)}× run speed`, `About ${num(B.Slide.ExtraDistance, 1)} studs further than running`],
+    ];
+    return `<table><thead><tr><th>Ability</th><th class="n">Wait between uses</th><th class="n">Uses a minute</th><th>Damage</th><th>Notes</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="gun">${SLOT[r[0]] ? swatch(r[0]) : ""}${esc(r[1])}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td>${r[4]}</td><td class="why">${r[5]}</td></tr>`).join("")}</tbody></table>`;
+  }
+
+  function comboTable(a, b) {
+    const fins = ["AK", "Burst Rifle", "Pistol", "Melee"];
+    const rows = a.combos.map((ca, i) => {
+      const cb = b.combos[i];
+      return `<tr><td>${esc(cb.Name)}</td><td class="n">${fromTo(ca.Damage, cb.Damage)}</td>${fins.map((f) => `<td class="n">${fromTo(ca.Finish[f], cb.Finish[f], (v) => (v === 0 ? "splat" : String(v)))}</td>`).join("")}</tr>`;
+    }).join("");
+    return `<table><thead><tr><th>After this hit…</th><th class="n">Damage</th><th class="n">AK hits</th><th class="n">Burst Rifle hits</th><th class="n">Pistol hits</th><th class="n">Melee swings</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  // ------------------------------------------------------------------ decisions
+  const DECISIONS = [
+    { id: "D1", title: "Burst Rifle", opts: [["A", "Damage 36: no one-burst headshot splat, body splat 0.58 s", true], ["B", "Keep 40, rifle headshots ×1.5 only (body still ties the AK)"], ["C", "Keep today"]] },
+    { id: "D2", title: "Shotgun style", opts: [["A", "Fast two-pump: 21 a pellet, 0.45 s pump, headshot ×1.2", true], ["B", "One pump splats at point blank: 26 a pellet, 0.6 s pump"], ["C", "Keep today"]] },
+    { id: "D3", title: "Sniper charge time", opts: [["A", "0.65 s", true], ["B", "Keep 0.55 s"], ["C", "0.8 s"]] },
+    { id: "D4", title: "Pistol", opts: [["A", "35 damage: six clicks, 0.75 s", true], ["B", "Keep 32"]] },
+    { id: "D5", title: "RPG limit", opts: [["A", "8 s cooldown on the G slot, direct 140, blast 80 (small code change)", true], ["B", "No code: 50 ink a rocket and a 4 s reload"], ["C", "Keep today"]] },
+    { id: "D6", title: "Special cooldowns (changes your 10 s pick)", opts: [["A", "Each its own: Slam 20 s, Tempest 16 s", true], ["B", "Keep 10 s for both, weaken the Slam more (kill radius 6)"], ["C", "One shared 15 s"]] },
+    { id: "D7", title: "Tidal Slam damage", opts: [["A", "Kill radius 8, 220 inside, ring 140 → 60 out to 16, armour ×0.5", true], ["B", "Lighter: kill radius 10, armour ×0.4"], ["C", "Keep today"]] },
+    { id: "D8", title: "Ink Tempest", opts: [["A", "76 damage a second", true], ["B", "Keep 68"]] },
+    { id: "D9", title: "Where you edit the balance", opts: [["A", "This page + one Balance file in Studio", true], ["B", "The Studio file only"], ["C", "Also a live Balance page in the admin dashboard (bigger build)"]] },
+    { id: "D10", title: "Passive descriptions", opts: [["A", "Written from the numbers, never stale", true], ["B", "Keep hand-written"]] },
+    { id: "D11", title: "RPG passive Hot Loader", opts: [["A", "Shortens the new cooldown", true], ["B", "Keeps shortening the reload"]] },
+    { id: "D12", title: "Shop prices", opts: [["A", "Keep (every gun is a side-grade now)", true], ["B", "Re-price to the rarity tiers"]] },
+  ];
+  function renderDecisions() {
+    const host = $("#decisions");
+    host.replaceChildren(...DECISIONS.map((d) => {
+      const picked = state.picks[d.id];
+      const box = el("div", { class: "dec" }, [
+        el("div", { class: "dtitle" }, [el("span", { class: "did", text: d.id }), el("h3", { text: d.title }),
+          el("span", { class: "picked", text: picked ? `You picked ${picked}` : "Not picked yet (★ is the plan)" })]),
+        el("div", { class: "opts" }, d.opts.map(([key, label, star]) => el("button", {
+          class: `opt${star ? " star" : ""}`, "aria-pressed": picked === key ? "true" : "false",
+          html: `<span class="ok">${star ? "★ " : ""}${key}</span>${esc(label)}`,
+          onclick: () => { state.picks[d.id] = picked === key ? undefined : key; if (!state.picks[d.id]) delete state.picks[d.id]; renderDecisions(); savePicks(); },
+        }))),
+      ]);
+      return box;
+    }));
+  }
+
+  function renderPlan() {
+    const today = compute("today"), plan = compute("plan"), yours = compute("yours");
+    const rows = [{ label: "Today", winners: today.winners }, { label: "Plan", winners: plan.winners }];
+    if (state.touched || !sameValues(state.yours, PLAN)) rows.push({ label: "Yours", winners: yours.winners });
+    stripChart($("#strip-plan"), rows);
+    legend($("#legend-strip"), PRIMARY);
+    ttkChart($("#ttk-today"), today, null);
+    ttkChart($("#ttk-plan"), plan, null);
+    const lg = $("#legend-ttk");
+    lg.dataset.noreach = "1";
+    legend(lg, LINES);
+    $("#gun-table").innerHTML = gunTable(today, plan);
+    $("#changes-table").innerHTML = changesTable();
+    $("#ability-table").innerHTML = abilityTable(today, plan);
+    $("#combo-table").innerHTML = comboTable(today, plan);
+    renderDecisions();
+  }
+
+  // ------------------------------------------------------------------ editor tab
+  function sameValues(a, b) { return KNOBS.every((k) => same(a[k.id], b[k.id])); }
+  function changedCount(item) { return KNOBS.filter((k) => k.item === item && !same(state.yours[k.id], TODAY[k.id])).length; }
+
+  function renderNav() {
+    const nav = $("#item-nav");
+    const parts = [];
+    let section = null;
+    ITEMS.forEach((it) => {
+      if (it.section !== section) { section = it.section; parts.push(el("div", { class: "sec", text: section })); }
+      const n = changedCount(it.id);
+      parts.push(el("button", { "aria-current": state.item === it.id ? "true" : "false", onclick: () => { state.item = it.id; renderEditor(); } }, [
+        SLOT[it.id] ? el("span", { class: "swatch", style: `background:${colorOf(it.id)}` }) : null,
+        document.createTextNode(it.name),
+        n ? el("span", { class: "mark", text: String(n), title: `${n} changed from today` }) : null,
+      ]));
+    });
+    nav.replaceChildren(...parts);
+  }
+
+  function tile(k, yv, tv, pv, fmt) {
+    fmt = fmt || ((v) => num(v));
+    const changed = !same(yv, tv);
+    return `<div class="tile"><span class="k">${esc(k)}</span><span class="v${changed ? "" : " same"}">${esc(fmt(yv))}</span><span class="cmp">today ${esc(fmt(tv))} · plan ${esc(fmt(pv))}</span></div>`;
+  }
+
+  function itemTiles(id, Y, T, P) {
+    if (SLOT[id]) {
+      const y = Y.guns[id], t = T.guns[id], p = P.guns[id];
+      if (id === "InkRPG") {
+        return [
+          tile("Direct hit (with blast)", y.PerShotBody, t.PerShotBody, p.PerShotBody),
+          tile("Blast at the centre", y.Splash.Near, t.Splash.Near, p.Splash.Near),
+          tile("Rockets a minute", y.RocketsPerMinute, t.RocketsPerMinute, p.RocketsPerMinute, (v) => num(v, 1)),
+          tile("Wait between rockets", y.RocketCycle, t.RocketCycle, p.RocketCycle, (v) => `${num(v, 1)} s`),
+          tile("Blasts to splat (centre)", y.SplashOnlyHits, t.SplashOnlyHits, p.SplashOnlyHits),
+          tile("Reach", y.Reach, t.Reach, p.Reach, (v) => `${v} studs`),
+        ].join("");
+      }
+      return [
+        tile("Body splat", y.Body.TTK, t.Body.TTK, p.Body.TTK, sec),
+        tile("Headshot splat", y.Head.TTK, t.Head.TTK, p.Head.TTK, sec),
+        tile("Hits to splat (body / head)", `${y.Body.Shots} / ${y.Head.Shots}`, `${t.Body.Shots} / ${t.Head.Shots}`, `${p.Body.Shots} / ${p.Head.Shots}`, (v) => v),
+        tile("Damage a second", y.BurstDPS, t.BurstDPS, p.BurstDPS, (v) => num(v, 0)),
+        tile("Splats a magazine", y.MagKills, t.MagKills, p.MagKills, (v) => num(v, 1)),
+        tile("Ink a splat", y.InkPerBodyKill, t.InkPerBodyKill, p.InkPerBodyKill, (v) => num(v, 1)),
+        tile("Keeps its pace to", y.EffectiveRange, t.EffectiveRange, p.EffectiveRange, (v) => `${v} studs`),
+      ].join("");
+    }
+    const a = Y.abilities, b = T.abilities, c = P.abilities;
+    switch (id) {
+      case "InkGrenade": return [
+        tile("Damage at the centre", a.Grenade.Max, b.Grenade.Max, c.Grenade.Max),
+        tile("100+ damage within", a.Grenade.R100, b.Grenade.R100, c.Grenade.R100, (v) => `${v} studs`),
+        tile("Throws a minute", a.Grenade.PerMinute, b.Grenade.PerMinute, c.Grenade.PerMinute, (v) => num(v, 1)),
+        tile("AK hits after a centre hit", Y.combos[0].Finish.AK, T.combos[0].Finish.AK, P.combos[0].Finish.AK),
+      ].join("");
+      case "TidalSlam": return [
+        tile("Splats everyone within", a.TidalSlam.Lethal, b.TidalSlam.Lethal, c.TidalSlam.Lethal, (v) => `${v} studs`),
+        tile("Uses a minute", a.TidalSlam.UsesPerMinute, b.TidalSlam.UsesPerMinute, c.TidalSlam.UsesPerMinute, (v) => num(v, 1)),
+        tile("Kill zone", a.TidalSlam.LethalArea, b.TidalSlam.LethalArea, c.TidalSlam.LethalArea, (v) => `${num(v, 0)} studs²`),
+        tile("Damage taken mid-air", a.TidalSlam.Armor, b.TidalSlam.Armor, c.TidalSlam.Armor, (v) => `×${num(v)}`),
+      ].join("");
+      case "InkTempest": return [
+        tile("Splat standing under it", a.InkTempest.TTKUnder, b.InkTempest.TTKUnder, c.InkTempest.TTKUnder, (v) => `${num(v, 1)} s`),
+        tile("Walking out costs", a.InkTempest.EscapeDamage, b.InkTempest.EscapeDamage, c.InkTempest.EscapeDamage, (v) => `${v} HP`),
+        tile("Raining", a.InkTempest.Uptime * 100, b.InkTempest.Uptime * 100, c.InkTempest.Uptime * 100, (v) => `${num(v, 0)}% of the time`),
+        tile("Uses a minute", a.InkTempest.UsesPerMinute, b.InkTempest.UsesPerMinute, c.InkTempest.UsesPerMinute, (v) => num(v, 1)),
+      ].join("");
+      case "Melee": return [
+        tile("Swings to splat", a.Melee.Hits, b.Melee.Hits, c.Melee.Hits),
+        tile("Splat after the first hit", a.Melee.FromFirstHit, b.Melee.FromFirstHit, c.Melee.FromFirstHit, sec),
+        tile("Shotgun pump + swing", Y.combos[4].Finish.Melee <= 1 ? "splat" : "no splat", T.combos[4].Finish.Melee <= 1 ? "splat" : "no splat", P.combos[4].Finish.Melee <= 1 ? "splat" : "no splat", (v) => v),
+      ].join("");
+      case "Slide": return [
+        tile("Extra distance", a.Slide.ExtraDistance, b.Slide.ExtraDistance, c.Slide.ExtraDistance, (v) => `${v} studs`),
+        tile("Slides a minute", 60 / a.Slide.Cooldown, 60 / b.Slide.Cooldown, 60 / c.Slide.Cooldown, (v) => num(v, 0)),
+      ].join("");
+      case "Specials": return [
+        tile("Slam uses a minute", a.TidalSlam.UsesPerMinute, b.TidalSlam.UsesPerMinute, c.TidalSlam.UsesPerMinute, (v) => num(v, 1)),
+        tile("Tempest raining", a.InkTempest.Uptime * 100, b.InkTempest.Uptime * 100, c.InkTempest.Uptime * 100, (v) => `${num(v, 0)}%`),
+      ].join("");
+      case "Rules": return [
+        tile("AK body splat", Y.guns.InkAK.Body.TTK, T.guns.InkAK.Body.TTK, P.guns.InkAK.Body.TTK, sec),
+        tile("Full regen from 1 HP", (state.yours["Rules.HP"] - 1) / state.yours["Rules.RegenRate"] + state.yours["Rules.RegenDelay"], (TODAY["Rules.HP"] - 1) / TODAY["Rules.RegenRate"] + TODAY["Rules.RegenDelay"], (PLAN["Rules.HP"] - 1) / PLAN["Rules.RegenRate"] + PLAN["Rules.RegenDelay"], (v) => `${num(v, 1)} s`),
+        tile("AK reloads a full tank", state.yours["Rules.InkMax"] / (state.yours["InkAK.MagSize"] * state.yours["InkAK.InkPerRound"]), TODAY["Rules.InkMax"] / (TODAY["InkAK.MagSize"] * TODAY["InkAK.InkPerRound"]), PLAN["Rules.InkMax"] / (PLAN["InkAK.MagSize"] * PLAN["InkAK.InkPerRound"]), (v) => num(v, 1)),
+      ].join("");
+      default: return "";
+    }
+  }
+
+  // the passive's effect line, worked out from your numbers (what the build's generated text will say)
+  function passiveLine(k) {
+    const p = k.passive;
+    const base = S.apply(CURRENT, state.yours);
+    const def = p.weapon === "InkGrenade" ? base.SubWeaponConfig.Subs.InkGrenade : base.WeaponConfig.Weapons[p.weapon];
+    const v0 = p.path === "SwitchTime" ? base.WeaponConfig.Framework.Slots.SwitchTime : M.get(def, p.path);
+    const m = state.yours[k.id];
+    if (typeof v0 !== "number" || typeof m !== "number") return "";
+    const v1 = p.op === "*" ? v0 * m : v0 + m;
+    return `${p.path.split(".").pop()} ${num(v0, 3)} → ${num(v1, 3)}`;
+  }
+
+  function knobRow(k) {
+    const yv = state.yours[k.id], tv = TODAY[k.id], pv = PLAN[k.id];
+    const input = el("input", {
+      type: "number", id: `k-${k.id}`, step: k.step, min: k.min, max: k.max, inputmode: "decimal",
+      value: yv == null ? "" : String(yv), placeholder: k.optional ? "shared" : "",
+      class: same(yv, tv) ? "" : "changed", "aria-label": k.label,
+    });
+    input.addEventListener("input", () => {
+      const raw = input.value.trim();
+      let v = raw === "" ? (k.optional ? null : tv) : Number(raw);
+      if (raw !== "" && !isFinite(v)) return;
+      state.yours[k.id] = v;
+      state.touched = true;
+      input.classList.toggle("changed", !same(v, tv));
+      onValuesChanged();
+    });
+    const chips = el("div", null, [
+      k.code ? el("span", { class: "chip code", text: "new setting" }) : null,
+      k.owner ? el("span", { class: "chip owner", text: "your earlier pick", title: k.owner }) : null,
+    ]);
+    const passive = k.passive ? el("div", { class: "help", text: passiveLine(k) }) : null;
+    return el("tr", null, [
+      el("td", null, [el("div", { class: "label", text: k.label }), k.help ? el("div", { class: "help", text: k.help }) : null, passive,
+        k.why && !same(pv, tv) ? el("div", { class: "help", text: `Plan: ${k.why}` }) : null, k.owner ? el("div", { class: "help", text: k.owner }) : null, chips]),
+      el("td", { class: "n" }, [document.createTextNode(tv == null ? "shared" : num(tv, 3))]),
+      el("td", { class: `n plancell${same(pv, tv) ? "" : " diff"}` }, [document.createTextNode(pv == null ? "shared" : num(pv, 3))]),
+      el("td", { class: "n" }, [input, el("span", { class: "unit", text: k.unit || "" })]),
+      el("td", { class: "n" }, [
+        el("button", { class: "btn ghost", title: "Use today's number", "aria-label": `Use today's ${k.label}`, text: "↺", onclick: () => setKnob(k, tv) }),
+        same(pv, tv) ? null : el("button", { class: "btn ghost", title: "Use the plan's number", "aria-label": `Use the plan's ${k.label}`, text: "★", onclick: () => setKnob(k, pv) }),
+      ]),
+    ]);
+  }
+  function setKnob(k, v) {
+    state.yours[k.id] = v;
+    state.touched = true;
+    onValuesChanged(true);
+  }
+
+  function renderPanel() {
+    const it = ITEMS.find((i) => i.id === state.item);
+    const Y = compute("yours"), T = compute("today"), P = compute("plan");
+    const rows = KNOBS.filter((k) => k.item === it.id);
+    const panel = $("#item-panel");
+    const header = el("div", { class: "toolbar" }, [
+      el("div", { style: "display:grid;gap:2px;min-width:0" }, [el("h2", { text: it.name }), el("p", { class: "muted", text: it.blurb })]),
+      el("span", { style: "margin-left:auto" }),
+      el("button", { class: "btn", text: "Reset item to today", onclick: () => { rows.forEach((k) => { state.yours[k.id] = TODAY[k.id]; }); state.touched = true; onValuesChanged(true); } }),
+      rows.some((k) => !same(PLAN[k.id], TODAY[k.id])) ? el("button", { class: "btn", text: "Use the plan for this item", onclick: () => { rows.forEach((k) => { state.yours[k.id] = PLAN[k.id]; }); state.touched = true; onValuesChanged(true); } }) : null,
+    ]);
+    const tiles = el("div", { class: "tiles", html: itemTiles(it.id, Y, T, P) });
+    const table = el("table", { class: "knobs" }, [
+      el("thead", null, [el("tr", null, [el("th", { text: "Setting" }), el("th", { class: "n", text: "Today" }), el("th", { class: "n", text: "Plan" }), el("th", { class: "n", text: "Yours" }), el("th", { class: "n", text: "" })])]),
+      el("tbody", null, rows.map(knobRow)),
+    ]);
+    panel.replaceChildren(header, tiles, el("div", { class: "tablebox" }, [table]));
+  }
+
+  function checks() {
+    const v = state.yours, out = [];
+    const cfg = S.apply(CURRENT, v);
+    const w = cfg.WeaponConfig.Weapons;
+    const order = [["InkShotgun", w.InkShotgun.Range], ["InkPistol", w.InkPistol.Range], ["InkAK", w.InkAK.Range], ["InkBurstRifle", w.InkBurstRifle.Range], ["InkSniper", w.InkSniper.Charger.RangeMax]];
+    const ordered = order.every((e, i) => i === 0 || order[i - 1][1] < e[1]);
+    out.push([ordered, `Range order Shotgun < Pistol < AK < Burst Rifle < Sniper (${order.map((e) => e[1]).join(" < ")})`]);
+    const sky = ["InkAK", "InkPistol", "InkBurstRifle"].map((id) => [id, Math.round(M.maxReach(w[id]))]);
+    out.push([sky.every((s) => s[1] < w.InkSniper.Charger.RangeMax), `Shots into the sky end before the Sniper's ${w.InkSniper.Charger.RangeMax} studs (${sky.map((s) => `${NAME[s[0]]} ${s[1]}`).join(", ")})`]);
+    const g = cfg.SubWeaponConfig.Subs.InkGrenade;
+    out.push([g.InkCost <= v["Rules.InkMax"], `A grenade (${g.InkCost} ink) fits in the tank (${v["Rules.InkMax"]})`]);
+    out.push([g.Blast.FullDamageRadius < g.Blast.Radius, "Grenade full-damage circle sits inside its blast"]);
+    const slam = cfg.SpecialConfig.Specials.TidalSlam.Blast;
+    out.push([slam.KillRadius <= slam.Radius, "Tidal Slam kill radius sits inside its shockwave"]);
+    out.push([slam.DamageMax >= v["Rules.HP"], `Tidal Slam's inner damage (${slam.DamageMax}) still splats (${v["Rules.HP"]} HP)`]);
+    const f = w.InkShotgun.Falloff;
+    out.push([f.Start < f.End, "Shotgun falloff starts before it ends"]);
+    const Y = compute("yours");
+    out.push([Y.guns.InkRPG.PerShotBody >= v["Rules.HP"], `A direct RPG hit splats (${Y.guns.InkRPG.PerShotBody} with its blast)`]);
+    out.push([Y.combos[4].Finish.Melee <= 1, `A Shotgun pump + one melee swing splats (${Y.combos[4].Damage} + ${v["Melee.Damage"]})`]);
+    const outOfRange = KNOBS.filter((k) => typeof v[k.id] === "number" && (v[k.id] < k.min || v[k.id] > k.max));
+    out.push([outOfRange.length === 0, outOfRange.length ? `Outside the sensible range: ${outOfRange.map((k) => k.label).join(", ")}` : "Every number is inside its sensible range"]);
+    $("#checks").replaceChildren(...out.map(([ok, text]) => el("div", { class: `check${ok ? "" : " bad"}`, text })));
+  }
+
+  function renderEditor() {
+    renderNav();
+    renderPanel();
+    const T = compute("today"), P = compute("plan"), Y = compute("yours");
+    stripChart($("#strip-editor"), [{ label: "Today", winners: T.winners }, { label: "Plan", winners: P.winners }, { label: "Yours", winners: Y.winners }]);
+    legend($("#legend-strip-2"), PRIMARY);
+    ttkChart($("#ttk-yours"), Y, T);
+    const lg = $("#legend-ttk-2");
+    lg.dataset.noreach = "1";
+    legend(lg, LINES);
+    checks();
+  }
+
+  // ------------------------------------------------------------------ build tab
+  function luaText() {
+    const which = state.luaSource;
+    const vals = which === "today" ? TODAY : which === "plan" ? PLAN : state.yours;
+    const stamp = new Date().toISOString().slice(0, 10);
+    return S.toLua(CURRENT, vals, { source: which === "today" ? "Today" : which === "plan" ? "Plan" : "Yours", stamp });
+  }
+  function renderBuild() {
+    $("#lua-preview").textContent = luaText();
+    document.querySelectorAll("#lua-source button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.luaSource ? "true" : "false"));
+    $("#dl-lua").hidden = !state.downloads;
+  }
+
+  // ------------------------------------------------------------------ tabs and redraws
+  function render() {
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === state.tab ? "true" : "false"));
+    ["plan", "editor", "build"].forEach((v) => { $(`#view-${v}`).hidden = state.tab !== v; });
+    document.querySelectorAll(".aimerr").forEach((n) => { n.textContent = `${num(state.settings.wobble)}°`; });
+    if (state.tab === "plan") renderPlan();
+    if (state.tab === "editor") renderEditor();
+    if (state.tab === "build") renderBuild();
+  }
+  let redrawTimer = null;
+  function onValuesChanged(full) {
+    clearTimeout(redrawTimer);
+    redrawTimer = setTimeout(() => {
+      if (state.tab === "editor") {
+        renderNav();
+        if (full) renderPanel();
+        else {
+          const Y = compute("yours"), T = compute("today"), P = compute("plan");
+          const tiles = $("#item-panel .tiles");
+          if (tiles) tiles.innerHTML = itemTiles(state.item, Y, T, P);
+        }
+        const T = compute("today"), P = compute("plan"), Y = compute("yours");
+        stripChart($("#strip-editor"), [{ label: "Today", winners: T.winners }, { label: "Plan", winners: P.winners }, { label: "Yours", winners: Y.winners }]);
+        ttkChart($("#ttk-yours"), Y, T);
+        checks();
+      } else render();
+    }, full ? 0 : 220);
+    scheduleSave();
+  }
+
+  function setTab(tab, push) {
+    state.tab = ["plan", "editor", "build"].includes(tab) ? tab : "plan";
+    if (push && location.hash !== `#${state.tab}`) history.replaceState(null, "", `#${state.tab}`);
+    render();
+  }
+
+  // ------------------------------------------------------------------ saving (db) and the browser fallback
+  const LOCAL_KEY = "inkshot-balance-yours-v1";
+  function setStatus(kind, text) {
+    $("#save-dot").className = `dot${kind ? " " + kind : ""}`;
+    $("#save-text").textContent = text;
+  }
+  function cleanValues(vals) {
+    const out = {};
+    KNOBS.forEach((k) => { const v = vals[k.id]; out[k.id] = typeof v === "number" && isFinite(v) ? v : null; });
+    return out;
+  }
+  let saveTimer = null, saving = false, again = false, savePending = false;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    savePending = true;
+    setStatus("busy", "Saving…");
+    saveTimer = setTimeout(save, 900);
+  }
+  async function save() {
+    savePending = false;
+    const body = { values: cleanValues(state.yours), from: state.from, updatedAt: new Date().toISOString(), knobs: KNOBS.length, version: 1 };
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(body)); } catch (e) { /* private window: fine */ }
+    if (!state.db || state.canWrite === false) {
+      setStatus("", state.db ? "Not saved: view only" : "Saved in this browser only");
+      return;
+    }
+    if (saving) { again = true; return; }
+    saving = true;
+    try {
+      await state.db.doc("sheets/yours").set(body);
+      setStatus("ok", `Your numbers saved ${hhmm(new Date())}`);
+    } catch (e) {
+      if (e && e.code === "invalid_argument") { state.canWrite = false; $("#readonly-banner").hidden = false; setStatus("", "Not saved: view only"); }
+      else if (e && e.code === "unavailable") { setTimeout(save, 1500 + Math.random() * 1000); }
+      else setStatus("", "Not saved. Your numbers stay in this tab.");
+    } finally {
+      saving = false;
+      if (again) { again = false; save(); }
+    }
+  }
+  let pickTimer = null;
+  function savePicks() {
+    clearTimeout(pickTimer);
+    pickTimer = setTimeout(async () => {
+      if (!state.db || state.canWrite === false) return;
+      try { await state.db.doc("sheets/decisions").set({ picks: Object.assign({}, state.picks), updatedAt: new Date().toISOString() }); }
+      catch (e) { if (e && e.code === "invalid_argument") { state.canWrite = false; $("#readonly-banner").hidden = false; } }
+    }, 500);
+  }
+
+  function adoptSaved(data, source) {
+    if (!data || typeof data.values !== "object") return false;
+    const vals = Object.assign({}, TODAY);
+    KNOBS.forEach((k) => { if (k.id in data.values) vals[k.id] = data.values[k.id] == null ? (k.optional ? null : TODAY[k.id]) : data.values[k.id]; });
+    state.yours = vals;
+    state.from = data.from || "Plan";
+    state.touched = true;
+    if (data.updatedAt) setStatus("ok", `Your numbers (${source}) from ${hhmm(new Date(data.updatedAt))}`);
+    return true;
+  }
+
+  async function connect() {
+    // a draft from this browser first (if the page cannot reach its store)
+    try {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (raw) { adoptSaved(JSON.parse(raw), "this browser"); render(); }
+    } catch (e) { /* none */ }
+    const claude = window.claude;
+    if (!claude || typeof claude.use !== "function") { setStatus("", "Saved in this browser only"); return; }
+    const [db, user, downloads] = await Promise.all([claude.use("db"), claude.use("user"), claude.use("downloads")]);
+    state.downloads = downloads;
+    if (state.tab === "build") renderBuild();
+    if (!db) { setStatus("", "Saved in this browser only"); return; }
+    state.db = db;
+    if (user) {
+      try { state.canWrite = await user.canEdit(); } catch (e) { state.canWrite = null; }
+      if (state.canWrite === false) { $("#readonly-banner").hidden = false; setStatus("", "View only"); }
+    }
+    let first = true;
+    const timer = setTimeout(() => { if (first) setStatus("", "Saved numbers can't be reached yet"); }, 10000);
+    db.doc("sheets/yours").onSnapshot((snap) => {
+      if (snap.metadata && snap.metadata.hasPendingWrites) return;
+      if (first && !snap.metadata.fromCache) { first = false; clearTimeout(timer); }
+      if (snap.exists) {
+        const data = snap.data();
+        const mine = JSON.stringify(cleanValues(state.yours)) === JSON.stringify(data.values);
+        if (!mine && !saving && !savePending) { adoptSaved(data, "saved"); render(); }
+        else if (mine) setStatus("ok", `Your numbers saved ${data.updatedAt ? hhmm(new Date(data.updatedAt)) : ""}`);
+      } else if (!state.touched) {
+        setStatus("", "Your numbers: a copy of the plan");
+      }
+    }, () => { clearTimeout(timer); setStatus("", "Saving is unavailable right now"); });
+    db.doc("sheets/decisions").onSnapshot((snap) => {
+      if (snap.metadata && snap.metadata.hasPendingWrites) return;
+      if (snap.exists && snap.data().picks) {
+        state.picks = Object.assign({}, snap.data().picks);
+        if (state.tab === "plan") renderDecisions();
+      }
+    }, () => {});
+  }
+
+  // ------------------------------------------------------------------ wiring
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => setTab(t.dataset.tab, true)));
+  window.addEventListener("hashchange", () => setTab(location.hash.slice(1), false));
+  function segWire(id, onPick) {
+    $(id).querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+      onPick(b.dataset.v);
+    }));
+  }
+  segWire("#aim-seg", (v) => { state.settings.aim = v; render(); });
+  segWire("#zoom-seg", (v) => { state.settings.zoom = v === "zoom"; render(); });
+  segWire("#lua-source", (v) => { state.luaSource = v; renderBuild(); });
+  let wobbleTimer = null;
+  $("#wobble").addEventListener("input", (e) => {
+    state.settings.wobble = Number(e.target.value);
+    $("#wobble-v").textContent = `${num(state.settings.wobble)}°`;
+    clearTimeout(wobbleTimer);
+    wobbleTimer = setTimeout(render, 250);
+  });
+  function askReplace(label, vals, from) {
+    const slot = $("#confirm-slot");
+    slot.replaceChildren(el("span", { class: "inline-confirm" }, [
+      document.createTextNode(`Replace your numbers with ${label}?`),
+      el("button", { class: "btn", text: "Replace", onclick: () => { state.yours = Object.assign({}, vals); state.from = from; state.touched = true; slot.replaceChildren(); onValuesChanged(true); } }),
+      el("button", { class: "btn ghost", text: "Cancel", onclick: () => slot.replaceChildren() }),
+    ]));
+  }
+  $("#from-today").addEventListener("click", () => askReplace("today's", TODAY, "Today"));
+  $("#from-plan").addEventListener("click", () => askReplace("the plan's", PLAN, "Plan"));
+  $("#copy-lua").addEventListener("click", () => {
+    const text = luaText();
+    const msg = $("#copy-msg");
+    const fallback = () => {
+      const range = document.createRange();
+      range.selectNodeContents($("#lua-preview"));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      msg.textContent = "Selected: press Ctrl+C / Cmd+C to copy.";
+    };
+    try {
+      navigator.clipboard.writeText(text).then(() => { msg.textContent = "Copied. Paste it into ReplicatedStorage.Shared.Config.BalanceConfig."; }, fallback);
+    } catch (e) { fallback(); }
+  });
+  $("#dl-lua").addEventListener("click", async () => {
+    const msg = $("#copy-msg");
+    if (!state.downloads) return;
+    try { await state.downloads.save({ filename: "BalanceConfig.lua.txt", data: luaText() }); msg.textContent = "Saved."; }
+    catch (e) { msg.textContent = e && e.code === "declined" ? "Download cancelled." : "Download isn't available here; use Copy."; }
+  });
+  let resizeTimer = null;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 200); });
+
+  setTab(location.hash.slice(1) || "plan", false);
+  connect();
+})();
+</script>

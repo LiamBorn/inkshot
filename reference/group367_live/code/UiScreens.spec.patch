@@ -1,0 +1,52 @@
+--- UiScreens.spec (before)
++++ UiScreens.spec (Group 367 live)
+@@ -2,7 +2,8 @@
+ -- UIKit/UiScreens (Chat 30): the z-order / transition policy of the 12 designer screens, the
+ -- script-free cloning (on detached clones of the authored screens; StarterGui.UI is only read), the
+ -- template lookup, engine-copy cleanup, transition bookkeeping, and the authored-template contract the
+--- kit relies on (InkSplatterScreen splats, Lobby drips, JudgingScreen BigText, design sizes).
++-- kit relies on (InkSplatterScreen splats, the Lobby's buttons / plates / coin rows, JudgingScreen BigText,
++-- design sizes).
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local StarterGui = game:GetService("StarterGui")
+@@ -268,15 +269,32 @@
+ 			end
+ 		end)
+ 
+-		t.it("the Lobby buttons and plates carry drips; JudgingScreen has BigText containers", function()
+-			local lobby = authored:FindFirstChild("LobbyScreen") :: Instance
+-			local withDrips = 0
+-			for _, item in lobby:GetDescendants() do
+-				if item:IsA("GuiButton") and item:FindFirstChild("Drip1") ~= nil and item:FindFirstChild("Drip2") ~= nil then
+-					withDrips += 1
++		t.it("the Lobby has its side buttons, titled plates with pill labels and coin rows; JudgingScreen has BigText containers", function()
++			-- (Figma Group 367, 2026-10-05; Group 315's buttons carried drips instead)
++			local lobby = authored:FindFirstChild("LobbyScreen") :: Instance
++			local function at(path: string): Instance?
++				local current: Instance? = lobby
++				for part in string.gmatch(path, "[^%.]+") do
++					current = if current ~= nil then current:FindFirstChild(part) else nil
+ 				end
++				return current
+ 			end
+-			t.expect(withDrips).toBe(6)
++			for _, name in { "LoadoutBtn", "ShopBtn", "InventoryBtn" } do
++				local button = at("Screen.SideButtons." .. name)
++				t.expect(button ~= nil and button:IsA("GuiButton")).toBe(true)
++			end
++			for _, name in { "OrangePlate", "LimePlate", "PurplePlate" } do
++				local plate = at("Screen.BottomPlates." .. name)
++				t.expect(plate ~= nil and plate:IsA("GuiButton")).toBe(true)
++				t.expect(at("Screen.BottomPlates." .. name .. ".Title")).never.toBeNil()
++				local label = at("Screen.BottomPlates." .. name .. ".Pill.PressF")
++				t.expect(label ~= nil and label:IsA("TextLabel")).toBe(true)
++			end
++			for _, name in { "Gems", "Coins" } do
++				t.expect(at("Screen.Currency." .. name .. ".Counter")).never.toBeNil()
++				local add = at("Screen.Currency." .. name .. ".AddBtn")
++				t.expect(add ~= nil and add:IsA("GuiButton")).toBe(true)
++			end
+ 			local judging = authored:FindFirstChild("JudgingScreen") :: Instance
+ 			local containers = 0
+ 			for _, item in judging:GetDescendants() do

@@ -1,0 +1,38 @@
+[
+ {
+  "old_string": "\tA real PartyScreen binder on a copy of StarterGui.UI.PartyScreen (skips when the template is missing).\n]]",
+  "new_string": "\tA real PartyScreen binder on a copy of StarterGui.UI.PartyScreen (skips when the template is missing).\n\t(2026-11-17, Party Invite go-live) the same cases run on both designs: the live template and the other one in Drafts\n\t(PartyScreen_PartyUI = the PartyUI rollback, PartyScreen_PartyInvite before the swap), through the dispatcher.\n]]"
+ },
+ {
+  "old_string": "\nlocal function world(): any\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n\tlocal live = if ui ~= nil then ui:FindFirstChild(\"PartyScreen\") else nil\n\tif live == nil or not live:IsA(\"ScreenGui\") then",
+  "new_string": "\n-- \"live\": StarterGui.UI.PartyScreen; \"other\": the other design parked in Drafts\nlocal function source(which: string): Instance?\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n\tlocal live = if ui ~= nil then ui:FindFirstChild(\"PartyScreen\") else nil\n\tif which == \"live\" or live == nil then\n\t\treturn live\n\tend\n\tlocal drafts = ui:FindFirstChild(\"Drafts\")\n\tlocal want = if live:GetAttribute(\"Version\") == \"PartyInvite\" then \"PartyScreen_PartyUI\" else \"PartyScreen_PartyInvite\"\n\treturn if drafts ~= nil then drafts:FindFirstChild(want) else nil\nend\n\nlocal function world(which: string): any\n\tlocal live = source(which)\n\tif live == nil or not live:IsA(\"ScreenGui\") then"
+ },
+ {
+  "old_string": "\t})\n\tw.Grid = find(gui, \"Board.InviteColumn.Grid\")\n\tw.State = PartyModel.state(nil, 1)",
+  "new_string": "\t})\n\tw.Grid = find(gui, \"Board.InviteColumn.Grid\") or find(gui, \"Screen.Board.Grid\")\n\tw.State = PartyModel.state(nil, 1)"
+ },
+ {
+  "old_string": "\n\tt.describe(\"client_ui_lobby#1: invite cards go with their connections\", function()\n\t\tt.it(\"a new list: 20 cards shown and removed leave the connection and instance counts as they were\", function()\n\t\t\tlocal w = world()\n\t\t\tif w == nil then",
+  "new_string": "\n\tfor _, which in { \"live\", \"other\" } do\n\tt.describe(\"client_ui_lobby#1: invite cards go with their connections (\" .. which .. \" design)\", function()\n\t\tt.it(\"a new list: 20 cards shown and removed leave the connection and instance counts as they were\", function()\n\t\t\tlocal w = world(which)\n\t\t\tif w == nil then"
+ },
+ {
+  "old_string": "\t\t\tfor _, card in old do\n\t\t\t\tt.expect(#card.Connections).toBe(1)\n\t\t\tend",
+  "new_string": "\t\t\tfor _, card in old do\n\t\t\t\tt.expect(#card.Connections >= 1).toBe(true) -- (PartyInvite: the click + its hover look)\n\t\t\tend"
+ },
+ {
+  "old_string": "\t\tt.it(\"a tab switch, twice: the counts stay where they were\", function()\n\t\t\tlocal w = world()\n\t\t\tif w == nil then",
+  "new_string": "\t\tt.it(\"a tab switch, twice: the counts stay where they were\", function()\n\t\t\tlocal w = world(which)\n\t\t\tif w == nil then"
+ },
+ {
+  "old_string": "\t\tt.it(\"Destroy lets go of the cards on screen too\", function()\n\t\t\tlocal w = world()\n\t\t\tif w == nil then",
+  "new_string": "\t\tt.it(\"Destroy lets go of the cards on screen too\", function()\n\t\t\tlocal w = world(which)\n\t\t\tif w == nil then"
+ },
+ {
+  "old_string": "\t\tt.it(\"a card's click still reaches the controller (INVITE)\", function()\n\t\t\tlocal w = world()\n\t\t\tif w == nil then",
+  "new_string": "\t\tt.it(\"a card's click still reaches the controller (INVITE)\", function()\n\t\t\tlocal w = world(which)\n\t\t\tif w == nil then"
+ },
+ {
+  "old_string": "\t\tend)\n\tend)\nend\n",
+  "new_string": "\t\tend)\n\tend)\n\tend\nend\n"
+ }
+]

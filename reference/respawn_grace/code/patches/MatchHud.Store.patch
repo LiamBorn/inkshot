@@ -1,0 +1,29 @@
+--- before/MatchHud.Store.lua	2026-10-11 20:44:42
++++ after/MatchHud.Store.lua	2026-10-11 21:05:57
+@@ -37,7 +37,8 @@
+ 	TeamId: number,
+ 	PaintOwnerId: number,
+ 	Alive: boolean,
+-	RespawnAt: number?,
++	RespawnAt: number?, -- the automatic respawn (ServerTime)
++	RespawnReadyAt: number?, -- (2026-10-11, respawn grace) the death screen's countdown ends, RESPAWN NOW from here
+ 	State: number, -- (2026-10-06) CharacterState id (EnemyBars: no bar over an enemy swimming in its ink)
+ 	HP: number,
+ 	MaxHP: number,
+@@ -177,6 +178,7 @@
+ 		PaintOwnerId = 0,
+ 		Alive = true,
+ 		RespawnAt = nil,
++		RespawnReadyAt = nil,
+ 		State = 0,
+ 		HP = 200,
+ 		MaxHP = 200,
+@@ -227,6 +229,8 @@
+ 		return set("Alive", value ~= false)
+ 	elseif name == ATTR.RespawnAt then
+ 		return set("RespawnAt", num(value))
++	elseif name == ATTR.RespawnReadyAt then
++		return set("RespawnReadyAt", num(value)) -- (2026-10-11)
+ 	elseif name == ATTR.State then
+ 		return set("State", num(value) or 0)
+ 	elseif name == ATTR.HP then

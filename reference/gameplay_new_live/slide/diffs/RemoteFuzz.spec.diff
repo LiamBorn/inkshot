@@ -1,0 +1,31 @@
+--- before/RemoteFuzz.spec.lua	2026-10-14 19:10:01
++++ after/RemoteFuzz.spec.lua	2026-10-14 19:24:46
+@@ -61,6 +61,9 @@
+ 	RequestLeaveQueue = READY_SHAPE,
+ 	RequestPaintSnapshot = READY_SHAPE,
+ 	RequestRespawnNow = READY_SHAPE, -- refused: the Studio player is alive (no respawn pending)
++	-- (2026-10-14, GameplayNew slide) an empty payload (Shared/Movement/Slide.validateRequest); at most it grants a slide's
++	-- short speed envelope (nothing persisted), refused within the server cooldown or outside a kid state
++	RequestSlide = READY_SHAPE,
+ 	RequestCharacterState = {
+ 		Fields = {
+ 			field("Seq", "int", UNCOMMITTED_SEQ),
+@@ -265,6 +268,18 @@
+ 	-- (Inventory build) ConsumableService. Persisted (it spends an item): an unknown item (refused Unknown, reported) and
+ 	-- Slot 99 (refused by the validator); no field mutation can name a real item.
+ 	RequestUseItem = { Fields = { field("ItemId", "string", "QaNoSuchItem"), field("Slot", "int", 99, true) } },
++	-- (2026-10-14, GameplayNew quick melee) WeaponService/Melee: ClientTime 0 is refused (ClockSkew, checked before the
++	-- Seq, so nothing is committed) and Seq 1000000 is a SequenceJump: no single mutation starts a swing.
++	RequestMelee = {
++		Fields = {
++			field("Seq", "int", UNCOMMITTED_SEQ),
++			field("ClientTime", "number", 0),
++			field("Direction", "unit", Vector3.new(0, 0, -1)),
++		},
++	},
++	-- (2026-10-14, GameplayNew emote session) EmoteService: Index 99 is refused by its validator (0..6). Cosmetic only
++	-- (Player attributes), nothing persisted.
++	RequestEmote = { Fields = { field("Index", "int", 99) } },
+ }
+ 
+ type Mutation = { Name: string, Make: () -> any }

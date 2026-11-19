@@ -1,0 +1,479 @@
+<title>InkShot Audit Progress</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column. A match-end style "judging bar" for the 379 findings, then three status panels
+   (done / working on / left), then the audit plan section by section, then every finding with filters. */
+:root {
+  --paper: #F3F4F7;
+  --surface: #FFFFFF;
+  --ink: #15171D;
+  --muted: #5A6070;
+  --line: #DFE2E8;
+  --accent: #CF2B67;
+  --done: #1B7F52;
+  --closed: #6FAE8E;
+  --work: #B86F00;
+  --you: #2D57C9;
+  --later: #858B97;
+  --done-bg: #E3F2EA;
+  --work-bg: #FAEFD9;
+  --you-bg: #E5EBFA;
+  --later-bg: #EBEDF0;
+  --chip-ink-done: #145C3C;
+  --chip-ink-work: #7A4A00;
+  --chip-ink-you: #1F3F94;
+  --chip-ink-later: #4B505B;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F1115; --surface: #171A21; --ink: #E8EAF0; --muted: #A1A7B5; --line: #2A2F3A; --accent: #FF6198;
+    --done: #3DBA82; --closed: #7FB99B; --work: #EFA23A; --you: #85A3FF; --later: #8E94A0;
+    --done-bg: #14291F; --work-bg: #2D2210; --you-bg: #18213B; --later-bg: #23262D;
+    --chip-ink-done: #8FE0BA; --chip-ink-work: #F7C77F; --chip-ink-you: #B9CBFF; --chip-ink-later: #C2C7D0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F1115; --surface: #171A21; --ink: #E8EAF0; --muted: #A1A7B5; --line: #2A2F3A; --accent: #FF6198;
+  --done: #3DBA82; --closed: #7FB99B; --work: #EFA23A; --you: #85A3FF; --later: #8E94A0;
+  --done-bg: #14291F; --work-bg: #2D2210; --you-bg: #18213B; --later-bg: #23262D;
+  --chip-ink-done: #8FE0BA; --chip-ink-work: #F7C77F; --chip-ink-you: #B9CBFF; --chip-ink-later: #C2C7D0;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+  display: grid; gap: 40px;
+}
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 800; line-height: 1.05; }
+h2 { font-size: 24px; font-weight: 800; line-height: 1.15; }
+h3 { font-size: 17px; font-weight: 600; line-height: 1.25; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px;
+}
+.eyebrow { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Header */
+.head { display: grid; gap: 14px; }
+.head .lede { max-width: 68ch; font-size: 16px; }
+.metaline { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 14px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.pill.paused { background: var(--work-bg); color: var(--chip-ink-work); }
+.pill.paused::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--work); }
+.pill.nopub { background: var(--later-bg); color: var(--chip-ink-later); }
+.pill.done { background: var(--done-bg); color: var(--chip-ink-done); }
+.pill.done::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--done); }
+
+/* Judging bar */
+.judge { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; }
+.judge-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.big { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 6vw, 52px); line-height: 1; }
+.big small { font-size: 0.42em; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.bar { display: flex; height: 30px; border-radius: 999px; overflow: hidden; background: var(--later-bg); }
+.bar.thin { height: 10px; }
+.seg { height: 100%; min-width: 0; }
+.seg.fixed { background: var(--done); }
+.seg.closed { background: var(--closed); }
+.seg.in_progress { background: var(--work); }
+.seg.left_user { background: var(--you); }
+.seg.left_later, .seg.open { background: var(--later); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend b { font-family: var(--mono); font-weight: 600; }
+.areas { display: grid; gap: 8px; }
+.area-row { display: grid; grid-template-columns: minmax(110px, 160px) 1fr auto; gap: 12px; align-items: center; font-size: 14px; }
+.area-row .num { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.sev-line { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; }
+
+/* Three panels */
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; min-width: 0; border-top: 5px solid var(--later); }
+.panel.p-done { border-top-color: var(--done); }
+.panel.p-work { border-top-color: var(--work); }
+.panel.p-left { border-top-color: var(--you); }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.panel-head .count { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.panel ul, .panel ol { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.panel li { padding-left: 2px; }
+.panel li::marker { color: var(--muted); }
+.job { display: grid; gap: 3px; }
+.job b { font-weight: 600; }
+.job .who { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.blocked { background: var(--work-bg); color: var(--chip-ink-work); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.subhead { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+
+/* Plan sections */
+.plan { display: grid; gap: 14px; }
+.sec { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.sec > summary { list-style: none; cursor: pointer; padding: 16px 18px; display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; }
+.sec > summary::-webkit-details-marker { display: none; }
+.sec > summary .tally { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.sec > summary .intro { grid-column: 1 / -1; font-size: 14px; color: var(--muted); max-width: 80ch; }
+.sec > summary h3::after { content: " ▸"; color: var(--muted); font-size: 14px; }
+.sec[open] > summary h3::after { content: " ▾"; }
+.rows { border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 14px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .item { font-weight: 600; }
+.row .note { color: var(--muted); font-size: 14px; }
+.row .owed { font-size: 14px; color: var(--chip-ink-you); }
+.row .owed::before { content: "Left: "; font-weight: 600; }
+.row .txt { display: grid; gap: 2px; min-width: 0; }
+
+.chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; align-self: start; justify-self: start; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.85; }
+.chip.fixed, .chip.closed { background: var(--done-bg); color: var(--chip-ink-done); }
+.chip.closed::before { background: transparent; border: 1.5px solid currentColor; width: 5px; height: 5px; }
+.chip.in_progress { background: var(--work-bg); color: var(--chip-ink-work); }
+.chip.left_user { background: var(--you-bg); color: var(--chip-ink-you); }
+.chip.left_later, .chip.open { background: var(--later-bg); color: var(--chip-ink-later); }
+.tally .chip { height: 22px; font-size: 12px; }
+
+/* Findings */
+.filters { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.seg-ctl { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg-ctl button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.seg-ctl button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.seg-ctl button .n { font-family: var(--mono); font-size: 12px; opacity: 0.75; margin-left: 4px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.filter-row label { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+select, input[type="search"] { font: inherit; font-size: 14px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0; }
+input[type="search"] { flex: 1 1 220px; }
+.shown { font-size: 13px; color: var(--muted); }
+.flist { display: grid; gap: 8px; }
+.f { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.f > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: 64px 92px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+.f > summary::-webkit-details-marker { display: none; }
+.f .sev { font-family: var(--mono); font-size: 12px; font-weight: 600; padding-top: 3px; }
+.f .sev.High { color: var(--accent); }
+.f .sev.Medium { color: var(--ink); }
+.f .sev.Low { color: var(--muted); }
+.f .fid { font-family: var(--mono); font-size: 12.5px; color: var(--muted); padding-top: 2px; white-space: nowrap; }
+.f .ftitle { font-weight: 600; min-width: 0; }
+.f .fnote { grid-column: 3 / -1; font-size: 14px; color: var(--muted); min-width: 0; }
+.f .fowed { grid-column: 3 / -1; font-size: 14px; color: var(--chip-ink-you); }
+.f .fowed::before { content: "Left: "; font-weight: 600; }
+.f .detail { border-top: 1px solid var(--line); padding: 12px 14px 14px; display: grid; gap: 8px; font-size: 14px; }
+.f .detail .k { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.f .detail p { max-width: 80ch; overflow-wrap: anywhere; }
+.empty { padding: 20px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }
+.foot { font-size: 13px; color: var(--muted); display: grid; gap: 6px; max-width: 80ch; }
+
+@media (max-width: 860px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .wrap { gap: 32px; padding-block: 20px 48px; }
+  .row { grid-template-columns: minmax(0, 1fr); padding: 12px 14px; }
+  .area-row { grid-template-columns: 1fr auto; }
+  .area-row .bar { grid-column: 1 / -1; grid-row: 2; }
+  .f > summary { grid-template-columns: auto minmax(0, 1fr); }
+  .f .sev { grid-column: 1; }
+  .f .fid { grid-column: 2; justify-self: start; }
+  .f .ftitle { grid-column: 1 / -1; }
+  .f > summary .chip { grid-column: 1 / -1; }
+  .f .fnote, .f .fowed { grid-column: 1 / -1; }
+  .sec > summary { grid-template-columns: minmax(0, 1fr); }
+  .sec > summary .tally { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seg { transition: width 0.4s ease; }
+}
+</style>
+
+<div class="wrap">
+  <header class="head" id="top">
+    <div class="eyebrow">InkShot Code Audit · progress</div>
+    <h1>Audit progress</h1>
+    <p class="lede">The co-owner's audit of the WIP place found 379 problems. This page follows the audit plan section by section and says, for each item, whether it is done, being worked on, or still left.</p>
+    <div class="metaline">
+      <span class="pill paused" id="pausedPill"></span>
+      <span class="pill nopub">Nothing published</span>
+      <a id="planLink" target="_blank" rel="noopener">Open the original audit plan ↗</a>
+    </div>
+  </header>
+
+  <section class="judge" aria-labelledby="judgeTitle">
+    <div class="judge-top">
+      <h2 id="judgeTitle">The 379 findings</h2>
+      <div class="big" id="bigDone"></div>
+    </div>
+    <div class="bar" id="mainBar" role="img"></div>
+    <div class="legend" id="mainLegend"></div>
+    <div class="sev-line" id="sevLine"></div>
+    <div class="areas" id="areaRows" aria-label="Findings by area"></div>
+  </section>
+
+  <section aria-labelledby="boardTitle" style="display:grid;gap:16px">
+    <h2 id="boardTitle">Where it stands</h2>
+    <div class="board">
+      <div class="panel p-done" id="panelDone"></div>
+      <div class="panel p-work" id="panelWork"></div>
+      <div class="panel p-left" id="panelLeft"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="planTitle" class="plan">
+    <h2 id="planTitle">The plan, section by section</h2>
+    <p class="muted" style="max-width:80ch">Same order as the audit plan. Open a section to see each of its items.</p>
+    <div class="plan" id="planSections"></div>
+  </section>
+
+  <section aria-labelledby="findTitle" style="display:grid;gap:14px">
+    <h2 id="findTitle">Every finding</h2>
+    <div class="filters">
+      <div class="seg-ctl" id="statusCtl" role="group" aria-label="Filter by status"></div>
+      <div class="filter-row">
+        <label for="sevSel">Severity
+          <select id="sevSel">
+            <option value="">All</option><option>High</option><option>Medium</option><option>Low</option>
+          </select>
+        </label>
+        <label for="areaSel">Area <select id="areaSel"><option value="">All areas</option></select></label>
+        <input type="search" id="q" placeholder="Search title, note, script" aria-label="Search findings">
+      </div>
+      <div class="shown" id="shown" aria-live="polite"></div>
+    </div>
+    <div class="flist" id="flist"></div>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<script type="application/json" id="findings-data">__FINDINGS__</script>
+<script type="application/json" id="plan-data">__PLAN__</script>
+<script>
+(function () {
+  "use strict";
+  var F = JSON.parse(document.getElementById("findings-data").textContent);
+  var P = JSON.parse(document.getElementById("plan-data").textContent);
+
+  var ORDER = ["fixed", "closed", "in_progress", "left_user", "left_later", "open"];
+  var LABEL = { fixed: "Fixed", closed: "Closed", in_progress: "Working on", left_user: "For you", left_later: "Later", open: "Not started" };
+  var GROUP = { fixed: "done", closed: "done", in_progress: "work", left_user: "left", left_later: "left", open: "left" };
+  var AREAS = P.areas; // [[key, name]]
+  var AREA_NAME = {}; AREAS.forEach(function (a) { AREA_NAME[a[0]] = a[1]; });
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function chip(st, label) { return el("span", "chip " + st, label || LABEL[st]); }
+  function count(list) {
+    var c = { total: list.length }; ORDER.forEach(function (s) { c[s] = 0; });
+    list.forEach(function (f) { c[f.st] = (c[f.st] || 0) + 1; });
+    c.done = c.fixed + c.closed; c.work = c.in_progress; c.left = c.left_user + c.left_later + c.open;
+    return c;
+  }
+  function bar(c, thin) {
+    var b = el("div", "bar" + (thin ? " thin" : ""));
+    ORDER.forEach(function (s) {
+      if (!c[s]) return;
+      var seg = el("div", "seg " + s);
+      seg.style.width = (100 * c[s] / c.total) + "%";
+      seg.title = LABEL[s] + ": " + c[s];
+      b.appendChild(seg);
+    });
+    return b;
+  }
+
+  // Header
+  var pill = document.getElementById("pausedPill"); pill.textContent = P.pausedText; pill.className = "pill " + (P.pillClass || "paused");
+  var pl = document.getElementById("planLink"); pl.href = P.planUrl;
+
+  // Judging bar
+  var all = count(F);
+  var big = document.getElementById("bigDone");
+  big.textContent = all.done;
+  var sm = el("small", null, "of " + all.total + " done"); big.appendChild(sm);
+  var mainBarEl = bar(all);
+  mainBarEl.id = "mainBar"; mainBarEl.setAttribute("role", "img");
+  mainBarEl.setAttribute("aria-label", ORDER.filter(function (s) { return all[s]; }).map(function (s) { return LABEL[s] + " " + all[s]; }).join(", "));
+  document.getElementById("mainBar").replaceWith(mainBarEl);
+  var lg = document.getElementById("mainLegend");
+  ORDER.forEach(function (s) {
+    if (!all[s]) return;
+    var sp = el("span"); var i = el("i"); i.className = "seg " + s; sp.appendChild(i);
+    sp.appendChild(el("b", null, String(all[s]))); sp.appendChild(document.createTextNode(" " + LABEL[s].toLowerCase()));
+    lg.appendChild(sp);
+  });
+  var sl = document.getElementById("sevLine");
+  ["High", "Medium", "Low"].forEach(function (sev) {
+    var c = count(F.filter(function (f) { return f.s === sev; }));
+    var sp = el("span");
+    sp.appendChild(el("b", null, sev + " "));
+    sp.appendChild(el("span", "mono", c.done + " / " + c.total));
+    sp.appendChild(document.createTextNode(" done" + (c.work ? ", " + c.work + " working on" : "") + (c.left ? ", " + c.left + " left" : "")));
+    sl.appendChild(sp);
+  });
+  var ar = document.getElementById("areaRows");
+  AREAS.forEach(function (a) {
+    var c = count(F.filter(function (f) { return f.a === a[0]; }));
+    var r = el("div", "area-row");
+    r.appendChild(el("span", null, a[1]));
+    var b = bar(c, true); b.setAttribute("role", "img");
+    b.setAttribute("aria-label", a[1] + ": " + c.done + " of " + c.total + " done");
+    r.appendChild(b);
+    r.appendChild(el("span", "num", c.done + " / " + c.total + " done"));
+    ar.appendChild(r);
+  });
+
+  // Panels
+  function fill(text) {
+    return text.replace(/\{(\w+)\}/g, function (m, k) { return all[k] !== undefined ? String(all[k]) : m; });
+  }
+  (function () {
+    var p = document.getElementById("panelDone");
+    var h = el("div", "panel-head"); h.appendChild(el("h3", null, "Done")); h.appendChild(el("span", "count", all.done + " findings"));
+    p.appendChild(h);
+    var ul = el("ul"); P.board.done.forEach(function (t) { ul.appendChild(el("li", null, fill(t))); }); p.appendChild(ul);
+  })();
+  (function () {
+    var p = document.getElementById("panelWork");
+    var h = el("div", "panel-head"); h.appendChild(el("h3", null, "Working on")); h.appendChild(el("span", "count", all.work + " findings"));
+    p.appendChild(h);
+    p.appendChild(el("p", "muted", P.board.workIntro));
+    var ol = el("ol");
+    P.board.work.forEach(function (j) {
+      var li = el("li"); var d = el("div", "job");
+      d.appendChild(el("b", null, j.title)); d.appendChild(el("span", "who", j.who)); d.appendChild(el("span", null, j.text));
+      li.appendChild(d); ol.appendChild(li);
+    });
+    p.appendChild(ol);
+    p.appendChild(el("p", "blocked", P.board.blocked));
+  })();
+  (function () {
+    var p = document.getElementById("panelLeft");
+    var h = el("div", "panel-head"); h.appendChild(el("h3", null, "Left")); h.appendChild(el("span", "count", all.left + " findings"));
+    p.appendChild(h);
+    P.board.left.forEach(function (g) {
+      p.appendChild(el("div", "subhead", g.title));
+      var ul = el("ul"); g.items.forEach(function (t) { ul.appendChild(el("li", null, fill(t))); }); p.appendChild(ul);
+    });
+  })();
+
+  // Plan sections
+  var ps = document.getElementById("planSections");
+  P.sections.forEach(function (s, idx) {
+    var d = el("details", "sec"); d.id = "sec-" + s.id;
+    if (s.open) d.open = true;
+    var sum = el("summary");
+    sum.appendChild(el("h3", null, s.title));
+    var tally = el("div", "tally");
+    var c = {}; s.rows.forEach(function (r) { var g = GROUP[r.st]; c[g] = (c[g] || 0) + 1; });
+    [["done", "fixed", "done"], ["work", "in_progress", "working on"], ["left", "left_user", "left"]].forEach(function (t) {
+      if (c[t[0]]) tally.appendChild(chip(t[1], c[t[0]] + " " + t[2]));
+    });
+    sum.appendChild(tally);
+    if (s.intro) sum.appendChild(el("p", "intro", s.intro));
+    d.appendChild(sum);
+    var rows = el("div", "rows");
+    s.rows.forEach(function (r) {
+      var row = el("div", "row");
+      row.appendChild(chip(r.st, r.chip));
+      var t = el("div", "txt");
+      t.appendChild(el("span", "item", r.item));
+      if (r.note) t.appendChild(el("span", "note", r.note));
+      if (r.owed) t.appendChild(el("span", "owed", r.owed));
+      row.appendChild(t);
+      rows.appendChild(row);
+    });
+    d.appendChild(rows);
+    ps.appendChild(d);
+  });
+
+  // Findings list
+  var flist = document.getElementById("flist");
+  var nodes = F.map(function (f) {
+    var d = el("details", "f");
+    d.id = "f-" + f.a + "-" + f.n;
+    var sum = el("summary");
+    sum.appendChild(el("span", "sev " + f.s, f.s));
+    sum.appendChild(el("span", "fid", (P.areaShort[f.a] || f.a) + " #" + f.n));
+    sum.appendChild(el("span", "ftitle", f.t));
+    sum.appendChild(chip(f.st));
+    if (f.no) sum.appendChild(el("span", "fnote", f.no));
+    if (f.ow) sum.appendChild(el("span", "fowed", f.ow));
+    d.appendChild(sum);
+    d.addEventListener("toggle", function () {
+      if (!d.open || d.dataset.built) return;
+      d.dataset.built = "1";
+      var det = el("div", "detail");
+      det.appendChild(el("span", "k", AREA_NAME[f.a] + " · " + f.s + " · where"));
+      det.appendChild(el("p", "mono", f.w));
+      det.appendChild(el("span", "k", "What the audit found"));
+      det.appendChild(el("p", null, f.wh));
+      det.appendChild(el("span", "k", "The audit's fix"));
+      det.appendChild(el("p", null, f.fx));
+      if (f.ev) { det.appendChild(el("span", "k", "Record")); det.appendChild(el("p", "mono muted", f.ev)); }
+      d.appendChild(det);
+    });
+    flist.appendChild(d);
+    return { f: f, node: d, hay: (f.t + " " + f.no + " " + f.ow + " " + f.w + " " + f.wh + " " + AREA_NAME[f.a] + " #" + f.n).toLowerCase() };
+  });
+  var empty = el("div", "empty", "No finding matches these filters."); empty.hidden = true; flist.appendChild(empty);
+
+  var state = { group: "all", sev: "", area: "", q: "" };
+  var areaSel = document.getElementById("areaSel");
+  AREAS.forEach(function (a) { var o = el("option", null, a[1]); o.value = a[0]; areaSel.appendChild(o); });
+  var ctl = document.getElementById("statusCtl");
+  var GROUPS = [["all", "All"], ["done", "Done"], ["work", "Working on"], ["left", "Left"], ["left_user", "For you"], ["left_later", "Later"]];
+  var btns = {};
+  GROUPS.forEach(function (g) {
+    var b = el("button"); b.type = "button"; b.dataset.g = g[0];
+    b.appendChild(document.createTextNode(g[1])); var n = el("span", "n"); b.appendChild(n);
+    b.addEventListener("click", function () { state.group = g[0]; apply(); });
+    ctl.appendChild(b); btns[g[0]] = { b: b, n: n };
+  });
+  function inGroup(f, g) {
+    if (g === "all") return true;
+    if (g === "left_user" || g === "left_later") return f.st === g || (g === "left_later" && f.st === "open");
+    return GROUP[f.st] === g;
+  }
+  function apply() {
+    var base = nodes.filter(function (x) {
+      return (!state.sev || x.f.s === state.sev) && (!state.area || x.f.a === state.area) && (!state.q || x.hay.indexOf(state.q) !== -1);
+    });
+    GROUPS.forEach(function (g) {
+      var n = base.filter(function (x) { return inGroup(x.f, g[0]); }).length;
+      btns[g[0]].n.textContent = String(n);
+      btns[g[0]].b.setAttribute("aria-pressed", state.group === g[0] ? "true" : "false");
+    });
+    var shown = 0;
+    nodes.forEach(function (x) {
+      var ok = base.indexOf(x) !== -1 && inGroup(x.f, state.group);
+      x.node.hidden = !ok; if (ok) shown++;
+    });
+    empty.hidden = shown !== 0;
+    document.getElementById("shown").textContent = "Showing " + shown + " of " + F.length + " findings";
+  }
+  document.getElementById("sevSel").addEventListener("change", function (e) { state.sev = e.target.value; apply(); });
+  areaSel.addEventListener("change", function (e) { state.area = e.target.value; apply(); });
+  var qi = document.getElementById("q");
+  qi.addEventListener("input", function () { state.q = qi.value.trim().toLowerCase(); apply(); });
+  apply();
+
+  // Footer
+  var foot = document.getElementById("foot");
+  P.foot.forEach(function (t) { foot.appendChild(el("p", null, t)); });
+})();
+</script>

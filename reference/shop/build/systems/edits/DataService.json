@@ -1,0 +1,14 @@
+[
+ {
+  "old": "\tRemotes: RequestSaveSettings (Net.Server.On + Schema validator), PlayerDataSync (Net.Server.Fire to\n",
+  "new": "\t(2026-11-04, Shop build shop-systems, shared with the Missions build) :AddGems(player, amount): the gem balance (profile\n\tGems, additive at v12; ProfileSchema) changes only by DataService/Gems' rule: Gems.add inside an Update mutator, or this\n\tone-update wrapper for writers that change nothing else.\n\tRemotes: RequestSaveSettings (Net.Server.On + Schema validator), PlayerDataSync (Net.Server.Fire to\n"
+ },
+ {
+  "old": "local ProfileSchema = require(script.ProfileSchema)\n",
+  "new": "local ProfileSchema = require(script.ProfileSchema)\nlocal Gems = require(script.Gems) -- (2026-11-04, Shop build) the gem balance's write rule\n"
+ },
+ {
+  "old": "-- \"Pending\" until the store is chosen, then \"Mock\" (Studio without DataStore access) or \"DataStore\".\n",
+  "new": "--[[\n\t(2026-11-04, Shop build shop-systems, shared with the Missions build) Adds `amount` gems to the player's balance (a\n\tnegative amount spends them) in ONE profile update, by DataService/Gems' rule: a grant is clamped at Gems.Max, a spend\n\tlarger than the balance is refused \"NotEnough\", a non-whole amount \"BadAmount\"; a refusal changes nothing. Writers\n\tthat also change their own state (a store receipt, a claimed mission) call Gems.add inside their own Update instead.\n\tDoes not yield. Returns (true, nil, balance) or (false, reason, balance?).\n]]\nfunction DataService:AddGems(player: Player, amount: number): (boolean, string?, number?)\n\tlocal current = manager\n\tif current == nil then\n\t\treturn false, \"NotReady\", nil\n\tend\n\tlocal data = current:GetData(player)\n\tif data == nil then\n\t\treturn false, \"NotLoaded\", nil\n\tend\n\tlocal allowed, why = Gems.check(data, amount)\n\tif not allowed or amount == 0 then\n\t\treturn allowed, why, Gems.get(data)\n\tend\n\tlocal refusal: string? = nil\n\tlocal balance: number? = nil\n\tlocal ok, problem = current:Update(player, function(profile)\n\t\tlocal added, reason = Gems.add(profile, amount)\n\t\trefusal = if added then nil else reason\n\t\tbalance = Gems.get(profile)\n\tend)\n\tif not ok then\n\t\treturn false, problem, nil\n\tend\n\tif refusal ~= nil then\n\t\treturn false, refusal, balance\n\tend\n\treturn true, nil, balance\nend\n\n-- \"Pending\" until the store is chosen, then \"Mock\" (Studio without DataStore access) or \"DataStore\".\n"
+ }
+]

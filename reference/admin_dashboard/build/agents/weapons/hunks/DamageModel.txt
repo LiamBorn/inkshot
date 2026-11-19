@@ -1,0 +1,42 @@
+@@@OLD
+	  * Chat 46: before a sea / kill-volume splat the world-death guard (SetWorldDeathGuard; RespawnService's fall
+@@@NEW
+	  * (2026-10-14, admin dashboard N10; reference/admin_dashboard/PLAN.md §5.2) Environment.OneShot (optional;
+	    DamageService/Adapter -> the admin OneShot power): a Weapon / Bomb hit by an attacker it flags takes every HP
+	    left. It runs after friendly fire, the base shelter, SpawnProtected / Invulnerable and armour, so those still win.
+	  * Chat 46: before a sea / kill-volume splat the world-death guard (SetWorldDeathGuard; RespawnService's fall
+@@@END
+@@@OLD
+	IsSheltered: ((request: DamageRequest) -> boolean)?,
+@@@NEW
+	IsSheltered: ((request: DamageRequest) -> boolean)?,
+	-- (2026-10-14, admin dashboard N10) true = this attacker's Weapon / Bomb hits splat (admin OneShot); nil = never
+	OneShot: ((attackerId: CombatantId) -> boolean)?,
+@@@END
+@@@OLD
+local BURST_PAINT_KIND: Paint.PaintSourceKind = "System"
+@@@NEW
+local BURST_PAINT_KIND: Paint.PaintSourceKind = "System"
+
+-- (2026-10-14, admin dashboard N10) the damage kinds the admin One Shot power turns into splats
+local ONE_SHOT_KINDS: { [string]: boolean } = { Weapon = true, Bomb = true }
+@@@END
+@@@OLD
+		self:_sendFeedback(request, record, blocked, zone, nil)
+		return blocked
+	end
+
+	local now = env.Clock()
+@@@NEW
+		self:_sendFeedback(request, record, blocked, zone, nil)
+		return blocked
+	end
+	-- (2026-10-14, admin dashboard N10) One Shot: a flagged attacker's weapon / bomb hit takes every HP left (after the
+	-- friendly-fire, shelter, protection and armour rules above, so all of those still win)
+	local oneShot = env.OneShot
+	if attackerId ~= nil and oneShot ~= nil and ONE_SHOT_KINDS[request.SourceKind] and oneShot(attackerId) then
+		amount = math.max(amount, record.Health)
+	end
+
+	local now = env.Clock()
+@@@END

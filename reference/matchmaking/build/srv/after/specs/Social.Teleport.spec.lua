@@ -1,0 +1,562 @@
+--!strict
+-- Phase 2 reserved servers (Chat 21) with the Studio mocks: TeleportAdapter mock, the
+-- reserved-server Launcher (authoritative match record + teleports), MatchPlaceReceiver on the match
+-- server, and an end-to-end queue flow across two simulated lobby servers.
+-- (matchmaking 2026-10-20) The receiver cases follow BACKEND B5: the trip back at Resetting, the record deleted after
+-- the read, presence = save loaded, the roster attributes, strangers / quitters / failures / aborts sent back.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)
+local Services = ServerScriptService.Server.Services
+local MockMemoryStore = require(Services.PartyService.SocialKit.MockMemoryStore)
+local Launcher = require(Services.MatchmakingService.Launcher)
+local MatchFormer = require(Services.MatchmakingService.MatchFormer)
+local MatchPlaceReceiver = require(Services.MatchmakingService.MatchPlaceReceiver)
+local MatchPort = require(Services.MatchmakingService.MatchPort)
+local MatchReconnect = require(Services.MatchmakingService.MatchReconnect)
+local SettingsRules = require(Services.MatchmakingService.SettingsRules)
+local TeleportAdapter = require(Services.MatchmakingService.TeleportAdapter)
+local MemoryStoreQueuePool = require(Services.QueueService.MemoryStoreQueuePool)
+local QueueCore = require(Services.QueueService.QueueCore)
+local QueueTypes = require(Services.QueueService.QueueTypes)
+local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+local SocialFakes = require(script.Parent.Fakes.SocialFakes)
+
+local MATCH_PLACE = 777
+local LOBBY_PLACE = 555
+
+local function settings(): any
+	return {
+		ModeId = "TurfWar",
+		MapId = "SpecArena",
+		BotFill = true,
+		Ranked = false,
+		TeamAssignments = { [1] = 1, [2] = 2 },
+	}
+end
+
+local function reserved(store: any, adapter: any, clock: SocialFakes.Clock): Launcher.Launcher
+	return Launcher.reservedServer({
+		Teleport = adapter,
+		Store = store,
+		MatchPlaceId = MATCH_PLACE,
+		RecordTtl = 600,
+		Now = clock.Now,
+		Log = SocialFakes.silentLog(),
+	})
+end
+
+return function(t: TestKit.Context)
+	t.describe("TeleportAdapter mock", function()
+		t.it("records reservations and teleports and can fail on demand", function()
+			local players = SocialFakes.players()
+			local adapter = TeleportAdapter.mock()
+			t.expect(adapter.IsMock).toBe(true)
+			local ok, code, serverId = adapter:ReserveServer(MATCH_PLACE)
+			t.expect(ok).toBe(true)
+			t.expect(code).toBe("mock-access-1")
+			t.expect(serverId).toBe("mock-server-1")
+			t.expect((adapter:TeleportToReserved({ players.Add(1), players.Add(2) }, MATCH_PLACE, code :: string, { MatchId = "M" }))).toBe(true)
+			t.expect(adapter.Teleports[1].UserIds).toEqual({ 1, 2 })
+			t.expect(adapter.Teleports[1].Kind).toBe("Reserved")
+			adapter.FailReserve = "quota"
+			local reservedOk, reason = adapter:ReserveServer(MATCH_PLACE)
+			t.expect(reservedOk).toBe(false)
+			t.expect(reason).toBe("quota")
+			adapter.FailTeleport = "offline"
+			t.expect((adapter:TeleportToPlace({ players.Add(3) }, LOBBY_PLACE))).toBe(false)
+		end)
+
+		t.it("is what Studio gets by default", function()
+			if RunService:IsStudio() and QueueConfig.Deployment.UseMocksInStudio then
+				t.expect(TeleportAdapter.default().IsMock).toBe(true)
+			end
+		end)
+	end)
+
+	t.describe("reserved-server launcher", function()
+		t.it("reserves a server, writes the authoritative match record and teleports a custom lobby", function()
+			local clock = SocialFakes.clock()
+			local store = MockMemoryStore.new(clock.Now)
+			local adapter = TeleportAdapter.mock()
+			local players = SocialFakes.players()
+			local launcher = reserved(store, adapter, clock)
+			t.expect(launcher.Kind).toBe("ReservedServer")
+			local ok, result = launcher:Launch({
+				Kind = "Custom",
+				MatchId = "M1",
+				Settings = settings(),
+				UserIds = { 1, 2 },
+				Players = { players.Add(1), players.Add(2) },
+			})
+			t.expect(ok).toBe(true)
+			local launched = result :: Launcher.LaunchResult
+			t.expect(launched.Teleporting).toBe(true)
+			t.expect(launched.PlaceId).toBe(MATCH_PLACE)
+			t.expect(launched.AccessCode).toBe("mock-access-1")
+			local record = MatchPlaceReceiver.parseRecord((store:GetSortedMap(Launcher.MATCH_RECORDS_MAP):GetAsync("mock-server-1")))
+			t.expect(record).never.toBeNil()
+			t.expect((record :: any).MatchId).toBe("M1")
+			t.expect((record :: any).Settings.TeamAssignments).toEqual({ [1] = 1, [2] = 2 })
+			t.expect(adapter.Teleports[1].AccessCode).toBe("mock-access-1")
+			t.expect(adapter.Teleports[1].UserIds).toEqual({ 1, 2 })
+		end)
+
+		t.it("does not teleport queue matches itself (tickets do)", function()
+			local clock = SocialFakes.clock()
+			local adapter = TeleportAdapter.mock()
+			local launcher = reserved(MockMemoryStore.new(clock.Now), adapter, clock)
+			local ok = launcher:Launch({ Kind = "Queue", MatchId = "M2", Settings = settings(), UserIds = { 1 }, Players = {} })
+			t.expect(ok).toBe(true)
+			t.expect(#adapter.Teleports).toBe(0)
+		end)
+
+		t.it("reports each failure step", function()
+			local clock = SocialFakes.clock()
+			local players = SocialFakes.players()
+			local request = {
+				Kind = "Custom" :: "Custom",
+				MatchId = "M3",
+				Settings = settings(),
+				UserIds = { 1 },
+				Players = { players.Add(1) },
+			}
+			local adapter = TeleportAdapter.mock()
+			adapter.FailReserve = "quota"
+			local _, _, reason = reserved(MockMemoryStore.new(clock.Now), adapter, clock):Launch(request)
+			t.expect(reason).toBe("ReserveFailed")
+
+			local brokenStore = MockMemoryStore.new(clock.Now)
+			brokenStore:SetFailureHook(function(): string?
+				return "down"
+			end)
+			local _, _, recordReason = reserved(brokenStore, TeleportAdapter.mock(), clock):Launch(request)
+			t.expect(recordReason).toBe("RecordFailed")
+
+			local offline = TeleportAdapter.mock()
+			offline.FailTeleport = "offline"
+			local _, _, teleportReason = reserved(MockMemoryStore.new(clock.Now), offline, clock):Launch(request)
+			t.expect(teleportReason).toBe("TeleportFailed")
+
+			local noPlace = Launcher.reservedServer({
+				Teleport = TeleportAdapter.mock(),
+				Store = MockMemoryStore.new(clock.Now),
+				MatchPlaceId = 0,
+				RecordTtl = 600,
+				Now = clock.Now,
+			})
+			local can, why = noPlace:CanLaunch()
+			t.expect(can).toBe(false)
+			t.expect(why).toBe("NoMatchPlace")
+		end)
+	end)
+
+	-- (matchmaking 2026-10-20, BACKEND B5: F2 / F3) the receiver of a match server
+	t.describe("match place receiver", function()
+		type World = {
+			Clock: SocialFakes.Clock,
+			Store: any,
+			Adapter: any,
+			Players: SocialFakes.PlayerDirectory,
+			Fake: any,
+			Attributes: { [string]: any },
+			PlayerAttributes: { [number]: { [string]: any } },
+			Ready: { [number]: boolean },
+		}
+		local function world(): World
+			local clock = SocialFakes.clock()
+			return {
+				Clock = clock,
+				Store = MockMemoryStore.new(clock.Now),
+				Adapter = TeleportAdapter.mock(),
+				Players = SocialFakes.players(),
+				Fake = SocialFakes.matchService(),
+				Attributes = {},
+				PlayerAttributes = {},
+				Ready = {},
+			}
+		end
+		local function launch(w: World, matchId: string, userIds: { number }, extra: { [string]: any }?): Launcher.LaunchResult
+			local request: any = { Kind = "Queue", MatchId = matchId, Settings = settings(), UserIds = userIds, Players = {} }
+			for key, value in extra or {} do
+				request[key] = value
+			end
+			local ok, result = reserved(w.Store, w.Adapter, w.Clock):Launch(request)
+			assert(ok and result, "launch failed")
+			return result :: Launcher.LaunchResult
+		end
+		local function receiver(w: World, serverId: string, options: { [string]: any }?): MatchPlaceReceiver.MatchPlaceReceiver
+			local base: any = {
+				Store = w.Store,
+				PrivateServerId = serverId,
+				Port = MatchPort.fromService(w.Fake),
+				Teleport = w.Adapter,
+				LobbyPlaceId = LOBBY_PLACE,
+				RosterWait = 5,
+				Now = w.Clock.Now,
+				GetPlayers = w.Players.List,
+				Wait = function(seconds: number)
+					w.Clock.Advance(seconds)
+				end,
+				Delay = function(_seconds: number, fn: () -> ())
+					fn() -- the trip back at once (ReturnDelay is the live wait)
+				end,
+				SetAttribute = function(name: string, value: any)
+					w.Attributes[name] = value
+				end,
+				SetPlayerAttribute = function(player: Player, name: string, value: any)
+					local bag = w.PlayerAttributes[player.UserId] or {}
+					bag[name] = value
+					w.PlayerAttributes[player.UserId] = bag
+				end,
+				Log = SocialFakes.silentLog(),
+			}
+			for key, value in options or {} do
+				base[key] = value
+			end
+			return MatchPlaceReceiver.new(base)
+		end
+		local function lastTeleport(w: World): any
+			return w.Adapter.Teleports[#w.Adapter.Teleports]
+		end
+
+		t.it("waits for the roster, starts the recorded match and sends everyone back at Resetting", function()
+			local w = world()
+			launch(w, "M4", { 1, 2 })
+			local reconnect = MatchReconnect.new({ Store = w.Store, Ttl = 600 })
+			reconnect:RememberAsync({ 1, 2 }, { MatchId = "M4", PlaceId = MATCH_PLACE, AccessCode = "mock-access-1" })
+			local arrivals = 0
+			local r = receiver(w, "mock-server-1", {
+				Reconnect = reconnect,
+				RosterWait = 20,
+				Wait = function(seconds: number)
+					w.Clock.Advance(seconds)
+					arrivals += 1
+					w.Players.Add(arrivals) -- one player arrives per poll
+				end,
+			})
+			local ok, reason = r:Run()
+			t.expect(ok).toBe(true)
+			t.expect(reason).toBeNil()
+			t.expect(arrivals).toBe(2)
+			t.expect(w.Fake.Started[1].ModeId).toBe("TurfWar")
+			t.expect(w.Fake.Started[1].TeamAssignments).toEqual({ [1] = 1, [2] = 2 })
+			t.expect(r:GetState().Phase).toBe("Started")
+			-- MatchEnded (= the Results begin) only forgets the reconnect records: nobody leaves before the show
+			local before = #w.Adapter.Teleports
+			r:HandleMatchEnded("FAKE-MATCH-1")
+			t.expect(#w.Adapter.Teleports).toBe(before)
+			t.expect(reconnect:LookupAsync(1)).toBeNil()
+			r:HandlePhaseChanged("Resetting", "Results")
+			local back = lastTeleport(w)
+			t.expect(back.Kind).toBe("Place")
+			t.expect(back.PlaceId).toBe(LOBBY_PLACE)
+			t.expect(back.UserIds).toEqual({ 1, 2 })
+			t.expect(back.Data).toEqual({ Kind = "Return", FromMatchId = "M4", Reason = "MatchEnded" })
+			t.expect(r:GetState().Phase).toBe("Returning")
+		end)
+
+		t.it("deletes the record once read, so a restarted server cannot replay the match", function()
+			local w = world()
+			local launched = launch(w, "M6", { 1 })
+			w.Players.Add(1)
+			t.expect((receiver(w, launched.PrivateServerId :: string):Run())).toBe(true)
+			t.expect(w.Store:GetSortedMap(Launcher.MATCH_RECORDS_MAP):GetAsync(launched.PrivateServerId)).toBeNil()
+			local again = receiver(w, launched.PrivateServerId :: string)
+			local ok, reason = again:Run()
+			t.expect(ok).toBe(false)
+			t.expect(reason).toBe("NoMatchRecord")
+			t.expect(#w.Fake.Started).toBe(1)
+			t.expect(lastTeleport(w).Data.Reason).toBe("NoMatchRecord") -- the player here is sent back, not stranded
+		end)
+
+		t.it("starts without absentees after the roster wait; nobody here = NobodyArrived", function()
+			local w = world()
+			w.Players.Add(1)
+			launch(w, "M5", { 1, 2 })
+			t.expect((receiver(w, "mock-server-1"):Run())).toBe(true)
+			t.expect(#w.Fake.Started).toBe(1)
+			t.expect(w.Attributes.MatchRosterReady).toBe(1)
+			t.expect(w.Attributes.MatchBots).toBe(1) -- seats 2 (TeamSize-less settings: the roster), one human here
+			local _, reason = receiver(w, "unknown"):Run()
+			t.expect(reason).toBe("NoMatchRecord")
+			launch(w, "M7", { 3 })
+			local nobody = receiver(w, "mock-server-2", {
+				GetPlayers = function(): { Player }
+					return {}
+				end,
+			})
+			_, reason = nobody:Run()
+			t.expect(reason).toBe("NobodyArrived")
+		end)
+
+		t.it("counts a player only once their save is loaded, and publishes the roster for the arrival screen", function()
+			local w = world()
+			local duel = MatchFormer.BuildSettings(
+				MatchFormer.Form(QueueConfig.Playlists.Duels2v2, {
+					{ EntryId = "S:1", QueueId = "Duels2v2", LeaderUserId = 1, UserIds = { 1 }, EnqueuedAt = 0 },
+					{ EntryId = "S:2", QueueId = "Duels2v2", LeaderUserId = 2, UserIds = { 2 }, EnqueuedAt = 0.1 },
+				}, 1) :: MatchFormer.Plan,
+				"SpecArena",
+				QueueConfig.Playlists.Duels2v2,
+				"Day"
+			)
+			local result = reserved(w.Store, w.Adapter, w.Clock):Launch({
+				Kind = "Queue",
+				MatchId = "M8",
+				Settings = duel,
+				UserIds = { 1, 2 },
+				Players = {},
+				QueueId = "Duels2v2",
+				Seats = 4,
+			})
+			t.expect(result).toBe(true)
+			w.Players.Add(1)
+			w.Players.Add(2)
+			w.Ready[1] = true -- 2 is here, still loading its save
+			local polls = 0
+			local r = receiver(w, "mock-server-1", {
+				RosterWait = 20,
+				IsReady = function(player: Player): boolean
+					return w.Ready[player.UserId] == true
+				end,
+				Wait = function(seconds: number)
+					w.Clock.Advance(seconds)
+					polls += 1
+					if polls == 3 then
+						w.Ready[2] = true
+					end
+				end,
+			})
+			t.expect((r:Run())).toBe(true)
+			t.expect(polls).toBe(3) -- it waited for the save, not just the arrival
+			t.expect(w.Attributes.MatchQueueId).toBe("Duels2v2")
+			t.expect(w.Attributes.MatchTeamSize).toBe(2)
+			t.expect(w.Attributes.MatchSize).toBe(4)
+			t.expect(w.Attributes.MatchRosterExpected).toBe(2)
+			t.expect(w.Attributes.MatchRosterReady).toBe(2)
+			t.expect(w.Attributes.MatchBots).toBe(2)
+			t.expect(w.PlayerAttributes[1].MatchTeamId).toBe(duel.TeamAssignments[1])
+			t.expect(w.PlayerAttributes[2].MatchTeamId).toBe(duel.TeamAssignments[2])
+			t.expect(w.Fake.Started[1].TeamSize).toBe(2)
+		end)
+
+		-- (matchmaking 2026-10-20) mm-tp's opening loadout frame: Intro no sooner than formation + PrematchHold
+		t.it("stretches Loading so Intro starts no sooner than formation + PrematchHold, capped", function()
+			local w = world()
+			local durations: { any } = {}
+			w.Fake.SetPhaseDurations = function(_self: any, overrides: any)
+				table.insert(durations, overrides)
+			end
+			launch(w, "M13", { 1 }) -- formed now
+			w.Players.Add(1)
+			w.Clock.Advance(6) -- the roster is in 6 s later
+			local r = receiver(w, "mock-server-1", { PrematchHold = 21, PrematchHoldMax = 20 })
+			t.expect((r:Run())).toBe(true)
+			t.expect(durations).toEqual({ { Loading = 15 } })
+			t.expect(r:GetState().LoadingHold).toBe(15)
+			launch(w, "M14", { 2 })
+			w.Players.Add(2)
+			local capped = receiver(w, "mock-server-2", { PrematchHold = 40, PrematchHoldMax = 20 })
+			t.expect((capped:Run())).toBe(true)
+			t.expect(durations[2]).toEqual({ Loading = 20 })
+			launch(w, "M15", { 3 })
+			w.Players.Add(3)
+			w.Clock.Advance(25) -- too late for a hold: MatchService's own Loading
+			local late = receiver(w, "mock-server-3", { PrematchHold = 21, PrematchHoldMax = 20 })
+			t.expect((late:Run())).toBe(true)
+			t.expect(#durations).toBe(2)
+			t.expect(late:GetState().LoadingHold).toBeNil()
+		end)
+
+		t.it("sends a stranger back at once and keeps a player the Admit hook lets in", function()
+			local w = world()
+			launch(w, "M10", { 1 })
+			w.Players.Add(1)
+			local r = receiver(w, "mock-server-1", {
+				Admit = function(player: Player): boolean
+					return player.UserId == 3
+				end,
+			})
+			t.expect((r:Run())).toBe(true)
+			local stranger = w.Players.Add(2)
+			r:HandlePlayerAdded(stranger)
+			local back = lastTeleport(w)
+			t.expect(back.UserIds).toEqual({ 2 })
+			t.expect(back.Data.Reason).toBe("NotInMatch")
+			local late = w.Players.Add(3)
+			local count = #w.Adapter.Teleports
+			r:HandlePlayerAdded(late)
+			t.expect(#w.Adapter.Teleports).toBe(count)
+			t.expect(r:IsMember(3)).toBe(true)
+			t.expect(w.PlayerAttributes[3].MatchTeamId).toBe(0)
+		end)
+
+		t.it("sends a QUIT MATCH player straight back, and everyone back after an aborted match", function()
+			local w = world()
+			launch(w, "M11", { 1, 2 })
+			w.Players.Add(1)
+			w.Players.Add(2)
+			local r = receiver(w, "mock-server-1")
+			t.expect((r:Run())).toBe(true)
+			r:HandleParticipantLeft({ UserId = 2, Reason = "Disconnected" })
+			local count = #w.Adapter.Teleports
+			t.expect(count).toBe(0)
+			r:HandleParticipantLeft({ UserId = 2, Reason = "Quit" })
+			t.expect(lastTeleport(w).UserIds).toEqual({ 2 })
+			t.expect(lastTeleport(w).Data.Reason).toBe("Quit")
+			r:HandlePhaseChanged("Lobby", "Playing") -- AbortMatch: straight back to idle, no Resetting
+			t.expect(lastTeleport(w).UserIds).toEqual({ 1, 2 })
+			t.expect(lastTeleport(w).Data.Reason).toBe("Aborted")
+			local late = w.Players.Add(1)
+			r:HandlePlayerAdded(late) -- anyone arriving afterwards goes back too
+			t.expect(lastTeleport(w).UserIds).toEqual({ 1 })
+		end)
+
+		t.it("a start failure sends everyone back instead of stranding them", function()
+			local w = world()
+			launch(w, "M12", { 1 })
+			w.Players.Add(1)
+			local broken = SocialFakes.matchService()
+			broken.FailWith = "no map"
+			local r = receiver(w, "mock-server-1", { Port = MatchPort.fromService(broken) })
+			local ok, reason = r:Run()
+			t.expect(ok).toBe(false)
+			t.expect(reason).toBe("StartFailed")
+			t.expect(lastTeleport(w).UserIds).toEqual({ 1 })
+			t.expect(lastTeleport(w).Data).toEqual({ Kind = "Return", FromMatchId = "M12", Reason = "StartFailed" })
+			t.expect(r:GetState().Phase).toBe("Failed")
+		end)
+	end)
+
+	t.describe("end-to-end queue flow across two lobby servers", function()
+		t.it("forms one match from both servers and teleports each server's own players", function()
+			local clock = SocialFakes.clock()
+			local store = MockMemoryStore.new(clock.Now)
+			local adapter = TeleportAdapter.mock()
+			local players = SocialFakes.players()
+
+			type Server = { Core: QueueCore.QueueCore, Pool: QueueTypes.QueuePool, Users: { number } }
+			local function server(jobId: string, users: { number }): Server
+				local serverPool = MemoryStoreQueuePool.new({
+					Store = store,
+					JobId = jobId,
+					Now = clock.Now,
+					EntryTtl = 600,
+					LeaseDuration = 10,
+					TicketTtl = 60,
+					RetryDelay = 0,
+				})
+				local core = QueueCore.new({
+					Now = clock.Now,
+					FindPlayer = function(userId: number): Player?
+						return if table.find(users, userId) then players.Find(userId) else nil
+					end,
+					Publish = function() end,
+					Parties = {
+						GetPartyIdOf = function(): string?
+							return nil
+						end,
+						GetLeaderUserId = function(): number?
+							return nil
+						end,
+						GetMemberUserIds = function(): { number }?
+							return nil
+						end,
+						AreAllReady = function(): boolean
+							return true
+						end,
+					},
+					Pool = serverPool,
+					JobId = jobId,
+				})
+				for _, userId in users do
+					players.Add(userId)
+				end
+				return { Core = core, Pool = serverPool, Users = users }
+			end
+
+			local serverA = server("A", { 1, 2, 3 })
+			local serverB = server("B", { 4, 5 })
+			for _, userId in serverA.Users do
+				assert(serverA.Core:Join(players.Find(userId) :: Player, "Duels2v2"))
+				clock.Advance(0.1)
+			end
+			for _, userId in serverB.Users do
+				assert(serverB.Core:Join(players.Find(userId) :: Player, "Duels2v2"))
+				clock.Advance(0.1)
+			end
+
+			-- Server A wins the lease and runs the matchmaker for the playlist.
+			t.expect(serverA.Pool:AcquireLease("Duels2v2")).toBe(true)
+			t.expect(serverB.Pool:AcquireLease("Duels2v2")).toBe(false)
+			local playlist = QueueConfig.Playlists.Duels2v2
+			local entries = serverA.Pool:Snapshot("Duels2v2", 64)
+			t.expect(#entries).toBe(5)
+			local plan = MatchFormer.Form(playlist, entries, clock.Now()) :: MatchFormer.Plan
+			t.expect(plan.HumanCount).toBe(4) -- the four oldest: 1, 2, 3 (A) and 4 (B)
+			t.expect(serverA.Pool:Claim("Duels2v2", plan.EntryIds, "M9")).toBe(true)
+			local matchSettings = MatchFormer.BuildSettings(plan, "DuelBox", playlist, "Day")
+			local ok, result = reserved(store, adapter, clock):Launch({
+				Kind = "Queue",
+				MatchId = "M9",
+				Settings = matchSettings,
+				UserIds = plan.UserIds,
+				Players = {},
+			})
+			t.expect(ok).toBe(true)
+			local launched = result :: Launcher.LaunchResult
+			-- (matchmaking 2026-10-20, D4) each ticket is addressed to its player's lobby server (the entry's SourceJobId)
+			for _, planEntry in plan.Entries do
+				for _, userId in planEntry.UserIds do
+					serverA.Pool:PostTicket(userId, {
+						MatchId = "M9",
+						QueueId = "Duels2v2",
+						ModeId = matchSettings.ModeId,
+						MapId = matchSettings.MapId,
+						PlaceId = launched.PlaceId :: number,
+						AccessCode = launched.AccessCode :: string,
+						TeamId = plan.Assignments[userId],
+						CreatedAt = clock.Now(),
+						TeamSize = matchSettings.TeamSize,
+					}, planEntry.SourceJobId)
+				end
+			end
+			serverA.Pool:Remove("Duels2v2", plan.EntryIds)
+
+			-- Each server reads all of its tickets in one call and teleports its own searching players.
+			for index, lobbyServer in { serverA, serverB } do
+				local group: { Player } = {}
+				local entryIds: { string } = {}
+				local tickets = lobbyServer.Pool:TakeTickets(if index == 1 then "A" else "B")
+				for _, userId in lobbyServer.Users do
+					local searching = lobbyServer.Core:GetEntryOf(userId)
+					local ticket = tickets[userId]
+					if searching and ticket then
+						table.insert(group, players.Find(userId) :: Player)
+						table.insert(entryIds, searching.EntryId)
+						t.expect(ticket.AccessCode).toBe(launched.AccessCode)
+						t.expect(ticket.TeamSize).toBe(2)
+					end
+				end
+				lobbyServer.Core:MarkFound(entryIds, { MatchId = "M9", Teleporting = true })
+				if #group > 0 then
+					adapter:TeleportToReserved(group, MATCH_PLACE, launched.AccessCode :: string, { MatchId = "M9" })
+				end
+			end
+
+			t.expect(adapter.Teleports[1].UserIds).toEqual({ 1, 2, 3 })
+			t.expect(adapter.Teleports[2].UserIds).toEqual({ 4 })
+			t.expect(serverB.Core:IsSearching(5)).toBe(true) -- the fifth player keeps searching
+			t.expect(serverA.Core:IsSearching(1)).toBe(false)
+			local record = MatchPlaceReceiver.parseRecord((store:GetSortedMap(Launcher.MATCH_RECORDS_MAP):GetAsync(
+				launched.PrivateServerId :: string
+			))) :: any
+			t.expect(record.UserIds).toEqual(plan.UserIds)
+			t.expect(SettingsRules.Equal(record.Settings, matchSettings)).toBe(true)
+		end)
+	end)
+end

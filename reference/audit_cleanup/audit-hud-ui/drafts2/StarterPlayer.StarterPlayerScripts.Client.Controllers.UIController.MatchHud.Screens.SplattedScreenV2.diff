@@ -1,0 +1,17 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.SplattedScreenV2
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.SplattedScreenV2
+@@ -3314,9 +3314,13 @@
+ 		end
+ 		self._wiggle = if calm and view.Wiggle then FinalMotion.wiggle(t, SPLAT_LANDED, self._impacts) else FinalMotion.Still
+ 		wiggle = self._wiggle
+ 		if view.Wave ~= nil then
+-			stepWave(self, view.Wave :: WaveView, t, not calm)
++			-- (2026-11-12, audit client_ui_hud#11) not while the screen is off (MatchHud hides it under the open map or a menu):
++			-- about 500 strip writes a frame nobody sees; the strips are placed from the wave's current spot when it shows again
++			if view.Gui.Enabled then
++				stepWave(self, view.Wave :: WaveView, t, not calm)
++			end
+ 		end
+ 	end
+ 	stepEntrance(self, view, t, reduced, spawnScale, poses, wiggle)
+ 	stepButton(self, view, state, buttonRespawning, now, reduced)

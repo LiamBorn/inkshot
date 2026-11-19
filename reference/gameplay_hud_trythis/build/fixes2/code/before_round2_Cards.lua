@@ -1,0 +1,1233 @@
+--!strict
+--[[
+	GameplayHUDNew.Cards (2026-10-19; plan reference/gameplay_hud_trythis/PLAN.md §7b W1-W9 / D23-D30, build record
+	reference/gameplay_hud_trythis/build/weapons/CHANGES.md) — the Figma WeaponSlots gun row (Splatoon UI › InkShot ›
+	Trythis › WeaponSlots 1098:2766) on a GameplayHUDScreen template whose GunSlots has SlotStyle = "Cards"
+	(build/weapons/template_cards.lua). GameplayHUDNew makes one and steps it instead of its plate row. Every pose is a
+	function of time stamps (frame-stepped, no TweenService), as the rest of the HUD.
+
+	Parts (GunSlots.Slot1-3, each an ImageButton the size of its card):
+	  Square.Face            the 100 px face: white Frame + UIGradient (the tier's light colours), UIShadow, clipping
+	                         Bottom / Pattern / Band (white pictures painted by UIGradient / ImageColor3), Shine, Sheen,
+	                         Flash
+	  Held                   the 125 px held face: Frame (the white frame, its shadows baked), Fill / Bottom / Pattern /
+	                         Band / Shine on the tilted panel, BandFill, Sheen, Flash
+	  Render                 the gun: the live 3D model with its skin (LobbyController.WeaponModels.icon; WeaponIcon if
+	                         that can't load), leaning as drawn. (user, 2026-10-19: "make the weapon icon look more
+	                         clear, make it bigger", the reference video's shop cards) it fills the card along its
+	                         diagonal, lit brighter, over a soft drop shadow (GunShadow: a dark copy 2-5 % down-right)
+	  Title (Shadow + Text)  (D24) the skin's name, else the gun's, in capitals; outlined in the tier's dark colour.
+	                         (user, 2026-10-19: "remove the name within the weapon slot") hidden: Cards.ShowTitles =
+	                         false; GunSlots attribute ShowTitles = true brings it back
+	  Badge (Gloss + Key)    the slot's key: 1 / 2 / 3, the d-pad arrows on a gamepad (W9), hidden on touch
+	  GunSlots.WeaponName    the live name states, look untouched (user, 2026-10-19); kept 8 px left of Slot1
+	(D23) a card wears its gun's rarity (ItemRarity, the name's tier): Common grey, Uncommon green, Rare blue as drawn,
+	Epic purple and Legendary gold in the same layers (Cards.Tiers).
+
+	Motion (PLAN.md §7b, the values of preview/src/weapons.js):
+	  W1  the HUD's Weapons beat (HudMotion:Since): each card rises 36 px and pops 0 -> 1.12 -> 1 (0.28 s, 0.07 s apart,
+	      left to right); the held frame snaps x0.9 -> 1.04 -> 1; badges pop 0 -> 1.2 -> 1 0.1 s after their card; the
+	      name stamps x1.5 -> 1 (0.2 s) 0.42 s after the beat and its glow bar sweeps on from the left (0.3 s)
+	  W2  a switch: sizes 100 / 125 on the live critically damped spring, the row's right edge fixed; the new held card
+	      pops x1.06, its square face cross-fades into the framed one in 0.12 s while the frame unfolds from x0.92, the
+	      gun hops 6 px / 8 deg (outBack 0.3 s), a shine sweeps its panel (0.35 s), the badge sinks 2 px and pops x1.2;
+	      the old held card folds back the same way; the old name drops 8 px and fades (0.08 s), the new one stamps
+	      x1.25 -> 1 (0.18 s) with the glow sweep (0.3 s)
+	  W3  shooting: nothing (D29)
+	  W4  reload (the store's Reloading / ReloadEndsAt): a white fill runs along the held card's band over the reload,
+	      the gun dips 3 px; at the end the band flashes (0.2 s), the gun springs back, the card pops x1.04
+	  W5  a slot's gun or skin changes while shown: the card flips (width |cos|, 0.3 s), swaps at half way, pops x1.08
+	  W6  a refused switch (an empty slot, or not alive): the card shakes +-3 px (0.3 s), flashes red (0.35 s), the
+	      badge flashes, the error sound
+	  W7  the respawn (Reland cue): W1 at 0.6x, the name only stamps if the held gun changed
+	  W8  (D28) Epic and Legendary faces: a soft sheen every 3 s (0.6 s). The name stays still (user: keep its look)
+	  W9  gamepad: each badge flips (0.22 s) to its d-pad arrow and back; touch: the row at TouchSlots, badges and name
+	      hidden, a tap on a card picks it
+
+	  Cards.new(ctx) -> Cards?   nil unless ctx.Root (GunSlots) has SlotStyle = "Cards" and three Slot cards
+	  :Step(frame, now, entry)   entry = the viewer's store entry (nil: the row stays as it was)
+	  :Pressed(index, now)       a slot key / tap: W6 when the game can't switch to it
+	  :Refused(index, now)       W6 now
+	  :Reset() / :Inspect() / :Destroy()
+	Pure (specs): Cards.layout, pop, bump, shake, badgeText, titleOf, reveal, paint, Cards.Tiers
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Cards = {}
+Cards.__index = Cards
+
+local RUNTIME = "HudNewRuntime" -- GameplayHUDNew.Destroy removes what carries it
+local WHITE = Color3.new(1, 1, 1)
+local RED = Color3.fromRGB(255, 75, 75)
+
+Cards.W, Cards.H = 553, 134 -- GunSlots in design px (the Figma group, at 1338, 882)
+Cards.Right = 545 -- the row's right edge (x 1883 in the 1920 frame)
+Cards.Bottom = 134 -- the cards' bottom line (y 1016)
+Cards.Idle = 100
+Cards.HeldSize = 125
+Cards.Gap = 20
+Cards.NameGap = 8 -- px between the name's last letter and Slot1
+Cards.SpringK = 420 -- the live SlotSpring (critically damped)
+Cards.FaceFade = 0.12 -- (W2) s
+Cards.Rise = 36 -- (W1) px
+Cards.PopLength = 0.28
+Cards.Stagger = 0.07
+Cards.NameAt = 0.42 -- (W1) s after the beat
+Cards.RelandScale = 0.6 -- (W7)
+Cards.ShineLength = 0.35 -- (W2)
+Cards.SheenEvery = 3 -- (W8)
+Cards.SheenLength = 0.6
+Cards.FlipLength = 0.3 -- (W5)
+Cards.ShakeLength = 0.3 -- (W6)
+Cards.FlashLength = 0.35
+Cards.PadFlip = 0.22 -- (W9)
+Cards.BandFlash = 0.2 -- (W4)
+-- the gun's box in each face (design px of that face: cx, cy, w, h) and its lean (degrees, negative = barrel up);
+-- GunSlots attributes GunSquare / GunHeld (Vector3 cx, cy, rotation) and GunSquareSize / GunHeldSize (Vector2) win.
+-- History (playtests / previews 2026-10-19/20): 98 x 40 boxes drew short guns tiny; 2:1 boxes 10 px higher made the
+-- square guns poke 3-17 px out of the top and the held ones 5-19 px. (user, after the titles went: "make the weapon icon
+-- look more clear, make it bigger", the reference video's cards) the gun now lies along the card's diagonal (-42 deg)
+-- and fills it: a long gun spans corner to corner and pokes out of the top right, a short one fills the card's height
+Cards.GunSquare = { 50, 46, 132, 60, -42 }
+Cards.GunHeld = { 64, 56, 160, 72, -42 }
+Cards.GunAmbient = Color3.fromRGB(165, 165, 172) -- WeaponModels.icon's 120 / 120 / 132 read grey on the light faces
+Cards.GunLight = Color3.fromRGB(255, 255, 255)
+Cards.ShadowOffset = Vector2.new(0.02, 0.05) -- the drop shadow's offset in the gun box's scale (about 3 px at 1080p)
+Cards.ShadowTransparency = 0.62
+Cards.ShowTitles = false -- (user 2026-10-19) no name inside the card; GunSlots attribute ShowTitles = true shows it
+
+-- (D23) each tier's face (PLAN.md §7b; Common / Uncommon / Rare as drawn, Epic / Legendary new)
+Cards.Tiers = {
+	Common = { Light = { "#ffffff", "#d2d2d2" }, Bottom = { "#dddddd", "#a6a6a6", "#505050" }, Mid = 0.45, Band = "#737373", Pattern = { "#cacaca", "#b9b9b9" }, PatternAlpha = 0.32, Stroke = "#565656" },
+	Uncommon = { Light = { "#bdf6c2", "#a8eea6" }, Bottom = { "#55eca0", "#2ee16d", "#02c914" }, Mid = 0.45, Band = "#02c70e", Pattern = { "#5dc872", "#5dc872" }, PatternAlpha = 0.32, Stroke = "#0b7a22" },
+	Rare = { Light = { "#34d4ff", "#1fb2f8" }, Bottom = { "#2c9bf2", "#30aefa", "#2ecafc" }, Mid = 0.5, Band = "#38d2ff", Pattern = { "#0a6fd8", "#0a6fd8" }, PatternAlpha = 0.5, Stroke = "#0b5bb4" },
+	Epic = { Light = { "#f1c4ff", "#d991ff" }, Bottom = { "#c77dff", "#a64dff", "#7a1fe0" }, Mid = 0.45, Band = "#b65cff", Pattern = { "#7b2fd6", "#7b2fd6" }, PatternAlpha = 0.4, Stroke = "#5a1499" },
+	Legendary = { Light = { "#ffd76a", "#ffa81f" }, Bottom = { "#ff9a1a", "#f07800", "#c25400" }, Mid = 0.45, Band = "#ffcf3a", Pattern = { "#b85f00", "#b85f00" }, PatternAlpha = 0.42, Stroke = "#8a3f00" },
+}
+local SHEEN_TIERS = { Epic = true, Legendary = true }
+-- the title and the badge in each face (design px of that face: cx, cy, w, h)
+local SQ_TITLE, HELD_TITLE = { 50.5, 91.3, 92, 12.86 }, { 63.8, 108.1, 100, 10.91 }
+local SQ_BADGE, HELD_BADGE = { 99.5, -0.1 }, { 120.5, 3.5 }
+local BADGE_PX = 25
+local ARROWS: { [string]: string } = { LEFT = "\u{25C0}", UP = "\u{25B2}", RIGHT = "\u{25B6}", DOWN = "\u{25BC}" }
+
+export type FrameInfo = { Dt: number, Now: number, ServerNow: number, Device: string, Camera: Camera? }
+export type Context = {
+	Root: GuiObject, -- GunSlots
+	Name: GuiObject?, -- GunSlots.WeaponName
+	Motion: any?,
+	Input: any?,
+	Lib: any, -- { Ui, HudMotion, WeaponIcon, TierOf, ItemName, KeyText, SlotWeapon, ShowName, Sound, Button, Act, TouchSlots }
+}
+
+------------------------------------------------------------------------------------------------
+-- Pure
+------------------------------------------------------------------------------------------------
+
+local function clamp(x: number, a: number, b: number): number
+	return math.max(a, math.min(b, x))
+end
+local function lerp(a: number, b: number, u: number): number
+	return a + (b - a) * u
+end
+local function u01(t: number, d: number): number
+	return clamp(t / d, 0, 1)
+end
+local function outCubic(u: number): number
+	return 1 - (1 - u) ^ 3
+end
+local function outQuart(u: number): number
+	return 1 - (1 - u) ^ 4
+end
+local function outBack(u: number, s: number?): number
+	local k = s or 1.70158
+	local v = u - 1
+	return 1 + (k + 1) * v * v * v + k * v * v
+end
+
+-- a pop: from -> peak -> 1 over dur (from before it starts)
+function Cards.pop(t: number, dur: number, from: number, peak: number): number
+	if t <= 0 then
+		return from
+	end
+	local u = t / dur
+	if u >= 1 then
+		return 1
+	end
+	return if u < 0.55 then lerp(from, peak, outQuart(u / 0.55)) else lerp(peak, 1, outCubic((u - 0.55) / 0.45))
+end
+-- a bump: 1 -> peak -> 1 over dur
+function Cards.bump(t: number, dur: number, peak: number): number
+	if t <= 0 or t >= dur then
+		return 1
+	end
+	local u = t / dur
+	return if u < 0.3 then lerp(1, peak, outQuart(u / 0.3)) else lerp(peak, 1, outCubic((u - 0.3) / 0.7))
+end
+-- a dying shake: amp px at hz
+function Cards.shake(t: number, dur: number, amp: number, hz: number?): number
+	if t <= 0 or t >= dur then
+		return 0
+	end
+	return amp * (1 - t / dur) * math.sin(2 * math.pi * (hz or 26) * t)
+end
+-- (W2) the three cards' boxes from their current sizes: the row's right edge and bottom fixed, Gap apart
+function Cards.layout(sizes: { number }): { { X: number, Y: number, W: number } }
+	local out = {}
+	local x = Cards.Right
+	for index = #sizes, 1, -1 do
+		local w = sizes[index]
+		out[index] = { X = x - w, Y = Cards.Bottom - w, W = w }
+		x -= w + Cards.Gap
+	end
+	return out
+end
+-- (W9) a key's text for the 25 px badge: the d-pad words become arrows
+function Cards.badgeText(text: string): string
+	return ARROWS[string.upper(text)] or text
+end
+-- (D24) a card's title: the equipped skin's name, else the gun's; capitals
+function Cards.titleOf(itemName: string, skinName: string?): string
+	local name = if skinName ~= nil and skinName ~= "" then skinName else itemName
+	return string.upper(name)
+end
+-- a left-to-right reveal (0 nothing .. 1 all) with a soft edge, as a transparency sequence
+function Cards.reveal(p: number, soft: number?): NumberSequence
+	local e = soft or 0.12
+	if p >= 1 then
+		return NumberSequence.new(0)
+	end
+	if p <= 0 then
+		return NumberSequence.new(1)
+	end
+	local a, b = p - e, p
+	local keys = { NumberSequenceKeypoint.new(0, if a > 0 then 0 else clamp(-a / e, 0, 1)) }
+	if a > 0 then
+		table.insert(keys, NumberSequenceKeypoint.new(a, 0))
+	end
+	table.insert(keys, NumberSequenceKeypoint.new(clamp(b, 0.001, 0.999), 1))
+	table.insert(keys, NumberSequenceKeypoint.new(1, 1))
+	return NumberSequence.new(keys)
+end
+-- one face's paint for a tier: { Light, Bottom, Pattern = { Color, Transparency }, Band, Stroke }
+function Cards.paint(tier: string): { [string]: any }
+	local T = Cards.Tiers[tier] or Cards.Tiers.Common
+	local hex = Color3.fromHex
+	local l0, l1 = hex(T.Light[1]), hex(T.Light[2])
+	local p0, p1 = hex(T.Pattern[1]), hex(T.Pattern[2])
+	local pa = 1 - T.PatternAlpha
+	return {
+		Light = ColorSequence.new({ ColorSequenceKeypoint.new(0, l0), ColorSequenceKeypoint.new(0.6, l1), ColorSequenceKeypoint.new(1, l1) }),
+		Bottom = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, hex(T.Bottom[1])),
+			ColorSequenceKeypoint.new(T.Mid, hex(T.Bottom[2])),
+			ColorSequenceKeypoint.new(1, hex(T.Bottom[3])),
+		}),
+		PatternColor = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, p0),
+			ColorSequenceKeypoint.new(0.6, p1),
+			ColorSequenceKeypoint.new(0.66, WHITE),
+			ColorSequenceKeypoint.new(1, WHITE),
+		}),
+		PatternAlpha = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, pa),
+			NumberSequenceKeypoint.new(0.6, pa),
+			NumberSequenceKeypoint.new(0.66, 0.86),
+			NumberSequenceKeypoint.new(1, 0.9),
+		}),
+		Band = hex(T.Band),
+		Stroke = hex(T.Stroke),
+	}
+end
+
+------------------------------------------------------------------------------------------------
+-- Instances
+------------------------------------------------------------------------------------------------
+
+local function mark(instance: Instance): Instance
+	instance:SetAttribute(RUNTIME, true)
+	instance.Archivable = false
+	return instance
+end
+local function uiScale(part: Instance, name: string): UIScale
+	local existing = part:FindFirstChild(name)
+	if existing ~= nil and existing:IsA("UIScale") then
+		return existing
+	end
+	local scale = Instance.new("UIScale")
+	scale.Name = name
+	mark(scale)
+	scale.Parent = part
+	return scale
+end
+local function setScale(scale: UIScale?, value: number)
+	if scale ~= nil and math.abs(scale.Scale - value) > 1e-4 then
+		scale.Scale = math.max(value, 0.001)
+	end
+end
+local function setVisible(gui: GuiObject?, on: boolean)
+	if gui ~= nil and gui.Visible ~= on then
+		gui.Visible = on
+	end
+end
+local function setPos(gui: GuiObject, x: number, y: number)
+	local p = gui.Position
+	if math.abs(p.X.Scale - x) > 1e-5 or math.abs(p.Y.Scale - y) > 1e-5 or p.X.Offset ~= 0 or p.Y.Offset ~= 0 then
+		gui.Position = UDim2.fromScale(x, y)
+	end
+end
+local function setSize(gui: GuiObject, x: number, y: number)
+	local s = gui.Size
+	if math.abs(s.X.Scale - x) > 1e-5 or math.abs(s.Y.Scale - y) > 1e-5 or s.X.Offset ~= 0 or s.Y.Offset ~= 0 then
+		gui.Size = UDim2.fromScale(x, y)
+	end
+end
+local function setRotation(gui: GuiObject, r: number)
+	if math.abs(gui.Rotation - r) > 1e-3 then
+		gui.Rotation = r
+	end
+end
+
+-- a face's parts with their authored transparencies, faded together
+type Fade = { Part: Instance, Prop: string, Base: number }
+local function fadeList(root: Instance, skip: { [string]: boolean }): { Fade }
+	local out: { Fade } = {}
+	local function add(part: Instance)
+		if skip[part.Name] then
+			return
+		end
+		if part:IsA("ImageLabel") then
+			table.insert(out, { Part = part, Prop = "ImageTransparency", Base = part.ImageTransparency })
+		elseif part:IsA("Frame") and part.BackgroundTransparency < 1 then
+			table.insert(out, { Part = part, Prop = "BackgroundTransparency", Base = part.BackgroundTransparency })
+		elseif part:IsA("UIShadow") then
+			table.insert(out, { Part = part, Prop = "Transparency", Base = (part :: any).Transparency })
+		end
+		for _, child in part:GetChildren() do
+			add(child)
+		end
+	end
+	add(root)
+	return out
+end
+local function fade(list: { Fade }, alpha: number)
+	for _, f in list do
+		local t = 1 - (1 - f.Base) * alpha
+		local part: any = f.Part
+		if math.abs(part[f.Prop] - t) > 1e-3 then
+			part[f.Prop] = t
+		end
+	end
+end
+
+type Card = {
+	Index: number,
+	Button: GuiButton,
+	Pose: UIScale,
+	Square: GuiObject,
+	Face: GuiObject?,
+	SquareFade: { Fade },
+	Held: GuiObject,
+	HeldPose: UIScale,
+	HeldFade: { Fade },
+	Paint: { [string]: Instance? }, -- Light / Bottom / Pattern gradients and Band of both faces
+	SqSheen: GuiObject?,
+	SqSheenG: UIGradient?,
+	SqFlash: GuiObject?,
+	HeldSheen: ImageLabel?,
+	HeldSheenG: UIGradient?,
+	HeldFlash: ImageLabel?,
+	BandFill: ImageLabel?,
+	BandFillG: UIGradient?,
+	Render: ImageLabel?,
+	Title: GuiObject?,
+	TitleLabels: { TextLabel },
+	Badge: GuiObject?,
+	BadgePose: UIScale?,
+	Key: TextLabel?,
+	Gloss: ImageLabel?,
+	Size: number,
+	Vel: number,
+	Blend: number, -- 0 the square face .. 1 the held face
+	Item: string?, -- what the card shows
+	Skin: string?,
+	Tier: string,
+	TitleText: string,
+	Drawn: boolean, -- something has been drawn once (later changes flip)
+	FlipAt: number,
+	FlipNext: { Item: string?, Skin: string? }?,
+	RefusedAt: number,
+	BadgeText: string,
+	GunKey: string,
+	GunView: ViewportFrame?, -- the mounted 3D gun and its drop shadow (the shadow's camera follows the gun's)
+	ShadowView: ViewportFrame?,
+	ShadowCam: Camera?,
+}
+
+------------------------------------------------------------------------------------------------
+-- Construction
+------------------------------------------------------------------------------------------------
+
+type Fields = {
+	_root: GuiObject,
+	_home: UDim2,
+	_name: GuiObject?,
+	_nameHome: UDim2?,
+	_nameW: number, -- px (design) of the name frame
+	_nameH: number,
+	_nameRight: number, -- the text's right edge, in name widths from its left
+	_bars: { UIGradient },
+	_motion: any?,
+	_input: any?,
+	_lib: any,
+	_cards: { Card },
+	_connections: { any },
+	_entry: any?,
+	_now: number,
+	_held: number?,
+	_selAt: number,
+	_label: { Text: string, Tier: string },
+	_prevLabel: { Text: string, Tier: string }?,
+	_nameAt: number,
+	_nameShown: string,
+	_sweepShown: number,
+	_rowLeft: number, -- the row's left edge (design px), for the touch spot
+	_device: string?,
+	_pad: boolean,
+	_padAt: number,
+	_reload: { Slot: number, Seen: number, Ends: number, At: number }?,
+	_reloadDoneAt: number,
+	_reloadDoneSlot: number?,
+	_inspect: { [string]: any },
+}
+export type Cards = typeof(setmetatable({} :: Fields, Cards))
+
+-- LobbyController.WeaponModels (the skinned 3D render, as the death screen uses it), loaded on first use: a missing lobby
+-- must not break the HUD
+local modelsTried, models: any = false, nil
+local function weaponModels(): any
+	if not modelsTried then
+		modelsTried = true
+		local here: Instance? = script
+		while here ~= nil and here.Name ~= "Controllers" do
+			here = here.Parent
+		end
+		local lobby = if here ~= nil then here:FindFirstChild("LobbyController") else nil
+		local module = if lobby ~= nil then lobby:FindFirstChild("WeaponModels") else nil
+		if module ~= nil and module:IsA("ModuleScript") then
+			local ok, value = pcall(require, module)
+			models = if ok then value else nil
+		end
+	end
+	return models
+end
+
+local ItemCatalog: any = nil
+local function skinName(skin: string?): string?
+	if skin == nil or skin == "" or skin == "Default" then
+		return nil
+	end
+	if ItemCatalog == nil then
+		local shared = ReplicatedStorage:FindFirstChild("Shared")
+		local config = if shared ~= nil then shared:FindFirstChild("Config") else nil
+		local module = if config ~= nil then config:FindFirstChild("ItemCatalog") else nil
+		local ok, value = false, nil
+		if module ~= nil and module:IsA("ModuleScript") then
+			ok, value = pcall(require, module)
+		end
+		ItemCatalog = if ok and type(value) == "table" then value else false
+	end
+	if ItemCatalog == false or type(ItemCatalog.Skins) ~= "table" then
+		return nil
+	end
+	local row = ItemCatalog.Skins[skin]
+	return if type(row) == "table" and type(row.DisplayName) == "string" and row.DisplayName ~= "" then row.DisplayName else nil
+end
+
+local function bindCard(button: GuiButton, index: number): Card?
+	local square = button:FindFirstChild("Square") :: GuiObject?
+	local held = button:FindFirstChild("Held") :: GuiObject?
+	if square == nil or held == nil then
+		return nil
+	end
+	local face = square:FindFirstChild("Face") :: GuiObject?
+	local title = button:FindFirstChild("Title") :: GuiObject?
+	local badge = button:FindFirstChild("Badge") :: GuiObject?
+	local labels: { TextLabel } = {}
+	if title ~= nil then
+		for _, child in title:GetChildren() do
+			if child:IsA("TextLabel") then
+				table.insert(labels, child)
+			end
+		end
+	end
+	local function find(parent: Instance?, name: string): Instance?
+		return if parent ~= nil then parent:FindFirstChild(name) else nil
+	end
+	local function grad(parent: Instance?): UIGradient?
+		local g = if parent ~= nil then parent:FindFirstChildOfClass("UIGradient") else nil
+		return g
+	end
+	local sqSheen = find(face, "Sheen") :: GuiObject?
+	local heldSheen = find(held, "Sheen") :: ImageLabel?
+	local bandFill = find(held, "BandFill") :: ImageLabel?
+	local card: Card = {
+		Index = index,
+		Button = button,
+		Pose = uiScale(button, "CardPose"),
+		Square = square,
+		Face = face,
+		SquareFade = fadeList(square, { Sheen = true, Flash = true }),
+		Held = held,
+		HeldPose = uiScale(held, "CardPose"),
+		HeldFade = fadeList(held, { Sheen = true, Flash = true, BandFill = true }),
+		Paint = {
+			SqLight = grad(face),
+			SqBottom = grad(find(face, "Bottom")),
+			SqPattern = grad(find(face, "Pattern")),
+			SqBand = find(face, "Band"),
+			HeldLight = grad(find(held, "Fill")),
+			HeldBottom = grad(find(held, "Bottom")),
+			HeldPattern = grad(find(held, "Pattern")),
+			HeldBand = find(held, "Band"),
+		},
+		SqSheen = sqSheen,
+		SqSheenG = grad(sqSheen),
+		SqFlash = find(face, "Flash") :: GuiObject?,
+		HeldSheen = heldSheen,
+		HeldSheenG = grad(heldSheen),
+		HeldFlash = find(held, "Flash") :: ImageLabel?,
+		BandFill = bandFill,
+		BandFillG = grad(bandFill),
+		Render = button:FindFirstChild("Render") :: ImageLabel?,
+		Title = title,
+		TitleLabels = labels,
+		Badge = badge,
+		BadgePose = if badge ~= nil then uiScale(badge, "CardPose") else nil,
+		Key = find(badge, "Key") :: TextLabel?,
+		Gloss = find(badge, "Gloss") :: ImageLabel?,
+		Size = Cards.Idle,
+		Vel = 0,
+		Blend = 0,
+		Item = nil,
+		Skin = nil,
+		Tier = "",
+		TitleText = "",
+		Drawn = false,
+		FlipAt = -math.huge,
+		FlipNext = nil,
+		RefusedAt = -math.huge,
+		BadgeText = "",
+		GunKey = "",
+		GunView = nil,
+		ShadowView = nil,
+		ShadowCam = nil,
+	}
+	return card
+end
+
+function Cards.new(ctx: Context): Cards?
+	local root = ctx.Root
+	if root == nil or root:GetAttribute("SlotStyle") ~= "Cards" then
+		return nil
+	end
+	local cards: { Card } = {}
+	for index = 1, 3 do
+		local button = root:FindFirstChild("Slot" .. index)
+		if button == nil or not button:IsA("GuiButton") then
+			return nil
+		end
+		local card = bindCard(button, index)
+		if card == nil then
+			return nil
+		end
+		table.insert(cards, card)
+	end
+	local name = ctx.Name
+	local self = setmetatable({
+		_root = root,
+		_home = root.Position,
+		_name = name,
+		_nameHome = if name ~= nil then name.Position else nil,
+		_nameW = if name ~= nil then name.Size.X.Scale * Cards.W else 0,
+		_nameH = if name ~= nil then name.Size.Y.Scale * Cards.H else 0,
+		_nameRight = 1,
+		_bars = {},
+		_motion = ctx.Motion,
+		_input = ctx.Input,
+		_lib = ctx.Lib,
+		_cards = cards,
+		_connections = {},
+		_entry = nil,
+		_now = 0,
+		_held = nil,
+		_selAt = -math.huge,
+		_label = { Text = "", Tier = "" },
+		_prevLabel = nil,
+		_nameAt = -math.huge,
+		_nameShown = "",
+		_sweepShown = -1,
+		_rowLeft = Cards.Right - 2 * Cards.Gap - 2 * Cards.Idle - Cards.HeldSize,
+		_device = nil,
+		_pad = false,
+		_padAt = -math.huge,
+		_reload = nil,
+		_reloadDoneAt = -math.huge,
+		_reloadDoneSlot = nil,
+		_inspect = {},
+	} :: Fields, Cards)
+	-- the name: where its text ends (the states' Text frames are alike) and a sweep gradient on each glow Bar
+	if name ~= nil then
+		local state = name:FindFirstChild("Legendary")
+		local text = if state ~= nil then state:FindFirstChild("Text") else nil
+		if text ~= nil and text:IsA("GuiObject") then
+			self._nameRight = text.Position.X.Scale + text.Size.X.Scale / 2
+		end
+		for _, s in name:GetChildren() do
+			local bar = s:FindFirstChild("Bar")
+			if bar ~= nil and bar:IsA("ImageLabel") then
+				local g = bar:FindFirstChild("HudSweep")
+				if g == nil then
+					g = Instance.new("UIGradient")
+					g.Name = "HudSweep"
+					mark(g)
+					g.Parent = bar
+				end
+				table.insert(self._bars, g :: UIGradient)
+			end
+		end
+	end
+	-- every card starts square; the template's drawn faces are only the Edit view
+	for _, card in cards do
+		card.Square.Visible = true
+		card.Held.Visible = false
+		fade(card.HeldFade, 0)
+		local lib = self._lib
+		if lib ~= nil and type(lib.Button) == "function" then
+			lib.Button(card.Button, function()
+				if lib.Act ~= nil then
+					lib.Act("Slot", card.Index)
+				end
+				self:Pressed(card.Index, self._now)
+			end)
+		end
+	end
+	-- (W6) slot keys: an empty slot or a dead player can't switch (WeaponController.selectSlot's refusals)
+	local input = self._input
+	local signal = if input ~= nil then (input :: any).SlotPressed else nil
+	if signal ~= nil and type(signal) == "table" and type(signal.Connect) == "function" then
+		local ok, connection = pcall(function()
+			return signal:Connect(function(index: number)
+				self:Pressed(index, self._now)
+			end)
+		end)
+		if ok and connection ~= nil then
+			table.insert(self._connections, connection)
+		end
+	end
+	return self
+end
+
+------------------------------------------------------------------------------------------------
+-- Drawing
+------------------------------------------------------------------------------------------------
+
+local function paintCard(card: Card, tier: string)
+	if card.Tier == tier then
+		return
+	end
+	card.Tier = tier
+	local p = Cards.paint(tier)
+	local P = card.Paint
+	for _, key in { "SqLight", "HeldLight" } do
+		local g = P[key] :: UIGradient?
+		if g ~= nil then
+			g.Color = p.Light
+		end
+	end
+	for _, key in { "SqBottom", "HeldBottom" } do
+		local g = P[key] :: UIGradient?
+		if g ~= nil then
+			g.Color = p.Bottom
+		end
+	end
+	for _, key in { "SqPattern", "HeldPattern" } do
+		local g = P[key] :: UIGradient?
+		if g ~= nil then
+			g.Color = p.PatternColor
+			g.Transparency = p.PatternAlpha
+		end
+	end
+	for _, key in { "SqBand", "HeldBand" } do
+		local band = P[key]
+		if band ~= nil and band:IsA("ImageLabel") then
+			band.ImageColor3 = p.Band
+		end
+	end
+	for _, label in card.TitleLabels do
+		if label.Name == "Shadow" then
+			label.TextColor3 = p.Stroke
+		end
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke ~= nil then
+			stroke.Color = p.Stroke
+		end
+	end
+end
+
+local function setTitle(card: Card, text: string)
+	if card.TitleText == text then
+		return
+	end
+	card.TitleText = text
+	for _, label in card.TitleLabels do
+		label.Text = text
+	end
+end
+
+-- the gun's soft drop shadow: a dark copy of the mounted model in its own ViewportFrame, a few px down-right (behind the
+-- gun: both are the Render's children, the shadow one ZIndex lower); its camera follows the gun's each Step
+local function castShadow(render: ImageLabel, view: ViewportFrame?): (ViewportFrame?, Camera?)
+	local old = render:FindFirstChild("GunShadow")
+	if old ~= nil then
+		old:Destroy()
+	end
+	local model = if view ~= nil then view:FindFirstChildWhichIsA("Model") else nil
+	if view == nil or model == nil then
+		return nil, nil
+	end
+	local shadow = Instance.new("ViewportFrame")
+	shadow.Name = "GunShadow"
+	shadow.BackgroundTransparency = 1
+	shadow.BorderSizePixel = 0
+	shadow.AnchorPoint = view.AnchorPoint
+	shadow.Size = view.Size
+	shadow.Position = view.Position + UDim2.fromScale(Cards.ShadowOffset.X, Cards.ShadowOffset.Y)
+	shadow.ZIndex = view.ZIndex - 1
+	shadow.Ambient = WHITE
+	shadow.LightColor = Color3.new(0, 0, 0)
+	shadow.ImageColor3 = Color3.fromRGB(8, 14, 32)
+	shadow.ImageTransparency = Cards.ShadowTransparency
+	shadow.Active = false
+	local camera = Instance.new("Camera")
+	local main = view.CurrentCamera
+	camera.FieldOfView = if main ~= nil then main.FieldOfView else 30
+	if main ~= nil then
+		camera.CFrame = main.CFrame
+	end
+	camera.Parent = shadow
+	shadow.CurrentCamera = camera
+	model:Clone().Parent = shadow
+	mark(shadow)
+	shadow.Parent = render
+	return shadow, camera
+end
+
+-- the gun: the 3D model with its skin; WeaponIcon (no skin) when the lobby renderer can't load
+function Cards._gun(self: Cards, card: Card, item: string?, skin: string?)
+	local render = card.Render
+	if render == nil then
+		return
+	end
+	local key = (item or "") .. "/" .. (skin or "")
+	if card.GunKey == key then
+		return
+	end
+	card.GunKey = key
+	render.Image = ""
+	local lib = self._lib
+	local models = weaponModels()
+	local shown = false
+	if models ~= nil and type(models.icon) == "function" then
+		local ok, view = pcall(models.icon, render, item, if skin ~= nil and skin ~= "" and skin ~= "Default" then skin else nil, 0)
+		if ok and view ~= nil then
+			mark(view)
+			shown = true
+			-- (user 2026-10-19: "more clear") brighter than the lobby's look, over a soft shadow
+			view.Ambient = Cards.GunAmbient
+			view.LightColor = Cards.GunLight
+			card.GunView = view
+			card.ShadowView, card.ShadowCam = castShadow(render, view)
+		end
+	end
+	if not shown then
+		card.GunView, card.ShadowView, card.ShadowCam = nil, nil, nil
+		local old = render:FindFirstChild("GunShadow")
+		if old ~= nil then
+			old:Destroy()
+		end
+	end
+	local icon = if lib ~= nil then lib.WeaponIcon else nil
+	if icon ~= nil then
+		if shown or item == nil then
+			pcall(icon.Clear, render)
+		else
+			local ok, drawn = pcall(icon.Set, render, item, Vector2.new(1, 1), "Model")
+			shown = ok and drawn == true
+		end
+	end
+end
+
+-- what a card shows: its gun, title and rarity
+function Cards._show(self: Cards, card: Card, item: string?, skin: string?)
+	local lib = self._lib
+	card.Item = item
+	card.Skin = skin
+	local tier = if item ~= nil and lib.TierOf ~= nil then lib.TierOf(item) else "Common"
+	paintCard(card, if Cards.Tiers[tier] ~= nil then tier else "Common")
+	local itemName = if item ~= nil and lib.ItemName ~= nil then lib.ItemName(item) else ""
+	setTitle(card, if item ~= nil then Cards.titleOf(itemName, skinName(skin)) else "")
+	self:_gun(card, item, skin)
+end
+
+------------------------------------------------------------------------------------------------
+-- Steps
+------------------------------------------------------------------------------------------------
+
+-- the HUD's Weapons beat: seconds since the row's landing started (math.huge: none) and the length factor
+function Cards._beat(self: Cards, now: number): (number, number, boolean)
+	local motion = self._motion
+	if motion == nil then
+		return math.huge, 1, false
+	end
+	local ok, since = pcall(motion.Since, motion, "Weapons", now)
+	if not ok or type(since) ~= "number" then
+		return math.huge, 1, false
+	end
+	local okInfo, info = pcall(motion.Inspect, motion)
+	local reland = okInfo and type(info) == "table" and info.RelandAt ~= nil and info.RelandLength ~= nil and now - info.RelandAt < info.RelandLength
+	return since, if reland then Cards.RelandScale else 1, reland == true
+end
+
+local function gunBox(root: Instance, held: boolean): { number }
+	local base = if held then Cards.GunHeld else Cards.GunSquare
+	local box = { base[1], base[2], base[3], base[4], base[5] }
+	local at = root:GetAttribute(if held then "GunHeld" else "GunSquare")
+	if typeof(at) == "Vector3" then
+		box[1], box[2], box[5] = at.X, at.Y, at.Z
+	end
+	local size = root:GetAttribute(if held then "GunHeldSize" else "GunSquareSize")
+	if typeof(size) == "Vector2" then
+		box[3], box[4] = size.X, size.Y
+	end
+	return box
+end
+
+function Cards.Step(self: Cards, frame: FrameInfo, now: number, entry: any)
+	self._now = now
+	local lib = self._lib
+	local device = frame.Device
+	local touch = device == "Touch"
+	local root = self._root
+	-- the row's spot: its own on keyboard / gamepad; on touch the live bottom-centre spot (TouchSlots), shifted so the cards
+	-- themselves are centred (they fill the box's right part, x 180-545 of 553: the box alone left them 86 px right)
+	local spot = self._home
+	if touch and lib.TouchSlots ~= nil then
+		local t = lib.TouchSlots :: UDim2
+		local shift = ((self._rowLeft + Cards.Right) / 2 / Cards.W - 0.5) * root.AbsoluteSize.X
+		spot = UDim2.new(t.X.Scale, t.X.Offset - math.floor(shift + 0.5), t.Y.Scale, t.Y.Offset)
+	end
+	if root.Position ~= spot then
+		root.Position = spot
+	end
+	if entry == nil then
+		return
+	end
+	self._entry = entry
+	-- (W9) the badges flip when the gamepad comes or goes
+	local pad = device == "Gamepad"
+	if self._device ~= nil and pad ~= self._pad then
+		self._padAt = now
+	end
+	self._pad = pad
+	self._device = device
+	local held = entry.ActiveSlot or 1
+	if held ~= self._held then
+		if self._held ~= nil then
+			self._selAt = now
+		end
+		self._held = held
+	end
+	-- (W4) the held gun's reload, from the store (server times)
+	local serverNow = frame.ServerNow
+	local ends = entry.ReloadEndsAt
+	if entry.Reloading and type(ends) == "number" then
+		local r = self._reload
+		if r == nil or r.Ends ~= ends or r.Slot ~= held then
+			self._reload = { Slot = held, Seen = serverNow, Ends = ends, At = now }
+		end
+	elseif self._reload ~= nil then
+		local r = self._reload :: { Slot: number, Seen: number, Ends: number, At: number }
+		if r.Slot == held and serverNow >= r.Ends - 0.15 then
+			self._reloadDoneAt = now
+			self._reloadDoneSlot = held
+		end
+		self._reload = nil
+	end
+	local beat, L, reland = self:_beat(now)
+	local dt = math.clamp(if frame.Dt == frame.Dt then frame.Dt else 0, 0, 0.25)
+	local titleAttr = root:GetAttribute("ShowTitles")
+	local showTitles = if type(titleAttr) == "boolean" then titleAttr else Cards.ShowTitles
+	-- (W2) sizes on the live critically damped spring; the faces cross-fade
+	local sizes = {}
+	local w0 = math.sqrt(Cards.SpringK)
+	for _, card in self._cards do
+		local target = if card.Index == held then Cards.HeldSize else Cards.Idle
+		local d = card.Size - target
+		local e = math.exp(-w0 * dt)
+		local k = (card.Vel + w0 * d) * dt
+		card.Size = target + (d + k) * e
+		card.Vel = (card.Vel - w0 * k) * e
+		if card.Size ~= card.Size or math.abs(card.Size - target) > 200 then
+			card.Size, card.Vel = target, 0
+		end
+		if math.abs(target - card.Size) < 0.01 and math.abs(card.Vel) < 0.01 then
+			card.Size, card.Vel = target, 0
+		end
+		card.Blend = clamp(card.Blend + (if card.Index == held then 1 else -1) * dt / Cards.FaceFade, 0, 1)
+		sizes[card.Index] = card.Size
+	end
+	local boxes = Cards.layout(sizes)
+	self._rowLeft = boxes[1].X
+	local st = now - self._selAt
+	local W, H = Cards.W, Cards.H
+	local weapons, skins, tiers, titles, badges = {}, {}, {}, {}, {}
+	for _, card in self._cards do
+		local i = card.Index
+		local item = lib.SlotWeapon(entry, i)
+		local skin = if type(entry.Skins) == "table" then entry.Skins[i] else nil
+		if skin == "" then
+			skin = nil
+		end
+		-- (W1 / W7) this card's landing
+		local ci = beat - (i - 1) * Cards.Stagger * L
+		local landed = ci >= Cards.PopLength * L
+		-- (W5) a new gun or skin flips a shown card; a hidden one just changes
+		if not card.Drawn then
+			card.Drawn = true
+			self:_show(card, item, skin)
+		elseif (item ~= card.Item or skin ~= card.Skin) and card.FlipNext == nil then
+			if landed then
+				card.FlipAt = now
+				card.FlipNext = { Item = item, Skin = skin }
+			else
+				self:_show(card, item, skin)
+			end
+		end
+		local fl = now - card.FlipAt
+		if card.FlipNext ~= nil and fl >= Cards.FlipLength / 2 then
+			-- (Edit preview 2026-10-19) the swap shows THIS frame's gun and skin, not the ones that started the flip: a skin
+			-- landing a frame after its gun showed the old skin on the new gun and flipped the card a second time
+			card.FlipNext = nil
+			self:_show(card, item, skin)
+		end
+		weapons[i], skins[i], tiers[i], titles[i] = card.Item, card.Skin, card.Tier, card.TitleText
+		local isNew = i == held
+		local a = card.Blend
+		local intro = Cards.pop(ci, Cards.PopLength * L, 0, 1.12)
+		local rise = if ci <= 0 then Cards.Rise else Cards.Rise * (1 - outCubic(u01(ci, Cards.PopLength * L)))
+		-- the card's scale: its landing, the selection pop, the end-of-reload pop, the flip's pop
+		local s = intro * (if isNew then Cards.bump(st, 0.25, 1.06) else 1)
+		local reloadEnd = now - self._reloadDoneAt
+		if isNew and self._reloadDoneSlot == i then
+			s *= Cards.bump(reloadEnd, 0.2, 1.04)
+		end
+		if fl >= Cards.FlipLength then
+			s *= Cards.bump(fl - Cards.FlipLength, 0.25, 1.08)
+		end
+		local flipX = if fl >= 0 and fl < Cards.FlipLength then math.abs(math.cos(math.pi * fl / Cards.FlipLength)) else 1
+		local rf = now - card.RefusedAt
+		local dx = Cards.shake(rf, Cards.ShakeLength, 3)
+		-- the box: its size on the spring, the bottom on the line (the scale grows up from it), rising in, shaking
+		local b = boxes[i]
+		local w = b.W
+		setVisible(card.Button, ci > 0)
+		setScale(card.Pose, s)
+		setSize(card.Button, w * math.max(flipX, 0.02) / W, w / H)
+		setPos(card.Button, (b.X + w / 2 + dx) / W, (Cards.Bottom + rise - s * w / 2) / H)
+		-- the faces: the square one fades into the framed one (the frame unfolds from x0.92 and snaps on as it lands)
+		local snap = if isNew and beat < 0.6 * L then Cards.pop(ci - 0.12 * L, 0.25 * L, 0.9, 1.04) else 1
+		setVisible(card.Square, a < 1)
+		setVisible(card.Held, a > 0)
+		fade(card.SquareFade, 1 - a)
+		fade(card.HeldFade, a)
+		setScale(card.HeldPose, lerp(0.92, 1, a) * snap)
+		-- the gun: as drawn in each face; it hops on selection and dips while reloading
+		local render = card.Render
+		if render ~= nil then
+			local sq, hd = gunBox(self._root, false), gunBox(self._root, true)
+			local hop = if isNew and st >= 0 and st < 0.3 then 1 - outBack(st / 0.3, 1.6) else 0
+			local r = self._reload
+			local reloading = isNew and r ~= nil and r.Slot == i
+			local dip = 0
+			if reloading then
+				dip = 3 * outCubic(u01(now - (r :: any).At, 0.2))
+			elseif isNew and self._reloadDoneSlot == i and reloadEnd >= 0 and reloadEnd < 0.25 then
+				dip = 3 * (1 - outBack(reloadEnd / 0.25, 2))
+			end
+			local cx = lerp(sq[1] / 100, hd[1] / 125, a)
+			local cy = lerp(sq[2] / 100, hd[2] / 125, a) + (-6 * hop + dip) / w
+			setPos(render, cx, cy)
+			setSize(render, lerp(sq[3] / 100, hd[3] / 125, a), lerp(sq[4] / 100, hd[4] / 125, a))
+			setRotation(render, lerp(sq[5], hd[5], a) + 8 * hop)
+			setVisible(render, card.Item ~= nil)
+		end
+		-- the shadow's camera follows the gun's (WeaponModels refits it when the box resizes)
+		local gunCam = if card.GunView ~= nil then (card.GunView :: ViewportFrame).CurrentCamera else nil
+		if gunCam ~= nil and card.ShadowCam ~= nil and (card.ShadowCam :: Camera).CFrame ~= gunCam.CFrame then
+			(card.ShadowCam :: Camera).CFrame = gunCam.CFrame
+		end
+		-- the title (hidden unless GunSlots.ShowTitles: user 2026-10-19)
+		local title = card.Title
+		setVisible(title, showTitles)
+		if title ~= nil and showTitles then
+			setPos(title, lerp(SQ_TITLE[1] / 100, HELD_TITLE[1] / 125, a), lerp(SQ_TITLE[2] / 100, HELD_TITLE[2] / 125, a))
+			setSize(title, lerp(SQ_TITLE[3] / 100, HELD_TITLE[3] / 125, a), lerp(SQ_TITLE[4] / 100, HELD_TITLE[4] / 125, a))
+		end
+		-- the badge: the face's top-right corner, 25 px; sinks and pops on its key; flips to the d-pad arrow (W9)
+		local badge = card.Badge
+		if badge ~= nil then
+			local key = lib.KeyText("Slot" .. i, device)
+			local pf = now - self._padAt
+			local flipping = pf >= 0 and pf < Cards.PadFlip
+			-- mid-flip the old text shows until half way
+			local show = if flipping and pf < Cards.PadFlip / 2 then lib.KeyText("Slot" .. i, if pad then "KeyboardMouse" else "Gamepad") else key
+			local text = Cards.badgeText(show)
+			if text ~= card.BadgeText then
+				card.BadgeText = text
+				if card.Key ~= nil then
+					card.Key.Text = text
+				end
+			end
+			badges[i] = text
+			local bflip = if flipping then math.abs(math.cos(math.pi * pf / Cards.PadFlip)) else 1
+			local sink = if isNew and st >= 0 and st < 0.04 then 2 else 0
+			local bs = (if ci <= 0.1 * L then 0 else Cards.pop(ci - 0.1 * L, 0.25 * L, 0, 1.2)) * (if isNew then Cards.bump(st - 0.04, 0.25, 1.2) else 1)
+			setVisible(badge, not touch and key ~= "")
+			setScale(card.BadgePose, bs)
+			local bx = lerp(SQ_BADGE[1] / 100, HELD_BADGE[1] / 125, a)
+			local by = lerp(SQ_BADGE[2] / 100, HELD_BADGE[2] / 125, a) + sink / w
+			setPos(badge, bx, by)
+			setSize(badge, BADGE_PX / w, BADGE_PX * math.max(bflip, 0.02) / w)
+			if card.Gloss ~= nil then
+				local k = if rf > 0 and rf < Cards.FlashLength then 0.8 * (1 - rf / Cards.FlashLength) else 0
+				local c = WHITE:Lerp(RED, k)
+				if card.Gloss.ImageColor3 ~= c then
+					card.Gloss.ImageColor3 = c
+				end
+			end
+		end
+		-- effects: the selection shine, (W8) the rarity sheen, (W6) the red flash, (W4) the band fill
+		local sh = if isNew and st >= 0 and st < Cards.ShineLength then st / Cards.ShineLength else nil
+		local sp = if SHEEN_TIERS[card.Tier] and beat > 1 then ((now + i * 0.9) % Cards.SheenEvery) / Cards.SheenLength else 2
+		local sweep = if sh ~= nil then sh elseif sp < 1 then sp else nil
+		local strength = if sh ~= nil then 1 else 0.55
+		local flash = if rf > 0 and rf < Cards.FlashLength then 0.55 * (1 - rf / Cards.FlashLength) else 0
+		for _, faceKind in { "Square", "Held" } do
+			local alpha = if faceKind == "Held" then a else 1 - a
+			local sheen: GuiObject? = if faceKind == "Held" then card.HeldSheen else card.SqSheen
+			local sheenG = if faceKind == "Held" then card.HeldSheenG else card.SqSheenG
+			if sheen ~= nil then
+				local on = sweep ~= nil and alpha > 0.01
+				setVisible(sheen, on)
+				if on then
+					local t = 1 - strength * alpha
+					if sheen:IsA("ImageLabel") then
+						(sheen :: ImageLabel).ImageTransparency = t
+					else
+						sheen.BackgroundTransparency = t
+					end
+					if sheenG ~= nil then
+						sheenG.Offset = Vector2.new(lerp(-0.75, 0.75, sweep :: number), 0)
+					end
+				end
+			end
+			local red: GuiObject? = if faceKind == "Held" then card.HeldFlash else card.SqFlash
+			if red ~= nil then
+				local t = 1 - flash * alpha
+				if red:IsA("ImageLabel") then
+					if math.abs((red :: ImageLabel).ImageTransparency - t) > 1e-3 then
+						(red :: ImageLabel).ImageTransparency = t
+					end
+				elseif math.abs(red.BackgroundTransparency - t) > 1e-3 then
+					red.BackgroundTransparency = t
+				end
+			end
+		end
+		local fill, fillG = card.BandFill, card.BandFillG
+		if fill ~= nil then
+			local r = self._reload
+			local t, p = 1, 0
+			if isNew and r ~= nil and r.Slot == i then
+				p = clamp((serverNow - r.Seen) / math.max(r.Ends - r.Seen, 1e-3), 0, 1)
+				t = 1 - 0.95 * a
+			elseif isNew and self._reloadDoneSlot == i and reloadEnd >= 0 and reloadEnd < Cards.BandFlash then
+				p = 1
+				t = 1 - (1 - reloadEnd / Cards.BandFlash) * a
+			end
+			if math.abs(fill.ImageTransparency - t) > 1e-3 then
+				fill.ImageTransparency = t
+			end
+			if fillG ~= nil and t < 1 then
+				fillG.Transparency = Cards.reveal(p, 0.08)
+			end
+		end
+	end
+	-- the name: right-aligned 8 px left of Slot1; the old one drops and fades, the new one stamps, the glow sweeps
+	self:_stepName(now, held, boxes, beat, L, reland, touch)
+	self._inspect = {
+		Style = "Cards",
+		Held = held,
+		Weapons = weapons,
+		Skins = skins,
+		Tiers = tiers,
+		Titles = titles,
+		Badges = badges,
+		Sizes = sizes,
+		Name = self._label.Text,
+		Tier = self._label.Tier,
+		Reloading = self._reload ~= nil,
+		Beat = beat,
+	}
+end
+
+function Cards._stepName(self: Cards, now: number, held: number, boxes: { { X: number, Y: number, W: number } }, beat: number, L: number, reland: boolean, touch: boolean)
+	local name = self._name
+	local lib = self._lib
+	if name == nil then
+		return
+	end
+	local card = self._cards[held]
+	local item = if card ~= nil then card.Item else nil
+	local text = if item ~= nil then lib.ItemName(item) else ""
+	local tier = if item ~= nil then lib.TierOf(item) else "Common"
+	if text ~= self._label.Text or tier ~= self._label.Tier then
+		if self._label.Text ~= "" then
+			self._prevLabel = self._label
+			self._nameAt = now
+		end
+		self._label = { Text = text, Tier = tier }
+	end
+	local label = self._label
+	local stamp, alpha, drop, sweep = 1, 1, 0, 1
+	local nt = now - self._nameAt
+	if nt >= 0 and nt < 0.08 and self._prevLabel ~= nil then
+		label = self._prevLabel :: { Text: string, Tier: string }
+		alpha = 1 - nt / 0.08
+		drop = 8 * nt / 0.08
+	elseif nt >= 0.08 and nt < 0.5 then
+		local u = nt - 0.08
+		stamp = if u < 0.18 then lerp(1.25, 1, outCubic(u / 0.18)) else 1
+		alpha = math.min(1, u / 0.05)
+		sweep = outCubic(u01(u, 0.3))
+	end
+	-- (W1) the name lands after the cards; (W7) not again on a respawn
+	local ni = beat - Cards.NameAt * L
+	if not reland and ni < 0.2 then
+		stamp = if ni <= 0 then 1.5 else lerp(1.5, 1, outCubic(ni / 0.2))
+		alpha = if ni <= 0 then 0 else math.min(1, ni / 0.08)
+		sweep = outCubic(u01(ni, 0.3))
+	end
+	lib.ShowName(label.Text, label.Tier, alpha)
+	setVisible(name, not touch)
+	-- the stamp grows from the text's right end (60 % down), as in the video
+	local scale = uiScale(name, "CardPose")
+	setScale(scale, stamp)
+	local W, H = Cards.W, Cards.H
+	local nw, nh = self._nameW, self._nameH
+	local right = boxes[1].X - Cards.NameGap -- the text's right edge (design px of GunSlots)
+	local cx = right - self._nameRight * nw + nw / 2
+	local cy = Cards.Bottom - nh / 2
+	cx += (1 - stamp) * (self._nameRight - 0.5) * nw
+	cy += (1 - stamp) * 0.1 * nh + drop
+	setPos(name, cx / W, cy / H)
+	-- the glow bar sweeps on from the left
+	if sweep ~= self._sweepShown then
+		self._sweepShown = sweep
+		local seq = Cards.reveal(sweep, 0.15)
+		for _, g in self._bars do
+			g.Transparency = seq
+		end
+	end
+	self._nameShown = label.Text
+end
+
+------------------------------------------------------------------------------------------------
+-- Events
+------------------------------------------------------------------------------------------------
+
+-- a slot key or a tap: refused (W6) when the game can't switch to it (WeaponController.selectSlot: an empty slot or a
+-- dead player); the held slot itself does nothing
+function Cards.Pressed(self: Cards, index: number, now: number?)
+	local entry = self._entry
+	if entry == nil or type(index) ~= "number" then
+		return
+	end
+	if index == (entry.ActiveSlot or 1) then
+		return
+	end
+	local lib = self._lib
+	local item = lib.SlotWeapon(entry, index)
+	if item == nil or entry.Alive == false then
+		self:Refused(index, now)
+	end
+end
+
+function Cards.Refused(self: Cards, index: number, now: number?)
+	local card = self._cards[index]
+	if card == nil then
+		return
+	end
+	card.RefusedAt = now or self._now
+	local lib = self._lib
+	if lib.Sound ~= nil then
+		pcall(lib.Sound, "Error")
+	end
+end
+
+function Cards.Reset(self: Cards)
+	for _, card in self._cards do
+		card.Drawn = false
+		card.FlipNext = nil
+		card.FlipAt = -math.huge
+		card.RefusedAt = -math.huge
+		card.Tier = ""
+		card.TitleText = ""
+	end
+	self._held = nil
+	self._selAt = -math.huge
+	self._label = { Text = "", Tier = "" }
+	self._prevLabel = nil
+	self._nameAt = -math.huge
+	self._reload = nil
+	self._reloadDoneAt = -math.huge
+	self._reloadDoneSlot = nil
+	self._entry = nil
+end
+
+function Cards.Inspect(self: Cards): { [string]: any }
+	return table.clone(self._inspect)
+end
+
+function Cards.Destroy(self: Cards)
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	table.clear(self._connections)
+	local lib = self._lib
+	for _, card in self._cards do
+		local render = card.Render
+		if render ~= nil then
+			local loaded = weaponModels()
+			if loaded ~= nil and type(loaded.icon) == "function" then
+				pcall(loaded.icon, render, nil)
+			end
+			if lib ~= nil and lib.WeaponIcon ~= nil then
+				pcall(lib.WeaponIcon.Clear, render)
+			end
+		end
+	end
+end
+
+return Cards

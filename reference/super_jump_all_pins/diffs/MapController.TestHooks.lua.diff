@@ -1,0 +1,12 @@
+--- before/MapController.TestHooks.lua	2026-10-11 20:44:40
++++ after/MapController.TestHooks.lua	2026-10-11 21:07:40
+@@ -7,7 +7,8 @@
+ 		bridge:Invoke("State")                      -> snapshot (open factor, pins, hover, raster stats, jump)
+ 		bridge:Invoke("Open", true | false | nil)   -> force the map open / closed (nil = follow input)
+ 		bridge:Invoke("Hover", index | nil)         -> force the hovered pin (nil = cursor snapping)
+-		bridge:Invoke("Select", index)              -> pick pin 1-4 through the real path (sends RequestSuperJump)
++		bridge:Invoke("Select", index)              -> pick a pin through the real path (sends RequestSuperJump);
++		                                               (2026-10-11) teammates 1, 2, 3 ... (every one), the base 0
+ 		bridge:Invoke("TraceStart")                 -> record every frame: server state, predicted state,
+ 		                                               movement lock / passive driver, root height, the
+ 		                                               hard-landing weight (movement debug overlay, shown

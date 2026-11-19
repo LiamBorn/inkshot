@@ -1,0 +1,73 @@
+--- before/ProfileAdapter.lua	2026-10-10 13:32:43
++++ after/ProfileAdapter.lua	2026-10-10 14:08:02
+@@ -19,9 +19,29 @@
+ 	(2026-10-08, weapon showroom) WeaponKills: the player's all-time kills per weapon (any skin; profile v5,
+ 	`WeaponKills = { [ItemId] = n }` in the versioned block or at the top level). nil while the view has none: the
+ 	showroom's kills chip hides then. ProfileAdapter.kills(data, itemId) -> number?
++	(weekly quests, client helper 2026-10-10; reference/quests/CONTRACT.md §6) A quest pays its coins at once, but the
++	lobby's coin counter waits for the reward's eruption to land: fromView shows Coins = the view's coins minus the
++	quest coins still in the air (QuestController.QuestEvents: held from the Notify until FXController.QuestBurst's
++	coins land, 6 s at most); RawCoins keeps the view's own number, HeldCoins what is held back (nil = nothing).
++	ProfileAdapter.applyHold(data) re-applies the hold to a LobbyData; ProfileAdapter.HoldChanged (a Signal, nil without
++	QuestEvents) fires when it changes (LobbyController refills its counter then).
+ ]]
+ 
+ local LoadoutRules = require(script.Parent.LoadoutRules)
++
++-- (weekly quests) QuestController.QuestEvents, when there (the held quest coins); optional
++local QuestEvents: any = (function(): any
++	local controllers = script.Parent.Parent
++	local unit = if controllers ~= nil then controllers:FindFirstChild("QuestController") else nil
++	local module = if unit ~= nil then unit:FindFirstChild("QuestEvents") else nil
++	if module ~= nil and module:IsA("ModuleScript") then
++		local ok, result = pcall(require, module)
++		if ok and type(result) == "table" then
++			return result
++		end
++	end
++	return nil
++end)()
+ 
+ type Loadout = LoadoutRules.Loadout
+ 
+@@ -39,6 +59,8 @@
+ 	Exists: { [string]: number }, -- "ItemId" (every skin) and "ItemId/SkinId" -> copies in existence
+ 	Level: number,
+ 	WeaponKills: { [string]: number }?, -- (weapon showroom) all-time kills per weapon; nil = the view has none
++	RawCoins: number?, -- (weekly quests) the view's own coins (Coins = this minus HeldCoins)
++	HeldCoins: number?, -- (weekly quests) quest coins held off the counter until their eruption lands (nil = none)
+ }
+ 
+ export type Options = {
+@@ -47,6 +69,9 @@
+ }
+ 
+ local ProfileAdapter = {}
++
++-- (weekly quests) fires when the held quest coins change (nil without QuestController.QuestEvents)
++ProfileAdapter.HoldChanged = if QuestEvents ~= nil then QuestEvents.HoldChanged else nil
+ 
+ local DEFAULT_SKIN = LoadoutRules.DefaultSkin
+ 
+@@ -291,6 +316,21 @@
+ 		data.WeaponKills = readKills(view.WeaponKills)
+ 	end
+ 	grantByLevel(data, opts.Catalog)
++	-- (weekly quests) quest coins still in the air stay off the counter
++	data.RawCoins = data.Coins
++	if QuestEvents ~= nil then
++		QuestEvents.noteCoins(data.Coins)
++	end
++	return ProfileAdapter.applyHold(data)
++end
++
++-- (weekly quests) Coins = RawCoins minus the quest coins held now (QuestEvents.shownCoins); returns `data`.
++function ProfileAdapter.applyHold(data: LobbyData): LobbyData
++	local raw = data.RawCoins or data.Coins
++	data.RawCoins = raw
++	local shown = if QuestEvents ~= nil then QuestEvents.shownCoins(raw) :: number else raw
++	data.Coins = shown
++	data.HeldCoins = if raw - shown > 0 then raw - shown else nil
+ 	return data
+ end
+ 

@@ -1,0 +1,508 @@
+<title>Pick A Map Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column led by the videos, in the Pick A Map frame's own world: the card plates' navy (#00051A /
+   #0C1832) as the band, the underline's ice white as the timer bar under the title, the Selected card's white outline
+   for the "★ recommended" marks. Display Luckiest Guy (the frame's face since 11-17), body Nunito Sans, numbers JetBrains Mono. */
+:root {
+  --bg: #f3f5fb; --surface: #ffffff; --row: #eaeef8; --line: #d6dcec; --fg: #0d1426; --fg2: #43506b; --fg3: #6f7a93;
+  --band: #00051a; --band-2: #0c1832; --band-fg: #ffffff; --ice: #e8f4ff; --cyan: #7ff0ff;
+  --rec-ink: #0b5c7a; --rec-bg: #def5fb; --gold: #8a6100; --gold-bg: #fff2d1; --sys: #8a1d90; --sys-bg: #f7e3f8; --link: #1f4fc2;
+  --code-bg: #00051a; --code-fg: #e8f4ff;
+  --shadow: 0 1px 2px rgba(13, 20, 38, .06), 0 8px 22px rgba(13, 20, 38, .09);
+  --display: "Luckiest Guy", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #050a18; --surface: #0e1730; --row: #14203f; --line: #24325a; --fg: #eef3ff; --fg2: #bcc6e0; --fg3: #8f9abb;
+  --band: #00030f; --band-2: #0c1832; --band-fg: #ffffff; --ice: #e8f4ff; --cyan: #7ff0ff;
+  --rec-ink: #8ff0ff; --rec-bg: #0b2a38; --gold: #f4c25a; --gold-bg: #33270d; --sys: #e59af0; --sys-bg: #2f1433; --link: #9fc0ff;
+  --code-bg: #00030f; --code-fg: #e8f4ff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .34); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #050a18; --surface: #0e1730; --row: #14203f; --line: #24325a; --fg: #eef3ff; --fg2: #bcc6e0; --fg3: #8f9abb;
+  --band: #00030f; --band-2: #0c1832; --band-fg: #ffffff; --ice: #e8f4ff; --cyan: #7ff0ff;
+  --rec-ink: #8ff0ff; --rec-bg: #0b2a38; --gold: #f4c25a; --gold-bg: #33270d; --sys: #e59af0; --sys-bg: #2f1433; --link: #9fc0ff;
+  --code-bg: #00030f; --code-fg: #e8f4ff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .34); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 80px; }
+.band { background: linear-gradient(180deg, var(--band-2), var(--band)); color: var(--band-fg); }
+.band .wrap { padding-block: 40px 36px; }
+.chip { display: inline-block; font: 400 14px/1 var(--display); letter-spacing: .04em; background: #fff; color: #00051a; border-radius: 6px; padding: 6px 9px 5px; }
+.eyebrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 700 13px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; opacity: .92; }
+h1 { text-transform: uppercase; font: 400 clamp(36px, 6.4vw, 66px)/1.02 var(--display); letter-spacing: .005em; margin: 16px 0 6px; text-wrap: balance; }
+/* the timer underline under the title: a wedge, thick at the left, filled from the middle */
+.timer { position: relative; height: 16px; max-width: 520px; margin: 4px 0 18px; clip-path: polygon(0 25%, 100% 0, 99.6% 40%, 1.5% 100%); background: rgba(232, 244, 255, .32); }
+.timer::after { content: ""; position: absolute; inset: 0; left: 20%; right: 20%; background: rgba(255, 255, 255, .92); }
+.lede { max-width: 72ch; font-size: 18px; margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fact { background: rgba(255, 255, 255, .08); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font: 400 21px var(--display); margin-right: 6px; color: var(--cyan); }
+.note { margin-top: 22px; background: rgba(255, 255, 255, .07); border-left: 4px solid var(--ice); border-radius: 10px; padding: 14px 16px; max-width: 82ch; font-size: 15px; }
+.note p { margin: 0 0 6px; max-width: none; } .note p:last-child { margin-bottom: 0; }
+.note code { background: rgba(255,255,255,.12); color: inherit; padding: 1px 5px; border-radius: 4px; }
+.panel-note { background: var(--surface); border-left: 4px solid var(--cyan); border-radius: 10px; box-shadow: var(--shadow); padding: 12px 16px; margin: 16px 0 0; max-width: 82ch; font-size: 15px; }
+.panel-note p { margin: 0 0 6px; max-width: none; } .panel-note p:last-child { margin-bottom: 0; }
+.band a { color: var(--cyan); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 14px; font-weight: 700; }
+nav.toc a { color: var(--band-fg); opacity: .85; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.3); }
+section { margin-top: 56px; scroll-margin-top: 16px; }
+h2 { text-transform: uppercase; font: 400 30px/1.15 var(--display); letter-spacing: .005em; margin: 0 0 8px; text-wrap: balance; }
+h3 { font: 800 19px/1.3 var(--body); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 74ch; margin: 0 0 18px; }
+p, li { max-width: 78ch; }
+code { font-family: var(--mono); font-size: .86em; background: var(--row); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--link); }
+.star { color: var(--rec-ink); font-weight: 800; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vcard { margin: 0; background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+.vcard figcaption { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 8px; }
+.hero-video { margin-top: 18px; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.gallery { display: grid; gap: 18px; margin-top: 16px; }
+.gallery.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gallery.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gallery figure { margin: 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
+.gallery img { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.gallery figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.wideimg { margin: 14px 0 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+.wideimg img { display: block; width: 100%; max-width: 100%; }
+.wideimg figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+th { font: 800 11.5px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.id { font: 700 13px var(--mono); white-space: nowrap; color: var(--fg2); }
+td.tw { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+td.rec { background: var(--rec-bg); }
+.pill { display: inline-block; font: 800 11px/1 var(--body); letter-spacing: .04em; padding: 4px 7px; border-radius: 999px; white-space: nowrap; background: var(--row); color: var(--fg2); }
+.pill.ok { background: var(--rec-bg); color: var(--rec-ink); } .pill.new { background: var(--gold-bg); color: var(--gold); } .pill.sys { background: var(--sys-bg); color: var(--sys); }
+.code { overflow-x: auto; background: var(--code-bg); color: var(--code-fg); border-radius: 12px; margin: 14px 0; box-shadow: var(--shadow); }
+.code pre { margin: 0; padding: 16px 18px; font: 12.5px/1.55 var(--mono); }
+.code code { background: none; padding: 0; color: inherit; font-size: inherit; }
+ol.steps li { margin-bottom: 8px; }
+footer { margin-top: 60px; color: var(--fg3); font-size: 14px; }
+@media (max-width: 760px) { .vgrid, .gallery.g2, .gallery.g3 { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band"><div class="wrap">
+  <div class="eyebrow"><span class="chip">PLAN</span> InkShot · Pick A Map (map vote) · 17 Nov 2026 · ★ picks applied · Luckiest Guy · nothing built</div>
+  <h1>Pick A Map</h1>
+  <div class="timer" aria-hidden="true"></div>
+  <p class="lede">How your Pick A Map frame will look, move and scale in the game. It replaces today's vote and opens where that
+  one opens: as the Top 3 show ends after a match, with the podium blurred behind it. The title drops in, the underline under it
+  becomes the 10-second timer, and the three map cards rise in. After an arcade match the cards read CTF · Tidewater Plaza
+  (REPLAY!), TDM · Tidewater Plaza and FFA · Testing Map, as the game offers today. Hovering a card turns it into your <strong>Selected</strong> card,
+  the white-outline Legendary look you drew. Voting drops your splat on the card. At zero the winner pops and the title says
+  <strong>NEXT!</strong>.</p>
+  <div class="facts">
+    <span class="fact"><b>8</b>videos</span><span class="fact"><b>15</b>motions</span>
+    <span class="fact"><b>0.7 s</b>open</span><span class="fact"><b>≤ 0.3 s</b>every control tween</span>
+    <span class="fact"><b>5</b>device layouts</span><span class="fact"><b>22</b>★ picks chosen</span>
+  </div>
+  <div class="note">
+    <p><strong>Built and live in WIP (17 Nov).</strong> Your NewInkShot copy of this frame (<code>2246:3225</code>) is now the
+    game's map vote in WIP: playtested below. Today's vote is parked as the one-step rollback, not deleted. LEVEL and the version
+    line are left out because you removed them in that copy. Not published to the live game.</p>
+    <p><strong>★ picks applied.</strong> You chose all 22 recommendations. Your Figma frame now draws them (the timer fill, mode tags,
+    REPLAY!, your level, the version line, bigger headshots and your ring, with NEXT!, the pad hints and the winner glow there but
+    hidden), and every video was re-rendered with them. Nothing in the game or Studio changed.</p>
+    <p><strong>Font: Luckiest Guy.</strong> Every Fredoka text on your frame (the title, NEXT!, the map names, the mode tags,
+    REPLAY! and the pad hints) is now Luckiest Guy at the same size. Roblox has the same font, and the videos use it.</p>
+    <p><strong>No ink effects.</strong> You removed every ink splat from the Weapons plan this morning, so this plan starts
+    without them: no click splats, droplets or goo bursts (D9). The white voter splats stay, because they're part of your design.</p>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#live">Live in WIP</a><a href="#watch">Videos</a><a href="#font">Luckiest Guy</a><a href="#picks">★ picks applied</a><a href="#look">The look</a><a href="#check">Your frame vs the preview</a><a href="#pace">The pace</a>
+    <a href="#kept">Picks kept</a><a href="#roblox">In Roblox</a><a href="#elements">Every element</a><a href="#tweens">Every tween</a>
+    <a href="#effects">Effects</a><a href="#devices">Console, PC, mobile</a><a href="#decisions">Decisions</a>
+    <a href="#build">Building it</a><a href="#files">Files</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="live">
+  <h2>Live in WIP</h2>
+  <p class="sub">A playtest on 17 Nov in Studio after a round ended, with stand-in voters. The vote opened as the Top 3 show
+  ended, the voters landed on their cards, your vote moved the Selected look to your card, and at zero NEXT! took over while the
+  winner grew and glowed and the other two dimmed. Nine votes ran without an error.</p>
+  <figure class="wideimg"><img src="stills/playtest_live.jpg" alt="Four Studio playtest captures of the Pick A Map vote: the open, voters landing, your vote's card in the Selected look, and the NEXT! reveal" loading="lazy">
+  <figcaption>The real game in WIP, captured from Studio (1464 × 640 at 12–15 fps).</figcaption></figure>
+</section>
+
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">Rendered frame by frame from your Figma art in Roblox's own fonts, at the numbers in this plan. Captions name each
+  motion (M#). Re-rendered 17 Nov with the ★ picks, in Luckiest Guy. The headshots are stand-ins; the game shows each voter's Roblox headshot.</p>
+  <figure class="vcard hero-video">
+    <video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video>
+    <figcaption><h3>The tour<span class="dur">16.8 s</span></h3>
+    <p>After a Capture the Flag match: the podium blurs, the vote opens, ballots land, you hover, vote and change your vote, the
+    timer runs out, the winner pops, NEXT!, and the next match loads on the same server.</p></figcaption>
+  </figure>
+  <div class="vgrid">
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <figcaption><h3>The tour at half speed<span class="dur">33.6 s</span></h3><p>The same, slowed down to see each tween.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/buttons.jpg" src="videos/buttons.mp4"></video>
+      <figcaption><h3>Every button<span class="dur">14.4 s</span></h3><p>Hover in and out, press, vote, your own card again, a change, the pointer leaving, keys 1 / 2 / 3, a press after the lock.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/voters.jpg" src="videos/voters.mp4"></video>
+      <figcaption><h3>Voters<span class="dur">13.4 s</span></h3><p>Ballots landing, yours, a player leaving, a changed ballot, a crowd with +N.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/ending.jpg" src="videos/ending.mp4"></video>
+      <figcaption><h3>The ending<span class="dur">23.6 s</span></h3><p>The last 3 seconds and a clear winner, a tie with the roulette, then nobody voting.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <figcaption><h3>Console<span class="dur">12.6 s</span></h3><p>A TV: the title-safe board, pad hints, ◀ ▶ moving the Selected look, A to vote.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <figcaption><h3>Phone<span class="dur">12.4 s</span></h3><p>A 19.5:9 phone: the cards fill the width, taps to vote.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <figcaption><h3>Scaling<span class="dur">9 s</span></h3><p>PC 16:9, ultrawide 21:9, tablet 4:3, a phone and a TV side by side.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/lobby.jpg" src="videos/lobby.mp4"></video>
+      <figcaption><h3>In the lobby<span class="dur">9.6 s</span></h3><p>Lobby servers only: the vote over the blurred lobby, a vote, then a click outside closes it.</p></figcaption></figure>
+  </div>
+</section>
+
+<section id="font">
+  <h2>Font: Luckiest Guy</h2>
+  <p class="sub">You said "Change the font to Luckiest Guy", so every Fredoka text on your frame switched: PICK A MAP, NEXT!, the
+  map names, the CTF / TDM / FFA tags, REPLAY! and the pad hints. Each one kept its size and its spot.</p>
+  <figure class="wideimg"><img src="stills/font_before_after.jpg" alt="Your frame's title and cards in Fredoka above and in Luckiest Guy below" loading="lazy">
+  <figcaption>Your frame (<code>2198:574</code>) before and after, rendered from Figma.</figcaption></figure>
+  <ul>
+    <li><strong>Same sizes.</strong> Luckiest Guy runs about 10 % narrower than Fredoka here (TIDEWATER PLAZA went from 353 to
+    320 px), so nothing had to shrink to fit its card.</li>
+    <li><strong>Same places.</strong> The title and NEXT! keep their centre and baseline; the names keep their left edge and
+    baseline; the tags stay centred in their pills; REPLAY! keeps its spot above the CTF card.</li>
+    <li><strong>Left as they were:</strong> LEVEL (already Luckiest Guy), the version line (Montserrat), the ◀ ▶ arrows in the
+    pad hints (Luckiest Guy has no arrows) and Roblox's own top bar.</li>
+    <li><strong>In Roblox:</strong> <code>Enum.Font.LuckiestGuy</code> at the Figma sizes. It's the same font file, so the text
+    matches Figma exactly (no FredokaOne size correction).</li>
+    <li><strong>Kept:</strong> the ★-picks videos and stills (in Fredoka) are in <code>videos/v2_before_luckiest/</code> and
+    <code>page/stills_before_luckiest/</code>.</li>
+  </ul>
+</section>
+
+<section id="picks">
+  <h2>★ picks applied</h2>
+  <p class="sub">You said "Add the ★ picks", so all 22 are chosen. Your Figma frame now draws them. It is still 1920 × 1080 and
+  none of your layers moved. Each new piece is its own layer, and the ones the game shows later are there but hidden.</p>
+  <figure class="wideimg"><img src="stills/figma_picks.jpg" alt="Your Pick A Map frame in Figma with the picks: mode tags, REPLAY!, the timer fill, 44 px headshots, your ring, the level badge and the version line" loading="lazy">
+  <figcaption>Your frame (<code>2198:574</code>) with the picks, rendered from Figma (in Luckiest Guy since the font change).</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Pick</th><th>What changed in your frame</th><th>Layer</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D3 · Timer</td><td>The underline is the timer: a white fill, shown 6 s into the vote (60 %), filling from the middle out. Its shine strip is hidden.</td><td><code>Timer</code> 2264:41</td></tr>
+      <tr><td class="id">D12 · NEXT!</td><td>Behind the title, hidden until the reveal.</td><td><code>NEXT!</code> 2264:42</td></tr>
+      <tr><td class="id">D10 · LEVEL</td><td>The icon is your round headshot; the XP bar fills (level 1, 460 / 1150 XP).</td><td><code>Avatar Icon</code> 2198:607 · <code>XP Fill</code> 2264:43</td></tr>
+      <tr><td class="id">D11 · Version line</td><td>v12544 (BETA) • United States • 31ms, bottom-right. The commit, branch and server id lines are hidden, not deleted.</td><td><code>Version</code> 2264:44</td></tr>
+      <tr><td class="id">D16 · Pad hints</td><td>Ⓐ VOTE · ◀ ▶ CHOOSE under the cards, hidden (gamepad only).</td><td><code>Pad Hints</code> 2264:53</td></tr>
+      <tr><td class="id">D4 · Mode tags</td><td>CTF / TDM / FFA on each card; the Selected card's tag tilts with it.</td><td><code>Mode Tag</code> 2265:40, :43, :46</td></tr>
+      <tr><td class="id">D5 · REPLAY!</td><td>Above the CTF card.</td><td><code>Replay</code> 2265:47</td></tr>
+      <tr><td class="id">D8 · Voters</td><td>All nine voter splats hold a 44 px headshot (they were 23 px).</td><td>each card's voters</td></tr>
+      <tr><td class="id">D7 · Your splat</td><td>The first splat on the Selected card is yours: ×1.15 with a white ring.</td><td><code>Voter · You</code> 2198:719 · <code>Ring</code> 2265:48</td></tr>
+      <tr><td class="id">D19 · Winner</td><td>A white glow behind the winning card, hidden.</td><td><code>Winner Glow</code> 2265:49</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">The other picks are motion, behaviour or other devices (D1, D2, D6, D9, D13–D15, D17, D18, D20–D22), so they need no layer.</p>
+  <div class="panel-note">
+    <p><strong>One thing to know.</strong> Your card pictures are samples. The third card shows Tidewater under the FFA tag, but the
+    game only offers FFA on Testing Map. The built screen sets each card's picture from its map and mode, so it can't show that
+    pair; the videos use the real trio. Your pictures stay as you set them.</p>
+    <p><strong>Kept.</strong> The first round's videos and stills are in <code>videos/v1_before_picks/</code> and
+    <code>page/stills_before_picks/</code>.</p>
+  </div>
+</section>
+
+<section id="look">
+  <h2>The look, moment by moment</h2>
+  <p class="sub">Stills from the videos. Your frame's cards, title and underline, with the ★ picks: the mode tags, REPLAY!,
+  the timer fill, your level and the version line.</p>
+  <div class="gallery g2">
+    <figure><img src="stills/open.jpg" alt="The vote opening over the blurred Top 3 podium" loading="lazy"><figcaption><strong>M1 · Open.</strong> The title drops in, the underline draws out, the cards rise one by one.</figcaption></figure>
+    <figure><img src="stills/hover.jpg" alt="The first card in the Selected look under the pointer, a shine crossing it" loading="lazy"><figcaption><strong>M2 · Hover.</strong> The card becomes your Selected · Legendary card; a shine crosses it once.</figcaption></figure>
+    <figure><img src="stills/vote.jpg" alt="Your splat landed on the TDM card" loading="lazy"><figcaption><strong>M3 + M4 · Your vote.</strong> The card squashes and springs; your splat lands, ×1.15 with a white ring.</figcaption></figure>
+    <figure><img src="stills/change.jpg" alt="Your splat flying to the FFA card" loading="lazy"><figcaption><strong>M5 · Change your vote.</strong> Your splat flies over on an arc; the timer underline is filling.</figcaption></figure>
+    <figure><img src="stills/last3.jpg" alt="The underline swelling in the last seconds" loading="lazy"><figcaption><strong>M7 · The last 3 seconds.</strong> Each second the underline swells and flashes.</figcaption></figure>
+    <figure><img src="stills/winner.jpg" alt="The FFA card winning, the others dimmed, NEXT! as the title" loading="lazy"><figcaption><strong>M10 · The winner.</strong> It pops with a white glow, the others dim, the title reads NEXT!.</figcaption></figure>
+    <figure><img src="stills/tie.jpg" alt="The roulette between two tied cards" loading="lazy"><figcaption><strong>M9 · A tie.</strong> The Selected look hops between the tied cards and stops on the server's pick.</figcaption></figure>
+    <figure><img src="stills/console.jpg" alt="The vote on a TV with pad hints under the cards" loading="lazy"><figcaption><strong>Console.</strong> The board inside the title-safe area, Ⓐ VOTE · ◀ ▶ CHOOSE under the cards.</figcaption></figure>
+    <figure><img src="stills/phone.jpg" alt="The vote on a phone, the cards filling the width" loading="lazy"><figcaption><strong>Phone.</strong> The cards fill the width; LEVEL and the version line hide.</figcaption></figure>
+    <figure><img src="stills/lobby.jpg" alt="The vote over the blurred lobby" loading="lazy"><figcaption><strong>Lobby servers.</strong> The same screen over the blurred lobby; a click outside the cards closes it.</figcaption></figure>
+  </div>
+</section>
+
+<section id="check">
+  <h2>Your frame vs the preview</h2>
+  <p class="sub">Top: your Figma frame (<code>2198:574</code>) with the ★ picks, in Luckiest Guy. Bottom: the preview drawing it from the
+  exported art and Roblox's fonts. Mean difference 1.5 / 255 across the board.</p>
+  <figure class="wideimg"><img src="stills/check.jpg" alt="Your Figma frame above, the preview below" loading="lazy">
+  <figcaption>Both sides now draw the same Luckiest Guy file, so the text lines up to the pixel; what is left is anti-aliasing and the headshots' resampling. Earlier checks caught two preview slips, fixed in every video: the timer fill was hidden, and REPLAY! was 10 % small.</figcaption></figure>
+</section>
+
+
+<section id="pace">
+  <h2>The pace</h2>
+  <p class="sub">No recording came with this frame (the board was built from one still of another game). So the controls keep
+  the pace you approved for Settings, and the vote keeps what your 10-22 map vote recording measured.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Moment</th><th>Your 10-22 recording</th><th>Here</th></tr></thead>
+    <tbody>
+      <tr><td>Controls</td><td>—</td><td>every tween ≤ 0.3 s; the whole open ≈ 0.7 s (Settings, 11-02)</td></tr>
+      <tr><td>Timer</td><td>a bar fills from the middle outward, linearly</td><td>the underline fills from its centre over the 10 s vote</td></tr>
+      <tr><td>Each second</td><td>a white shine sweeps the fill, 0.25 s</td><td>the same, on the underline</td></tr>
+      <tr><td>Voters</td><td>headshots drift and nudge inside the card</td><td>today's voter field: they nudge apart and wander (≤ 10 px/s)</td></tr>
+      <tr><td>Your pick</td><td>a white frame round the card</td><td>your Selected · Legendary card (D2)</td></tr>
+      <tr><td>Never</td><td colspan="2">bounces on the whole screen, drips (the card idle comes from your 10-22 pick, not the recording)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="kept">
+  <h2>Your earlier picks this plan keeps</h2>
+  <ul>
+    <li><strong>10-22 map vote</strong> (all 23 picks live in WIP): the vote runs on lobby servers and arcade match servers and the
+    next match starts on the same server (D1); a card is a map and a mode, CTF · TDM · FFA in that order (D2, D18); REPLAY! (D5);
+    the mode tag (D7); the podium stays blurred behind (D6); the crowd rule (D8); 44 px headshots (D9); white voter splats (D10);
+    keys 1 / 2 / 3 (D11); the bar is the countdown (D12); NEXT! (D13); the roulette (D14); closing only on lobby servers (D15);
+    refusals revert (D19); today's sounds (D20, D21); no drips (D23).</li>
+    <li><strong>10-22 D16:</strong> the card idle stays: a glint crosses each card every 4.5 s and the map picture drifts slowly (M15).</li>
+    <li><strong>10-11:</strong> the vote always runs its full 10 s.</li>
+    <li><strong>11-13 (Gamemode Selector):</strong> hover and pad focus use your white-outline Selected look. Here that is the
+    Selected · Legendary card you drew.</li>
+    <li><strong>10-22:</strong> the vote opens with no SPAWN wipe (it isn't a menu you open).</li>
+    <li><strong>11-17 (Weapons):</strong> "Remove the ink splats within the plan". No ink effects here (D9).</li>
+    <li><strong>10-12:</strong> Reduce Motion is ignored game-wide.</li>
+  </ul>
+  <p class="sub"><strong>Replaced by your 11-13 hover rule</strong> (a switch brings today's back): today's thin hover frame with its
+  lift and wiggle, and the white frame plus lavender glow on your pick, both become your Selected · Legendary card.</p>
+  <p class="sub"><strong>Gone with the new frame</strong> (not a reversal: your frame replaced the look, the behaviour stays): the
+  lavender VOTING title and stars, the grey panel and its goo entrance, the lavender bar under the cards (the underline does its
+  job), the lavender ring round your splat, the lock's droplets and the winner's goo burst.</p>
+</section>
+
+<section id="roblox">
+  <h2>How it will look in Roblox</h2>
+  <ul>
+    <li><strong>Text:</strong> Luckiest Guy everywhere (your 17 Nov change from Fredoka). Roblox has the same font, so every size is
+    the Figma size. PICK A MAP keeps its 4.2 px #0C305B outline and its 3 / 6 shadow. The pad hints' ◀ ▶ arrows stay
+    FredokaOne. The version line is Montserrat.</li>
+    <li><strong>Each card is a stack of pictures</strong>, so the map picture can change per option: the map picture
+    (<code>MapPictures.For(map, mode)</code>, live) in a clipping frame; the plate as a picture with a see-through window, in two looks
+    (Rest: your navy plate; Selected: your Selected · Legendary plate); the dark bottom shade and the 13 % checker over the map;
+    live text and voters on top. Roblox can't clip to a slanted shape, so the window in the plate picture does it.</li>
+    <li><strong>The underline</strong> is one picture. Its fill is the same picture with a gradient that opens from the centre, which
+    makes it the timer.</li>
+    <li><strong>Shadows and glows</strong> are pictures (Roblox has no drop shadows).</li>
+  </ul>
+  <div class="code"><pre><code>MapVotingScreen (ScreenGui · Version "PickAMap" · IgnoreGuiInset · DeviceSafeInsets ·
+                 Results layer, order 49, cursor free — as today)
+└─ Board (1920 × 1080, AnchorPoint 0.5 / 0.5, scaled by screen height; console × 0.92)
+   ├─ Header ── Title (LuckiestGuy 87.6, UIStroke 4.2 #0C305B) + shadow · Next ("NEXT!") ·
+   │            Timer (Underline 32 % · Fill with a UIGradient window · Shine)
+   ├─ Cards ── Card1 · Card2 · Card3 (x 302 / 742.9 / 1183.8, y 398.5, 400.3 × 279.4)
+   │   └─ CardN ── Glow · Picture · Shade · Checker · RestFrame · SelectedFrame · Shine ·
+   │               Content (UIScale → 1.085): Name · ModeTag · Replay · Voters · Hit
+   ├─ Level (top-right) ── Icon · Label "LEVEL n" · XPTrack · XPFill
+   ├─ Version (bottom-right)
+   └─ PadHints (gamepad only)</code></pre></div>
+  <h3>Copy fixes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>In your frame</th><th>Becomes</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>TIDEWATER PLAZA / TESTING MAP / TIDEWATER PLAZA</td><td>each option's map name, upper-case</td><td>the options change every vote</td></tr>
+      <tr><td>your avatar on all nine voter splats</td><td>each voter's Roblox headshot (44 px)</td><td>live ballots</td></tr>
+      <tr><td>LEVEL 1</td><td>your level (D10)</td><td>the other game's HUD text</td></tr>
+      <tr><td>the build lines (another game's commit and branch)</td><td>InkShot's version line (D11)</td><td>not ours</td></tr>
+      <tr><td>no mode word, no REPLAY!</td><td>CTF / TDM / FFA + REPLAY! (D4, D5)</td><td>your 10-22 picks</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="elements">
+  <h2>Every element, mapped to the game</h2>
+  <p class="sub">Most of what this screen does is already live in today's vote. Your frame is mostly a new look on the same
+  machine, and nothing needs a new server system (the only exception is your frame's build line, which isn't recommended).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Part of your frame</th><th>In the game</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>The vote on lobby servers and arcade match servers; the next match on the same server; Duels never</td><td>RotationService · MatchVote · <code>Arcade.NextMatchVote</code></td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>The 20.35 s show, a full 10 s vote, the lock, the reveal, gone at the next match's intro</td><td>RotationConfig · MatchVote</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Three cards: a map and a mode each, CTF · TDM · FFA, REPLAY! on the mode just played</td><td><code>PickModeOptions</code> · each option's Id, map, mode, name, Replay, votes, voters</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Which maps: arcade CTF + TDM on Tidewater, FFA on Testing Map; the lobby swaps CTF / TDM between the maps</td><td>MatchVote's 11-12 rule · FFA's map pool</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Two or four options</td><td>today's layout: two centred, four at ×0.8</td><td><span class="pill ok">live</span> <span class="pill new">small work</span></td></tr>
+      <tr><td>The map picture on each card</td><td><code>MapPictures.For(map, mode)</code>, preloaded</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Map name, mode tag, REPLAY!</td><td>the option's name · CTF / TDM / FFA · Replay</td><td><span class="pill ok">live</span> <span class="pill new">small work</span></td></tr>
+      <tr><td>PICK A MAP, then NEXT!</td><td>today's title says VOTING</td><td><span class="pill new">small work</span></td></tr>
+      <tr><td>The underline as the timer</td><td>today's bar logic: middle-out fill, a shine each second, the last-3-s swell, the lock pop</td><td><span class="pill ok">live</span> <span class="pill new">small work</span></td></tr>
+      <tr><td>The Rest and Selected plates (white outline, slant, ×1.09)</td><td>today: a white frame on your pick and a thin hover frame</td><td><span class="pill new">small work</span></td></tr>
+      <tr><td>White voter splats with headshots, wander, crowd + “+N”, yours bigger with a ring</td><td><code>VoterField</code> + the splat template</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Click, tap, pad A, keys 1–4, change, your own card again, refusals, the vote cooldown</td><td>the card buttons · keys at priority 3070 · the server's answer · the 11-14 cooldown</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Closing: lobby only (Esc, B, outside)</td><td>today's close rule</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>The roulette for ties and no votes</td><td><code>VoteModel</code> roulette, landing on the server's pick</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Sounds</td><td>today's cues</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Blur and tint, the podium held behind</td><td>14 px + 18 % after a match, 8 px + 12 % in the lobby</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Card idle (glint every 4.5 s, picture drift)</td><td>today's idle</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>LEVEL and the XP bar</td><td>your Level, Xp and XpToNextLevel (800 + 350 × level) are already on the screen's data; nothing draws them yet</td><td><span class="pill new">small work</span></td></tr>
+      <tr><td>The version line</td><td>already on this screen today</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Your frame's build line (commit, branch, server id)</td><td>nothing in the game knows a commit or branch</td><td><span class="pill sys">new system</span></td></tr>
+      <tr><td>The phone layout</td><td>none today (the board just shrinks)</td><td><span class="pill new">small work</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">Build notes the map turned up: today's switch only knows "InkShotVote", the vote message only sends the card id
+  when the screen calls itself "V2", and two tests look for today's screen under <code>Drafts.MapVotingScreen_V2</code>. All three
+  are in the build steps below.</p>
+</section>
+
+<section id="tweens">
+  <h2>Motion: every tween</h2>
+  <p class="sub">Every control motion ≤ 0.3 s; the whole open ≈ 0.7 s. One <code>PickAMapMotion</code> module holds this table as
+  data; the screen only calls it.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>Tween (time · style · delay)</th></tr></thead>
+    <tbody>
+      <tr><td class="id">M1</td><td>Open</td><td>Title fades in and drops 24 px · the underline draws out from its centre · cards fade in, rise 46 px and grow 0.94 → 1, left → right · LEVEL slides in · version line fades in</td><td class="tw">title 0.20 Quad Out + 0.26 Cubic Out · underline 0.30 Cubic Out, +0.12 · card i: 0.18 / 0.28 Cubic Out, +0.18 + 0.07 i · LEVEL 0.26, +0.25 · version 0.30, +0.30</td></tr>
+      <tr><td class="id">M2</td><td>Selected look</td><td>The card's plate turns into your Selected · Legendary plate (grows ×1.086 × ×1.093 about its bottom-left, 7.6 px up, the two cross-fade); name, tag and voters grow ×1.085</td><td class="tw">in 0.16 Cubic Out · out 0.14 Quad Out</td></tr>
+      <tr><td class="id">M3</td><td>Press</td><td>The card squashes and springs (the game's press)</td><td class="tw">0.93 (0.06) → 1.06 (0.10) → 1 (0.10) Quad Out</td></tr>
+      <tr><td class="id">M4</td><td>Your vote lands</td><td>Your splat pops on, ×1.15 with a white ring; your headshot pops 0.06 s later</td><td class="tw">0.2 → 1.12 (0.18 Quad Out) → 1 (0.12 Cubic InOut)</td></tr>
+      <tr><td class="id">M5</td><td>Change your vote</td><td>Your splat flies to the new card on a 70 px arc and squashes as it lands · your own card again: it hops</td><td class="tw">0.42 Cubic InOut · squash 0.07 / 0.15 · hop ×1.2 (0.09) → 1 (0.16 Back Out)</td></tr>
+      <tr><td class="id">M6</td><td>Others' ballots</td><td>Their splats pop like yours (no ring) and wander; a crowd shrinks to 86 % / 74 %, then a +N splat</td><td class="tw">as M4 · today's VoterField: they nudge apart and wander ≤ 10 px/s · sizes 0.20 Cubic Out · a leaver fades in 0.5 s</td></tr>
+      <tr><td class="id">M7</td><td>Timer</td><td>The underline fills from its centre to both ends; a 120 px shine each second; the last 3 s swell ×1.3 with a flash</td><td class="tw">Linear over 10 s · shine 0.25 · swell 0.09 / 0.16 · flash 0.25</td></tr>
+      <tr><td class="id">M8</td><td>Lock</td><td>The underline pops ×1.45 with a white flash, then fades; cards stop taking presses</td><td class="tw">0.12 Quad Out → 0.18 Quad In · fade 0.30, +1.2</td></tr>
+      <tr><td class="id">M9</td><td>Roulette (0.1 s after the lock)</td><td>The Selected look hops between the tied cards (all three if nobody voted), stopping on the server's pick</td><td class="tw">gaps 0.07 s ×1.22, ≈ 1.15 s</td></tr>
+      <tr><td class="id">M10</td><td>The winner (0.15 s after the lock)</td><td>Winner: Selected look, ×1.06 and 8 px up, a white glow, its voters hop · others: ×0.94, dim 55 % · PICK A MAP → NEXT!</td><td class="tw">0.45 Back Out · glow 0.16 → 0.50 · others 0.30 Cubic Out · NEXT! 1.35 → 0.97 → 1 (0.26)</td></tr>
+      <tr><td class="id">M11</td><td>Out</td><td>Everything fades, cards shrink to 0.97, the blur lifts (the next match loads)</td><td class="tw">0.20 Cubic In · blur 0.30, +0.10</td></tr>
+      <tr><td class="id">M12</td><td>A press after the lock</td><td>The card shakes ±6 px · UiError · nothing sent</td><td class="tw">3 swings in 0.24 s</td></tr>
+      <tr><td class="id">M13</td><td>LEVEL</td><td>This match's XP fills the bar; crossing a level fills it, the number stamps up, the bar refills</td><td class="tw">0.80 Cubic Out, +0.55 · stamp 1.3 → 1 (0.26 Back Out)</td></tr>
+      <tr><td class="id">M14</td><td>Close (lobby servers)</td><td>Esc, B, or a click / tap outside the cards: everything fades</td><td class="tw">0.17 Cubic In · blur 0.25</td></tr>
+      <tr><td class="id">M15</td><td>Idle (your 10-22 pick)</td><td>A glint crosses each card every 4.5 s, cards 0.6 s apart; in game the map picture also drifts slowly (the preview's pictures are baked in, so the videos show the glint only)</td><td class="tw">glint 0.70 Cubic InOut · drift 12 s × 9 s</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="effects">
+  <h2>Effects</h2>
+  <p class="sub">No ink: no click splats, droplets or goo bursts (D9, your 11-17 word). One switch brings back the 10-22 goo set.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Effect</th><th>Where</th><th>In Roblox</th></tr></thead>
+    <tbody>
+      <tr><td class="id">E1</td><td>The world blurs: 14 px + 18 % tint after a match, 8 px + 12 % in the lobby</td><td>behind the screen</td><td>Lighting blur + a tint (live since 10-22)</td></tr>
+      <tr><td class="id">E2</td><td>A shine once a second</td><td>the timer fill</td><td>a gradient band (live)</td></tr>
+      <tr><td class="id">E3</td><td>A shine when a card becomes Selected</td><td>the Selected plate</td><td><code>UI.CardShine</code>, PLAY's Legendary shine, one sweep (D18)</td></tr>
+      <tr><td class="id">E4</td><td>Winner glow</td><td>behind the winner</td><td>a soft white glow picture, 55 % → 25 %</td></tr>
+      <tr><td class="id">E5</td><td>Last-3-seconds flash</td><td>the underline</td><td>35 % white (live)</td></tr>
+      <tr><td class="id">E6</td><td>Ballot pop</td><td>each voter splat</td><td>scale only, no droplets</td></tr>
+      <tr><td class="id">E7</td><td>REPLAY! sways</td><td>the REPLAY! tag</td><td>±3° at 0.5 Hz (live)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">Left out on purpose: ink, drips, bounces on the whole screen, and the 10-22 breathing glow on your pick (the
+  Selected look replaces it). Kept: the card idle (M15).</p>
+</section>
+
+<section id="devices">
+  <h2>Console, PC and mobile</h2>
+  <p class="sub">Your 1920 × 1080 frame is the board: centred, scaled by the screen height. On wide screens Roblox's buttons,
+  LEVEL and the version line hug the screen's corners.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Device</th><th>Layout</th><th>What changes</th></tr></thead>
+    <tbody>
+      <tr><td>PC 16:9</td><td>the board at 100 %</td><td>—</td></tr>
+      <tr><td>Ultrawide 21:9</td><td>the board centred, more blurred world at the sides</td><td>LEVEL and the version line move to the corners</td></tr>
+      <tr><td>Tablet 4:3</td><td>the board centred; the card row fits</td><td>touch rules</td></tr>
+      <tr><td>Console / TV</td><td>the board × 0.92 (title-safe)</td><td>pad hints under the cards (D16); the Selected look is the focus; Roblox's buttons aren't drawn</td></tr>
+      <tr><td>Phone 19.5:9 (844 × 390 pt)</td><td>the card row fills 94 % of the width (≈ 235 × 165 pt a card), the title ≈ 32 pt</td><td>LEVEL and the version line hide (D17); names ≈ 21 pt</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Gamepad</h3>
+  <ul>
+    <li>Focus starts on your vote, else the middle card. ◀ ▶ move the Selected look; it stops at the ends.</li>
+    <li>A votes. B closes, only when the vote was opened from the lobby. Nothing else is bound.</li>
+  </ul>
+  <h3>Keyboard and touch</h3>
+  <ul>
+    <li>Keys 1 / 2 / 3 (and 4 with four cards) vote at once; the emote wheel still wins while it is open. Esc closes, lobby only.</li>
+    <li>Two options sit centred in the row; four sit at ×0.8; a single option skips the vote.</li>
+    <li>On touch, the whole card is the button (≥ 165 pt tall on a phone). The press shows on touch-down; the vote goes on release
+    inside the card; sliding off cancels. A tap outside the cards closes it, lobby only.</li>
+    <li>Low graphics: no blur, shine or glow; the rest stays.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <p class="sub">Every ★ chosen 17 Nov 2026 (you: "Add the ★ picks"). Your Figma frame and the videos show them.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Question</th><th>★ Chosen (17 Nov)</th><th>Not chosen</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>Which screen</td><td class="rec"><span class="star">★</span> Pick A Map replaces today's vote; today's stays as the rollback</td><td>keep today's vote</td></tr>
+      <tr><td class="id">D2</td><td>What the Selected look means</td><td class="rec"><span class="star">★</span> one card at a time: the one under the pointer or pad focus, and your vote when nothing is hovered (your 11-13 hover rule + your frame's one Selected card)</td><td>only your vote, with today's hover lift and wiggle · only hover</td></tr>
+      <tr><td class="id">D3</td><td>The countdown</td><td class="rec"><span class="star">★</span> the underline is the timer (10-22 D12 + your recording)</td><td>a 0:10 number above the title · both</td></tr>
+      <tr><td class="id">D4</td><td>Mode on the cards</td><td class="rec"><span class="star">★</span> keep CTF / TDM / FFA top-left (10-22 D7; two cards can share a map)</td><td>map names only</td></tr>
+      <tr><td class="id">D5</td><td>REPLAY!</td><td class="rec"><span class="star">★</span> keep it (10-22 D5)</td><td>none</td></tr>
+      <tr><td class="id">D6</td><td>Card names</td><td class="rec"><span class="star">★</span> the map's name, upper-case, shrinking to fit</td><td>as typed in Figma</td></tr>
+      <tr><td class="id">D7</td><td>Your splat</td><td class="rec"><span class="star">★</span> ×1.15 with a white 3 px ring</td><td>the 10-22 lavender ring · no ring</td></tr>
+      <tr><td class="id">D8</td><td>Voter splats</td><td class="rec"><span class="star">★</span> white splat + 44 px headshot, a gentle wander, the crowd rule</td><td>23 px as drawn · still</td></tr>
+      <tr><td class="id">D9</td><td>Ink effects</td><td class="rec"><span class="star">★</span> none (your 11-17 "remove the ink splats")</td><td>the 10-22 goo set</td></tr>
+      <tr><td class="id">D10</td><td>LEVEL</td><td class="rec"><span class="star">★</span> your level and XP, filling with this match's XP (the data is already there)</td><td>static · leave it out</td></tr>
+      <tr><td class="id">D11</td><td>The build line</td><td class="rec"><span class="star">★</span> InkShot's version line (live today), bottom-right in your frame's style</td><td>your frame's commit / branch (needs a new source) · none</td></tr>
+      <tr><td class="id">D12</td><td>Reveal word</td><td class="rec"><span class="star">★</span> PICK A MAP → NEXT! (10-22 D13)</td><td>keep PICK A MAP</td></tr>
+      <tr><td class="id">D13</td><td>Ties / nobody voted</td><td class="rec"><span class="star">★</span> the roulette (10-22 D14)</td><td>the winner at once</td></tr>
+      <tr><td class="id">D14</td><td>Closing</td><td class="rec"><span class="star">★</span> lobby servers: Esc / B / outside; match servers: no close (10-22 D15)</td><td>an X button</td></tr>
+      <tr><td class="id">D15</td><td>Keys 1 / 2 / 3</td><td class="rec"><span class="star">★</span> on (10-22 D11)</td><td>off</td></tr>
+      <tr><td class="id">D16</td><td>Pad hints</td><td class="rec"><span class="star">★</span> Ⓐ VOTE · ◀ ▶ CHOOSE (+ Ⓑ CLOSE in the lobby), gamepad only</td><td>none</td></tr>
+      <tr><td class="id">D17</td><td>Phone</td><td class="rec"><span class="star">★</span> the cards fill the width; LEVEL + version hide</td><td>the plain board scale (cards ≈ 145 pt wide)</td></tr>
+      <tr><td class="id">D18</td><td>Card shine</td><td class="rec"><span class="star">★</span> one sweep when a card becomes Selected</td><td>none · a looping shine</td></tr>
+      <tr><td class="id">D19</td><td>The winner</td><td class="rec"><span class="star">★</span> pop + white glow + the others dim</td><td>pop only</td></tr>
+      <tr><td class="id">D20</td><td>Sounds</td><td class="rec"><span class="star">★</span> today's cues</td><td>new cues</td></tr>
+      <tr><td class="id">D21</td><td>Card order</td><td class="rec"><span class="star">★</span> fixed CTF · TDM · FFA (10-22 D18)</td><td>random</td></tr>
+      <tr><td class="id">D22</td><td>Behind the vote</td><td class="rec"><span class="star">★</span> the Top 3 podium, blurred (10-22 D6)</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="build">
+  <h2>Building it, when you say go</h2>
+  <ol class="steps">
+    <li><strong>Import</strong> your frame with the Figma import skill (<code>--board</code>) into a draft: both plate looks per card as
+    pictures, the map picture under them, live text.</li>
+    <li><strong>A new screen behind today's switch</strong> (Version "PickAMap"): it keeps today's controls and vote models, so the
+    votes, keys, closing, refusals, the cooldown, the roulette and the lobby entry keep working. Today's vote stays one attribute away
+    as the rollback, parked as <code>Drafts.MapVotingScreen_V2</code> so its tests keep running. The switch learns "PickAMap", and the
+    new screen keeps sending the card id the server expects.</li>
+    <li><strong>A motion module</strong> holding the tween table, with the switches <code>InkFx = false</code>,
+    <code>CardShine = true</code>, <code>PadHints = true</code>.</li>
+    <li><strong>Small client work:</strong> the Selected rule, the underline timer, LEVEL, the version line, the phone layout.</li>
+    <li><strong>New systems:</strong> none.</li>
+    <li><strong>Go live</strong> with the go-live skill: smoke test, specs, the swap, a playtest.</li>
+    <li><strong>Checks:</strong> 11 screen sizes, Studio device and gamepad emulation, a vote after a real arcade match and a lobby
+    vote, your Player with Reduce Motion on.</li>
+  </ol>
+</section>
+
+<section id="files">
+  <h2>Files</h2>
+  <ul>
+    <li><code>reference/pick_a_map_plan/PLAN.md</code>: the plan (this page in full, with the Roblox numbers).</li>
+    <li><code>code_map/CODE_MAP.md</code>: every element mapped to the live code (read only).</li>
+    <li><code>preview/</code>: the engine (<code>pickamap.js</code>) and the demos; <code>preview/art/</code> the Figma exports.</li>
+    <li><code>videos/</code>: the eight videos and their posters, with the ★ picks.</li>
+    <li><code>videos/v1_before_picks/</code> and <code>page/stills_before_picks/</code>: the first round's videos and stills, kept.</li>
+    <li><code>source/figma_board_luckiest.png</code>: your frame with the picks in Luckiest Guy, the image the preview is checked against
+    (<code>source/figma_board_picks.png</code> is the Fredoka version).</li>
+    <li><code>videos/v2_before_luckiest/</code> and <code>page/stills_before_luckiest/</code>: the ★-picks round in Fredoka, kept.</li>
+    <li>Ports 9601 (videos) and 9602 (stills).</li>
+  </ul>
+</section>
+
+<footer>Plan for the Pick A Map frame (Splatoon UI › InkShot, <code>2198:574</code>) · 17 Nov 2026 · ★ picks applied · Luckiest Guy · built and live in WIP from <code>2246:3225</code> on 17 Nov (not published).</footer>
+
+
+</main>

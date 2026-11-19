@@ -1,0 +1,34 @@
+[
+ {
+  "old_string": "\tlocal style = self._s.Style\n\tlocal override = self._s.OverrideSpecial -- (2026-11-18) OVERRIDE SPECIAL is the player's setting, not the round's\n\tself._s = Sim.new(style)\n\tself._s.OverrideSpecial = override\n",
+  "new_string": "\tlocal style = self._s.Style\n\tself._s = Sim.new(style)\n"
+ },
+ {
+  "old_string": "function CrosshairRig.ApplySettings(self: Rig, values: { [string]: any }?)\n\tself._look = if settingsOn(self._crosshair) then lookFrom(values) else DEFAULT_LOOK\n\t-- (2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL) the default class for every gun (off with UseSettings, like the look)\n\tself._s.OverrideSpecial = settingsOn(self._crosshair) and values ~= nil and values[OVERRIDE_KEY] == true\nend",
+  "new_string": "function CrosshairRig.ApplySettings(self: Rig, values: { [string]: any }?)\n\tself._look = if settingsOn(self._crosshair) then lookFrom(values) else DEFAULT_LOOK\nend"
+ },
+ {
+  "old_string": "local function readSettings(source: any): { [string]: any }\n\tlocal values = {}\n\tfor _, key in SETTING_KEYS do\n\t\tlocal ok, value = pcall(source.GetValue, source, key)\n\t\tif ok then\n\t\t\tvalues[key] = value\n\t\tend\n\tend\n\tlocal ok, override = pcall(source.GetValue, source, OVERRIDE_KEY) -- (2026-11-18) OVERRIDE SPECIAL\n\tif ok then\n\t\tvalues[OVERRIDE_KEY] = override\n\tend\n\treturn values\nend",
+  "new_string": "local function readSettings(source: any): { [string]: any }\n\tlocal values = {}\n\tfor _, key in SETTING_KEYS do\n\t\tlocal ok, value = pcall(source.GetValue, source, key)\n\t\tif ok then\n\t\t\tvalues[key] = value\n\t\tend\n\tend\n\treturn values\nend"
+ },
+ {
+  "old_string": "for _, key in SETTING_KEYS do\n\tIS_SETTING[key] = true\nend\n-- (2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL) not one of the look's eight SettingKeys: readSettings adds it,\n-- BindSettings follows it, ApplySettings puts it on the Sim\nlocal OVERRIDE_KEY = \"OverrideSpecial\"\nIS_SETTING[OVERRIDE_KEY] = true\n",
+  "new_string": "for _, key in SETTING_KEYS do\n\tIS_SETTING[key] = true\nend\n"
+ },
+ {
+  "old_string": "\t-- (2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL) the default class for every gun (a forced class still wins)\n\tlocal style = if forced ~= nil and STYLES[forced] ~= nil then forced\n\t\telseif s.OverrideSpecial == true then CrosshairConfig.Default\n\t\telse styleFor(weaponId)\n",
+  "new_string": "\tlocal style = if forced ~= nil and STYLES[forced] ~= nil then forced else styleFor(weaponId)\n"
+ },
+ {
+  "old_string": "\t\tArmedAt = NEVER,\n\t\tReduced = false,\n\t\tOverrideSpecial = false,\n\t}\nend\n",
+  "new_string": "\t\tArmedAt = NEVER,\n\t\tReduced = false,\n\t}\nend\n"
+ },
+ {
+  "old_string": "\tArmedAt: number,\n\tReduced: boolean,\n\tOverrideSpecial: boolean, -- (2026-11-18, NewInkShot Settings) the default class for every gun (ApplySettings)\n}\n\nfunction Sim.new(style: string?): SimState",
+  "new_string": "\tArmedAt: number,\n\tReduced: boolean,\n}\n\nfunction Sim.new(style: string?): SimState"
+ },
+ {
+  "old_string": "\tpanel's CrosshairPreview). The ink gauge keeps its own look.\n\tSwitch: attribute UseSettings = false on this module (or on the Crosshair box) = the fixed look.\n\t(2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL; reference/settings_newinkshot/build/systems) SettingsConfig\n\tOverrideSpecial on: every gun draws the default class (CrosshairConfig.Default) instead of its special one (the\n\tsniper's brackets and charge ticks, the rocket's re-arming ring, the shotgun's ring); the Settings preview's forced\n\tclass still wins. Followed like the look (BindSettings), off with UseSettings; on the Sim as SimState.OverrideSpecial.\n",
+  "new_string": "\tpanel's CrosshairPreview). The ink gauge keeps its own look.\n\tSwitch: attribute UseSettings = false on this module (or on the Crosshair box) = the fixed look.\n"
+ }
+]

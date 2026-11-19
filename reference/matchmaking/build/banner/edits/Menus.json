@@ -1,0 +1,10 @@
+[
+ {
+  "old": "local function onQueueStatus(self: Menus, payload: any)\n\tif type(payload) ~= \"table\" or type(payload.State) ~= \"string\" then\n\t\treturn\n\tend",
+  "new": "local function onQueueStatus(self: Menus, payload: any)\n\t-- (2026-10-20, matchmaking build; code_map/BACKEND.md §E2) settings-only (the live game): the matchmaking banner\n\t-- (Controllers.MatchmakingController) shows the search; these menus would add a second toast and the Start cue\n\tif self._settingsOnly then\n\t\treturn\n\tend\n\tif type(payload) ~= \"table\" or type(payload.State) ~= \"string\" then\n\t\treturn\n\tend"
+ },
+ {
+  "old": "local function onMatchFound(self: Menus, payload: any)\n\tif type(payload) ~= \"table\" or type(payload.ModeId) ~= \"string\" then\n\t\treturn\n\tend",
+  "new": "local function onMatchFound(self: Menus, payload: any)\n\tif self._settingsOnly then\n\t\treturn -- (2026-10-20, matchmaking build) the banner owns MATCH FOUND! (see onQueueStatus)\n\tend\n\tif type(payload) ~= \"table\" or type(payload.ModeId) ~= \"string\" then\n\t\treturn\n\tend"
+ }
+]

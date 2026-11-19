@@ -1,0 +1,589 @@
+{
+ "key": "NOTES",
+ "area": "Notes sweep: owed live checks, unverified features, known failing specs, reverted or half-built items, TODOs and rollback switches from the project notes (memory/*.md and reference/*/CHANGES.md, PLAN.md), with the key claims checked in WIP Studio",
+ "now": [
+  "The notes are large: 68 memory topics plus about 200 CHANGES.md / PLAN.md records under reference/. Nearly every gameplay feature built since 2026-10-07 has a rollback switch, and most end with a 'Live checks owed' list. The usual reason is that the playtest ran while Studio was not drawing (in the background), was stopped from outside, or was skipped at the user's request.",
+  "Live templates confirmed by their attributes in Studio (Edit, 2026-10-18): GameplayHUDScreen Layout=GameplayHUDNew (BigRows 1.25, Figma HP bar), SplattedScreen Layout=InkShot with Spawn=Lobby and FullMotion=true, EquipScreen Version=LoadoutSelect with OwnSpawn=false and ShowArrows=false, StageMapScreen Version=TeleportingInkShot, SettingsScreen Design=InkShot, WeaponsScreen LoadoutV2, InventoryScreen InventoryV2. StarterGui.UI has 21 registered screens.",
+  "Rotation is TDM + CTF on TidewaterPlaza, TestArena and TestingMap (TestingMap at MinTeamSize 10, so 10v10 with bots). Source: ReplicatedStorage.Shared.Config.RotationConfig:70-72. Turf War only exists on the DEV path (MatchConfig:138).",
+  "Features live in the HUD since 10-14: Melee (F), Slide (C), Emote wheel (B), Inspect (V), Special on X with a 10 s use lock, Grenade on G with a 10 s cooldown, Z = Rain Cloud 'SOON'. Switches: MeleeConfig Enabled=true, SlideConfig Enabled=true, InputConfig GameplayNewInput=true and HudNewInput=true (all read live in Studio).",
+  "Test state: the latest full suite in the notes is 6044 passed / 1 failed / 93 skipped (reference/deathscreen_inkshot/build/CHANGES.md:152). The one standing failure is 'TestingMap validates' (23 geometry errors that are the user's own authoring). Six UiFx / Ooze / LobbyDrips / LobbySpawnShine tween specs fail whenever Studio is not drawing. Hud/DeathFlow 'a splat in a live round hides the HUD' flaked once (gameplay_hud_new/build/lead/CHANGES.md:242).",
+  "The live-only fixes from 2026-10-12 are in place: lag cap, shot origin carry, stall tolerance, MapReady handshake, Persistent characters, Reduce Motion ignored. Every one of them is 'not live until published', and the post-publish checks in reference/live_audit_2026-10-12/FIXES.md are all still owed.",
+  "Settings the owner still owes, confirmed in Studio: Players.MaxPlayers = 60 while RotationConfig.MaxPlayers = 20. BundleCatalog TestBundle ProductId and GiftProductId are both 0 (BundleCatalog:60-61).",
+  "The last playtest boot in the console shows a slow join: '[UiScreens] bound 21 designer screen(s) ... in 15.9 s', LoadingScreen 'Pictures timed out' at 25.53 s and done at 26.53 s, and 'map confirmed by its client 11.00 s after it was added'. It also shows bot 'Movement.Flight' Medium security reports and three 'rbxassetid://203785492 ... Asset type does not match' errors."
+ ],
+ "findings": [
+  {
+   "id": "NOTES-1",
+   "kind": "fix",
+   "title": "Server size is 60 while the rotation is built for 20",
+   "detail": "Game Settings > Places > WIP > Max Players is still 60. RotationConfig.MaxPlayers is 20 and the 10v10 TestingMap is tuned for 20. The live audit found that PickTeam lets the extra humans in. With a closed test of many testers, rounds could overfill the teams and bot budgets. Set Max Players to 20 (or whatever the owner picks) before inviting anyone. This is a Roblox setting, not code.",
+   "evidence": "Studio Edit: Players.MaxPlayers=60 (execute_luau, 2026-10-18); reference/live_audit_2026-10-12/FIXES.md 'Still for the user'; memory/live-audit-2026-10-12.md 'Server size'",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "Extra testers would land in overfull teams or empty slots, which breaks the 5v5 / 10v10 balance and the bot fill they are meant to test.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The setting mismatch is real, but the claimed effect is wrong. Read-only execute_luau in Edit on 2026-10-18 returned Players.MaxPlayers = 60 and PreferredPlayers = 60 (GameId 10768615314), while RotationConfig.MaxPlayers is 20 (RotationConfig:87). So the \"still owed\" item in the live audit has not been done.\n\nTeams and bot budgets cannot overfill. The 2026-10-12 audit's \"up to about 30 v 30\" missed a guard in the match layer:\n- TeamDeathmatchMode:181 and CaptureTheFlagMode:202 set the mode's MaxPlayers to RotationConfig.MaxPlayers (20).\n- MatchMachine._rosterCapacity (:2337-2344) caps the roster at that number, and MatchMachine.AddParticipant:2606-2607 returns \"Full\" once the roster (humans plus bots) holds 20.\n- RotationRules.PickTeam:94-95 does fall back to every team, but RotationMachine.Deploy:1540-1545 finds no bot to remove once the teams are all humans, and env.AddParticipant then refuses.\n\nWhat actually happens: Roblox can put up to 60 testers on one server. From the 21st human on, each tester stays on the lobby plate, and the SPAWN press only shows \"The round is full\" (LobbyFlow:111). They get in only when someone leaves. A second server never opens for them, and all 60 clients still cost the server.\n\nThis only matters if more than 20 testers are on at once, so it is P1 rather than P0. It is still a one-minute Game Settings change that should be made before inviting anyone. If the owner wants a different size, RotationConfig.MaxPlayers must change with it, because the mode's roster cap reads that value.",
+    "corrected_evidence": "Studio Edit execute_luau (read-only, 2026-10-18): Players.MaxPlayers=60, PreferredPlayers=60. ReplicatedStorage.Shared.Config.RotationConfig:87 MaxPlayers = 20. Cap that refutes the overfill: ServerScriptService.Server.Modes.TeamDeathmatchMode:181 and CaptureTheFlagMode:202 (MaxPlayers = RotationConfig.MaxPlayers); ServerScriptService.Server.Services.MatchService.MatchMachine:2337-2344 (_rosterCapacity = Mode.MaxPlayers) and :2606-2607 (return false, \"Full\"). Path that turns away the extra humans: RotationService.RotationRules:94-95 (PickTeam falls back to all teams), RotationService.RotationMachine:1540-1555 (no bot left to remove, AddParticipant refuses), StarterPlayerScripts.Client.Controllers.LobbyController.LobbyFlow:111 (\"The round is full\"). Notes: /Users/liamsantos/Roblox Splatoon/reference/live_audit_2026-10-12/FINDINGS.md:20 (the \"30 v 30\" claim, contradicted by the roster cap) and FIXES.md:22."
+   }
+  },
+  {
+   "id": "NOTES-2",
+   "kind": "fix",
+   "title": "A Robux 'TEST BUNDLE' card pops on every join but can't be bought",
+   "detail": "The MonetizationPack card shows once per join and rejoin after the lobby intro (LobbyController popupContext, line ~1768). It shows a 160 price and a gift button, but ProductId and GiftProductId are 0, so Buy shows SOON and StoreService refuses with 'NoProduct'. The card also covers the Inventory on the first open (inventory-v2 notes). For a gameplay test, either hide the card (skip the join pop, or remove TestBundle from BundleCatalog.Order) or create the developer products. The skins inside are Koi placeholder looks.",
+   "evidence": "ReplicatedStorage.Shared.Config.BundleCatalog:51-66 (ProductId = 0, GiftProductId = 0); LobbyController:1768 'The join popup: once per join'; memory/weapon-showroom-plan.md 'Product ids are still 0 (Buy shows SOON)'",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "The first thing every tester sees is a paid offer that doesn't work. That is misleading paid content and it gets in the way of the lobby.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The main claim checks out, with one detail wrong. On every client join the lobby pops a placeholder \"TEST BUNDLE\" Robux card that can't be bought. It happens once per client session, so a rejoin shows it again, but going back to the lobby after a match does not.\n\nThe detail that is wrong: the card never shows \"160\". The price button reads \"SOON\" with the Robux icon hidden. Pressing it gives a neutral \"This bundle opens soon\" notice, and the Gift button gives \"can't be gifted right now\". So it doesn't mislead anyone into paying.\n\nIt is also not a softlock. The card closes with CloseBtn, a backdrop click, Esc, Backspace or gamepad B, and F or gamepad X closes it and goes on with the deploy.\n\nFor a gameplay-only tester build it is still a poor first impression. Every tester's first screen after the intro is a dev-named ad with a 100-day \"Limited\" countdown, a NEW! tag and a SOON button, and per the inventory-v2 notes it also covers the first Inventory open. That makes it P1 (fix before testers), not P0.\n\nThe fix is small (effort S), one of:\n- (a) Set LobbyController joinPending=false, or gate it behind an attribute. This stops the join pop and keeps the shop and chest entry.\n- (b) Set BundleCatalog.Order = {}. This hides the join pop, the lobby chest button (LOBBY_ENTRY) and the Shop badge. Check Lobby.BundleCard.spec, which may assume a bundle exists.\n\nCreating the developer products instead is not advisable for a closed gameplay test. The bundle is named TEST BUNDLE and its two skins are Koi placeholders, so selling it would put paid placeholder content in front of testers.",
+    "corrected_evidence": "- ReplicatedStorage.Shared.Config.BundleCatalog:51-69: TestBundle, DisplayName \"TEST BUNDLE\", ProductId = 0, GiftProductId = 0, StartsAt 2026-10-08, EndsAt +100 days (on sale today), Order = {\"TestBundle\"}.\n- LobbyController:251: joinPending = true. LobbyController:1803-1815: stepShowroom polls popDecision and calls openCard(ctx.Bundle) once, then sets joinPending to false.\n- LobbyController.Screens.MonetizationPackScreen:136-150: popDecision returns \"Show\" when the bundle is on sale and not owned, after the intro, on the lobby screen.\n- ServerScriptService.Server.Services.StoreService.Store:344-348: PriceRobux = nil and Purchasable = false when ProductId is 0.\n- LobbyController.StoreButtons:146-157 and 659-671: restState is \"Unavailable\", so the button shows SoonText \"SOON\" with the Robux icon hidden (\"160\" is only in the file header, never shown).\n- LobbyController.StoreButtons:737-741: pressing it gives the notice \"This bundle opens soon\". Store:516 refuses the request with NoProduct.\n- LobbyController:1406-1410: Gift gives \"This bundle can't be gifted right now\".\n- LobbyController:1318-1333: Esc, Backspace and gamepad B close the card. MonetizationPackScreen:305-312: the close button and a backdrop click close it.\n- Template is live as StarterGui.UI.MonetizationPackScreen.\n- memory/inventory-v2-plan.md:42: the card covers the Inventory on the first open."
+   }
+  },
+  {
+   "id": "NOTES-3",
+   "kind": "add",
+   "title": "Smoke test A: the core loop on PC (join, deploy, death, respawn, leave) was rebuilt 10-17/18 and never playtested live",
+   "detail": "Several pieces every tester hits went live without an on-screen check.\n- The InkShot death screen (10-17): the user skipped the live playtest.\n- The death screen's SPAWN swapped for a copy of the lobby button (10-18): not playtested.\n- The LoadoutSelect respawn and join screen: only the join walk, number keys and a lobby SPAWN click were seen on screen.\n\nRun one smoke pass with Studio in front:\n1. Lobby SPAWN / F deploys, now the only way in (OwnSpawn=false).\n2. A real bot splat shows the killer's gun, skin and HP, and SPAWN goes grey to lime.\n3. Space / click respawns; the automatic respawn fires at ready + 5 s.\n4. Respawn picks apply, and the EquipScreen locks at RespawnAt \u2212 1.4.\n5. M and Tab work while dead.\n6. Lobby L is refused in combat, and redeploying works.\n7. After a respawn or redeploy you hold your own loadout again. The admin review saw this fail on 10-14; the code now re-reads spawnSlots at every spawn (WeaponService:1296-1318), so it only needs confirming.\n8. Also re-run Hud/DeathFlow a few times, since it flaked once.",
+   "evidence": "reference/deathscreen_inkshot/build/CHANGES.md:90-101 and :162 ('Live playtest: still owed'); reference/loadout_select/build/lead/CHANGES.md:106-113; reference/lobby_button/CHANGES.md + memory/lobby-button.md ('Still owed: a live in-combat refusal, a live redeploy'); reference/admin_dashboard/build/CHANGES.md:251; EquipViewV3:1736; gameplay_hud_new/build/lead/CHANGES.md:242",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "Testers die and respawn dozens of times per session. A stuck SPAWN, a hidden HUD after a splat, or the wrong gun after respawning would ruin every match."
+  },
+  {
+   "id": "NOTES-4",
+   "kind": "add",
+   "title": "Smoke test B: phone and gamepad were never played live on the screens that gate play",
+   "detail": "The tester bar says PC, phone and gamepad. The notes record phone and pad as 'not tried', or as checked only through the UIController DevBridge Device override (which never drives MapController or the lobby). The gaps:\n- LoadoutSelect: 'Still not tried: gamepad and phone'.\n- GameplayHUDNew: Touch / Gamepad overrides only on the older GameplayNew; GameplayHUDNew itself not seen on a device.\n- InkShot death screen with the lobby-SPAWN copy and its SPACE key cap: no pad or touch check.\n- Super Jump map: 'Gamepad, touch and Tidewater were not checked live'.\n- InkShot Settings: 'Not yet: RemoteFuzz in play, phone/pad'.\n- Match-end LOBBY selection, the emote wheel at phone, tablet and console sizes, the lobby plate on touch / pad, the aim-assist pull on a real target.\n\nSince 10-18 the EquipScreen's own SPAWN is hidden at join, so a phone player must reach the lobby SPAWN under or next to the join screen. Unverified whether it is reachable on a 844x390 phone (guess, not tested). Do one pass with the real Studio device emulator plus a real phone and a real pad.",
+   "evidence": "memory/loadout-select-plan.md 'Still not tried: gamepad and phone'; reference/teleport_inkshot/build/CHANGES.md:169-176; memory/settings-inkshot-plan.md 'Not yet: RemoteFuzz in play, phone/pad'; reference/match_end/CHANGES.md:173-179; reference/gameplay_new_live/emote/CHANGES.md:119; memory/lobby-plate.md 'Not seen: ... touch / gamepad'; reference/bugfix-batch notes 'the pull on a real target was not tried live'",
+   "priority": "P0",
+   "effort": "M",
+   "why_testers": "A phone or pad tester who can't press SPAWN, pick a loadout, or close a screen can't play at all."
+  },
+  {
+   "id": "NOTES-5",
+   "kind": "add",
+   "title": "Smoke test C: no published, multi-human session has ever been run",
+   "detail": "Every test so far is Studio Play Solo with bots. Owed after publishing:\n- a join from a second account, to check that the images owned by LiamBorn / nightycode show for others;\n- 2-player melee: hit marker, damage arrows, other clients seeing the swing;\n- an emote seen by the other client;\n- the slide seen by others (it isn't replicated, see NOTES-8);\n- titles and crates seen by a second player;\n- the live-audit list: laggy session logs only Watch; shots while launching off a jump pad count; a 2-3 s freeze carrying the flag doesn't drop it; full speed at 15-20 fps; the intro plays over the map on a slow device; far enemies don't re-pop; no audio 403s;\n- Security / Weapons / Character / QA RemoteFuzz integration specs in a playtest.\n\nUse Team Test with 2+ clients, then a private published server with real accounts.",
+   "evidence": "reference/live_audit_2026-10-12/FIXES.md 'Live checks owed after publishing' and 'Join once from a second account'; reference/gameplay_new_live/melee/CHANGES.md:186-196; emote/CHANGES.md:116-118; memory/titles-plan.md 'two players' not checked; memory/skin-crates-plan.md 'a real 2nd-player watch'",
+   "priority": "P0",
+   "effort": "M",
+   "why_testers": "A closed playtest is many humans on a published server, the one setup nobody has tried. Lag, streaming and replication bugs only show there."
+  },
+  {
+   "id": "NOTES-6",
+   "kind": "fix",
+   "title": "First-time players get no how-to-play, and the only tips are out of date",
+   "detail": "Rotation turns on Menus' settings-only mode, where 'Nothing opens on join, no pause overlay'. So the old HOW TO PLAY / first-time onboarding never shows. The only tips left are Onboarding.tips, cycled by the loading screen (LoadingController:75), and they are wrong for today's game:\n- 'Ink the ground: the team with the most turf wins', but the rotation is TDM / CTF only;\n- 'Inking fills your special gauge', but players' specials now unlock on the 5 s spawn / 10 s use timer (special_unlock);\n- 'Hold M', but M is now a tap that latches the map open.\n\nThey also don't mention Melee F, Slide C, Zoom RMB, Reload R, Emote B, Special X, Grenade G, Lobby L or the Tab board. Add a short controls / objective card per device (first deploy, and on the Settings Controls tab) and rewrite the tips. The IP review also asks to drop the squid / Super Jump / turf wording.",
+   "evidence": "StarterPlayer...UIController.Menus:28-34; Menus.Model.Onboarding:40-83 (lines 45, 73, 80); memory/loading-screen-plan.md 'tips reuse Onboarding's squid / Super Jump wording'; reference/special_unlock/CHANGES.md:1-22; memory/ip-risk-review.md",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers who have never seen the game must know the goal and the buttons. Today the only text tells them a rule that isn't in the game.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The core claim holds. A first-time tester never sees a how-to-play or objective screen, and the only gameplay tips, on the loading screen, describe rules the game no longer has. Some details are overstated, though.\n\nWhat I confirmed:\n(1) Settings-only mode is on in the live game. UIController:107-117 never passes SettingsOnly, so Menus:825 falls back to RotationConfig.Enabled, which is true (RotationConfig:68). In that mode Menus:303-325 (dispatchSettingsOnly) only opens and closes Settings and drops every other event. That includes the ProfileLoaded FirstTime flag (Menus:358-363) that used to open HOW TO PLAY. So the onboarding screen in Screens.HowToPlay is dead code.\n(2) The loading-screen tips are out of date. Rotation is TeamDeathmatch / CaptureTheFlag only (RotationConfig:70-77), but Onboarding:45-46 says \"the team with the most turf wins\". The special now fills when its 5 s lock ends (reference/special_unlock/CHANGES.md), but Onboarding:73-74 says \"Inking fills your special gauge\". The squid and Super Jump wording (Onboarding:52, 59, 80) is listed as an IP risk in reference/ip_safe_redesign/PLAN.md:178, 208. LoadingScreen.V2:130-135 has its own default tips with the same stale lines (\"special charges as you ink\", \"swim through your own ink\"), shown until LoadingController:94-107 swaps in deviceTips.\n(3) No live screen explains the objective (first team to 100 splats in TDM, 10 captures in CTF). ModeCatalog descriptions are read only by the dead legacy Menus Play/Playlist screens. StageMapScreen:920-922 and LeaderboardScreen:137 show only the mode name.\n\nWhere the claim overreaches:\n- The tips do show the right keys for Special (X) and Grenade (G), because Onboarding:93 reads them from Glyphs, which follows InputConfig:144-145 and :133.\n- LoadingController:79-90 adds the lobby Deploy and Settings keys, plus \"Hold [Tab]\" on PC.\n- \"Hold M\" is imprecise, not wrong: holding still peeks, and a tap latches the map open (InputConfig:161-162).\n- The live HUD already shows key caps for X, G, Z, TAB, F (melee), B (emote) and K (menu), plus gun slots 1-3 (GameplayHUDNew:29-34, 133-143).\n- The Settings CONTROLS tab already lists every keyboard action with a hint (InkShotLayout:57-77 and 150-154): Shoot, Aim (RMB), Reload R, Melee F, Grenade G, Slide C, Special, Emote B, Map (tap / hold), Score-Board Tab, Lobby L. So \"add it to the Settings Controls tab\" is mostly done for PC. What's missing there is a pad / touch version and an objective line.\n\nRemaining fix:\n- A first-deploy controls + objective card per device (PC, pad, touch).\n- Rewritten tips in Onboarding.TIPS and LoadingScreen.V2.Tips (and V1 LoadingScreen:645).\n- Effort S-M.\n\nP1, not P0: testers can still get into a match and play. The HUD key caps and the Settings list soften the gap, but a newcomer is never told how to win, and the tips give the wrong rules.",
+    "corrected_evidence": "Path prefix for the client scripts below: StarterPlayer.StarterPlayerScripts.Client.Controllers.\n\nOnboarding is dead:\n- UIController:107-117 creates Menus without passing SettingsOnly.\n- UIController.Menus:825 then sets _settingsOnly = RotationConfig.Enabled.\n- ReplicatedStorage.Shared.Config.RotationConfig:68 has Enabled = true; lines 70-77 list TDM / CTF only.\n- UIController.Menus:303-325: dispatchSettingsOnly ignores ProfileLoaded and any Open other than Settings.\n- UIController.Menus:358-363: the FirstTime onboarding dispatch is dropped as a result.\n\nStale tip text:\n- UIController.Menus.Model.Onboarding:45-46 (turf win), :73-74 (special charged by inking), :52 / :59 / :80 (squid and Super Jump wording).\n- LoadingController:71-92 (deviceTips) and :94-107 (sendTips).\n- ReplicatedFirst.LoadingScreen.V2:130-135 (its own stale default tips) and ReplicatedFirst.LoadingScreen:645.\n- reference/special_unlock/CHANGES.md (the special fills when its 5 s lock ends).\n- reference/ip_safe_redesign/PLAN.md:178, 208 (squid wording and loading tips flagged).\n\nWhat already covers controls:\n- UIController.MatchHud.Screens.GameplayHUDNew:29-34 and :133-143: HUD key caps X / G / Z / TAB / F / B / K.\n- UIController.Menus.Model.InkShotLayout:57-77 and :150-154: the Settings CONTROLS tab lists every key with a hint.\n- ReplicatedStorage.Shared.Config.InputConfig:144-145 (Special = X) and :158-162 (M tap-latch, hold peeks).\n\nObjective never shown:\n- UIController.MatchHud.Screens.StageMapScreen:920-922 shows only the mode name.\n- ModeCatalog descriptions are used only by the legacy Menus PlaylistModel:125-134 and the Play screen."
+   }
+  },
+  {
+   "id": "NOTES-7",
+   "kind": "add",
+   "title": "There's no way to collect tester feedback or bug reports in game",
+   "detail": "There is no feedback, bug-report or survey code in the place: script_grep 'BugReport' finds nothing. AnalyticsService exists. The memory notes say live errors are only visible in the Creator Hub Error Report, which needs the owner's login. Suggested additions:\n- an in-match / lobby 'Report' button that sends a short text plus a context snapshot (MatchId, map, mode, device, fps, ping, last 20 client warnings) to a DataStore or an HTTP sink;\n- a post-match 1-5 rating card on the Results screen;\n- AnalyticsService funnel events (join, first deploy, first splat, match finished, quit).",
+   "evidence": "script_grep 'BugReport' = no matches; script_search shows only AnalyticsService; memory/live-audit-2026-10-12.md 'The live server error report (Creator Hub ...) needs the user's login'",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "The point of the test is to collect feedback. Without an in-game channel, testers' reports arrive without context or never arrive."
+  },
+  {
+   "id": "NOTES-8",
+   "kind": "fix",
+   "title": "Melee, slide and emote are live but half-finished",
+   "detail": "Melee:\n- Never hit a bot live ('the swing had no target in reach').\n- The swing uses the RollerFlick sound as a stand-in.\n- Its angles were 'chosen by numbers, not by eye', and its Icons pictogram was never previewed.\n\nSlide:\n- No sound.\n- The pose is local only, so other players see a gliding character with no skid ('Other players don't see the pose yet').\n- RequestSlide is missing from SecurityConfig Ignore.Allowed, so a flagged player's slides go ungranted.\n\nEmote:\n- The six poses are 'first guesses'.\n- A cancel snaps with no blend.\n- The mouse wheel still cycles guns while the wheel is open.\n- No 2-player check.\n\nEither finish these (sound, replicated MeleeAt-style attribute for the slide, pose tuning), or switch the unfinished ones off for testers with their Enabled switches.",
+   "evidence": "reference/gameplay_new_live/CHANGES.md:172; melee/CHANGES.md:39, 186-201; slide/CHANGES.md:88, 174-180; emote/CHANGES.md:107-131",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers will try every key on the HUD. A silent slide, a melee that has never been checked against a target, or a pose that only you can see reads as broken.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "The claim's facts hold in the live code, but two of its sub-points are weaker than stated. Of the gaps that matter for testers, only the silent slide is a real one; the rest are things nobody has checked live yet, plus polish.\n\nCONFIRMED in code:\n(1) The melee swing plays the RollerFlick sound (MeleeConfig:75, WeaponController:1184). That cue is a generic whoosh (AudioConfig:178), so it works as a stand-in and is not broken.\n(2) The slide makes no sound. Its only handler is FXController:2403-2422, which plays speed lines plus a JumpSplash ink kick, and nothing else in the game is connected to SlideChanged except EmoteController. A search for any slide sound in the scripts finds nothing.\n(3) Only your own character shows the slide pose. FXController:2409 plays it for localId() only, and there is no SlideAt or other replicated attribute anywhere (the melee has MeleeAt; the slide has no equivalent). Other players see a 0.45 s speed burst with the normal run gait.\n(4) RequestSlide is missing from SecurityConfig:281-291 Ignore.Allowed.\n(5) The mouse wheel still cycles guns while the emote wheel is open. InputController:459-462 sends it to InputProcessor.HandleWheel (650-666), which checks only that the binding is enabled. EmoteController blocks keys 1-6 but not the wheel.\n(6) Emote fade-in and fade-out apply only to the natural timeline (EmoteConfig:72-73, weight()). A cancel snaps the pose back.\n(7) The three live checks are still owed. No note after 2026-10-14 records a melee hit on a bot, a second player seeing an emote, or a second player seeing a slide.\n(8) Every off switch exists and is currently on: MeleeConfig, SlideConfig, EmoteController and EmoteService each have Enabled=true.\n\nOVERSTATED:\n(a) The Ignore.Allowed gap does not matter in practice. Ignore is never enforced in Studio (SecurityConfig:271). An ignored player already has their shots and other requests dropped. An ungranted slide also stays inside the normal speed limit: the 0.5 s average is about 30.5 studs/s (SlideConfig:43-44, 38.4 decaying to 24) against an allowed 37.2 (PlayerConfig:195-197: 24\u00d71.3+6). Drop this sub-point or make it P2.\n(b) \"Never hit a bot live\" means the hit has not been tested live, not that it is broken. The swing logic has passing specs.\n\nEXTRA (not in the claim): under the live GameplayHUDNew HUD, slide has no on-screen hint (gameplay_hud_new/PLAN.md D14 \u2605A: C/LCtrl keeps working with no hint). Testers will not find it unless they are told about it.\n\nPRIORITY: keep the item at P1, but narrow it to:\n- add a slide start sound (S effort);\n- run the owed live checks (melee on a bot, and a two-player Team Test for the emote and slide visuals).\nMove the rest to P2:\n- replicate the slide pose to other players;\n- give the melee its own swing sound;\n- tune the emote poses;\n- blend the emote cancel;\n- block the mouse wheel while the emote wheel is open;\n- add RequestSlide to Ignore.Allowed.\nTurning the features off for testers is not needed. They work; they are just rough.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "ReplicatedStorage.Shared.Config.MeleeConfig:74-79 (Swing = \"RollerFlick\"); ReplicatedStorage.Shared.Config.AudioConfig:178 (RollerFlick = cue(\"Whoosh\", ...)); StarterPlayer...Controllers.WeaponController:1184; StarterPlayer...Controllers.FXController:2403-2422 (slide: local puppet only via localId(), speed lines + JumpSplash, no sound); no SlideAt or slide-sound match in any script; StarterPlayer...Controllers.MovementController:1149 (RequestSlide); ReplicatedStorage.Shared.Config.SecurityConfig:271 (Ignore not enforced in Studio) and 281-291 (Ignore.Allowed lacks RequestSlide); ReplicatedStorage.Shared.Config.PlayerConfig:195-197 vs SlideConfig:43-44 (an ungranted slide's ~30.5 studs/s 0.5 s average is under the 37.2 limit, so it is never flagged); StarterPlayer...Controllers.InputController:459-462 + InputController.InputProcessor:650-666 (mouse wheel not blocked by the emote wheel); ReplicatedStorage.Shared.Config.EmoteConfig:72-73 (fades only on the natural end); Enabled attributes all true on MeleeConfig, SlideConfig, EmoteController and EmoteService (read in Edit mode); reference/gameplay_new_live/CHANGES.md:172, melee/CHANGES.md:39 and 186-201, slide/CHANGES.md:88 and 174-180, emote/CHANGES.md:107-131; reference/gameplay_hud_new/PLAN.md:376 (D14: slide has no HUD hint)."
+   }
+  },
+  {
+   "id": "NOTES-9",
+   "kind": "add",
+   "title": "Smoke test D: guns, crosshair, grenade and special are checked mostly in specs",
+   "detail": "Owed live checks:\n- each class in hand: sniper charge, RPG re-arm, shotgun, pistol, burst rifle (never fired live);\n- hit / kill ticks and the white / yellow / red hit tint;\n- the gauge's low pulse and the recharge after you stop firing: fire part of a magazine, stop, fire again mid-fill, switch guns and check they keep their rounds;\n- the map-open gate on the crosshair;\n- straight shots looking right in a match (the playtest was stopped);\n- passives on grenade, RPG, burst and sniper (the Studio profile lacks the kills);\n- the G grenade and its 10 s cooldown: in the HUDNew playtest 'a G key press never reached the game', so the cooldown was checked in specs only;\n- the X Special 10 s lock seen once only.\n\nAlso: bots' muzzle rig falls back on about 27 % of shots (undiagnosed), and bots throw on a {5, 11} s pace against the 10 s cooldown, so they waste throws.",
+   "evidence": "reference/crosshair_redesign/build/CHANGES.md:119-125, 194-198; memory/muzzle-shot.md 'bots fall back ~27 %', 'burst rifle not fired live'; memory/straight-shots.md 'in-match visual check was not done'; memory/weapons-redesign-plan.md 'Still owed: live checks of the grenade, RPG, Burst Rifle and Sniper passives'; reference/gameplay_hud_new/build/lead/CHANGES.md:131; build/server/CHANGES.md:136",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Shooting is the core of the test. A gun that feels or reads wrong will dominate the feedback and drown out everything else."
+  },
+  {
+   "id": "NOTES-10",
+   "kind": "fix",
+   "title": "Super Jump map motion v2 was never checked live, and quick marker clicks can miss",
+   "detail": "The InkShot Teleporting map's tray-tilt crane (motion v2, 10-16/17) was only replayed in Edit mode: 'Live check NOT done: at 01:00 Studio was not drawing'. Known trade-offs:\n- After a fast mouse move the slew keeps turning, so a quick click can miss a marker by about 130-165 px.\n- Pan 0.17 drifts about 130 px (0.08 matches the reference clip).\n- Letting go mid-open reverses the swing in one frame.\n\nAlso owed: a fresh-join check that the open map shows no HUD parts, opening while looking up or toward your own base, a launch mid-crane, and pad / touch. Rollbacks exist (MapCamera LookTuning='V1', LookStyle='Lean').",
+   "evidence": "reference/teleport_inkshot/build/CHANGES.md:117, 160-176; reference/teleport_inkshot/build/motion_v2/CHANGES.md:1170-1185; memory/teleport-inkshot-plan.md 'Pan 0.17 drifts about 130 px'",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Super Jumping to a teammate is how players get back into the fight. A map that swings, or a click that misses, makes it feel broken.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "Mostly confirmed, with one bullet out of date.\n\n1. **The live-check gap is real.** The live sources still match the motion v2 final exactly, by a read-only checksum in Edit mode:\n   - MapCamera 48305 / 786466894\n   - MapController 71380 / 3648160\n   - MapDiorama.spec 105730 / 2646047320\n\n   MapCamera has no LookTuning or LookStyle attribute, so V2 is what testers get. No later record checks the map live: the 10-17 and 10-18 CHANGES files for loadout_select, deathscreen_inkshot, lobby_camera and gameplay_hud_new never open the map. The only live playtest was the 10-16 InkShot build on Test Arena, before motion v2. Pad, touch and Tidewater were never run live, even then.\n\n2. **The quick-click miss is real in code, but its effect is mild.**\n   - Each frame, hover snaps to the pins where they are drawn now, within 72 px.\n   - A click or ButtonA selects only that hovered pin.\n   - After a fast flick, the tray keeps turning at Slew 2.4 units/s. An edge-to-edge flick takes about 0.8 s to catch up, so a marker can slide out of the 72 px radius.\n   - The usual result is a click that does nothing (no wrong jump), unless a neighbouring pin slides into the radius.\n   - Number keys (SuperJumpTargetPressed \u2192 trySelect) are an alternative.\n   - The 130-165 px figure is the notes' own number; I could not find the measurement behind it. It is plausible, since the 64 px RoomChase only limits a parked cursor once the tray has settled.\n\n3. **The mid-open release is real but narrow.** A press under TapLatch 0.3 s latches the map open, and OpenTime is 0.42 s. So only a hold released between 0.3 and 0.42 s reverses the crane in one frame.\n\n4. **Stale:** \"Pan 0.17 drifts about 130 px (0.08 matches the clip)\" describes V1. Live V2 uses Pan 0.09 of the half-width in Screen mode, which DESIGN.md puts at about 86 px against the clip's 88. Drop this bullet.\n\n**Priority:** P1 as one short on-screen check with Studio in front (S effort). Motion v2 rewrote the camera that is overridden every frame while the map is open (crane, seedTurn, continuous up), and the 85 / 0 specs and Edit-mode replays have never been seen rendered. Super Jump is a tester-facing mechanic, so this needs a check before testers:\n- tray tilt at the edges, and a flick then a click;\n- opening while looking level, up, and toward your own base;\n- a launch mid-crane;\n- pad and touch;\n- a fresh join with no HUD parts over the open map.\n\nThe click-miss and mid-open reversal themselves are P2 polish. A possible fix is to snap against the settled pose, widen the snap radius during the slew, or raise Slew.",
+    "corrected_evidence": "- Live checksums (read-only execute_luau, Edit mode) match the motion v2 final: MapController 71380 / 3648160, MapCamera 48305 / 786466894, MapDiorama.spec 105730 / 2646047320. MapCamera has no attributes, so V2 is live.\n- MapController.MapCamera:97 `Pan = if V1_TUNING then 0.17 else 0.09` (PanMode Screen in V2). The 0.17 / 130 px figure applies only under the LookTuning = \"V1\" rollback.\n- MapController.MapCamera:108 `Slew = ... 2.4` (mouse and stick aim slewed).\n- MapController:1145-1150: hover = MapCursor.snap(...) over the current GetPinScreen positions.\n- PlayerConfig:415 SnapRadius = 72.\n- MapController:1643-1646: MouseButton1 / ButtonA call selectHovered().\n- MapController:1635-1637: number keys use trySelect(index), an alternative way to pick.\n- PlayerConfig:405-406 OpenTime 0.42 / CloseTime 0.34, and InputConfig:162 TapLatch 0.3. A mid-open release can only happen when a hold is let go between 0.3 and 0.42 s.\n- reference/teleport_inkshot/build/CHANGES.md:160-176 and motion_v2/CHANGES.md:1170-1185 record the live check as not done. No later CHANGES.md (loadout_select, deathscreen_inkshot, lobby_camera, gameplay_hud_new) records one.\n- motion_v2/DESIGN.md:103: the V2 slide is 86 px against the clip's 88."
+   }
+  },
+  {
+   "id": "NOTES-11",
+   "kind": "add",
+   "title": "Smoke test E: the round-end show still has owed checks",
+   "detail": "Every match ends with the 17.5-20.35 s MVP \u2192 team bars \u2192 top-5 show. Still to verify live:\n- the shot framing on Tidewater, Test Arena and TestingMap;\n- the GUI-inset probe under the real top bar;\n- the Victory \u2192 gun-ready arm snap at 0.95 s;\n- the splat wipe between parts;\n- phone / pad LOBBY selection;\n- a draw, CTF (FLAGS), and a round with fewer than 5 players.\n\nAlso check the vote screen's stale 'NEXT!' countdown carried into the next round (bugfix-batch gotcha). Rollback: MatchEndConfig.Enabled=false plus ResultsDuration 12.",
+   "evidence": "reference/match_end/CHANGES.md:173-179; memory/match-end-plan.md 'Still to check live'; memory/bugfix-batch-2026-10-11.md 'Countdown stays NEXT! (stale)'",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers see this show after every match. Bad framing or an empty top-5 makes a poor last impression of each round."
+  },
+  {
+   "id": "NOTES-12",
+   "kind": "add",
+   "title": "Phone and low-end performance has never been measured",
+   "detail": "These are all unverified:\n- Bot tick at 20 bots (TestingMap 10v10) averages about 3.4 ms against a 4 ms budget, over budget on about 14 % of ticks.\n- Death goo frame time 'not verified live'.\n- Squid VFX Low / Medium tiers 'not verified'.\n- A 10-crate show is 551 instances.\n- The MovementCore dt fix for under 24 fps is unverified after publishing.\n\nRun a frame-time pass on a real mid-range phone and with the Studio fps cap at 20 in a 10v10 TestingMap CTF round. Note the client fps, server heartbeat and ping, and set quality tiers if needed.",
+   "evidence": "reference/map_bots/CHANGES.md:83-90; memory/death-vfx-plan.md 'Not verified live: frame time'; memory/squid-vfx.md 'Not verified live: ... Low/Medium tiers'; memory/skin-crates-plan.md; reference/live_audit_2026-10-12/FIXES.md 'On a phone or capped frame rate (15-20 fps), movement is at full speed'",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Phone testers on a 20-player, VFX-heavy map may get slideshow fps, and every other piece of feedback from them becomes noise."
+  },
+  {
+   "id": "NOTES-13",
+   "kind": "polish",
+   "title": "Joining takes about 26 s before the lobby is usable",
+   "detail": "The latest boot in the Studio console:\n- 21 designer screens bound in 15.9 s;\n- the loading screen's 'Pictures' stage timed out at 25.53 s;\n- done at 26.53 s;\n- the map confirmed 11 s after it was added.\n\nOn top of that, LoadingScreen V2 forces a 10 s minimum (MinSeconds). The notes also record a starved client once taking about 55 s to bind screens. Profile and trim this: bind screens in parallel or lazily, shorten the pictures preload, or drop MinSeconds for testers. Then measure on a published server, since the stage weights are to be tuned from the '[LoadingScreen]' print there.",
+   "evidence": "Studio console (this session): '[UiScreens] bound 21 designer screen(s) from UITemplates in 15.9 s', '[LoadingScreen] V2 ... 25.53 Pictures timed out ... 26.53 done', '[RespawnService] LiamBorn: map confirmed by its client 11.00 s after it was added'; memory/loading-screen-v2-plan.md '10 s minimum'; memory/wip-place-codebase.md 'a starved client took ~55 s to bind the 14 designer screens'",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A half-minute black-box wait on every join, worse on phones, is a strong first impression, and testers may think the game hung."
+  },
+  {
+   "id": "NOTES-14",
+   "kind": "fix",
+   "title": "Freeze the tester build: the code lives only in Studio and a sync can overwrite it",
+   "detail": "There is no git repo. Many records warn that 'Rojo / InkSync may overwrite these Studio-only edits', and ChangeHistory TryBeginRecording returned nil in several sessions, so there are no undo waypoints. Several parallel sessions still push into the same place. Before publishing for testers:\n1. Pause the parallel sessions.\n2. Publish a named place version.\n3. Snapshot every script with checksums (the existing mirror / pull tools).\n4. Turn off or disconnect any Rojo / InkSync sync.\n\nWithout this, a mid-test hotfix or a stray sync can silently change the build testers are on.",
+   "evidence": "memory/wip-place-codebase.md 'Source not on this machine ... a sync may overwrite Studio-only edits'; reference/jump_pads/CHANGES.md:125; reference/gameplay_new_live/slide/CHANGES.md:153; memory/weapon-showroom-plan.md 'TryBeginRecording returned nil all session'",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Feedback is only useful if everyone is on a known, reproducible build that can be rolled back.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "corrected_evidence": "Confirmed:\n- `/Users/liamsantos/Roblox Splatoon` is not a git repo. `git rev-parse` fails there. The only `.git` folders are `reference/inkwave` (the original three.js game) and `~/newrojoproject` (an empty Rojo template).\n- The sync risk is concrete. `/Users/liamsantos/default.project.json` (a Rojo 7.7.0-rc.1 template, Feb 2026) maps ReplicatedStorage.Shared, ServerScriptService.Server and StarterPlayer.StarterPlayerScripts.Client to `~/src`, which holds only 3 stub files: `init.server.luau`, `init.client.luau` and `Hello.luau`. Those are exactly the WIP place's three code roots. `~/Documents/Roblox/Plugins/RojoManagedPlugin.rbxm` is installed. If someone ran `rojo serve` from the home folder and pressed Connect in WIP, it would offer to replace the whole codebase with those stubs.\n- No rojo or inksync process is running right now (`ps`).\n- InkSync is an outside step. A reference note describes it as the game's source sync, \"not on this machine or in the place\". It is named in ServerStorage.DevTools.FreshRequire:7, ServerStorage.DevTools.TestRunner:5 and ServerStorage.Tests.InputCamera.AimSettings.spec:7.\n- ChangeHistory recordings returning nil is documented in memory/figma-to-roblox-import.md:347-349, memory/wip-place-codebase.md:111 and memory/weapon-showroom-plan.md:47.\n- Studio is in Edit mode, and Players lists LiamBorn in Edit (a Team Create sign).\n- The newest full script snapshot is `reference/weapons_redesign/code/mirror`: 1345 files from 2026-10-13. The place now has 1498 LuaSourceContainers (execute_luau count), so no current snapshot exists.\n- None of the notes record an overwrite that actually happened. The risk is real but has not occurred yet.",
+    "note": "The claim is real as a release-process risk, not a code bug. P1, effort S.\n\nCorrections to the detail:\n1. \"No undo waypoints\" overstates it. WIP is a group-owned cloud place at PlaceVersion=937, so Roblox's own version history can restore the whole place. What's missing is a named, known-good version and a script-level snapshot with checksums. The last full mirror (10-13, 1345 scripts) is 150+ scripts behind today's 1498.\n2. Studio edits or a sync don't change a running tester server on their own. Testers only get new code when someone publishes. The real failure is a hotfix publish during the test that also ships other parallel sessions' half-finished Studio edits. Another is a Rojo/InkSync pull before that publish.\n3. Add the concrete hazard: `~/default.project.json` maps the three WIP code roots to stub files, and the Rojo plugin is installed.\n\nRecommended steps:\n- Pause the parallel sessions.\n- Publish and label a place version.\n- Take a full mirror with checksums.\n- Keep the Rojo plugin disconnected, or move or rename `~/default.project.json`.\n- Agree on a hotfix rule: one publisher, diff against the snapshot first."
+   }
+  },
+  {
+   "id": "NOTES-15",
+   "kind": "polish",
+   "title": "Jump pads give no launch feedback, and bots never use them",
+   "detail": "The TestingMap JumpBoost pads launch players 40 studs up. The only feedback is the normal jump sound and animation plus the pad's existing vertical Beam: there is no launch VFX or SFX. Bots have no nav links over the pads, so TestingMap's upper decks (y 152-183) are player-only. Leftovers:\n- the MapValidator warnings 'Structure.UnknownChild Interactables' and 'collidable part outside Geometry/Spawns';\n- a stray JumpPadTests attribute on ServerStorage.DevTools.\n\nAlso owed: a check that shots fired during a launch count (the live_fix_shots launch-onset sliver is unverified).",
+   "evidence": "reference/jump_pads/CHANGES.md:120-125; reference/map_bots/CHANGES.md:85-86; memory/jump-pads.md 'Loose ends'; reference/live_fix_shots/CHANGES.md:137",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Every action should have clear visual and audio feedback. A silent launch reads as a glitch, and empty upper decks make the 10v10 map feel lopsided."
+  },
+  {
+   "id": "NOTES-16",
+   "kind": "polish",
+   "title": "Phone and gamepad players can't leave a match for the lobby",
+   "detail": "Lobby [L] is keyboard plus a click on the HUD row only (MatchHud reads L from UserInputService). The touch HUD hides the Controls column, and the pad has no button ('Board and Lobby hidden (no pad button)'). The old pause overlay's QUIT MATCH is unreachable, because rotation runs Menus in settings-only mode (no pause overlay). Add a Leave item to the InkShot Settings panel, or a touch/pad binding. The live in-combat refusal and the redeploy check are also still owed.",
+   "evidence": "StarterPlayer...UIController.MatchHud:1361-1390 (the only live RequestLeaveMatch sender); Menus:28-34; memory/lobby-button.md 'Touch has no Lobby button'; reference/gameplay_new_live/CHANGES.md 'Device Gamepad ... Board and Lobby hidden (no pad button)'",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Phone and pad testers are stuck in a round until it ends. That isn't a softlock, but it is frustrating."
+  },
+  {
+   "id": "NOTES-17",
+   "kind": "polish",
+   "title": "'SOON' placeholders and placeholder skins are visible during play",
+   "detail": "Placeholders testers will see:\n- the HUD's Z slot (Ability 2 'Rain Cloud' SOON) and ability slots 2-3;\n- the lobby GAMEMODES / PASS plates, SMGs and NORMAL CHEST in the shop, the currency '+' buttons, gems always 0;\n- 36 crate skins drawn with placeholder SkinLook looks (no per-skin models or VFX yet), plus the Koi bundle.\n\nDecide per item: hide it for the tester build, or label it clearly as not in this test.",
+   "evidence": "reference/gameplay_hud_new/build/input/CHANGES.md:12 ('Z stays unbound (Ability 2 is SOON)'); memory/figma-to-roblox-import.md lines 159, 215-216; memory/skin-crates-plan.md 'For now they use placeholder SkinLook looks'; memory/loadout-inkshot-plan.md 'Ability 2-3 are SOON'",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Locked 'soon' content invites feedback on features that aren't in the test and makes the game look unfinished."
+  },
+  {
+   "id": "NOTES-18",
+   "kind": "fix",
+   "title": "TestingMap is in the 10v10 rotation with 23 known geometry errors",
+   "detail": "MapValidator reports 23 errors on TestingMap (z-fighting overlaps and a Cylinder). They are the user's own authoring and the reason for the suite's one standing failure. TestingMap is one of the three rotation maps (RotationConfig:72), so testers will see the flicker. Other gaps from the new-map survey:\n- maps are never validated at load;\n- there is no per-map lighting, thumbnail or intro camera;\n- the vote UI's map names come from a hard-coded Catalog that ignores DisplayName.\n\nFix the overlaps or drop TestingMap from the tester rotation.",
+   "evidence": "memory/map-bots-testingmap.md 'MapValidator reports 23 geometry errors'; reference/new_map/PLAN.md:206-216; ReplicatedStorage.Shared.Config.RotationConfig:72; suite 'Maps/TidewaterPlaza TestingMap validates' failing in every recent record",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Flickering faces and odd geometry on a third of the maps will be reported over and over."
+  },
+  {
+   "id": "NOTES-19",
+   "kind": "fix",
+   "title": "The lobby loadout shows the Special cooldown as 5 s; it is 10 s in matches",
+   "detail": "WeaponsModel:463 (and LoadoutModel) read SpecialConfig.Lock.Seconds (the 5 s spawn lock) for the stat line. The use lock has been Lock.UseSeconds = 10 s since 10-16. Switch them to `Lock.UseSeconds or Lock.Seconds` and update Lobby/WeaponsModel.spec:1247/1263 and LoadoutModel.spec:743/756. Related (rollback HUD only): MatchHud.Screens.AbilityBar:243 fills from Lock.Seconds, so a 10 s lock starts at 200 %. Keys also still lacks GrenadeLockedUntil (the server follow-up).",
+   "evidence": "script_grep: LobbyController.WeaponsModel:463 'config.Lock.Seconds else 5'; SpecialService:43, 567, 657 (UseSeconds 10 s); reference/gameplay_hud_new/build/server/CHANGES.md:124-136",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers comparing the loadout card with the HUD will see contradictory numbers."
+  },
+  {
+   "id": "NOTES-20",
+   "kind": "polish",
+   "title": "Console noise will bury real tester errors",
+   "detail": "Every bot round logs Medium 'Movement.Flight' security reports for bots (airborne 2-5 s, no fall). The live audit calls this an old known issue (90 in one session). The boot also logs 'rbxassetid://203785492 failed due to: Asset type does not match requested type' three times. Its source wasn't found in scripts or in the ReplicatedStorage / StarterGui / Maps / Lighting / ReplicatedFirst / Workspace properties (guess: a runtime-built part or a non-scanned service). Exempt bots from Flight reports or tune their jump arcs, and find the bad asset id, so that the Creator Hub error report shows only real problems.",
+   "evidence": "Studio console (this session): '[Security] Medium Movement.Flight x5 from server: combatant 7 ...', 'ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type' x3; reference/live_audit_2026-10-12/FIXES.md 'One Movement.Flight report for a bot: this was already happening'",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Clean logs let the team spot the errors testers actually hit."
+  },
+  {
+   "id": "NOTES-21",
+   "kind": "fix",
+   "title": "Splatoon-derived names and third-party art ship to outside testers",
+   "detail": "From the IP review:\n- the commSplats2 pack textures were re-uploaded without a recorded permission;\n- the Ivory Arsenal licence is undocumented;\n- the Credits screen is unreachable and wrongly says no INKWAVE code or art is included;\n- player-facing text still uses squid / Super Jump / turf wording.\n\nThe Figma attributes naming 'Splatoon UI' replicate to every client: confirmed on SplattedScreen 'Figma=Splatoon UI \u203a InkShot \u203a DeathScreen' and GameplayHUDScreen FigmaNode. Stripping Figma / FigmaNode / Note attributes in UiTemplateService at boot is a small fix. The rest are the owner's calls (D1-D9 in reference/ip_safe_redesign/PLAN.md).",
+   "evidence": "memory/ip-risk-review.md 'Third-party risks'; Studio Edit: StarterGui.UI.SplattedScreen attribute Figma='Splatoon UI \u203a InkShot \u203a DeathScreen (1025:583)'",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Outside testers are the first people outside the team to see the game. Anything they screenshot or record should be safe to share."
+  },
+  {
+   "id": "NOTES-22",
+   "kind": "add",
+   "title": "Smoke test F: the leftover owed checks outside the core loop",
+   "detail": "Lower-risk checks recorded as owed:\n- Quests: a completion while splatted, another player's eruption, the lobby counter counting up, the lobby banner.\n- Admin dashboard on a published server: a non-admin sees no badge and ']' does nothing; real kick / ban / shutdown; Spectate clears when its target leaves (needs 2 players). Reward gating for splats on frozen bots is not built.\n- Base forcefields and CTF with your own flag away were verified on 10-11. Re-run the scripts in reference/ctf_capture_flag_gone after the 10-12 movement / stall changes.\n- The quest banner over the new top bar.\n- Titles on squid SquidTop and at low graphics quality.",
+   "evidence": "reference/quests/CHANGES.md:132; reference/admin_dashboard/build/CHANGES.md:245-251; reference/admin_dashboard/build/live/review/FIXES.md (#1 'Not done: gating rewards for splats on frozen bots'); reference/ctf_capture_flag_gone/CHANGES.md:86-93; memory/titles-plan.md 'Not yet checked live'",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "These won't block a session, but an admin badge visible to testers, or a quest that never pays, would confuse them."
+  }
+ ],
+ "assets": [
+  {
+   "type": "VFX",
+   "name": "Shot trails, impacts and body hits (ShotVfx)",
+   "trigger": "Every round fired, every surface or body hit",
+   "look_or_sound": "commSplats2 trail behind an ink blob that drips; flipbook splat plus globs on surfaces; swirl burst on bodies; matched to the team's ink paint colour",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "memory/shot-vfx.md; memory/vfx-color.md (verified in game 2026-10-09)"
+  },
+  {
+   "type": "VFX",
+   "name": "Muzzle shot rig on the visible barrel",
+   "trigger": "Every gun shot (local, remote, bots)",
+   "look_or_sound": "Splat-flipbook flash, teardrop spikes, swirl ring and a short streak at the barrel tip",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "memory/muzzle-shot.md: bots fall back on ~27 % of shots; burst rifle not fired live"
+  },
+  {
+   "type": "VFX",
+   "name": "Death goo burst",
+   "trigger": "Any player or bot splatted",
+   "look_or_sound": "Two-tone ink strings swelling and popping out of the body in the killer's ink, camera-safe for the victim",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "memory/death-vfx-plan.md 'Not verified live: frame time ..., wall and air deaths, the swell in play'"
+  },
+  {
+   "type": "VFX",
+   "name": "Squid dive, form change and swim wake",
+   "trigger": "Entering or leaving squid form, swimming",
+   "look_or_sound": "Ink globs, pale swirl rings and bubbles; wake rings on the floor; teardrops on walls",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "memory/squid-vfx.md 'Not verified live: wall dives, far-splash thinning, Low/Medium tiers'"
+  },
+  {
+   "type": "VFX",
+   "name": "Super Jump flight trail, landing marker and landing splash",
+   "trigger": "Super Jump launch, flight and landing",
+   "look_or_sound": "Round trail plus a dotted teardrop arc; an ink-column marker with rising drops; a big splat with a glob ring on landing",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "memory/teleport-vfx.md (colour next to real paint not checked)"
+  },
+  {
+   "type": "VFX",
+   "name": "Jump pad launch burst",
+   "trigger": "A player launched by a JumpBoost pad",
+   "look_or_sound": "Upward ink geyser and ring at the pad, plus a short speed streak on the player",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "reference/jump_pads/CHANGES.md:122 'No new VFX/SFX beyond the normal jump sound ... The pad's existing Beam is the visual'"
+  },
+  {
+   "type": "VFX",
+   "name": "Slide ink kick and speed lines",
+   "trigger": "C / SLIDE while running",
+   "look_or_sound": "Ink kick at the feet, speed-line burst, camera dip",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "reference/gameplay_new_live/slide/CHANGES.md:157-166 (live checks owed; pose not replicated to others)"
+  },
+  {
+   "type": "VFX",
+   "name": "Melee smack",
+   "trigger": "F melee hitting an enemy",
+   "look_or_sound": "Team-ink body splat plus 5 globs on the target",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "reference/gameplay_new_live/melee/CHANGES.md:35 (never seen hitting a bot live)"
+  },
+  {
+   "type": "VFX",
+   "name": "Coin drop and pickup",
+   "trigger": "Your splat or assist on an enemy",
+   "look_or_sound": "Gold coins burst in arcs, splat gold on the ground and fly into you",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "memory/coin-drop-vfx.md"
+  },
+  {
+   "type": "VFX",
+   "name": "Telegraphs: grenade arc, danger ring, map and jump marker rings",
+   "trigger": "Aiming a grenade; a pending Super Jump landing",
+   "look_or_sound": "Old-style plain rings and beads, left alone on purpose by the VFX audit",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "reference/vfx_audit/CHANGES.md 'Left alone on purpose'"
+  },
+  {
+   "type": "SFX",
+   "name": "Core audio catalogue (100 cues)",
+   "trigger": "Shots, reloads, hits, headshots, splats, squid, swim, jumps, flags, countdown, judge, victory / defeat, UI, music",
+   "look_or_sound": "Public Roblox samples mapped to the INKWAVE cue names, on SFX / Weapons / Movement / UI / Music buses",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ReplicatedStorage.Shared.Config.AudioConfig (100 cue()/loop() entries read in Studio)"
+  },
+  {
+   "type": "SFX",
+   "name": "Slide sound",
+   "trigger": "Slide start and skid",
+   "look_or_sound": "Short wet skid with a splash tail, pitched by speed",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "reference/gameplay_new_live/slide/CHANGES.md:180 'Slide sound. None yet.'; no Slide cue in AudioConfig"
+  },
+  {
+   "type": "SFX",
+   "name": "Jump pad launch sound",
+   "trigger": "Pad launch",
+   "look_or_sound": "Springy 'boing' with an ink whoosh rising in pitch",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "reference/jump_pads/CHANGES.md:122; no JumpPad cue in AudioConfig"
+  },
+  {
+   "type": "SFX",
+   "name": "Melee swing and hit",
+   "trigger": "F swing; a melee hit",
+   "look_or_sound": "Dedicated whoosh plus a meaty ink thwack (today: RollerFlick swing and InkHitBody hit)",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "reference/gameplay_new_live/melee/CHANGES.md:35-39 'The swing sound is RollerFlick'"
+  },
+  {
+   "type": "SFX",
+   "name": "Emote sounds",
+   "trigger": "Picking an emote on the B wheel",
+   "look_or_sound": "Short sting per emote (wave, cheer ...)",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "AudioConfig cue list has no Emote cue; reference/gameplay_new_live/emote/CHANGES.md"
+  },
+  {
+   "type": "SFX",
+   "name": "Multi-splat / lead-change call-out stings",
+   "trigger": "Double Splat call-out; a team taking the lead ('Leading!')",
+   "look_or_sound": "Short announcer or jingle stings over the HUD call-outs",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "AudioConfig cue list has no Double / Lead cue; HUD call-outs exist (memory/ui-motion-plan.md, memory/gameplay-hud-new-plan.md)"
+  },
+  {
+   "type": "SFX",
+   "name": "Loading screen intro sound",
+   "trigger": "Joining the game (logo intro)",
+   "look_or_sound": "Logo sting synced to the INKSHOT logo slam",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "memory/loading-screen-plan.md 'the intro has no sound'"
+  },
+  {
+   "type": "Music",
+   "name": "Battle, final-minute and lobby music",
+   "trigger": "In match, last minute, lobby",
+   "look_or_sound": "MusicBattle / MusicFinal / MusicLobby loops",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "AudioConfig cues MusicBattle, MusicFinal, MusicLobby"
+  },
+  {
+   "type": "Model",
+   "name": "Weapon models (Ivory Arsenal: AK, Burst Rifle, Shotgun, Sniper, Pistol, RPG, Grenade)",
+   "trigger": "Held in hand, the showroom, HUD sketches",
+   "look_or_sound": "ReplicatedStorage.WeaponModels.<id> with Grip and Muzzle",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "memory/ivory-arsenal-weapons.md (licence undocumented per memory/ip-risk-review.md)"
+  },
+  {
+   "type": "Model",
+   "name": "Weapon skins (crate and Koi bundle)",
+   "trigger": "A skin equipped in the loadout",
+   "look_or_sound": "Per-skin model and VFX (today: placeholder SkinLook recolours, 36 crate skins)",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "memory/skin-crates-plan.md 'Each skin will get its own model + VFX later'"
+  },
+  {
+   "type": "Model",
+   "name": "Rotation maps: TidewaterPlaza, TestArena, TestingMap",
+   "trigger": "Every rotation round",
+   "look_or_sound": "Paintable arenas with team pads, base forcefields, CTF flag bases; TestingMap with jump pads",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "ServerStorage.Maps (3 maps, read in Studio); TestingMap 23 geometry errors (memory/map-bots-testingmap.md)"
+  },
+  {
+   "type": "Animation",
+   "name": "Emote poses (6)",
+   "trigger": "B emote wheel pick",
+   "look_or_sound": "Procedural keyframe poses on the puppet",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "reference/gameplay_new_live/emote/CHANGES.md:120 'The values are first guesses'"
+  },
+  {
+   "type": "Animation",
+   "name": "Melee swing pose",
+   "trigger": "F",
+   "look_or_sound": "Third / first-person swing keys (MeleeMotion.Keys)",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "reference/gameplay_new_live/melee/CHANGES.md:200 'the swing's angles were chosen by numbers, not by eye'"
+  },
+  {
+   "type": "Animation",
+   "name": "Slide skid pose for other players",
+   "trigger": "A remote player sliding",
+   "look_or_sound": "Low crouch skid replicated through a record attribute",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "reference/gameplay_new_live/slide/CHANGES.md:88, 176 'Other players don't see the pose yet'"
+  },
+  {
+   "type": "Animation",
+   "name": "Gun inspect, walk / run carry, two-handed hold",
+   "trigger": "V; moving",
+   "look_or_sound": "Procedural inspect turn and chest carry, both hands on the gun",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "memory/walk-anim-polish.md (visual check done)"
+  },
+  {
+   "type": "UI",
+   "name": "Match HUD (GameplayHUDNew)",
+   "trigger": "In match",
+   "look_or_sound": "Figma InkShot HUD: roster splats, points cards, gun / ability rows \u00d71.25, HP bar, kill feed, crosshair rig",
+   "today": "partial",
+   "priority": "P0",
+   "evidence": "StarterGui.UI.GameplayHUDScreen Layout=GameplayHUDNew; not seen on a real phone or pad (NOTES-4)"
+  },
+  {
+   "type": "UI",
+   "name": "Death screen (InkShot) with the lobby-style SPAWN",
+   "trigger": "Being splatted",
+   "look_or_sound": "Killer card with gun, skin and HP, grey\u2192lime SPAWN jelly, countdown",
+   "today": "partial",
+   "priority": "P0",
+   "evidence": "reference/deathscreen_inkshot/build/CHANGES.md 'Live playtest: still owed'"
+  },
+  {
+   "type": "UI",
+   "name": "LoadoutSelect join / respawn screen",
+   "trigger": "Lobby SPAWN and every death",
+   "look_or_sound": "Weapons then abilities, rarity names, number keys",
+   "today": "partial",
+   "priority": "P0",
+   "evidence": "memory/loadout-select-plan.md 'Still not tried: gamepad and phone'"
+  },
+  {
+   "type": "UI",
+   "name": "How-to-play / controls card",
+   "trigger": "First deploy, and on request from Settings",
+   "look_or_sound": "Per-device key caps for fire, zoom, squid, jump, grenade G, special X, melee F, slide C, map M, Tab board, Lobby L; the objective per mode",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "Menus:28-34 (no onboarding in settings-only mode); Onboarding tips stale (NOTES-6)"
+  },
+  {
+   "type": "UI",
+   "name": "Tester feedback / bug report form",
+   "trigger": "A button in the lobby and match menus; a post-match rating",
+   "look_or_sound": "Short text box plus a 1-5 rating, auto-attached context",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "script_grep 'BugReport' = no matches (NOTES-7)"
+  },
+  {
+   "type": "UI",
+   "name": "Touch / pad Leave-match control",
+   "trigger": "Wanting to return to the lobby mid-round on phone or pad",
+   "look_or_sound": "A Leave row in the Settings panel or a touch button",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "memory/lobby-button.md 'Touch has no Lobby button'"
+  },
+  {
+   "type": "UI",
+   "name": "Ability 2-3 slots (Z Rain Cloud)",
+   "trigger": "HUD ability row",
+   "look_or_sound": "Locked slots labelled SOON",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "reference/gameplay_hud_new/build/input/CHANGES.md:12"
+  },
+  {
+   "type": "UI",
+   "name": "Round-end show (MVP, team bars, top 5)",
+   "trigger": "Every match end",
+   "look_or_sound": "MVP shot, JudgingMeter bars with '??' suspense, top-5 line-up, splat wipes",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "reference/match_end/CHANGES.md:173-179 owed checks"
+  }
+ ],
+ "questions": [
+  "Max Players: set the WIP place to 20 to match RotationConfig (it is 60 today)? And how many testers per server: 5v5 humans plus bots, or the 10v10 TestingMap?",
+  "The TEST BUNDLE Robux card pops on every join, and its products are 0 (Buy shows SOON). Hide it for the tester build, or create the two Developer Products now?",
+  "Should testers start fresh (starter guns; RPG at level 8; passives at 10 / 50 / 150 kills) or get everything unlocked so they can test every gun, special and passive?",
+  "Tester progress: keep it on the live DataStore after the test, or wipe it?",
+  "Melee, slide and emote are live but unfinished (no slide sound or replication; melee never tested on a target; emote poses are guesses). Finish them before testers, or switch them off with their Enabled switches for the first test?",
+  "Which devices must pass before inviting anyone: PC only, or PC + phone + gamepad? This decides whether the phone / pad smoke pass (NOTES-4) blocks the test.",
+  "Keep TestingMap (23 geometry errors, 10v10 with 20 bots) in the tester rotation, or test on Tidewater and Test Arena only?",
+  "How should feedback reach the team: an in-game report form, a Discord channel, or a Google form linked from the game?",
+  "IP: are you comfortable showing outside testers the squid / Super Jump / turf wording, the re-uploaded commSplats2 textures and the Ivory Arsenal guns, and shipping 'Splatoon UI' Figma attributes to clients? Or should those wait for the less-Splatoon redesign (D1-D9)?",
+  "Who runs the smoke tests, and when? Several parallel sessions and your own playtests share one Studio, and playtests keep getting stopped from outside. Should all other sessions pause while the tester build is frozen and published?"
+ ]
+}

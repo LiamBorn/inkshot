@@ -1,0 +1,80 @@
+--- original/MovementController.lua	2026-10-09 08:33:10
++++ new/MovementController.lua	2026-10-09 08:35:10
+@@ -36,6 +36,12 @@
+ 	AdminFly is true and the server state is a free one, every step is CharacterDriver.StepFly instead
+ 	of Step: the move vector follows the camera in 3D, FlyConfig keys (read raw: InputConfig actions are
+ 	unchanged) go up / down / faster, squid form is blocked and the state stays KidAir. IsFlying().
++	Jump pads (2026-10-09): a step that starts grounded on a map jump pad (Shared/Movement/JumpPads: the
++	ground probe's part is in <map>.Interactables.JumpBoost or tagged JumpPad) launches the character
++	straight up through MovementCore.ApplyImpulse in that same step (feet apex JumpPadConfig.LaunchHeight
++	above the pad top, run momentum kept), suppresses the hard landing and fires Jumped(false). Not while
++	controls are locked, passive or flying; JumpPadConfig.Cooldown between launches. The server sanctions
++	the arc (MovementValidationService). DevBridge "State" carries PadLaunches.
+ 	Owner: Chat 03 (squid, swim, wall swim and ink states: Chat 06).
+ ]]
+ 
+@@ -61,6 +67,7 @@
+ local MatchPhases = require(ReplicatedStorage.Shared.Modes.MatchPhases)
+ local MovementCore = require(ReplicatedStorage.Shared.Movement.MovementCore)
+ local MovementEnvironment = require(ReplicatedStorage.Shared.Movement.MovementEnvironment)
++local JumpPads = require(ReplicatedStorage.Shared.Movement.JumpPads)
+ local SquidForm = require(ReplicatedStorage.Shared.Movement.SquidForm)
+ local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+ local CameraController = require(script.Parent.CameraController)
+@@ -156,6 +163,9 @@
+ local FLY_ATTRIBUTE = Keys.PlayerAttributes.AdminFly
+ local flyOn = false
+ local flyInput: CharacterDriver.FlyInput = { Move = Vector3.zero, Fast = false, AimYaw = nil }
++
++-- Jump pads (2026-10-09): the next launch allowed at (os.clock), and the launches this session (DevBridge).
++local pad = { ReadyAt = -math.huge, Launches = 0 }
+ 
+ --------------------------------------------------------------------------------------------------
+ -- Input and camera
+@@ -566,6 +576,28 @@
+ 		table.insert(names, "LedgePop")
+ 	end
+ 	return table.concat(names, ",")
++end
++
++-- Jump pads (2026-10-09): grounded on a pad at the start of the step -> launched in this very step (the
++-- impulse is applied at the start of the core step: it leaves the ground at once, no coyote jump).
++local function tryPadLaunch(current: CharacterDriver.Driver, now: number)
++	local motor = current.Motor
++	if current.Passive or not motor.Grounded or now < pad.ReadyAt then
++		return
++	end
++	local ground = motor.GroundInstance
++	if ground == nil or not JumpPads.IsPad(ground) then
++		return
++	end
++	local launch = JumpPads.Describe(ground :: BasePart).Velocity
++	pad.ReadyAt = now + JumpPads.Config.Cooldown
++	pad.Launches += 1
++	-- The take-off replaces the vertical velocity (ground following may hold a small one); the run momentum stays.
++	MovementCore.ApplyImpulse(motor, Vector3.new(launch.X, launch.Y - motor.Velocity.Y, launch.Z))
++	if JumpPads.Config.SuppressHardLanding then
++		motor.SuppressHardLanding = true
++	end
++	MovementController.Jumped:Fire(false)
+ end
+ 
+ local lastTraced = ""
+@@ -661,6 +693,9 @@
+ 		driverInput.AimYaw = if now < fireFacingUntil then aimYaw() else nil
+ 		driverInput.Squid = wantSquid
+ 
++		if not locked then
++			tryPadLaunch(current, now)
++		end
+ 		events = current:Step(dt, driverInput)
+ 		if events ~= nil then
+ 			handleEvents(current.Motor, events, now)
+@@ -696,6 +731,7 @@
+ 		HasDriver = current ~= nil,
+ 		FlyOn = flyOn, -- (admin panel 2026-10-08) the AdminFly attribute
+ 		Flying = current ~= nil and current.Flying, -- the last step was a fly step
++		PadLaunches = pad.Launches, -- (jump pads 2026-10-09) launches this session
+ 	}
+ 	if current ~= nil then
+ 		local motor = current.Motor

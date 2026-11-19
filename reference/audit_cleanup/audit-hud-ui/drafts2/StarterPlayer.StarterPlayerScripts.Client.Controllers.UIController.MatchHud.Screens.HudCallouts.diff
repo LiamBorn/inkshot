@@ -1,0 +1,32 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.HudCallouts
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.HudCallouts
+@@ -869,11 +869,14 @@
+ 			if previous == nil then
+ 				self._countdownEntered = now
+ 			end
+ 		elseif previous ~= nil then
+-			-- it ran out (not a new round's clock jumping back up): the box bursts
++			-- it ran out (not a new round's clock jumping back up): the box bursts. (2026-11-12, audit client_ui_hud#21) only
++			-- from its last second, or at 0 while the round still runs (into OVERTIME too): a round that stops being live with
++			-- seconds left (an early win; GameplayScreen.remaining reads 0 once the phase is Ended) shows no "0"
+ 			local remaining = state.Remaining
+-			if not (remaining ~= nil and remaining > HudCallouts.CountdownFrom) then
++			local jumpedUp = remaining ~= nil and remaining > HudCallouts.CountdownFrom
++			if not jumpedUp and (previous == 1 or (state.Live and remaining ~= nil and remaining <= 0)) then
+ 				self._burstAt = now
+ 				Ui.setText(self._number, "0")
+ 				launchBurst(self, countdown, now)
+ 			end
+@@ -1047,9 +1050,11 @@
+ 		self._questShowing = nil
+ 		showing = nil
+ 		quest = nil
+ 	end
+-	if showing == nil and now >= self._calloutFreeAt and not plateUp(self) then -- (2026-10-21) not over a plate
++	-- (2026-11-12, audit client_ui_hud#20) a waiting quest call-out starts only while the HUD shows: under the map, a
++	-- menu or the death screen it waits instead of running its clock out unseen (QUEST_STALE still drops a late one)
++	if showing == nil and now >= self._calloutFreeAt and not plateUp(self) and self._visible then -- (2026-10-21) not over a plate
+ 		while #self._questQueue > 0 do
+ 			local item = table.remove(self._questQueue, 1) :: QuestItem
+ 			local doneAt = item.DoneAt
+ 			if doneAt ~= nil and now - doneAt > QUEST_STALE then

@@ -1,0 +1,78 @@
+[
+ {
+  "old_string": "\tCameraConfig.FirstPerson.ViewModel.\n]]",
+  "new_string": "\tCameraConfig.FirstPerson.ViewModel.\n\t(2026-11-11, first-person polish; reference/fps_polish/REVIEW.md, CHANGES.md; the user: \"Review the entire 1st person\n\tFPS system w/ camera movement and polish it ... inspiration of Roblox Rivals\": the running animation, the shooting\n\tanimation, recoil on every gun) The rig was placed rigidly: the hip spot, the sights, the template's 0.05-stud bob on\n\tits own clock, a wall pull. ViewFeel (the sibling module; numbers Shared/Config/ViewFeelConfig) now moves it every\n\tframe: the stride on the eye's own clock, the low carry at a run with the arm blocks following their hand points\n\t(_carryArms: the Showcase inspect's hand points and shoulders), the turn lag, the body's inertia and the landing dip,\n\tbreathing, and each round's kick (OnShot(kick): Shared/Weapons/Recoil per gun) on top of the template's Shoot. Coming\n\tout of squid form with the same gun (MarkQuickDraw) it comes up from below in about 0.2 s instead of replaying the\n\t0.5 s Equip. New StepInput fields are optional (Grounded, Aiming, Stride, StrideK, TopSpeed, Motion) and Options\n\tIsTriggerDown. Switch: ViewFeelConfig.Enabled / its attribute Enabled = false: every line here does what it did\n\tbefore (the template's bob, the Equip on every draw).\n]]"
+ },
+ {
+  "old_string": "local InspectShow = require(ReplicatedStorage.Shared.Characters.InspectShow)\n",
+  "new_string": "local InspectShow = require(ReplicatedStorage.Shared.Characters.InspectShow)\nlocal ViewFeel = require(script.Parent.ViewFeel) -- (2026-11-11, first-person polish) how the rig moves\n"
+ },
+ {
+  "old_string": "\tNow: number, -- Workspace:GetServerTimeNow()\n}",
+  "new_string": "\tNow: number, -- Workspace:GetServerTimeNow()\n\t-- (2026-11-11, first-person polish) what ViewFeel needs, all optional: on the ground (nil = yes), recent shots / a\n\t-- held aim 0..1 (the animator's AimBlend), the eye's stride clock (CameraController:GetFirstPersonStride), the run's\n\t-- top speed (nil = the head bob's BobSpeed) and the VIEW MOTION factor (nil = 1)\n\tGrounded: boolean?,\n\tAiming: number?,\n\tStride: number?,\n\tStrideK: number?,\n\tTopSpeed: number?,\n\tMotion: number?,\n}"
+ },
+ {
+  "old_string": "\tRandom: Random?,\n}",
+  "new_string": "\tRandom: Random?,\n\tIsTriggerDown: (() -> boolean)?, -- (2026-11-11, first-person polish) the fire button is down: the carry comes up at once\n}"
+ },
+ {
+  "old_string": "\t\t_random: Random,\n\t\t_stats: { Draws: number, Shots: number, Reloads: number, Cues: number, Steps: number },\n\t\t_shield: { Rig: Rig, Parts: { BasePart } }?, -- (2026-11-07) the spawn-protection coat on the shown rig (SetShield)",
+  "new_string": "\t\t_random: Random,\n\t\t_stats: { Draws: number, Shots: number, Reloads: number, Cues: number, Steps: number, QuickDraws: number, Kicks: number },\n\t\t_shield: { Rig: Rig, Parts: { BasePart } }?, -- (2026-11-07) the spawn-protection coat on the shown rig (SetShield)"
+ },
+ {
+  "old_string": "\t\t_showSolve: boolean, -- this frame's Showcase pose moves the arms (the arm solver is on and the rig has both)\n\t},",
+  "new_string": "\t\t_showSolve: boolean, -- this frame's Showcase pose moves the arms (the arm solver is on and the rig has both)\n\t\t-- (2026-11-11, first-person polish) ViewFeel's state and its input table (re-used), and the squid mark: the gun\n\t\t-- and the clock (os.clock) until which the next draw of it is a quick one\n\t\t_feel: ViewFeel.State,\n\t\t_feelInput: ViewFeel.Input,\n\t\t_quickId: string?,\n\t\t_quickUntil: number,\n\t},"
+ },
+ {
+  "old_string": "\t\t_random = (options and options.Random) or Random.new(),\n\t\t_stats = { Draws = 0, Shots = 0, Reloads = 0, Cues = 0, Steps = 0 },\n\t\t_shield = nil,",
+  "new_string": "\t\t_random = (options and options.Random) or Random.new(),\n\t\t_stats = { Draws = 0, Shots = 0, Reloads = 0, Cues = 0, Steps = 0, QuickDraws = 0, Kicks = 0 },\n\t\t_shield = nil,"
+ },
+ {
+  "old_string": "\t\t_showSolve = false,\n\t}, FpsViewModel)",
+  "new_string": "\t\t_showSolve = false,\n\t\t_feel = ViewFeel.new(),\n\t\t_feelInput = {\n\t\t\tDt = 0,\n\t\t\tCamera = CFrame.identity,\n\t\t\tVelocity = Vector3.zero,\n\t\t\tGrounded = true,\n\t\t\tZoom = 0,\n\t\t\tAiming = 0,\n\t\t\tTriggerDown = false,\n\t\t\tReloading = false,\n\t\t\tCalm = false,\n\t\t\tStride = nil,\n\t\t\tStrideK = nil,\n\t\t\tTopSpeed = FIRST.BobSpeed,\n\t\t\tGrip = Vector3.zero,\n\t\t\tFovScale = 1,\n\t\t\tMotion = 1,\n\t\t\tSolver = false,\n\t\t},\n\t\t_quickId = nil,\n\t\t_quickUntil = 0,\n\t}, FpsViewModel)"
+ },
+ {
+  "old_string": "-- The template's enable(): in the world, Idle + Equip from the start (a draw).\nfunction FpsViewModel._draw(self: ViewModel, rig: Rig)\n\tlocal parentOf = self._options.Parent or defaultParent",
+  "new_string": "-- The template's enable(): in the world, Idle + Equip from the start (a draw).\n-- (2026-11-11, first-person polish) `quick`: the same gun, back from squid form: Idle only, and ViewFeel brings it up\n-- from below (the 0.5 s Equip, its handle rack and its sound are for a real draw: a respawn, a gun swap).\nfunction FpsViewModel._draw(self: ViewModel, rig: Rig, quick: boolean?)\n\tlocal parentOf = self._options.Parent or defaultParent"
+ },
+ {
+  "old_string": "\tlocal equip = rig.Tracks.Equip\n\tif equip ~= nil then\n\t\tequip:Play(0)\n\tend\n\tself._reloading = false\n\tself._stats.Draws += 1\nend",
+  "new_string": "\tlocal equip = rig.Tracks.Equip\n\tif equip ~= nil and quick ~= true then\n\t\tequip:Play(0)\n\tend\n\tViewFeel.draw(self._feel, quick == true)\n\tself._reloading = false\n\tself._stats.Draws += 1\n\tif quick == true then\n\t\tself._stats.QuickDraws += 1\n\tend\nend\n\n-- (2026-11-11, first-person polish) The local player is a squid in first person and held `weaponId` going in\n-- (CharacterVisualController, every such frame): drawing that gun again within the next moments is a quick draw.\nfunction FpsViewModel.MarkQuickDraw(self: ViewModel, weaponId: string?)\n\tif weaponId == nil or weaponId == \"\" then\n\t\treturn\n\tend\n\tself._quickId = weaponId\n\tself._quickUntil = os.clock() + 0.6\nend"
+ },
+ {
+  "old_string": "\tself._showGlide = nil\n\tself._shown = false",
+  "new_string": "\tself._showGlide = nil\n\tif self._shown then\n\t\tViewFeel.reset(self._feel) -- (2026-11-11, first-person polish) the next draw starts at rest\n\tend\n\tself._shown = false"
+ },
+ {
+  "old_string": "-- A local round (CharacterVisualController PlayAction \"Fire\"): the template's playShootAnimation + recoil.\nfunction FpsViewModel.OnShot(self: ViewModel)\n\tlocal rig = self._rig",
+  "new_string": "-- A local round (CharacterVisualController PlayAction \"Fire\"): the template's playShootAnimation + recoil.\n-- (2026-11-11, first-person polish) `kick`: the round's recoil (Shared/Weapons/Recoil.shot; nil = none): the gun\n-- punches back and its muzzle rises on ViewFeel's spring, by the gun's own numbers, on top of the Shoot animation.\nfunction FpsViewModel.OnShot(self: ViewModel, kick: ViewFeel.Kick?)\n\tlocal rig = self._rig"
+ },
+ {
+  "old_string": "\tself._stats.Shots += 1\n\tlocal shoot = rig.Tracks.Shoot",
+  "new_string": "\tself._stats.Shots += 1\n\tlocal sound = type(kick) == \"table\"\n\tif sound then\n\t\tfor _, field in { \"Back\", \"Up\", \"Rise\", \"Side\", \"Roll\", \"GunOmega\", \"GunZeta\" } do\n\t\t\tif type((kick :: any)[field]) ~= \"number\" then\n\t\t\t\tsound = false\n\t\t\t\tbreak\n\t\t\tend\n\t\tend\n\tend\n\tif sound then\n\t\tself._stats.Kicks += 1\n\tend\n\tViewFeel.shot(self._feel, if sound then kick else nil) -- a round without a kick still holds the gun up (the carry)\n\tlocal shoot = rig.Tracks.Shoot"
+ },
+ {
+  "old_string": "end\n\n--[[\n\tOne first-person frame (right after the camera is written): draws / swaps the rig for the held gun, runs the",
+  "new_string": "end\n\n-- (2026-11-11, first-person polish) How the run carry's spot scales at `fieldOfView`: it was set at\n-- ViewFeelConfig.Carry.ReferenceFov and moves with the field of view the way the hip does (fovScale).\nfunction FpsViewModel.carryScale(fieldOfView: number): number\n\tlocal reference = FpsViewModel.fovScale(ViewFeel.Config.Carry.ReferenceFov)\n\treturn if reference > 0 then FpsViewModel.fovScale(fieldOfView) / reference else 1\nend\n\n--[[\n\t(2026-11-11, first-person polish) The run carry turns the gun across the body; a rig that turned as one piece would\n\tswing its two 4-stud arm blocks through the view. So, by `weight` (0..1, ViewFeel's Carry), each arm block's front\n\tend goes to its hand point on the gun (the grip; the support point under the handguard) and the block points back\n\tat its shoulder below the screen: the Showcase inspect's hand points, shoulders and armFrame. The joints' C0 are\n\twritten after the rig stands in its place (the Animator owns Transform); _placeArms puts them back on the next\n\tframe without a carry.\n]]\nfunction FpsViewModel._carryArms(self: ViewModel, rig: Rig, input: StepInput, grip: CFrame, weight: number)\n\tlocal right, left = rig.RightArm, rig.LeftArm\n\tif right == nil or left == nil then\n\t\treturn\n\tend\n\tlocal camera = input.Camera\n\tlocal weaponId = input.WeaponId\n\tlocal barrel = InspectShow.barrel(weaponId)\n\tlocal still = camera:ToObjectSpace(rig.Body.CFrame * grip) * barrel -- the gun's barrel frame at its Grip, camera space\n\tlocal scale = FpsViewModel.showScale(input.FieldOfView)\n\tlocal side = Vector3.new(InspectShow.barrelSide(weaponId), 0, 0)\n\tlocal center = barrel:PointToObjectSpace(input.Center or Vector3.zero)\n\tlocal up = Vector3.yAxis:Lerp(still.UpVector, SHOW.ArmRoll)\n\tlocal support = input.Support\n\tlocal onGun = if support ~= nil\n\t\tthen barrel:PointToObjectSpace(support) - Vector3.new(0, SHOW.SupportDrop, 0)\n\t\telse Vector3.new(side.X, center.Y - 0.5, center.Z * 1.2)\n\tlocal k = smoothstep(weight)\n\tlocal function place(arm: ArmRig, hand: Vector3, shoulder: Vector3)\n\t\tlocal joint = arm.Joint\n\t\tlocal part0 = joint.Part0\n\t\tif part0 == nil then\n\t\t\treturn\n\t\tend\n\t\t-- the block as the rig's own animation holds it, and as the solver wants it (camera space)\n\t\tlocal own = camera:ToObjectSpace(part0.CFrame * arm.C0 * joint.Transform * joint.C1:Inverse())\n\t\tlocal solved = FpsViewModel.armFrame(hand, shoulder * scale, up, arm.Part.Size.Z)\n\t\tjoint.C0 = part0.CFrame:Inverse() * (camera * own:Lerp(solved, k)) * joint.C1 * joint.Transform:Inverse()\n\tend\n\tplace(right, still:PointToWorldSpace(side + SHOW.GripHand), SHOW.ShoulderRight)\n\tplace(left, still:PointToWorldSpace(onGun), SHOW.ShoulderLeft)\nend\n\n--[[\n\tOne first-person frame (right after the camera is written): draws / swaps the rig for the held gun, runs the"
+ },
+ {
+  "old_string": "\tif not self._shown or input.WeaponId ~= self._weaponId then\n\t\tself:_draw(rig) -- entering first person, a respawn, out of squid form, a gun swap: the template's equip\n\t\tself._shown = true",
+  "new_string": "\tif not self._shown or input.WeaponId ~= self._weaponId then\n\t\t-- entering first person, a respawn, out of squid form, a gun swap: the template's equip\n\t\t-- (2026-11-11, first-person polish) out of squid form with the gun it went in with: the quick draw (MarkQuickDraw)\n\t\tlocal quick = not self._shown\n\t\t\tand input.WeaponId ~= nil\n\t\t\tand input.WeaponId == self._quickId\n\t\t\tand os.clock() <= self._quickUntil\n\t\t\tand ViewFeel.part(\"Draw\")\n\t\tself:_draw(rig, quick)\n\t\tself._quickId = nil\n\t\tself._shown = true"
+ },
+ {
+  "old_string": "\tself._stride, self._bobbing, bobOffset = FpsViewModel.bob(self._stride, self._bobbing, dt, speed)\n\tposition += bobOffset * (1 - VIEW.BobZoomCut * smoothstep(self._zoom))\n\tlocal need = -(position.Z + gripRest.Position.Z) + input.Length + GUN.WallGap",
+  "new_string": "\tself._stride, self._bobbing, bobOffset = FpsViewModel.bob(self._stride, self._bobbing, dt, speed)\n\t-- (2026-11-11, first-person polish) ViewFeel carries the walk on the eye's own stride clock; the template's bob\n\t-- (a second clock) stays for ViewFeelConfig.Enabled = false and as the Showcase inspect's walk share\n\tlocal feelOn = ViewFeel.enabled()\n\tif not feelOn then\n\t\tposition += bobOffset * (1 - VIEW.BobZoomCut * smoothstep(self._zoom))\n\tend\n\tlocal need = -(position.Z + gripRest.Position.Z) + input.Length + GUN.WallGap"
+ },
+ {
+  "old_string": "\tlocal root = input.Camera * CFrame.new(position)\n\tself:_applyArmLook(rig, input.SkinColor, input.InkColor) -- (2026-11-10, weapon inspect build) ArmLook \"Glove\"",
+  "new_string": "\tlocal root = input.Camera * CFrame.new(position)\n\t-- (2026-11-11, first-person polish) ViewFeel: the Grip moves by Offset and the rig turns about it by Turn\n\tlocal carried = 0\n\tif feelOn then\n\t\tlocal show = input.Show\n\t\tlocal trigger = false\n\t\tlocal isDown = self._options.IsTriggerDown\n\t\tif isDown ~= nil then\n\t\t\tlocal ok, down = pcall(isDown)\n\t\t\ttrigger = ok and down == true\n\t\tend\n\t\tlocal feelInput = self._feelInput\n\t\tfeelInput.Dt = dt\n\t\tfeelInput.Camera = input.Camera\n\t\tfeelInput.Velocity = input.Velocity\n\t\tfeelInput.Grounded = input.Grounded ~= false\n\t\tfeelInput.Zoom = smoothstep(self._zoom)\n\t\tfeelInput.Aiming = input.Aiming or 0\n\t\tfeelInput.TriggerDown = trigger\n\t\tfeelInput.Reloading = self._reloading\n\t\tfeelInput.Calm = input.Inspect ~= nil or (show ~= nil and show.Fade > 0)\n\t\tfeelInput.Stride = input.Stride\n\t\tfeelInput.StrideK = input.StrideK\n\t\tfeelInput.TopSpeed = input.TopSpeed or FIRST.BobSpeed\n\t\tfeelInput.Grip = position + gripRest.Position\n\t\tfeelInput.FovScale = FpsViewModel.carryScale(input.FieldOfView)\n\t\tfeelInput.Motion = input.Motion or 1\n\t\tfeelInput.Solver = rig.RightArm ~= nil and rig.LeftArm ~= nil and FpsViewModel.armSolver()\n\t\tlocal feel = ViewFeel.step(self._feel, feelInput)\n\t\tcarried = feel.Carry\n\t\troot = input.Camera * CFrame.new(position + gripRest.Position + feel.Offset) * feel.Turn * CFrame.new(-gripRest.Position)\n\tend\n\tself:_applyArmLook(rig, input.SkinColor, input.InkColor) -- (2026-11-10, weapon inspect build) ArmLook \"Glove\""
+ },
+ {
+  "old_string": "\tself:_placeArms(rig, input.Camera, shown ~= nil and self._showSolve)\n\tlocal gripWorld = rig.Body.CFrame * grip",
+  "new_string": "\tself:_placeArms(rig, input.Camera, shown ~= nil and self._showSolve)\n\tif carried > 0 and shown == nil and inspect == nil then\n\t\tself:_carryArms(rig, input, grip, carried) -- (2026-11-11, first-person polish) the low carry: the arms follow the gun\n\tend\n\tlocal gripWorld = rig.Body.CFrame * grip"
+ },
+ {
+  "old_string": "\t\tArmLook = FpsViewModel.armLook(),\n\t\tSwitches = FpsViewModel.switches(),",
+  "new_string": "\t\tArmLook = FpsViewModel.armLook(),\n\t\tFeel = ViewFeel.inspect(self._feel), -- (2026-11-11, first-person polish)\n\t\tSwitches = FpsViewModel.switches(),"
+ }
+]

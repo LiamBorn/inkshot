@@ -1,0 +1,84 @@
+--- MatchMachine.before.lua	2026-10-07 16:54:37
++++ MatchMachine.lua	2026-10-07 16:54:37
+@@ -38,6 +38,7 @@
+ local MatchConfig = require(ReplicatedStorage.Shared.Config.MatchConfig)
+ local TeamConfig = require(ReplicatedStorage.Shared.Config.TeamConfig)
+ local MatchPhases = require(ReplicatedStorage.Shared.Modes.MatchPhases)
++local KillRewards = require(ReplicatedStorage.Shared.Modes.KillRewards)
+ local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+ local LeaveRules = require(script.Parent.LeaveRules)
+ local MatchResults = require(script.Parent.MatchResults)
+@@ -61,6 +62,7 @@
+ type Config = MatchConfig.MatchConfig
+ type Logger = Log.Logger
+ type Stats = MatchResults.Stats
++type KillBonus = { Headshots: number, Dominations: number, Streak: number }
+ 
+ export type StatName = "Kills" | "Deaths" | "Assists" | "TurfPoints"
+ 
+@@ -205,6 +207,9 @@
+ 	RosterReady: boolean,
+ 	Loadouts: { [CombatantId]: Loadout }, -- (Chat 09B) each participant's loadout when it joined
+ 	Stats: { [CombatantId]: Stats },
++	-- (2026-10-07, Gameplay Polishing) per combatant: headshot splats, Dominating streaks and the current streak
++	-- (splats in a row without being splatted); copied to the results rows (Headshots / Dominations)
++	KillBonus: { [CombatantId]: KillBonus },
+ 	TeamScores: { [TeamId]: number },
+ 	CombatantScores: { [CombatantId]: number },
+ 	Duration: number,
+@@ -768,6 +773,7 @@
+ 		RosterReady = false,
+ 		Loadouts = {},
+ 		Stats = {},
++		KillBonus = {},
+ 		TeamScores = {},
+ 		CombatantScores = {},
+ 		Duration = duration,
+@@ -1383,6 +1389,9 @@
+ 		local played = self:_playedSeconds(match, id)
+ 		row.PlayedSeconds = played
+ 		row.Participation = participationOf(played, duration, match.Roster[id] ~= nil)
++		local bonus = match.KillBonus[id]
++		row.Headshots = if bonus ~= nil then bonus.Headshots else 0
++		row.Dominations = if bonus ~= nil then bonus.Dominations else 0
+ 	end
+ 	local leavers: { CombatantId } = {}
+ 	for id in match.Leavers do
+@@ -1410,6 +1419,8 @@
+ 			Left = true,
+ 			PlayedSeconds = played,
+ 			Participation = participationOf(played, duration, false),
++			Headshots = if match.KillBonus[id] ~= nil then match.KillBonus[id].Headshots else 0,
++			Dominations = if match.KillBonus[id] ~= nil then match.KillBonus[id].Dominations else 0,
+ 		})
+ 	end
+ end
+@@ -1992,6 +2003,28 @@
+ 		involved = true
+ 		self:_addStat(match, killerId :: number, "Kills", 1)
+ 	end
++	-- (2026-10-07, Gameplay Polishing) the kill bonuses the payout adds (Shared/Modes/KillRewards): any splat ends
++	-- the victim's streak; the killer's streak grows, a head-hit finish counts, and reaching the Dominating streak
++	-- counts once
++	local victimBonus = match.KillBonus[victimId]
++	if victimBonus ~= nil then
++		victimBonus.Streak = 0
++	end
++	if isInteger(killerId) and killerId ~= victimId and match.Roster[killerId :: number] ~= nil then
++		local bonus = match.KillBonus[killerId :: number]
++		if bonus == nil then
++			bonus = { Headshots = 0, Dominations = 0, Streak = 0 }
++			match.KillBonus[killerId :: number] = bonus
++		end
++		local entry = bonus :: KillBonus
++		entry.Streak += 1
++		if event.Headshot == true then
++			entry.Headshots += 1
++		end
++		if KillRewards.isDominating(entry.Streak) then
++			entry.Dominations += 1
++		end
++	end
+ 	local assists: { CombatantId } = {}
+ 	if type(event.AssistIds) == "table" then
+ 		local seen: { [number]: boolean } = {}

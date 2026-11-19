@@ -1,0 +1,67 @@
+--- HudScreens.spec (before)
++++ HudScreens.spec (score pop)
+@@ -8,6 +8,7 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local StarterGui = game:GetService("StarterGui")
+ local StarterPlayer = game:GetService("StarterPlayer")
++local TweenService = game:GetService("TweenService")
+ local Workspace = game:GetService("Workspace")
+ 
+ local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+@@ -22,6 +23,7 @@
+ local StageMapScreen = require(MatchHudFolder.Screens.StageMapScreen)
+ local Store = require(MatchHudFolder.Store)
+ local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
++local UiFx = require(StarterPlayer.StarterPlayerScripts.Client.UI.UiFx)
+ 
+ local ATTR = Keys.CombatantAttributes
+ local LIME = Color3.fromHex("#a6f01a")
+@@ -191,6 +193,48 @@
+ 			touch.Device = "Touch"
+ 			screen:Step(touch)
+ 			t.expect(screen:Inspect().Hints["Actions.ReloadKey"]).toBe("(hidden)")
++			screen:Destroy()
++			host:Destroy()
++		end)
++
++		-- (2026-10-05) a point pops the scoring team's whole score box: ×1.1 and straight back (the user's reference video)
++		t.it("pops the scoring team's whole score box (×1.1 and straight back), not the other team's", function()
++			local host = Instance.new("Folder")
++			local gui = copy("GameplayHUDScreen", host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			UiFx.Configure({ ReducedMotion = false })
++			-- the curve needs TweenService running: Studio's Edit mode pauses it while its view is not drawn
++			local probe = Instance.new("NumberValue")
++			TweenService:Create(probe, TweenInfo.new(0.03, Enum.EasingStyle.Linear), { Value = 1 }):Play()
++			task.wait(0.12)
++			local tweensRun = probe.Value > 0.5
++			probe:Destroy()
++			local store = world(3)
++			local screen = GameplayScreen.new({ Gui = gui, Store = store })
++			screen:Step(frame(1))
++			local bar = (gui:FindFirstChild("Screen") :: any).Top.TopBar
++			t.expect(bar.LimeScore:FindFirstChild("HudPop")).toBeNil() -- the first scores are written without a pop
++			store:OnScores({ MatchId = "m1", Hidden = false, Teams = { { Id = 1, Score = 346 }, { Id = 2, Score = 290 } }, Combatants = {} })
++			screen:Step(frame(2))
++			t.expect(screen:Inspect().Left.Score).toBe("346")
++			local pop = bar.LimeScore:FindFirstChild("HudPop")
++			t.expect(pop ~= nil and pop:IsA("UIScale")).toBe(true)
++			t.expect(bar.MagentaScore:FindFirstChild("HudPop")).toBeNil() -- the other team's box stays still
++			t.expect(bar.LimeScore.Score:FindFirstChild("HudPop")).toBeNil() -- the whole box pops, not the number alone
++			if tweensRun and pop ~= nil and pop:IsA("UIScale") then
++				local peak, started = 1, os.clock()
++				while os.clock() - started < 0.15 do
++					peak = math.max(peak, pop.Scale)
++					task.wait()
++				end
++				t.expect(peak > 1.03 and peak <= GameplayScreen.ScoreBump + 1e-3).toBe(true)
++				task.wait(GameplayScreen.ScoreBumpTime + 0.2)
++				t.expect(pop.Scale).toBeCloseTo(1, 1e-3)
++			end
++			UiFx.ResetConfiguration()
+ 			screen:Destroy()
+ 			host:Destroy()
+ 		end)

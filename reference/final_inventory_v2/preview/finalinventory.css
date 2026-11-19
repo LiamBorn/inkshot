@@ -1,0 +1,56 @@
+/* FinalInventory v2 preview (2026-11-11): the user's Figma "FInalInventory" (Splatoon UI › InkShot, GROUP 1606:1144) as it is
+   today: the rarity cards (exported from the frame: art/inv/card_*.png and the Selected look art/inv/sel_*.png), the 5 x 3 page
+   grid with its card wells, the pager at 35 %, the crate pop-up, drawn the way Roblox will draw them, in FredokaOne (what the
+   import turns Fredoka into). Every motion is a K.val read by a render callback; nothing animates by itself (kit.css turns CSS
+   transitions off), so a recorded frame is a pure function of time. */
+.fi-screen { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.fi-board { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.fi-abs { position: absolute; left: 0; top: 0; }
+.fi-img { position: absolute; display: block; pointer-events: none; user-select: none; max-width: none; }
+.fi-img.contain { object-fit: contain; }
+.fi-txt { position: absolute; font-family: "FredokaOne"; white-space: nowrap; line-height: 1; color: #fff;
+  display: flex; align-items: center; }
+.fi-txt.c { justify-content: center; }
+.fi-txt.r { justify-content: flex-end; }
+.fi-txt.wrap { white-space: normal; text-align: center; line-height: 1.04; align-items: flex-start; }
+.fi-clip { position: absolute; overflow: hidden; }
+.fi-shape { position: absolute; overflow: visible; }
+.fi-holder { position: absolute; background: rgba(14, 14, 14, .9); }
+.fi-tex { position: absolute; pointer-events: none; }   /* the bold halftone (art/tex, from ui-resources.com) */
+.fi-splat { position: absolute; pointer-events: none; background: #49f365;   /* the Map Voting splat, tinted */
+  -webkit-mask: url(art/tex/splat_vote.png) center / cover no-repeat; mask: url(art/tex/splat_vote.png) center / cover no-repeat; }   /* Figma FILL = cover */
+/* a card's shine band (CardShine, live since 11-08: 0.8 s pass, 20° band, 0.9 white), clipped to the card's face */
+.fi-shine { position: absolute; overflow: hidden; pointer-events: none; }
+.fi-shine > div { position: absolute; top: -40%; height: 180%; background: linear-gradient(90deg, rgba(255,255,255,0) 0%,
+  rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 100%); transform: rotate(20deg); }
+/* a title's nameplate on its card (stand-in for the live Titles renderer, reference/titles) */
+.fi-title { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-family: "FredokaOne"; line-height: .98; white-space: normal; letter-spacing: .01em; }
+.fi-title span { background-clip: text; -webkit-background-clip: text; color: transparent; paint-order: stroke fill; }
+.fi-ring { position: absolute; border: 4px solid #fff; border-radius: 16px; pointer-events: none;
+  box-shadow: 0 0 22px rgba(73, 243, 101, .9), inset 0 0 12px rgba(73, 243, 101, .35); }
+.fi-glyph { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-family: "Builder Sans"; font-weight: 800; color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+.fi-glyph.bumper { border-radius: 12px; }
+.fi-device { position: absolute; background: #0a0a0d; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 0 0 3px #2b2c33; }
+.fi-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #0b0d13 75%); }
+.fi-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 22px; letter-spacing: .08em; color: #8a93a8; text-transform: uppercase; }
+.fi-safe { position: absolute; border: 3px dashed rgba(255, 220, 90, .9); pointer-events: none; }
+.fi-plus { position: absolute; font-family: "FredokaOne"; color: #fff; white-space: nowrap; line-height: 1;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .35); pointer-events: none; }
+/* the contents list (stand-in in the pop-up's own style: design it in Figma before the build) */
+.fi-track { position: absolute; border-radius: 6px; background: #2e2e2e; overflow: hidden; }
+.fi-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; transform-origin: 0 50%; }
+.fi-empty { position: absolute; font-family: "FredokaOne"; color: #fff; text-align: center; line-height: 1.2; text-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+/* ink splats (the game's InkSplat art: white splats tinted through a mask) and droplets */
+.fi-ink { position: absolute; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.fi-drop { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+.fi-cut { position: absolute; left: 0; top: 0; background: #0a0a0d; display: flex; align-items: center; justify-content: center;
+  font-family: "Builder Sans"; font-weight: 800; color: #8a93a8; letter-spacing: .06em; }
+/* a touch finger's drag trail (demo chrome only) */
+.fi-trail { position: absolute; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .55); transform-origin: 0 50%; pointer-events: none; }
+
+/* demo chrome: captions sit at the top centre between Roblox's top bar and the coins (row 1's count splats start at y 115) */
+#caption { left: 262px; right: auto; top: 10px; bottom: auto; max-width: 1130px; background: rgba(8, 10, 16, .86); }
+#keypop { left: auto; right: 36px; top: auto; bottom: 22px; transform: none; }
+#tag { left: auto; right: 36px; top: 108px; bottom: auto; }

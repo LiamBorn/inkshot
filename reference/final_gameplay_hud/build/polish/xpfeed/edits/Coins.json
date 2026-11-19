@@ -1,0 +1,54 @@
+[
+ {
+  "old_string": "\tas today (a RewardGranted folds them into the profile). A grant mid-match (a quest, B5) shows the same way.\n",
+  "new_string": "\tas today (a RewardGranted folds them into the profile). A grant mid-match (a quest, B5) shows the same way.\n\t(2026-10-27 polish, build/polish/CONTRACT.md, record build/polish/xpfeed/CHANGES.md) Screen.CoinFeed attribute Style =\n\t\"XP\": Final.XPFeed shows the coin lines, so the orange line (the plate, its line, the bonus and history rows) stays\n\thidden; the pill and the flying coins work as before, the coins leaving the XP line's number (the origin Final sets\n\twith SetCoinOrigin, asked again as they leave; else the coin feed's centre), timed like the XP lines (Screen.XPFeed's\n\tStagger apart, Clear + XPFlyAfter after their line lands: the preview's). Absent / \"Goo\" = the orange line, unchanged.\n"
+ },
+ {
+  "old_string": "\t  :Step(frame, info?)              frame { Dt?, Now, Device? } (or a number = now); info { Visible?, MapOpen? }\n",
+  "new_string": "\t  :Step(frame, info?)              frame { Dt?, Now, Device? } (or a number = now); info { Visible?, MapOpen? }\n\t  :SetCoinOrigin(fn?)              (2026-10-27 polish, Style = \"XP\") fn(kind?, key?) -> (Vector2? design px, key?):\n\t                                   where a line's coins leave (Final wires Final.XPFeed:CoinOriginDesign)\n"
+ },
+ {
+  "old_string": "Coins.FlyGap = 0.06\n",
+  "new_string": "Coins.FlyGap = 0.06\n-- (2026-10-27 polish) Style = \"XP\": a line's coins leave this long after its XP line shows (the preview's XP_CLEAR + 0.32)\nCoins.XPFlyAfter = 0.32\n"
+ },
+ {
+  "old_string": "local function launch(self: any, amount: number, x: number, y: number, at: number, group: any, main: boolean)\n\tlocal n = Coins.coinCount(amount)\n\tfor i = 0, n - 1 do\n\t\ttable.insert(self._flying, {\n\t\t\tAt = at + Coins.FlyDelay + i * Coins.FlyGap,\n\t\t\tX = x,\n\t\t\tY = y,\n\t\t\tAmount = if i == n - 1 then amount else 0, -- the last one carries the line's coins to the pill\n\t\t\tI = i,\n\t\t\tLanded = false,\n\t\t\tGroup = group,\n\t\t\tMain = main,\n\t\t})\n\tend\nend",
+  "new_string": "local function launch(self: any, amount: number, x: number, y: number, at: number, group: any, main: boolean, kind: string?, key: any?)\n\tlocal n = Coins.coinCount(amount)\n\t-- (2026-10-27 polish) Style = \"XP\": they leave once their XP line has shown and counted up (Clear + XPFlyAfter)\n\tlocal delay = if self._xp then self._xpClear + Coins.XPFlyAfter else Coins.FlyDelay\n\tfor i = 0, n - 1 do\n\t\ttable.insert(self._flying, {\n\t\t\tAt = at + delay + i * Coins.FlyGap,\n\t\t\tX = x,\n\t\t\tY = y,\n\t\t\tAmount = if i == n - 1 then amount else 0, -- the last one carries the line's coins to the pill\n\t\t\tI = i,\n\t\t\tLanded = false,\n\t\t\tGroup = group,\n\t\t\tMain = main,\n\t\t\tKind = kind, -- (Style = \"XP\") the XP line they leave: asked again as they leave\n\t\t\tKey = key,\n\t\t\tStarted = false,\n\t\t})\n\tend\nend\n\n-- (2026-10-27 polish) Style = \"XP\": where a line's coins leave: the XP Feed line's number (the origin Final sets), else\n-- the coin feed's centre; design px, and the XP line's key\nlocal function xpOrigin(self: any, kind: string?): (number, number, any?)\n\tlocal origin = self._origin\n\tif origin ~= nil then\n\t\tlocal ok, point, key = pcall(origin, kind, nil)\n\t\tif ok and typeof(point) == \"Vector2\" then\n\t\t\treturn point.X, point.Y, key\n\t\tend\n\tend\n\tlocal box = self._feedBox :: Box\n\treturn box.X + box.W / 2, box.Y + box.H / 2, nil\nend"
+ },
+ {
+  "old_string": "\t\tself._group = g\n\t\tlocal x, y = mainCoin(self, g)\n\t\tlaunch(self, amount, x, y, at, g, true)\n\telse",
+  "new_string": "\t\tself._group = g\n\t\tif self._xp then\n\t\t\tlocal x, y, key = xpOrigin(self, entry.Kind)\n\t\t\tlaunch(self, amount, x, y, at, g, true, entry.Kind, key)\n\t\telse\n\t\t\tlocal x, y = mainCoin(self, g)\n\t\t\tlaunch(self, amount, x, y, at, g, true)\n\t\tend\n\telse"
+ },
+ {
+  "old_string": "\t\tg.PulseAt = at\n\t\tif self._phone then -- (D29) no bonus lines: the coins leave the main line's coin",
+  "new_string": "\t\tg.PulseAt = at\n\t\tif self._xp then -- (2026-10-27 polish) the XP line's number\n\t\t\tlocal x, y, key = xpOrigin(self, entry.Kind)\n\t\t\tlaunch(self, amount, x, y, at, g, false, entry.Kind, key)\n\t\telseif self._phone then -- (D29) no bonus lines: the coins leave the main line's coin"
+ },
+ {
+  "old_string": "\t\t\tDue = at + (index - 1) * Coins.Stagger,",
+  "new_string": "\t\t\tDue = at + (index - 1) * (if s._xp then s._xpStagger else Coins.Stagger), -- (2026-10-27 polish) XP: as its lines"
+ },
+ {
+  "old_string": "\tg.Reason, g.Plain = Coins.reasonFor(\"Splat\", name, ink, nil, self._kit.rich)\n\tlocal x, y = mainCoin(self, g)",
+  "new_string": "\tg.Reason, g.Plain = Coins.reasonFor(\"Splat\", name, ink, nil, self._kit.rich)\n\tif self._xp then\n\t\treturn -- (2026-10-27 polish) the coins leave the XP line, which carries no name\n\tend\n\tlocal x, y = mainCoin(self, g)"
+ },
+ {
+  "old_string": "\tresolveNames(self, now)\n\ttrackBalance(self, now)\n",
+  "new_string": "\tresolveNames(self, now)\n\ttrackBalance(self, now)\n\t-- (2026-10-27 polish) Style = \"XP\": a coin leaves where its XP line's number is as it leaves (the line may have\n\t-- stepped up since it landed); a line already gone keeps the spot it had\n\tif self._xp and self._origin ~= nil then\n\t\tfor _, flying in self._flying do\n\t\t\tif not flying.Started and now >= flying.At then\n\t\t\t\tflying.Started = true\n\t\t\t\tlocal ok, point = pcall(self._origin, flying.Kind, flying.Key)\n\t\t\t\tif ok and typeof(point) == \"Vector2\" then\n\t\t\t\t\tflying.X = point.X\n\t\t\t\t\tflying.Y = point.Y\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\tend\n"
+ },
+ {
+  "old_string": "\tlocal feed = self._feed :: GuiObject\n\tsetVisible(feed, not self._mapOpen) -- (M7) the live rule: the player's own parts step aside under the open map\n\tlocal kit = self._kit\n\tlocal g = self._group",
+  "new_string": "\tlocal feed = self._feed :: GuiObject\n\t-- (M7) the live rule: the player's own parts step aside under the open map; (2026-10-27 polish) Style = \"XP\": the XP\n\t-- Feed shows the lines, the orange line stays hidden\n\tsetVisible(feed, not self._mapOpen and not self._xp)\n\tlocal kit = self._kit\n\tlocal g = if self._xp then nil else self._group"
+ },
+ {
+  "old_string": "\t\t_sprites = {},\n\t\t_inspect = {},\n\t}, Coins)\n\tbindFeed(self)\n\tbindPill(self)\n",
+  "new_string": "\t\t_sprites = {},\n\t\t_inspect = {},\n\t\t_xp = false, -- (2026-10-27 polish) Style = \"XP\"\n\t\t_xpStagger = 0.18,\n\t\t_xpClear = 0.1,\n\t\t_origin = nil :: any,\n\t}, Coins)\n\tbindFeed(self)\n\tbindPill(self)\n\t-- (2026-10-27 polish) Style = \"XP\" on the template's coin feed: Final.XPFeed shows the lines (their timing from\n\t-- Screen.XPFeed: Stagger apart, each showing Clear after it lands)\n\tdo\n\t\tlocal me: any = self\n\t\tlocal root = screen :: Instance\n\t\tlocal styled = root:FindFirstChild(\"CoinFeed\")\n\t\tme._xp = styled ~= nil and styled:GetAttribute(\"Style\") == \"XP\"\n\t\tlocal xpFeed = root:FindFirstChild(\"XPFeed\")\n\t\tif xpFeed ~= nil then\n\t\t\tlocal stagger, clear = xpFeed:GetAttribute(\"Stagger\"), xpFeed:GetAttribute(\"Clear\")\n\t\t\tme._xpStagger = if type(stagger) == \"number\" then stagger else 0.18\n\t\t\tme._xpClear = if type(clear) == \"number\" then clear else 0.1\n\t\tend\n\tend\n"
+ },
+ {
+  "old_string": "function Coins.OnEvent(self: Coins, name: string, payload: any, now: number?)",
+  "new_string": "-- (2026-10-27 polish, XP8) where a Style = \"XP\" feed's flying coins leave: fn(kind?, key?) -> (Vector2?, key?) in design\n-- px (Final wires Final.XPFeed:CoinOriginDesign); nil = the coin feed's centre\nfunction Coins.SetCoinOrigin(self: Coins, fn: ((string?, any?) -> (Vector2?, any?))?)\n\t(self :: any)._origin = fn\nend\n\nfunction Coins.OnEvent(self: Coins, name: string, payload: any, now: number?)"
+ },
+ {
+  "old_string": "\tout.HasReward = s._group ~= nil\n",
+  "new_string": "\tout.HasReward = s._group ~= nil\n\tout.Style = if s._xp then \"XP\" else \"Goo\" -- (2026-10-27 polish)\n\tout.CoinOrigin = s._origin ~= nil\n"
+ }
+]

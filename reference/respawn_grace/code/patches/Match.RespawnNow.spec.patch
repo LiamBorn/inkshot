@@ -1,0 +1,168 @@
+--- before/Match.RespawnNow.spec.lua	2026-10-11 20:44:42
++++ after/Match.RespawnNow.spec.lua	2026-10-11 21:05:57
+@@ -4,6 +4,9 @@
+ -- client message owned by MatchService whose validator admits only the ClientReady shape. (Chat 40) The
+ -- wave H rotation modes respawn after 5 s and the button turns green 2.5 s after the splat: a forged
+ -- earlier request is refused.
++-- (2026-10-11, user request: auto respawn 5 s after the death screen's countdown reached 0 unless Respawn was
++-- pressed) RESPAWN NOW is allowed from the READY time (RespawnService:GetReadyTime: the countdown's 0) until just
++-- before the automatic respawn PlayerConfig.Respawn.RespawnNow.AutoGrace s later; the 2.5 s early window is gone.
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local ServerScriptService = game:GetService("ServerScriptService")
+@@ -13,10 +16,11 @@
+ local RespawnNowRules = require(ServerScriptService.Server.Services.MatchService.RespawnNowRules)
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+ 
+-local CONFIG: RespawnNowRules.Config = { Enabled = true, MinDelay = 2.5, MinRemaining = 0.3 }
++local CONFIG: RespawnNowRules.Config = { Enabled = true, MinRemaining = 0.3, AutoGrace = 5 }
+ local ROTATION_MODES = { "TeamDeathmatchMode", "CaptureTheFlagMode" }
+ 
+--- Combatant 7, splatted at ServerTime 98 on a 5 s timer, asking at 101 during Playing: allowed.
++-- (2026-10-11) Combatant 7, splatted at ServerTime 98 on a 5 s timer: ready at 103 (the countdown's 0), the
++-- automatic respawn 5 s later at 108; asking at 104 during Playing: allowed.
+ local function facts(): RespawnNowRules.Facts
+ 	return {
+ 		Config = CONFIG,
+@@ -25,9 +29,9 @@
+ 		Benched = false,
+ 		Held = false,
+ 		Spawning = false,
+-		RespawnAt = 103,
+-		Delay = 5,
+-		Now = 101,
++		RespawnAt = 108,
++		ReadyAt = 103,
++		Now = 104,
+ 	}
+ end
+ 
+@@ -37,22 +41,22 @@
+ 
+ return function(t: TestKit.Context)
+ 	t.describe("RespawnNowRules", function()
+-		t.it("lets a splatted combatant respawn once MinDelay has passed", function()
++		t.it("(2026-10-11) lets a splatted combatant respawn once the countdown has ended (the ready time)", function()
+ 			local ok, reason = check(facts())
+ 			t.expect(ok).toBe(true)
+ 			t.expect(reason).toBeNil()
+ 		end)
+ 
+-		t.it("refuses before MinDelay and allows from exactly MinDelay", function()
++		t.it("(2026-10-11) refuses before the ready time and allows from exactly then (the countdown's 0)", function()
+ 			local f = facts()
+-			f.Now = 100.4 -- 2.4 s after the splat
++			f.Now = 102.9 -- 0.1 s left on the countdown
+ 			t.expect(select(2, check(f))).toBe("TooEarly")
+-			f.Now = 100.5 -- 2.5 s: the button has just turned green
++			f.Now = 103 -- 0: the button has just turned green
+ 			t.expect((check(f))).toBe(true)
+ 		end)
+ 
+-		t.it("refuses a forged request sent before the button turns green", function()
+-			for _, after in { 0, 0.1, 1, 1.5, 2, 2.49 } do
++		t.it("(2026-10-11) refuses a forged request sent while the countdown runs (Chat 40's 2.5 s window is gone)", function()
++			for _, after in { 0, 0.1, 1, 2.5, 3, 4, 4.99 } do
+ 				local f = facts()
+ 				f.Now = 98 + after
+ 				local ok, reason = check(f)
+@@ -61,18 +65,33 @@
+ 			end
+ 		end)
+ 
+-		t.it("leaves the last MinRemaining seconds to the timer", function()
++		t.it("(2026-10-11) allows the whole grace until the automatic respawn's last MinRemaining seconds", function()
+ 			local f = facts()
+-			f.Now = 102.75
++			for _, now in { 103, 104, 105.5, 107, 107.6 } do
++				f.Now = now
++				t.expect((check(f))).toBe(true)
++			end
++			f.Now = 107.75
+ 			t.expect(select(2, check(f))).toBe("AlmostDue")
+-			f.Now = 102.7
++			f.Now = 107.7
+ 			t.expect(select(2, check(f))).toBe("AlmostDue") -- exactly MinRemaining left
+-			f.Now = 102.6
+-			t.expect((check(f))).toBe(true)
+-			f.Now = 104 -- overdue: the spawn is about to start anyway
++			f.Now = 109 -- overdue: the spawn is about to start anyway
+ 			t.expect(select(2, check(f))).toBe("AlmostDue")
+ 		end)
+ 
++		t.it("(2026-10-11) without a ready time (no grace: a bot, or RESPAWN NOW off) only the timer respawns it", function()
++			local f = facts()
++			f.ReadyAt = nil
++			f.RespawnAt = 103
++			f.Now = 101
++			t.expect(select(2, check(f))).toBe("TooEarly")
++			f.Now = 102.8
++			t.expect(select(2, check(f))).toBe("AlmostDue")
++			f.ReadyAt = 0 / 0
++			f.Now = 101
++			t.expect(select(2, check(f))).toBe("TooEarly")
++		end)
++
+ 		t.it("needs a pending timed respawn", function()
+ 			local f = facts()
+ 			f.RespawnAt = nil -- alive, already spawning, or respawns switched off
+@@ -114,7 +133,7 @@
+ 
+ 		t.it("is switched off by the config before anything else", function()
+ 			local f = facts()
+-			f.Config = { Enabled = false, MinDelay = 2.5, MinRemaining = 0.3 }
++			f.Config = { Enabled = false, MinRemaining = 0.3, AutoGrace = 5 }
+ 			f.Held = true
+ 			t.expect(select(2, check(f))).toBe("Disabled")
+ 		end)
+@@ -141,24 +160,33 @@
+ 			t.expect(limit.PerSecond).toBeLessThanOrEqual(2)
+ 		end)
+ 
+-		t.it("has sane tuning: arms before the timer ends", function()
+-			local config = PlayerConfig.Respawn.RespawnNow
++		t.it("(2026-10-11) has sane tuning: a grace long enough to press the button in", function()
++			local config = PlayerConfig.Respawn.RespawnNow :: any
+ 			t.expect(type(config.Enabled)).toBe("boolean")
+-			t.expect(config.MinDelay).toBeGreaterThanOrEqual(0)
++			t.expect(config.MinDelay).toBeNil() -- the early window is gone
+ 			t.expect(config.MinRemaining).toBeGreaterThanOrEqual(0)
+-			t.expect(config.MinDelay + config.MinRemaining).toBeLessThan(PlayerConfig.Respawn.Time)
++			t.expect(config.AutoGrace).toBeGreaterThan(config.MinRemaining + 1)
+ 		end)
+ 
+-		t.it("(Chat 40) the rotation modes respawn after 5 s and RESPAWN NOW arms with 2-3 s left", function()
++		t.it("(2026-10-11, user request) the rotation modes count 5 s down, then auto respawn 5 s later", function()
+ 			local config = PlayerConfig.Respawn.RespawnNow
+ 			t.expect(config.Enabled).toBe(true)
++			t.expect(config.AutoGrace).toBe(5)
+ 			for _, name in ROTATION_MODES do
+ 				local mode = require((ServerScriptService.Server.Modes :: any)[name]) :: any
+ 				local delay = mode.RespawnRules.Delay :: number
+ 				t.expect(delay).toBe(5)
+-				t.expect(delay - config.MinDelay).toBeGreaterThanOrEqual(2)
+-				t.expect(delay - config.MinDelay).toBeLessThanOrEqual(3)
+-				t.expect(config.MinDelay + config.MinRemaining).toBeLessThan(delay)
++				-- splatted at 0: ready at the delay, refused before it, allowed until the automatic respawn
++				local f = facts()
++				f.ReadyAt = delay
++				f.RespawnAt = delay + config.AutoGrace
++				f.Config = config
++				f.Now = delay - 0.01
++				t.expect(select(2, check(f))).toBe("TooEarly")
++				f.Now = delay
++				t.expect((check(f))).toBe(true)
++				f.Now = delay + config.AutoGrace - config.MinRemaining - 0.01
++				t.expect((check(f))).toBe(true)
+ 			end
+ 		end)
+ 
+@@ -171,6 +199,8 @@
+ 				t.expect((string.find(source, 'SetValidator("RequestRespawnNow", RespawnNowRules.validateRequest)', 1, true))).never.toBeNil()
+ 				t.expect((string.find(source, 'Net.Server.On("RequestRespawnNow"', 1, true))).never.toBeNil()
+ 				t.expect((string.find(source, "RespawnService:SpawnNow(combatantId)", 1, true))).never.toBeNil()
++				-- (2026-10-11) the rules read the ready time
++				t.expect((string.find(source, "ReadyAt = RespawnService:GetReadyTime(combatantId)", 1, true))).never.toBeNil()
+ 			end)
+ 		end
+ 	end)

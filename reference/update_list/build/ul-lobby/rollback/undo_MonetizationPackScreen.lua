@@ -1,0 +1,28 @@
+-- undo ul-lobby (Update List build, 2026-11-11) in MonetizationPackScreen: run in Edit (execute_luau / command bar); prints the result
+local function ck(s) local h = 0 for i = 1, #s do h = (h * 31 + string.byte(s, i)) % 4294967296 end return h end
+local inst = game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.Screens:FindFirstChild("MonetizationPackScreen")
+assert(inst, "missing")
+local src = inst.Source
+local H = {
+	{ "function MonetizationPackScreen.popDecision(ctx: PopContext): Decision\n\treturn DECISIONS[MonetizationPackScreen.popReason(ctx)]\nend\n\n--[[\n\t(2026-11-11, Update List build D14; reference/update_list/PLAN.md section 8) the Update List opens by itself once per new\n\tupdate after the loading screen, before this card, through this card's gate: never on a trip back from a match, only\n\ton the lobby's main screen with its intro played and nothing busy, the profile known (or KnownWait seconds). Reasons:\n\t\"Show\" | \"Done\" (decided already) | \"TripBack\" | \"Off\" (no UpdateListController, or its Enabled is false) | \"Empty\"\n\t(no update in the log, D23) | \"Away\" | \"Unknown\" (the profile or the screen not there yet) | \"Unbound\" (still no\n\tscreen after KnownWait) | \"Seen\" (ShouldAutoOpen() is false: nothing new for this player, AutoOpen off, shown).\n]]\nfunction MonetizationPackScreen.updateListReason(ctx: UpdateListContext): string\n\tif not ctx.Pending then\n\t\treturn \"Done\"\n\tend\n\tif ctx.TripBack == true then\n\t\treturn \"TripBack\"\n\tend\n\tif not ctx.Controller then\n\t\treturn \"Off\"\n\tend\n\tif ctx.Latest <= 0 then\n\t\treturn \"Empty\"\n\tend\n\tif not ctx.InLobby or not ctx.LobbyScreen or ctx.Busy or not ctx.IntroDone then\n\t\treturn \"Away\"\n\tend\n\tif (not ctx.Known or not ctx.Bound) and ctx.Waited < MonetizationPackScreen.KnownWait then\n\t\treturn \"Unknown\"\n\tend\n\tif not ctx.Bound then\n\t\treturn \"Unbound\"\n\tend\n\tif ctx.Wanted ~= true then\n\t\treturn \"Seen\"\n\tend\n\treturn \"Show\"\nend\n\nfunction MonetizationPackScreen.updateListDecision(ctx: UpdateListContext): Decision\n\treturn DECISIONS[MonetizationPackScreen.updateListReason(ctx)]\nend\n", "function MonetizationPackScreen.popDecision(ctx: PopContext): Decision\n\treturn DECISIONS[MonetizationPackScreen.popReason(ctx)]\nend\n" },
+	{ "\t\treturn \"Away\"\n\tend\n\t-- (2026-11-11, Update List D14) the Update List goes first: wait while it is open or still owed this join\n\tif ctx.UpdateList == true then\n\t\treturn \"UpdateList\"\n\tend\n\tif not ctx.Known and ctx.Waited < MonetizationPackScreen.KnownWait then\n", "\t\treturn \"Away\"\n\tend\n\tif not ctx.Known and ctx.Waited < MonetizationPackScreen.KnownWait then\n" },
+	{ "| \"NoBundle\" (owned / nothing on sale) | \"Unbuyable\" |\n\t\"UpdateList\" (2026-11-11: the Update List is open or its join pop still owed: it goes first, D14).", "| \"NoBundle\" (owned / nothing on sale) | \"Unbuyable\"." },
+	{ "\tAway = \"Wait\",\n\tUnknown = \"Wait\",\n\t-- (2026-11-11, Update List D14) this card waits for the Update List; the Update List's own reasons\n\tUpdateList = \"Wait\",\n\tOff = \"Skip\",\n\tEmpty = \"Skip\",\n\tUnbound = \"Skip\",\n\tSeen = \"Skip\",\n}", "\tAway = \"Wait\",\n\tUnknown = \"Wait\",\n}" },
+	{ "\tBuyable: boolean?, -- the bundle can be bought here (MonetizationPackScreen.buyable): live, its product exists\n\t-- (2026-11-11, Update List D14) nil = as before\n\tUpdateList: boolean?, -- the Update List is open, or its join pop is still owed (it goes first: this card waits)\n}\n\n-- (2026-11-11, Update List D14) the Update List's join pop: this card's gate + its own facts (updateListReason)\nexport type UpdateListContext = {\n\tPending: boolean, -- this join's Update List pop hasn't been decided yet\n\tInLobby: boolean,\n\tLobbyScreen: boolean,\n\tBusy: boolean,\n\tIntroDone: boolean,\n\tKnown: boolean, -- the profile (its settings: LastSeenUpdate) arrived\n\tWaited: number,\n\tTripBack: boolean?,\n\tController: boolean, -- Controllers.UpdateListController is there and on (its Enabled attribute isn't false)\n\tBound: boolean, -- its screen (UpdateListScreen) is bound\n\tLatest: number, -- UpdateLogModel.latest() (0: an empty log, D23)\n\tWanted: boolean?, -- UpdateListController:ShouldAutoOpen() (a new update, AutoOpen on, not shown this session)\n}\n", "\tBuyable: boolean?, -- the bundle can be bought here (MonetizationPackScreen.buyable): live, its product exists\n}\n" },
+	{ "price). Studio still pops it (its test purchases work).\n\t(2026-11-11, Update List build D14; reference/update_list/build/ul-lobby/CHANGES.md) The Update List's own join pop goes\n\tfirst through the same gate (updateListReason / updateListDecision); PopContext.UpdateList = true (it is open, or still\n\towed this join) makes this card wait (reason \"UpdateList\").\n]]", "price). Studio still pops it (its test purchases work).\n]]" },
+}
+for i, hk in ipairs(H) do
+	local a, b = string.find(src, hk[1], 1, true)
+	assert(a, "undo hunk " .. i .. " not found (already undone, or edited since)")
+	assert(not string.find(src, hk[1], b + 1, true), "undo hunk " .. i .. " not unique")
+	src = string.sub(src, 1, a - 1) .. hk[2] .. string.sub(src, b + 1)
+end
+local fn, err = loadstring(src)
+assert(fn, "compile: " .. tostring(err))
+local before = inst.Source
+game:GetService("ScriptEditorService"):UpdateSourceAsync(inst, function(cur)
+	assert(cur == before, "changed meanwhile")
+	return src
+end)
+local now = inst.Source
+return "undone " .. inst:GetFullName() .. " " .. #now .. " " .. ck(now) .. " (before this session: 28323 / 2062626853)"

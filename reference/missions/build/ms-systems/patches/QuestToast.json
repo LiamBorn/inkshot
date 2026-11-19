@@ -1,0 +1,26 @@
+[
+  {
+    "old": "\t  :Queue(info, now) -> boolean     info { Key, Text?, Amount, Kind?, Lobby? } (QuestEvents.Showing)\n",
+    "new": "\t  :Queue(info, now) -> boolean     info { Key, Text?, Amount, Kind?, Lobby?, Claim? } (QuestEvents.Showing)\n\t  (2026-11-04, Missions build, ms-systems) info.Claim = true: a finished daily mission, which pays nothing until its CLAIM\n\t  (Missions D3): the Subtitle reads the screen's ClaimFormat attribute (default \"Claim it in Missions\") instead of\n\t  SubtitleFormat; MissionsController queues it on Notify MissionComplete (Done right away: no coins in flight).\n"
+  },
+  {
+    "old": "\tLobby: boolean,\n\tAt: number, -- queued at\n",
+    "new": "\tLobby: boolean,\n\tClaim: boolean, -- (2026-11-04, Missions build) a daily mission: \"Claim it in Missions\", nothing paid yet\n\tAt: number, -- queued at\n"
+  },
+  {
+    "old": "local DEFAULT_AMOUNT = \"{amount} {kind}\"\n",
+    "new": "local DEFAULT_AMOUNT = \"{amount} {kind}\"\nlocal DEFAULT_CLAIM = \"Claim it in Missions\" -- (2026-11-04, Missions build) the screen's ClaimFormat overrides it\n"
+  },
+  {
+    "old": "\tlocal info = { Amount = item.Amount, Kind = item.Kind, Text = item.Text }\n\tif self._subtitle ~= nil then\n\t\t(self._subtitle :: TextLabel).Text = QuestToast.format(stringAttr(self._gui, \"SubtitleFormat\", DEFAULT_SUBTITLE), info)\n\tend\n",
+    "new": "\tlocal info = { Amount = item.Amount, Kind = item.Kind, Text = item.Text }\n\tlocal subtitle = self._subtitle\n\tif subtitle ~= nil then\n\t\t-- (2026-11-04, Missions build) a finished daily mission pays nothing yet: \"Claim it in Missions\"\n\t\tlocal pattern = if item.Claim\n\t\t\tthen stringAttr(self._gui, \"ClaimFormat\", DEFAULT_CLAIM)\n\t\t\telse stringAttr(self._gui, \"SubtitleFormat\", DEFAULT_SUBTITLE)\n\t\tsubtitle.Text = QuestToast.format(pattern, info)\n\tend\n"
+  },
+  {
+    "old": "\t\tLobby = info.Lobby == true,\n\t\tAt = now,\n",
+    "new": "\t\tLobby = info.Lobby == true,\n\t\tClaim = info.Claim == true, -- (2026-11-04, Missions build)\n\t\tAt = now,\n"
+  },
+  {
+    "old": "\t\tLobby = if active ~= nil then active.Item.Lobby else nil,\n",
+    "new": "\t\tLobby = if active ~= nil then active.Item.Lobby else nil,\n\t\tClaim = if active ~= nil then active.Item.Claim else nil, -- (2026-11-04, Missions build)\n"
+  }
+]

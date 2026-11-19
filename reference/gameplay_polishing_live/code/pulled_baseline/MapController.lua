@@ -1,0 +1,1138 @@
+--!strict
+--[[
+	MapController — the tactical map (TAB / View / the touch MAP corner), the corner minimap and the
+	client side of Super Jump (CONTRACTS §7; INKWAVE 53b9aa3 src/ui/diorama.js, src/game/minimap.js,
+	src/game/player.js:100-111; Reference/INKWAVE_Systems.md §8).
+
+	  * Open while InputController:IsDown("Map") (hold; the touch MAP target toggles the virtual
+	    action). The gameplay camera keeps running underneath; InputController's Map context blocks
+	    fire, sub and look, frees the mouse, and enables SuperJump1..4. Open factor eased in 0.42 s,
+	    out 0.34 s.
+	  * Turf: TurfRaster renders the PaintController replica grid (team colours from
+	    ReplicatedStorage.PaintOwners) over the map geometry outline, own base at the bottom, into the
+	    big map and the minimap (mounted with UIController:MountMinimap).
+	  * Pins (TargetPins): teammates 1-3 (alive / splatted with countdown / "↑"), BASE 4, YOU (facing
+	    arrow); enemies are never pins. Cursor (MapCursor): the free mouse pointer, the right stick,
+	    or none on touch; it snaps to the nearest pin; a hover sound plays through AudioController once
+	    the map is more than 70 % open. Pick: click / gamepad A on the hovered pin, a tap on a pin, or
+	    SuperJumpTargetPressed(1-4). Valid picks send RequestSuperJump and lock movement until the
+	    server answers; invalid picks flash the pin and play an error sound. While splatted, a
+	    teammate pick is a respawn plan (server: RespawnRules.SuperJumpOnRespawn).
+	  * SuperJumpEvent (every client): JumpMarkers draws the public landing warning and pulses; for the
+	    local jumper: CameraController:SetFlightMode at launch, off + AddShake(0.35) at the landing,
+	    lock released on Land / Cancel / leaving the SuperJump states.
+	Public API (CONTRACTS §7): OpenChanged: Signal<(open: boolean)>, :IsOpen().
+	Additive: :GetOpenFactor(), :GetHoveredPin(). Studio only: BindableFunction MapController.DevBridge
+	(./TestHooks).
+	Owner: Chat 13.
+]]
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+local Core = require(ReplicatedStorage.Shared.Types.Core)
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local NetTypes = require(ReplicatedStorage.Shared.Types.Net)
+local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)
+local Glyphs = require(ReplicatedStorage.Shared.Input.Glyphs)
+local MapQuery = require(ReplicatedStorage.Shared.Maps.MapQuery)
+local CharacterRig = require(ReplicatedStorage.Shared.Movement.CharacterRig)
+local Net = require(ReplicatedStorage.Shared.Networking.Net)
+local Remotes = require(ReplicatedStorage.Shared.Networking.Remotes)
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+local Signal = require(ReplicatedStorage.Shared.Utilities.Signal)
+local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+
+local AudioController = require(script.Parent.AudioController)
+local CameraController = require(script.Parent.CameraController)
+local CharacterController = require(script.Parent.CharacterController)
+local InputController = require(script.Parent.InputController)
+local MovementController = require(script.Parent.MovementController)
+local PaintController = require(script.Parent.PaintController)
+local UIController = require(script.Parent.UIController)
+
+local JumpMarkers = require(script.JumpMarkers)
+local MapCursor = require(script.MapCursor)
+local MapProjection = require(script.MapProjection)
+local MapView = require(script.MapView)
+local MinimapView = require(script.MinimapView)
+local TargetPins = require(script.TargetPins)
+local TestHooks = require(script.TestHooks)
+local TurfRaster = require(script.TurfRaster)
+
+type Signal<T...> = Core.Signal<T...>
+type SuperJumpEvent = NetTypes.SuperJumpEvent
+
+local ATTR = Keys.CombatantAttributes
+local STATE = CharacterState.Id
+local CONFIG = PlayerConfig.SuperJump
+local MAP = CONFIG.Map
+local MESSAGE_REQUEST = "RequestSuperJump"
+local MESSAGE_EVENT = "SuperJumpEvent"
+-- Chat 24B (J1): picks are spaced by the request's rate-limit refill (2/s), so none is dropped.
+local MIN_PICK_INTERVAL = 1 / (Remotes :: any)[MESSAGE_REQUEST].RateLimit.PerSecond
+local LOCK_REASON = "SuperJump"
+local RENDER_STEP_NAME = "InkMapController"
+local PENDING_TIMEOUT = 2 -- seconds without a server answer before a request is forgotten
+local ROOT_SCAN_INTERVAL = 0.5
+local COLOR_POLL_INTERVAL = 1
+-- (Chat 28, PERFORMANCE.md §7.1) pins, turf raster refresh and minimap run at ~20 Hz while the
+-- tactical map is closed (every frame while it is open or opening, and while the raster builds).
+-- (Chat 37) 1/20 -> 1/6: with no corner minimap in wave H nothing shows the closed map's pins; the first frame
+-- after it starts opening runs the full step at once (openFactor > 0 / mapHeld)
+local CLOSED_STEP_INTERVAL = 1 / 6
+local LAND_SHAKE = 0.35
+local TACTICAL_VIEW = "TacticalTurf"
+local MINIMAP_VIEW = "MinimapTurf"
+local WHITE = Color3.new(1, 1, 1)
+
+local MapController = {
+	Name = "MapController",
+	Dependencies = {
+		"InputController",
+		"PaintController",
+		"CharacterController",
+		"UIController",
+		"MovementController",
+		"CameraController",
+		"AudioController",
+	},
+
+	OpenChanged = (nil :: any) :: Signal<boolean>,
+}
+
+-- Controllers used through methods that may not exist yet (checked at runtime).
+local AudioApi: any = AudioController
+
+local log = Log.new("MapController")
+
+type Pending = { SentAt: number, Index: number, TargetId: number? }
+type LocalJump = { Phase: "Charge" | "Travel", To: Vector3?, LandTime: number? }
+
+type Layout = {
+	Key: string,
+	Map: Instance?,
+	Raster: TurfRaster.Raster?,
+	Projection: MapProjection.Projection?,
+	Title: string,
+	Pads: { { TeamId: number, Position: Vector3 } },
+}
+
+local mapView: MapView.MapView? = nil
+local minimap: MinimapView.MinimapView? = nil
+local markers: JumpMarkers.JumpMarkers? = nil
+local bridge: TestHooks.Bridge? = nil
+
+local layout: Layout = { Key = "", Map = nil, Raster = nil, Projection = nil, Title = "", Pads = {} }
+local openFactor = 0
+local devOpen: boolean? = nil
+local devHover: number? = nil
+local hover: number? = nil
+local cursor: Vector2? = nil
+local pinsResult: TargetPins.Result = { Pins = {}, CanJump = false, Planning = false, LocalTeam = 0 }
+local pending: Pending? = nil
+local localJump: LocalJump? = nil
+local plannedTarget: number? = nil
+local plannedAliveAt: number? = nil
+local lockHeld = false
+local lastVersion = -1
+local roots: { [number]: BasePart } = {}
+local lastRootScan = -math.huge
+local lastColorPoll = -math.huge
+local colorSignature = ""
+local lastSelect = -math.huge
+
+--------------------------------------------------------------------------------------------------
+-- World and record queries
+--------------------------------------------------------------------------------------------------
+
+local function activeMap(): Instance?
+	return Workspace:FindFirstChild(Keys.Instances.ActiveMap)
+end
+
+local function ownerColor(ownerId: number): Color3?
+	local folder = ReplicatedStorage:FindFirstChild(Keys.Instances.PaintOwnersFolder)
+	local value = if folder ~= nil then folder:FindFirstChild(tostring(ownerId)) else nil
+	if value ~= nil and value:IsA("Color3Value") then
+		return value.Value
+	end
+	return nil
+end
+
+local function teamColor(teamId: number): Color3?
+	local fromOwner = ownerColor(teamId)
+	if fromOwner ~= nil then
+		return fromOwner
+	end
+	local teams = ReplicatedStorage:FindFirstChild(Keys.Instances.TeamsFolder)
+	local team = if teams ~= nil then teams:FindFirstChild(tostring(teamId)) else nil
+	local color = if team ~= nil then team:GetAttribute(Keys.TeamAttributes.Color) else nil
+	return if typeof(color) == "Color3" then color else nil
+end
+
+local function recordFolder(id: number): Instance?
+	local folder = ReplicatedStorage:FindFirstChild(Keys.Instances.CombatantsFolder)
+	return if folder ~= nil then folder:FindFirstChild(tostring(id)) else nil
+end
+
+local function combatantColor(id: number): Color3
+	local record = recordFolder(id)
+	if record ~= nil then
+		local owner = record:GetAttribute(ATTR.PaintOwnerId)
+		if type(owner) == "number" then
+			local color = ownerColor(owner)
+			if color ~= nil then
+				return color
+			end
+		end
+		local team = record:GetAttribute(ATTR.TeamId)
+		if type(team) == "number" then
+			return teamColor(team) or WHITE
+		end
+	end
+	return WHITE
+end
+
+local function readRecords(): { TargetPins.Record }
+	local list: { TargetPins.Record } = {}
+	local folder = ReplicatedStorage:FindFirstChild(Keys.Instances.CombatantsFolder)
+	if folder == nil then
+		return list
+	end
+	for _, record in folder:GetChildren() do
+		local id = record:GetAttribute(ATTR.Id)
+		if type(id) ~= "number" then
+			id = tonumber(record.Name)
+		end
+		if type(id) ~= "number" then
+			continue
+		end
+		local state = record:GetAttribute(ATTR.State)
+		local team = record:GetAttribute(ATTR.TeamId)
+		local alive = record:GetAttribute(ATTR.Alive)
+		local name = record:GetAttribute(ATTR.DisplayName)
+		local respawnAt = record:GetAttribute(ATTR.RespawnAt)
+		table.insert(list, {
+			Id = id,
+			TeamId = if type(team) == "number" then team else 0,
+			State = if type(state) == "number" and CharacterState.IsValidId(state) then state else STATE.None,
+			Alive = alive == true,
+			DisplayName = if type(name) == "string" then name else record.Name,
+			RespawnAt = if type(respawnAt) == "number" then respawnAt else nil,
+		})
+	end
+	return list
+end
+
+-- CombatantId -> root part of every character in the world (players' and bots').
+local function scanRoots(now: number)
+	if now - lastRootScan < ROOT_SCAN_INTERVAL then
+		return
+	end
+	lastRootScan = now
+	table.clear(roots)
+	local function consider(model: Instance?)
+		if model == nil or not model:IsA("Model") then
+			return
+		end
+		local id = model:GetAttribute(Keys.CharacterAttributes.CombatantId)
+		local root = model:FindFirstChild(CharacterRig.RootName)
+		if type(id) == "number" and root ~= nil and root:IsA("BasePart") then
+			roots[id] = root
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		consider(player.Character)
+	end
+	local bots = Workspace:FindFirstChild(Keys.Instances.BotCharacters)
+	if bots ~= nil then
+		for _, model in bots:GetChildren() do
+			consider(model)
+		end
+	end
+end
+
+local function feetOf(id: number): Vector3?
+	local root: BasePart? = roots[id]
+	if root == nil or root.Parent == nil then
+		return nil
+	end
+	return root.Position - Vector3.new(0, CharacterRig.GetFeetOffset(), 0)
+end
+
+local function flatFacing(root: BasePart): Vector3
+	local look = root.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	return if flat.Magnitude > 1e-4 then flat.Unit else Vector3.new(0, 0, -1)
+end
+
+local function play(cue: string, position: Vector3?)
+	local playFn = AudioApi.Play
+	if type(playFn) == "function" then
+		local ok, err = pcall(playFn, AudioApi, cue, position)
+		if not ok then
+			log:Debug("AudioController:Play(%s) failed: %s", cue, tostring(err))
+		end
+	end
+end
+
+local function setLock(locked: boolean)
+	if lockHeld == locked then
+		return
+	end
+	lockHeld = locked
+	MovementController:SetControlLocked(locked, LOCK_REASON)
+end
+
+--------------------------------------------------------------------------------------------------
+-- Layout (raster + projection) per map / viewer side
+--------------------------------------------------------------------------------------------------
+
+local function surfaceBounds(grid: any): MapProjection.Bounds?
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, surface in grid:GetSurfaces() do
+		local frame: CFrame = surface.Frame
+		for _, u in { 0, surface.SizeU } do
+			for _, v in { 0, surface.SizeV } do
+				local p = frame.Position + frame.RightVector * u + frame.UpVector * v
+				minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
+				minZ, maxZ = math.min(minZ, p.Z), math.max(maxZ, p.Z)
+			end
+		end
+	end
+	if minX >= maxX or minZ >= maxZ then
+		return nil
+	end
+	return { MinX = minX - 4, MaxX = maxX + 4, MinZ = minZ - 4, MaxZ = maxZ + 4 }
+end
+
+local function destroyLayout()
+	local raster = layout.Raster
+	if raster ~= nil then
+		raster:Destroy()
+	end
+	local view, mini = mapView, minimap
+	if view ~= nil then
+		view:SetRaster(nil)
+	end
+	if mini ~= nil then
+		mini:SetRaster(nil)
+	end
+	layout = { Key = "", Map = nil, Raster = nil, Projection = nil, Title = "", Pads = {} }
+end
+
+local function ensureLayout()
+	local map = activeMap()
+	local grid: any = PaintController:GetGrid()
+	if map == nil or grid == nil or grid:GetSurfaceCount() == 0 then
+		if layout.Raster ~= nil then
+			destroyLayout()
+		end
+		return
+	end
+	local bounds: MapProjection.Bounds? = nil
+	local rect = MapQuery.getBounds(map)
+	if rect ~= nil then
+		bounds = { MinX = rect.MinX, MaxX = rect.MaxX, MinZ = rect.MinZ, MaxZ = rect.MaxZ }
+	else
+		bounds = surfaceBounds(grid)
+	end
+	if bounds == nil then
+		return
+	end
+	local ownPad = if pinsResult.LocalTeam ~= 0 then MapQuery.getSpawnPad(map, pinsResult.LocalTeam) else nil
+	local down = MapProjection.chooseDown(bounds, if ownPad ~= nil then ownPad.Position else nil)
+	local key = string.format("%s|%d|%d|%d,%d", map:GetFullName(), grid:GetLayoutHash(), grid:GetTotalCells(), down.X, down.Z)
+	if key == layout.Key and layout.Map == map then
+		return
+	end
+	destroyLayout()
+	local projection = MapProjection.new(bounds, down, MAP.PixelsPerStud)
+	local parts = MapQuery.getGeometryParts(map)
+	for _, pad in MapQuery.getTaggedParts(map, Keys.Tags.SpawnPoint) do
+		table.insert(parts, pad)
+	end
+	local raster = TurfRaster.new({
+		Grid = grid,
+		Projection = projection,
+		GeometryParts = parts,
+		OwnerColor = ownerColor,
+	})
+	local pads = {}
+	for teamId, list in MapQuery.getSpawnPads(map) do
+		local pad: BasePart? = list[1]
+		if pad ~= nil then
+			table.insert(pads, { TeamId = teamId, Position = MapQuery.getPadTop(pad) })
+		end
+	end
+	table.sort(pads, function(a, b)
+		return a.TeamId < b.TeamId
+	end)
+	local title = map:GetAttribute(Keys.MapAttributes.DisplayName)
+	if type(title) ~= "string" then
+		local mapId = ReplicatedStorage:GetAttribute(Keys.MatchAttributes.MapId)
+		title = if type(mapId) == "string" then mapId else "Stage"
+	end
+	layout = {
+		Key = key,
+		Map = map,
+		Raster = raster,
+		Projection = projection,
+		Title = string.upper(title :: string),
+		Pads = pads,
+	}
+	local view, mini = mapView, minimap
+	if view ~= nil then
+		view:SetRaster(raster:CreateView(TACTICAL_VIEW))
+		raster:SetViewActive(TACTICAL_VIEW, openFactor > 0)
+	end
+	if mini ~= nil then
+		mini:SetRaster(raster:CreateView(MINIMAP_VIEW))
+	end
+	lastVersion = -1
+	log:Info("map layout %s: %dx%d px (%s)", layout.Title, projection.Width, projection.Height, raster.Mode)
+end
+
+local function pollColors(now: number)
+	if now - lastColorPoll < COLOR_POLL_INTERVAL then
+		return
+	end
+	lastColorPoll = now
+	local folder = ReplicatedStorage:FindFirstChild(Keys.Instances.PaintOwnersFolder)
+	local parts: { string } = {}
+	if folder ~= nil then
+		for _, value in folder:GetChildren() do
+			if value:IsA("Color3Value") then
+				table.insert(parts, value.Name .. "=" .. tostring(value.Value))
+			end
+		end
+	end
+	table.sort(parts)
+	local signature = table.concat(parts, ";")
+	if signature ~= colorSignature then
+		colorSignature = signature
+		local raster = layout.Raster
+		if raster ~= nil then
+			raster:InvalidateColors()
+		end
+	end
+end
+
+--------------------------------------------------------------------------------------------------
+-- Picking a pin
+--------------------------------------------------------------------------------------------------
+
+local function isTouch(): boolean
+	return InputController:GetDevice() == "Touch"
+end
+
+local function trySelect(index: number): boolean
+	local pin = TargetPins.find(pinsResult, index)
+	local view = mapView
+	if pin == nil or not pin.Valid then
+		play("ui_error")
+		if view ~= nil then
+			view:Flash(index, false)
+		end
+		return false
+	end
+	local now = os.clock()
+	if now - lastSelect < MIN_PICK_INTERVAL then
+		-- One pick per press, and never faster than RequestSuperJump's rate limit refills (Chat 24B, J1:
+		-- the planning UI re-picked at 4/s against a 2/s bucket, so honest picks were dropped and reported).
+		return false
+	end
+	lastSelect = now
+	local request: NetTypes.SuperJumpRequest = {
+		TargetKind = pin.Kind,
+		TargetCombatantId = pin.CombatantId,
+	}
+	Net.Client.Fire(MESSAGE_REQUEST, request)
+	if pinsResult.Planning then
+		plannedTarget = pin.CombatantId
+		plannedAliveAt = nil
+	else
+		pending = { SentAt = now, Index = index, TargetId = pin.CombatantId }
+		setLock(true) -- freeze now; the server holds the body once the charge starts
+	end
+	play("ui_confirm")
+	if view ~= nil then
+		view:Flash(index, true)
+	end
+	if isTouch() then
+		InputController:SetVirtualAction("Map", false) -- the touch MAP toggle closes after a pick
+	end
+	return true
+end
+
+local function selectHovered()
+	local index = hover
+	if index ~= nil and openFactor > MAP.InteractiveAt then
+		trySelect(index)
+	end
+end
+
+--------------------------------------------------------------------------------------------------
+-- Super Jump events
+--------------------------------------------------------------------------------------------------
+
+local function releaseLocalJump(landed: boolean, landing: Vector3?)
+	local jump = localJump
+	localJump = nil
+	pending = nil
+	setLock(false)
+	if jump ~= nil and jump.Phase == "Travel" then
+		CameraController:SetFlightMode(false)
+	end
+	if landed then
+		CameraController:AddShake(LAND_SHAKE)
+		play("super_jump_land", landing)
+	end
+end
+
+local function onJumpEvent(payload: any)
+	if type(payload) ~= "table" or type(payload.CombatantId) ~= "number" or type(payload.Phase) ~= "string" then
+		return
+	end
+	local event = payload :: SuperJumpEvent
+	local markerSet = markers
+	if markerSet ~= nil then
+		markerSet:OnEvent(event, combatantColor(event.CombatantId))
+	end
+	local hooks = bridge
+	if hooks ~= nil then
+		hooks:NoteEvent({ CombatantId = event.CombatantId, Phase = event.Phase, To = event.To, From = event.From })
+	end
+	if event.CombatantId ~= CharacterController:GetCombatantId() then
+		if event.Phase == "Charge" then
+			play("super_jump", event.From)
+		end
+		return
+	end
+	if event.Phase == "Charge" then
+		pending = nil
+		plannedTarget = nil
+		plannedAliveAt = nil
+		localJump = { Phase = "Charge", To = event.To, LandTime = nil }
+		setLock(true)
+		play("super_jump", nil)
+	elseif event.Phase == "Launch" then
+		localJump = { Phase = "Travel", To = event.To, LandTime = event.LandTime }
+		local landTime = event.LandTime
+		local remaining = if landTime ~= nil then landTime - Workspace:GetServerTimeNow() else 0
+		CameraController:SetFlightMode(true, event.To, math.max(0, remaining))
+	elseif event.Phase == "Land" then
+		releaseLocalJump(true, event.To)
+	elseif event.Phase == "Cancel" then
+		local refused = pending ~= nil or (plannedTarget ~= nil and localJump == nil)
+		local charging = localJump ~= nil and localJump.Phase == "Charge"
+		local plan = plannedTarget ~= nil
+		releaseLocalJump(false, nil)
+		plannedTarget = nil
+		plannedAliveAt = nil
+		if refused then
+			play("ui_error")
+			-- (Chat 28) the server says why (SuperJumpEvent.Reason); plans keep their generic note
+			local text = JumpMarkers.reasonText(event.Reason)
+			if plan then
+				text = text or "Super Jump plan cancelled"
+			end
+			if text ~= nil then
+				UIController:ShowCallout("Toast", { Text = text })
+			end
+		elseif charging and (event.Reason == "TargetLost" or event.Reason == "TargetUntrusted") then
+			-- the charge ended without a flight: the teammate was lost at the end of the charge
+			play("ui_error")
+			UIController:ShowCallout("Toast", { Text = JumpMarkers.reasonText(event.Reason) or "Super Jump cancelled" })
+		end
+	end
+end
+
+-- The server state is authoritative: leaving the SuperJump states ends the local jump.
+local function onServerState(state: number)
+	if localJump ~= nil and not TargetPins.isJumpState(state) then
+		releaseLocalJump(false, nil)
+	end
+end
+
+--------------------------------------------------------------------------------------------------
+-- Frame update
+--------------------------------------------------------------------------------------------------
+
+local function mapHeld(): boolean
+	if devOpen ~= nil then
+		return devOpen
+	end
+	local context = InputController:GetContext()
+	if context == "Menu" or context == "Disabled" or GuiService.MenuIsOpen then
+		return false
+	end
+	if CharacterController:GetRecord() == nil then
+		return false
+	end
+	return InputController:IsDown("Map")
+end
+
+local function hintText(): string
+	local device = InputController:GetDevice()
+	if pinsResult.Planning then
+		return if device == "Touch"
+			then "Tap a teammate to Super Jump there after respawning"
+			else "Pick a teammate: you Super Jump there after respawning"
+	end
+	if device == "Touch" then
+		return "Tap a teammate or BASE to Super Jump · tap MAP to close"
+	elseif device == "Gamepad" then
+		local mapKey = Glyphs.Text("Map", "Gamepad")
+		return string.format("Right stick to point · A or D-pad to Super Jump · release %s to close", mapKey)
+	end
+	local keys = {}
+	for index = 1, 4 do
+		table.insert(keys, Glyphs.Text("SuperJump" .. index, "KeyboardMouse"))
+	end
+	return string.format(
+		"[%s] [%s] [%s] Super Jump to a teammate   [%s] Base   ·   point + click a pin   ·   release [%s]",
+		keys[1],
+		keys[2],
+		keys[3],
+		keys[4],
+		Glyphs.Text("Map", "KeyboardMouse")
+	)
+end
+
+-- (Chat 39, Chat 34's request) The wave H designer StageMapScreen shows the stage title itself (StageTitle):
+-- while its template exists, the map's own "STAGE MAP" kicker and title stay hidden (no second title).
+local designerStageMap = false
+local designerCheckedAt = -math.huge
+local function hasDesignerStageMap(now: number): boolean
+	if designerStageMap or now - designerCheckedAt < 1 then
+		return designerStageMap
+	end
+	designerCheckedAt = now
+	local templates = ReplicatedStorage:FindFirstChild(Keys.Instances.UiTemplates)
+	designerStageMap = templates ~= nil and templates:FindFirstChild(Keys.UiScreens.StageMapScreen) ~= nil
+	return designerStageMap
+end
+
+local function viewportSize(): Vector2
+	local view = mapView
+	if view ~= nil and view.Gui.AbsoluteSize.X > 0 then
+		return view.Gui.AbsoluteSize
+	end
+	local camera = Workspace.CurrentCamera
+	return if camera ~= nil then camera.ViewportSize else Vector2.new(1920, 1080)
+end
+
+-- (Chat 41) The designer StageMapScreen's StageTitle and PlayerList while its clone is not laid out yet (it shows a
+-- frame after the map): their authored 1920 x 1080 places (the map name runs past the title frame), as fractions
+-- of the screen: min x, min y, max x, max y.
+local DESIGNER_TITLE = { 0.0198, 0.0306, 0.40, 0.2222 }
+local DESIGNER_LIST = { 0.795, 0.0231, 0.9844, 0.3018 }
+
+local function fractionRect(viewport: Vector2, f: { number }): Rect
+	return Rect.new(viewport.X * f[1], viewport.Y * f[2], viewport.X * f[3], viewport.Y * f[4])
+end
+
+-- The rect around `object` and every GuiObject below it, relative to `origin`; nil when nothing is laid out.
+local function subtreeRect(object: Instance, origin: Vector2): Rect?
+	local min, max = Vector2.new(math.huge, math.huge), Vector2.new(-math.huge, -math.huge)
+	for _, node in { object, table.unpack(object:GetDescendants()) } do
+		if node:IsA("GuiObject") and node.AbsoluteSize.X > 0 and node.AbsoluteSize.Y > 0 then
+			local position = node.AbsolutePosition - origin
+			min = Vector2.new(math.min(min.X, position.X), math.min(min.Y, position.Y))
+			max = Vector2.new(math.max(max.X, position.X + node.AbsoluteSize.X), math.max(max.Y, position.Y + node.AbsoluteSize.Y))
+		end
+	end
+	return if min.X <= max.X then Rect.new(min, max) else nil
+end
+
+-- (Chat 41) seconds between reads of the designer chrome while the map shows (cached between)
+local CHROME_REFRESH = 0.25
+local chromeCache: MapView.HintChrome? = nil
+local chromeViewport = Vector2.zero
+local chromeAt = -math.huge
+
+local function readHintChrome(viewport: Vector2): MapView.HintChrome
+	local title, list = fractionRect(viewport, DESIGNER_TITLE), fractionRect(viewport, DESIGNER_LIST)
+	local view = mapView
+	local player = Players.LocalPlayer
+	local playerGui = if player ~= nil then player:FindFirstChildOfClass("PlayerGui") else nil
+	local screen = if playerGui ~= nil then playerGui:FindFirstChild(Keys.UiScreens.StageMapScreen) else nil
+	local root = if screen ~= nil and screen:IsA("ScreenGui") and screen.Enabled then screen:FindFirstChild("Screen") else nil
+	if root ~= nil and view ~= nil then
+		local origin = view.Gui.AbsolutePosition
+		local titleFrame = root:FindFirstChild("StageTitle")
+		local listFrame = root:FindFirstChild("PlayerList")
+		title = (if titleFrame ~= nil then subtreeRect(titleFrame, origin) else nil) or title
+		list = (if listFrame ~= nil then subtreeRect(listFrame, origin) else nil) or list
+	end
+	return { Title = title, List = list }
+end
+
+--[[
+	(Chat 41) The designer StageMapScreen's StageTitle and PlayerList (each with everything below it, in the map
+	gui's pixels): MapView puts the key hint beside or below them, above the panel, instead of the bottom line
+	(the match HUD's loadout / health bar and the touch buttons are at the bottom). Nil without the designer
+	screen (the hint keeps its bottom line).
+]]
+local function designerHintChrome(viewport: Vector2): MapView.HintChrome?
+	local now = os.clock()
+	if not hasDesignerStageMap(now) then
+		return nil
+	end
+	local cached = chromeCache
+	if cached == nil or viewport ~= chromeViewport or now - chromeAt >= CHROME_REFRESH then
+		cached = readHintChrome(viewport)
+		chromeCache, chromeViewport, chromeAt = cached, viewport, now
+	end
+	return cached
+end
+
+local function gamepadStick(): Vector2
+	local ok, states = pcall(UserInputService.GetGamepadState, UserInputService, Enum.UserInputType.Gamepad1)
+	if ok and type(states) == "table" then
+		for _, input in states do
+			if input.KeyCode == Enum.KeyCode.Thumbstick2 then
+				return Vector2.new(input.Position.X, input.Position.Y)
+			end
+		end
+	end
+	return Vector2.zero
+end
+
+local function updateCursor(dt: number, justOpened: boolean)
+	if openFactor <= 0 then
+		cursor = nil
+		hover = nil
+		return
+	end
+	local viewport = viewportSize()
+	local device = InputController:GetDevice()
+	if device == "KeyboardMouse" then
+		cursor = UserInputService:GetMouseLocation()
+	elseif device == "Gamepad" then
+		local current = cursor
+		if current == nil or justOpened then
+			local x, y = MapCursor.startPosition(viewport.X, viewport.Y)
+			current = Vector2.new(x, y)
+		end
+		local position = current :: Vector2
+		local x, y = MapCursor.stepStick(position.X, position.Y, gamepadStick(), dt, viewport.X, viewport.Y)
+		cursor = Vector2.new(x, y)
+	else
+		cursor = nil
+	end
+	local previous = hover
+	if devHover ~= nil then
+		hover = devHover
+	else
+		local position = cursor
+		local view = mapView
+		if position ~= nil and view ~= nil then
+			local points: { MapCursor.PinPoint } = {}
+			for index = 1, TargetPins.BaseIndex do
+				local x, y, visible = view:GetPinScreen(index)
+				table.insert(points, { Index = index, X = x, Y = y, Visible = visible })
+			end
+			hover = MapCursor.snap(points, position.X, position.Y, MapCursor.pixelScale(viewport.Y))
+		else
+			hover = nil
+		end
+	end
+	if hover ~= nil and hover ~= previous and openFactor > MAP.InteractiveAt then
+		play("ui_hover")
+	end
+end
+
+local function localRecord(localId: number?): TargetPins.Record?
+	if localId == nil then
+		return nil
+	end
+	for _, record in readRecords() do
+		if record.Id == localId then
+			return record
+		end
+	end
+	return nil
+end
+
+-- Every frame, even while the closed map is throttled: landing marks, the lock release, test hooks.
+local function stepEveryFrame(serverNow: number)
+	local markerSet = markers
+	if markerSet ~= nil then
+		markerSet:Step(serverNow)
+	end
+	if lockHeld and pending == nil and localJump == nil then
+		setLock(false)
+	end
+	local hooks = bridge
+	if hooks ~= nil then
+		hooks:Record()
+	end
+end
+
+local lastFullStep = -math.huge
+
+-- (Chat 28) True while the closed map may skip this frame's pins / raster / minimap work.
+local function throttledWhileClosed(now: number): boolean
+	if openFactor > 0 or now - lastFullStep >= CLOSED_STEP_INTERVAL then
+		return false -- cheap checks first: mapHeld() reads input state
+	end
+	local raster = layout.Raster
+	local built = raster == nil or raster.Stats.Built -- the layout build keeps its per-frame slices
+	return MapCursor.skipClosedFrame(openFactor, mapHeld(), now - lastFullStep, CLOSED_STEP_INTERVAL, built)
+end
+
+local function onRenderStep(dt: number)
+	local now = os.clock()
+	local serverNow = Workspace:GetServerTimeNow()
+	if throttledWhileClosed(now) then
+		stepEveryFrame(serverNow)
+		return
+	end
+	lastFullStep = now
+	scanRoots(now)
+	pollColors(now)
+
+	-- pins (records -> TargetPins)
+	local records = readRecords()
+	local localId = CharacterController:GetCombatantId()
+	local map = activeMap()
+	local teamId = 0
+	for _, record in records do
+		if record.Id == localId then
+			teamId = record.TeamId
+		end
+	end
+	local ownPad = if map ~= nil and teamId ~= 0 then MapQuery.getSpawnPad(map, teamId) else nil
+	local pendingNow = pending
+	if pendingNow ~= nil and now - pendingNow.SentAt > PENDING_TIMEOUT then
+		pending = nil
+		if localJump == nil then
+			setLock(false)
+		end
+	end
+	pinsResult = TargetPins.build({
+		LocalId = localId,
+		Records = records,
+		HasPad = ownPad ~= nil,
+		ControlsLocked = InputController:IsControlsLocked(),
+		Busy = pending ~= nil or localJump ~= nil,
+		Now = serverNow,
+	})
+	-- a plan that never started after the respawn is forgotten (the server sends a Cancel anyway)
+	if plannedTarget ~= nil then
+		local me = localRecord(localId)
+		if me ~= nil and me.Alive then
+			plannedAliveAt = plannedAliveAt or now
+			if now - (plannedAliveAt :: number) > CONFIG.RespawnPlanWindow + 1 then
+				plannedTarget = nil
+				plannedAliveAt = nil
+			end
+		end
+	end
+
+	-- turf raster
+	ensureLayout()
+	local raster = layout.Raster
+	local mini = minimap
+	-- (Chat 37) the wave H HUD has no corner minimap (UIController never parents it): with the map closed
+	-- nobody sees the turf raster, so its ink refreshes wait until the map opens (they ran at 20 Hz for
+	-- nothing: ~0.7-0.9 ms per frame with 16 painting combatants). The layout build keeps its slices.
+	local minimapShown = mini ~= nil and mini.Root.Parent ~= nil
+	if raster ~= nil then
+		local version = PaintController:GetVersion()
+		if version ~= lastVersion then
+			lastVersion = version
+			raster:RequestRefresh()
+		end
+		if openFactor > 0 or minimapShown or mapHeld() or not raster:IsBuilt() then
+			raster:Step()
+		end
+	end
+
+	-- open factor
+	local wasOpen = openFactor > 0
+	openFactor = MapCursor.stepOpen(openFactor, mapHeld(), dt)
+	local isOpen = openFactor > 0
+	if isOpen ~= wasOpen then
+		if raster ~= nil then
+			raster:SetViewActive(TACTICAL_VIEW, isOpen)
+		end
+		if isOpen then
+			play("ui_toggle")
+		else
+			devHover = nil
+		end
+		MapController.OpenChanged:Fire(isOpen)
+	end
+	updateCursor(dt, isOpen and not wasOpen)
+
+	-- local body
+	local root = CharacterController:GetRootPart()
+	local selfAlive = CharacterController:IsAlive()
+	local selfWorld = if root ~= nil and selfAlive then root.Position - Vector3.new(0, CharacterRig.GetFeetOffset(), 0) else nil
+	local selfFacing = if root ~= nil then flatFacing(root) else nil
+	local ownColor = (if localId ~= nil then combatantColor(localId) else nil) or WHITE
+
+	local pads: { { Position: Vector3, Color: Color3 } } = {}
+	for _, pad in layout.Pads do
+		table.insert(pads, { Position = pad.Position, Color = teamColor(pad.TeamId) or WHITE })
+	end
+	local marks = if markers ~= nil then (markers :: JumpMarkers.JumpMarkers):GetMarks() else {}
+	local projection = layout.Projection
+
+	local view = mapView
+	if view ~= nil and projection ~= nil and (isOpen or wasOpen) then
+		local pinWorld: { [number]: Vector3 } = {}
+		local plannedIndex: number? = nil
+		for _, pin in pinsResult.Pins do
+			if pin.Kind == "Spawn" then
+				if ownPad ~= nil then
+					pinWorld[pin.Index] = MapQuery.getPadTop(ownPad)
+				end
+			elseif pin.CombatantId ~= nil then
+				local feet = feetOf(pin.CombatantId)
+				if feet ~= nil then
+					pinWorld[pin.Index] = feet
+				end
+				if pin.CombatantId == plannedTarget then
+					plannedIndex = pin.Index
+				end
+			end
+		end
+		local hovered = if hover ~= nil then TargetPins.find(pinsResult, hover) else nil
+		local viewport = viewportSize()
+		view:Update({
+			K = openFactor,
+			Viewport = viewport,
+			Projection = projection,
+			Pins = pinsResult.Pins,
+			PinWorld = pinWorld,
+			SelfWorld = selfWorld,
+			SelfFacing = selfFacing,
+			Hover = hover,
+			Cursor = cursor,
+			ShowArc = hovered ~= nil and hovered.Valid and not pinsResult.Planning,
+			TeamColor = ownColor,
+			Marks = marks,
+			Pads = pads,
+			Title = layout.Title,
+			Hint = hintText(),
+			ShowHeader = not hasDesignerStageMap(os.clock()),
+			HintChrome = designerHintChrome(viewport),
+			Planning = pinsResult.Planning,
+			PlannedIndex = plannedIndex,
+			ServerNow = serverNow,
+		})
+	end
+
+	if mini ~= nil and projection ~= nil and minimapShown then
+		local dots: { MinimapView.Dot } = {}
+		for _, record in records do
+			if record.Id == localId or not record.Alive then
+				continue
+			end
+			local ally: boolean = record.TeamId ~= 0 and record.TeamId == teamId
+			local info = CharacterState.GetInfo(record.State)
+			if not ally and info.Submerged then
+				continue -- INKWAVE: swimming enemies are hidden
+			end
+			local feet = feetOf(record.Id)
+			if feet ~= nil then
+				local dot: MinimapView.Dot = { Position = feet, Color = combatantColor(record.Id), Ally = ally }
+				table.insert(dots, dot)
+			end
+		end
+		mini:Update({
+			Projection = projection,
+			SelfWorld = selfWorld,
+			SelfFacing = selfFacing,
+			TeamColor = ownColor,
+			Dots = dots,
+			Pads = pads,
+			Marks = marks,
+			ServerNow = serverNow,
+		})
+	end
+
+	stepEveryFrame(serverNow)
+end
+
+--------------------------------------------------------------------------------------------------
+-- Studio test bridge
+--------------------------------------------------------------------------------------------------
+
+local function snapshotPins(): { { [string]: any } }
+	local list = {}
+	for _, pin in pinsResult.Pins do
+		local view = mapView
+		local x, y, visible = 0, 0, false
+		if view ~= nil then
+			x, y, visible = view:GetPinScreen(pin.Index)
+		end
+		table.insert(list, {
+			Index = pin.Index,
+			Kind = pin.Kind,
+			CombatantId = pin.CombatantId,
+			Label = pin.Label,
+			Alive = pin.Alive,
+			Jumping = pin.Jumping,
+			Status = pin.Status,
+			Valid = pin.Valid,
+			ScreenX = x,
+			ScreenY = y,
+			Visible = visible,
+		})
+	end
+	return list
+end
+
+local function snapshot(): { [string]: any }
+	local raster = layout.Raster
+	local stats = if raster ~= nil then raster.Stats else nil
+	local jump = localJump
+	local mark = if markers ~= nil then #(markers :: JumpMarkers.JumpMarkers):GetMarks() else 0
+	return {
+		Open = openFactor > 0,
+		K = openFactor,
+		Hover = hover,
+		Cursor = cursor,
+		CanJump = pinsResult.CanJump,
+		Planning = pinsResult.Planning,
+		PlannedTarget = plannedTarget,
+		Pins = snapshotPins(),
+		Pending = pending ~= nil,
+		LocalJump = if jump ~= nil then jump.Phase else nil,
+		LockHeld = lockHeld,
+		Marks = mark,
+		Title = layout.Title,
+		Raster = if stats ~= nil
+			then {
+				Mode = stats.Mode,
+				Width = stats.Width,
+				Height = stats.Height,
+				Built = stats.Built,
+				Refreshes = stats.Refreshes,
+				PaintedPixels = stats.PaintedPixels,
+				FloorPixels = stats.FloorPixels,
+				GeometryPixels = stats.GeometryPixels,
+				BuildMs = stats.BuildMs,
+				Runs = stats.Runs,
+				RunStep = stats.RunStep,
+			}
+			else nil,
+		MinimapMounted = minimap ~= nil and (minimap :: MinimapView.MinimapView).Root.Parent ~= nil,
+	}
+end
+
+local function traceSample(): { [string]: any }
+	local server = CharacterController:GetRecordAttribute(ATTR.State)
+	local sample: { [string]: any } = {
+		Server = if type(server) == "number" and CharacterState.IsValidId(server) then CharacterState.GetName(server) else "?",
+		Predicted = CharacterState.GetName(MovementController:GetState()),
+		Lock = lockHeld,
+		Jump = if localJump ~= nil then (localJump :: LocalJump).Phase else nil,
+	}
+	local movementBridge = script.Parent:FindFirstChild("MovementController")
+	local devBridge = if movementBridge ~= nil then movementBridge:FindFirstChild("DevBridge") else nil
+	if devBridge ~= nil and devBridge:IsA("BindableFunction") then
+		local ok, state = pcall(function()
+			return devBridge:Invoke("State")
+		end)
+		if ok and type(state) == "table" then
+			sample.Locked = state.Locked
+			sample.Passive = state.Passive
+		end
+	end
+	local root = CharacterController:GetRootPart()
+	if root ~= nil then
+		sample.Y = math.floor(root.Position.Y * 10 + 0.5) / 10
+	end
+	local invulnerable = CharacterController:GetRecordAttribute(ATTR.SpawnProtected)
+	sample.SpawnProtected = invulnerable == true
+	-- the movement debug overlay (shown while tracing) prints the motor's hard-landing weight
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local overlay = if playerGui ~= nil then playerGui:FindFirstChild("InkwaveMovementDebug") else nil
+	local text = if overlay ~= nil then overlay:FindFirstChild("Text") else nil
+	if text ~= nil and text:IsA("TextLabel") then
+		sample.HardLand = tonumber(string.match(text.Text, "hardLand%s+([%d%.]+)"))
+	end
+	return sample
+end
+
+--------------------------------------------------------------------------------------------------
+-- Lifecycle
+--------------------------------------------------------------------------------------------------
+
+function MapController:Init()
+	self.OpenChanged = Signal.new()
+	Net.Client.On(MESSAGE_EVENT, onJumpEvent)
+	InputController.SuperJumpTargetPressed:Connect(function(index: number)
+		trySelect(index)
+	end)
+	CharacterController.ServerStateChanged:Connect(onServerState)
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if openFactor <= 0 then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not processed then
+			selectHovered()
+		elseif input.KeyCode == Enum.KeyCode.ButtonA then
+			selectHovered()
+		end
+	end)
+end
+
+function MapController:Start()
+	markers = JumpMarkers.new(feetOf) -- (Chat 28) charge markers follow the teammate
+	local minimapView = MinimapView.new()
+	minimap = minimapView
+	UIController:MountMinimap(minimapView.Root)
+	task.defer(function()
+		local player = Players.LocalPlayer
+		local playerGui = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui")
+		mapView = MapView.new(playerGui, function(index: number)
+			if openFactor > 0 then
+				trySelect(index)
+			end
+		end)
+		layout.Key = "" -- rebuild so the new view gets a raster
+		bridge = TestHooks.new(script, {
+			State = snapshot,
+			Open = function(open: boolean?)
+				devOpen = open
+			end,
+			Hover = function(index: number?)
+				devHover = index
+			end,
+			Select = trySelect,
+			Sample = traceSample,
+			Tracing = function(active: boolean)
+				MovementController:SetDebugOverlay(active)
+			end,
+		})
+	end)
+	RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 2, PerfProbe.Wrap("MapController", onRenderStep))
+end
+
+function MapController:IsOpen(): boolean
+	return openFactor > 0
+end
+
+-- Additive: the eased-in open factor 0..1 (HUD / FX may fade with it).
+function MapController:GetOpenFactor(): number
+	return openFactor
+end
+
+-- Additive: the pin (1-4) under the map cursor, nil if none.
+function MapController:GetHoveredPin(): number?
+	return hover
+end
+
+return MapController

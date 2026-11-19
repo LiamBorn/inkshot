@@ -1,0 +1,39 @@
+{
+ "note": "2026-11-05 lead: retarget the two specs that read the live shop (no-ops until the swap). Applied by execute_luau plain find + UpdateSourceAsync; rollback = swap new -> old.",
+ "ServerStorage.Tests.UIKit.UiScale.spec": {
+  "before": [
+   10117,
+   3907572478
+  ],
+  "after": [
+   10284,
+   57024549
+  ],
+  "edits": [
+   [
+    "\t\t\t\t\tif template == shop then\n\t\t\t\t\t\tt.expect(shadows).toBeGreaterThan(0)\n\t\t\t\t\tend",
+    "\t\t\t\t\t-- (2026-11-05, Shop build) the Final shop (Version \"ShopFinal\") bakes its shadows into its pictures: no UIShadow\n\t\t\t\t\tif template == shop and shop:GetAttribute(\"Version\") ~= \"ShopFinal\" then\n\t\t\t\t\t\tt.expect(shadows).toBeGreaterThan(0)\n\t\t\t\t\tend"
+   ]
+  ]
+ },
+ "ServerStorage.Tests.Lobby.LobbyLayout.spec": {
+  "before": [
+   13365,
+   247722376
+  ],
+  "after": [
+   13896,
+   2396342932
+  ],
+  "edits": [
+   [
+    "\t\t\t\tlocal gui = clone(name)\n\t\t\t\tif gui == nil then\n\t\t\t\t\ttable.insert(problems, \"no template \" .. name)\n\t\t\t\t\tcontinue\n\t\t\t\tend\n",
+    "\t\t\t\tlocal gui = clone(name)\n\t\t\t\tif gui == nil then\n\t\t\t\t\ttable.insert(problems, \"no template \" .. name)\n\t\t\t\t\tcontinue\n\t\t\t\tend\n\t\t\t\t-- (2026-11-05, Shop build) the Final shop (Version \"ShopFinal\") lays itself out per device with its own\n\t\t\t\t-- ShopFinal.ShopLayout; Tests.Shop.ShopLayout.spec audits it (44 device layouts: the safe frame + the top bar)\n\t\t\t\tif gui:GetAttribute(\"Version\") == \"ShopFinal\" then\n\t\t\t\t\tgui:Destroy()\n\t\t\t\t\tcontinue\n\t\t\t\tend\n"
+   ],
+   [
+    "\t\t\t\tlocal gui = clone(name) :: ScreenGui\n\t\t\t\tlocal root = gui:FindFirstChild(\"Screen\") :: GuiObject\n",
+    "\t\t\t\tlocal gui = clone(name) :: ScreenGui\n\t\t\t\t-- (2026-11-05, Shop build) the Final shop clears the top bar with its own ShopFinal.ShopLayout (ClearTopbar)\n\t\t\t\tif gui:GetAttribute(\"Version\") == \"ShopFinal\" then\n\t\t\t\t\tgui:Destroy()\n\t\t\t\t\tcontinue\n\t\t\t\tend\n\t\t\t\tlocal root = gui:FindFirstChild(\"Screen\") :: GuiObject\n"
+   ]
+  ]
+ }
+}

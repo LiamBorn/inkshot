@@ -1,0 +1,27 @@
+path	before (bytes/checksum or new)	after (bytes/checksum)	session	UTC
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesMotion	new	18682/1228300478	lead	2026-11-13T21:40:01Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesLayout	new	9379/4294273325	lead	2026-11-13T21:40:01Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.LobbyFlow	18795/3072827172	19401/1317661359	lead	2026-11-13T21:40:48Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController	145796/481068313	146966/1998940116	lead (gs-binder hunk 1)	2026-11-13T22:04:34Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController	46469/2344598069	47807/3192859517	lead (dispatcher + gs-binder hunk 2)	2026-11-13T22:04:34Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.MatchmakingController	46499/4242150175	46913/3272771336	lead (gs-binder hunk 3)	2026-11-13T22:04:34Z
+# ROLLBACK ORDER: run reference/gamemode_selector/build/lead/rollback_hunks.lua (gated on the after-checksums above) BEFORE audit-lobby-ui rollback.lua, which gates LobbyController / GamemodesController / MatchmakingController on 481068313 / 2344598069 / 4242150175 and refuses as a whole while they differ. Latest first.
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesSelector	new	74761/2010699967	gs-binder	2026-11-13T22:29:48Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesSelector.SelectorKit	new	9260/3472769441	gs-binder	2026-11-13T22:29:48Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesSelector.SelectorFly	new	6617/1729187022	gs-binder	2026-11-13T22:29:48Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesLayout	9379/4294273325	10534/3147503008	lead (v3: Figma geometry + template text sizes)	2026-11-13T22:48:36Z
+ServerStorage.Tests.Lobby.GamemodeSelectorMotion.spec	new	29079/1751314664	gs-specs	2026-11-13T22:49Z
+ServerStorage.Tests.Lobby.GamemodeSelectorLayout.spec	new	23715/1260623019	gs-specs	2026-11-13T22:49Z
+ServerStorage.Tests.Lobby.GamemodeSelectorFlow.spec	new	20615/544260919	gs-specs	2026-11-13T22:49Z
+ServerStorage.Tests.Lobby.GamemodeSelector.spec	new	55020/1093363322	gs-specs	2026-11-13T22:49Z
+ServerStorage.Tests.Lobby.GamemodeSelectorLayout.spec	23715/1260623019	23796/1851275316	gs-specs	2026-11-13T22:50Z
+ServerStorage.Tests.Lobby.GamemodeSelector.spec	55020/1093363322	55079/4052595353	gs-specs	2026-11-13T22:50Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesSelector	74761/2010699967	78496/1667361710	gs-binder	2026-11-13T23:02:57Z
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesSelector	78496/1667361710	79045/1049392008	gs-binder	2026-11-13T23:12:35Z
+ServerStorage.Tests.Lobby.GamemodeSelector.spec	55079/4052595353	56453/1790792846	gs-specs (+ backdrop-mode test)	2026-11-13T23:13Z
+# SWAP 2026-11-13T23:15Z: StarterGui.UI.GamemodesScreen = the selector (Version GamemodeSelector); the old template parked as StarterGui.UI.Drafts.GamemodesScreen_Minimal (Version InkShotGamemodes). Undo: lead/rollback.lua (templates), then lead/rollback_hunks.lua (scripts), then the audit rollbacks.
+StarterPlayer.StarterPlayerScripts.Client.Controllers.GamemodesController.GamemodesLayout	10534/3147503008	10633/2143697804	lead (v4: CHIP.Found 126)	2026-11-13T23:22:46Z
+ServerStorage.Tests.Lobby.GamemodeSelector.spec	56453/1790792846	56498/3456790366	gs-specs (FoundChip 126)	2026-11-13T23:23Z
+ServerStorage.Tests.Lobby.GamemodeSelectorLayout.spec	23796/1851275316	23815/4122209245	gs-specs (Layout v4 CHIP.Found 126)	2026-11-13T23:23Z
+# 2026-11-14T00:57Z audit final pass (lead "Bug fix and cleanup"): full suite 9244 passed / 0 failed / 95 skipped with these specs; every after-checksum above LIVE; selector live checks passed (PLAY opens it, TDM press queues -> trip, Backspace closes, no errors from its modules). Studio id now f5befaa2-27c0-4fe1-844c-a13b7132aa41.
+# 2026-11-14T05:1xZ audit final pass 2: suite 9357 / 0 / 95 incl. these specs; 0 unexplained rows; selector opened from PLAY, TDM press queued. Studio id e80a8e56-460b-4160-ab21-df263f05fb5b.

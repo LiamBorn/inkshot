@@ -1,0 +1,23 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.EnemyBars
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.EnemyBars
+@@ -46,8 +46,9 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local Workspace = game:GetService("Workspace")
+ 
+ local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
++local Keys = require(ReplicatedStorage.Shared.Types.Keys) -- (2026-11-13, Modular) the map's instance name
+ local GameplayScreen = require(script.Parent.GameplayScreen) -- (2026-10-11) the player's health colours
+ local Store = require(script.Parent.Parent.Store)
+ 
+ type Store = Store.Store
+@@ -427,9 +428,9 @@
+ 
+ -- (2026-10-07) Whether the map hides `position` from `eye` (characters, bars and effects never do). Without a
+ -- map (Studio specs) nothing does.
+ local function blocked(self: EnemyBars, eye: Vector3, position: Vector3, id: number, now: number): boolean
+-	local map = Workspace:FindFirstChild("ActiveMap")
++	local map = Workspace:FindFirstChild(Keys.Instances.ActiveMap)
+ 	if map == nil then
+ 		return false
+ 	end
+ 	-- (2026-11-12, audit client_ui_hud#1) one ray per combatant per RayPeriod (10 a second), not every frame: the last

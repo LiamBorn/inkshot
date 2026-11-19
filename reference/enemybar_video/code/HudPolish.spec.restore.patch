@@ -1,0 +1,19 @@
+--- code/received/HudPolish.spec.v2.lua	2026-10-07 23:23:39
++++ code/new/HudPolish.spec.lua	2026-10-07 23:23:39
+@@ -755,13 +755,13 @@
+ 			-- 2 and 3 lose HP: only the enemy (2) gets a bar, at its fraction
+ 			store:ApplyAttribute(2, ATTR.HP, 50)
+ 			store:ApplyAttribute(3, ATTR.HP, 20)
+-			-- (2026-10-07, user request) the video's look: the enemy's name above, a bright line flashing at the
+-			-- fill's edge on the hit, the lost part held near-white while the fill drains
++			-- (2026-10-07, user request) the video's effect on the Figma capsule: a bright line flashing at the
++			-- fill's edge on the hit, the lost part held near-white while the fill drains (no name label)
+ 			for frame = 1, 4 do
+ 				step(1 + frame / 30)
+ 			end
+ 			local hit = bars:Inspect().Bars[1]
+-			t.expect(hit.Name).toBe("P2")
++			t.expect(hit.Name).toBeNil()
+ 			t.expect(hit.Flash).toBe(true)
+ 			t.expect(hit.Ghost > hit.Fill + 0.1).toBe(true)
+ 			for frame = 5, 30 do

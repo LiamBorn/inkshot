@@ -1,0 +1,18 @@
+[
+ {
+  "old": "local enabled = RotationConfig.Enabled == true\n",
+  "new": "-- (2026-10-20, matchmaking build; reference/matchmaking/build/CONTRACT.md) a match server (ReplicatedStorage ServerRole\n-- \"Match\", set by Server.Bootstrap before any remote exists) has no lobby: LobbyFlow never shows it there (same local)\nlocal enabled = RotationConfig.Enabled == true and ReplicatedStorage:GetAttribute(Keys.MatchmakingAttributes.ServerRole) ~= \"Match\"\n"
+ },
+ {
+  "old": "\t\t\tFocus = function(): boolean\n\t\t\t\treturn UiScreens:IsShown(Keys.UiScreens.EquipScreen)\n\t\t\tend,\n\t\t}, if closeArt ~= nil and closeArt:IsA(\"GuiButton\") then closeArt else nil);",
+  "new": "\t\t\tFocus = function(): boolean\n\t\t\t\treturn UiScreens:IsShown(Keys.UiScreens.EquipScreen)\n\t\t\tend,\n\t\t\t-- (2026-10-20, matchmaking build; reference/matchmaking/PLAN.md §6 D1, code_map/BACKEND.md §E4) what SPAWN does:\n\t\t\t-- the lobby gui's attribute SpawnAction = \"Matchmaking\" (the SPAWN test) opens the Gamemodes screen; \"Deploy\" or\n\t\t\t-- none = today's Equip frame + deploy (the rollback). LobbyController:Spawn({ Direct = true }) deploys anyway.\n\t\t\tSpawnAction = function(): string\n\t\t\t\tlocal direct = LobbyController.SpawnDirectAt\n\t\t\t\tif direct ~= nil and os.clock() - direct < 1 then\n\t\t\t\t\tLobbyController.SpawnDirectAt = nil\n\t\t\t\t\treturn \"Deploy\"\n\t\t\t\tend\n\t\t\t\treturn if lobbyGui:GetAttribute(\"SpawnAction\") == \"Matchmaking\" then \"Matchmaking\" else \"Deploy\"\n\t\t\tend,\n\t\t}, if closeArt ~= nil and closeArt:IsA(\"GuiButton\") then closeArt else nil);"
+ },
+ {
+  "old": "\tlobby screen, then its SPAWN is pressed exactly as a click presses it (the Equip frame opens first; between rounds\n\tthe press queues). true = pressed (the lobby is up and has a SPAWN).\n]]\nfunction LobbyController:Spawn(): boolean",
+  "new": "\tlobby screen, then its SPAWN is pressed exactly as a click presses it (the Equip frame opens first; between rounds\n\tthe press queues). true = pressed (the lobby is up and has a SPAWN).\n\t(2026-10-20, matchmaking build; code_map/BACKEND.md §E4) options.Direct = true: that press deploys even while the\n\tlobby's SpawnAction is \"Matchmaking\" (the SPAWN test opens the Gamemodes screen instead).\n]]\nfunction LobbyController:Spawn(options: { Direct: boolean? }?): boolean"
+ },
+ {
+  "old": "\tlocal spawn = (lobbyBinder :: LobbyScreen.Binder).Spawn\n\tif spawn == nil then\n\t\treturn false\n\tend\n\ttask.defer(function()\n\t\tif spawn.Parent ~= nil then\n\t\t\tUiFx.Activate(spawn)\n\t\tend\n\tend)\n\treturn true\nend",
+  "new": "\tlocal spawn = (lobbyBinder :: LobbyScreen.Binder).Spawn\n\tif spawn == nil then\n\t\treturn false\n\tend\n\t-- (2026-10-20) read and cleared by the lobby's SpawnAction action (a field, not a local: 194 / 200 top-level locals)\n\tLobbyController.SpawnDirectAt = if options ~= nil and options.Direct == true then os.clock() else nil\n\ttask.defer(function()\n\t\tif spawn.Parent ~= nil then\n\t\t\tUiFx.Activate(spawn)\n\t\tend\n\tend)\n\treturn true\nend"
+ }
+]

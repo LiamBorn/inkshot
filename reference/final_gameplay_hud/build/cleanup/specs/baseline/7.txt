@@ -1,0 +1,151 @@
+TESTS PASSED: 150 passed, 0 failed, 2 skipped (12484 ms) [filter: Gameplay]
+ok   CrossPlatform/Coverage > every action on every device > (GameplayNew) d-pad down: a tap inspects, a 0.3 s hold emotes, the held map picks the base
+ok   CrossPlatform/Coverage > every action on every device > (GameplayHUDNew) X and Y are the Special in gameplay and on the held map; 4 only picks pin 4, Q and Z nothing
+ok   CrossPlatform/Coverage > every action on every device > (GameplayNew) C / LB slide, B emotes, RB cycles; none of them on the held map or in menus
+ok   CrossPlatform/Coverage > every action on every device > (GameplayNew) suppressing Fire (Left Alt frees the cursor) releases it and lifting re-presses a held one
+ok   CrossPlatform/TouchLayout > (GameplayNew) the new HUD's touch buttons > puts EMOTE then BOARD below a live map card, left-aligned, thumb-sized, on screen, on nothing
+ok   CrossPlatform/TouchLayout > (GameplayNew) the new HUD's touch buttons > reports EMOTE / BOARD moved onto the card, SETTINGS, INSPECT, each other, a control or off the screen
+ok   CrossPlatform/TouchLayout > (GameplayNew) the new HUD's touch buttons > puts MELEE above RELOAD and SLIDE above SPECIAL, smaller than FIRE, tappable on SPECIAL's top edge
+ok   CrossPlatform/TouchLayout > (GameplayNew) the new HUD's touch buttons > keeps EMOTE, BOARD, MELEE and SLIDE clear of the designer HUD on every screen
+ok   Data/ItemRarity > readers > EquipViewV2.Tiers, LoadoutModel.Tiers / tierOf and GameplayHUDNew.tierOf give ItemRarity's tier
+ok   Data/Rewards > currency > (2026-10-07, Gameplay Polishing) adds the kill bonuses: head-hit splats and Dominating streaks
+ok   Hud/CrosshairNew > GameplayScreen with NewCrossHair (the template's attribute alone) > the live template follows its Crosshair's CrosshairStyle: NewCrossHair for "New" (after the swap), the per-class rig otherwise, none for "Classic"
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > shows the gauge's share and fade as GameplayScreen sets them, and the low state
+ok   Hud/CrosshairRig > GameplayScreen with the rig > builds the rig in the live template's Crosshair, hides the old reticle and tank, and follows the gun in hand
+ok   Hud/CrosshairRig > GameplayScreen with the rig > builds no rig when the template's Crosshair has CrosshairStyle = "Classic" (the rollback)
+ok   Hud/CrosshairRig > GameplayScreen with the rig > draws the ink arc when the template's Crosshair has GaugeStyle = "Arc", the pill without it
+ok   Hud/FinalHud > FinalHud: GameplayHUDNew on the Final template > binds it: Design = Final, the Final parts, the children in the place from the template's own parts
+ok   Hud/FinalHud > FinalHud: GameplayHUDNew on the Final template > runs Trythis for the round map and the 4 key hints only (MapAndKeys: no cards, no badges); the hints still fire
+ok   Hud/FinalHud > FinalHud: GameplayHUDNew on the Final template > the Trythis template (live before the swap, parked after it) binds no Final parts and keeps its whole top bar
+ok   Hud/FinalHud > FinalHud: GameplayHUDNew on the Final template > steps without a warning through the intro, a score, your 5-splat streak, a special ready, overtime, the big map and Touch
+ok   Hud/FinalXPFeed > Final.XPFeed (coins XP8) > Final on the template (GameplayHUDNew): XPFeed bound, Coins in the XP style wired to it, no warning, nothing left
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > the card template: GunSlots is the Figma box with SlotStyle Cards; three cards with every part, drawn Common / Uncommon / Rare; no number row; anchors 0.5
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > pure helpers: layout, pop, bump, shake, badgeText, titleOf, reveal, paint, Tiers
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > binds only a card row: nil without SlotStyle Cards or without three cards; GameplayHUDNew binds none on the plate template
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W2) the held card springs to 144, the others to 115: the right edge at 545, the bottom at 134, 20 px apart, through a switch
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W2) the held face shows after 0.12 s: the square face fades out, the framed one in from x0.92; the old held card folds back
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (D23) the faces paint from ItemRarity: InkAK Common, InkSniper Epic, InkRPG Legendary, InkShotgun Rare, InkBurstRifle Uncommon
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (user 2026-10-19) each mounted gun lies along the card's diagonal, lit brighter, over one GunShadow (behind, offset, 0.62, its camera following); none on an empty slot
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (user 2026-10-20) the guns of the cards that aren't held are half see-through, their shadows with them; a switch crosses over with the face fade
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (D24) the title is the skin's DisplayName (ItemCatalog.Skins) in capitals, else the gun's name; a new skin flips it in
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (user 2026-10-19) no title inside the cards (Cards.ShowTitles false); GunSlots.ShowTitles = true shows them, false hides them; the text is set either way
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W9) badges show 1 / 2 / 3 on keyboard, flip to the d-pad arrows on gamepad, hide on touch with the row at TouchSlots and the name hidden
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W9, lead 2026-10-19) on touch the box moves left so the cards themselves sit centred on TouchSlots, at its on-screen width
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W6) a press on an empty slot (or while splatted) is refused: shake, red flash, badge flash, error sound; a tap picks its slot
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W4) the reload band fills on the held card while Reloading, the gun dips; at the end the band flashes and the card pops
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W5) a weapon change on a shown card flips it (width |cos|, 0.3 s), swaps at half way, pops x1.08; Reset redraws without a flip
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W5, lead 2026-10-19) a gun change and its skin a frame later flip the card once; the swap shows the new gun in the new skin
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W1 / W7) on the Weapons beat the cards rise 36 px and pop in left to right, badges after them, the name stamps at 0.42 s; a respawn runs at 0.6x without the name
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W8) Epic and Legendary faces sheen every 3 s (0.6 s); a Common face never does
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > the name: its text ends 8 px left of Slot1 on the cards' bottom line (x 1461 at 1920 x 1080), in the live name states' look
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > through GameplayHUDNew on a real Store: Inspect().Slots is the cards', the name states show the held gun, SlotPressed / SlotRefused, a tap, touch, nothing left behind
+ok   Hud/GameplayHUDNew > GameplayHUDNew > has the Figma parts and the live parts the other binders read; every anchor at 0.5, 0.5
+ok   Hud/GameplayHUDNew > GameplayHUDNew > at 1920 x 1080 the live parts clear the new ones (kill feed under the pink roster, map above the HP bar)
+ok   Hud/GameplayHUDNew > GameplayHUDNew > draws the round: clock red in the last 10 s, 5 + 5 cards by team rank in the team inks, Points, Leading!
+ok   Hud/GameplayHUDNew > GameplayHUDNew > the held gun is 110 (a card 144), the others 100 (a card 115; right edge fixed), its name in its tier; numbers / badges sit on top
+ok   Hud/GameplayHUDNew > GameplayHUDNew > (playtest) at 2 fps the slots stay finite and settle; texts dimmed mid-fade come back to their authored look
+ok   Hud/GameplayHUDNew > GameplayHUDNew > 10 s cooldowns from the ServerTime attributes; a press while cooling or on Z (SOON) is refused
+ok   Hud/GameplayHUDNew > GameplayHUDNew > the coin feed (live amounts), the HP bar's trail, the key hints per device and every button
+ok   Hud/GameplayHUDNew > GameplayHUDNew > (user) the HP bar is Figma's 1042:600 in the old bar's box: native pills, the fill shrinks with its round end
+ok   Hud/GameplayHUDNew > GameplayHUDNew > leaves nothing behind and binds nothing on the parked GameplayNew template
+ok   Hud/GameplayHUDNew > GameplayHUDNew > (user) the incoming-damage arc is painted in the shooting enemy's team ink, its gloss stays white
+ok   Hud/GameplayHUDNew > GameplayHUDNew > pure helpers: tiers, slot layout, crop, liquid level, coin text, flag call-outs
+ok   Hud/GameplayHUDNew > GameplayHUDNew on the Trythis template > has the Trythis parts, the kept live parts and the part switches; Layout stays GameplayHUDNew
+ok   Hud/GameplayHUDNew > GameplayHUDNew on the Trythis template > at 1920 x 1080 the round map sits on the HP bar, the hints fill the corner, the badges mirror around the meter
+ok   Hud/GameplayHUDNew > GameplayHUDNew on the Trythis template > draws a 10 v 10 round: cards by rank (#1 by the middle), yours yellow, the clock, the tug-of-war, Leading!
+ok   Hud/GameplayHUDNew > GameplayHUDNew on the Trythis template > splatted grey + X, enemy HP real for 4 s, the respawn; the G cap refills; gamepad folds; the map flies; L refused
+ok   Hud/GameplayHUDNew > GameplayHUDNew on the Trythis template > leaves nothing behind; the parked GameplayHUDNew template binds no Trythis parts
+ok   Hud/GameplayHUDNew > GameplayHUDNew on the Trythis template > (user 2026-10-19) the roster rows grow from their inner top corners: rosterScale x1.4 for 5 v 5, x1.122 for 10 v 10, easing when the teams grow
+ok   Hud/GameplayHUDNew > GameplayHUDNew on the Trythis template > pure helpers: share, lead side, fill spans, clock roll, RichText strokes, the sweep, curves
+ok   Hud/GameplayNew > GameplayNew > has the Figma parts, keeps the live ones and drops the replaced ones
+ok   Hud/GameplayNew > GameplayNew > at 1920 x 1080 the moved live parts clear the new ones (kill feed under the roster, map above the plate)
+ok   Hud/GameplayNew > GameplayNew > draws the round: scores (viewer's team left), clock, TDM 5v5, cards by team rank, health, slots and keys
+ok   Hud/GameplayNew > GameplayNew > the special slot: charge, the live 5 s lock with its seconds, READY
+ok   Hud/GameplayNew > GameplayNew > binds nothing on a template without the Figma parts (the parked V1 HUD)
+ok   Hud/GameplayNew > GameplayNew > pure helpers: short mode names, team sizes, health colours, cooldown sweeps, card keys
+ok   Hud/HudPolish > GameplayScreen's polish parts > hides the driven parts, keys the map card per device and moves the touch parts
+ok   Hud/HudPolish > GameplayScreen's polish parts > shows the gun's magazine in the gauge while firing, refills it, hides it 2 s after full (the live template's gauge)
+ok   Hud/HudPolish > GameplayScreen's polish parts > (Classic rollback) keeps the old vertical ink tank: drains, refills with bubbles, hides 2 s after full
+ok   Hud/HudPolish > GameplayScreen's polish parts > shows the gooey border in the enemy's ink while the viewer stands in enemy ink
+ok   Hud/HudPolish > GameplayScreen's polish parts > (2026-10-16) splashes the goo in on the edge facing the shooter, in their ink, stronger for bigger hits
+ok   Hud/HudPolish > GameplayScreen's polish parts > (2026-10-16) drops ink off the border in enemy ink and on hits; reduced motion, the map and InkDrops = false stop it
+ok   Hud/HudPolish > GameplayScreen's polish parts > gives the player's health bar the enemy bars' hit effect: the near-white lost part and the edge line
+ok   Hud/HudPolish > GameplayScreen's polish parts > lays the new parts out clear of the HUD and of each other on a 1920 x 1080 screen
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > kicks the reticle on a shot, pops it with a white flash on a hit and a red one on a splat, then rests
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > shows no RELOADING text or reload bar while reloading; the ink gauge shows it
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > lands the enemy-ink border from the edges (x1.3 -> x1), breathes while in the ink, and lets it dry out
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > flashes the HP number red and pops it x1.12 on a hit, then gives it back its look
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > shows the low-health edges at 25 % (pulsing, deeper as it drops) and hides them at 60 % and when splatted
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > draws the guns not in hand white at 62 % over a darker shadow (grey at 35 % without Redesign)
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > on a gun switch: one shine across the plate, the name stamps from x1.3, the slot's key flashes yellow
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > greys Grenade out while the ink can't pay for a grenade and pops it back when it can
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > keeps each key pill over its label: a longer Lobby label widens it to the left, its right end stays
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > hides the scrims under the open stage map
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > lands its parts at match start: the health bar pours in counting up, the gun list slides in, the reticle last
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew countdown > the clock's red ring while it counts; the box stamps on and pulses each second; the number stamps; pale red from 3; it bursts at 0
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew countdown > Countdown.RingTint picks the ring's colour; RingTint = false keeps the old look on the new layout
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew call-out > TeamCallout: 'Magenta' stamps in its ink over a slime blob, 'Took Your Flag!' slides in 70 px; one centred line; 2.6 s, then it drips away
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew call-out > the other call-outs show in Rest alone, centred, without the blob: '1 Minute Left!', QUEST COMPLETE!
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew call-out > TeamCallout on a call-out with a Label (the parked templates): the whole line in the Label, today's motion
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew call-out > inkName: the palette's ink name for a team (by palette, its Id or the team's ink)
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew damage arc > NoTint: the pink arc as drawn for every shooter; it pops 0.55 -> 1.08 -> 1 about the ring's centre with a jelly wobble
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew damage arc > RingRadius puts the arc where the frame draws it; JellyPop = false keeps today's pop; without NoTint it is tinted as today
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew damage arc > jelly: 0.55 -> 1.08 at 0.18 s -> 1 at 0.38 s; the wobble dies away
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew points feed switch > SetPointsFeedEnabled(false): no '+5p' feed for splats / assists, damage numbers stay; PointsFeedOnHudNew = true overrides
+ok   Hud/HudRedesignTop > GameplayScreen redesign: top bar, kill bar, kill feed (StarterGui.UI.GameplayHUDScreen) > (R3a) greys a splatted player's whole card in 0.25 s, stamps the X, throws droplets in the splatter's ink; colour back after
+ok   Hud/HudRedesignTop > GameplayScreen redesign: top bar, kill bar, kill feed (StarterGui.UI.GameplayHUDScreen) > (R3b) rings only the viewer's card and keeps its x1.08 under a kill punch
+ok   Hud/HudRedesignTop > GameplayScreen redesign: top bar, kill bar, kill feed (StarterGui.UI.GameplayHUDScreen) > (R5) keeps four kill feed rows (five without Redesign); each new row sweeps one shine
+ok   Hud/HudRedesignTop > GameplayScreen redesign: top bar, kill bar, kill feed (StarterGui.UI.GameplayHUDScreen) > (lead change) sweeps one shine across the new leader's score splat 0.3 s after the point, never on a tie
+ok   Hud/HudRedesignTop > GameplayScreen redesign: top bar, kill bar, kill feed (StarterGui.UI.GameplayHUDScreen) > (R7) warms the clock over the last 30 s, red in the last 10 where its number stamps each second; 1:00 and 0:30 punch it
+ok   Hud/HudRedesignTop > GameplayScreen redesign: top bar, kill bar, kill feed (StarterGui.UI.GameplayHUDScreen) > (D10) lands the top at match start: the clock first, every card hidden until its delay and at rest after
+ok   Hud/HudRedesignTop > GameplayScreen redesign: top bar, kill bar, kill feed (StarterGui.UI.GameplayHUDScreen) > with reduced motion: no stamps, punches, droplets or shines; the cards still grey and the clock still warms
+ok   Hud/HudScreens > GameplayScreen > ranks the top ten with avatars and puts the viewer at #16 in slot 10, in yellow
+ok   Hud/HudScreens > GameplayScreen > puts the kill bar's faces and the slots' guns straight on their blob (no well fill or outline)
+ok   Hud/HudScreens > GameplayScreen > shows mode, goal, scores (viewer's team left), the timer, ammo, health, slots and hints
+ok   Hud/HudScreens > GameplayScreen > (2026-10-10, gun inspect) shows Inspect right under Settings and bumps its key cap when an inspect starts
+ok   Hud/HudScreens > GameplayScreen > (2026-10-11) shows Lobby [L] right above Settings on keyboards and writes the row's state
+ok   Hud/HudScreens > GameplayScreen > (2026-10-09) a point punches the team's whole score box with ink bursting behind it, not the other team's
+ok   Hud/HudScreens > GameplayScreen > paints the score splats, their droplets and the kill-bar cards in team inks, never the glosses
+ok   Hud/HudScreens > GameplayScreen > (2026-10-09) nothing wiggles: a kill punches its player's card, a point its box, both stay straight
+ok   Hud/HudScreens > GameplayScreen > (2026-10-08) draws the weapon bar's guns as white sketches: the selected one white, the others faded
+ok   Hud/HudScreens > GameplayScreen > has no killstreak meter; the ink and health fills keep their edges
+ok   Hud/HudScreens > GameplayScreen > lists eliminations newest first (no headshot marks), and drops old ones
+ok   Hud/HudScreens > GameplayScreen > draws every row complete: cause + skull, special pictograms, models, names from the event
+ok   Hud/HudScreens > GameplayScreen > (2026-10-08) draws GameplayPolishing2.0 feed pills: names in team ink around the gun's white sketch
+ok   Hud/HudScreens > GameplayScreen > (2026-10-09) keeps the HP number inside the health bar and the health colours vivid all the way down
+ok   Hud/HudScreens > GameplayScreen > (2026-10-08) slides a new pill in from rest past the screen's edge, without a bounce; the others glide down
+ok   Hud/HudScreens > GameplayScreen > (2026-10-08) centres a pill's killer, gun and victim as one group; long names share the room
+ok   Hud/HudScreens > GameplayScreen > (2026-10-16) the viewer's splat is a gold pill, the viewer splatted a red one; every other row the dark pill
+ok   Hud/HudScreens > GameplayScreen > (2026-10-16) on a GameplayHUDNew layout the feed keeps 5 pills for 8 s; other layouts keep theirs
+ok   Hud/HudScreens > GameplayScreen > (2026-10-08) lists every gun on the plate: the one in hand white with the plate and its name, the others faded
+ok   Hud/HudScreens > CombatTextScreen > (Gameplay Polishing) one number per enemy that adds up: white body hits, gold head hits, red on the splat
+ok   Hud/HudScreens > CombatTextScreen > (Gameplay Polishing) the points feed: the splat's coins, its bonus lines and the count-up to the total
+ok   Hud/HudScreens > AbilityBar > (Gameplay Polishing) all slots count down after a spawn; slot 1 = the special: then its charge, then ready
+ok   Hud/HudText > health and keys > (GameplayNew) names the new HUD's keys: B / C / F / X (4) on the keyboard, d-pad down / LB / R3 / Y on a pad
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > builds its rows in code: newest on top at y 217, 38.4 apart, right edge 1889.7; 5 rows, each for 8 s
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > K1 / K2: wipes in from the right edge, slides the killer and gun, pops the splat, stamps the victim; old rows step down
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > D12: the viewer's splat is a gold strip (dark names, a gold glow), the viewer splatted a red one; both pop x1.08
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > D7: the rows follow KillFeed's LeadInset down 52 px on a spring (no overshoot) and back up
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > D15: event rows (a special ready, a flag banner) in the dark strip, worded; the same event again adds none
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > (user 2026-10-19) new feeds write the names in FredokaOne, the HUD's font, and measure them in it; Barlow still works when set
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > without FeedStyle the feed keeps today's pills and takes no event rows
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > the Trythis template (when it exists) binds a strip feed
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F1/F2, D1/D4) pure: left edge 41, the newest row's top 933.2 and bottom 961.5 (over the HP bar), the older rows 32.8 up; the Figma lengths x0.92
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (D3) the strips as drawn: dark #08080b at 88 % (no clear end), gold #ffe36b -> #ffb31a, red #ff5d67 -> #d41f35; the » cyan / dark / white; the shine band
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F2/F3, D1/D2/D4/D5) rows at x 41 over the HP bar, the newest at the bottom (y 933.2), the older ones up 32.8; FredokaOne; no gun; 5 rows for 8 s, leaving to the left
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F1/F2) a new row wipes in from its left edge (a clip), the attacker slides in from the left, the » pops 0 -> 1.3 -> 1, the victim stamps, one shine; the older rows step up
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F4, D3/D5) gold strip for the viewer's splat (dark names and »), red for the viewer splatted (white), dark with team-ink names and a cyan » else, the viewer's own name yellow; the pops hold the left edge
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F2) a sixth row pushes the oldest out: it rises one slot past the top as it slides left and fades
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > LeadInset does not move the bottom-left rows
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (D29) on touch the rows ride KillFeed to its TouchPosition (LeftFrame): top right under the tag counter; back on PC
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > without FeedAnchor (or with another value) the strip feed is today's top-right one: no clip, no », right edge 1889.7
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > the Final template (when it exists) binds a bottom-left strip feed over its HP bar, with a touch place top right
+ok   Hud/StripFeed > GameplayScreen hooks for the Trythis parts > OnRefused reaches the crosshair rig's Refused once per moment; a rig without it is left alone
+ok   Hud/StripFeed > GameplayScreen hooks for the Trythis parts > MapStyle = Round: no pose parts or shine on the map card (GameplayHUDNew moves it); Design = Trythis: no KeyBar pose
+ok   InputCamera/FlagCarry > KeyHints for the GameplayHUDNew hints > names X for the Special, K / MENU for Menu, Emote's key for Drop, G for the grenade, Z for Ability 2
+ok   InputCamera/InputProcessor > map and contexts > a match phase that locks controls disables Gameplay and Map but not Menu
+ok   Lobby/LobbyCamera > Menu look (InputProcessor) > takes no look in Menu until it is on, then the same mouse look as Gameplay (the lobby's drags)
+ok   Match/MatchMachine > DummyMode runs start to finish without MatchService knowing its rules > (2026-10-07, Gameplay Polishing) counts head-hit splats and Dominating streaks into the results rows
+ok   Weapons/InspectGate > input > binds Inspect to V and D-pad down as a Press action, enabled in Gameplay only
+ok   Weapons/InspectGate > input > presses Inspect with V or D-pad down in Gameplay; on the held map D-pad down stays the Super Jump base
+ok   Weapons/InspectGate > input > never presses Inspect in menus or locked phases; the touch button presses it in Gameplay

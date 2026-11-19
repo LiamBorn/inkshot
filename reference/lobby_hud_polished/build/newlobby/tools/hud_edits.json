@@ -1,0 +1,46 @@
+[
+ {
+  "old_string": "\t  Screen.Missions   (2026-11-12, Missions Panel build; build/missions/CHANGES.md) hosted LobbyScreen.HudMissions the same\n\t                    way when the template has it (Layout also gets { CoinsTop, Play, CoinsAdd }; Step gets AlphaOk).\n",
+  "new_string": "\t  Screen.Missions   (2026-11-12, Missions Panel build; build/missions/CHANGES.md) hosted LobbyScreen.HudMissions the same\n\t                    way when the template has it (Layout also gets { CoinsTop, Play, CoinsAdd }; Step gets AlphaOk).\n\t  Screen.Quests     (2026-11-18, New lobby build; build/newlobby/CHANGES.md) the new lobby's Quest Progress: hosted\n\t                    LobbyScreen.HudQuests the same way (it wins over Screen.Missions); gui LabelFont \"Luckiest\" sets\n\t                    Luckiest Guy on all five tab labels; the green PLAY's plate (a picture) carries a ShineMask.\n"
+ },
+ {
+  "old_string": "\t-- ------------------------------------------------------------------ (2026-11-12) the Missions Panel (HudMissions)\n\tlocal missions: any = nil\n\tdo\n\t\tlocal module: any = opts.MissionsModule\n\t\tif module == nil and opts.Missions ~= false and screen:FindFirstChild(\"Missions\") ~= nil then\n\t\t\tlocal found = script.Parent:FindFirstChild(\"HudMissions\")\n",
+  "new_string": "\t-- ------------------------------------------------------------------ (2026-11-12) the Missions Panel (HudMissions);\n\t-- (2026-11-18, build/newlobby) the new lobby's Quest Progress (HudQuests) when the template has Screen.Quests\n\tlocal missions: any = nil\n\tlocal panelName: string? = if screen:FindFirstChild(\"Quests\") ~= nil then \"Quests\" elseif screen:FindFirstChild(\"Missions\") ~= nil then \"Missions\" else nil\n\tlocal panelModule = if panelName == \"Quests\" then \"HudQuests\" else \"HudMissions\"\n\tdo\n\t\tlocal module: any = opts.MissionsModule\n\t\tif module == nil and opts.Missions ~= false and panelName ~= nil then\n\t\t\tlocal found = script.Parent:FindFirstChild(panelModule)\n"
+ },
+ {
+  "old_string": "\t\t\t\twarn(\"[LobbyScreen.HudPolished] HudMissions:\" .. method .. \" failed: \" .. tostring(result[2]))",
+  "new_string": "\t\t\t\twarn(\"[LobbyScreen.HudPolished] \" .. panelModule .. \":\" .. method .. \" failed: \" .. tostring(result[2]))"
+ },
+ {
+  "old_string": "\t\t\tHasMissions = missions ~= nil, -- (2026-11-12) the Missions Panel\n",
+  "new_string": "\t\t\tHasMissions = missions ~= nil, -- (2026-11-12) the Missions Panel\n\t\t\tPanel = if missions ~= nil then panelName else nil, -- (2026-11-18) \"Quests\" (HudQuests) | \"Missions\" (HudMissions)\n"
+ },
+ {
+  "old_string": "\t\t\t-- (D4) FredokaOne on all five; gui LabelFont \"Figma\" = the frame's Luckiest Guy on SHOP / GAMEMODES / PASS\n\t\t\tlocal inner = if label:IsA(\"TextLabel\") then label else label:FindFirstChild(\"Text\")\n\t\t\tif inner ~= nil and inner:IsA(\"TextLabel\") then\n\t\t\t\tif switch(\"LabelFont\") == \"Figma\" and (tab.Name == \"Shop\" or tab.Name == \"Gamemodes\" or tab.Name == \"Pass\") then\n",
+  "new_string": "\t\t\t-- (D4) FredokaOne on all five; gui LabelFont \"Figma\" = the frame's Luckiest Guy on SHOP / GAMEMODES / PASS;\n\t\t\t-- (2026-11-18, build/newlobby) \"Luckiest\" = the new lobby's Luckiest Guy on all five\n\t\t\tlocal inner = if label:IsA(\"TextLabel\") then label else label:FindFirstChild(\"Text\")\n\t\t\tif inner ~= nil and inner:IsA(\"TextLabel\") then\n\t\t\t\tlocal labelFont = switch(\"LabelFont\")\n\t\t\t\tif labelFont == \"Luckiest\" or (labelFont == \"Figma\" and (tab.Name == \"Shop\" or tab.Name == \"Gamemodes\" or tab.Name == \"Pass\")) then\n"
+ },
+ {
+  "old_string": "\tif spawnShine == nil and S.PlayFill ~= nil and S.PlayFill:IsA(\"GuiObject\") then\n\t\t-- (2026-11-06) the PLAY button: a soft band across its dark fill\n\t\tlocal band = bandOverlay(S.PlayFill, \"SweepShine\", nil, 0)\n\t\tband.BackgroundTransparency = 1 - Motion.Play.Shine\n\t\tspawnShine = band\n\t\ttable.insert(runtime, band)\n\tend\n",
+  "new_string": "\tif spawnShine == nil and S.PlayFill ~= nil and S.PlayFill:IsA(\"GuiObject\") then\n\t\t-- (2026-11-06) the PLAY button: a soft band across its dark fill; (2026-11-18, build/newlobby) the green PLAY's\n\t\t-- plate is a picture: the band runs through its ShineMask (a white silhouette), so it stays inside the slant\n\t\tlocal mask = S.PlayFill:GetAttribute(\"ShineMask\")\n\t\tlocal masked = type(mask) == \"string\" and mask ~= \"\"\n\t\tlocal band = bandOverlay(S.PlayFill, \"SweepShine\", if masked then mask else nil, 0)\n\t\tif masked and band:IsA(\"ImageLabel\") then\n\t\t\tband.ImageTransparency = 1 - Motion.Play.Shine\n\t\telse\n\t\t\tband.BackgroundTransparency = 1 - Motion.Play.Shine\n\t\tend\n\t\tspawnShine = band\n\t\ttable.insert(runtime, band)\n\tend\n"
+ },
+ {
+  "old_string": "\t\t\t\t\tlocal point = Vector2.new(55, 928 - S.CoinShift)",
+  "new_string": "\t\t\t\t\t-- (2026-11-18, build/newlobby) at the coin icon's own centre (the new counters sit 42 px higher)\n\t\t\t\t\tlocal point = (if rows.Coins.Icon ~= nil then (rows.Coins.Icon :: any).Centre else Vector2.new(55, 928)) - Vector2.new(0, S.CoinShift)"
+ },
+ {
+  "old_string": "\t\t\t\t\tring(currencySec, Vector2.new(56, 1004), 46, HudPolished.Inks.Gems, t + 0.02, 1.3, 8)",
+  "new_string": "\t\t\t\t\tring(currencySec, if rows.Gems.Icon ~= nil then (rows.Gems.Icon :: any).Centre else Vector2.new(56, 1004), 46, HudPolished.Inks.Gems, t + 0.02, 1.3, 8)"
+ },
+ {
+  "old_string": "\t\tlabel.FontFace = Common.Font\n\t\tlabel.Text = \"+\" .. ShopModel.formatCoins(amount)",
+  "new_string": "\t\tlabel.FontFace = if switch(\"TextFont\") == \"Luckiest\" then Font.fromEnum(Enum.Font.LuckiestGuy) else Common.Font -- (2026-11-18)\n\t\tlabel.Text = \"+\" .. ShopModel.formatCoins(amount)"
+ },
+ {
+  "old_string": "\tlocal text = HudPolished.LeaderStartsText\n\tlocal okSize, size = pcall(function(): Vector2\n\t\treturn game:GetService(\"TextService\"):GetTextSize(text, SoonBubble.TextSize, Enum.Font.FredokaOne, Vector2.new(1000, 200))\n\tend)",
+  "new_string": "\tlocal text = HudPolished.LeaderStartsText\n\t-- (2026-11-18, build/newlobby) gui TextFont \"Luckiest\": Luckiest Guy, like every other lobby text\n\tlocal lg = layer:GetAttribute(\"TextFont\") == \"Luckiest\"\n\tlocal okSize, size = pcall(function(): Vector2\n\t\treturn game:GetService(\"TextService\"):GetTextSize(text, SoonBubble.TextSize, if lg then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne, Vector2.new(1000, 200))\n\tend)"
+ },
+ {
+  "old_string": "\tlabel.FontFace = Font.new(\"rbxasset://fonts/families/FredokaOne.json\")\n\tlabel.Text = text\n\tlabel.TextColor3 = SoonBubble.TextColor",
+  "new_string": "\tlabel.FontFace = if lg then Font.fromEnum(Enum.Font.LuckiestGuy) else Font.new(\"rbxasset://fonts/families/FredokaOne.json\")\n\tlabel.Text = text\n\tlabel.TextColor3 = SoonBubble.TextColor"
+ }
+]

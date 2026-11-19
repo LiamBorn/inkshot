@@ -1,0 +1,88 @@
+--- CoinDrop.spec.before.lua	2026-10-08 18:41:18
++++ new/CoinDrop.spec.lua	2026-10-08 18:41:18
+@@ -335,9 +335,85 @@
+ 			t.expect(drop:GetState().Splats).toBe(0)
+ 			t.expect(#splatsIn(holder)).toBe(0)
+ 			t.expect(#landed).toBe(5) -- bounces and the rest never splat again
++			holder:Destroy()
++		end)
++
++		-- (2026-10-08, user request: "bonus coins for headshot and dominating kills")
++		t.it("a splat's bonus pieces leave as a second, higher fountain of bigger coins with their own flare", function()
++			local drop, holder = newDrop(flatGround)
++			local plain, extra = 10, 6
++			t.expect(drop:Spawn(ORIGIN, plain + extra, 0, extra)).toBe(plain + extra)
++			t.expect(drop:GetState().Bursts).toBe(2)
++			local leave = CoinDrop.bonusDelay(plain)
++			t.expect(leave).toBeCloseTo(plain * CFG.Launch.Stagger + CFG.Launch.Bonus.Delay, 1e-9)
++			t.expect(CFG.Launch.Bonus.Delay).toBeGreaterThan(0)
++			-- just before it leaves: the ordinary pieces are all out, the bonus ones wait, their flare is hidden
++			run(drop, leave - 0.03, nil)
++			local waiting = 0
++			for _, coin in drop:GetCoins() do
++				if coin.Bonus then
++					if coin.Phase == "Waiting" then
++						waiting += 1
++					end
++				else
++					t.expect(coin.Phase).toBe("Flying")
++				end
++			end
++			t.expect(waiting).toBe(extra)
++			local second = holder:FindFirstChild("CoinBonusBurst")
++			t.expect(second ~= nil).toBe(true)
++			local flare = (second :: Instance):FindFirstChild("Flare", true) :: ImageLabel
++			t.expect(flare.ImageTransparency).toBe(1)
++			-- it leaves: the flare pops, the bonus coins fly, drawn bigger
++			run(drop, 0.2, nil)
++			t.expect(flare.ImageTransparency).toBeLessThan(1)
++			local bigger = 0
++			local k = CFG.Size / CFG.GlowSize
++			for _, d in holder:GetDescendants() do
++				if d.Name == "Art" and d:IsA("ImageLabel") and d.Size.Y.Scale > k * 1.1 then
++					bigger += 1
++				end
++			end
++			t.expect(bigger).toBe(extra)
+ 			holder:Destroy()
++			-- and higher: over the whole flight, the bonus fountain's average top beats the ordinary one's
++			local drop2, holder2 = newDrop(flatGround)
++			drop2:Spawn(ORIGIN, plain + extra, 0, extra)
++			local tops: { number } = {}
++			for _ = 1, 120 do
++				drop2:Step(DT, nil)
++				for index, coin in drop2:GetCoins() do
++					tops[index] = math.max(tops[index] or -math.huge, coin.Position.Y)
++				end
++			end
++			local plainTop, bonusTop = 0, 0
++			for index, coin in drop2:GetCoins() do
++				if coin.Bonus then
++					bonusTop += tops[index] / extra
++				else
++					plainTop += tops[index] / plain
++				end
++			end
++			t.expect(bonusTop).toBeGreaterThan(plainTop + 1)
++			holder2:Destroy()
+ 		end)
+ 
++		t.it("bonus pieces are clamped to the drop and never come without a drop", function()
++			local drop, holder = newDrop(flatGround)
++			t.expect(drop:Spawn(ORIGIN, 4, 0, 10)).toBe(4) -- all four are bonus pieces
++			local bonus = 0
++			for _, coin in drop:GetCoins() do
++				if coin.Bonus then
++					bonus += 1
++				end
++			end
++			t.expect(bonus).toBe(4)
++			t.expect(drop:Spawn(ORIGIN, 0, 0, 5)).toBe(0)
++			t.expect(drop:Spawn(ORIGIN, 3, 0, 0 / 0)).toBe(3) -- a bad bonus: none
++			t.expect(drop:GetState().Bursts).toBe(3) -- 2 for the first drop (with its bonus flare), 1 for the last
++			holder:Destroy()
++		end)
++
+ 		t.it("an impact squashes the coin wide and flat, then it springs back", function()
+ 			local wide, flat = CoinDrop.squash(0)
+ 			t.expect(wide).toBeCloseTo(1 + CFG.Squash.Wide, 1e-9)

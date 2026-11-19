@@ -1,0 +1,12 @@
+clip trace 0.05..3.80 s: peak cursor speed 2.24 half-widths/s; ideal bank (17.4 s(x)) peak speed 39.0 deg/s
+noise floor: measured lattice bank vs 17.4*s(x) with zero lag: RMS 0.85 deg
+
+== clip cursor trace through each filter (60 fps): error vs the zero-lag ideal and vs the measured bank
+candidate                        rms_ideal max_ideal  rms_meas delay_s | step 0->0.8 (13.6 deg): t50 t90 t99 overshoot vpeak(deg/s) apeak(deg/s2) a_at_frame1 | fps30/60/144 max diff (deg)
+LIVE k42 c12 (w6.5 z0.93)             4.90      7.08      5.06   0.265 | 0.250 0.550 0.867  0.02%   34.3     530     530 | 0.200 / 0.108
+w12 z1 (k144 c24)                     3.42      4.81      3.61   0.165 | 0.150 0.333 0.583 -0.00%   60.7    1676    1676 | 0.230 / 0.124
+w14 z1 tau.04 (k196 c28)              3.76      5.32      3.94   0.180 | 0.167 0.333 0.550 -0.00%   60.6     877     527 | 0.235 / 0.120
+w16 z1 (k256 c32)                     2.76      4.01      2.97   0.125 | 0.117 0.250 0.433 -0.00%   80.7    2818    2818 | 0.247 / 0.134
+w16 z1 tau.03 (k256 c32) *            3.30      4.76      3.50   0.155 | 0.133 0.283 0.467 -0.00%   71.2    1276     856 | 0.243 / 0.124
+w20 z1 tau.03 (k400 c40)              2.88      4.21      3.08   0.130 | 0.117 0.233 0.400 -0.00%   85.3    1749    1285 | 0.254 / 0.130
+w24 z1 tau.04 (k576 c48)              2.76      4.06      2.97   0.125 | 0.117 0.233 0.367 -0.00%   89.4    1879    1402 | 0.258 / 0.133

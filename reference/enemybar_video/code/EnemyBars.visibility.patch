@@ -1,0 +1,135 @@
+--- new/EnemyBars.lua	2026-10-07 23:17:58
++++ v2/EnemyBars.lua	2026-10-07 23:40:58
+@@ -17,6 +17,13 @@
+ 	near-white "Ghost" that catches up a moment later, and flashes a bright line ("Flash": Core + pink Glow) at the
+ 	fill's edge that fades out. The template supplies PlayerName / Ghost / Flash (edit them there); without them
+ 	the bar still works (a runtime ghost, no name, no flash).
++	(2026-10-07, user bug report: "sometimes the health display & the nametag of an enemy doesn't show up") Two causes,
++	fixed here: (1) "aimed at" needed the camera's crosshair ray to touch the enemy's hitbox that frame
++	(ReticleState.TargetHostile), which a thin ray rarely does, so an un-hurt enemy under the crosshair got no bar;
++	now the visible enemy nearest the screen centre within AimAssist (or AimRadius while TargetHostile) is aimed at,
++	and the bar lingers AimLinger seconds after the crosshair leaves it; (2) the bar was a 3D billboard that hats,
++	guns and props in front of it could hide; it now draws on top (AlwaysOnTop) and a line-of-sight ray against the
++	map (Workspace.ActiveMap, characters ignored) hides it when the enemy is behind a wall.
+ 
+ 		EnemyBars.new(options) -> EnemyBars
+ 		  options = { Store, Template: GuiObject?, Parent: Instance?, Attachment: ((id, name) -> Attachment?)? }
+@@ -25,6 +32,7 @@
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local Workspace = game:GetService("Workspace")
+ 
+ local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+ local Store = require(script.Parent.Parent.Store)
+@@ -73,6 +81,8 @@
+ EnemyBars.Linger = 4 -- seconds a hurt enemy's bar stays
+ EnemyBars.MaxDistance = 150 -- studs
+ EnemyBars.AimRadius = 0.16 -- of the viewport height: the enemy nearest the crosshair within it is the target
++EnemyBars.AimAssist = 0.07 -- (2026-10-07) the same without the reticle's hostile flag: the crosshair is on it
++EnemyBars.AimLinger = 1.2 -- (2026-10-07) seconds an aimed-at enemy's bar stays after the crosshair leaves
+ EnemyBars.Size = UDim2.new(3.4, 60, 0.288, 5.1) -- studs + pixels (the bar's 11.8 : 1): shrinks with distance, stays readable
+ EnemyBars.Lift = 0.55 -- studs above the head-top attachment
+ 
+@@ -97,6 +107,8 @@
+ 	_hurtAt: { [number]: number },
+ 	_before: { [number]: number }, -- (2026-10-07) the HP fraction before the latest loss (a new bar starts there)
+ 	_aimed: number?,
++	_aimedAt: { [number]: number }, -- (2026-10-07) when each enemy was last aimed at
++	_ray: RaycastParams, -- (2026-10-07) line of sight against the map
+ 	_designHeight: number,
+ }
+ 
+@@ -130,6 +142,8 @@
+ 		_hurtAt = {},
+ 		_before = {},
+ 		_aimed = nil,
++		_aimedAt = {},
++		_ray = RaycastParams.new(),
+ 		_designHeight = if type(designHeight) == "number" and designHeight > 0 then designHeight else DESIGN_HEIGHT,
+ 	}
+ 	return setmetatable(fields, EnemyBars)
+@@ -158,7 +172,7 @@
+ 	gui.Name = "EnemyBar" .. index
+ 	gui.Size = EnemyBars.Size
+ 	gui.StudsOffsetWorldSpace = Vector3.new(0, EnemyBars.Lift, 0)
+-	gui.AlwaysOnTop = false
++	gui.AlwaysOnTop = true -- (2026-10-07) never hidden by hats / guns / props; walls hide it by line of sight
+ 	gui.LightInfluence = 0
+ 	gui.MaxDistance = EnemyBars.MaxDistance
+ 	gui.ResetOnSpawn = false
+@@ -334,6 +348,21 @@
+ end
+ 
+ type Candidate = { Id: number, Attachment: Attachment, Fraction: number, Rank: number }
++
++-- (2026-10-07) Whether the map hides `position` from `eye` (characters, bars and effects never do). Without a
++-- map (Studio specs) nothing does.
++local function blocked(self: EnemyBars, eye: Vector3, position: Vector3): boolean
++	local map = Workspace:FindFirstChild("ActiveMap")
++	if map == nil then
++		return false
++	end
++	local params = self._ray
++	params.FilterType = Enum.RaycastFilterType.Include
++	params.FilterDescendantsInstances = { map }
++	local direction = position - eye
++	local result = Workspace:Raycast(eye, direction * 0.97, params)
++	return result ~= nil
++end
+ 
+ function EnemyBars.Step(self: EnemyBars, frame: FrameInfo)
+ 	local store = self._store
+@@ -382,26 +411,34 @@
+ 			if not onScreen or point.Z <= 0 then
+ 				continue
+ 			end
+-			if frame.Aiming then
+-				local body = attach(id, if squid then "SquidBody" else "Chest") or anchor
+-				local aim = camera:WorldToViewportPoint(body.WorldPosition)
+-				local distance = (Vector2.new(aim.X, aim.Y) - viewport / 2).Magnitude / viewport.Y
+-				if aim.Z > 0 and distance < EnemyBars.AimRadius and distance < bestAim then
+-					bestAim = distance
+-					aimed = id
+-				end
++			if blocked(self, eye, position) then
++				continue -- (2026-10-07) behind a wall
+ 			end
++			-- (2026-10-07) aimed at: under the crosshair (AimAssist), or near it while the reticle says hostile
++			local body = attach(id, if squid then "SquidBody" else "Chest") or anchor
++			local aim = camera:WorldToViewportPoint(body.WorldPosition)
++			local distance = (Vector2.new(aim.X, aim.Y) - viewport / 2).Magnitude / viewport.Y
++			local radius = if frame.Aiming then EnemyBars.AimRadius else EnemyBars.AimAssist
++			if aim.Z > 0 and distance < radius and distance < bestAim then
++				bestAim = distance
++				aimed = id
++			end
+ 			local hurt = self._hurtAt[id]
+-			local recent = hurt ~= nil and now - hurt <= EnemyBars.Linger
++			local lastAim = self._aimedAt[id]
++			local recent = (hurt ~= nil and now - hurt <= EnemyBars.Linger)
++				or (lastAim ~= nil and now - lastAim <= EnemyBars.AimLinger)
+ 			table.insert(candidates, {
+ 				Id = id,
+ 				Attachment = anchor,
+ 				Fraction = clamp01(entry.HP / math.max(entry.MaxHP, 1)),
+-				Rank = if recent then now - (hurt :: number) else math.huge,
++				Rank = if recent then now - math.max(hurt or -math.huge, lastAim or -math.huge) else math.huge,
+ 			})
+ 		end
+ 	end
+ 	self._aimed = aimed
++	if aimed ~= nil then
++		self._aimedAt[aimed] = now
++	end
+ 	-- the shown set: the aimed enemy first, then the most recently hurt
+ 	local wanted: { [number]: Candidate } = {}
+ 	table.sort(candidates, function(a: Candidate, b: Candidate): boolean
+@@ -525,6 +562,7 @@
+ 		end
+ 	end
+ 	self._aimed = nil
++	table.clear(self._aimedAt) -- (2026-10-07)
+ end
+ 
+ export type Inspection = {

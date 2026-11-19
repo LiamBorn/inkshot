@@ -1,0 +1,24 @@
+--- before/Remotes.lua	2026-10-14 19:10:00
++++ after/Remotes.lua	2026-10-14 19:24:46
+@@ -85,6 +85,11 @@
+ 	RequestMapVote         = c2s("MapVoteRequest", "RotationService", 5, 2, "Vote for one of the offered maps while the vote is open (changeable until it locks)."),
+ 	RequestSwitchSlot      = c2s("SwitchSlotRequest", "WeaponService", 12, 10, "Make weapon slot 1-3 (primary / secondary / utility) active."),
+ 	RequestReload          = c2s("ReloadRequest", "WeaponService", 4, 4, "Reload the slot's magazine from the ink tank (R / ButtonX / reload button)."),
++	-- (2026-10-14, GameplayNew quick melee) WeaponService/Melee; no result words (Damage/NoClientDamage)
++	RequestMelee           = c2s("MeleeRequest", "WeaponService", 3, 2, "Quick Melee (F / R3 / MELEE): a gun-butt swing starts at ClientTime; the server lands it MeleeConfig.WindUp later."),
++	-- (2026-10-14, GameplayNew slide; reference/gameplay_new_live/slide) the client started a slide: MovementValidationService
++	-- grants its speed envelope (Shared/Movement/Slide rules, a server cooldown); refusals are silent.
++	RequestSlide           = c2s("ClientReady", "MovementValidationService", 4, 2, "Slide (C / LB / SLIDE) started: the movement checks allow its burst (empty payload table; Shared/Movement/Slide rules, server cooldown)."),
+ 	RequestSaveLoadout     = c2s("SaveLoadoutRequest", "InventoryService", 4, 1, "Save loadout 1-4 (weapons per slot, special, skins); validated against ownership."),
+ 	RequestSelectLoadout   = c2s("SelectLoadoutRequest", "InventoryService", 5, 2, "Equip loadout 1-4 (applies on the next spawn)."),
+ 	-- (2026-10-14, Equip frame v2; reference/equip_frame_v2/PLAN.md §10.2) the Equip frame's 4 slots for the next spawn of this
+@@ -102,6 +107,9 @@
+ 	-- (weapon showroom, 2026-10-08) StoreService: Robux skin bundles (Shared/Config/BundleCatalog); answered on Notify
+ 	-- (StoreResult / StoreCatalog / GiftReceived).
+ 	RequestStorePurchase   = c2s("StorePurchaseRequest", "StoreService", 2, 1, "Buy or gift a Robux skin bundle; the server validates it, prompts the developer product and grants it from ProcessReceipt."),
++	-- (2026-10-14, GameplayNew emote session; reference/gameplay_new_live/emote) the emote wheel: EmoteService validates it
++	-- (its own schema) and replicates it as the Player attributes Emote + EmoteAt; cosmetic only.
++	RequestEmote           = c2s("EmoteRequest", "EmoteService", 4, 2, "Emote wheel: Index 1-6 plays that emote, 0 stops it; EmoteService checks deployed / alive / kid form / 1 s apart and replicates it as Player attributes Emote + EmoteAt."),
+ 
+ 	-- Server -> Client ------------------------------------------------------------------------
+ 	MatchStateChanged      = s2c("MatchStateChanged", "MatchService", "Match phase changes and timers."),

@@ -1,0 +1,12 @@
+--- before/Contracts.spec.lua	2026-10-11 20:43:19
++++ after/Contracts.spec.lua	2026-10-11 20:49:20
+@@ -137,7 +137,8 @@
+ 			t.expect(RotationConfig.Enabled).toBe(true)
+ 			t.expect(RotationConfig.VoteDuration).toBe(10)
+ 			t.expect(RotationConfig.VoteOptions).toBe(3)
+-			t.expect(RotationConfig.VoteEarlyLock).toBe(1.5) -- (Chat 39) every human voted: lock 1.5 s later
++			t.expect(RotationConfig.VoteEarlyLock).toBe(1.5) -- (Chat 39) the reveal's read time (the early lock's delay when on)
++			t.expect(RotationConfig.VoteLockWhenAllVoted).toBe(false) -- (2026-10-11, user request) the vote always runs its full time
+ 			t.expect(RotationConfig.MinTeamSize).toBe(5) -- 5 v 5 bots (user decision 2026-10-04, was 8)
+ 			t.expect(RotationConfig.MaxPlayers >= 2 * RotationConfig.MinTeamSize).toBe(true)
+ 			t.expect(RotationConfig.ResultsDuration > 0).toBe(true)

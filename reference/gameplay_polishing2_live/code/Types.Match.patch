@@ -1,0 +1,14 @@
+--- Types.Match.before.lua	2026-10-07 16:54:37
++++ Types.Match.lua	2026-10-07 16:54:37
+@@ -102,6 +102,11 @@
+ 	-- win / loss / draw base of the reward by it; nil = the whole round (results from older producers).
+ 	PlayedSeconds: number?,
+ 	Participation: number?,
++	-- (2026-10-07, Gameplay Polishing, additive; MatchService fills them on every row) the combatant's splats whose
++	-- finishing hit was a head hit, and its "Dominating" streaks (Shared/Modes/KillRewards); the reward adds their
++	-- coins
++	Headshots: number?,
++	Dominations: number?,
+ }
+ 
+ export type TeamResult = {

@@ -1,0 +1,84 @@
+--- LobbyController.before.lua	2026-10-05 22:19:06
++++ LobbyController.lua	2026-10-05 22:13:19
+@@ -15,6 +15,9 @@
+ 	  Coins    (Figma Group 367 lobby, 2026-10-05) the lobby's coin counter follows the profile
+ 	           (LobbyScreen:SetCurrency; gems show 0, the game has none); GAMEMODES, PASS and the + buttons
+ 	           are "soon" like Inventory
++	  Loadouts (Figma Group 357, 2026-10-05) the LOADOUTS screen's big render shows the equipped loadout's
++	           primary, so the avatar steps out there as in the editor and the shop (LoadoutScreen HasPreview);
++	           its + buttons and emote wheel are "soon" (notices on that screen)
+ 	Settings: K / gamepad Start (and the lobby's settings button) open the existing settings panel
+ 	(UIController:OpenMenu("Settings"); the old menus run in their settings-only mode). Escape is never
+ 	bound (Roblox's menu only). The flow is the pure LobbyFlow; data comes through ProfileAdapter (profile
+@@ -304,6 +307,8 @@
+ 	local text = what .. " - coming soon"
+ 	if shownScreen == Keys.UiScreens.LobbyScreen and lobbyBinder ~= nil then
+ 		lobbyBinder:Notice(text, nil)
++	elseif shownScreen == Keys.UiScreens.LoadoutScreen and loadoutsBinder ~= nil then
++		loadoutsBinder:Notice(text, nil)
+ 	elseif shownScreen == Keys.UiScreens.LoadoutEditScreen and editBinder ~= nil then
+ 		editBinder:Notice(text, nil)
+ 	elseif shownScreen == Keys.UiScreens.WeaponShopScreen and shopBinder ~= nil then
+@@ -396,6 +401,12 @@
+ 	return nil
+ end
+ 
++-- (Group 357) the loadout screen shows a big weapon render of its own: no avatar to show or turn there
++local function ownsPreview(screen: string?): boolean
++	local binder = loadoutsBinder
++	return screen == Keys.UiScreens.LoadoutScreen and binder ~= nil and binder.HasPreview
++end
++
+ local function showScreen(screen: string?)
+ 	if screen == shownScreen then
+ 		return
+@@ -403,8 +414,11 @@
+ 	local previous = shownScreen
+ 	shownScreen = screen
+ 	if view ~= nil then
+-		-- the editor and the shop show their own big weapon: the avatar steps out of the shot meanwhile
+-		view:SetAvatarVisible(screen ~= Keys.UiScreens.LoadoutEditScreen and screen ~= Keys.UiScreens.WeaponShopScreen)
++		-- the editor and the shop show their own big weapon: the avatar steps out of the shot meanwhile; so does
++		-- the loadout screen when its design has a render of its own (Group 357)
++		view:SetAvatarVisible(
++			screen ~= Keys.UiScreens.LoadoutEditScreen and screen ~= Keys.UiScreens.WeaponShopScreen and not ownsPreview(screen)
++		)
+ 	end
+ 	if screen == nil then
+ 		if previous ~= nil then
+@@ -539,11 +553,12 @@
+ 	end
+ 	-- screens
+ 	showScreen(p.Screen)
+-	-- (Chat 38) turning the avatar: on the lobby and loadout screens (the avatar shows there), not under
+-	-- the settings panel, not while deploying; LB / RB do nothing else on those two screens
++	-- (Chat 38) turning the avatar: on the lobby and loadout screens (the avatar shows there; not on a loadout
++	-- screen with its own render, Group 357), not under the settings panel, not while deploying; LB / RB do
++	-- nothing else on those two screens
+ 	if lobbyView ~= nil then
+ 		local shown = shownScreen
+-		local onAvatar = shown == Keys.UiScreens.LobbyScreen or shown == Keys.UiScreens.LoadoutScreen
++		local onAvatar = shown == Keys.UiScreens.LobbyScreen or (shown == Keys.UiScreens.LoadoutScreen and not ownsPreview(shown))
+ 		lobbyView:SetTurnEnabled(p.Lobby and onAvatar and not settingsOpen and flow.Deploy == "Idle", onAvatar)
+ 	end
+ 	if lobbyBinder ~= nil and shownScreen == Keys.UiScreens.LobbyScreen and flow.Deploy == "Idle" then
+@@ -1216,7 +1231,10 @@
+ 	local loadoutGui = UiScreens:WaitFor(Keys.UiScreens.LoadoutScreen)
+ 	local editGui = UiScreens:WaitFor(Keys.UiScreens.LoadoutEditScreen)
+ 	local shopGui = UiScreens:WaitFor(Keys.UiScreens.WeaponShopScreen)
+-	local closeArt = if loadoutGui ~= nil then Common.find(loadoutGui, "Screen.CloseBtn") else nil
++	-- the lobby's settings button wears a close button's art: the loadout screen's (Group 326) or, since Group 357
++	-- has a BACK button instead, the shop's identical one
++	local closeArt = (if loadoutGui ~= nil then Common.find(loadoutGui, "Screen.CloseBtn") else nil)
++		or (if shopGui ~= nil then Common.find(shopGui, "Screen.CloseBtn") else nil)
+ 	if lobbyGui ~= nil then
+ 		lobbyBinder = LobbyScreen.new(lobbyGui, {
+ 			Open = function(screen: string)
+@@ -1240,6 +1258,7 @@
+ 			Back = function()
+ 				dispatch({ Kind = "Back" })
+ 			end,
++			Soon = soon, -- (Group 357) the + buttons and the emote wheel
+ 		})
+ 	end
+ 	if editGui ~= nil then

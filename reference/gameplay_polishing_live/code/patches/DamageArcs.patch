@@ -1,0 +1,192 @@
+--- code/received/DamageArcs.lua	2026-10-06 16:52:09
++++ code/new/DamageArcs.lua	2026-10-06 16:53:28
+@@ -12,8 +12,13 @@
+ 	overlap) placed on the ring and rotated toward its source every frame (DamageArcModel.screenAngle from
+ 	the camera: right for the turning third-person camera, kid or squid). Intensity (accumulated damage)
+ 	scales the arc's size and opacity; a hit pops it. At most DamageArcModel.Max arcs (pooled instances).
++	(2026-10-06, Figma Gameplay Polishing) options.Indicator: the designer's incoming-shot arrow (the
++	GameplayHUDScreen's IncomingShot.Indicator, an ImageLabel drawn for the top of the ring, tip outward) is
++	the arc instead of the ink crescent: one copy per source in its own colours, at its design size (its "DW" /
++	"DH" attributes, design pixels of the 1080 p screen), centred on the ring and turned toward the source the
++	same way, faded with its ImageTransparency.
+ 
+-		DamageArcs.new(screenRoot) -> Overlay
++		DamageArcs.new(screenRoot, options?) -> Overlay   options = { Indicator: ImageLabel? }
+ 		:OnDamage(attackerId?, source, color, amount, now)
+ 		:Step(frame)   frame = { Now, Camera: Camera?, Origin: Vector3?, Locate: ((id) -> Vector3?)?, Dt }
+ 		:SetVisible(visible)   :Clear()   :Inspect()   :Destroy()
+@@ -30,8 +35,13 @@
+ 	Locate: ((combatantId: number) -> Vector3?)?, -- live positions of attackers
+ }
+ 
++export type Options = {
++	Indicator: ImageLabel?, -- (2026-10-06) the designer's arrow replaces the ink crescent
++}
++
+ type Slot = {
+-	Group: CanvasGroup,
++	Group: GuiObject, -- the crescent's CanvasGroup, or the indicator copy (an ImageLabel)
++	Image: ImageLabel?, -- the indicator copy (faded with ImageTransparency)
+ 	Scale: UIScale,
+ 	Inks: { Frame },
+ 	Gradients: { UIGradient },
+@@ -198,6 +208,7 @@
+ 	group.Parent = layer
+ 	return {
+ 		Group = group,
++		Image = nil,
+ 		Scale = scale,
+ 		Inks = inks,
+ 		Gradients = gradients,
+@@ -209,12 +220,58 @@
+ 	}
+ end
+ 
++-- (2026-10-06) One copy of the designer's indicator, `size` in layer units (the layer's side is 1).
++local function buildImageSlot(layer: Frame, index: number, indicator: ImageLabel, size: Vector2): Slot
++	local image = Instance.new("ImageLabel")
++	image.Name = "Arc" .. index
++	image.BackgroundTransparency = 1
++	image.BorderSizePixel = 0
++	image.Image = indicator.Image
++	image.ImageColor3 = indicator.ImageColor3
++	image.ImageRectOffset = indicator.ImageRectOffset
++	image.ImageRectSize = indicator.ImageRectSize
++	image.ResampleMode = indicator.ResampleMode
++	image.ScaleType = Enum.ScaleType.Stretch
++	image.AnchorPoint = Vector2.new(0.5, 0.5)
++	image.Size = UDim2.fromScale(size.X, size.Y)
++	image.Position = UDim2.fromScale(0.5, 0.5)
++	image.ImageTransparency = 1
++	image.Visible = false
++	image.ZIndex = 1
++	local scale = Instance.new("UIScale")
++	scale.Parent = image
++	image.Parent = layer
++	return {
++		Group = image,
++		Image = image,
++		Scale = scale,
++		Inks = {},
++		Gradients = {},
++		Arc = nil,
++		Angle = 0,
++		ColorKey = "",
++		PopAt = -math.huge,
++		Hits = 0,
++	}
++end
++
++-- The indicator's size in layer units: its design size ("DW" / "DH" attributes, 1080 p design pixels) over the
++-- layer's side (LayerScale of the 1080 design height); the Figma arrow's 218.5 x 72 without them.
++function DamageArcs.indicatorSize(indicator: Instance): Vector2
++	local width = indicator:GetAttribute("DW")
++	local height = indicator:GetAttribute("DH")
++	local w = if type(width) == "number" and width > 0 then width else 218.5
++	local h = if type(height) == "number" and height > 0 then height else 72
++	local side = G.LayerScale * 1080
++	return Vector2.new(w / side, h / side)
++end
++
+ local function lerpAngle(from: number, to: number, alpha: number): number
+ 	local difference = (to - from + math.pi) % (2 * math.pi) - math.pi
+ 	return from + difference * alpha
+ end
+ 
+-function DamageArcs.new(screenRoot: Instance): Overlay
++function DamageArcs.new(screenRoot: Instance, options: Options?): Overlay
+ 	local layer = Instance.new("Frame")
+ 	layer.Name = "DamageArcs"
+ 	layer.BackgroundTransparency = 1
+@@ -229,16 +286,27 @@
+ 	aspect.AspectRatio = 1
+ 	aspect.Parent = layer
+ 
++	local indicator = if options ~= nil then options.Indicator else nil
+ 	local beads, drips, gloss = pieces()
+ 	local left, top, right, bottom = boxOf({ beads, drips, gloss })
+ 	local box = { left, top, right, bottom }
+-	-- the group's centre in ring coordinates (it turns about the ring centre with its arc)
++	-- the group's centre in ring coordinates (it turns about the ring centre with its arc); the indicator's
++	-- centre sits on the ring itself
+ 	local centreX, centreY = (left + right) / 2, (top + bottom) / 2
++	if indicator ~= nil then
++		centreX, centreY = 0, -G.Radius
++		layer:SetAttribute("Indicator", indicator.Image)
++	end
+ 
+ 	local model = DamageArcModel.new()
+ 	local slots: { Slot } = {}
++	local indicatorSize = if indicator ~= nil then DamageArcs.indicatorSize(indicator) else nil
+ 	for index = 1, DamageArcModel.Max do
+-		table.insert(slots, buildSlot(layer, index, beads, drips, gloss, box))
++		if indicator ~= nil and indicatorSize ~= nil then
++			table.insert(slots, buildImageSlot(layer, index, indicator, indicatorSize))
++		else
++			table.insert(slots, buildSlot(layer, index, beads, drips, gloss, box))
++		end
+ 	end
+ 	layer.Parent = screenRoot
+ 
+@@ -323,9 +391,11 @@
+ 			local key = arc.Color:ToHex()
+ 			if key ~= slot.ColorKey then
+ 				slot.ColorKey = key
+-				local sequence = UiFx.ShadeSequence(arc.Color, 0.3)
+-				for _, gradient in slot.Gradients do
+-					gradient.Color = sequence
++				if #slot.Gradients > 0 then
++					local sequence = UiFx.ShadeSequence(arc.Color, 0.3)
++					for _, gradient in slot.Gradients do
++						gradient.Color = sequence
++					end
+ 				end
+ 			end
+ 			local group = slot.Group
+@@ -335,8 +405,16 @@
+ 			group.Rotation = math.deg(a)
+ 			-- intensity: size and opacity; a hit pops it (not with reduced motion)
+ 			local pop = if reduced then 0 else math.clamp(1 - (now - slot.PopAt) / POP_TIME, 0, 1)
+-			slot.Scale.Scale = 0.82 + 0.3 * arc.Intensity + POP_SCALE * pop * pop
+-			group.GroupTransparency = 1 - alpha * (0.5 + 0.5 * arc.Intensity)
++			local transparency = 1 - alpha * (0.5 + 0.5 * arc.Intensity)
++			local image = slot.Image
++			if image ~= nil then
++				-- the designer's arrow keeps its design size at mid strength (0.96 .. 1.1, + the pop)
++				slot.Scale.Scale = 0.9 + 0.2 * arc.Intensity + POP_SCALE * pop * pop
++				image.ImageTransparency = transparency
++			else
++				slot.Scale.Scale = 0.82 + 0.3 * arc.Intensity + POP_SCALE * pop * pop;
++				(group :: CanvasGroup).GroupTransparency = transparency
++			end
+ 			if not group.Visible then
+ 				group.Visible = true
+ 			end
+@@ -363,16 +441,25 @@
+ 		for _, slot in slots do
+ 			local arc = slot.Arc
+ 			if arc ~= nil and slot.Group.Visible then
++				local image = slot.Image
++				local transparency = if image ~= nil then image.ImageTransparency else (slot.Group :: CanvasGroup).GroupTransparency
+ 				table.insert(rows, {
+ 					Key = arc.Key,
+ 					Angle = math.floor(math.deg(slot.Angle) + 0.5),
+ 					Intensity = math.floor(arc.Intensity * 100 + 0.5) / 100,
+-					Transparency = math.floor(slot.Group.GroupTransparency * 100 + 0.5) / 100,
++					Transparency = math.floor(transparency * 100 + 0.5) / 100,
+ 					Color = arc.Color:ToHex(),
++					Image = if image ~= nil then image.Image else nil,
+ 				})
+ 			end
+ 		end
+-		return { Count = #rows, Arcs = rows, Visible = visible, Origin = if origin ~= nil then tostring(origin) else nil }
++		return {
++			Count = #rows,
++			Arcs = rows,
++			Visible = visible,
++			Origin = if origin ~= nil then tostring(origin) else nil,
++			Indicator = if indicator ~= nil then indicator.Image else nil,
++		}
+ 	end
+ 
+ 	function self.Destroy(_self: Overlay)

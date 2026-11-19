@@ -1,0 +1,54 @@
+--- before/AvatarConfig.lua	2026-11-06 22:28:47
++++ after/AvatarConfig.lua	2026-11-06 22:40:11
+@@ -104,6 +104,51 @@
+ 		PresentWearerMaxWait = 20,
+ 	},
+ 
++	-- (2026-11-06, live audit; reference/live_audit_2026-11-06/fixes/bot_avatars) Bots never wear items whose
++	-- assets fail to load for everyone (AvatarService/AssetVetting).
++	--   * Pooled looks lose deny-listed catalog items. This runs in AvatarPool's background loop.
++	--     CheckItems stays false: GetProductInfo answers HTTP 400 for valid off-sale items (14 of the 15 items it
++	--     flagged among 127 friends' avatars on 11-06 rendered fine), and Roblox already leaves truly
++	--     moderated items out of a build.
++	--   * Built bot templates lose accessories whose mesh / texture is deny-listed, missing or of the wrong asset
++	--     type. Example: Roblox's "Brown Hair" 62234425 uses the MESH 81504106 as its texture. This runs in the
++	--     build job.
++	-- Neither layer runs on a bot's spawn path. Lookups are cached once per id per server, MaxPerMinute shared,
++	-- MaxPerLook per look, waited for at most Timeout s. An unanswered lookup keeps the item (fail open).
++	-- Players' own avatars are not touched. Enabled = false is the rollback (the old behaviour).
++	AssetVetting = {
++		Enabled = true,
++		CheckItems = false, -- no GetProductInfo lookups for catalog items (see above); deny-listed ones always go
++		CheckContent = true, -- look built accessories' content up (deny-listed ones always go)
++		LegacyContentOnly = true, -- only legacy "http://www.roblox.com/asset/?id=" content is looked up
++		MaxPerMinute = 60,
++		MaxPerLook = 16,
++		Timeout = 2,
++		-- Seen failing for everyone in the WIP logs (10-17 .. 11-07). They are dropped without a lookup.
++		-- Mesh ids used as textures: 81504106 ("Brown Hair" 62234425), 413143035 ("KittyEars - MP").
++		-- The rest are moderated ("Asset is not approved for the requester").
++		DenyIds = {
++			81504106,
++			413143035,
++			1565204,
++			1588533,
++			1593591,
++			1593733,
++			1608490,
++			1621084,
++			1625491,
++			1657047,
++			1668310,
++			1705275,
++			1739562,
++			1775687,
++			1821394,
++			6652573611,
++			7152939724,
++			113749057944064,
++		},
++	},
++
+ 	-- Generated avatars (the Default template; bots and players only when Roblox avatars cannot be
+ 	-- fetched): plain R15 bodies with colours picked deterministically from a seed.
+ 	Generated = {

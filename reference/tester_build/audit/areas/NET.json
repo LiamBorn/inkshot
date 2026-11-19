@@ -1,0 +1,288 @@
+{
+ "key": "NET",
+ "area": "NET: netcode, security / anti-cheat, performance and stability, live-vs-Studio differences, errors in logs",
+ "now": [
+  "Anti-cheat: SecurityService and SuspicionModel score every rejected request in four classes (Lag, Noise, Plausibility, Integrity). Since the 2026-10-12 live fix, lag-type reports alone stop at Watch: NonEvidenceCap 45 and a LagArtefacts list that is never promoted (SecurityConfig:212, 229-250). Throttle, Ignore and Kick need evidence. They are enforced only on live servers (SecurityConfig:271 EnforceInStudio=false; SecurityService:587-589), and the real kick refuses to run in Studio (SecurityService:112-118). Ignore still lets movement, aim, settings and MapReady through (SecurityConfig:281-291).",
+  "Movement validation: the server samples every combatant, bots included, each tick (MovementValidationService:327-335, 421-435). It allows up to 3 s of catch-up after a stall and pulls a player back after 2 s of sustained over-speed. A carried CTF flag drops only on ShouldDropCarried (MovementValidationService:528-534). The flight check reports Medium Movement.Flight every HoverTime (1.5 s) while a combatant hovers more than 3 studs up without falling (MovementValidator:1136-1160; PlayerConfig:216-217).",
+  "Shots: FireValidator gives burst credit after a hiccup (BurstSeconds 1) and carries the shot origin forward along the shooter's motion (LeadPoint) for jump pads and falls (FireValidator:111-121, 160-176). Lag compensation is now - ClientTime + 0.05 s, capped at 0.3 s (FireValidator:192-195; NetworkConfig:32; WeaponConfig:122).",
+  "Map handshake and streaming: clients send MapReady, and Loading or spawns wait for it with a cap. The Studio console showed 'Loading held 1.15 s until every player's client had the map'. Characters are Persistent (CharacterService.KeepStreamed), so far enemies no longer replay their spawn pop.",
+  "Remotes: every client-to-server message has a token bucket (Remotes:55-114). The busy UI paths pace themselves on the client: EquipSender, LobbyController SAVE_SPACING 1.0, MapController MIN_PICK_INTERVAL, and LobbyLeave tokens. Admin DebugCommands are sent only after the server sets IsAdmin (AdminController:6-8, 1164-1167).",
+  "Diagnostics: DiagnosticsController sends FPS, ping and graphics quality every 30 s (DiagnosticsController:56-70, 201-214). AnalyticsService keeps that data in memory only, and nothing reads it. The HUD shows 'vN (BETA) \u2022 country \u2022 ping ms' (GameplayHUDNew:2145-2171).",
+  "Phone scaling that already exists: paint has High, Medium and Low tiers (4, 2 and 1 EditableImage pages), Medium by default on touch, with a decal fallback (PaintVisualConfig:28-73; SurfaceCanvas:93-118). FX tiers follow the Roblox graphics level, and Automatic gives Medium (FXConfig:124). Movement keeps full speed down to 0.2 s frames (WorldConfig MaxFrameDt). Characters have an LOD table (CharacterVisualConfig:325).",
+  "Live boot on desktop (Player log 2026-10-17 19:33, place 116196356143708): 31 client units booted in 85 ms, 21 screens bound in 1.7 s, loading screen done in 10.0 s (the MinSeconds floor), 418 UI assets preloaded with 2 failed, and no game script errors. The audit's 52 audio-preload errors are gone. The same boot in Studio today took 26.5 s ('13.65 Join', 'bound 21 ... in 15.9 s', 'Pictures timed out').",
+  "Live settings still wrong: Players.MaxPlayers and PreferredPlayers are both 60, against RotationConfig.MaxPlayers 20. BundleCatalog TestBundle ProductId and GiftProductId are both 0 (BundleCatalog:60-61)."
+ ],
+ "findings": [
+  {
+   "id": "NET-1",
+   "kind": "fix",
+   "title": "Run the owed live checks for the 2026-10-12 netcode fixes before testers join",
+   "detail": "These fixes only show their real behaviour on a live server with real ping: lag that never kicks, the Ignore allow-list, stall tolerance with the flag kept, jump-pad shot carry, burst credit, the MapReady handshake, Persistent characters and full speed at low frame rates. Studio never enforces and never kicks. The build with these fixes has been published (the 2026-10-17 live log shows the 21-screen build), but none of the checks owed in FIXES.md is recorded as done. Do one live session with the owner account, an alt account and one phone. (a) Give the alt about 300 ms of delay and 2% loss (macOS Network Link Conditioner) for 3 full matches; the server log (F9 > Server) must show at most 'is now Watch' and no 'sustained limit' pull-backs. (b) On TestingMap, shoot and throw during jump-pad launches; the hits must count. (c) Carry a CTF flag through a 2-3 s freeze: no snap-back and no drop. (d) On the phone at 15-20 fps, movement runs at full speed. (e) Start a round on a slow device: no fall-guard put-backs. (f) Far enemies don't re-pop. (g) The alt sees every image (even the owner's preload had 2 failures). (h) At 250 ms, hits on a strafing target register. (i) Run the Security, Weapons, Character and QA/RemoteFuzz integration specs in Play mode. Write the results into reference/live_audit_2026-10-12.",
+   "evidence": "reference/live_audit_2026-10-12/FIXES.md 'Live checks owed'; SecurityConfig:271 EnforceInStudio=false; SecurityService:112-118 (realKick refuses Studio), :587-589; ~/Library/Logs/Roblox/0.743.0.7431134_20261017T193303Z_Player_df440_last.log ('bound 21 designer screen(s)', '418 UI asset(s) ... (2 failed)')",
+   "priority": "P0",
+   "effort": "M",
+   "why_testers": "Only live servers run the code that can freeze a tester's gun, drop their flag or disconnect them. One false Throttle, Ignore or Kick under home-Wi-Fi ping ruins that tester's session and their feedback.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The claim is real, but it describes a verification gap, not a defect in the code. The 2026-10-12 live fixes are in WIP and match the citations. Their gameplay behaviour has never been checked on a live server with real ping. A short dry run with the owner, an alt and a phone before outside testers join is the right call. I rate it P1, not P0: no live failure has been seen, and the code caps lag-only scores below Throttle. If the dry run shows a kick, freeze or snap-back, that result becomes a P0.\n\nCorrections to the claim:\n1. Item (i) is not \"never done\". FIXES.md records Play-mode runs on 2026-10-12: Character/Integration 3/0, RemoteFuzz 5/0, ExploitSimulations 12/0 with lag off (2 test-setup failures under 0.2 s lag) and Weapons/Integration 35/0. Re-running is still worthwhile because gameplay code has changed since (for example the 2026-10-14 slide edit to MovementValidator, reference/gameplay_new_live/slide/).\n2. The audio check already passes in practice: the 2026-10-17 live log has no audio 403 errors.\n3. That live session was about 10 minutes of lobby admin commands. Fly was refused with \"You aren't in the round\", so no match was played, and none of the gameplay checks (a)-(h) were exercised live.\n4. Item (a) should also watch the categories that can still escalate. Movement.Flight, Movement.Teleport, Bomb.Origin and Bomb.Rate are Plausibility class: Hard, multiplier 1, not in LagArtefacts and not under NonEvidenceCap. They are the remaining way an honest laggy player could reach Throttle, Ignore or Kick.\n5. Fold in two other \"owed by the user\" items from FIXES.md: join from a second account, and set Max Players to 20 (it still reads 60).",
+    "corrected_evidence": "- reference/live_audit_2026-10-12/FIXES.md: \"Live checks owed after publishing\" list. The same file's \"Play-mode integration specs\" section records Security/Weapons/Character/RemoteFuzz already run in Studio Play mode on 2026-10-12.\n- Per-area owed lists, none marked done: reference/live_fix_security/CHANGES.md:124, live_fix_shots/CHANGES.md:131, live_fix_movement/CHANGES.md:189, live_fix_mapready/CHANGES.md:98, live_fix_streaming/CHANGES.md:135, live_fix_cleanups/CHANGES.md:64.\n- ReplicatedStorage.Shared.Config.SecurityConfig:\n  - :271 EnforceInStudio = false\n  - :212 NonEvidenceCap = 45, below Throttle Enter 50 (:262)\n  - :229-250 LagArtefacts\n  - :151-152 and :168-169: Movement.Flight, Movement.Teleport, Bomb.Rate and Bomb.Origin are Plausibility (Hard, uncapped, :130)\n  - :290 MapReady is in Ignore.Allowed\n- ServerScriptService.Server.Services.SecurityService:\n  - :112-118 realKick returns early when RunService:IsStudio()\n  - :587-589 IsEnforcing is false in Studio unless EnforceInStudio is set\n  - :601 Admit skips Throttle/Ignore when not enforcing\n- Live log ~/Library/Logs/Roblox/0.743.0.7431134_20261017T193303Z_Player_df440_last.log, place 116196356143708 (the WIP place's own PlaceId per execute_luau):\n  - \"bound 21 designer screen(s)\"\n  - \"preloaded 418 UI asset(s) in 9.7 s (2 failed)\"\n  - zero AssetDelivery 403 lines\n  - only lobby and admin commands, with \"[Admin] refused: You aren't in the round\"\n  - no match played\n- execute_luau (Edit, read-only): Players.MaxPlayers = 60. This is still the owed Game Settings change; RotationConfig.MaxPlayers is 20."
+   }
+  },
+  {
+   "id": "NET-2",
+   "kind": "fix",
+   "title": "Set the server size to 20 (Players.MaxPlayers is 60)",
+   "detail": "Players.MaxPlayers and PreferredPlayers are both 60. Roblox fills a server up to its preferred size before it opens another, so a scheduled session of 25-40 testers all lands in one server. RotationRules.PickTeam then falls back to 'every team' once the teams are full, giving rounds of 13v13 to 20v20 humans, plus bots before they are swapped out. That is on maps whose MaxPlayers attribute is 8 (TidewaterPlaza, TestArena), with crowded spawns and one server CPU for everyone. The fix is a setting: Game Settings > Places > WIP > Max Players = 20, or the size you choose, matched in RotationConfig.MaxPlayers.",
+   "evidence": "execute_luau (Edit): Players.MaxPlayers=60, PreferredPlayers=60; RotationConfig:87 MaxPlayers=20; RotationRules:94-96 (open = teams when none has room); ServerStorage.Maps TidewaterPlaza/TestArena MaxPlayers=8; FINDINGS.md item 2, still open",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "A play session where everyone joins at once would otherwise be one overloaded 30-player server with lopsided teams, not the 10v10 the game is tuned for.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The setting mismatch is real, but the claimed effect is wrong: rounds can never reach 13v13 to 20v20 humans. execute_luau (Edit) confirms Players.MaxPlayers=60 and PreferredPlayers=60, against RotationConfig.MaxPlayers=20 (RotationConfig:87). PickTeam does fall back to \"every team\" (RotationRules:94-96), but a second cap stops the round growing. Both rotation modes set their size to the rotation's: TeamDeathmatchMode:181 and CaptureTheFlagMode:202 use MaxPlayers = RotationConfig.MaxPlayers. MatchMachine._rosterCapacity (2337-2343) uses that size, and MatchMachine.AddParticipant (2606-2607) returns \"Full\" once the roster, bots included, holds 20. At 10v10 humans, RotationMachine.Deploy (1534-1554) finds no bot to remove on the chosen team, AddParticipant refuses, and Deploy returns (false, \"Full\"). A round is therefore at most 20 combatants. The real effect of a 60-player server: with more than 20 testers in one server, everyone past the 20th stays in the lobby. Each SPAWN press shows \"The round is full\" (LobbyFlow:111), and there is no queue: a slot goes to whoever presses first after someone leaves. The fix is unchanged and small (S): Game Settings > Places > WIP > Max Players = 20, matching RotationConfig.MaxPlayers. Players 21+ then get a new server with bots. Priority P1 because it is a one-line setting to do before testers and only matters when more than ~20 testers join at once; for a session of 25-40 testers at the same time it is effectively P0 for the overflow players. Side note, not verified as a defect: TidewaterPlaza and TestArena still carry MaxPlayers=8 attributes. The rotation does not appear to use them (5v5 minimum by design), but up to 20 combatants share spawns there.",
+    "corrected_evidence": "execute_luau (Edit): Players.MaxPlayers=60, PreferredPlayers=60; ServerStorage.Maps TidewaterPlaza/TestArena MaxPlayers=8, TestingMap=20. RotationConfig:87 MaxPlayers=20. TeamDeathmatchMode:181 / CaptureTheFlagMode:202 MaxPlayers = RotationConfig.MaxPlayers. MatchMachine:2337-2343 _rosterCapacity = Mode.MaxPlayers; MatchMachine:2606-2607 AddParticipant returns \"Full\" at roster >= 20 (bots included). RotationMachine.Deploy:1534-1554 passes the \"Full\" refusal back. RotationRules:87-104 PickTeam fallback (harmless because of the cap). LobbyFlow:111 Full = \"The round is full\". /Users/liamsantos/Roblox Splatoon/reference/live_audit_2026-10-12/FINDINGS.md item 2 and FIXES.md:22 (still owed by the user; the \"30 v 30\" wording there is also wrong for the same reason)."
+   }
+  },
+  {
+   "id": "NET-3",
+   "kind": "add",
+   "title": "Choose a closed-test anti-cheat mode, and tell a player when the server is limiting them",
+   "detail": "Kick is on for live servers. Throttle and Ignore drop requests silently: an ignored player cannot shoot, deploy, respawn early or quit, and nothing on screen says why. For a closed test with trusted testers, either set Actions.Kick.Enabled=false, which keeps scoring and logs 'would kick ... (kicks are disabled)', or set Enabled=false for log-only scoring. The server still rejects every invalid request either way. Add a Notify toast ('Connection unstable \u2014 some actions are being limited') when a player's level reaches Throttle, and send level changes and would-kicks to the telemetry in NET-5 so false positives are found and tuned instead of silently ejecting testers.",
+   "evidence": "SecurityConfig:259-265 (Levels), :281-299 (Ignore.Allowed, Kick.Enabled=true); SecurityService:292-312 (kick / 'would kick' path), :595-612 (Admit drops silently); reference/live_audit_2026-10-12/FINDINGS.md item 1",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A tester whose gun stops working with no message reports 'the game broke'. A tester who gets kicked may not come back."
+  },
+  {
+   "id": "NET-4",
+   "kind": "fix",
+   "title": "Bots trip Movement.Flight on TidewaterPlaza; honest players standing in the same spots would be flagged",
+   "detail": "In one Studio CTF round on TidewaterPlaza, four bots (combatants 1, 5, 7, 10) were reported as 'airborne 2.4-5.6 s, 5.5-8.6 studs up, no fall'. The bots' own server-side movement accepts those spots, so somewhere on the map the validator's ground probe and the movement driver disagree. My guess, not checked: flag stands or props the probe doesn't count as walkable ground. A player standing there gets a Medium Movement.Flight every 1.5 s. That is Plausibility, which counts as hard evidence, and it also drops a carried flag through ShouldDropCarried. By my rough estimate from the config, staying there leads to Throttle in about 20 s, Ignore in about 40 s and a kick in about 75 s. Fix: add the root position to the Flight report detail, run a soak (DevTools.Perf.SoakProbe) to list the spots, then fix the probe's walkable rule or the map parts. A spec should pin that bots produce 0 Flight reports per round.",
+   "evidence": "Studio console this session: '[Security] Medium Movement.Flight x1 from server: combatant 10: airborne 3.9s, 5.7 studs up, no fall' (also combatants 1, 5, 7); MovementValidator:1136-1160 (bots are checked too: ServerDriven only skips lines 788 and 1085); PlayerConfig:216-217 HoverTime 1.5 / HoverMinHeight 3; SecurityConfig:151 Movement.Flight = Plausibility",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A tester camping a ledge would be throttled, frozen or kicked, and a CTF carrier would lose the flag for no visible reason.",
+   "verdict": {
+    "real": false,
+    "confidence": "high",
+    "note": "Partly true: bots did log Movement.Flight in this session's console. The rest of the claim does not hold up against the code. A player standing still is never flagged, because M2 clears the hover clock before HoverTime runs out. Bots and players also use the same ground probe as the validator, so there is no separate walkable rule for the two to disagree on. The reported airborne times (2.4-5.6 s) cannot come from a fixed spot on the map; they point to missing server samples, most likely Studio frame hitches. Bot reports have no effect on anything. What is left is harmless log noise plus an optional small hardening, not a P1 for testers.",
+    "corrected_priority": "P2",
+    "corrected_evidence": "1) Standing still is exempt. MovementValidator:1138-1141 (M2) sets AirSince = nil once the root has not moved for FrozenSeconds = 1 (SecurityConfig:332). HoverTime is 1.5 (PlayerConfig:216), so a still root never builds up hover time. The claim's \"a player standing there gets a Medium Flight every 1.5 s, then Throttle at about 20 s and a kick at about 75 s\" chain cannot start.\n2) There is no second walkable rule. The motor that moves both players and bots (CharacterDriver, used by BotBody:6,103) finds ground with GroundProbe.Probe using the same FootProbeRadius, WalkableNormalY and ClearStepThreshold (MovementCore:356-365 and 406-415) as the validator's sample (MovementValidationService:180-189). Ground a bot stands on is ground to the validator too.\n3) The durations show missing samples, not a bad spot. sampleAll observes every combatant on each 30 Hz tick (WorldConfig:23; MovementValidationService:327-335 and 428-435). Every branch of the flight check either reports at the first tick past 1.5 s or resets AirSince (MovementValidator:1138-1163). Steady sampling would therefore report about 1.5 s, never 2.4 / 3.2 / 3.9 / 5.6 s. Those values mean no sample arrived for about 1-4 s, which is a server frame gap. MovementCore:542 simulates at most MaxFrameDt = 0.2 s of any long frame (WorldConfig:20), so a bot that was mid-air when a hitch started has barely fallen when sampling resumes, hence \"no fall\". This session was clearly overloaded: UiScreens took 15.9 s to bind, the UI preload took 9.4 s and the map was confirmed 11 s late. Studio play also runs client and server in one process, so a client stall stalls the server too. The fourth report came right after LiamBorn deployed.\n4) The reports are rare, not tied to a place. serverCounts is a running total (SecurityService:394-395), and the log prints at most once every 5 s per category (SecurityConfig:303). So x1, x2, x3, x5 means about 5 reports in the whole round across 10 bots. A bot stuck on a spot would report again every 1.5 s (AirSince is reset after each report at MovementValidator:1158), and the count would climb fast.\n5) Bot reports change nothing. ReportViolation is called with player = nil, which only logs. IsTrusted always returns true and ShouldDropCarried always returns false for bots (MovementValidationService:514-534). No production code listens to Flagged; only specs do. BotMatch.spec:318 already allows up to 4 bot movement flags per match.\n6) Live players are unlikely to hit this. After a server hitch the server reads the client's real position, which has already fallen or landed, because the client keeps running in its own process. A client hitch freezes the root on the server, and M2 covers that. In Studio, nothing is enforced: EnforceInStudio is false (SecurityConfig:271) and Studio never kicks.\nOptional P2 hardening (effort S): restart the hover clock when more than about 0.5 s has passed since the track's previous sample (keep a LastSampleTime), and/or skip the Flight check for ServerDriven tracks. Adding the root position to the Flight detail would make any future report easy to place. A soak on TidewaterPlaza could confirm the hitch explanation, but that is an inference from the durations, not something run here."
+   }
+  },
+  {
+   "id": "NET-5",
+   "kind": "add",
+   "title": "Persist tester telemetry (FPS, ping, device, security events, errors)",
+   "detail": "AnalyticsService keeps client diagnostics, server health and security events in memory only. GetClientDiagnostics, GetServerHealth and GetRecentEvents have no caller anywhere, nothing hooks ScriptContext.Error, and nothing uses Roblox AnalyticsService:LogCustomEvent. Everything is lost when the server closes, so after the test nobody can say which tester ran at 18 fps on which phone, who reached Throttle, or which errors happened. Add a per-server summary written every 5 min and at BindToClose: PlaceVersion, JobId, map/mode per round, server FPS (min and average), and per player device type, FPS min/avg, ping avg, security level peak with top categories, and error counts. Store it in a 'TesterTelemetry' DataStore, or as LogCustomEvent / funnel events visible in Creator Hub. Forward client script errors through a rate-limited remote, and add device type to ReportClientDiagnostics. Show the live data on an admin dashboard page.",
+   "evidence": "AnalyticsService:76-102 (in-memory counts / ring), :124-137, :196-232; script_grep: GetServerHealth / GetRecentEvents / GetClientDiagnostics only appear in AnalyticsService; no ScriptContext.Error hook (only a comment in Shared.Utilities.Signal:60); DiagnosticsController:56-70 (no device field)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers report 'it lagged'. Without numbers tied to their device and session, the team can't act on it."
+  },
+  {
+   "id": "NET-6",
+   "kind": "fix",
+   "title": "Measure server CPU with bots on a live server; TestingMap's 10v10 doubles the load that was cut for performance",
+   "detail": "On 2026-10-04 the bot fill went from 8v8 to 5v5 'for performance'. TestingMap was later set to MinTeamSize 10, which is 20 bots: each runs nav, perception raycasts and the server movement driver, and the validator samples every combatant every tick. No live server measurement is on record (the Perf tools RoundScenario and SoakProbe are Studio-only; Chat 37 measured 8v8 in Studio). Roblox server CPUs are slower than this Mac. Run one 10v10 TestingMap round and one 5v5 TidewaterPlaza round on a live server and read F9 > Server Stats or Scripts (heartbeat, per-service time), or the server-health log from NET-5. Pass bar: server heartbeat at or above 50 Hz with no frames over 100 ms. If it fails, lower TestingMap's MinTeamSize for the test.",
+   "evidence": "RotationConfig:17-21 (5v5 for performance), :72 (TestingMap MinTeamSize = 10); ServerStorage.DevTools.Perf.RoundScenario:3-5 (Studio-only, measured 8v8); MovementValidationService:327-335 (samples every combatant)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A server running below tick rate makes every player rubber-band and miss shots: the worst first impression for a shooter.",
+   "verdict": {
+    "real": true,
+    "confidence": "medium",
+    "corrected_priority": "P1",
+    "note": "The claim holds as a risk that has not been measured, not as a proven defect. It is a cheap check (effort S) and should be done before testers. Confirmed against the code:\n- 5v5 is the default, cut from 8v8 \"for performance\" (RotationConfig:17-19, 86).\n- TestingMap is in the normal rotation with MinTeamSize 10, so 20 bots (RotationConfig:72).\n- Testers will get it: there are 3 maps and VoteOptions is 3, so TestingMap is on every ballot (RotationConfig:69-73, 82).\n- Nothing can measure a live server today. PerfProbe is off by default (PerfProbe:30), and AnalyticsService:BeginCapture is only called from the Studio DevTools (PerfBridge:52, StressScenario:369, SoakProbe:162). The client DevBridge is Studio-only (DiagnosticsController:8). No script reads Stats heartbeat or physics time.\n\nTwo parts of the claim are overstated:\n1. The movement validator does not run every frame. It runs every 1/30 s: TICK = 1/WorldConfig.ServerTickRate (30), with an accumulator in the Heartbeat handler (MovementValidationService:112, 428-435).\n2. \"Only Chat 37's 8v8\" is wrong. A 20-bot TestingMap Studio playtest is on record: bot tick averaged 3.4 ms, p95 4.5 ms, and 14 % of ticks went over the 4 ms budget (reference/map_bots/CHANGES.md:64-71; BotConfig:116). The bot Scheduler also defers optional work such as perception once the budget is spent (Scheduler:8, 169). Under load the bots get worse at reacting rather than stalling the server.\n\nEven if a live server CPU is about twice as slow, the Studio numbers leave room within a 33 ms tick. So it should not be P0. But nobody has seen live-server heartbeat with 20 bots plus paint, validation, projectiles and up to 20 clients replicating. A struggling server would hurt hit registration for every tester in the lobby. The fix is a one-round F9 Server Stats check on a live server, or adding a lightweight server heartbeat log.",
+    "corrected_evidence": "- RotationConfig:17-19 and :86: MinTeamSize 5 \"for performance\".\n- RotationConfig:72: TestingMap MinTeamSize = 10, so 20 bots.\n- RotationConfig:82: VoteOptions 3 with 3 maps, so TestingMap is always on the ballot.\n- MovementValidationService:112 and :428-435: the validator runs at 30 Hz (WorldConfig.ServerTickRate = 30), not every frame. sampleAll loops over all combatants at :327-335.\n- BotConfig:116 and Scheduler:8, :169: bot budget is 4 ms per 30 Hz tick, and optional work is deferred once it is spent.\n- reference/map_bots/CHANGES.md:64-71: Studio measurement on TestingMap with 20 bots. Bot tick averaged 3.4 ms, p95 4.5 ms, 14 % of ticks over budget. This is Studio only, with no live-server number.\n- PerfProbe:30: off by default.\n- AnalyticsService:BeginCapture is only called from ServerStorage.DevTools.Perf: PerfBridge:52, StressScenario:369 and SoakProbe:162 (all Studio DevBridge).\n- RoundScenario:3-5 and :13 are Studio-VM only.\n- No live heartbeat or Stats telemetry exists: grepping for HeartbeatTime, PhysicsStepTime and ServerHealth found nothing."
+   }
+  },
+  {
+   "id": "NET-7",
+   "kind": "fix",
+   "title": "Do a performance and memory pass on a real low-end phone",
+   "detail": "No phone has been measured since the big visual features landed. All ~20 characters are now Persistent (always streamed in, so all puppets stay bound), bots wear real avatar clones, paint uses 2 EditableImage pages plus CPU mirrors on Medium, and the HUD, death screen and VFX packs are heavy. The streaming fix itself said 'watch phone frame time' (owed). Play 3 full matches, including a 10v10 TestingMap round, on a low-end Android and an older iPhone, and record FPS, memory (F9 > Memory) and crashes. Pass bar: at least 30 fps in fights and no crash or out-of-memory over 3 matches. If it fails, default touch devices to the Low paint and FX tiers (PaintVisualConfig DefaultQualityTouch, FXConfig.AutoQuality.Default) and cap avatar-clone detail on touch.",
+   "evidence": "reference/live_fix_streaming/CHANGES.md 'Live checks owed' item 4; PaintVisualConfig:43-73 (Medium = 2 pages), :73 DefaultQualityTouch = 'Medium'; FXConfig:124 AutoQuality Default = 'Medium'; live log 2026-10-17: 54 'Wrap-deformer fetching meshes' warnings (avatar layered clothing)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Phone testers are part of the brief. A game that stutters or crashes on their device produces no useful gameplay feedback.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The claim holds as a verification gap, not as a proven defect. I checked every cited fact in the live code. No phone measurement is recorded anywhere in reference/*/CHANGES.md. The only fps numbers there come from throttled Studio runs at about 6-15 fps. Nothing in the code shows that phones actually fail; the phone tester bar has simply never been measured.\n\nThe danger is real: a crash or out-of-memory on a phone would ruin a session. That would be P0 if confirmed, but it is unconfirmed, so this stays P1.\n\nTwo parts of the claim are guesses:\n- The suggested fix (Low by default on touch, a cap on avatar detail) is a mitigation idea, not something measured.\n- I could not see the 54 \"Wrap-deformer\" warnings: they are not in the current Studio console and not in any local note.\n\nTwo things the claim leaves out:\n- There is already a puppet LOD that limits per-frame CPU cost on crowded screens. It does not reduce the memory of the avatar meshes and textures.\n- Load times are already long on a desktop in Studio, so phones may struggle at load too.\n\nEffort is M: about half a day of device testing, plus S-size config changes if a device fails.",
+    "corrected_evidence": "Confirmed in code:\n- ServerScriptService.Server.Services.CharacterService.KeepStreamed:21 sets Mode = Persistent. It is applied to bots at CharacterService:396 and to players at CharacterService:190.\n- PaintVisualConfig:43-56: the Medium tier has MaxPages = 2. PaintVisualConfig:73 sets DefaultQualityTouch = \"Medium\". PaintRenderer:77-82 applies it when the device has touch and no keyboard.\n- PaintRenderer.SurfaceCanvas:149-150: each page has a 4 MB CPU mirror buffer (Width*Height*4) and a 1 MB stamp buffer, beside its 4 MB EditableImage. Medium on a phone is about 8 MB of EditableImage plus about 10 MB of Luau buffers.\n- FXConfig:124 sets AutoQuality Default = \"Medium\". FXController.Quality:24-41 falls back to that Default whenever the Roblox graphics level is Automatic, which it usually is on phones. No other code picks a tier by touch device: grepping \"TouchEnabled and not\" finds only PaintRenderer, InputController and AdminDashboard.HudEntry.\n- AvatarConfig:66-80 and :89-105: bots wear real random user avatars (AvatarPool) and the avatars of the humans' friends. Only Back accessories and oversized accessories are dropped (:36-46). There is no limit on layered clothing and none for touch devices.\n- CharacterVisualConfig:331: CullDistance = 800. The pose LOD lives in CharacterVisualController:1029-1045 and Puppet:1268-1282. It lowers how often puppets are posed; it does not reduce mesh or texture memory.\n- reference/live_fix_streaming/CHANGES.md:146-147, Live checks owed item 4: \"Watch phone frame time.\"\n- reference/death_vfx/CHANGES.md:102 also lists \"frame time in a 10v10 fight\" as still owed.\n\nStudio console from the last playtest, on a PC:\n- \"[UiScreens] bound 21 designer screen(s) ... in 15.9 s\"\n- \"preloaded 423 UI asset(s) in 9.4 s\"\n- \"LoadingScreen V2 ... 26.53 done\"\n- \"map confirmed by its client 11.00 s after it was added\"\n\nNot found: the 54 \"Wrap-deformer fetching meshes\" warnings from the live log of 2026-10-17. They are not in the current console or in any local note, so they cannot be confirmed here."
+   }
+  },
+  {
+   "id": "NET-8",
+   "kind": "polish",
+   "title": "Stop replicating StarterGui.UI.Drafts (17,041 instances) and unused Workspace dev models to every client",
+   "detail": "At server Init, UiTemplateService moves the whole StarterGui.UI folder into ReplicatedStorage.UITemplates, Drafts included. Drafts holds 17,041 of the folder's 23,449 instances (73%): about 48 parked old screens and imports that no client uses. Every client downloads and keeps them on join. Desktop live boots were fast (1.7 s to bind), but Studio's boot today spent 13.65 s in 'Join' and 15.9 s binding, and phones on cellular pay the same price. Fix at runtime only, leaving the place file as authored: in Relocate, move Drafts to ServerStorage before parenting the folder to ReplicatedStorage. Also move Workspace.Ivory_Squid_Rigged (315 instances, no script references it) to ServerStorage, as was done with the VFX pack on 2026-10-12.",
+   "evidence": "UiTemplateService:82-98 (Relocate moves the whole folder); execute_luau: StarterGui.UI = 23,449 descendants, Drafts = 17,041; Studio console '[LoadingScreen] V2 Liam: ... 13.65 Join ... 25.53 Pictures timed out' and '[UiScreens] bound 21 designer screen(s) from UITemplates in 15.9 s'; script_grep 'Ivory_Squid_Rigged': no matches",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A shorter join and less memory on phones, with no risk to gameplay."
+  },
+  {
+   "id": "NET-9",
+   "kind": "fix",
+   "title": "Plan for hotfixes during the test: migrate servers after each publish",
+   "detail": "Publishing a fix mid-test leaves old servers running old code. Profile schema bumps are frequent (v12 now), and an old server kicks any player whose profile a newer server already saved ('This server is out of date. Please rejoin'). The rejoin can land on the same old server. After every publish during the test, use Creator Hub 'Migrate to latest update' (or shut down all servers). Tell testers that the version number in the HUD ('vN (BETA)') is what they quote in reports.",
+   "evidence": "DataService.ProfileManager:663-664 (kick with Messages.FutureVersion); DataConfig:133; Migrations:525 (servers before v11 refuse v11 profiles); GameplayHUDNew:2163 (game.PlaceVersion shown)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers kicked in a loop after a hotfix think the game is broken, and reports without a build number can't be matched to code.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "corrected_evidence": "ProfileManager:654-664: when the stored profile's schema is newer than this server's and the server is not Studio, the load is refused, the lock is released and the player is kicked with Messages.FutureVersion (\"This server is out of date. Please rejoin to get the latest version.\", DataConfig:133). Migrations:71 sets CurrentVersion = 12. Steps v8->v12 were all added between 2026-10-13 and 2026-10-15 (Migrations:548-560), so the schema changes often, and Migrations:525 says servers before v11 refuse v11 profiles. GameplayHUDNew:2163, SettingsInkShot:1956, StageMapScreen:792 and LoadoutModel:921 all show \"v<game.PlaceVersion> (BETA)\". The code has no update or soft-shutdown handling: grep finds no MessagingService, no SoftShutdown and no PlaceVersion check on the server. Bootstrap:117 BindToClose leads to DataService Stop (DataService:301), which saves and releases every profile (ShutdownTimeout 25 s, DataConfig:96). Migrating or shutting down servers therefore does not lose data.",
+    "note": "Confirmed, with two narrowings. (1) The kick only happens when a mid-test publish raises Migrations.CurrentVersion and the player has already loaded (and saved) on a newer server. A publish that changes only code just leaves old servers running old code. Testers then keep hitting bugs that are already fixed and file confusing reports, so the advice still holds. The kick is skipped in Studio (`not self._isStudio`), so it never shows up in local playtests. (2) Data is safe in both cases. The kicked player's lock is released before the kick, and BindToClose saves every profile on shutdown. The fix is a process step, not code (effort S). Add a hotfix runbook line: after each publish during the test, run Creator Hub \"Migrate to latest update\" (it moves players to new servers; \"Shut down all servers\" ends matches abruptly). Avoid schema bumps during the test window if possible. Ask testers to quote the \"vN (BETA)\" string in reports. It already shows in the HUD, settings, map and loadout screens. An optional P2 follow-up would be an in-game \"new version available\" notice, which needs MessagingService and doesn't exist today. P1 is right because the step costs nothing and protects the quality of the feedback; it is not P0, because nothing breaks unless a hotfix is published mid-test."
+   }
+  },
+  {
+   "id": "NET-10",
+   "kind": "fix",
+   "title": "The Robux bundle card has no products on live: hide it for the test or create the products",
+   "detail": "On live, BundleCatalog TestBundle has ProductId and GiftProductId = 0, so Buy and Gift answer 'This bundle can't be bought yet'. Per the UI-preload notes, the bundle card pops up in the lobby on join. That is a paid offer that doesn't work, shown to every tester. Either hide the card and store buttons for the tester build, or create the two Developer Products and put their ids in BundleCatalog.",
+   "evidence": "BundleCatalog:60-61 (ProductId = 0, GiftProductId = 0); LobbyController.StoreButtons:102 NoProduct text; reference/ui_preload/CHANGES.md ('the bundle card still popped on join'); FIXES.md 'Still for the user'",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A dead Robux offer on first join looks broken or scammy and pulls attention away from gameplay.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "corrected_evidence": "ReplicatedStorage.Shared.Config.BundleCatalog:60-61 (TestBundle ProductId = 0, GiftProductId = 0; DisplayName \"TEST BUNDLE\", on sale 2026-10-08 for 100 days, so it is on sale today). Join popup: LobbyController:251 (joinPending = true on every join), LobbyController:1803-1814 (stepShowroom calls popDecision, and \"Show\" leads to openCard), popupContext:1769-1791 (Bundle = pickBundle(false)), MonetizationPackScreen.popDecision:136-150 (checks only pending, lobby, busy, intro, known and bundle ~= nil; nothing about Purchasable or ProductId). Server: StoreService.Store:344-348 (PriceRobux nil, Purchasable false, Giftable false when the ids are 0); Store:516-517 and 560-561 (NoProduct). What the tester sees: StoreButtons.restState:146-157 gives Unavailable when there is no price, so the price button reads \"SOON\" (show:668-671) and a press only shows \"This bundle opens soon\" (run:737-741), with no request sent. Gift: LobbyController.openGift:1406-1410 plays the Error sound and shows \"This bundle can't be gifted right now\". No switch turns the popup off (grep JoinPopup: none). Notes: reference/ui_preload/CHANGES.md:59 (\"the bundle card still popped on join\"); reference/live_audit_2026-10-12/FIXES.md:21-23 (Developer Products still owed by the user).",
+    "note": "Confirmed, with one correction to the detail. The card does pop for every tester on every join: joinPending starts true, and popDecision never checks whether the bundle can actually be bought. The only checks are on-sale and not-owned, and TestBundle is on sale until about 2027-01-16. Buy does not answer with the NoProduct line, though. With no price, StoreButtons rests in Unavailable, so the button reads \"SOON\", no request is sent, and a press shows the neutral \"This bundle opens soon\". Gift gives the error sound and \"This bundle can't be gifted right now\". Nothing can be charged and the card doesn't lie, so this is not P0 \"misleading paid content\". It is still a paid \"TEST BUNDLE\" offer that interrupts every join with buttons that do nothing, which hurts a gameplay-focused tester build, so P1 stands. Effort is S. Either add a switch on the popup (for example an attribute that stops the join popup and hides the lobby chest entry / Shop badge while any ProductId is 0), or have the owner create the two Developer Products and paste the ids into BundleCatalog:60-61. Owner decision: should testers see the monetization card at all?"
+   }
+  },
+  {
+   "id": "NET-11",
+   "kind": "polish",
+   "title": "Add FPS and a short server id to the HUD build/ping line",
+   "detail": "The HUD already shows 'vN (BETA) \u2022 country \u2022 ping ms', refreshed once a second. Add the client FPS (averaged over 1 s) and the first 6 characters of game.JobId. A tester's screenshot then names the build, the server (matching the NET-5 telemetry record) and the device performance at that moment. Optionally colour the ping green, amber or red at 120 and 250 ms.",
+   "evidence": "GameplayHUDNew:2145-2171 (stepVersion builds 'v' .. PlaceVersion .. ' (BETA)' \u2022 country \u2022 ping)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Turns every bug screenshot into a report the team can trace to a server and build."
+  },
+  {
+   "id": "NET-12",
+   "kind": "fix",
+   "title": "Clean up recurring log noise so real errors stand out",
+   "detail": "(1) At every match start, 'ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type' is logged 3 times. The id is in no script and in no asset property of the 33,039 instances I scanned. Guess: a runtime avatar or face asset. Find where it is requested, or load it as the right type. (2) A 10-minute live session logged 54 'Wrap-deformer fetching meshes resulted in error' warnings (layered clothing on avatar clones) and 2 'FMOD API error ... playSound' errors. Strip layered clothing on bot clones, or accept and filter it. (3) Bot Movement.Flight warnings, see NET-4. Then check Creator Hub > Analytics > Error Report once a day during the test.",
+   "evidence": "Studio console this session (3x 203785492 lines after '[MapController] map layout TIDEWATER PLAZA'); execute_luau scan of Workspace/ReplicatedStorage/ReplicatedFirst/StarterGui/ServerStorage/Lighting/StarterPlayer/SoundService/MaterialService: 0 hits; Player log 2026-10-17 (54 Wrap-deformer, 2 FMOD_RESULT:46)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "During a test the error report is the team's eyes. Noise hides the one error that matters."
+  },
+  {
+   "id": "NET-13",
+   "kind": "polish",
+   "title": "The bot nav graph builds synchronously on every map load (395 ms server freeze on TidewaterPlaza)",
+   "detail": "BotService rebuilds the nav graph each time a map loads, in one blocking step: TidewaterPlaza took 395 ms of work over 395 ms of wall time, TestArena 148 ms. On slower live server CPUs this freezes the whole server, including lobby walkers and the vote and results screens, for around half a second or more (my estimate) at every round change. Cache the graph per MapId for the server's lifetime (maps are static), or time-slice the build over frames.",
+   "evidence": "Studio console: '[BotService] nav graph for TidewaterPlaza: 4224 nodes ... 395 ms of work over 395 ms' and 'TestArena ... 148 ms of work over 148 ms'",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "A visible hitch at every round change makes the game feel unstable."
+  },
+  {
+   "id": "NET-14",
+   "kind": "polish",
+   "title": "Check hit registration for cross-region testers (lag compensation capped at 0.3 s)",
+   "detail": "The victim rewind is now - ClientTime + InterpolationDelay (0.05 s), capped at MaxLagCompensation 0.3 s. Testers far from the server (300-500 ms round trip) or with jitter may see their red hit flash with no damage number or confirmation. My guess, not measured: 0.05 s may also undercount Roblox's own interpolation of remote characters. Include a strafing-target check at 250 and 400 ms in NET-1. If misses show up, raise InterpolationDelay to 0.1 and the cap to 0.4 for the test, or ask testers to join servers in their own region.",
+   "evidence": "FireValidator:192-195 (ViewDelay clamp); NetworkConfig:32 MaxLagCompensation = 0.3; WeaponConfig:122 InterpolationDelay = 0.05; SecurityConfig:341-344 (RewindSlack never beyond MaxLagCompensation)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "'My shots don't register' is the most common shooter complaint, and it's hard to reproduce without the tester's ping."
+  }
+ ],
+ "assets": [
+  {
+   "type": "UI",
+   "name": "HUD build / ping line",
+   "trigger": "Always on in a match, refreshed once a second",
+   "look_or_sound": "Small grey line: 'vN (BETA) \u2022 US \u2022 84ms'. Planned: '\u2022 58 fps \u2022 a1b2c3' added, ping coloured green, amber or red",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "GameplayHUDNew:2145-2171 (no FPS or server id yet)"
+  },
+  {
+   "type": "UI",
+   "name": "'Connection unstable' toast",
+   "trigger": "The player's security level reaches Throttle or higher, or ping stays above 300 ms for 5 s",
+   "look_or_sound": "Amber pill under the top bar with a wifi icon: 'Connection unstable \u2014 some actions are being limited'. Holds 4 s, then shrinks into the ping line",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "SecurityService:326-365 (LevelChanged fires server-side only; nothing is sent to the client)"
+  },
+  {
+   "type": "SFX",
+   "name": "Connection warning chirp",
+   "trigger": "Plays with the 'Connection unstable' toast (at most once a minute)",
+   "look_or_sound": "Soft two-note descending blip, about 0.25 s, on the UI bus, quieter than hit sounds",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Kick / disconnect messages",
+   "trigger": "A security kick, a profile that can't load, a session lock lost, an out-of-date server",
+   "look_or_sound": "Roblox's disconnect dialog with the game's own text, e.g. 'You were disconnected because the server kept receiving requests it could not accept...' or 'This server is out of date. Please rejoin...'",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "SecurityConfig:296-298; DataConfig:130-134"
+  },
+  {
+   "type": "UI",
+   "name": "Loading screen slow-stage status lines",
+   "trigger": "Join, boot, save, lobby or pictures stages running long",
+   "look_or_sound": "Status under the ink bar: 'Joining the server...', 'Fetching your save...', then 'Your save is taking a while...' after 20 s",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "ReplicatedFirst.LoadingScreen:534-538"
+  },
+  {
+   "type": "UI",
+   "name": "Admin dashboard 'Server health' page",
+   "trigger": "An admin opens the dashboard (']') during the test",
+   "look_or_sound": "Table: server FPS and worst frame; one row per player with device, FPS avg/min, ping, security level and top 3 categories, 'would kick' count; last 20 errors. Same plate style as the dashboard's other pages",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "AnalyticsService:124-137 (data exists, no reader); SecurityService:574-583 GetSnapshot"
+  },
+  {
+   "type": "Other",
+   "name": "Tester telemetry record (DataStore or Creator Hub custom events)",
+   "trigger": "Every 5 min and at server close (BindToClose)",
+   "look_or_sound": "One JSON summary per server: PlaceVersion, JobId, rounds (map/mode), server FPS; per player device, FPS, ping, security peak, kicks, error counts",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "AnalyticsService in-memory only (lines 76-102)"
+  },
+  {
+   "type": "UI",
+   "name": "Map-ready hold on round start",
+   "trigger": "A new round's map is still arriving on a slow client",
+   "look_or_sound": "Loading phase waits (capped at 6 s) until each client confirms the map, so the intro never flies over empty sea",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "reference/live_fix_mapready/CHANGES.md; console 'Loading held 1.15 s until every player's client had the map'"
+  }
+ ],
+ "questions": [
+  "How many testers will play at the same time, and do you want them in one server or several? That decides Max Players (20 now in RotationConfig, 60 in Game Settings) and whether TestingMap's 10v10 stays.",
+  "For the closed test, should anti-cheat kicks stay on, or should it run log-only (Kick.Enabled=false or SecurityConfig.Enabled=false), so a false positive can't eject a tester while you review the logs?",
+  "Should the Robux bundle card and store buttons be hidden for testers, or will you create the two Developer Products now?",
+  "Where should tester telemetry go: Roblox Creator Hub custom events, a private DataStore that the admin dashboard reads, or both? Who will check Creator Hub > Analytics > Error Report each day of the test?",
+  "Should tester progress (coins, XP, unlocks in the live 'InkwaveProfiles' store) carry over to launch, or should the test use a separate store or be wiped afterwards?",
+  "Which devices must pass: which low-end phone and which gamepad (Xbox or PlayStation) do you have to test on before testers do?",
+  "Will you publish hotfixes during the test window? If so, are you OK with 'Migrate to latest update' (players are moved to new servers mid-match) after each one?"
+ ]
+}

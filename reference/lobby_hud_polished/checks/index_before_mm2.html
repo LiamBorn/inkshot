@@ -1,0 +1,416 @@
+<title>LobbyHUDNewPolished Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column with wide video rows, banded like the lobby itself: a navy header (the bar's #10131F),
+   lime for what's recommended (SPAWN's ink), the Loadout blue for links. Display = Fredoka (the game's face),
+   body = Nunito Sans, data = JetBrains Mono. */
+:root {
+  --bg: #eef2f8; --surface: #ffffff; --row: #f3f6fb; --line: #d5dce8; --fg: #121722; --fg2: #4a5466; --fg3: #737e95;
+  --band: #10131f; --band2: #1b2033; --band-fg: #f2f5fb; --blue: #1b6fd1; --lime: #3f7d00; --lime-bg: #eaf7d5; --lime-ink: #b2f02c;
+  --amber: #9a5800; --amber-bg: #fff0d8; --red: #c22e45; --red-bg: #fde6ea;
+  --shadow: 0 1px 2px rgba(18, 23, 34, .06), 0 6px 18px rgba(18, 23, 34, .07);
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0f18; --surface: #131a27; --row: #172030; --line: #253046; --fg: #e8edf6; --fg2: #a8b3c7; --fg3: #7c889f;
+  --band: #070a12; --band2: #121827; --band-fg: #f2f5fb; --blue: #74b4f5; --lime: #b2f02c; --lime-bg: #1d2b0b; --lime-ink: #b2f02c;
+  --amber: #f2b45a; --amber-bg: #33240d; --red: #ff7d90; --red-bg: #3a1720;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b0f18; --surface: #131a27; --row: #172030; --line: #253046; --fg: #e8edf6; --fg2: #a8b3c7; --fg3: #7c889f;
+  --band: #070a12; --band2: #121827; --band-fg: #f2f5fb; --blue: #74b4f5; --lime: #b2f02c; --lime-bg: #1d2b0b; --lime-ink: #b2f02c;
+  --amber: #f2b45a; --amber-bg: #33240d; --red: #ff7d90; --red-bg: #3a1720;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1140px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+.band { background: linear-gradient(180deg, var(--band2), var(--band)); color: var(--band-fg); }
+.band .wrap { padding-block: 42px 36px; }
+.eyebrow { font: 800 12.5px/1 var(--body); letter-spacing: .13em; text-transform: uppercase; color: var(--lime-ink); }
+h1 { font: 700 clamp(32px, 6vw, 54px)/1.05 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 66ch; font-size: 18px; margin: 0; color: #cdd5e4; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.fact { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; padding: 7px 13px; font-weight: 700; font-size: 15px; color: #dfe6f3; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; color: var(--lime-ink); }
+section { margin-top: 56px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 28px 0 8px; }
+.sub { color: var(--fg2); max-width: 72ch; margin: 0 0 18px; }
+p, ul, ol { max-width: 72ch; }
+li + li { margin-top: 4px; }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+a { color: var(--blue); }
+.note { color: var(--fg2); }
+
+/* videos and stills */
+.hero-video { margin-top: 18px; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); background: #000; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+.vcard .meta { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 6px; }
+figure { margin: 22px 0 0; background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { padding: 10px 16px 14px; color: var(--fg2); font-size: 15px; }
+.sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.sgrid figure { margin-top: 0; }
+figure.narrow { max-width: 620px; }
+
+/* tables */
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--mono); font-size: 13.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td b { font-weight: 800; }
+.star { color: var(--lime); font-weight: 800; }
+.pill { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.keep { background: var(--lime-bg); color: var(--lime); }
+.pill.rev { background: var(--amber-bg); color: var(--amber); }
+.pill.new { background: var(--row); color: var(--fg2); border: 1px solid var(--line); }
+.callout { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 14px 18px; margin-top: 16px; max-width: 80ch; }
+.callout b { font-family: var(--display); font-weight: 600; }
+pre { background: var(--band); color: #dfe6f3; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 500 13px/1.55 var(--mono); }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.toc a { text-decoration: none; font-weight: 700; font-size: 14px; color: #dfe6f3; background: rgba(255, 255, 255, .06); border-radius: 999px; padding: 6px 12px; }
+.toc a:hover, .toc a:focus-visible { background: rgba(178, 240, 44, .18); outline: none; }
+@media (max-width: 760px) { .vgrid, .sgrid { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · Lobby HUD · 2 Nov 2026 · your picks + 3 corrections + the top bar · not built yet</div>
+    <h1>LobbyHUDNewPolished in Roblox</h1>
+    <p class="lede">How your Figma frame <code>1256:83</code> (plus the Leaderboard <code>1443:69</code> and the TopBar <code>1522:1791</code> over it) will look, move and scale once it replaces today's lobby HUD. The videos are drawn from your own exported layers, with Roblox's own font files, over a real capture of the lobby. Your ★ picks are the plan, with your three corrections on top. Nothing in the game has changed yet.</p>
+    <div class="facts">
+      <div class="fact"><b>9</b>videos</div>
+      <div class="fact"><b>17</b>motions (M1–M17)</div>
+      <div class="fact"><b>12</b>effects</div>
+      <div class="fact"><b>4</b>device layouts</div>
+      <div class="fact"><b>3</b>corrections</div>
+    </div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#applied">Corrections</a><a href="#topbar">Top bar</a><a href="#look">The look</a><a href="#does">What it does</a><a href="#motion">Motion</a><a href="#effects">Effects</a><a href="#devices">Devices</a><a href="#picks">Your picks</a><a href="#decisions">Decisions</a><a href="#build">Building it</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="tour" style="margin-top:34px">
+    <h2>The tour</h2>
+    <p class="sub">Arriving: the full opening, the calm rest, hovering along the bar (the lit splat glides and takes each tab's ink), SPAWN's drips, a menu and Back, the party + "Soon!", and your top bar opening Settings.</p>
+    <div class="hero-video"><video id="v-tour" controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video></div>
+    <div class="vgrid">
+      <div class="vcard"><video id="v-half" controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+        <div class="meta"><h3>The same tour at half speed <span class="dur">41 s</span></h3><p>To study the opening and the glide.</p></div></div>
+      <div class="vcard"><video id="v-mm" controls playsinline preload="metadata" poster="videos/matchmaking.jpg" src="videos/matchmaking.mp4"></video>
+        <div class="meta"><h3>Matchmaking <span class="dur">17.8 s</span></h3><p>SPAWN → Gamemodes → 1v1, your restyled banner lands, docks over a menu, ✖ cancels, then MATCH FOUND! → TELEPORTING… → the wipe.</p></div></div>
+    </div>
+  </section>
+
+  <section id="applied">
+    <h2>Your corrections</h2>
+    <p class="sub">Your ★ picks became the plan, then you corrected three things. Every video and still on this page shows them.</p>
+    <ol>
+      <li><b>The row next to SPAWN is the party:</b> your headshot and the <b>+</b>, nothing else. The admin dashboard opens with <code>]</code>. Settings now has the top bar's gear (below), which answers D5. A new bundle still has no button of its own (D6).</li>
+      <li><b>The status line keeps your transparency:</b> #C9CBCF at 55 %, FPS at 75 %, no shadow. The FPS and ping warning colours use the same transparency.</li>
+      <li><b>The coins and gems bars are ×0.8</b> of the frame, from the bottom-left corner: numbers 31 px, bars 186 × 42.</li>
+    </ol>
+    <div class="sgrid">
+      <figure><img src="stills/square_row.jpg" alt="SPAWN with the two party squares: your headshot and the plus" loading="lazy"><figcaption>The party row at 2×: you and +.</figcaption></figure>
+      <figure><img src="stills/fixes_corner.jpg" alt="The coins and gems bars at 0.8 and the faint status line" loading="lazy"><figcaption>The smaller coins and gems bars (left) and the status line at your 55 % / 75 % (right).</figcaption></figure>
+    </div>
+    <figure><img src="stills/phone_touch.jpg" alt="The phone layout with dashed 44 point touch areas" loading="lazy"><figcaption>Phone: the dashed boxes are the 44 pt touch areas (invisible in game). The coins row sits 33 px higher so the two + areas don't overlap.</figcaption></figure>
+    <div class="callout"><b>Before the build, one thing only you can do.</b> For D9 (the server's city), turn on <b>Allow HTTP Requests</b> in Game Settings › Security and pick a geo-IP service whose terms allow use in a game with paid items. Until then the line shows your country, as today's version line does.</div>
+  </section>
+
+  <section id="topbar">
+    <h2>The top bar</h2>
+    <p class="sub">Your TopBar adds Settings, Playtime Rewards, Codes, News and Daily Rewards, plus an X. Its motion copies your recording. Your three rules are built in:</p>
+    <ol>
+      <li><b>Clicking Settings shows the whole bar</b>, as in your recording. At rest only the gear shows; hover says "See more". A click slides the gear one slot left, an X takes its place, and the other buttons pop in to its left.</li>
+      <li><b>The server line moves left so it never touches the bar.</b> It always sits 14 px left of the bar's edge, on the bar's centre line, and slides with the edge as the bar opens and closes.</li>
+      <li><b>The players list moves down while a name shows.</b> The name pill under a hovered button would cover the list's header, so the list drops 24 px while any name shows and comes back when it hides.</li>
+    </ol>
+    <div class="hero-video"><video id="v-topbar" controls playsinline preload="metadata" poster="videos/topbar.jpg" src="videos/topbar.mp4"></video></div>
+    <p class="note">Zoomed in on the top right (15.4 s): See more, open, every name, Codes → Soon!, off the bar, X closes, open again, Settings.</p>
+    <div class="sgrid" style="margin-top:18px">
+      <figure><img src="stills/topbar_states.jpg" alt="Five states of the top bar: at rest, open, a name showing, Soon, closed" loading="lazy"><figcaption>At rest, open, a name showing (the list sits 24 px lower), "Soon!", closed again.</figcaption></figure>
+      <figure><img src="stills/topbar_phone.jpg" alt="The top bar open on a phone, larger, with the server line moved left" loading="lazy"><figcaption>Phone: ×2.4 with buttons 44 pt apart; a tap shows the name for 1.4 s.</figcaption></figure>
+    </div>
+    <h3>What your recording shows</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Moment</th><th>What happens</th><th>Measured</th></tr></thead>
+      <tbody>
+        <tr><td>Hover the gear</td><td>a grey circle and a white "See more" pill</td><td class="num">≤ 1 frame</td></tr>
+        <tr><td>Click the gear</td><td>the buttons appear; the server line slides left</td><td class="num">19 ms · ~70 ms</td></tr>
+        <tr><td>Hover a button</td><td>its circle and its pill</td><td class="num">instant</td></tr>
+        <tr><td>Click X</td><td>the buttons vanish; the server line slides back</td><td class="num">~80 ms · ~120 ms</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Motion</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Moment</th><th>What moves</th></tr></thead>
+      <tbody>
+        <tr><td class="num">T1</td><td>Hover / select</td><td>grey circle fades in 0.08 s; the name pill drops 6 px and fades in, 0.12 s Cubic Out; it glides 0.09 s between buttons; the list moves down 24 px (0.16 s) and back 0.08 s after the name hides</td></tr>
+        <tr><td class="num">T2</td><td>Open</td><td>the dark pill grows from 34 to 194 px, 0.16 s Cubic Out; the gear slides with it; the X pops in after 0.04 s, then the other four right to left, 30 ms apart (×0.55 → 1, 0.14 s Back Out); the server line slides with the pill's edge</td></tr>
+        <tr><td class="num">T3</td><td>Close</td><td>the buttons fade in 0.08 s; the pill shrinks back, 0.14 s Cubic InOut; the gear and the server line slide back</td></tr>
+        <tr><td class="num">T4</td><td>Press</td><td>0.93 → 1.06 → 1 in 0.26 s; buttons not built yet shake ±10° and the pill reads "Soon!" for 1.35 s</td></tr>
+        <tr><td class="num">T5</td><td>Opening, quick pop, deploy, Equip frame</td><td>it moves with the top-right group</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Your recording's buttons appear in a single frame. The plan keeps that speed (everything under 0.2 s) but lets the eye follow the bar opening.</p>
+  </section>
+
+  <section id="look">
+    <h2>The look</h2>
+    <p class="sub">Your frame, drawn the way the importer draws a HUD: each section anchored to its own edge, FredokaOne for Fredoka Bold, uploaded pictures for the art, native frames for the dark squares and bars. The preview lines up with Figma's own render to within a few pixels.</p>
+    <figure><img src="stills/figma_vs_preview.jpg" alt="Figma's render of the frame beside the preview, matching" loading="lazy"><figcaption>Left: Figma's render of the frame (the Leaderboard sits over the frame on the page, so Figma leaves it out). Right: the preview with the same placeholders. The labels use FredokaOne for all five tabs (★ D4).</figcaption></figure>
+    <figure><img src="stills/today_vs_polished.jpg" alt="Today's live lobby beside the polished lobby" loading="lazy"><figcaption>Today's live lobby (LobbyHUDNew, a 10-30 capture) and this plan.</figcaption></figure>
+    <div class="tbl"><table>
+      <thead><tr><th>Part</th><th>Today (LobbyHUDNew)</th><th>LobbyHUDNewPolished</th></tr></thead>
+      <tbody>
+        <tr><td><b>Menu buttons</b></td><td>five jelly buttons, 156 × 160, titles Fredoka 35</td><td>an icon tab bar, 656 × 98: one tab lit (raised 24.5 px, an ink splat behind it), four at 27 %</td></tr>
+        <tr><td><b>SPAWN</b></td><td>308 × 145, title 50</td><td>250 × 111, title 40</td></tr>
+        <tr><td><b>Party</b></td><td>two 75 px slots above SPAWN</td><td>50 px dark squares right of SPAWN</td></tr>
+        <tr><td><b>Coins / gems</b></td><td>jelly counters, round +</td><td>dark bars, big icons, square textured + tiles, at ×0.8</td></tr>
+        <tr><td><b>Version line</b></td><td>bottom centre</td><td>a top-right <b>status line</b>: region, ping, FPS, version</td></tr>
+        <tr><td><b>Players list</b></td><td>removed (your 10-19 D4)</td><td><b>back</b>, top right, your row in white</td></tr>
+        <tr><td><b>Gear (K), Admin badge, bundle chest</b></td><td>top-right corner</td><td>not in your frame: K / Start open Settings, <code>]</code> the admin dashboard (D5, D6 open)</td></tr>
+        <tr><td><b>Banner</b></td><td>Figma <code>1160:242</code></td><td>your notched box <code>1443:102</code></td></tr>
+      </tbody>
+    </table></div>
+    <h3>Every tab lit</h3>
+    <figure class="narrow"><img src="stills/tabs_lit.jpg" alt="The bar with each of the five tabs lit in its own ink" loading="lazy"><figcaption>LOADOUT is lit at rest, as drawn. Hover or pad focus moves the light; it takes each tab's own ink (★ D2) and the badges stay at full strength on dim tabs (★ D3).</figcaption></figure>
+  </section>
+
+  <section id="does">
+    <h2>What every part does</h2>
+    <p class="sub">Everything each button does today stays. The new parts are the players list and the status line.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Part</th><th>In this plan</th></tr></thead>
+      <tbody>
+        <tr><td><b>SPAWN</b> · F · pad X</td><td>Opens Gamemodes (today's matchmaking switch, <code>SpawnAction = "Matchmaking"</code>). With <code>"Deploy"</code>: the Equip frame first, then the deploy wipe; between rounds the press is queued (SPAWNING…).</td></tr>
+        <tr><td><b>Loadout · Inventory · Gamemodes</b></td><td>Open their minimal frames as today (no wipe, 10-29). The tab lights as it is pressed.</td></tr>
+        <tr><td><b>Shop · Pass</b></td><td>The "coming soon" frame, as today.</td></tr>
+        <tr><td><b>Badges</b></td><td>Real counts (Loadout new items or "!", Inventory crates + consumables, Shop new bundles), cleared when the screen opens.</td></tr>
+        <tr><td><b>Your square / + square</b></td><td>Your headshot (no action) / "Soon!" until parties exist.</td></tr>
+        <tr><td><b>Top bar gear</b> <span class="pill new">top bar</span></td><td>At rest it opens the bar; then its Settings button opens Settings with today's open wipe (10-13). K and pad Start still work.</td></tr>
+        <tr><td><b>Playtime Rewards · Codes · News · Daily Rewards</b> <span class="pill new">top bar</span></td><td>"Soon!" in the name pill until their screens exist (D22). News has your Figma design 926:295; Codes can open FinalSettings' Redeem Code once that's built.</td></tr>
+        <tr><td><b>Admin dashboard</b></td><td><code>]</code> (admins play on PC).</td></tr>
+        <tr><td><b>Bundle offer</b></td><td>No button in your frame; new bundles show on the Shop badge (D6, open).</td></tr>
+        <tr><td><b>Coins + / gems +</b></td><td>Shake + "Soon!" (the gems bubble sits to the right; the coins row is above it).</td></tr>
+        <tr><td><b>Banner ✖</b></td><td>Cancels the search. In the pad path above the row, no key cap (10-21 D18).</td></tr>
+        <tr><td><b>Players list</b></td><td>Everyone in the server, most wins first (the <code>Wins</code> attribute, synced since 10-12). Top 4 + you (★ D7). ▶ slides it away (★ D8).</td></tr>
+        <tr><td><b>Status line</b></td><td>Region, ping (every 1 s), FPS (averaged over 1 s), version (★ D9–D12). Display only.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout"><b>Gamepad.</b> SPAWN is selected first. ▼ goes to Shop and ◀ ▶ run along the bar; ▲ comes back. ▶ from SPAWN reaches the party +; ▲ from it reaches the banner's ✖ while a search can be cancelled. ▲ from SPAWN (or from the ✖) selects the top bar's gear: A opens it, ◀ ▶ move along it, B closes it. ◀ from SPAWN is coins +, then ▼ gems +. The pad's View button toggles the players list. The select look is the hover look, with no glyphs.</div>
+  </section>
+
+  <section id="motion">
+    <h2>Motion</h2>
+    <p class="sub">Today's choreography refitted to the new frame. Splats use the 1/4-speed ink look (10-09); hover and press feedback run at full speed. At rest only SPAWN moves (10-12).</p>
+    <div class="vgrid">
+      <div class="vcard"><video id="v-deploy" controls playsinline preload="metadata" poster="videos/deploy.jpg" src="videos/deploy.mp4"></video>
+        <div class="meta"><h3>Deploy <span class="dur">14 s</span></h3><p>The Equip frame with the HUD stepped back (SPAWN pulses), the deploy exit, the match, and the full opening when you come back.</p></div></div>
+      <div class="vcard"><video id="v-players" controls playsinline preload="metadata" poster="videos/players.jpg" src="videos/players.mp4"></video>
+        <div class="meta"><h3>Players and status <span class="dur">18 s</span></h3><p>A player joins, wins change, your row moves, someone leaves, ▶ tucks the list away; FPS and ping turn yellow, then red.</p></div></div>
+      <div class="vcard"><video id="v-cur" controls playsinline preload="metadata" poster="videos/currency.jpg" src="videos/currency.mp4"></video>
+        <div class="meta"><h3>Coins, gems and badges <span class="dur">14.4 s</span></h3><p>Coins +250 with the flip and count-up, gems +15 with a twinkle, the + buttons' "Soon!", badges landing, punching and clearing.</p></div></div>
+      <div class="vcard"><video id="v-console" controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+        <div class="meta"><h3>Console <span class="dur">19.4 s</span></h3><p>The TV-safe area, the D-pad along the bar, the party +, the banner's ✖, coins and gems +, then up to the top bar.</p></div></div>
+    </div>
+
+    <h3>M1 · The full opening (about 1.9 s)</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>t (s)</th><th>Part</th><th>Motion</th></tr></thead>
+      <tbody>
+        <tr><td class="num">0.00</td><td>Bar</td><td>rises 150 px and fades in; 0.45 s Back Out</td></tr>
+        <tr><td class="num">0.10 / 0.18 / 0.26</td><td>Icons: Shop / Inventory + Gamemodes / Loadout + Pass</td><td>ink splat land at 1/4 speed (×0.2 → 1.12 → 1, ±24°) with a ring and 5 drops in each tab's ink; labels fade in 0.25 s later</td></tr>
+        <tr><td class="num">0.42</td><td>The lit splat · SPAWN</td><td>the splat drops in (0 → 1.15 → 1), its glow fades in · SPAWN lands with a lime ring and 8 drops</td></tr>
+        <tr><td class="num">0.50 / 0.58</td><td>Coins / gems</td><td>slide in 90 px from the left (0.35 s Cubic Out); the numbers count up from 0 over 0.6 s</td></tr>
+        <tr><td class="num">0.55</td><td>Status line</td><td>fades in, 0.4 s</td></tr>
+        <tr><td class="num">0.60 → 0.96</td><td>Players list</td><td>header, then rows 0.06 s apart, slide in 40 px from the right; your row last, with a small pop</td></tr>
+        <tr><td class="num">0.62 / 0.70 / 0.78</td><td>Squares</td><td>drop in, one after another</td></tr>
+        <tr><td class="num">0.86</td><td>SPAWN title</td><td>stamps ×1.35 → 0.95 → 1</td></tr>
+        <tr><td class="num">1.10 +</td><td>Badges</td><td>drop in, 0.06 s apart</td></tr>
+        <tr><td class="num">2.00</td><td>SPAWN shine</td><td>the first sweep, then one every 2 s</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Every other motion</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Moment</th><th>What moves</th></tr></thead>
+      <tbody>
+        <tr><td class="num">M2</td><td>Back from a menu</td><td>the quick pop: each group ×0.15 → 1 in 0.26 s Back Out, 0–0.09 s apart</td></tr>
+        <tr><td class="num">M3</td><td>Rest</td><td>SPAWN breathes ±1.6 % every 2.2 s and shines every 2 s; one badge nudges every 6 s; a + shine every 8 s. The status values change once a second with no motion.</td></tr>
+        <tr><td class="num">M4</td><td>Hover / pad focus on a tab</td><td>the lit splat glides to it (0.26 s Back Out), stretching like taffy (up to ×1.3 wide) and settling with a ±7 % wobble; its ink cross-fades to the new tab's. The icon goes 27 % → 100 % and rises 24.5 px, the label turns white (0.16 s). Off the bar, the light glides back to LOADOUT after 0.5 s.</td></tr>
+        <tr><td class="num">M5</td><td>Press a tab</td><td>0.93 → 1.06 → 1 in 0.26 s, an ink ring and 6 drops, then the menu opens</td></tr>
+        <tr><td class="num">M6</td><td>SPAWN hovered</td><td>×1.06, 4 px up; the two drips stretch ×1.6, let go and fall behind the bar, 1.4 s a cycle (your 10-12 pick)</td></tr>
+        <tr><td class="num">M7</td><td>SPAWN pressed</td><td>squash 1.1 × 0.86, a damped wobble, a lime ring and 10 drops; "Deploy" mode stamps SPAWNING with cycling dots</td></tr>
+        <tr><td class="num">M8</td><td>Squares</td><td>hover ×1.08 and brighter; press dip; + shakes ±10° and shows "Soon!"</td></tr>
+        <tr><td class="num">M9</td><td>Coins / gems</td><td>count-up 0.6 s, the coin flips twice, a gold ring, "+250" rises beside the bar; the gem punches ×1.22 and twinkles</td></tr>
+        <tr><td class="num">M10</td><td>Badges</td><td>land; a change punches ×1.32; "9+"; "!" for Loadout; dry away at 0</td></tr>
+        <tr><td class="num">M11</td><td>Banner</td><td>today's B1–B12 on your box: ink-splat land, dots and ticking clock, ✖ jelly, red CANCELLED shake, lime MATCH FOUND! with a band along your box, TELEPORTING…, ×0.8 dock over menus</td></tr>
+        <tr><td class="num">M12</td><td>Players list</td><td>joins slide in, rows glide 0.38 s, your white bar follows your rank (0.42 s), leaves slide out, the count punches; ▶ slides everything off the right edge and becomes ◀</td></tr>
+        <tr><td class="num">M13</td><td>Status line</td><td>FPS green ≥ 50, yellow 30–49, red &lt; 30; ping grey &lt; 150 ms, yellow &lt; 250, red above</td></tr>
+        <tr><td class="num">M14</td><td>Equip frame open</td><td>the bar sinks, coins slide away, squares shrink, the top right fades to 30 %; SPAWN stays and pulses (your 10-19 D7)</td></tr>
+        <tr><td class="num">M15</td><td>Deploy</td><td>tabs drop edges-first, the bar follows, coins slide out, SPAWN dries last; then today's SPAWN wipe</td></tr>
+        <tr><td class="num">M16</td><td>Touch</td><td>no hover: a tap presses on touch-down and the light jumps to the tapped tab</td></tr>
+        <tr><td class="num">M17</td><td>Reduced motion</td><td>ignored game-wide (10-12); a reduced path exists if that ever changes</td></tr>
+      </tbody>
+    </table></div>
+    <div class="sgrid" style="margin-top:22px">
+      <figure><img src="stills/banner_states.jpg" alt="The banner searching, cancelled, match found and teleporting" loading="lazy"><figcaption>Your banner's states: searching, cancelled, MATCH FOUND! and TELEPORTING….</figcaption></figure>
+      <figure><img src="stills/banner_docked.jpg" alt="The banner docked at the top over the Weapons menu" loading="lazy"><figcaption>Over a menu the banner docks at ×0.8 at the top edge (B11).</figcaption></figure>
+    </div>
+    <figure><img src="stills/players_states.jpg" alt="Six states of the players list and status line" loading="lazy"><figcaption>The players list: rest, a join, wins changing, your row moving up, tucked away, and the status line when FPS and ping get bad.</figcaption></figure>
+  </section>
+
+  <section id="effects">
+    <h2>Effects</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Effect</th><th>Built from</th></tr></thead>
+      <tbody>
+        <tr><td class="num">E1</td><td>Ink-splat land (1/4 speed) on icons, SPAWN, squares, badges, banner</td><td>today's <code>InkSplat</code> land / dry / punch</td></tr>
+        <tr><td class="num">E2</td><td>Ink rings and drops in each part's own ink</td><td>today's <code>LobbyInkFx</code> spray layer</td></tr>
+        <tr><td class="num">E3</td><td>The lit splat, glow and shadow</td><td>your art, one white splat tinted per tab</td></tr>
+        <tr><td class="num">E4</td><td>The goo glide between tabs</td><td>the splat's position and size, stretched by its glide</td></tr>
+        <tr><td class="num">E5</td><td>SPAWN shine, breath, bubbles, drips</td><td><code>UiFx.Shine</code> and today's drip code</td></tr>
+        <tr><td class="num">E6</td><td>Coin flip, gold ring, "+N"; gem twinkle</td><td>today's coin motion; a four-point star picture</td></tr>
+        <tr><td class="num">E7</td><td>"Soon!" ink bubble</td><td><code>Client.UI.SoonBubble</code> (live since 10-19)</td></tr>
+        <tr><td class="num">E8</td><td>Banner states</td><td>today's B1–B12; the lime band follows your box's notched outline</td></tr>
+        <tr><td class="num">E9</td><td>Row glides, the white bar, the count punch</td><td>ported from the 10-12 players list</td></tr>
+        <tr><td class="num">E10</td><td>Status colours</td><td>TextColor3 by threshold</td></tr>
+        <tr><td class="num">E11</td><td>SplatWipe (deploy, Settings, teleport)</td><td>today's <code>Client.UI.SplatWipe</code></td></tr>
+        <tr><td class="num">E12</td><td>UI sounds (hover, press, badge, coin, cancel, found)</td><td>the cues in your 10-30 gameplay SFX plan</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Left out on purpose: idle motion beyond SPAWN, the badge nudge and the + shine (10-12), and any motion on the status line or the players list at rest.</p>
+  </section>
+
+  <section id="devices">
+    <h2>PC, console, tablet and phone</h2>
+    <p class="sub">One rule: scale = screen height ÷ 1080, each section anchored to its own edge (status and players top-right, banner top-centre, SPAWN + squares + bar bottom-centre, coins bottom-left). Wider screens spread the corners; the centre stays put.</p>
+    <div class="vgrid">
+      <div class="vcard"><video id="v-phone" controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+        <div class="meta"><h3>Phone <span class="dur">18.6 s</span></h3><p>844 × 390 pt with the touch layout: the 44 pt touch areas, the players list tucked away, taps, "Soon!", the top bar, a menu.</p></div></div>
+      <div class="vcard"><video id="v-scaling" controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+        <div class="meta"><h3>Every screen <span class="dur">16.2 s</span></h3><p>PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV side by side, then each one full screen.</p></div></div>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Device</th><th>Layout</th><th>What a player sees</th></tr></thead>
+      <tbody>
+        <tr><td><b>PC 16:9</b></td><td>as designed</td><td>labels 18 px, players 15 px, status 16–21 px; mouse hover; K opens Settings</td></tr>
+        <tr><td><b>Ultrawide 21:9</b></td><td>as designed</td><td>the corners move out; nothing stretches</td></tr>
+        <tr><td><b>Console / TV</b></td><td>inside the 90 % title-safe area, every section ×1.12 (★ D14)</td><td>labels 20 px, players 17 px; the gamepad graph; select look = hover look</td></tr>
+        <tr><td><b>Tablet</b> (≥ 500 pt tall)</td><td>as designed + invisible 44 pt touch areas</td><td>labels 12.8 pt, tabs 88 × 70 pt</td></tr>
+        <tr><td><b>Phone</b> (&lt; 500 pt tall)</td><td>the touch layout (★ D13)</td><td>SPAWN + party squares + bar ×1.5 (tabs 67 × 53 pt, labels 9.8 pt, SPAWN 135 × 60 pt) · coins ×1.4 of their ×0.8 size (numbers 15.6 pt; the coins row moves up 33 px so the + areas clear) · banner ×1.25 (✖ 23 pt with a 44 pt touch area) · players ×2, tucked away at first · status = ping + FPS ×1.5 (11.4 pt) · top bar ×2.4, buttons 44 pt apart</td></tr>
+      </tbody>
+    </table></div>
+    <div class="sgrid" style="margin-top:22px">
+      <figure><img src="stills/phone.jpg" alt="The lobby HUD on a phone with the touch layout" loading="lazy"><figcaption>Phone: the players list tucked away (◀), the lobby walk's JUMP button clear on the right.</figcaption></figure>
+      <figure><img src="stills/phone_list_open.jpg" alt="The phone layout with the players list open" loading="lazy"><figcaption>Phone with the list open (×2: names 10.8 pt).</figcaption></figure>
+      <figure><img src="stills/tv.jpg" alt="The TV layout inside the safe area" loading="lazy"><figcaption>TV: everything inside the title-safe area, ×1.12.</figcaption></figure>
+      <figure><img src="stills/tablet.jpg" alt="The tablet layout" loading="lazy"><figcaption>Tablet 4:3: as designed, with 44 pt touch areas on the small buttons.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="picks">
+    <h2>Your earlier picks</h2>
+    <p class="sub">Checked against your earlier decisions. Kept by default; the five your ★ picks reverse are listed with their switch.</p>
+    <div class="tbl"><table>
+      <thead><tr><th></th><th>Pick</th><th>In this plan</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill keep">kept</span></td><td>10-09 1/4-speed ink · 10-10 SPAWN wipe · 10-12 calm screen, hover = select look, SPAWN always pressable, SPAWN drips, real badge counts, Reduce Motion ignored · 10-13 Settings wipe · 10-18 free mouse · 10-19 D1 D5 D6 D7 D10 D13 · 10-21 matchmaking switch, banner motion, ✖ in the pad path · 10-29 menus open with no wipe</td><td>unchanged</td></tr>
+        <tr><td><span class="pill new">your frame</span></td><td>10-19 D4 dropped the players list · D9 bottom version line · D3 gear in the top-right corner</td><td>your new frame changes these: the list is back, the version moves into the status line, the corner is taken (D5)</td></tr>
+        <tr><td><span class="pill rev">R1</span></td><td>badges at 27 % on dim tabs (your frame)</td><td>★ full strength · switch <code>BadgeDim</code></td></tr>
+        <tr><td><span class="pill rev">R2</span></td><td>label fonts mixed: Fredoka and Luckiest Guy (your frame)</td><td>★ FredokaOne for all five · switch <code>LabelFont = "Figma"</code></td></tr>
+        <tr><td><span class="pill keep">R3</span></td><td>status line at 55 % (your frame)</td><td>withdrawn on 11-02: your transparency stays</td></tr>
+        <tr><td><span class="pill rev">R4</span></td><td>phones ×1.2 (10-19 D11)</td><td>★ the touch layout: the new parts are smaller, so ×1.2 leaves labels at ~7.8 pt · switch <code>PhoneLayout = "Scale"</code></td></tr>
+        <tr><td><span class="pill rev">R5</span></td><td>the goo trail puddle (10-19 D8)</td><td>★ the lit splat itself glides with a taffy stretch · switch <code>GooTrail = false</code></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout"><b>A note on your message.</b> It also said "these settings will allow a player to edit personal preferences", which matches your FinalSettings request from earlier today. This plan treats LobbyHUDNewPolished as the lobby HUD; Settings opens with K or pad Start; where touch players open it is still your call (D5).</div>
+  </section>
+
+  <section id="decisions">
+    <h2>Decisions</h2>
+    <p class="sub">All <span class="star">★</span> choices were chosen on 2 Nov 2026. Your corrections then changed D6 and D10 and added D19, and your top bar answered D5 and added D20–D24. Each "other option" is still one switch away.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Question</th><th>★ Chosen</th><th>Other options</th></tr></thead>
+      <tbody>
+        <tr><td class="num">D1</td><td>Which tab is lit</td><td>LOADOUT at rest (your frame); the light follows the mouse / pad focus and glides back 0.5 s after it leaves the bar; on touch it jumps to the tapped tab</td><td>stays on the last tab used · all five lit at rest</td></tr>
+        <tr><td class="num">D2</td><td>The lit splat's colour</td><td>each tab's own ink (Loadout blue as drawn, Inventory red, Shop yellow, Gamemodes orange, Pass purple)</td><td>always blue</td></tr>
+        <tr><td class="num">D3</td><td>Badges on dim tabs</td><td>full strength (R1)</td><td>27 % as drawn</td></tr>
+        <tr><td class="num">D4</td><td>Tab label font</td><td>FredokaOne for all five (R2)</td><td>keep the Fredoka / Luckiest Guy mix</td></tr>
+        <tr><td class="num">D5</td><td>Settings in the lobby</td><td><b>Answered by your top bar:</b> its gear opens the bar, then Settings; K and pad Start still work</td><td>—</td></tr>
+        <tr><td class="num">D6</td><td>Admin badge and bundle chest</td><td><b>Admin: <code>]</code> only. Bundle offer: open.</b> The Shop badge counts new bundles, but Shop says "coming soon" today</td><td>top-left corner · wait for the Shop</td></tr>
+        <tr><td class="num">D7</td><td>Players list rows</td><td>top 4 + you</td><td>top 5 · everyone (scrolls)</td></tr>
+        <tr><td class="num">D8</td><td>The ▶ arrow</td><td>slides the list off the right edge (▶ → ◀), remembered for the session; phones start tucked away</td><td>folds rows under the header</td></tr>
+        <tr><td class="num">D9</td><td>Region text</td><td>the match server's city (one geo-IP lookup per server; needs <b>Allow HTTP Requests</b> and a geo service whose terms allow it; falls back to your country)</td><td>your country (no setup)</td></tr>
+        <tr><td class="num">D10</td><td>Status line look</td><td><b>Your 55 % / 75 %, no shadow (your call).</b> A right-aligned row so a 3-digit ping never overlaps</td><td>solid colours + a hard shadow</td></tr>
+        <tr><td class="num">D11</td><td>FPS / ping colours</td><td>by threshold (M13)</td><td>fixed colours</td></tr>
+        <tr><td class="num">D12</td><td>Version text</td><td>"Version " + the published place version (automatic)</td><td>a hand-typed "0.41"</td></tr>
+        <tr><td class="num">D13</td><td>Phone</td><td>the touch layout (R4)</td><td>the plain scaled frame (labels ≈ 6.5 pt)</td></tr>
+        <tr><td class="num">D14</td><td>Console</td><td>90 % title-safe area, ×1.12, no glyphs</td><td>as PC</td></tr>
+        <tr><td class="num">D15</td><td>The goo trail</td><td>the lit splat's taffy glide (R5)</td><td>an instant jump</td></tr>
+        <tr><td class="num">D16</td><td>The banner</td><td>restyle only: your box on today's B1–B12</td><td>rework its motion too</td></tr>
+        <tr><td class="num">D17</td><td>Lobby FPS vs FinalSettings "Show FPS"</td><td>the lobby line always shows FPS; the toggle drives the in-match counter</td><td>the toggle hides it here too</td></tr>
+        <tr><td class="num">D18</td><td>The bottom scrim</td><td>keep today's soft fade</td><td>drop it</td></tr>
+        <tr><td class="num">D19</td><td>Coins / gems size</td><td><b>×0.8 of the frame (your call)</b></td><td>any factor (<code>CurrencyScale</code>)</td></tr>
+        <tr><td class="num">D20</td><td>Top bar at rest</td><td>the gear alone at the right end (your recording)</td><td>the whole bar always open</td></tr>
+        <tr><td class="num">D21</td><td>Name pill text</td><td>the button names, "See more" on the gear at rest, "See less" on the X</td><td>longer descriptions like the recording</td></tr>
+        <tr><td class="num">D22</td><td>Buttons not built yet</td><td>"Soon!" in the name pill + a shake</td><td>hide them until built</td></tr>
+        <tr><td class="num">D23</td><td>Top bar on touch</td><td>icons ≈ 26 pt, 44 pt apart (phone ×2.4, tablet ×1.22)</td><td>the PC size (≈ 16 pt, 17 pt apart)</td></tr>
+        <tr><td class="num">D24</td><td>When the bar closes</td><td>only with X / B (your recording)</td><td>when one of its screens opens</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="build">
+    <h2>Building it (when you say go)</h2>
+    <p class="sub">The same path as LobbyHUDNew on 10-19: a new template and binder behind the <code>Version</code> dispatcher, the old one parked as the rollback.</p>
+<pre>LobbyScreen (Version = "LobbyHUDNewPolished", Figma = "1256:83")
+├ Scrim      soft dark fade under the bottom row (kept)
+├ Currency   bottom-left, ×0.8 · Coins, Gems { Holder, Icon, Counter, AddBtn }
+├ Hotbar     bottom-centre · Plate, Light { Glow, Shadow, Holder }, Categories › 5 × { Icon, Title, Badge }
+├ SpawnBtn   bottom-centre · Blob { Bubble1–6, Body [ShineMask], Gloss }, Title, Keycap (hidden)
+├ Party      bottom-centre · Me, InviteBtn
+├ Status     top-right     · right-aligned row: Region, Pin, Ping, Fps, Version
+├ Players    top-right     · Arrow, Header, Slot1–5, YouBar, Rows (runtime), moved down by TipDrop
+├ TopBar     top-right     · Pill, Close "X", Settings, News, DailyRewards, Codes, PlaytimeRewards (+ Hover), Tip
+└ Notice     today's notice line
+MatchmakingScreen (unchanged; its panel art becomes your notched box + halftone)</pre>
+    <ol>
+      <li><b>Pull and announce.</b> Studio was closed today, so the live code wasn't re-read; re-pull and checksum <code>LobbyController</code>, <code>LobbyScreen</code>, <code>HudNew</code>, the banner binder and their specs first.</li>
+      <li><b>Import</b> the frame (without its background) and the Leaderboard with <code>figma-roblox-ui-import</code> in HUD mode, checked at 11 screen sizes. The five icons reuse LobbyHUDNew's uploads.</li>
+      <li><b>Template</b> <code>template_v3.lua</code> with today's part names where parts still exist, and the switches from the table above.</li>
+      <li><b>Binder</b> <code>LobbyScreen.HudPolished</code>: HudNew's interface plus the lit-tab glide, the players list (ported from the 10-12 roster code), the status line, per-device layouts and 44 pt touch areas.</li>
+      <li><b>Banner restyle</b>, <b>ServerRegion</b> (only with HTTP on), and LobbyController wiring (it is at 194 / 200 locals).</li>
+      <li><b>Specs</b> for the template contract, the glide, the list, the status reflow and thresholds, and the layouts at 844 × 390, 667 × 375, 1024 × 768, 1920 × 1080, TV and 21:9.</li>
+      <li><b>Swap</b> with new <code>swap.lua</code> / <code>rollback.lua</code>, then a <b>playtest</b> with Studio in front: phone, tablet, gamepad, a second player, and your own Player.</li>
+    </ol>
+    <h3>Risks</h3>
+    <ul>
+      <li>Not seen in the game yet: everything comes from Figma, the build records and the preview.</li>
+      <li>Montserrat ExtraBold loads from Roblox's servers; preload it so the first frame doesn't show the fallback face.</li>
+      <li>The region needs HTTP requests and a geo service (D9); without them it shows your country.</li>
+      <li>The header shows the real <code>MaxPlayers</code> (your frame says 25). Roblox's own player list must stay off.</li>
+    </ul>
+  </section>
+
+  <section id="files">
+    <h2>Files</h2>
+    <p class="note">Everything is in <code>reference/lobby_hud_polished/</code>: <code>PLAN.md</code> (this plan in full), <code>videos/</code>, <code>preview/</code> (the engine: <code>hud.js</code>, <code>demos.js</code>, your exported layers), <code>tools/render_videos.sh</code>, and <code>checks/</code> (the Figma comparisons).</p>
+  </section>
+</main>

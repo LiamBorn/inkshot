@@ -1,0 +1,69 @@
+--- code/received/MapController.lua	2026-10-06 16:52:09
++++ code/new/MapController.lua	2026-10-06 17:02:13
+@@ -86,6 +86,8 @@
+ -- (Chat 37) 1/20 -> 1/6: with no corner minimap in wave H nothing shows the closed map's pins; the first frame
+ -- after it starts opening runs the full step at once (openFactor > 0 / mapHeld)
+ local CLOSED_STEP_INTERVAL = 1 / 6
++-- (2026-10-06) the HUD's map card shows the corner minimap again: Chat 28's ~20 Hz while it is on screen
++local MINIMAP_STEP_INTERVAL = 1 / 20
+ local LAND_SHAKE = 0.35
+ local TACTICAL_VIEW = "TacticalTurf"
+ local MINIMAP_VIEW = "MinimapTurf"
+@@ -564,6 +566,23 @@
+ -- Frame update
+ --------------------------------------------------------------------------------------------------
+ 
++-- (2026-10-06) The corner minimap shows on the match HUD's map card (Figma Gameplay Polishing): it is drawn
++-- (and the turf raster refreshed for it) only while that card is on screen: its ScreenGui enabled and every
++-- frame up to it visible (the HUD hides for the death screen, menus and the lobby).
++local function minimapOnScreen(root: GuiObject): boolean
++	local node: Instance? = root
++	while node ~= nil do
++		if node:IsA("LayerCollector") then
++			return node.Enabled
++		end
++		if node:IsA("GuiObject") and not node.Visible then
++			return false
++		end
++		node = node.Parent
++	end
++	return false
++end
++
+ local function mapHeld(): boolean
+ 	if devOpen ~= nil then
+ 		return devOpen
+@@ -780,12 +799,16 @@
+ 
+ -- (Chat 28) True while the closed map may skip this frame's pins / raster / minimap work.
+ local function throttledWhileClosed(now: number): boolean
+-	if openFactor > 0 or now - lastFullStep >= CLOSED_STEP_INTERVAL then
++	local mini = minimap
++	local interval = if mini ~= nil and mini.Root.Parent ~= nil and minimapOnScreen(mini.Root)
++		then MINIMAP_STEP_INTERVAL
++		else CLOSED_STEP_INTERVAL
++	if openFactor > 0 or now - lastFullStep >= interval then
+ 		return false -- cheap checks first: mapHeld() reads input state
+ 	end
+ 	local raster = layout.Raster
+ 	local built = raster == nil or raster.Stats.Built -- the layout build keeps its per-frame slices
+-	return MapCursor.skipClosedFrame(openFactor, mapHeld(), now - lastFullStep, CLOSED_STEP_INTERVAL, built)
++	return MapCursor.skipClosedFrame(openFactor, mapHeld(), now - lastFullStep, interval, built)
+ end
+ 
+ local function onRenderStep(dt: number)
+@@ -841,10 +864,10 @@
+ 	ensureLayout()
+ 	local raster = layout.Raster
+ 	local mini = minimap
+-	-- (Chat 37) the wave H HUD has no corner minimap (UIController never parents it): with the map closed
+-	-- nobody sees the turf raster, so its ink refreshes wait until the map opens (they ran at 20 Hz for
+-	-- nothing: ~0.7-0.9 ms per frame with 16 painting combatants). The layout build keeps its slices.
+-	local minimapShown = mini ~= nil and mini.Root.Parent ~= nil
++	-- (Chat 37) with the map closed and no minimap on screen nobody sees the turf raster, so its ink refreshes
++	-- wait until the map opens (they ran at 20 Hz for nothing: ~0.7-0.9 ms per frame with 16 painting
++	-- combatants). The layout build keeps its slices. (2026-10-06) The HUD's map card shows the minimap again.
++	local minimapShown = mini ~= nil and mini.Root.Parent ~= nil and minimapOnScreen(mini.Root)
+ 	if raster ~= nil then
+ 		local version = PaintController:GetVersion()
+ 		if version ~= lastVersion then

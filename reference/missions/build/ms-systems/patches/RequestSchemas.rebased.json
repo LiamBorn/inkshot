@@ -1,0 +1,18 @@
+[
+  {
+    "old": "\tshop-systems, 2026-11-04).\n]]\n",
+    "new": "\tshop-systems, 2026-11-04; RequestClaimMission / RequestMissionsReset: Missions build, ms-systems, 2026-11-04).\n]]\n"
+  },
+  {
+    "old": "local CrateConfig = require(script.Parent.Parent.Config.CrateConfig) -- (Inventory build) MaxOpen\n",
+    "new": "local CrateConfig = require(script.Parent.Parent.Config.CrateConfig) -- (Inventory build) MaxOpen\nlocal MissionsConfig = require(script.Parent.Parent.Config.MissionsConfig) -- (Missions build) slots per kind\n"
+  },
+  {
+    "old": "local RequestSchemas = {}\n",
+    "new": "--[[\n\t(2026-11-04, Missions build, ms-systems; reference/missions/build/CONTRACT.md §4) RequestClaimMission: { Kind, Slot } with\n\tSlot in that kind's range (Daily 1..MissionsConfig.SlotsPerDay, Special 1..2, Tier 1..Track.Tiers); MissionsService checks\n\tthe row is done and unclaimed. RequestMissionsReset: { Day } (the UTC day the client's view shows).\n]]\nlocal CLAIM_SLOTS: { [string]: number } = {\n\tDaily = MissionsConfig.SlotsPerDay,\n\tSpecial = 2,\n\tTier = MissionsConfig.Track.Tiers,\n}\nlocal claimFields = Schema.table({\n\tKind = Schema.string({ oneOf = { \"Daily\", \"Special\", \"Tier\" } }),\n\tSlot = Schema.number({ min = 1, max = 64, integer = true }),\n})\nlocal function claimMission(value: any): (boolean, string?)\n\tlocal ok, problem = claimFields(value)\n\tif not ok then\n\t\treturn false, problem\n\tend\n\tif value.Slot > (CLAIM_SLOTS[value.Kind] or 0) then\n\t\treturn false, \"Slot out of range for \" .. tostring(value.Kind)\n\tend\n\treturn true, nil\nend\n\nlocal RequestSchemas = {}\n"
+  },
+  {
+    "old": "\tRequestWearSkin = Schema.table({ ItemId = id(), SkinId = id() }),\n",
+    "new": "\tRequestWearSkin = Schema.table({ ItemId = id(), SkinId = id() }),\n\t-- (2026-11-04, Missions build, ms-systems) Missions CLAIM (a row's kind and slot) and the daily RESET (the client's UTC day)\n\tRequestClaimMission = claimMission,\n\tRequestMissionsReset = Schema.table({ Day = Schema.number({ min = 0, max = 2 ^ 31, integer = true }) }),\n"
+  }
+]

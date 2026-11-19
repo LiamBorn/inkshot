@@ -1,0 +1,512 @@
+{
+ "key": "PARITY",
+ "area": "PARITY: Original INKWAVE parity + IP safety (features missing or changed vs INKWAVE @53b9aa3, and Splatoon-likeness risks to settle before outside testers)",
+ "now": [
+  "Live play is a non-stop rotation of Team Deathmatch and Capture the Flag only, on TidewaterPlaza, TestArena and TestingMap (ReplicatedStorage.Shared.Config.RotationConfig:67-88). Turf War, FFA, Gun Game and Duels are built but not in the rotation. With the rotation on, the old menus only open Settings (UIController.Menus:28-34), so queues, private rooms, solo and the first-time HowToPlay onboarding can't be reached.",
+  "The full INKWAVE squid ruleset is live and unchanged. Hold Shift for squid form; swim speed 47.2; climb inked walls; refill 42/s and heal 120/s while submerged; enemy ink caps speed at 7.6 and deals 40 dmg/s (Shared.Config.PlayerConfig:20-50, 120-130, 256-317). The squid model is Shared.Characters.SquidRig (fins, eye mask, 6 tentacles). Every shot paints the map in every mode: nothing checks UsesTurf, and the minimap and diorama draw the turf raster (MapController:11-13).",
+  "The weapons are Roblox-FPS guns: Ink AK, Burst Rifle, Shotgun, Sniper (Charger code), Pistol, RPG (Blaster code) and Ink Grenade. Swell Roller, Tidebucket Slosher and Gyre Splatling are hidden; Dualies and the dodge roll are gone (Shared.Config.ItemCatalog:147-155, 210-214, 326-339). New since INKWAVE: slide on C (Shared.Config.SlideConfig), quick melee on F, aim-down-sights (KeyBinds:272-274).",
+  "Specials are Tidal Slam and Ink Tempest with INKWAVE numbers. They now run on a cooldown (5 s after spawn, 10 s after use) instead of INKWAVE's paint-filled gauge (Shared.Config.SpecialConfig:27-35; Server.Services.SpecialService:37-45).",
+  "Super Jump is fully in place. Mid-match you pick a teammate (1-9) or base (0) on the overhead diorama map, which swoops the real camera up (MapController:14-33). While splatted, a teammate pick plans your respawn jump, and this is ON in both rotation modes (TeamDeathmatchMode:189-194, CaptureTheFlagMode:214, SuperJumpService.SuperJumpModel:685).",
+  "Splatted victims still burst into the killer's ink (DamageService.DamageModel:845-857, PlayerConfig.Respawn.VictimBurstRadius 6.8). TDM and CTF results still give out turf medals and weigh turf in the MVP pick (Shared.Modes.Awards:10-21, 77; TeamDeathmatchMode:286; CaptureTheFlagMode:336).",
+  "Not ported at all: Boss Battle (Hullbreaker); a grep for Hullbreaker finds nothing and there is no Boss service. Stages: INKWAVE had 4 (Tidewater, Kelpline, Halyard Marina, Cargo Terminal). The port has 1 real map plus 2 maps flagged IsTestMap (Test Arena, Testing Map). Music: 2 looped tracks (battle and final), with the lobby reusing the battle track at 0.92 pitch, against INKWAVE's 6 non-boss tracks (AudioConfig:155-156, 282-287).",
+  "IP plan status: nothing in reference/ip_safe_redesign/PLAN.md (phases 0-5) has been built. In the Claude Doc 'InkShot Less-Splatoon Plan' (read 2026-10-18), every 'Your pick' dropdown for D1-D9 is still empty. A scan of Client, Shared, Server and ReplicatedFirst found about 230 player-facing string literals with Splatoon terms: 123 splat, 45 turf, 39 super jump, 25 squid, 2 'inkling'.",
+  "Credits are fixed in the live build: Settings > CREDITS shows the INKWAVE MIT notice and 'Not affiliated with Nintendo' (UIController.Menus.Model.InkShotLayout:155-174). The old Home, HowToPlay and Credits screens still say INKWAVE, but they can't be reached.",
+  "reference/inkwave is upstream main@3e9b550, not the 53b9aa3 the port was based on. Main has moved on: Zone Control, 12 weapons, 15 subs, 19 specials and 7 stages (reference/inkwave/README.md). Its Zone Control works by ink coverage of the zone (src/game/zones.js:12-13), which is a Splat Zones clone."
+ ],
+ "findings": [
+  {
+   "id": "PARITY-1",
+   "kind": "fix",
+   "title": "Remove the victim paint burst on splats (patent '230)",
+   "detail": "When someone is splatted, DamageModel._announce paints a radius-6.8 circle in the killer's ink where the victim died. US 12,397,230 covers exactly this ('a successful attack paints the area around the enemy'). Delete the env.Paint call and keep the GooBurst death VFX, which is visual only. One line, and it removes a whole patent from the live game.",
+   "evidence": "ServerScriptService.Server.Services.DamageService.DamageModel:845-857; ReplicatedStorage.Shared.Config.PlayerConfig:328; ServerStorage.Tests.Damage.DamageModel.spec:234 (update this spec); reference/ip_safe_redesign/PLAN.md \u00a73.1, \u00a76.2",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "It's the cheapest patent removal there is. Testers' feedback on the death moment then reflects the final rules.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "corrected_evidence": "ServerScriptService.Server.Services.DamageService.DamageModel:845-860 (_announce calls env.Paint with { OwnerId = killer's paint owner, Kind = BURST_PAINT_KIND (\"System\", line 215) } at { Position = event.Position, Radius = RESPAWN.VictimBurstRadius } before Eliminated fires). It runs on every kill path, including Kill() at line 889. ServerScriptService.Server.Services.DamageService.Adapter:177-181 wires env.Paint to PaintService:Paint inside isolate(); it is not a no-op. ReplicatedStorage.Shared.Config.PlayerConfig:328 sets VictimBurstRadius = 6.8. More specs than the claim lists assert the burst: ServerStorage.Tests.Damage.DamageModel.spec:233-234, 318-323, 361 and 579; ServerStorage.Tests.Damage.Integration.BotFlow.spec:242; ServerStorage.Tests.Modes.TurfWar.Integration.TurfWarLive.spec:389 (counts the burst as own paint); Adapters.spec:255-277 tests the isolate wrapper. Patent mapping: reference/ip_safe_redesign/PLAN.md:89 (claim table), :186 (risk H), :357 (\u00a76.2 fix), :420 (Phase 1). Overlapping exposure that remains: the rocket blast paints radius 11 around its impact point (ReplicatedStorage.Shared.Config.WeaponConfig:619 BurstPaintRadius = 11; ServerScriptService.Server.Services.WeaponService.Archetypes.Blaster:60), and every shot paints where it lands (PLAN.md:88, '953).",
+    "note": "The code claim holds. Every elimination with a killer paints a radius-6.8 circle of the killer's ink at the victim's feet (DamageModel:845-857 through Adapter:177 to PaintService). Deleting the env.Paint block leaves the GooBurst death VFX in place. Gameplay barely changes: TDM and CTF lose a little own-ink at kill spots, and Turf War loses some turf credit.\n\nThree parts of the claim are overstated:\n- \"One line, and it removes a whole patent\" is too strong. RPG blasts still paint radius 11 around an impact on an enemy (WeaponConfig:619), and every shot paints where it lands ('953). A hit beside an enemy can still look like \"a successful attack paints the area around the enemy\". Whether removing only the burst is enough is a question for counsel, and the plan is not a clearance opinion.\n- It is about 7 spec assertions across 3 spec files, not one spec line. Effort is still S.\n- It is an IP clean-up, not a gameplay defect. It doesn't block a session, confuse testers or remove feedback.\n\nA closed tester playtest has negligible enforcement exposure. The IP plan's D1\u2013D9 decisions are still open (per the ip-risk-review memory, nothing is built), and this sits in that plan's Phase 1 with other patent removals.\n\nPriority for the tester build: P2. Raise it to \"do before testers\" only if the owner has already chosen the \"ink is ammo, not a road\" direction, so tester feedback reflects the intended design. In that case it is a trivial S change to bundle with the other Phase 1 removals."
+   }
+  },
+  {
+   "id": "PARITY-2",
+   "kind": "fix",
+   "title": "Turn off the respawn teammate pick in TDM and CTF (patent '698)",
+   "detail": "The flow 'die, see an overhead view of the stage, pick a teammate or base, land there' is US 12,053,698 (to about 2043) and is live in both rotation modes. For the tester build, set RespawnRules.SuperJumpOnRespawn = false in both modes and remove the hints 'Tap a teammate: you Super Jump there after respawning' and 'Plan your Super Jump for the respawn'. The full D6 replacement (base respawn plus launch pads, built on the JumpPads code) is M.",
+   "evidence": "ServerScriptService.Server.Modes.TeamDeathmatchMode:189-194; Modes.CaptureTheFlagMode:214; SuperJumpService.SuperJumpModel:27, 685; StarterPlayerScripts.Client.Controllers.MapController:14-21, 770-771; UIController.MatchHud.Screens.StageMapScreen:293, 326; Shared.Input.KeyBinds Map hint ('1-9 Super Jump to a teammate, 0 to your base')",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "The death screen and map teach a flow that will probably be removed. Every tester session spent learning it is wasted feedback, and it's the strongest Splatoon tell after the squid.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "note": "I confirmed the code facts. I don't agree it should block testers.\n\nWhat the code does today: both rotation modes set SuperJumpOnRespawn = true (TeamDeathmatchMode:193, CaptureTheFlagMode:214), and RotationConfig:70-72 hosts only TeamDeathmatch and CaptureTheFlag on every map. So the \"die, open the overhead map, pick a teammate, land there after respawning\" flow is live in every round. The server stores the plan in SuperJumpModel._plan:383-399 and starts the jump on respawn in _stepPlans:660-688. The pick is made on the diorama overhead camera (MapController:27-33). The cited hint strings exist at MapController:770-771 and StageMapScreen:293 and :326.\n\nCorrections to the claim:\n1. The KeyBinds Map hint (KeyBinds:287, \"1-9 Super Jump to a teammate, 0 to your base\") is about the mid-match jump while alive, not respawn planning. Setting the flag to false does not touch it, and this fix does not need to remove it. That alive jump also uses the overhead diorama view, but it is a separate D6 question.\n2. Setting the flag to false alone leaves the UI out of step. The client decides it is planning purely from \"local player dead\" (TargetPins:137, StageMapScreen:961) and never reads the mode rule. A splatted player would still see \"Plan your Super Jump for the respawn\" and the pickable teammate pins. Each pick would then be refused (SuperJumpModel:385-386 PlansDisabled) with the note \"Super Jump plans are off in this mode\" (JumpMarkers:120) and an error flash. The fix also has to gate the planning branch in StageMapScreen.barSegments and MapController.hintText (and the pin pickability in TargetPins), or replicate the rule to the client. MobileController:9 also keeps the touch MAP button while splatted for planning.\n3. The live InkShot death screen (V2) no longer shows the \"to plan a Super Jump\" pill (SplattedScreenV2.spec:281 expects no SuperJumpHint). Only SplattedScreenV1 (the rollback) still has it.\n4. These specs pin the current behaviour and must change with the fix: TeamDeathmatchDefinition.spec:55, HudScreens.spec:2381, MapDiorama.spec:1995 and :1997.\n\nWhy P2: this is an IP and patent concern ('698 per reference/ip_safe_redesign/PLAN.md:91, :192, :358). Nothing is broken in the gameplay, and a closed test with a few invited testers does not ship the game to the public. D6 is still open in that plan (PLAN.md:440), so the owner decides it. If the owner wants testers to judge the final respawn design, do it with the full D6 replacement (base respawn plus launch pads, M) before testing. A plain switch-off before testing takes 2 hours or less (S) if the client gating above is included. Either way it must be done before any public or monetized launch.",
+    "corrected_evidence": "Mode flags: ServerScriptService.Server.Modes.TeamDeathmatchMode:189-194 and Modes.CaptureTheFlagMode:210-215 (SuperJumpOnRespawn = true). Rotation modes: ReplicatedStorage.Shared.Config.RotationConfig:70-72. Server rule check: SuperJumpService.Adapter:83-85 and :229-230; SuperJumpModel._plan:383-399 (PlansDisabled at :385-386); plan start and window: SuperJumpModel._stepPlans:660-688. Client planning ignores the rule: MapController.TargetPins:137 and UIController.MatchHud.Screens.StageMapScreen:961. Hints: StageMapScreen.barSegments:293 and :325-326; MapController.hintText:768-771. Refusal note: MapController.JumpMarkers:120. Touch MAP button kept while splatted: MobileController:9. The KeyBinds:287 Map hint covers only the alive mid-match jump. Live death screen has no hint: Tests SplattedScreenV2.spec:281. Specs pinning the current behaviour: TeamDeathmatchDefinition.spec:55, HudScreens.spec:2381, MapDiorama.spec:1995 and :1997. Patent mapping: /Users/liamsantos/Roblox Splatoon/reference/ip_safe_redesign/PLAN.md:91, :192, :358, :440 (D6 open)."
+   }
+  },
+  {
+   "id": "PARITY-3",
+   "kind": "add",
+   "title": "Decide D1 (squid vs Ink Surge) before testers, and build on the existing slide",
+   "detail": "The squid button, swimming in your own ink, climbing inked walls, refilling and healing faster when submerged, enemy-ink slow and damage, and hiding from aim assist while submerged all match US '492, '767 and '986. The squid model is close to Nintendo's design mark 7,583,228. All of it is live. The recommended Ink Surge (D1 A) can be built on the slide that already exists (C key, server-validated burst, ink kick, speed lines): add a stamina meter, longer slides, slide-jumps, then remove the swim and submerged rates, the EnemyInk block and SquidRig behind a Movement.Style switch. If D1 stays 'keep the squid' for the first test, say so in the tester brief so the feedback is read in that light.",
+   "evidence": "Shared.Config.PlayerConfig:20-50, 120-130, 256-317; Shared.Characters.SquidRig:7, 20, 53-60; Shared.Input.KeyBinds:272 ('Hold to swim as a squid: fast through your own ink, and it refills your tank'); Shared.Config.SlideConfig:37-78; Claude Doc decisions table D1 with no pick; reference/ip_safe_redesign/PLAN.md \u00a75.3",
+   "priority": "P1",
+   "effort": "L",
+   "why_testers": "Movement is the core of the feel testers will judge. Testing a squid that will be replaced means the movement feedback has to be collected again."
+  },
+  {
+   "id": "PARITY-4",
+   "kind": "fix",
+   "title": "The new slide adds another colour-underfoot rule",
+   "detail": "SlideConfig.AllowOnEnemyInk = false means you can't start a slide on enemy ink, and running onto enemy ink ends one. That is new movement controlled by the paint colour under you, which is the core of '492 and '767, added to a feature that doesn't need it. Set it to true, or drop the check, so the slide works on any surface.",
+   "evidence": "ReplicatedStorage.Shared.Config.SlideConfig:50-51 (\"false: no slide on enemy ink, and running onto it ends one\")",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers will find the slide failing for no visible reason on enemy paint, and the rule adds IP exposure.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "corrected_evidence": "ReplicatedStorage.Shared.Config.SlideConfig:50-51 (AllowOnEnemyInk = false). It is enforced in ReplicatedStorage.Shared.Movement.Slide:84 (StartState), :113-114 (WhyNotStart returns \"EnemyInk\"), :160-161 (WhyEnd returns \"EnemyInk\") and :203 (server GrantState leaves out KidEnemyInk). The client calls it at StarterPlayer.StarterPlayerScripts.Client.Controllers.MovementController:1120-1138. When the slide is refused there, the reason goes only into slide.LastRefusal, which you can see through DevBridge, so on enemy ink pressing C does nothing and the player gets no feedback. The specs (ServerStorage.Tests.Movement.Slide.spec:206, 258, 327) branch on the flag, so flipping it will not break the suite. The project's own guidance says not to add colour-underfoot rules (memory ip-risk-review.md \"How to apply\"; reference/ip_safe_redesign/PLAN.md \u00a75.3 \"Enemy paint: no slow, no damage ... delete KidEnemyInk / SquidEnemyInk\"). The slide was built on 2026-10-14, after that plan, and reference/gameplay_new_live/slide/CHANGES.md:13 records the choice.",
+    "note": "The code confirms the claim. The slide cannot start on enemy ink (KidEnemyInk), stepping onto enemy ink ends it, and the server will not grant the slide speed boost in that state. That is a new rule that depends on the colour under the player, added on 2026-10-14. It goes against the project's own IP rule of adding no colour-underfoot rules (ip_safe_redesign/PLAN.md \u00a75.1/5.3).\n\nI am downgrading it from P1 to P2 for a closed gameplay-tester build, for three reasons.\n(1) It does not block or hurt a tester session. Testers are not a public or monetised launch, and IP risk is the owner's open decision (D1\u2013D9, nothing built yet).\n(2) The much bigger colour-underfoot rules are all still live: enemy ink slows to 7.6, cuts jump to \u00d70.72 and does 40 damage/s, and players swim, wall-swim and hide in their own ink (PLAN.md table rows 167-172). This flag adds almost no extra exposure, and the planned Ink Surge / \"delete the EnemyInk block and states\" redesign makes it moot, because KidEnemyInk itself goes away.\n(3) Setting it to true is not a free change. A 38.4 studs/s slide would become a way out of the enemy-ink slow, so it is a balance change that should be playtested, not just switched.\n\nThere is one small tester-facing side issue, also P2: on enemy ink, pressing C or LB to slide is refused with no sound, shake or HUD cue (MovementController:1136-1138 only sets LastRefusal), so a new tester may think the slide is broken. Recommendation: fold this into the IP redesign work rather than the tester punch-list. If the owner wants it gone now, flip the flag and check the slide on enemy ink in one bot match."
+   }
+  },
+  {
+   "id": "PARITY-5",
+   "kind": "fix",
+   "title": "Words pass (Phase 0): splat, Splatted, Super Jump, Squid Form, inkling, turf",
+   "detail": "This is the vocabulary testers read on screen. Kill banner: 'Double/Triple/Quad Splat'. Death card: 'SPLATTED BY' and 'Splatted by Ink Pistol'. TDM description: 'Splat the other team'. FFA: 'Every inkling for themselves'. Profile stats: 'SPLAT RATIO' and 'TURF INKED'. Keybind 'Squid Form', settings 'Toggle squid form', glyph 'SQUID', and the Super Jump map hints. Rename per D5 (recommended 'Inked'). About 230 literals; specs pin many of them (HudPolish, SplattedScreenV2, MapDiorama, HudScreens), so plan time to update the specs.",
+   "evidence": "UIController.MatchHud.Models.KillFeats:27; StarterGui.UI.SplattedScreen.Screen.Board.SplatCard.SplattedBy.Pill.Label ('SPLATTED BY'); Shared.Modes.ModeCatalog:49, 78; UIController.Menus.Model.ProfileModel:97-100; Shared.Input.KeyBinds:272; Menus.Model.SettingsLayout:174; Shared.Input.Glyphs:186; reference/ip_safe_redesign/strings_inventory.txt",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Outside testers are the first people outside the team to see it, and screenshots and clips go wherever they go. The words are what make it read as 'Splatoon on Roblox'.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "The strings are real, but this is not a P1 for a closed gameplay test. I checked every cited literal in the live WIP place (Edit mode) and each one exists as quoted. Nobody has started the rename: there is no \"Inked\" literal or KillVerb anywhere, and D5 is still open.\n\nWhy I downgraded it:\n(1) Testers can still understand what to do. \"Splat\", \"Splatted\", \"Super Jump\" and \"Squid Form\" are used the same way throughout and are explained in context. They don't confuse a new player, block a match or remove any feedback.\n(2) The project's own research says the risk lies elsewhere. memory/ip-risk-review.md found that Turf War, Inkling, Super Jump and Splatted are NOT Nintendo marks. PLAN.md \u00a73.3 says the \u00a76.1 word changes are only about not reading as Splatoon. That matters for the store page and public launch (PLAN \u00a76.6, Phase 5), not a closed playtest.\n(3) Renaming the mechanic words now would mostly be wasted work. \"Squid Form\", \"Toggle squid form\", the SQUID glyph and the Super Jump map hints name mechanics that D1 (squid -> Ink Surge) and D6 (remove teammate-pick Super Jump) may delete. Those words should be renamed together with Phase 1 and Phase 2.\n(4) Many specs pin these strings, so editing them right before a tester build adds risk to the test suite for no gameplay gain.\n\nWhat to do: list it as P2, or as a 10-minute subset if the owner wants it. The only word that reads as Splatoon lore is \"inkling\" in the FFA description (ModeCatalog:78). It is a one-line change with no spec cost, so that alone could go before testers.\n\nThe \"about 230 literals\" figure is unverified. strings_inventory.txt holds about 120 lines from the 2026-10-11 mirror, and those include admin/dev strings and remote descriptions that testers never see.",
+    "corrected_priority": "P2",
+    "corrected_evidence": "Confirmed in live code:\n- KillFeats:27 has ChainNames = {\"Double Splat\",\"Triple Splat\",\"Quad Splat\"}, and :28 has MultiName \"Multi Splat\". The banner uses them via :57.\n- StarterGui.UI.SplattedScreen.Screen.Board.SplatCard.SplattedBy.Pill.Label has Text = \"SPLATTED BY\".\n- SplattedScreenV2:601 builds \"Splatted by \" .. weaponLine.\n- ModeCatalog:49 says \"Splat the other team. First to the splat limit, or the most splats at time, wins.\" ModeCatalog:78 says \"Every inkling for themselves. Your ink is friendly only to you.\"\n- ProfileModel:97-100 has the labels SPLATS, SPLATTED, SPLAT RATIO and TURF INKED.\n- KeyBinds:272 has Label \"Squid Form\" with the hint \"Hold to swim as a squid...\".\n- SettingsLayout:174 has \"Toggle squid form\".\n- Glyphs:186 has Squid = {Text=\"SQUID\", Label=\"Squid button\"}.\n- Super Jump hints are at MapController:770-771, StageMapScreen:293 and Onboarding:80-81.\n\nSpecs that pin these strings:\n- HudPolish.spec:96, 141, 280-318\n- SplattedScreenV2.spec:179-181, 315, 541\n- MapDiorama.spec:1997\n- QuestBurst.spec:567-569\n\nOther facts:\n- No \"Inked\" literal or KillVerb exists anywhere, so the rename has not started.\n- D5, D1 and D6 are open in reference/ip_safe_redesign/PLAN.md \u00a78.\n- memory/ip-risk-review.md says these words are not Nintendo trademarks."
+   }
+  },
+  {
+   "id": "PARITY-6",
+   "kind": "fix",
+   "title": "A loading-screen tip is false: the special doesn't charge by inking any more",
+   "detail": "The live v2 loading screen says 'Tip: your special charges as you ink. Use it when it glows!' The special has been a fixed cooldown since 2026-10-08/16 (5 s after spawn, 10 s after use). The tip above it, 'swim through your own ink to move fast and refill', teaches the patented mechanic. Rewrite both around the current kit (cooldown special, G grenade, C slide, ADS).",
+   "evidence": "ReplicatedFirst.LoadingScreen.V2:124-125; ReplicatedStorage.Shared.Config.SpecialConfig:27-35; ServerScriptService.Server.Services.SpecialService:37-45",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A new player's first instruction is wrong, so they'll paint to charge a special that never fills that way.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "corrected_evidence": "ReplicatedFirst.LoadingScreen.V2:130-135. The V2.Tips table has \"Tip: your special charges as you ink. Use it when it glows!\" at line 134 and the swim tip at line 133; the claim cited 124-125. StarterPlayer.StarterPlayerScripts.Client.Controllers.LoadingController:70-107,187-188: on Start, sendTips() calls loading.SetTips(Onboarding tips + lobby keys), which replaces V2.Tips (V2:1253-1258). The first tip only appears at about 6 s (V2:68-69 FirstLine 0.95 / LineEvery 5, V2:1122-1128), so the hard-coded line shows only on clients whose controllers start late. The replacement tips carry the same false claim: StarterPlayer...UIController.Menus.Model.Onboarding:69-75 says \"Inking fills your special gauge. When it glows, press {key}!\" (touch: \"When SPECIAL glows, tap it!\"), and Onboarding:48-54 is the swim/refill tip. The same Onboarding.tips list also drives the HOW TO PLAY screen (Menus.Screens.HowToPlay:50). Special is a cooldown: ServerScriptService.Server.Services.SpecialService:37 says \"the gauge fills when that lock ends: the special is a cooldown\". SpecialService:663-680 sets the gauge to full when LockedUntil passes. SpecialService:741 rejects \"Locked\" before the gauge check (746). The lock comes from lockFrom on spawn (1093-1097) and on use (657), using SpecialConfig:27-35 (Seconds 5, UseSeconds 10). Painting still adds points (SpecialService:1005-1019), but during a live match that never changes when the special can be used.",
+    "note": "Confirmed, and the problem is wider than claimed. The cited V2.Tips line (actually at V2:133-134) is false. During a live match, the special gets a 5 s lock after spawn and a 10 s lock after use. The gauge is set to full when the lock ends, and submitUse rejects \"Locked\" before it checks the gauge, so painting has no effect on readiness. The HUD fill shows that countdown (AbilityBar:243). Refutation attempt: LoadingController.sendTips usually replaces V2.Tips before the first tip appears (~6 s), so the hard-coded string is rarely seen. That does not clear the defect, because the replacement list (Onboarding.tips) repeats the claim: \"Inking fills your special gauge. When it glows...\". That same list is the HOW TO PLAY screen and the first-time tips, so every new tester is told the wrong rule. The fix should therefore edit Onboarding.TIPS (Special entry, and possibly the Squid entry) as well as V2.Tips, and the OnboardingProfile spec may pin the wording. Both lists also skip the current kit's grenade (G), slide (C) and RMB zoom (ADS). The swim tip is accurate for today's game; whether to stop teaching it is the IP-review design question (D-series), not a bug. P1 and S effort: a text edit that directly affects the \"tester understands what to do\" bar, but it blocks nothing."
+   }
+  },
+  {
+   "id": "PARITY-7",
+   "kind": "fix",
+   "title": "48 Draft screens with 'Splatoon UI' tags ship to every client",
+   "detail": "UiTemplateService.Relocate moves the whole StarterGui.UI folder, Drafts included, into ReplicatedStorage.UITemplates, so every client receives it. Drafts holds 48 old or parked screens: 17,041 of the 23,449 UI instances (73 %) and 514 unique images. 17 draft objects carry FigmaNode = 'Splatoon UI \u203a \u2026'. The live LobbyScreen and SplattedScreen carry it too ('Splatoon UI \u203a Gameplay HUD \u203a LobyHUD (708:146)', 'Splatoon UI \u203a InkShot \u203a DeathScreen (1025:583)'). Fix: at boot, move Drafts to ServerStorage (or skip it in Relocate) and strip or rename FigmaNode attributes. The specs that read Drafts from StarterGui in Edit mode still work.",
+   "evidence": "ServerScriptService.Server.Services.UiTemplateService:3-14, 82-97; read-only count in Edit mode on 2026-10-18 (Drafts 17,041 instances, 514 images, 17 Splatoon FigmaNode; live LobbyScreen and SplattedScreen FigmaNode values above)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Every phone tester downloads about 17k unused UI instances at join, which costs join time and memory. Anyone who opens the client sees 'Splatoon UI' and traced old art.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "note": "The mechanism and the counts are correct, but the claim overstates the impact. UiTemplateService.Relocate (lines 82-97) moves the whole StarterGui.UI folder to ReplicatedStorage.UITemplates. Only BaseScripts are removed (removeRunnable, lines 64-75), and nothing in the code filters out Drafts, so all 48 parked screens replicate to every client. I re-counted in Edit mode today and got the same numbers: UI has 23,449 descendants, Drafts has 17,041, and there are 514 unique Drafts images. 321 of those images appear only in Drafts; the live screens use 364. There are 17 'Splatoon UI \u203a' FigmaNode values in Drafts, and the live LobbyScreen and SplattedScreen carry them too.\n\nWhy the cost is smaller than claimed:\n1. UiScreens.build (lines 286-291) binds only ScreenGui children that sit directly in the folder. Drafts is a Folder, so none of its screens is cloned into PlayerGui or bound.\n2. UiPreload warms only the bound screens (UiScreens lines 317-330). Roblox fetches an image only when it is drawn or preloaded, so the 321 Drafts-only images are not downloaded.\n3. The real cost is replicating about 17k extra GUI instances at join, plus the client memory they use. That is probably a few MB and maybe a second more join time on a phone. Nothing breaks, softlocks or looks wrong.\n4. The FigmaNode 'Splatoon' strings are an IP-hygiene issue before a public launch, not a problem for a closed tester build. Moving Drafts does not remove them anyway, because the live LobbyScreen and SplattedScreen are cloned into every PlayerGui with their own FigmaNode.\n\nRisks in the proposed fix:\n- The Studio-only DevBridge findTemplate in InventoryController (lines 1003-1020) checks UITemplates.Drafts first.\n- Some specs fall back to UITemplates.Drafts while a server is running: SettingsDesigner.spec and SettingsVisibility.spec (line 30/33 fallback), plus HudScreens.spec around line 2337 and MapHint.spec lines 56-65. The UiTemplatesLive and Contracts specs pin counts.\n- If Drafts moves to ServerStorage at boot, those dev paths need a fallback. Edit-mode specs that read StarterGui.UI.Drafts are not affected.\n\nVerdict: real, low risk. Do it as a cheap clean-up (skip Drafts in Relocate or move it to ServerStorage, and strip FigmaNode from live templates) after the first test or before a public release. It should not be a P1 item before testers.",
+    "corrected_evidence": "ServerScriptService.Server.Services.UiTemplateService:64-75 (only BaseScripts removed), :82-97 (whole UI folder moved, Drafts included); StarterPlayer.StarterPlayerScripts.Client.Controllers.UiScreens:286-291 (only direct ScreenGui children bound, Drafts Folder skipped), :317-330 (UiPreload only for bound screens); StarterPlayer.StarterPlayerScripts.Client.Controllers.InventoryController:1003-1020 (Studio DevBridge reads UITemplates.Drafts); ServerStorage.Tests.Menus.SettingsDesigner.spec:30-35 and SettingsVisibility.spec:33-38 (UITemplates.Drafts fallback). Read-only Edit-mode count 2026-10-18: StarterGui.UI 23,449 descendants, Drafts 48 children / 17,041 descendants / 514 unique images (321 used only in Drafts; live screens use 364) / 43 LuaSourceContainers / 0 enabled ScreenGuis / 17 'Splatoon UI \u203a' FigmaNode values; live StarterGui.UI.LobbyScreen FigmaNode 'Splatoon UI \u203a Gameplay HUD \u203a LobyHUD (708:146)', StarterGui.UI.SplattedScreen 'Splatoon UI \u203a InkShot \u203a DeathScreen (1025:583)'."
+   }
+  },
+  {
+   "id": "PARITY-8",
+   "kind": "fix",
+   "title": "TDM and CTF results still give out turf medals and weigh turf in the MVP",
+   "detail": "TDM and CTF build their results with INKWAVE's Awards.compute, which hands out Turf King, Top Inker and Pure Painter for painted area. MVP_SPLATS weighs turf at 0.55, so painting the floor helps your MVP pick in a deathmatch. The results template rows have Turf, TurfBar and TurfUnit columns. In kill and flag modes, use medals that fit: top fragger, most assists, flag runner, untouchable. Set the turf weight to 0 and hide the turf columns. This also removes a painted-area scoring element.",
+   "evidence": "ReplicatedStorage.Shared.Modes.Awards:10-21, 77; ServerScriptService.Server.Modes.TeamDeathmatchMode:286; Modes.CaptureTheFlagMode:336; UIController.Catalog:124 (TurfKing 'Turf King'); StarterGui.UI.ResultsScreen.Screen.Board.LeftTeam.Row1-5.Background_Frame.Turf/TurfBar/TurfUnit",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A 'Turf King' medal or a painter as MVP in Team Deathmatch confuses testers about what the mode rewards.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "Only one part of the claim holds up. TDM and CTF do hand out Turf King, Top Inker and Pure Painter for painted turf, and each medal pays 20 coins. The other two parts are wrong. Turf has no effect on the MVP anyone sees, because the match-end Showcase replaces the Awards MVP with its own pick, which ignores turf. The 'Turf' columns on the results board show the mode SCORE, not turf. Medal names are also never shown on any client screen. So testers would only notice a few extra coins for painting. That is P2, not P1. The TDM spec expects TurfKing in TDM, so the current behaviour was a deliberate INKWAVE carry-over.",
+    "corrected_priority": "P2",
+    "corrected_evidence": "CONFIRMED: ReplicatedStorage.Shared.Modes.Awards:168-196 and 240-253 always give TurfKing / TopInker / PurePainter from TurfPoints. TeamDeathmatchMode:286 calls Awards.compute(..., MVP_SPLATS) and CaptureTheFlagMode:336 calls it with MVP_OBJECTIVE, so CTF's turf weight is 0.3 (Awards:79), not 0.55. Turf points add up in every mode: PaintService:326-337 credits turfCells on every paint, and MatchMachine:2987-2996 polls them. UsesTurf=false (TeamDeathmatchMode:187) only sets a flag. Nothing gates painting or turf stats on it (grep: used only in ModeCatalog, ModeValidator and specs). Each medal pays coins: ProgressionConfig:81 CURRENCY.PerMedal=20, applied at ProgressionService.Rewards:270. XP PerMedal=0 (ProgressionConfig:71). Medals also count into profile.Medals (Progression:296-300). Tests lock this in: ServerStorage.Tests.Modes.TeamDeathmatch.TeamDeathmatchRules.spec:124 and :130 expect TurfKing / TopInker / PurePainter in TDM. REFUTED (MVP): MatchMachine:1922-1926 always builds the Showcase, and _buildShowcase (MatchMachine:2147-2165) removes the Awards 'MVP' medal from every row. It then gives MVP to the MatchScore rank-1 player: kills 100, assists 50, captures 300, deaths -25 (MatchEndConfig:27-33; MatchScore:86-94). That score has no turf term, so the MVP_SPLATS / MVP_OBJECTIVE turf weights never reach the board, the show or the rewards. REFUTED (columns): ResultsScreen:361 relabels the 'Turf' header to 'SCORE'. ResultsScreen:535 fills it with row.Score (the mode score: enemy splats in TDM, captures in CTF), and ResultsScreen:545 sets TurfBar from row.ScoreRatio (ResultsBoard:133, 156). Hiding those columns would remove the score column. NOT VISIBLE: Catalog.medal (UIController.Catalog:262) has no callers, so 'Turf King' is never shown to players. Related but not in the claim: every mode, TDM and CTF included, still pays a 'Turf' XP line (Rewards:252, PerTurfPoint=1) and turf coins (Rewards:267, 0.05 each). The XP line is the more visible painted-area reward, if the owner wants turf out of kill and flag modes. Minimal fix: pass an option to Awards.compute that skips the three turf medals when the mode's UsesTurf is false (S effort), then update TeamDeathmatchRules.spec:124/130 and FreeForAllRules.spec:160."
+   }
+  },
+  {
+   "id": "PARITY-9",
+   "kind": "add",
+   "title": "First-time onboarding is unreachable in the live flow",
+   "detail": "INKWAVE opened HowToPlay as onboarding on first launch. In the port's rotation mode the old Menus are settings-only ('Nothing opens on join'), so Onboarding.shouldShow and HowToPlay never run, and the live lobby has no replacement (a grep for tutorial or first-time finds nothing in LobbyController). The old tips teach squid and turf anyway ('SWIM AS A SQUID'). Add a short first-deploy tips card for the current kit, per device: move, shoot, aim, G grenade, X special, C slide, F melee, Shift (whatever D1 becomes), M map, Tab board, L lobby.",
+   "evidence": "StarterPlayerScripts.Client.Controllers.UIController.Menus:28-34, 362; Menus.Model.Onboarding:50; Menus.Model.MenuFlow:129-145; script_grep for 'Tutorial' finds only MenuFlow:427",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "The bar is 'a tester who has never seen the game understands what to do'. Right now nothing tells them."
+  },
+  {
+   "id": "PARITY-10",
+   "kind": "polish",
+   "title": "Mode text says 4v4, but rounds are 5v5 or 10v10 on maps tagged for 8",
+   "detail": "ModeCatalog shows '4v4' for TDM and CTF. The rotation fills teams to MinTeamSize 5, and 10 per team on TestingMap. TidewaterPlaza's MaxPlayers attribute is 8 (INKWAVE's 4v4 layout) but can host 10-20 combatants. Fix the labels. Also check that Tidewater doesn't feel crowded at 5v5 and above. That last part is a guess and needs a playtest.",
+   "evidence": "ReplicatedStorage.Shared.Modes.ModeCatalog:52, 67; Shared.Config.RotationConfig:70-72, 86-87; ServerStorage.Maps.TidewaterPlaza attribute MaxPlayers = 8 (read-only inspect)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Mismatched labels look sloppy. Crowding on a map built for 8 affects how fair and fun testers find it."
+  },
+  {
+   "id": "PARITY-11",
+   "kind": "add",
+   "title": "Only one real stage in the rotation; two are labelled test maps",
+   "detail": "The map vote offers Tidewater Plaza, 'Test Arena' and 'Testing Map', and the last two are flagged IsTestMap = true. INKWAVE shipped 4 stages, each by day or dusk. The day/dusk setting exists in the port but the rotation never uses it. Before testers, either dress and rename the test maps or port a second INKWAVE stage (Kelpline Terminal or Halyard Marina, via the Tidewater Blender pipeline). Turning on a Dusk variant of Tidewater for variety is cheap.",
+   "evidence": "Shared.Config.RotationConfig:70-72; ServerStorage.Maps.* attributes (TestArena and TestingMap IsTestMap = true, DisplayName 'Test Arena' / 'Testing Map'); MatchmakingService.SettingsRules:49 (Day/Dusk); PLAN.md \u00a71 Stages",
+   "priority": "P1",
+   "effort": "L",
+   "why_testers": "Several full matches on one real map plus two grey test maps make the game look unfinished and wear testers out fast."
+  },
+  {
+   "id": "PARITY-12",
+   "kind": "fix",
+   "title": "Third-party assets: VFX textures re-uploaded without permission; gun licence undocumented",
+   "detail": "The commSplats2 splat flipbook and glowspark (by purpl3_dev and rider286) were re-uploaded under LiamBorn as 92734552606620 and 118023948914656 with no recorded permission. The Ivory Arsenal gun models have no licence on record. The Credits tab names only INKWAVE. Before outsiders see it, get written permission (a DM screenshot is enough) or swap in your own textures, save the gun licence, and add asset and sound credits (Pro Sound Effects, APM, Daily Sounds, VFX and gun creators).",
+   "evidence": "memory shot-vfx.md ('Pack textures are re-uploaded (2026-10-09)'); Shared.Config.ShotVfxConfig fallbacks; UIController.Menus.Model.InkShotLayout:155-174; Shared.Config.AudioConfig:69-73 (sample creators); reference/ip_safe_redesign/PLAN.md \u00a76.5",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A DMCA from those creators would pull the very images testers see on every shot. Testers also spread clips, which raises the chance the creators notice.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "corrected_evidence": "ReplicatedStorage.Shared.Config.ShotVfxConfig:18-23 and :95-102 say the artist's assets were \"unloadable by the game\" and that the game uses copies of the original files. SPLAT_FLIPBOOK is rbxassetid://92734552606620 (purpl3_dev's 109217745540546) and GLOW_SPARK is rbxassetid://118023948914656 (rider286's 7922645282). reference/shot_vfx/CHANGES.md:271-276 records that the originals were downloaded from assetdelivery and uploaded under LiamBorn. A grep of all notes finds no record of permission anywhere: purpl3_dev and rider286 appear only in shot_vfx/CHANGES.md, ip_safe_redesign/PLAN.md:221/400 and tester_build/audit/DIGEST.md:1349. Workspace.Ivory_Arsenal_Library has no credit, licence or readme instance. Its only attribute is RBX_ReimportId, which means it was imported from a file. reference/arsenal/CHANGES.md has no source or licence, and ip_safe_redesign/PLAN.md:222 lists the licence as not documented. Client.Controllers.UIController.Menus.Model.InkShotLayout:155-174 credits only @NightKillerYT and @LiamBorn, plus the INKWAVE MIT licence and a line saying the game is not affiliated with Nintendo. It has no VFX, gun or sound credits. AudioConfig:69-73 shows the sample creators PSE, APM, Roblox and DailySoundsFX. ShotVfxConfig:675-688 shows that if a texture is taken down, the effect falls back to group-owned stills, so gameplay keeps working.",
+    "note": "The facts check out in the live code, but the item belongs at P2 rather than P1 for a closed gameplay test. (1) The VFX textures really are re-uploads with no recorded permission. The config comments say outright that the creators' assets could not be loaded and that the game now uses copies under LiamBorn. Nothing in the notes records a DM or permission. (2) There is no Ivory Arsenal licence on record. The library was imported from a file (RBX_ReimportId) and has no source or licence. The owner may still have a purchase licence, so this is a documentation gap, not proven infringement. (3) One part of the claim is slightly wrong: the Credits tab does not name \"only INKWAVE\". It also credits the two co-founders. It does lack any asset or sound creator credits. Why it is not P1: none of this changes what a tester sees or does. A closed playtest barely raises takedown exposure. If a takedown did happen, ShotVfx would swap in the still fallbacks (ShotVfxConfig:675-688), so the game degrades without breaking. Sound credits are a courtesy: PSE and APM audio comes from Roblox's licensed library, so the game can use it without attribution. Fix before any public or monetized release: get written permission or replace the two textures, and save the gun licence or the purchase receipt. Adding a third-party credits section to InkShotLayout takes about an hour. Conflict to flag for the plan: reference/tester_build/audit/DIGEST.md:1349 recommends re-uploading three more third-party textures (purpl3_dev's swirl, PrimeVoxel's specks, Yuruzuu's teardrops) \"as was done for the other two\". That would extend the same unlicensed re-upload to five assets. It should be dropped, or changed to ask for permission or use self-made textures."
+   }
+  },
+  {
+   "id": "PARITY-13",
+   "kind": "add",
+   "title": "Permanent map paint from every shot (patents '953, '879, '186)",
+   "detail": "Every hit paints the world permanently, in every mode, with a weapon-specific shape, drawn into EditableImage canvases. The minimap and diorama show the turf picture. This is the core of US 10,617,953 ('the paint shot is the same action as the attack'), '879 (per-weapon paint pattern types) and possibly '186 (paint rendering). Recommended D9: fading team-coloured impact splats, one shape for every weapon, using PaintRenderer's pooled decals, with TurfGrid off at runtime. That also lowers phone GPU load. It's a big change, and it only makes sense together with the D1 squid decision, because swimming needs the paint.",
+   "evidence": "ModeCatalog UsesTurf=false for TDM and CTF, but PaintService has no mode gate (script_grep UsesTurf: no hit in PaintService or ProjectileService); StarterPlayerScripts.Client.Controllers.MapController:11-13 (TurfRaster on the map and minimap); reference/ip_safe_redesign/PLAN.md \u00a73.1, \u00a76.2",
+   "priority": "P1",
+   "effort": "L",
+   "why_testers": "How the ink looks and behaves is the most visible system. Changing it after the test means re-testing the game's look and feel."
+  },
+  {
+   "id": "PARITY-14",
+   "kind": "polish",
+   "title": "Overhead diorama map camera (Nintendo map-patent family)",
+   "detail": "Opening the map swoops the rendered camera into an overhead 3D shot of the real stage with pins, and lets you Super Jump from it. The family US 10,694,163 / 11,050,989 / 11,310,474 / 11,589,025 claims a 3D stage model filmed by a second camera with position markers, including user-turned cameras. The recommended replacement is a flat 2D tactical map (the flat MinimapView already exists). Lower urgency once PARITY-2 and D6 take the Super Jump off it.",
+   "evidence": "StarterPlayerScripts.Client.Controllers.MapController:27-33, 34-64 (MapCamera Look-to, crane); memory teleport-inkshot-plan.md; reference/ip_safe_redesign/PLAN.md \u00a73.1 map family, \u00a76.2",
+   "priority": "P2",
+   "effort": "L",
+   "why_testers": "Testers mostly feel the map as a convenience. Settle this before launch rather than before the first closed test."
+  },
+  {
+   "id": "PARITY-15",
+   "kind": "fix",
+   "title": "Turf War is still built, catalogued and featured in the code",
+   "detail": "Testers can't reach it in the rotation. But ModeCatalog lists it as not hidden, QueueConfig still has QuickTurfWar, RankedTurfWar and DevTurfWar, PlaylistModel.FeaturedId = 'QuickTurfWar', MatchConfig's default entry is TurfWar, and the admin match command can start it. Painted-area victory is '758 and '951. D4 recommends removing it: delete the playlists, mark the mode Hidden or delete it, and drop the turf quest and awards.",
+   "evidence": "Shared.Modes.ModeCatalog:31-44; Shared.Config.QueueConfig:146-148, 198-227, 325-341; UIController.Menus.Model.PlaylistModel:39; Shared.Config.MatchConfig:138; Server.Modes.TurfWarMode",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers can't reach it now, but an admin starting it in a tester lobby would show the most patent-exposed mode."
+  },
+  {
+   "id": "PARITY-16",
+   "kind": "polish",
+   "title": "Splatoon-flavoured leftovers in data and fallbacks",
+   "detail": "Placeholder cosmetics 'Tentacle Hair' (owned from the start) and 'Squid Hoodie'. Hidden weapons 'Gyre Splatling', 'Tidebucket Slosher', 'Swell Roller'. Bot difficulty 'Fresh'. The old FillPlan bot-name list starts with 'Marina' (live bots use BotIdentity instead). The squid icon is the fallback for any unknown icon. Old INKWAVE strings remain ('WELCOME TO INKWAVE!', and the Credits line that says no INKWAVE code is included). The ink-tank backpack on every avatar is a Splatoon silhouette piece (PLAN \u00a76.2 suggests a hip canister). Clean these up in the words pass.",
+   "evidence": "Shared.Config.ItemCatalog:342-349, 210-214, 329-333; Shared.Config.BotConfig:70-89, 581; Client.Controllers.UIController.UI.Icons:148, 230; UIController.Menus.Screens.HowToPlay:54, Credits:27; Shared.Characters.GearRig:3-6",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Mostly invisible today. The squid icon fallback and the tank backpack are the only pieces testers see."
+  },
+  {
+   "id": "PARITY-17",
+   "kind": "add",
+   "title": "Boss Battle (Hullbreaker) was never ported",
+   "detail": "INKWAVE 53b9aa3 shipped a co-op Boss Battle: 8 players against Hullbreaker, 4 minutes, 6 moves, 3 phases, weak points, a boss HUD and 3 boss music tracks. The port has no code for it. PLAN.md \u00a74.9 and docs/inkwave-review/04 \u00a73-4 have the full spec. Keep it as a post-test update (PLAN D5 already says launch without it), but it would be a strong PvE mode for solo testers.",
+   "evidence": "script_grep 'Hullbreaker' finds nothing; no Boss service under ServerScriptService.Server.Services; PLAN.md \u00a74.9; docs/inkwave-review/04-match-bots-boss.md \u00a73",
+   "priority": "P2",
+   "effort": "L",
+   "why_testers": "It isn't needed for the first test. It's the biggest content gap from the original game, and a PvE option helps testers who join alone."
+  },
+  {
+   "id": "PARITY-18",
+   "kind": "add",
+   "title": "Thin music: no results, lobby or title tracks",
+   "detail": "INKWAVE had title, menu, battle, battle_final, results_win and results_lose tracks. The port has MusicBattle and MusicFinal; the lobby replays the battle 'Lite' mix at 0.92 pitch, and results get only short Victory or Defeat stings. Add a lobby loop and win and lose results loops from APM or the Creator Store. These are owner picks.",
+   "evidence": "ReplicatedStorage.Shared.Config.AudioConfig:155-156, 282-287; docs/inkwave-review/08-fx-audio-music.md \u00a75",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "In long sessions the same loop in lobby and match gets repetitive, and the results screen feels quiet."
+  },
+  {
+   "id": "PARITY-19",
+   "kind": "add",
+   "title": "Weapon class variety and specials' looks",
+   "detail": "Of INKWAVE's 7 weapon classes, 4 are hidden or gone (Roller, Slosher, Splatling, Dualies), and bots only use 4 primaries. That fits the Roblox-FPS direction. After the test, revive the Splatling code as an 'Ink Minigun' and Dualies as 'Ink Akimbo' (reference/weapon_ideas/PLAN.md), with original names. Tidal Slam and Ink Tempest still look like Splashdown and Inkstorm; PLAN \u00a76.2 suggests a meteor ground-pound and an acid cloud.",
+   "evidence": "Shared.Config.ItemCatalog:210-214, 326-339; Shared.Config.BotConfig:589; Shared.Config.SpecialConfig:41-139; reference/weapon_ideas/PLAN.md; reference/ip_safe_redesign/PLAN.md \u00a76.2",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Testers will ask for more guns. The look of the specials is a later IP polish."
+  },
+  {
+   "id": "PARITY-20",
+   "kind": "polish",
+   "title": "Don't port upstream Zone Control as-is; pick a non-paint third mode",
+   "detail": "reference/inkwave is now upstream main, with a new Zone Control mode. A zone is taken by inking 80 % of its floor, which is Splat Zones and is tied to the painted-area claims. If you want a third team mode for testers, use the plan's non-paint ideas instead: Hot Zone (presence-based) or Coin Rush (kill-confirmed with the existing coin drops). Upstream's Brine Cutlass and Sponge Mitts kits are good references for the melee slot.",
+   "evidence": "reference/inkwave/src/game/zones.js:12-15; reference/inkwave/README.md Features; reference/ip_safe_redesign/PLAN.md \u00a76.2 (Turf War row: Coin Rush / Hot Zone / Ink Points)",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Two modes on one real map is thin variety. A third mode helps, but only one that won't need ripping out later."
+  }
+ ],
+ "assets": [
+  {
+   "type": "VFX",
+   "name": "Death goo burst",
+   "trigger": "When any combatant is splatted",
+   "look_or_sound": "Two-tone goo swells and pops in the killer's ink, camera-safe. Should stay visual only, with no map paint.",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "memory death-vfx-plan.md; CharacterVisualConfig death goo (line ~300)"
+  },
+  {
+   "type": "VFX",
+   "name": "Victim paint burst (to remove)",
+   "trigger": "On splat: paints a 6.8-stud circle in the killer's ink",
+   "look_or_sound": "A permanent ink circle on the floor where the victim died. Delete it (patent '230).",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "DamageService.DamageModel:845-857"
+  },
+  {
+   "type": "Model",
+   "name": "Squid form rig",
+   "trigger": "Holding Shift on any surface (swim in your own ink, climb walls)",
+   "look_or_sound": "Mantle with eye mask, arrow-head fins, 6 tentacles. This is the Splatoon silhouette (design mark 7,583,228); D1 replaces it.",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "Shared.Characters.SquidRig:7, 20, 53-60; SquidPoser"
+  },
+  {
+   "type": "Animation",
+   "name": "Slide / Ink Surge skid pose seen by other players",
+   "trigger": "When a player slides (C / LB / SLIDE button)",
+   "look_or_sound": "A low crouched skid that leans back, with feet planted. Today only your own puppet plays it (likely; verify that remote players see it).",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "Shared.Config.SlideConfig:80-87 ('the local player's own puppet'); FXController:2401-2409"
+  },
+  {
+   "type": "VFX",
+   "name": "Slide / Ink Surge ink skid trail",
+   "trigger": "While sliding",
+   "look_or_sound": "Ink spray and goo flecks off the heels in team ink, plus a speed-line burst. The kick and speed lines exist; a continuous trail is needed if D1 = Ink Surge.",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "Shared.Config.SlideConfig:72-78 (Fx.InkKick, SpeedLineBurst)"
+  },
+  {
+   "type": "SFX",
+   "name": "Slide start / loop / end",
+   "trigger": "Slide begins, holds, ends",
+   "look_or_sound": "A wet whoosh on start, a soft gooey skid loop, a small splat stop. AudioConfig has no Slide cue today.",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "Shared.Config.AudioConfig:211-222 (only squid and step cues)"
+  },
+  {
+   "type": "SFX",
+   "name": "Squid in / out / swim loop (re-key or retire per D1)",
+   "trigger": "Form change and swimming",
+   "look_or_sound": "Kerplunk dive, pop-out, underwater swim loop. Becomes SlideStart, SlideEnd and SlideLoop if Ink Surge is chosen.",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "Shared.Config.AudioConfig:114-117, 212-216"
+  },
+  {
+   "type": "Animation",
+   "name": "Wall-run + mantle",
+   "trigger": "Running into any wall or ledge up to about 6 studs (D2 replacement for wall-swim)",
+   "look_or_sound": "A short wall-run for up to 1 s with a jump-off, and a quick hands-on-ledge vault.",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "reference/ip_safe_redesign/PLAN.md \u00a75.3 (Walls row)"
+  },
+  {
+   "type": "Model",
+   "name": "Base launch pads",
+   "trigger": "Stepping on a pad by your base after respawning (D6 replacement for respawn Super Jump)",
+   "look_or_sound": "A team-ink pad with a glowing arrow, a whoosh and an ink trail along a fixed arc toward mid. Reuse the JumpPads code and the Super Jump trail and landing VFX.",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "memory jump-pads.md (TestingMap JumpBoost pads, JumpPadConfig); MapController JumpMarkers VFX"
+  },
+  {
+   "type": "VFX",
+   "name": "Super Jump flight trail + landing marker",
+   "trigger": "A mid-match Super Jump or a respawn jump",
+   "look_or_sound": "An ink flight trail and goo, an ink-column landing marker that everyone can see, a landing splash. Repurpose for launch pads.",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "MapController:22-26; memory teleport-vfx.md"
+  },
+  {
+   "type": "UI",
+   "name": "Flat 2D tactical map",
+   "trigger": "Pressing M / View",
+   "look_or_sound": "A top-down flat plan of the stage with team dots, flags and objectives, no turf picture and no camera swoop. Replaces the diorama.",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "MapController:3-13 (flat MinimapView exists; big map = diorama MapCamera)"
+  },
+  {
+   "type": "VFX",
+   "name": "Fading impact splat decal",
+   "trigger": "Every shot that hits a surface (D9)",
+   "look_or_sound": "A team-coloured splat sized by damage, one shape for all weapons, fading over about 6 s. Replaces permanent turf paint.",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "memory shot-vfx.md (ChocoVFX splat flipbook); PaintRenderer pooled-decal path per reference/ip_safe_redesign/PLAN.md \u00a76.2"
+  },
+  {
+   "type": "VFX",
+   "name": "Camo ability shimmer",
+   "trigger": "Using the Camo ability (D3), breaking on a shot or damage",
+   "look_or_sound": "Near-invisible body with a heat-haze outline within 10 studs, plus a soft shimmer-in and pop-out sound.",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "reference/ip_safe_redesign/PLAN.md \u00a75.5"
+  },
+  {
+   "type": "VFX",
+   "name": "Sticky Grenade slow zone",
+   "trigger": "Grenade lands (D8 gadget); a 3 s zone of radius 8",
+   "look_or_sound": "A gooey team-ink puddle with bubbling edges. The slow comes from the gadget's own zone, not the paint.",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "reference/ip_safe_redesign/PLAN.md \u00a75.5"
+  },
+  {
+   "type": "Model",
+   "name": "Ink Wall barricade",
+   "trigger": "Utility throw (D8)",
+   "look_or_sound": "Goo that hardens into solid cover for 6 s, then melts. It blocks both shots and movement.",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "reference/ip_safe_redesign/PLAN.md \u00a76.3"
+  },
+  {
+   "type": "Model",
+   "name": "Hip canister / gun ink cartridge",
+   "trigger": "Worn by every combatant",
+   "look_or_sound": "A small glowing ink cartridge on the hip or in the gun, replacing the Splatoon-style ink-tank backpack. The ink level stays on the crosshair gauge.",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "Shared.Characters.GearRig:3-6 (tank backpack exists)"
+  },
+  {
+   "type": "UI",
+   "name": "Renamed kill-verb texts (death card, kill banner, feed, profile)",
+   "trigger": "On splats, kill streaks, the death screen and the profile",
+   "look_or_sound": "'You got INKED' / 'INKED BY' / 'Double Ink' (D5), instead of 'SPLATTED BY' and 'Double Splat'.",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "UIController.MatchHud.Models.KillFeats:27; StarterGui.UI.SplattedScreen SplattedBy.Pill.Label"
+  },
+  {
+   "type": "UI",
+   "name": "First-deploy tips card",
+   "trigger": "A player's first deploy from the lobby, and on request from Settings",
+   "look_or_sound": "3-5 short cards with device-specific keycaps: move/shoot/aim, grenade G, special X, slide C, map M, board Tab, plus what the mode wants (TDM: get kills, CTF: bring the flag home).",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "UIController.Menus:28-34 (old HowToPlay onboarding can't be reached in rotation mode)"
+  },
+  {
+   "type": "UI",
+   "name": "BOT tag on nameplates / scoreboard (tester build option)",
+   "trigger": "Any bot shown in a nameplate, kill feed or board",
+   "look_or_sound": "A small 'BOT' chip next to the name, behind a switch for tester builds.",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "ServerScriptService.Server.Bots.BotIdentity:3-17 (bots get realistic usernames and real avatars on purpose)"
+  },
+  {
+   "type": "UI",
+   "name": "Credits with third-party asset credits",
+   "trigger": "Settings > CREDITS",
+   "look_or_sound": "Adds VFX texture, gun model and sound library credits next to the INKWAVE MIT notice.",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "UIController.Menus.Model.InkShotLayout:155-174"
+  },
+  {
+   "type": "UI",
+   "name": "InkShot drop icon as the icon fallback",
+   "trigger": "Any unknown icon id in the HUD and menus",
+   "look_or_sound": "The InkShot drop or goo blob instead of the squid pictogram.",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "UIController.UI.Icons:148-156, 230"
+  },
+  {
+   "type": "Music",
+   "name": "Lobby loop + results win / lose loops",
+   "trigger": "Lobby plate; the results board after a win, loss or draw",
+   "look_or_sound": "A calm lobby groove, an upbeat win loop and a soft lose loop, matching the APM battle track's energy.",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "Shared.Config.AudioConfig:141-142, 155-156, 282-287"
+  },
+  {
+   "type": "VFX",
+   "name": "Tidal Slam / Ink Tempest InkShot looks",
+   "trigger": "Special X: the slam impact; the thrown storm cloud",
+   "look_or_sound": "A meteor ground-pound with a cracked goo crater, and a green-tinted acid cloud. Today's looks are close to Splashdown and Inkstorm.",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "Shared.Config.SpecialConfig:41-139; reference/ip_safe_redesign/PLAN.md \u00a76.2"
+  },
+  {
+   "type": "Model",
+   "name": "Second real stage (Kelpline Terminal or Halyard Marina)",
+   "trigger": "Map vote / rotation",
+   "look_or_sound": "An INKWAVE stage rebuilt through the Tidewater Blender pipeline, with a day/dusk variant.",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "ServerStorage.Maps (TidewaterPlaza + TestArena + TestingMap only); RotationConfig:70-72"
+  },
+  {
+   "type": "Model",
+   "name": "Hullbreaker boss + telegraphs + boss HUD + 3 boss tracks",
+   "trigger": "Boss Battle mode",
+   "look_or_sound": "A container-ship crab boss with slam, barrage, sweep, charge, crablets and frenzy; ring and lane telegraphs; boss bar and callouts.",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "PLAN.md \u00a74.9; docs/inkwave-review/04-match-bots-boss.md \u00a73-4; no code in WIP"
+  }
+ ],
+ "questions": [
+  "D1-D9 in the 'InkShot Less-Splatoon Plan' doc are all still unpicked (checked 2026-10-18). Which do you want settled before testers? I recommend at least Phase 0 (words) and Phase 1 (victim burst off, respawn teammate pick off, Turf War removed), plus a D1 call (keep the squid for this test, or build Ink Surge on the existing slide). That way tester feedback is about the movement you'll actually ship.",
+  "How visible is the tester build? Friends or group-only private servers, or a public but unlisted experience? And are the experience title, description, thumbnails and badges free of 'Splatoon', 'squid', 'Turf War' and Splatoon screenshots? I can't see the store page from Studio.",
+  "For the traced HUD and screen art (Splatted-by card, judge meter, Lime scoreboard, lobby buttons, team badges), where did each source image come from: you, AI, bought, or a Splatoon screenshot or fan art? Anything traced from Splatoon should be redrawn before outsiders see it.",
+  "Do you have written permission from purpl3_dev and rider286 for the re-uploaded commSplats2 textures, and a licence page for the Ivory Arsenal guns? If not, should we swap in our own textures before the test?",
+  "Bots are deliberately made to look like real players (realistic usernames, real avatars). For a feedback test, do you want a 'BOT' tag shown, so testers' notes about 'that player' can be traced to bots versus humans?",
+  "Should 'Test Arena' and 'Testing Map' stay in the tester rotation as they are, be renamed and dressed, or be replaced by porting a second INKWAVE stage (Kelpline Terminal or Halyard Marina)?",
+  "TDM runs 600 s to 100 kills and CTF 600 s to 10 captures, versus INKWAVE's 3-minute matches. For a tester session that should fit several full matches, do you want shorter tester rounds (for example 5 minutes, or 50 kills)?",
+  "Is Boss Battle (Hullbreaker, co-op PvE) on the roadmap at all, or is the game now purely PvP TDM/CTF-style?",
+  "D4: delete Turf War from the code and queues now (recommended), or keep it hidden for later after a lawyer review?"
+ ]
+}

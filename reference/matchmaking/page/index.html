@@ -1,0 +1,494 @@
+<title>Lobby Matchmaking Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column (max 1080px) of plan sections; videos in a 2-up grid with the key ones full width;
+   tables scroll inside their own boxes. Colours come from the matchmaking banner itself: its navy panel, the lavender
+   offset shadow, the red cancel button and the lime of MATCH FOUND. */
+:root {
+  --bg: #eef0f8;
+  --panel: #ffffff;
+  --ink: #141a3a;
+  --muted: #565b80;
+  --line: #d9dcec;
+  --navy: #030919;
+  --lav: #b7b4f2;
+  --lime: #98e519;
+  --lime-ink: #2f6800;
+  --red: #d61f2a;
+  --star: #8a5a00;
+  --chip-bg: #e6e9f6;
+  --code-bg: #e9ebf5;
+  --media-bg: #0b0c22;
+  --display: "Fredoka", "Baloo 2", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11142e; --panel: #1b1f44; --ink: #eef0ff; --muted: #a9acd6; --line: #31366c; --lav: #8f8be6;
+    --lime: #a8f02a; --lime-ink: #b8f548; --red: #ff5a63; --star: #ffd75a; --chip-bg: #282c5e; --code-bg: #262a5c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11142e; --panel: #1b1f44; --ink: #eef0ff; --muted: #a9acd6; --line: #31366c; --lav: #8f8be6;
+  --lime: #a8f02a; --lime-ink: #b8f548; --red: #ff5a63; --star: #ffd75a; --chip-bg: #282c5e; --code-bg: #262a5c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.15; text-wrap: balance; margin: 0; letter-spacing: 0.2px; }
+h1 { font-size: clamp(34px, 5vw, 52px); }
+h2 { font-size: clamp(26px, 3.2vw, 34px); }
+h3 { font-size: 20px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+section { display: grid; gap: 18px; min-width: 0; }
+.eyebrow { font: 600 13px/1.3 var(--body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 6px; border-radius: 6px; }
+.head { display: grid; gap: 14px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; background: var(--chip-bg); font: 600 14px/1.2 var(--body); color: var(--ink); }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; align-content: start; }
+figure img, figure video { width: 100%; max-width: 100%; height: auto; display: block; border-radius: 12px; background: var(--media-bg); aspect-ratio: 16 / 9; object-fit: cover; }
+figure img.natural { aspect-ratio: auto; object-fit: contain; background: transparent; }
+figure img.phone { aspect-ratio: 1920 / 887; }
+figcaption { font-size: 14px; color: var(--muted); }
+figcaption b { color: var(--ink); font-weight: 600; }
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card h3 { font-size: 19px; }
+.card p { font-size: 15px; }
+.videos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 18px; }
+.videos > figure.wide { grid-column: 1 / -1; }
+.vtitle { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.vtitle h3 { font-size: 18px; }
+.len { font: 500 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.req { font: 600 12px/1 var(--body); letter-spacing: 0.6px; text-transform: uppercase; color: var(--lime-ink); background: var(--chip-bg); padding: 4px 8px; border-radius: 999px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 12.5px/1.3 var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); background: var(--chip-bg); }
+td.k { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+td.t { font: 500 13.5px var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bad { color: var(--red); font-weight: 600; }
+.good { color: var(--lime-ink); font-weight: 600; }
+.star { color: var(--star); font-weight: 700; }
+.pick { font-weight: 600; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 74ch; }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; max-width: 78ch; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; min-width: 0; }
+details > summary { cursor: pointer; font-family: var(--display); font-weight: 600; font-size: 18px; }
+details[open] > summary { margin-bottom: 12px; }
+details .tbl { border-radius: 10px; }
+summary:focus-visible, a:focus-visible, video:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; border-radius: 6px; }
+.note { font-size: 14px; color: var(--muted); }
+.banner-strip { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.callout { background: var(--panel); border: 2px solid var(--lav); border-radius: 14px; padding: 16px 20px; display: grid; gap: 6px; }
+.callout h3 { font-size: 19px; }
+.callout.warn { border-color: var(--red); }
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: s; }
+.flow li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; font-size: 15px; }
+.flow li::before { content: counter(s); font: 700 15px/1 var(--display); color: var(--navy); background: var(--lav); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
+.flow b { font-family: var(--display); font-weight: 600; font-size: 17px; }
+@media (max-width: 860px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .figs, .videos, .summary, .two, .banner-strip { grid-template-columns: minmax(0, 1fr); }
+  .wrap { gap: 44px; padding-block: 28px 56px; }
+}
+@media (max-width: 460px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <div class="eyebrow">Splatoon UI › InkShot › LobbyHUDNew · Matchmaking Banner 1160:242 · plan of 2026-10-20</div>
+    <h1>Lobby Matchmaking Plan</h1>
+    <p class="lede">Queue for 1v1, 2v2, 3v3 or 4v4 from your Gamemodes screen. Your banner counts while every server's players are searched, then you teleport into your own match server. The videos below show it in the game's look. Nothing is built yet: polish the plan, then say go.</p>
+    <div class="status">
+      <span class="chip"><span class="dot" style="background: var(--lime)"></span>Most of the cross-server matchmaker already exists, switched off</span>
+      <span class="chip"><span class="dot" style="background: var(--lav)"></span>Studio: a simulated run · live game: real teleports</span>
+      <span class="chip"><span class="dot" style="background: var(--star)"></span>18 decisions + 21 details, ★ picks shown in the videos</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="figs">
+      <figure><img src="media/figma_lobbyhudnew.jpg" alt="Your LobbyHUDNew frame in Figma with the matchmaking banner at the top centre: a gun-hand icon, 1V1, MATCHMAKING..., the timer 0:46 and a red cancel button, above the SPAWN jelly and the five menu buttons" loading="lazy"><figcaption><b>Your LobbyHUDNew</b> with the banner you added (Group 501). This is the searching state; the plan adds the others.</figcaption></figure>
+      <figure><img src="media/figma_gamemodes.jpg" alt="Your Gamemodes screen in Figma: a tall 1v1 card, 2v2, 3v3 and 4v4 cards, a locked Ranked card, and Gun Game, Team Deathmatch and Free For All cards" loading="lazy"><figcaption><b>Your Gamemodes screen</b>, live since 10-19. The four competitive cards will queue.</figcaption></figure>
+    </div>
+    <div class="summary">
+      <div class="card"><h3>For the player</h3><p>SPAWN (the test) or Gamemodes, pick a mode, and the banner lands. Walk around or shop while it counts. Then MATCH FOUND!, the teleport screen, a Duel in a fresh server, and back to the lobby.</p></div>
+      <div class="card"><h3>Across servers</h3><p>Every lobby server puts its searchers in one shared queue per mode (Roblox MemoryStore). One server at a time pairs the longest-waiting players, reserves a private match server and tells each player's server to teleport them.</p></div>
+      <div class="card"><h3>Already in the game</h3><p>The INKWAVE port built that machinery ("phase 2") and a round-based Duel mode, but kept them off for the bot rotation. This plan switches them on, fixes nine problems in the old code, extends Duels to 4 a side and adds your UI.</p></div>
+    </div>
+    <div class="callout warn">
+      <h3>Two things Studio can't show</h3>
+      <p>Roblox never teleports during a Studio playtest, so Studio gets a <b>simulated</b> run: the same screens, with the match in the same server. The real cross-server test needs the published game and a second account. And while the SPAWN test switch is on, <b>every player in the live game</b> sees it.</p>
+    </div>
+  </section>
+
+  <section id="videos">
+    <div class="eyebrow">Videos · 1920 × 1080 · 30 fps</div>
+    <h2>See it</h2>
+    <div class="videos">
+      <figure class="wide">
+        <div class="vtitle"><h3>Your SPAWN test</h3><span class="len">14.5 s</span><span class="req">Requirement 4</span></div>
+        <video src="media/mm_spawn.mp4" poster="media/poster_mm_spawn.jpg" controls muted playsinline preload="metadata"></video>
+        <figcaption>SPAWN → the lime wipe → your Gamemodes screen → pick 2v2 → the quick Back → the banner lands and counts.</figcaption>
+      </figure>
+      <figure>
+        <div class="vtitle"><h3>Gamemodes → queue</h3><span class="len">12.2 s</span><span class="req">Requirement 2</span></div>
+        <video src="media/mm_gamemodes.mp4" poster="media/poster_mm_gamemodes.jpg" controls muted playsinline preload="metadata"></video>
+        <figcaption>The Gamemodes button → 1v1 → banner. Reopen while searching: the banner docks, the 1v1 card shows SEARCHING, and 3v3 switches the search.</figcaption>
+      </figure>
+      <figure>
+        <div class="vtitle"><h3>The banner, every state</h3><span class="len">16 s</span><span class="req">Requirement 1</span></div>
+        <video src="media/mm_banner.mp4" poster="media/poster_mm_banner.jpg" controls muted playsinline preload="metadata"></video>
+        <figcaption>Close-up: land, dots, timer, ✖ hover and cancel, ADDING BOTS at 0:20, MATCH FOUND!, TELEPORTING.</figcaption>
+      </figure>
+      <figure class="wide">
+        <div class="vtitle"><h3>Loading into the match</h3><span class="len">18.6 s</span><span class="req">Requirements 1 + 3</span></div>
+        <video src="media/mm_teleport.mp4" poster="media/poster_mm_teleport.jpg" controls muted playsinline preload="metadata"></video>
+        <figcaption>MATCH FOUND! → the lime wipe → the teleport screen → between servers (frozen) → the arrival screen → WAITING FOR PLAYERS 3/4 → 4/4 → the Equip frame → ROUND 1 → GO!</figcaption>
+      </figure>
+      <figure>
+        <div class="vtitle"><h3>A solo mode</h3><span class="len">15.4 s</span><span class="req">Requirement 3</span></div>
+        <video src="media/mm_solo.mp4" poster="media/poster_mm_solo.jpg" controls muted playsinline preload="metadata"></video>
+        <figcaption>An EXAMPLE solo card: no search, straight to your own server, YOU VS BOTS.</figcaption>
+      </figure>
+      <figure>
+        <div class="vtitle"><h3>Back to the lobby</h3><span class="len">14.5 s</span></div>
+        <video src="media/mm_return.mp4" poster="media/poster_mm_return.jpg" controls muted playsinline preload="metadata"></video>
+        <figcaption>Match over → RETURNING TO LOBBY → a lobby server → the lobby's full opening.</figcaption>
+      </figure>
+      <figure class="wide">
+        <div class="vtitle"><h3>How it works across servers</h3><span class="len">59.2 s</span><span class="req">How to make it</span></div>
+        <video src="media/mm_how_it_works.mp4" poster="media/poster_mm_how_it_works.jpg" controls muted playsinline preload="metadata"></video>
+        <figcaption>One queue for every server: the matchmaker, reserving a server, match tickets, the teleport, the match server, bots, solo modes and the way back.</figcaption>
+      </figure>
+    </div>
+    <p class="note">The teleport videos keep your 10 s loading minimum, so they run a little longer than the reference. Stand-ins (the Tidewater stage render, the results, the Equip frame from its own preview, the EXAMPLE solo card) are labelled inside the videos. Everything else is your Figma art or the game's own screens.</p>
+  </section>
+
+  <section id="reference">
+    <div class="eyebrow">§1 · your RIVALS recording, frame by frame</div>
+    <h2>What we take from the reference</h2>
+    <div class="banner-strip">
+      <figure><img class="natural" src="media/ref_banner.jpg" alt="The reference banner: three white sparkles, the text Searching for players... over SOLO, a 0:00 timer and a red X button on a dark rounded panel" loading="lazy"><figcaption><b>Reference, 1.0 s:</b> the RIVALS banner pops in with no motion.</figcaption></figure>
+      <figure><img class="natural" src="media/figma_banner.png" alt="Your banner: a navy panel with a lavender offset shadow, a white gun-hand icon, 1V1 over MATCHMAKING..., 0:46 and a red X button" loading="lazy"><figcaption><b>Yours:</b> the same parts in your InkShot style. It lands as an ink splat instead.</figcaption></figure>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>t (s)</th><th>RIVALS</th><th>Ours</th></tr></thead>
+      <tbody>
+        <tr><td class="t">0.00–0.70</td><td>The mode menu; the SOLO card is hovered (white border) and clicked.</td><td>Your Gamemodes screen. Hover lifts 6 px, ×1.04, with a yellow title; the press dips the card and adds a lime splash.</td></tr>
+        <tr><td class="t">0.75</td><td>The menu cuts away; the lobby is back and the player can walk.</td><td>Today's quick Back (no wipe, your 10-13 rule), then the lobby's quick pop.</td></tr>
+        <tr><td class="t">0.78</td><td>The banner pops in at the top: "Searching for players..." over SOLO, 0:00, red ✖.</td><td>Your banner lands as an ink splat: 2V2 / MATCHMAKING... / 0:00.</td></tr>
+        <tr><td class="t">1.30</td><td>"Waiting for server."</td><td>Solo: STARTING... · team modes: MATCH FOUND!, then TELEPORTING...</td></tr>
+        <tr><td class="t">1.68</td><td>The Teleporting screen: three white dots in a size wave, a tip bubble with a mascot, "Teleporting"; the world blurs.</td><td>The lime SPAWN splat wipe, then our teleport screen: the blurred lobby under an ink tint, three gooey lime ink dots, your dev tip bubble, mode · map, ink bar.</td></tr>
+        <tr><td class="t">2.23–2.73</td><td>The dots freeze for 0.5 s: the player is between servers and no script runs.</td><td>Ours is designed to read well frozen too.</td></tr>
+        <tr><td class="t">2.75–4.2</td><td>The new server: "Loading", the logo flies in, a new tip.</td><td>Your loading screen V2 in a match version (no NL card): the dots pop into the INKSHOT logo, LOADING, then WAITING FOR PLAYERS 3/4 → 4/4.</td></tr>
+        <tr><td class="t">4.25–4.85</td><td>The blur clears to the match; "Map: Gargoyle Tower" and a weapon pick.</td><td>The blur reveal into the match: TIDEWATER · 2V2 DUEL with your Equip frame, then ROUND 1 → GO!</td></tr>
+      </tbody>
+    </table></div>
+    <figure><img class="natural" src="media/ref_teleport.jpg" alt="The reference teleport screen: three white dots on a blurred green background and the word Teleporting at the bottom right" loading="lazy"><figcaption><b>Reference, 2.0 s:</b> the teleport screen we answer with our own look.</figcaption></figure>
+  </section>
+
+  <section id="flow">
+    <div class="eyebrow">§2 · the player's view</div>
+    <h2>The flow</h2>
+    <ol class="flow">
+      <li><b>Pick</b>SPAWN (the test) or Gamemodes opens your Gamemodes screen with the lime menu wipe.</li>
+      <li><b>Queue</b>A competitive card sends today's <code>RequestJoinQueue</code>.</li>
+      <li><b>Banner</b>The screen closes and the banner lands, counting from the server's start time. Walk, shop, open menus: it docks at the top edge over a menu.</li>
+      <li><b>Found</b>MATCH FOUND! in lime and the ✖ dries away. TELEPORTING... 1.2 s later, then the lime wipe. The server teleports 3.0 s after FOUND, so the screen is always up first.</li>
+      <li><b>Teleport</b>Our teleport screen stays up while Roblox moves you. During the transfer it is a still picture.</li>
+      <li><b>Arrive</b>The match server's loading screen holds until everyone is in (20 s at most; bots take empty seats) and the 10 s minimum is met.</li>
+      <li><b>Play</b>Equip frame, TIDEWATER · 2V2 DUEL, ROUND 1 → GO!. One life a round, first side to 3 wins.</li>
+      <li><b>Back</b>Your full match-end show, then RETURNING TO LOBBY, and the group lands together in a lobby server.</li>
+    </ol>
+    <div class="tbl"><table>
+      <thead><tr><th>Case</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td class="k">✖ cancel</td><td><code>RequestLeaveQueue</code>; a red splash, the banner shakes, reads CANCELLED and dries away.</td></tr>
+        <tr><td class="k">Another card while searching</td><td>One request switches the search: the server drops the old one ("Requeued"). The banner's mode flips and the timer restarts.</td></tr>
+        <tr><td class="k">Nobody else searching</td><td>At 20 s: ADDING BOTS..., and the match starts with bots. Alone, that is a single-player match (D4).</td></tr>
+        <tr><td class="k">A solo mode</td><td>No search at all: SOLO · STARTING..., straight to your own server (D5).</td></tr>
+        <tr><td class="k">TDM Join while searching</td><td>The search is cancelled first, then today's deploy into the bot rotation. A deployed player can't queue.</td></tr>
+        <tr><td class="k">The teleport fails</td><td>Retried up to 3 times ("Teleport failed, retrying..."). If it still fails, the wipe opens on the lobby and you're searching again with your original time.</td></tr>
+        <tr><td class="k">A matched player never arrives</td><td>The match server waits 20 s, then a bot takes the seat.</td></tr>
+        <tr><td class="k">Disconnect mid-match</td><td>Rejoining the game within 15 minutes sends you back into your match (already built).</td></tr>
+        <tr><td class="k">QUIT on a match server</td><td>Straight back to a lobby (today it would bench you until the match resets).</td></tr>
+        <tr><td class="k">The match server has a problem</td><td>No record, nobody arrived, or the start failed: everyone present goes back to a lobby, never stranded.</td></tr>
+        <tr><td class="k">Leaving while searching</td><td>The search is removed at once. If a whole lobby server dies, its searches expire within a minute.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="servers">
+    <div class="eyebrow">§3 · how it works across servers</div>
+    <h2>One queue, every server</h2>
+    <figure><img src="media/mm_architecture.png" alt="Diagram of the cross-server flow: lobby servers write searches into a shared queue per mode, one server holds the matchmaker lease, reserves a match server and posts tickets, lobby servers teleport their players, the match server runs the Duel and sends everyone back" loading="lazy"><figcaption><b>The whole flow</b> on one page. The video above animates it.</figcaption></figure>
+    <ol class="steps">
+      <li><b>Join.</b> Your lobby server checks the request and writes your search into the shared MemoryStore queue for that mode, oldest first. It re-writes it every 20 s with a 60 s life, so a dead server's searches vanish within a minute.</li>
+      <li><b>Matchmaker.</b> A lobby server with a search for that mode takes the mode's lease; the others retry every 5 s. The holder reads the 64 oldest searches every second, keeps parties together, balances the teams (bots allowed after 20 s) and claims the players all at once, so two servers can never take the same player.</li>
+      <li><b>Reserve.</b> It reserves a match server of this place, writes the match record (mode, team size, map, teams, players) under that server's id for 5 minutes, and posts a match ticket for each player.</li>
+      <li><b>Teleport.</b> Every 2 s each lobby server reads its tickets in one call. On a ticket it shows MATCH FOUND!, waits 3.0 s for the teleport screen, then teleports with the access code. A failed teleport is retried, then the player goes back to searching.</li>
+      <li><b>Match server.</b> A reserved server with no owner knows it's a match server: no bot rotation, no lobby, no queue. It reads its record, deletes it, waits up to 20 s for everyone (arrived and save loaded), fills empty seats with bots and starts the Duel. Anyone not in the record is sent back.</li>
+      <li><b>Back.</b> After the match-end show, everyone is teleported back as one group and lands in a public lobby server.</li>
+    </ol>
+    <p><b>Solo modes</b> skip steps 2–4: your own server reserves the match server and teleports you at once.</p>
+    <h3>Nine fixes to the old phase-2 code</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Today</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td class="k">F1</td><td>A queued <b>1v1 is filled to 2v2</b> with bots (the team size is never passed on)</td><td>The settings and the stored record carry the team size</td></tr>
+        <tr><td class="k">F2</td><td>Players would be teleported back as the results <b>start</b>, skipping your match-end show</td><td>Go back after the show (at Resetting + 1 s)</td></tr>
+        <tr><td class="k">F3</td><td>A failed match server <b>strands</b> players; a restarted one would <b>replay the old match</b></td><td>Send everyone back; delete the record after reading it; records live 5 min, not 30</td></tr>
+        <tr><td class="k">F4</td><td>Every lobby server polls every mode's lease every second: the first two-account test would be <b>throttled</b></td><td>Lease only with a local search, every 5 s; one ticket read per server</td></tr>
+        <tr><td class="k">F5</td><td><code>ReserveServer</code> is deprecated; failed teleports are <b>silently dropped</b></td><td><code>ReserveServerAsync</code>; retries, then back to searching</td></tr>
+        <tr><td class="k">F6</td><td>"Joining" lasts 3 s, then the status says Idle while the player still waits</td><td>FOUND → (3 s) → JOINING, held 30 s</td></tr>
+        <tr><td class="k">F7</td><td>The old INKWAVE menus would show a <b>second toast</b> over your banner</td><td>They stay silent</td></tr>
+        <tr><td class="k">F8</td><td>Opening the queue during the rotation would let a crafted <b>ranked</b> search take the server</td><td>Ranked stays refused on lobby servers</td></tr>
+        <tr><td class="k">F9</td><td>Nothing opens the Equip frame when a Duel starts</td><td>A new pre-match opening of the Equip frame</td></tr>
+      </tbody>
+    </table></div>
+    <div class="two">
+      <div class="card">
+        <h3>Request budget</h3>
+        <p>Roblox allows 1000 + 120 × players MemoryStore requests a minute, for all calls together.</p>
+        <div class="tbl"><table style="min-width: 0">
+          <thead><tr><th>Case</th><th>Allowed</th><th>Today</th><th>Fixed</th></tr></thead>
+          <tbody>
+            <tr><td>First live test: 2 accounts, 2 servers</td><td class="num">1,240</td><td class="num bad">≈ 1,680</td><td class="num good">≈ 200</td></tr>
+            <tr><td>100 players, 5 lobby servers</td><td class="num">13,000</td><td class="num">≈ 3,840</td><td class="num good">&lt; 600</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card"><h3>Security</h3><p>No new client→server remotes: join and leave already exist with validators, rate limits and fuzz tests. Access codes never reach a client. The server picks teams, map and server, and a match server trusts only its own record.</p></div>
+    </div>
+  </section>
+
+  <section id="banner">
+    <div class="eyebrow">§4 · your banner, in motion</div>
+    <h2>The matchmaking banner</h2>
+    <figure><img src="media/mm_states.jpg" alt="Every state of the matchmaking banner on one sheet: searching, cancel hover, cancelled in red, adding bots, match found in lime with a lime flash on the top edge, teleporting, solo starting, and a mode switch mid-flip" loading="lazy"><figcaption><b>Every state</b>, drawn from your Figma layers. Lime = success, red = cancel, grey = the rest.</figcaption></figure>
+    <p>Drawn from your Figma layers: the navy panel with its halftone, grain and top edge, the lavender offset shadow, the white mode icon, and the red ✖. The texts are Fredoka Bold in Figma; in Roblox they use <b>FredokaOne</b> like every LobbyHUDNew text, sized to the Figma boxes (within 0–3 px).</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Beat</th><th>What you see</th></tr></thead>
+      <tbody>
+        <tr><td class="k">B1</td><td class="k">Land</td><td>An ink splat land at 1/4 speed (×0.2 → 1.12 → 1, tilt −6° → 0, at rest by 0.92 s) with a pale ring and 9 navy drops. Then the parts arrive: icon pop, mode stamp, status slide, timer stamp, ✖ pop.</td></tr>
+        <tr><td class="k">B2</td><td class="k">Searching</td><td>MATCHMAKING with 1–3 dots cycling 3×/s. The timer counts from the server's start and punches ×1.12 each second. Nothing else moves.</td></tr>
+        <tr><td class="k">B3</td><td class="k">✖ hover</td><td>×1.1, 16 % brighter, the lobby buttons' jelly wobble. Same on gamepad select.</td></tr>
+        <tr><td class="k">B4</td><td class="k">Cancel</td><td>A press dip, a red ring and 7 red drops, the banner shakes ±9 px, CANCELLED stamps in red, then it dries away.</td></tr>
+        <tr><td class="k">B6</td><td class="k">Adding bots</td><td>At 20 s with nobody found: ADDING BOTS... (grey).</td></tr>
+        <tr><td class="k">B7</td><td class="k">Match found</td><td>Lime status stamp, the timer stops, a ×1.05 punch, a lime flash along the top edge, a lime ring and 14 drops. The ✖ dries away.</td></tr>
+        <tr><td class="k">B8</td><td class="k">Teleporting</td><td>1.2 s later, in lime. Then the lime splat wipe from the banner.</td></tr>
+        <tr><td class="k">B9</td><td class="k">Solo</td><td>SOLO · STARTING... · 0:00, straight to teleporting.</td></tr>
+        <tr><td class="k">B10</td><td class="k">Switch</td><td>The mode text flips (1V1 → 3V3) and the timer restarts at 0:00 with a punch.</td></tr>
+        <tr><td class="k">B11</td><td class="k">Dock</td><td>While a menu is open the banner springs to ×0.8 at the top edge, clear of the menu; it springs back on Back.</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Gamemodes screen:</b> opens with the lime wipe, and the cards land as today. Hover lifts 6 px, ×1.04, with a yellow title. A queue card's press dips and adds a lime splash. The close is the quick Back, and the banner lands 0.17 s after the lobby pops. The searched card wears a <b>SEARCHING m:ss</b> chip in the NOW PLAYING chip's look.</p>
+  </section>
+
+  <section id="teleport">
+    <div class="eyebrow">§5 · found → teleport → arrival → match</div>
+    <h2>Loading into the match</h2>
+    <div class="figs">
+      <figure><img src="media/poster_mm_teleport.jpg" alt="The teleport screen: the blurred lobby under a purple ink tint, three lime ink dots in the centre, a dev's tip bubble at the bottom left and TELEPORTING with 2V2 DUEL and TIDEWATER at the bottom right" loading="lazy"><figcaption><b>The teleport screen</b>, made from your loading screen V2's parts.</figcaption></figure>
+      <figure><img src="media/poster_mm_solo.jpg" alt="The arrival screen in a solo match: the INKSHOT logo on a purple backdrop and YOU VS BOTS 6/6 with a segmented ink bar" loading="lazy"><figcaption><b>The arrival screen</b>: the bar splits into one segment per player.</figcaption></figure>
+    </div>
+    <ul class="plain">
+      <li><b>The dots:</b> three gooey lime ink dots in a size wave (1.2 s cycle), with ink necks between them. In Roblox they are a 24-frame flipbook, so any frozen frame still reads as "working".</li>
+      <li><b>The block:</b> TELEPORTING / RETURNING TO LOBBY / LOADING / WAITING FOR PLAYERS / ADDING BOTS / YOU VS BOTS / READY!, each change stamped. Below it, the lime mode and white map (2V2 DUEL · TIDEWATER) and the ink bar. In the roster stage the bar splits into one segment per player, in their team's ink, with YOU on yours.</li>
+      <li><b>Backdrop:</b> first the blurred lobby under a 62 % ink tint. It becomes the solid V2 backdrop before you leave, because the 3D world doesn't travel and the GUI does.</li>
+      <li><b>The frozen moment:</b> between servers Roblox shows the screen but runs no scripts, so nothing on it depends on motion: no countdowns, and the tip finishes typing first.</li>
+      <li><b>Arrival:</b> the match server's loading screen takes the same screen over (no flash, no Roblox screen, no NL card). The dots pop into the INKSHOT logo, then LOADING → WAITING FOR PLAYERS n/N → READY!.</li>
+      <li><b>The 10 s minimum:</b> one minimum for the whole trip, counted from the teleport screen's first frame. The transfer and the roster usually fill most of it, so it adds 0–3 s.</li>
+      <li><b>Match start:</b> TIDEWATER · 2V2 DUEL above today's Equip frame. SPAWN plays the team-ink wipe, then ROUND 1 and GO! stamp over a team-ink splat.</li>
+      <li><b>Return:</b> after the match-end show (or its LOBBY button), RETURNING TO LOBBY with the match's reward line, then a lobby server and the lobby's full opening.</li>
+    </ul>
+  </section>
+
+  <section id="gamemodes">
+    <div class="eyebrow">§6 · wiring</div>
+    <h2>Gamemodes and the SPAWN test</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Card</th><th>Today</th><th>In this plan</th></tr></thead>
+      <tbody>
+        <tr><td class="k">1v1</td><td>Soon!</td><td>Queues <b>Duels 1v1</b> (exists)</td></tr>
+        <tr><td class="k">2v2</td><td>Soon!</td><td>Queues <b>Duels 2v2</b> (exists)</td></tr>
+        <tr><td class="k">3v3</td><td>Soon!</td><td>Queues <b>Duels 3v3</b> (new)</td></tr>
+        <tr><td class="k">4v4</td><td>Soon!</td><td>Queues <b>Duels 4v4</b> (new)</td></tr>
+        <tr><td class="k">Ranked</td><td>Locked, level 100</td><td>Unchanged</td></tr>
+        <tr><td class="k">Team Deathmatch</td><td>Join this server's bot rotation</td><td>Unchanged. It cancels a running search first and deploys directly.</td></tr>
+        <tr><td class="k">Gun Game, Free For All</td><td>Soon!</td><td>Unchanged (D6: they could queue too)</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>The SPAWN test (D1):</b> a LobbyScreen attribute <code>SpawnAction = "Matchmaking"</code> makes SPAWN (F / pad X / tap) open the Gamemodes screen, also between rounds. <code>"Deploy"</code> is today's Equip frame and deploy, so rollback is one attribute. A GamemodesScreen attribute <code>Matchmaking = false</code> turns the cards back to "Soon!".</p>
+  </section>
+
+  <section id="devices">
+    <div class="eyebrow">§7 · phone, tablet, console</div>
+    <h2>Every device</h2>
+    <figure><img class="phone" src="media/mm_phone.jpg" alt="The lobby on a phone screen with the matchmaking banner at the top centre under the Roblox top bar" loading="lazy"><figcaption><b>Phone</b> (844 × 390 pt) at LobbyHUDNew's ×1.2 phone scale.</figcaption></figure>
+    <ul class="plain">
+      <li><b>Banner:</b> top centre, 6 pt under the Roblox top bar, inside the safe insets. No full-screen <code>Active</code> frame, so the free mouse keeps turning the camera.</li>
+      <li><b>Phone ✖:</b> it draws only about 20 pt at the phone scale, so it keeps its look and gets an invisible 44 pt touch area.</li>
+      <li><b>Gamepad:</b> the ✖ joins the selection path (Up from the party row). No keycap, per your no-keycap rule.</li>
+      <li><b>Teleport and arrival screens:</b> full-screen; the status line shrinks to fit its bar on narrow screens.</li>
+    </ul>
+  </section>
+
+  <section id="picks">
+    <div class="eyebrow">§8 · your earlier picks</div>
+    <h2>Kept, reversed, added</h2>
+    <details open>
+      <summary>Kept</summary>
+      <ul class="plain">
+        <li><b>10-09</b> the 1/4-speed ink look for splats; press and hover feedback at full speed.</li>
+        <li><b>10-10</b> SPAWN's lime splat wipe, reused as the start of "teleporting".</li>
+        <li><b>10-13</b> menus open with the lime wipe; Back plays none.</li>
+        <li><b>10-12</b> the calm lobby: the banner moves only its dots and timer. Reduce Motion stays ignored.</li>
+        <li><b>10-11</b> loading screen V2 with its dev tip bubble and the 10 s minimum: one 10 s across the trip instead of a second one.</li>
+        <li><b>10-17/18</b> the Equip frame (LoadoutSelect); only the lobby's own SPAWN deploys.</li>
+        <li><b>10-19</b> LobbyHUDNew as built: no Players list, no SPAWN keycap, the goo trail, "Soon!" bubbles, TDM = Join.</li>
+        <li><b>10-03 / 10-05</b> bots that look like players; friends on one team in the rotation, which is unchanged.</li>
+      </ul>
+    </details>
+    <div class="tbl"><table>
+      <thead><tr><th>Reversed</th><th>Was</th><th>Switch</th></tr></thead>
+      <tbody>
+        <tr><td>SPAWN opens Gamemodes instead of the Equip frame + deploy</td><td>10-12 / 10-18: SPAWN deploys</td><td><code>SpawnAction</code></td></tr>
+        <tr><td>Duels show the Equip frame only at the match start</td><td>10-13: the Equip frame at every respawn</td><td><code>DuelRoundPick</code> (D12)</td></tr>
+        <tr><td>Searches allowed while the lobby rotation runs</td><td>Chat 44 refused them ("RotationRunning")</td><td>only in phase 2</td></tr>
+        <tr><td>No NL studio card on arrival and return</td><td>10-11: every join shows it</td><td>the Match variant only</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Added (not in your Figma)</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Banner states FOUND, ADDING BOTS, CANCELLED, SOLO, TELEPORTING, with their colours, the lime top-edge flash and the ✖ hover tint</td><td>Your frame shows the searching state only. D16 puts them in Figma first.</td></tr>
+        <tr><td>Ink splashes: the land, FOUND, cancel, and the queue-card press</td><td>The lobby's own ink language</td></tr>
+        <tr><td>The banner's dock at the top edge over menus</td><td>So it never covers a menu's header (D8)</td></tr>
+        <tr><td>The SEARCHING chip on the searched card</td><td>A reopened Gamemodes screen shows what's running (D17)</td></tr>
+        <tr><td>The teleport screen, the arrival labels, the roster bar segments, the three ink dots</td><td>"The matchmaking animation for loading into a match"</td></tr>
+        <tr><td>The TIDEWATER · 2V2 DUEL line and the ROUND 1 / GO! stamps</td><td>The reference's "Map: …" moment</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="decisions">
+    <div class="eyebrow">§10 · decisions</div>
+    <h2>Your calls</h2>
+    <p class="note"><span class="star">★</span> = recommended, and what the videos show. Change any of them before the build.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr></thead>
+      <tbody>
+        <tr><td class="k">D1</td><td>What SPAWN does for the test</td><td class="pick">Opens your Gamemodes screen; pick a mode, then the banner. Switch <code>SpawnAction</code>.</td><td>A small mode picker above SPAWN · keep today's deploy</td></tr>
+        <tr><td class="k">D2</td><td>Rules for 1v1–4v4</td><td class="pick">Duels for all four: one life a round, first to 3 round wins, 60 s rounds. Built for 1v1/2v2; raised to 4 a side.</td><td>Team Deathmatch with small teams · Turf War</td></tr>
+        <tr><td class="k">D3</td><td>Where matches run</td><td class="pick">Reserved servers of this same place: no second place to publish and keep in sync</td><td>A separate match place</td></tr>
+        <tr><td class="k">D4</td><td>Nobody else is searching</td><td class="pick">Search 20 s, then ADDING BOTS... and start (alone = a single-player match vs bots)</td><td>Start vs bots at once when nobody else searches · humans only</td></tr>
+        <tr><td class="k">D5</td><td>Solo ("unique") modes</td><td class="pick">A playlist flag <code>Solo</code>: no search, your own server at once (a Studio-only example). No live card uses it until you add a unique mode.</td><td>Make Gun Game and Free For All solo-vs-bots now</td></tr>
+        <tr><td class="k">D6</td><td>Gun Game, Free For All</td><td class="pick">Stay "Soon!"</td><td>Queue them too: 8 players, bots after 30 s</td></tr>
+        <tr><td class="k">D7</td><td>The lobby's bot rotation</td><td class="pick">Keeps running; TDM Join unchanged; queueing works while it runs</td><td>Turn it off: the lobby becomes a hub only</td></tr>
+        <tr><td class="k">D8</td><td>Where the banner lives</td><td class="pick">Its own screen above the menus, docked at ×0.8 at the top edge while a menu is open</td><td>Inside the lobby HUD (menus hide it) · hide it on Gamemodes only</td></tr>
+        <tr><td class="k">D9</td><td>Banner motion</td><td class="pick">As in the videos: ink land with a 6° tilt, dots, timer tick, jelly ✖, lime FOUND burst, red cancel</td><td>RIVALS' plain pop-in</td></tr>
+        <tr><td class="k">D10</td><td>The teleport screen</td><td class="pick">Our own look from loading screen V2's parts, kept across the teleport, then the match version on arrival</td><td>Roblox's default teleport screen</td></tr>
+        <tr><td class="k">D11</td><td>The 10 s minimum across a teleport</td><td class="pick">One 10 s for the whole trip, from the teleport screen's first frame; it also holds until everyone is in</td><td>A fresh 10 s on arrival · none on arrival · a shorter teleport minimum</td></tr>
+        <tr><td class="k">D12</td><td>Loadout in Duels</td><td class="pick">The Equip frame at the match start only; keep it between rounds</td><td>At every round (today's every-respawn rule)</td></tr>
+        <tr><td class="k">D13</td><td>After the match</td><td class="pick">Your full match-end show, then back to a lobby server together (also via its LOBBY button)</td><td>A "Play again" button that re-queues</td></tr>
+        <tr><td class="k">D14</td><td>Parties</td><td class="pick">Later: the party "+" stays Soon; parties live per server and a teleport doesn't carry them yet</td><td>Build invites now</td></tr>
+        <tr><td class="k">D15</td><td>Regions</td><td class="pick">One global queue for now</td><td>Region queues (NA / EU / Asia), widening after 30 s</td></tr>
+        <tr><td class="k">D16</td><td>Figma first?</td><td class="pick">Yes: the banner states and their animation, the teleport screen and the arrival screen go on your InkShot page first, so you can polish them</td><td>Build straight from the videos</td></tr>
+        <tr><td class="k">D17</td><td>A reopened Gamemodes screen while searching</td><td class="pick">A small SEARCHING m:ss chip + lime outline on the searched card</td><td>Nothing</td></tr>
+        <tr><td class="k">D18</td><td>Gamepad cancel</td><td class="pick">The ✖ is in the selection path, no keycap</td><td>Hold B</td></tr>
+      </tbody>
+    </table></div>
+    <details>
+      <summary>Detail decisions (21)</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>#</th><th>Question</th><th>★</th><th>Other</th></tr></thead>
+        <tbody>
+          <tr><td class="k">a</td><td>Phone ✖ (draws ~20 pt)</td><td class="pick">Same look + an invisible 44 pt touch area</td><td>Scale the banner ×2 on phones</td></tr>
+          <tr><td class="k">b</td><td>The ✖ at MATCH FOUND!</td><td class="pick">Dries away (a formed match can't be undone)</td><td>Keep it until TELEPORTING (a press = a no-show)</td></tr>
+          <tr><td class="k">c</td><td>Status colours</td><td class="pick">Lime = found / teleporting, red = cancelled, grey = the rest</td><td>All grey as the frame</td></tr>
+          <tr><td class="k">d</td><td>Fonts</td><td class="pick">FredokaOne sized to the Figma boxes</td><td>Upload Fredoka Bold as a custom font</td></tr>
+          <tr><td class="k">T1</td><td>Teleport backdrop</td><td class="pick">Blurred lobby under a 62 % tint, solid before leaving</td><td>Solid from the first frame</td></tr>
+          <tr><td class="k">T2</td><td>The dots</td><td class="pick">Three gooey lime ink dots (flipbook)</td><td>White dots like the reference · team ink</td></tr>
+          <tr><td class="k">T4</td><td>Showing the roster</td><td class="pick">The bar splits into one segment per player, in team ink</td><td>Headshots in a row · the count only</td></tr>
+          <tr><td class="k">T6</td><td>NL studio card on arrival / return</td><td class="pick">None: logo only</td><td>The full V2 opening every time</td></tr>
+          <tr><td class="k">T7</td><td>Mode line vs the Equip frame's map pill</td><td class="pick">A separate TIDEWATER · 2V2 DUEL line above it</td><td>The pill itself reads "Tidewater · 2v2 Duel"</td></tr>
+          <tr><td class="k">T8</td><td>Lobby HUD during TELEPORTING...</td><td class="pick">Stays until the wipe covers it</td><td>Steps out like a deploy</td></tr>
+          <tr><td class="k">T9</td><td>Round start</td><td class="pick">ROUND 1 → GO! stamps over a team-ink splat</td><td>Only the Duel mode's own round banner</td></tr>
+          <tr><td class="k">T10</td><td>Which dev talks on the teleport screen</td><td class="pick">Liam or Night at random (V2's rule)</td><td>One fixed dev</td></tr>
+          <tr><td class="k">T11</td><td>The return's status line</td><td class="pick">+60 COINS · quests saved (the match's reward)</td><td>"BACK TO THE LOBBY"</td></tr>
+          <tr><td class="k">DC1</td><td>Save lock on arrival</td><td class="pick">Keep the release when you leave; the match server retries every 1 s for the first 10 s</td><td>Release before the teleport</td></tr>
+          <tr><td class="k">DC2</td><td>Can a deployed player queue?</td><td class="pick">No; a deploy also cancels a search</td><td>Allow it and pull them out at MATCH FOUND</td></tr>
+          <tr><td class="k">DC3</td><td>Maps for duels</td><td class="pick">Tidewater only for now (Testing Map is a test map)</td><td>Add Testing Map to the duels' map pool</td></tr>
+          <tr><td class="k">DC4</td><td>Ticket delivery</td><td class="pick">One batched read per lobby server every 2 s</td><td>MessagingService push + a slow fallback</td></tr>
+          <tr><td class="k">DC5</td><td>Teleport failure</td><td class="pick">Retry, then back to searching with the original time</td><td>Stop the search with a message</td></tr>
+          <tr><td class="k">DC6</td><td>QUIT on a match server</td><td class="pick">Back to a lobby at once</td><td>Stay benched until the end</td></tr>
+          <tr><td class="k">DC7</td><td>VIP (private) servers</td><td class="pick">Lobbies with the rotation and the queue; the trip back lands in a public lobby</td><td>No queue on VIP servers</td></tr>
+          <tr><td class="k">DC8</td><td>Rewards in solo / bot-filled duels</td><td class="pick">As today's queue and rotation rewards</td><td>No or reduced rewards vs bots</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </section>
+
+  <section id="build">
+    <div class="eyebrow">§11 · when you say go</div>
+    <h2>Build plan</h2>
+    <ol class="steps">
+      <li><b>B0 Pull and announce.</b> Re-pull every script in the code map and compare checksums (it was made from local copies while Studio was closed). Freeze peers on the shared lobby and matchmaking files.</li>
+      <li><b>B1 Figma (D16).</b> Next to LobbyHUDNew: the banner states and their animation, the teleport screen, the arrival screen and the SEARCHING chip. You polish them; then they're imported, scaled for phone, tablet, console and PC.</li>
+      <li><b>B2 Server.</b> Duels 3v3 / 4v4 and the F1 team-size fix; the Solo flag; phase 2 on with this place as match and lobby place (VIP servers stay lobbies); match servers boot without the rotation, lobby or queue, with the F2–F3 fixes; queueing during the rotation (ranked still off); <code>ReserveServerAsync</code>, the 3.0 s teleport delay and retries; 60 s search life; the lease and ticket fixes; the save-lock retry; specs.</li>
+      <li><b>B3 Banner import</b> as its own screen above the menus (display order 54), with no full-screen Active frame.</li>
+      <li><b>B4 MatchmakingController:</b> queue status → banner states, the timer from the server's start, ADDING BOTS at 20 s, ✖ → leave, the teleport screen set early, the motion from §4, gamepad and touch, the old menus silenced.</li>
+      <li><b>B5 Gamemodes + SPAWN:</b> the four cards queue, the SEARCHING chip, TDM Join cancels a search and deploys directly, <code>SpawnAction</code>. LobbyController gains no new top-level local (194 / 200).</li>
+      <li><b>B6 Teleport + arrival:</b> the teleport screen as a mode of the loading screen, the arrival hook, the Match variant with the roster stage and the shared 10 s, the pre-match Equip frame, the mode line, ROUND 1 / GO!, RETURNING TO LOBBY.</li>
+      <li><b>B7 Studio trip:</b> the mock teleport pauses the rotation and runs the Duel in the same server; at the end the rotation resumes and the lobby plays its full opening. DevBridge commands to queue, skip the 20 s, and fail a reserve or a teleport on purpose.</li>
+      <li><b>B8 Specs + the full suite.</b></li>
+      <li><b>B9 Studio playtest with you</b> (simulated), with Studio in front.</li>
+      <li><b>B10 Publish + live test</b> with two accounts. Then decide whether the SPAWN test stays.</li>
+    </ol>
+    <p><b>In parallel after B1</b> (one shared contract, as in the LobbyHUDNew build): a server session (B2 + the server half of B7), a lobby-client session (B3–B5), a teleport-client session (B6), and the lead (B0, B1, B8–B10).</p>
+    <p><b>Rollback, one switch each:</b> <code>QueueConfig.Deployment.Mode = "SinglePlace"</code>, <code>SpawnAction = "Deploy"</code>, <code>Matchmaking = false</code> on the Gamemodes screen, <code>MatchmakingScreen.Enabled = false</code>.</p>
+  </section>
+
+  <section id="testing">
+    <div class="eyebrow">§12 · testing</div>
+    <h2>How we'll know it works</h2>
+    <div class="two">
+      <div class="card"><h3>Studio (simulated)</h3><p>SPAWN → Gamemodes → 1v1 → banner. Skip the 20 s with a DevBridge command → ADDING BOTS → FOUND → teleport screen → arrival → a Duel vs one bot (check the size) → results → back. Then 2v2 / 3v3 / 4v4 and the solo example. Two-player Studio tests also pair two searchers on one server. Failure drills: cancel, switch, TDM Join while searching, a failed reserve, a failed teleport.</p></div>
+      <div class="card"><h3>Live (the real thing)</h3><p>Publish with phase 2 on. Account A joins a public server, account B its own private server (so the two are on different servers, which also checks that VIP servers stay lobbies). Both pick 1v1 within ~10 s: within ~2–5 s both see MATCH FOUND! and meet in one match server. Then a no-show, reconnect, QUIT, the save carried over, and Analytics › Memory Stores for throttles.</p></div>
+    </div>
+    <p class="note">Don't lower Max Players to split the accounts: reserved match servers use the same setting, so a 1-player server can't hold a 1v1.</p>
+  </section>
+
+  <section id="risks">
+    <div class="eyebrow">§13 · risks and notes</div>
+    <h2>Watch out for</h2>
+    <ul class="plain">
+      <li><b>The live game sees the test</b> while <code>SpawnAction</code> is on.</li>
+      <li><b>Only the published game proves the cross-server part</b>, with a second account.</li>
+      <li><b>Duel hasn't been played since the rotation came in:</b> expect UI work on the match server (death screen and Equip frame in rounds without respawns).</li>
+      <li><b>Tidewater's live map settings</b> weren't re-read; if it lost "all modes", duels report "no map for this mode".</li>
+      <li><b>Reserved servers take a few seconds to start</b> (a 2–6 s transfer); the teleport and arrival screens cover it.</li>
+      <li><b>One global queue</b> can pair far-apart players (D15).</li>
+      <li><b>Duel rules at 3v3 / 4v4 are new</b>: 60 s rounds may be short. Tune after playtests.</li>
+      <li><b>Bots in Duels:</b> with few players, most duels will be vs bots at first.</li>
+      <li><b>Unverified until the live test:</b> the teleport screen set by the client on a server-started teleport, and the timing stamp surviving on the arriving copy (the teleport data carries a backup).</li>
+      <li><b>Not seen in game:</b> everything here comes from the code, Figma and the mock-up engines.</li>
+    </ul>
+  </section>
+
+  <footer class="note">Plan files: <code>reference/matchmaking/</code> · PLAN.md · code_map/ (MAP, BACKEND, TESTING) · notes/ · videos/ · CONTRACT.md</footer>
+</div>

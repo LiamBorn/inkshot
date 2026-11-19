@@ -1,0 +1,443 @@
+<title>Update List Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (videos wider), the same family as the Settings, Missions, Shop and Inventory plan pages. This one wears
+   the lobby's night navy (the colour under the WHAT'S NEW dark) with the lobby's lime ink; green = ★ recommended. Display = Fredoka
+   (the game's face), body = Nunito Sans, data = JetBrains Mono. The torn white card edge from the frame marks the "asks" cards. */
+:root {
+  --bg: #f3f4f8; --surface: #ffffff; --row: #ebedf4; --line: #dadfea; --fg: #141824; --fg2: #474f66; --fg3: #737b93;
+  --band: #1b2140; --band2: #b2f02c; --green: #1d8a3a; --green-bg: #e2f5e6; --ink: #10131f; --amber: #8a5300; --amber-bg: #fff0d4;
+  --red: #b8293f; --red-bg: #fde5e9; --link: #2c5fc9; --paper: #ffffff; --paper-ink: #151515;
+  --shadow: 0 1px 2px rgba(20, 24, 36, .06), 0 6px 18px rgba(20, 24, 36, .08);
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e111b; --surface: #171b29; --row: #1e2335; --line: #2c3248; --fg: #eef0f7; --fg2: #c0c6d9; --fg3: #8d94ad;
+  --band: #121733; --band2: #b2f02c; --green: #63e07e; --green-bg: #12301c; --ink: #080a12; --amber: #f2b45a; --amber-bg: #33250d;
+  --red: #ff8396; --red-bg: #3a1620; --link: #8db4ff; --paper: #f4f4f1; --paper-ink: #151515;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .3); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e111b; --surface: #171b29; --row: #1e2335; --line: #2c3248; --fg: #eef0f7; --fg2: #c0c6d9; --fg3: #8d94ad;
+  --band: #121733; --band2: #b2f02c; --green: #63e07e; --green-bg: #12301c; --ink: #080a12; --amber: #f2b45a; --amber-bg: #33250d;
+  --red: #ff8396; --red-bg: #3a1620; --link: #8db4ff; --paper: #f4f4f1; --paper-ink: #151515;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .3); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+.band { background: var(--band); color: #fff; }
+.band .wrap { padding-block: 44px 40px; }
+.eyebrow { font: 700 13px/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+h1 { font: 700 clamp(34px, 6vw, 56px)/1.05 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 70ch; font-size: 18px; margin: 0 0 10px; opacity: .96; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.fact { background: rgba(255, 255, 255, .09); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; color: var(--band2); }
+section { margin-top: 56px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 72ch; margin: 0 0 18px; }
+p { max-width: 72ch; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+a { color: var(--link); }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.hero-video { margin-top: 18px; border-radius: 14px 14px 0 0; overflow: hidden; box-shadow: var(--shadow); background: #000; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+.vcard .meta { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 6px; }
+.cap { padding: 10px 16px 14px; color: var(--fg2); font-size: 15px; background: var(--surface); border-radius: 0 0 14px 14px; box-shadow: var(--shadow); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, .tw { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+td.num { white-space: nowrap; }
+.grp td { background: var(--row); font: 600 15px var(--display); color: var(--fg); }
+.pill { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.ok { background: var(--green-bg); color: var(--green); }
+.new { background: var(--amber-bg); color: var(--amber); }
+.sys { background: var(--red-bg); color: var(--red); }
+.star { color: var(--green); font-weight: 800; }
+.kept { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.kept li { background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kept b { display: block; font: 600 16px var(--display); margin-bottom: 2px; }
+.kept .when { font: 600 12px var(--mono); color: var(--fg3); }
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.dev { background: var(--surface); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+.dev h3 { margin: 0 0 4px; }
+.dev .rule { font: 600 13px var(--mono); color: var(--link); margin-bottom: 8px; }
+.dev ul { margin: 0; padding-left: 18px; color: var(--fg2); font-size: 15px; }
+pre { background: var(--ink); color: #e9ecf6; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.55 var(--mono); margin: 0; }
+pre .c { color: #8a93ad; font-style: italic; } pre .k { color: #ff8a9a; } pre .s { color: #b5ef9b; } pre .n { color: #ffd166; } pre .p { color: #8db4ff; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps li { counter-increment: s; background: var(--surface); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; box-shadow: var(--shadow); }
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--band); color: #fff; font: 700 15px/28px var(--display); text-align: center; }
+.note { color: var(--fg2); font-size: 15px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.shot { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 0; min-width: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.wide { grid-column: 1 / -1; }
+.shot figcaption { padding: 12px 16px 14px; font-size: 15px; color: var(--fg2); }
+.shot figcaption b { color: var(--fg); font: 600 17px var(--display); display: block; margin-bottom: 2px; }
+.callout { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; margin-top: 16px; border-left: 5px solid var(--band2); }
+.callout b { font-family: var(--display); font-weight: 600; }
+.flow { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; counter-reset: f; }
+.flow li { counter-increment: f; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.flow li::before { content: counter(f); width: 30px; height: 30px; border-radius: 50%; background: var(--green-bg); color: var(--green); font: 700 15px/30px var(--display); text-align: center; }
+.flow b { font: 600 17px var(--display); display: block; }
+.flow span { color: var(--fg2); font-size: 15px; }
+/* the five asks, on torn white "news card" panels like the frame's (the panel path from Figma, as a mask) */
+.asks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.ask { position: relative; min-width: 0; color: var(--paper-ink); padding: 18px 16px 22px; filter: drop-shadow(0 6px 12px rgba(10, 14, 28, .18)); }
+.ask::before { content: ""; position: absolute; inset: 0; background: var(--paper); z-index: -1;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 152' preserveAspectRatio='none'%3E%3Cpath d='M1.2 0L41.8 1.5L103.4 .5L166.3 1.8L229.2 2.8L299.5 1V27.4L327.1 2.4H348.1L349.8 33.6L348.3 96L350 127.2L347.8 149.2L284.9 151.3L221.95 150.2L159 149.1L96.1 148.7L20.8 148.6L2.6 150L10.3 134.4L1.9 118.8L1.4 87.6L1.7 56.4L0 25.2Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 152' preserveAspectRatio='none'%3E%3Cpath d='M1.2 0L41.8 1.5L103.4 .5L166.3 1.8L229.2 2.8L299.5 1V27.4L327.1 2.4H348.1L349.8 33.6L348.3 96L350 127.2L347.8 149.2L284.9 151.3L221.95 150.2L159 149.1L96.1 148.7L20.8 148.6L2.6 150L10.3 134.4L1.9 118.8L1.4 87.6L1.7 56.4L0 25.2Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.ask .q { font: 700 11.5px/1.3 var(--body); letter-spacing: .1em; text-transform: uppercase; color: #6b6b6b; margin-bottom: 6px; padding-right: 26px; }
+.ask b { font: 700 17px/1.25 var(--display); display: block; margin-bottom: 6px; color: #151515; }
+.ask p { margin: 0; color: #3a3a3a; font-size: 14.5px; padding-right: 20px; }
+.ask b { padding-right: 20px; }
+.ask .tag { position: absolute; right: 8px; bottom: 26px; writing-mode: vertical-rl; transform: rotate(180deg); font: 700 11px var(--display); letter-spacing: .04em; color: rgba(58, 58, 58, .45); }
+.shots.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vs { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; color: var(--fg2); font-size: 15px; }
+@media (max-width: 1000px) { .asks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .shots.three { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .shots, .vgrid { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+@media (max-width: 520px) { .asks { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · Update List · plan, 11 Nov 2026 · your UpdateList frame (WHAT’S NEW) · the ★ picks applied</div>
+    <h1>Your Update List in Roblox</h1>
+    <p class="lede">A plan, with videos, for your <b>UpdateList</b> frame: the WHAT’S NEW title, four news cards on the torn white panels with the update number standing up on their right, and the 35&nbsp;% pager. It opens from your top bar, fills itself from one script you add updates to, turns pages when a page is full, and opens by itself once whenever there is a new update.</p>
+    <p class="lede"><b>Newest: all 23 recommended picks are applied</b> in your Figma frame and in this plan. Your four cards show the game’s own pictures with real update text and UPDATE&nbsp;5, the ✕ is in the frame, a hidden opened-card state sits in the middle, the grey border is gone, your top bar’s News pill reads Update List, and a new Update Picture Template frame sits under the board. Your original pictures are kept as hidden fills. See “The picks, applied” below.</p>
+    <p class="lede">Nothing in the game or in Studio has changed. Every number below is the value the videos use.</p>
+    <div class="facts">
+      <div class="fact"><b>7</b>videos</div>
+      <div class="fact"><b>4</b>cards a page (3 on touch)</div>
+      <div class="fact"><b>0.55 s</b>open after the wipe</div>
+      <div class="fact"><b>0.30 s</b>page turn</div>
+      <div class="fact"><b>1</b>block per update card</div>
+      <div class="fact"><b>5</b>device layouts</div>
+      <div class="fact"><b>23</b>★ picks, all applied</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="picks">
+  <h2>The picks, applied</h2>
+  <p class="sub">Added 11 Nov, at your request (“Build the recommended picks within Claude”). Every recommendation is now the plan, and the ones with a look are in your Figma frame, edited in place with your layer names kept. The videos already showed every pick, so they are unchanged.</p>
+  <div class="shots">
+    <figure class="shot wide"><img src="stills/figma_before_after.jpg" alt="Your UpdateList frame before and after the picks" loading="lazy"><figcaption><b>Your frame, before and after</b>The game’s own pictures and real update text on page 1, UPDATE 5 on every panel, the ✕ at the top right, square corners with no grey border, the 4th card 4 px left so every step is 400 px.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/figma_vs_preview.jpg" alt="The Figma frame with the picks next to the preview" loading="lazy"><figcaption><b>Figma vs the preview</b>Same pictures, text, spots and sizes. Roblox’s FredokaOne is wider than Fredoka, so two names that fit one line in Figma take two in the game; the description then starts lower and keeps 3 lines (D4, D5).</figcaption></figure>
+    <figure class="shot wide"><img src="stills/figma_opened.jpg" alt="The hidden Opened Card state shown in Figma next to the preview's opened card" loading="lazy"><figcaption><b>The opened card (D8), hidden in your frame</b>Card 2 grown × 1.3 in the middle, its torn panel opened to the whole description and the date. Shown here with the other cards at 30 %, as in the game.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/template.jpg" alt="The Update Picture Template frame in Figma" loading="lazy"><figcaption><b>Update Picture Template (D18)</b>A new frame under your board: the 700 × 672 guide with the pop-out zone, the safe area and the strip hidden under the panel, the WEAPON INSPECT example, and how to export and upload a picture.</figcaption></figure>
+  </div>
+  <div class="tbl" style="margin-top:18px"><table>
+    <thead><tr><th>Pick</th><th>In your Figma file</th></tr></thead>
+    <tbody>
+      <tr><td class="num">D17 · D18</td><td>The four card pictures are the game’s own renders. <b>Your original pictures are still on each Art rect as a hidden fill</b> under the new one.</td></tr>
+      <tr><td class="num">Copy</td><td>Each card’s name, description and “UPDATE 5” come from the sample update list; the pager stays “1/3”.</td></tr>
+      <tr><td class="num">D4</td><td>Names grow with their text and the description starts right under them, cut with “…” after 3 lines (4 under a one-line name).</td></tr>
+      <tr><td class="num">D7</td><td>New <b>Close Button</b>: your › box with an X, 35 %, top right.</td></tr>
+      <tr><td class="num">D8</td><td>New hidden <b>Opened Card (state)</b> in the middle of the board.</td></tr>
+      <tr><td class="num">D19</td><td>The background’s grey border is hidden (kept, eye off) and its corners are square.</td></tr>
+      <tr><td class="num">D1</td><td>Your top bar’s News name pill reads “Update List” (the layer is still called News).</td></tr>
+      <tr><td class="num">Others</td><td>No look to add: the touch layouts and the phone’s sideways card are laid out in code; the rest are motion, data and logic.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">To go back: turn the old pictures’ fills back on, show the border stroke (the radius was 50), and delete the three new nodes. The first round’s stills are archived.</p>
+</section>
+
+<section id="asks">
+  <h2>Your five asks</h2>
+  <p class="sub">What you asked for, and where it is in the plan. The things your message didn’t cover are written in as decisions further down, each with a recommendation.</p>
+  <div class="asks">
+    <div class="ask"><div class="q">Ask 1</div><b>Tweens, animation, effects</b><p>14 motions: the wipe, the cards dropping in with their pictures popping out, page turns, hover, a card growing into the whole update, the close.</p><span class="tag">MOTION</span></div>
+    <div class="ask"><div class="q">Ask 2</div><b>Updates show by themselves</b><p>One script, <code>UpdateLog</code>. Add a block with a name, description and picture, publish, and the card appears, newest first.</p><span class="tag">UPDATELOG</span></div>
+    <div class="ask"><div class="q">Ask 3</div><b>Pages, and scrolling through them</b><p>4 cards a page. The arrows, the mouse wheel, Q / E, LB / RB and swipe all turn pages, and it wraps.</p><span class="tag">PAGES</span></div>
+    <div class="ask"><div class="q">Ask 4</div><b>A top bar button</b><p>Your top bar already has a News button that only says “Soon!”. It becomes <b style="display:inline;font-size:inherit">Update List</b>.</p><span class="tag">TOP BAR</span></div>
+    <div class="ask"><div class="q">Ask 5</div><b>The update number</b><p>Your vertical “UPDATE N” on the white panel’s right, filled from each block’s Update number.</p><span class="tag">UPDATE 6</span></div>
+  </div>
+</section>
+
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">Rendered frame by frame from your Figma art, in Roblox’s FredokaOne, over today’s lobby. The cards show sample InkShot updates made from the game’s own gun renders (your frame’s four pictures come from another game: D17).</p>
+  <div class="hero-video"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video></div>
+  <div class="cap"><b>Tour</b> <span class="dur">17.4 s</span> · Lobby → the top bar’s gear → <b>Update List</b> → your SPAWN wipe → page 1 drops in, pictures pop out of their cards, new cards shine → hover → › → the wheel → page 3 (two cards, centred) → the wrap to page 1 → a card grows into the whole update → ✕ → Backspace.</div>
+  <div class="vgrid">
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/new_update.jpg" src="videos/new_update.mp4"></video><div class="meta"><h3>A new update <span class="dur">17.6 s</span></h3><p>Asks 2 and 5: one block typed into UpdateLog, publish, a player joins and it opens by itself with the new card first, <b>UPDATE 6</b> on its panel.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/pages.jpg" src="videos/pages.mp4"></video><div class="meta"><h3>Pages <span class="dur">14.6 s</span></h3><p>The 35&nbsp;% pager, hover, ‹ ›, the wraps, Q / E, the wheel’s one-page gate, a second click mid-slide, “1/1”, the arrows popping in.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video><div class="meta"><h3>Console <span class="dur">15.2 s</span></h3><p>The pad on the top bar, the ring on the newest card, ▶ past the last card turns the page, RB / LB, A opens a card, B, B.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video><div class="meta"><h3>Phone <span class="dur">15.6 s</span></h3><p>3 cards a page with names only, swipe (the page follows your finger), a short drag that settles back, a tapped card lying sideways.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video><div class="meta"><h3>Scaling <span class="dur">12.6 s</span></h3><p>PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video><div class="meta"><h3>Tour at half speed <span class="dur">34.8 s</span></h3><p>The same tour, to see every tween.</p></div></div>
+  </div>
+</section>
+
+<section id="look">
+  <h2>Your frame, and how it looks in the game</h2>
+  <p class="sub">The preview draws your frame from its own art at your Figma coordinates. Roblox’s FredokaOne is a little wider than Fredoka, so the title is wider and the description holds about 105 characters instead of 130 (D5).</p>
+  <div class="shots">
+    <figure class="shot"><img src="stills/pc.jpg" alt="Page 1 with four sample updates" loading="lazy"><figcaption><b>Page 1, PC</b>The newest update first. A one-line name lets its description start higher and show a fourth line (D4).</figcaption></figure>
+    <figure class="shot"><img src="stills/hover.jpg" alt="A hovered card and a lit next arrow" loading="lazy"><figcaption><b>Hover</b>The card grows 4 % and its picture lifts 8 px; the › box lights to full.</figcaption></figure>
+    <figure class="shot"><img src="stills/detail.jpg" alt="A card grown into the whole update" loading="lazy"><figcaption><b>A card, opened</b>It grows to the middle and its torn panel opens to the whole description and its date; the others dim to 30 %.</figcaption></figure>
+    <figure class="shot"><img src="stills/page3.jpg" alt="Page 3 with two cards centred" loading="lazy"><figcaption><b>A short last page</b>Two cards, centred (D9).</figcaption></figure>
+    <figure class="shot"><img src="stills/topbar.jpg" alt="The lobby top bar open with the Update List name pill" loading="lazy"><figcaption><b>The top bar</b>Your News slot, named Update List. The players list moves down while the name shows, as it does live.</figcaption></figure>
+    <figure class="shot"><img src="stills/new_card.jpg" alt="A new update card mid-shine" loading="lazy"><figcaption><b>A new update</b>It shines once the first time you see it (D16). No badge anywhere.</figcaption></figure>
+  </div>
+</section>
+
+<section id="script">
+  <h2>Ask 2: the script updates go into</h2>
+  <p class="sub">One ModuleScript the screen reads, <code>ReplicatedStorage.Shared.Config.UpdateLog</code>. Add a block for each news card and publish; the screen sorts them, makes the pages, writes the update number, shines what a player hasn’t seen and opens by itself once.</p>
+<pre><span class="c">-- ReplicatedStorage.Shared.Config.UpdateLog</span>
+<span class="c">-- One block per news card. The newest Update shows first; Update is the number on the card's white panel.</span>
+<span class="c">-- Image: a 700 x 672 picture (2x the card's 350 x 336 art box; keep the top ~106 px for the pop-out).</span>
+<span class="k">return</span> {
+	{ <span class="p">Update</span> = <span class="n">5</span>, <span class="p">Name</span> = <span class="s">"WEAPON INSPECT"</span>,
+	  <span class="p">Description</span> = <span class="s">"Press V to pull out your gun and spin it around. Check every skin you own up close, then jump straight back into the fight."</span>,
+	  <span class="p">Image</span> = <span class="s">"rbxassetid://(your upload)"</span>, <span class="p">Date</span> = <span class="s">"2026-11-10"</span> },
+	<span class="c">-- ... one block per card ...</span>
+	{ <span class="p">Update</span> = <span class="n">6</span>, <span class="p">Name</span> = <span class="s">"TIDE POOL SKIN"</span>,
+	  <span class="p">Description</span> = <span class="s">"A new skin for the Ink AK, only in the Koi Crate this week. Will you be the first to pull it?"</span>,
+	  <span class="p">Image</span> = <span class="s">"rbxassetid://(your upload)"</span>, <span class="p">Date</span> = <span class="s">"2026-11-11"</span> },
+}</pre>
+  <ol class="flow">
+    <li><div><b>Make the picture</b><span>700 × 672 from a Figma template (D18), uploaded in Studio’s Asset Manager. Its id goes in Image.</span></div></li>
+    <li><div><b>Add the block and publish</b><span>Update, Name (up to 40 characters), Description (up to 300), Image, Date. A broken block is skipped with a warning, never a broken screen.</span></div></li>
+    <li><div><b>A player joins a new server</b><span>After the loading screen, if the newest Update is above their LastSeenUpdate, the list opens by itself, page 1, with the new card first and shining (D14). It waits until nothing else is busy and goes before the bundle card.</span></div></li>
+    <li><div><b>They close it</b><span>LastSeenUpdate becomes the newest number, so it won’t open by itself again until the next update. The top bar’s Update List opens it any time.</span></div></li>
+  </ol>
+  <div class="callout"><b>Who sees it when.</b> Every server started after the publish has the new block. Servers already running keep their old code until they close, as for any update. If you ever want to post a news card without a publish, that is D12’s other option (an admin page that writes it live), and it needs new systems.</div>
+</section>
+
+<section id="pace">
+  <h2>The pace</h2>
+  <p class="sub">You attached no recording this time, so the plan keeps the pace measured from your Mamba menu recording (used for FinalSettings, Missions, Shop and both Inventory plans). That recording shows a WHAT’S NEW button but never opens it.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Moment</th><th>What happens</th><th>Measured</th></tr></thead>
+    <tbody>
+      <tr><td>Switch to a screen of cards</td><td>The old content goes in 1–2 frames</td><td class="num">≈ 33 ms</td></tr>
+      <tr><td></td><td>The cards fade in one by one with a small move</td><td class="num">33–66 ms apart, ≈ 150 ms each</td></tr>
+      <tr><td>Hover a button</td><td>It grows and brightens</td><td class="num">≈ 5 %, ≈ 100 ms</td></tr>
+      <tr><td>Close</td><td>The menu fades out</td><td class="num">≈ 100–150 ms</td></tr>
+      <tr><td>Page turn</td><td>Not in the recording: the Inventory pages plan’s turn (applied today)</td><td class="num">0.30 s</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">It never bounces whole panels, loops or idles. <b>Pace rule:</b> every control tween ≤ 300 ms; the cards are in ≈ 0.55 s after the wipe’s reveal; a card opens in ≈ 0.40 s; a page turns in 0.30 s.</p>
+</section>
+
+<section id="kept">
+  <h2>Your earlier picks this plan keeps</h2>
+  <p class="sub">No earlier pick is reversed.</p>
+  <ul class="kept">
+    <li><span class="when">10-13 · 11-06</span><b>The SPAWN wipe on menus</b>At the menu speed (≈ 0.8 s). Closing has no wipe.</li>
+    <li><span class="when">10-12</span><b>Reduce Motion ignored</b>Every motion plays for everyone.</li>
+    <li><span class="when">11-02 · 11-03 · 11-05</span><b>The live top bar</b>Gear alone at rest, the bar opens on a click, a name pill under the hovered button, TopBarSize 1.75. Only News changes name and route.</li>
+    <li><span class="when">11-04 (Missions)</span><b>Your button-ink rules</b>A splat only on a click, in the button’s own colour; small squares take it centred; hover and focus only grow a button.</li>
+    <li><span class="when">11-04</span><b>Hide what can’t be used yet</b>The pager’s arrows show only once there is a page 2.</li>
+    <li><span class="when">11-05 · 11-11</span><b>No badges on the lobby bars</b>Nothing counts new updates on the top bar. A new update shines once inside the screen.</li>
+    <li><span class="when">11-06 (PLAY)</span><b>Your Figma colours in hover</b>Hover adds motion and light, not new colours.</li>
+    <li><span class="when">11-11 (Inventory pages)</span><b>One way to turn pages</b>The same pager rules: 35 % at rest, “1/1” alone, the strip slide, the wrap, the wheel gate, the swipe, Q / E + LB / RB, page 1 on open, new things shine once.</li>
+  </ul>
+</section>
+
+<section id="roblox">
+  <h2>How it is built in Roblox</h2>
+  <ul class="note" style="max-width:72ch">
+    <li><b>Text</b> is Roblox’s FredokaOne at 1.155 × the Figma size, like every imported screen.</li>
+    <li><b>The torn white panel</b> is one picture drawn as a 9-slice, so the opened card’s panel can grow without stretching its torn edges or its notch.</li>
+    <li><b>“UPDATE N”</b> is a TextLabel turned −90°, anchored at its bottom so “UPDATE 12” grows upward.</li>
+    <li><b>The title’s shadow</b> is a second label 4 px lower at 50 % black (Roblox text has no drop shadow).</li>
+    <li><b>The pager</b> keeps your 35 %: each part carries it (Figma’s group opacity becomes per-part transparency).</li>
+    <li><b>Your frame’s rounded grey border</b> is the board’s edge, not part of the screen (D19).</li>
+  </ul>
+<pre>UpdateListScreen                    ScreenPolicy: Menu −4 (DisplayOrder 36), OpenWipe, FreeCursor
+├ Scrim                             full screen, black at your 80 %; a click closes it
+└ Board                             1920 × 1080, AnchorPoint 0.5 / 0.5, UIScale = min(W/1920, H/1080) (× 0.92 on TV)
+  ├ Title                           "WHAT'S NEW" + Shadow
+  ├ Close                           ✕ box (D7)
+  ├ Strip                           pages side by side, 1600 px apart (wraps)
+  │ └ Card_1 … Card_N               Art, Panel (9-slice), Name, Description, Tag "UPDATE N", Shine
+  ├ Pager                           Prev, Count (two labels for the roll), Next; LB / RB glyphs on TV
+  ├ Ring                            the gamepad focus ring
+  └ Detail                          the opened card</pre>
+  <h3>Copy fixes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>In your frame</th><th>Becomes</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>“STORY MODE: CHAPTER 5 IS OUT!” × 4</td><td>each block’s Name</td><td>the data fills it (ask 2)</td></tr>
+      <tr><td>“The Chaos Core is on the brink…” × 4</td><td>each block’s Description</td><td>the data fills it</td></tr>
+      <tr><td>“UPDATE 1” × 4</td><td>“UPDATE ” + the block’s Update</td><td>ask 5</td></tr>
+      <tr><td>“1/3”</td><td>page / pages</td><td></td></tr>
+      <tr><td>Card 1’s tag 7 px lower than the rest</td><td>all at the same height</td><td>one card template</td></tr>
+      <tr><td>The 4th card 4 px further right; cards 1–2’s pictures 3 px smaller</td><td>even 400 px steps, every picture 350 × 336</td><td>one template, a seamless page strip</td></tr>
+      <tr><td>The four pictures</td><td>each update’s own picture</td><td>they’re another game’s art (D17)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="elements">
+  <h2>Each part, and what the game has today</h2>
+  <p class="sub">From a read-only look at the newest copies of the game’s code (Studio was closed). <span class="pill ok">live</span> already in the game · <span class="pill new">small work</span> client work on existing systems · <span class="pill sys">new system</span> needs a new system.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Part</th><th>Today in the game</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Top bar News button</td><td>It shakes, its name pill reads “Soon!” for 1.35 s with the error sound; it opens nothing</td><td><span class="pill new">small work</span> route it to the Update List, label “Update List”, “Soon!” kept as the fallback (D1)</td></tr>
+      <tr><td>A 7th top bar button</td><td>The bar’s code is built for exactly six buttons</td><td><span class="pill sys">new system</span> only with D1’s other option</td></tr>
+      <tr><td>The screen</td><td>Nothing: no update log, changelog or “what’s new” anywhere in the code</td><td><span class="pill new">small work</span> a new screen + controller, copied from the 11-08 Party screen</td></tr>
+      <tr><td>The update data</td><td>None</td><td><span class="pill new">small work</span> the UpdateLog module</td></tr>
+      <tr><td>Opening by itself on join</td><td>The bundle card has a once-per-join gate (after the lobby intro, nothing busy, not after a match)</td><td><span class="pill new">small work</span> the same gate, before the bundle card (D14)</td></tr>
+      <tr><td>The “seen” mark</td><td>Hidden settings (like OnboardingDone) save without a new remote</td><td><span class="pill new">small work</span> LastSeenUpdate (D15)</td></tr>
+      <tr><td>Q / E, LB / RB</td><td>Already reach the shown screen’s page-turn hook (CycleTab)</td><td><span class="pill new">small work</span> turn the page</td></tr>
+      <tr><td>Back (Backspace / B)</td><td>Reaches the shown screen; Esc stays Roblox’s menu</td><td><span class="pill new">small work</span> close the card, then the screen</td></tr>
+      <tr><td>Mouse wheel, swipe paging</td><td>None (the wheel only zooms the weapon preview)</td><td><span class="pill new">small work</span> M4, M5</td></tr>
+      <tr><td>Picture preload, CardShine, the SPAWN wipe</td><td>Live (UiPreload, UI.CardShine, UiScreens.OpenWipe)</td><td><span class="pill ok">live</span> reused</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="motion">
+  <h2>Every tween</h2>
+  <p class="sub">Times are from the start of the moment; “+0.10” is a delay. Easing names are Roblox’s.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo</th></tr></thead>
+    <tbody>
+      <tr><td class="num">M1</td><td><b>Open</b> (the wipe’s reveal + 0.05 s)</td><td>title</td><td class="tw">Y −14 → 0, 0.15 Cubic Out; fade 0.15 Quad Out</td></tr>
+      <tr><td></td><td></td><td>this page’s cards, left to right</td><td class="tw">+0.10 + 0.05·slot: Y −14 → 0, 0.18 Cubic Out; fade 0.15 Quad Out</td></tr>
+      <tr><td></td><td></td><td>each picture</td><td class="tw">+0.06 after its card: UIScale 0.9 → 1 from its bottom, 0.22 Back Out</td></tr>
+      <tr><td></td><td></td><td>each “UPDATE N”</td><td class="tw">+0.12 after its card: fade 0.12 Quad Out</td></tr>
+      <tr><td></td><td></td><td>pager, ✕</td><td class="tw">+0.30: pager Y +18 → 0, ✕ X +20 → 0, 0.15 Cubic Out; fade to 35 %</td></tr>
+      <tr><td></td><td></td><td>new cards</td><td class="tw">+0.45: the shine (M12), 80 ms apart</td></tr>
+      <tr><td class="num">M2</td><td><b>The top bar’s Update List</b></td><td>hover · press</td><td class="tw">circle 0.08 s, name pill 0.12 s · UIScale 0.88 → 1 (0.06 In, 0.14 Back Out); +0.06 the wipe (land 0.15, hold 0.10, hole 0.22)</td></tr>
+      <tr><td class="num">M3</td><td><b>Turn a page</b></td><td>the strip</td><td class="tw">one page (1600 px) in 0.30 s Cubic Out; cards fade at the edges</td></tr>
+      <tr><td></td><td></td><td>the count</td><td class="tw">rolls 0.18 Cubic Out, up for next, down for back</td></tr>
+      <tr><td></td><td></td><td>the box</td><td class="tw">click: UIScale 0.94 → 1 (0.06 In, 0.14 Back Out) + white splat; key / wheel / pad: lights 0.08 up, 0.16 down</td></tr>
+      <tr><td class="num">M4</td><td><b>Mouse wheel</b></td><td>the strip</td><td class="tw">one notch = one page; at most one page per 0.18 s</td></tr>
+      <tr><td class="num">M5</td><td><b>Touch swipe</b></td><td>the strip</td><td class="tw">follows 1 : 1; past 18 % or a flick → 0.26 Cubic Out; less → back 0.22 Cubic Out</td></tr>
+      <tr><td class="num">M6</td><td><b>Hover / focus a card</b></td><td>card, picture</td><td class="tw">UIScale 1 → 1.04, picture Y −8, 0.10 Quad Out; no ink</td></tr>
+      <tr><td class="num">M7</td><td><b>Open a card</b></td><td>the card</td><td class="tw">UIScale 0.96 (0.06 In) → 1 (0.14 Back Out); +0.09 grows to the middle (× 1.3 on PC), 0.24 Cubic Out; panel opens 0.24 Cubic Out (+0.06); text fades in 0.16 (+0.14)</td></tr>
+      <tr><td></td><td></td><td>the rest · ink</td><td class="tw">others dim to 30 % (0.15 Quad Out); pager out 0.12 · +0.29 a white splat behind the panel’s left end</td></tr>
+      <tr><td></td><td></td><td>closing it</td><td class="tw">text 0.08; panel 0.16 Cubic In; back to its slot 0.18 Cubic In (+0.04)</td></tr>
+      <tr><td class="num">M8</td><td><b>Close the screen</b></td><td>cards, then all</td><td class="tw">fold up right to left: fade + Y −10, 0.09 Quad In, 20 ms apart; then fade 0.20 Cubic In, UIScale 0.985; scrim 0.22; the lobby back 0.15. No wipe</td></tr>
+      <tr><td class="num">M9</td><td><b>Gamepad ring</b></td><td>the ring</td><td class="tw">starts on the newest card; glides 0.12 Cubic Out, 0.30 riding a page turn</td></tr>
+      <tr><td class="num">M10</td><td><b>A page appears</b></td><td>count, arrows</td><td class="tw">count rolls, pill bumps +10 % (0.20); arrows pop in 0.28 Back Out, 40 ms apart</td></tr>
+      <tr><td class="num">M11</td><td><b>Pager boxes and ✕</b></td><td>the box</td><td class="tw">hover lights 35 % → 100 % and grows 6 %, 0.10 Quad Out; a tap lights it too</td></tr>
+      <tr><td class="num">M12</td><td><b>A new update shines</b></td><td>its card</td><td class="tw">CardShine band once, 0.8 s linear, 80 ms apart</td></tr>
+      <tr><td class="num">M13</td><td><b>Touch</b></td><td>—</td><td class="tw">no hover; press on touch-down; tap a card to open, tap outside to close</td></tr>
+      <tr><td class="num">M14</td><td><b>Opens by itself on join</b></td><td>the screen</td><td class="tw">no wipe: scrim 0.20 Quad Out while the lobby HUD hides; +0.12 M1</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Ink and effects</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>When</th><th>What</th></tr></thead>
+    <tbody>
+      <tr><td class="num">I1</td><td>A pager box is clicked</td><td>a white splat, centred, 108 px, ±14°</td></tr>
+      <tr><td class="num">I2</td><td>A card opens</td><td>a white splat behind the opened panel’s left end, lobes peeking out</td></tr>
+      <tr><td class="num">I3</td><td>The ✕ is clicked</td><td>a white splat, centred</td></tr>
+      <tr><td class="num">I4</td><td>Hover, pad focus</td><td>no ink (your 11-04 rule)</td></tr>
+      <tr><td class="num">E1</td><td>Opening from the top bar</td><td>your SPAWN wipe (not on the join pop, not on close)</td></tr>
+      <tr><td class="num">E2–E3</td><td>While open</td><td>your black 80 %; the lobby blurs behind it (Blur 6)</td></tr>
+      <tr><td class="num">E4</td><td>Open, hover</td><td>the picture pops out of its card</td></tr>
+      <tr><td class="num">E5–E7</td><td>Pages, new updates</td><td>the page strip, the number roll, the card shine</td></tr>
+      <tr><td class="num">E8–E9</td><td>Pad, a card opening</td><td>the focus ring; the card growing into the whole update</td></tr>
+      <tr><td class="num">E10</td><td>Open, page turn, card, close</td><td>UI sounds, from your SFX plan once it exists</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Left out on purpose: idle loops, bounces on whole panels, drips, a NEW badge, any dot or count on the top bar.</p>
+</section>
+
+<section id="devices">
+  <h2>Console, PC and mobile</h2>
+  <div class="devices">
+    <div class="dev"><h3>PC 16:9</h3><div class="rule">your board, UIScale min(W/1920, H/1080)</div><ul><li>4 cards a page</li><li>Q / E, the wheel, Backspace</li></ul></div>
+    <div class="dev"><h3>Ultrawide, 4:3</h3><div class="rule">the board centred</div><ul><li>the dark fills the sides</li><li>4 cards a page</li></ul></div>
+    <div class="dev"><h3>Console / TV</h3><div class="rule">× 0.92 title-safe</div><ul><li>the ring starts on the newest card</li><li>◀ ▶ between cards, past the edge turns the page</li><li>LB / RB pages, A opens, B closes the card then the screen</li><li>keys bound only while shown (CAS 3102)</li></ul></div>
+    <div class="dev"><h3>Tablet (touch)</h3><div class="rule">cards × 0.9, 3 a page</div><ul><li>descriptions stay (≈ 14 pt)</li><li>boxes 64 px</li><li>swipe to turn</li></ul></div>
+    <div class="dev"><h3>Phone (touch)</h3><div class="rule">cards × 0.74, 3 a page</div><ul><li>names only, 25 % bigger (≥ 17 pt)</li><li>boxes 58 px = 44 pt</li><li>a tapped card lies sideways, its description ≈ 17 pt</li></ul></div>
+  </div>
+  <div class="shots three">
+    <figure class="shot"><img src="stills/tv.jpg" alt="The TV layout with the focus ring" loading="lazy"><figcaption><b>TV</b>The ring, LB / RB, B and A glyphs.</figcaption></figure>
+    <figure class="shot"><img src="stills/tablet.jpg" alt="The tablet layout" loading="lazy"><figcaption><b>Tablet</b>3 cards a page, descriptions kept.</figcaption></figure>
+    <figure class="shot"><img src="stills/phone.jpg" alt="The phone layout" loading="lazy"><figcaption><b>Phone</b>Names only, 44 pt boxes.</figcaption></figure>
+    <figure class="shot"><img src="stills/detail_phone.jpg" alt="An opened card on a phone, lying sideways" loading="lazy"><figcaption><b>Phone, a card opened</b>Picture left, the panel stretched to its right.</figcaption></figure>
+    <figure class="shot"><img src="stills/ultra.jpg" alt="The ultrawide layout" loading="lazy"><figcaption><b>Ultrawide</b>Board centred.</figcaption></figure>
+  </div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <p class="sub"><span class="star">★</span> = chosen: all 23 applied on 11 Nov at your request; the videos show them. Name any you want changed.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr></thead>
+    <tbody>
+      <tr><td class="num">D1</td><td>Where the button goes</td><td><span class="star">★</span> <b>Your News button becomes “Update List”</b>: same slot, icon and look; its name pill reads “Update List” instead of “Soon!”</td><td>a 7th button with its own icon (Figma + re-import; the bar is built for six) · keep the name News or What’s New</td></tr>
+      <tr><td class="num">D2</td><td>Opening it</td><td><span class="star">★</span> Your SPAWN wipe at menu speed, then M1</td><td>no wipe</td></tr>
+      <tr><td class="num">D3</td><td>Order</td><td><span class="star">★</span> Newest Update first; one update’s cards in the order written</td><td>by date</td></tr>
+      <tr><td class="num">D4</td><td>Name and description spacing</td><td><span class="star">★</span> The description starts right under the name (4 lines under a one-line name); longer text ends with “…” and is whole on the opened card; long names shrink (to 70 % at most)</td><td>your fixed spots</td></tr>
+      <tr><td class="num">D5</td><td>Text size</td><td><span class="star">★</span> The importer’s rule, as on every other screen (≈ 105 characters on a card)</td><td>13 px so your frame’s line breaks fit</td></tr>
+      <tr><td class="num">D6</td><td>The pager at rest</td><td><span class="star">★</span> As drawn, 35 %; a box lights to full and grows 6 % on hover, press, or a key / wheel turn</td><td>always 100 %</td></tr>
+      <tr><td class="num">D7</td><td>Closing (not in your frame)</td><td><span class="star">★</span> A ✕ box in your pager’s style at the top right, + Backspace / B / a click on the dark space</td><td>no visible close · the red BACK bar of the other menus</td></tr>
+      <tr><td class="num">D8</td><td>Clicking a card</td><td><span class="star">★</span> It grows into the whole update (description + date); sideways on phones</td><td>cards don’t open</td></tr>
+      <tr><td class="num">D9</td><td>One page, a short last page</td><td><span class="star">★</span> “1/1” alone, arrows only from page 2; a short last page centred</td><td>arrows always at 35 % · last page left-aligned</td></tr>
+      <tr><td class="num">D10</td><td>Phones and tablets</td><td><span class="star">★</span> Touch layouts, 3 a page; phones show names and the whole update on a tap; tablets keep the description</td><td>the plain scaled board (≈ 5 pt text on a phone) · 2 a page on phones</td></tr>
+      <tr><td class="num">D11</td><td>Past the last page</td><td><span class="star">★</span> Wraps to page 1</td><td>stops at the ends</td></tr>
+      <tr><td class="num">D12</td><td>How an update gets in</td><td><span class="star">★</span> The UpdateLog ModuleScript, shipped with the publish that has the update</td><td>an admin page that posts live (new systems: a saved record, a cross-server message, text filtering)</td></tr>
+      <tr><td class="num">D13</td><td>Keys and pad</td><td><span class="star">★</span> Q / E and LB / RB (already routed), ◀ ▶ past the edge, the wheel, swipe</td><td>LB / RB only</td></tr>
+      <tr><td class="num">D14</td><td>Opening by itself</td><td><span class="star">★</span> Once per new update, after the loading screen, before the bundle card; closing saves the mark</td><td>never · every join</td></tr>
+      <tr><td class="num">D15</td><td>Where the mark is kept</td><td><span class="star">★</span> A hidden setting, LastSeenUpdate: no profile change, no new remote</td><td>a profile field (schema v14) · a Seen key</td></tr>
+      <tr><td class="num">D16</td><td>Marking new updates</td><td><span class="star">★</span> They shine once; no NEW badge; nothing on the top bar</td><td>a NEW tag · a dot on the button</td></tr>
+      <tr><td class="num">D17</td><td>Your frame’s four pictures</td><td><span class="star">★</span> Replace them: they’re from the Mamba What’s New recreation (another game’s art)</td><td>—</td></tr>
+      <tr><td class="num">D18</td><td>Each update’s picture</td><td><span class="star">★</span> One finished 700 × 672 picture per card from a Figma template</td><td>a cut-out object + a colour, the game draws the rest</td></tr>
+      <tr><td class="num">D19</td><td>Behind it</td><td><span class="star">★</span> Your black 80 % over the live lobby, HUD hidden, world blurred; no grey border</td><td>no blur · keep the border</td></tr>
+      <tr><td class="num">D20</td><td>The page it opens on</td><td><span class="star">★</span> Page 1 every time</td><td>the page you left</td></tr>
+      <tr><td class="num">D21</td><td>While a card is open</td><td><span class="star">★</span> The others dim to 30 %</td><td>no dim (as your Inventory pop-up)</td></tr>
+      <tr><td class="num">D22</td><td>Among the menus</td><td><span class="star">★</span> A Menu screen like Party (Menu −4, with the wipe)</td><td>a pop-up like the bundle card</td></tr>
+      <tr><td class="num">D23</td><td>An empty log</td><td><span class="star">★</span> The button keeps “Soon!” until the first block exists</td><td>an empty screen with a line of text</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="build">
+  <h2>Building it, when you say go</h2>
+  <ol class="steps">
+    <li><b>Figma: done 11 Nov</b> with the picks: the ✕ box, the hidden opened-card state and the Update Picture Template. The phone’s sideways card is laid out in code from the same parts.</li>
+    <li><b>Import</b> with the Figma-to-Roblox importer (board mode): one card template, the pager, the ✕, the title and its shadow.</li>
+    <li><b>Data:</b> the UpdateLog module, an accessor that checks and sorts it, picture preloading for page 1 and its neighbours.</li>
+    <li><b>The seen mark:</b> the LastSeenUpdate hidden setting and its spec.</li>
+    <li><b>Client:</b> the Update List controller (open, close, the join gate, keys, page turns, wheel, swipe, Back), the screen binder and the motion module with its switches (Enabled, Blur, InkFx, Shine, Wrap, AutoOpen, DetailCard).</li>
+    <li><b>Top bar:</b> News opens the Update List and is named “Update List”; “Soon!” stays as the fallback; the top bar’s spec gets the new case.</li>
+    <li><b>Go live</b> with the go-live skill: the swap and the rollback (Enabled = false brings “Soon!” back).</li>
+    <li><b>Checks:</b> 11 screen sizes, device and gamepad emulation, a live playtest on your Player (Reduce Motion on changes nothing), and specs for the order, pages per device, the wrap, the wheel gate, the swipe, the seen mark, the join pop and a broken block.</li>
+  </ol>
+</section>
+
+<section id="files">
+  <h2>Files</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Path</th><th>What</th></tr></thead>
+    <tbody>
+      <tr><td class="tw">reference/update_list/PLAN.md</td><td>the full plan</td></tr>
+      <tr><td class="tw">source/figma/updatelist_board.png</td><td>your frame, exported</td></tr>
+      <tr><td class="tw">source/CODEMAP.md</td><td>the read-only code survey</td></tr>
+      <tr><td class="tw">preview/updatelist.js</td><td>the preview engine (every motion above)</td></tr>
+      <tr><td class="tw">preview/art/sample/</td><td>the sample update pictures (built by tools/make_sample_art.py)</td></tr>
+      <tr><td class="tw">videos/, page/stills/</td><td>the videos and stills on this page</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</main>

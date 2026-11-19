@@ -1,0 +1,58 @@
+[
+ {
+  "old_string": "\tunchanged: its CrateId tells the clients the style.\n]]\n",
+  "new_string": "\tunchanged: its CrateId tells the clients the style.\n\t(InkShot Inventory build, helper S, 2026-10-13; reference/inventory/build/CONTRACT.md \"Crates\") players open crates\n\tfrom the Inventory:\n\t  core:Open(player, crateId, count, options?) -> (true, data) | (false, err, reason)   options.Lead = seconds from\n\t      now to StartAt (default CrateConfig.Timing.StartDelay; a finite 0..5); reason = CrateCore.Reasons: Unknown |\n\t      NotInLobby | BadCount | NotEnough | Busy | Error (not loaded, no crate data, a failed / declined save, a crash)\n\t  core:HandleOpenRequest(player, payload) -> result   RequestOpenCrate { CrateId, Count }: Open with\n\t      Lead = CrateConfig.MenuLead, then Notify { Kind = \"CrateResult\", Text = <err or \"\">, Data = result } to the\n\t      opener; result = { Ok, Reason?, CrateId?, Count?, SessionId?, StartAt?, End? } where StartAt / End are server\n\t      time (workspace:GetServerTimeNow()) and End = StartAt + CrateMath.duration(count, best, crateId) (the show's\n\t      end; the results strip leaves 2 s later). An unknown crate id is reported (deps.Report, Low). The CrateShow\n\t      broadcast itself is unchanged (it goes out first).\n]]\n"
+ },
+ {
+  "old_string": "\tLog: Logger?,\n}\n\n",
+  "new_string": "\tLog: Logger?,\n\t-- (Inventory build) SecurityService:ReportViolation for an unknown crate id in a RequestOpenCrate\n\tReport: ((player: any, category: string, severity: string, detail: string?) -> ())?,\n}\n\n-- (Inventory build) Open's options: Lead = seconds from now to StartAt (default CrateConfig.Timing.StartDelay).\nexport type OpenOptions = { Lead: number? }\n\n"
+ },
+ {
+  "old_string": "CrateCore.FeedKind = \"CrateFeed\"\nCrateCore.SeedMax = 2147483646\n",
+  "new_string": "CrateCore.FeedKind = \"CrateFeed\"\nCrateCore.ResultKind = \"CrateResult\" -- (Inventory build) the answer to a RequestOpenCrate\nCrateCore.Category = \"Crates.Open\" -- (Inventory build) SecurityService category of an unknown crate id\nCrateCore.MaxLead = 5 -- (Inventory build) the longest Open options.Lead accepted\n\n-- (Inventory build) Open's refusal codes (the CrateResult Reason).\nCrateCore.Reasons = table.freeze({\n\tUnknown = \"Unknown\",\n\tNotInLobby = \"NotInLobby\",\n\tBadCount = \"BadCount\",\n\tNotEnough = \"NotEnough\",\n\tBusy = \"Busy\",\n\tError = \"Error\",\n})\n\nlocal R = CrateCore.Reasons\nCrateCore.SeedMax = 2147483646\n"
+ },
+ {
+  "old_string": "-- Places, broadcasts and keeps the session. Returns the CrateShow Data.\nfunction CrateCore._broadcast(self: CrateCore, player: any?, crateId: string, items: { Item }, fake: boolean, feed: boolean): any\n\tlocal count = #items\n",
+  "new_string": "-- Places, broadcasts and keeps the session. Returns the CrateShow Data.\nfunction CrateCore._broadcast(self: CrateCore, player: any?, crateId: string, items: { Item }, fake: boolean, feed: boolean, lead: number?): any\n\tlocal count = #items\n"
+ },
+ {
+  "old_string": "\tend\n\tlocal startAt = self._deps.Now() + CrateConfig.Timing.StartDelay\n\tlocal data = {\n",
+  "new_string": "\tend\n\tlocal startAt = self._deps.Now() + (lead or CrateConfig.Timing.StartDelay) -- (Inventory build) MenuLead for the Inventory\n\tlocal data = {\n"
+ },
+ {
+  "old_string": "\nfunction CrateCore._openNow(self: CrateCore, player: any, crate: any, count: number, data: any): (boolean, any)\n\tlocal items, rigUsed = self:_roll(player, crate.Id, count, nil)\n",
+  "new_string": "\nfunction CrateCore._openNow(self: CrateCore, player: any, crate: any, count: number, data: any, lead: number?): (boolean, any, string?)\n\tlocal items, rigUsed = self:_roll(player, crate.Id, count, nil)\n"
+ },
+ {
+  "old_string": "\tif not ok then\n\t\treturn false, M.SaveFailed\n\tend\n",
+  "new_string": "\tif not ok then\n\t\treturn false, M.SaveFailed, R.Error\n\tend\n"
+ },
+ {
+  "old_string": "\t\tif declined == \"NotEnough\" then\n\t\t\treturn false, notEnough(crate, ownedIn(self._deps.Data.GetData(player), crate.Id))\n\t\telseif declined == \"NotReady\" then\n\t\t\treturn false, M.NotReady\n\t\tend\n\t\treturn false, M.SaveFailed\n\tend\n",
+  "new_string": "\t\tif declined == \"NotEnough\" then\n\t\t\treturn false, notEnough(crate, ownedIn(self._deps.Data.GetData(player), crate.Id)), R.NotEnough\n\t\telseif declined == \"NotReady\" then\n\t\t\treturn false, M.NotReady, R.Error\n\t\tend\n\t\treturn false, M.SaveFailed, R.Error\n\tend\n"
+ },
+ {
+  "old_string": "\tself._deps.Data.RequestSave(player)\n\tlocal show = self:_broadcast(player, crate.Id, items, false, true)\n\tself._opened += 1\n",
+  "new_string": "\tself._deps.Data.RequestSave(player)\n\tlocal show = self:_broadcast(player, crate.Id, items, false, true, lead)\n\tself._opened += 1\n"
+ },
+ {
+  "old_string": "\nfunction CrateCore.Open(self: CrateCore, player: any, crateId: any, count: any): (boolean, any)\n\tlocal crate = if CrateConfig.IsCrate(crateId) then CrateConfig.ById[crateId] else nil\n\tif crate == nil then\n\t\treturn false, M.UnknownCrate\n\tend\n\tif self._deps.IsDeployed(player) then\n\t\treturn false, M.Lobby\n\tend\n\tif not isCount(count, 1, CrateConfig.MaxOpen) then\n\t\treturn false, M.Count\n\tend\n",
+  "new_string": "\n-- (Inventory build) options.Lead: a finite number of seconds in 0..MaxLead, else nil (StartDelay).\nlocal function leadOf(options: any): number?\n\tlocal lead = if type(options) == \"table\" then options.Lead else nil\n\tif type(lead) == \"number\" and lead == lead and lead >= 0 and lead <= CrateCore.MaxLead then\n\t\treturn lead\n\tend\n\treturn nil\nend\n\n-- Returns (true, data) or (false, err, reason): reason = CrateCore.Reasons (Inventory build).\nfunction CrateCore.Open(self: CrateCore, player: any, crateId: any, count: any, options: OpenOptions?): (boolean, any, string?)\n\tlocal crate = if CrateConfig.IsCrate(crateId) then CrateConfig.ById[crateId] else nil\n\tif crate == nil then\n\t\treturn false, M.UnknownCrate, R.Unknown\n\tend\n\tif self._deps.IsDeployed(player) then\n\t\treturn false, M.Lobby, R.NotInLobby\n\tend\n\tif not isCount(count, 1, CrateConfig.MaxOpen) then\n\t\treturn false, M.Count, R.BadCount\n\tend\n"
+ },
+ {
+  "old_string": "\tif data == nil then\n\t\treturn false, M.NotLoaded\n\tend\n\tif type(data.Crates) ~= \"table\" then\n\t\treturn false, M.NotReady\n\tend\n",
+  "new_string": "\tif data == nil then\n\t\treturn false, M.NotLoaded, R.Error\n\tend\n\tif type(data.Crates) ~= \"table\" then\n\t\treturn false, M.NotReady, R.Error\n\tend\n"
+ },
+ {
+  "old_string": "\tif have < count then\n\t\treturn false, notEnough(crate, have)\n\tend\n\tif self:IsBusy(player) then\n\t\treturn false, M.Busy\n\tend\n",
+  "new_string": "\tif have < count then\n\t\treturn false, notEnough(crate, have), R.NotEnough\n\tend\n\tif self:IsBusy(player) then\n\t\treturn false, M.Busy, R.Busy\n\tend\n"
+ },
+ {
+  "old_string": "\tself._opening[userId] = true\n\tlocal ran, ok, result = pcall(self._openNow, self, player, crate, count, data)\n\tself._opening[userId] = nil\n",
+  "new_string": "\tself._opening[userId] = true\n\tlocal ran, ok, result, reason = pcall(self._openNow, self, player, crate, count, data, leadOf(options))\n\tself._opening[userId] = nil\n"
+ },
+ {
+  "old_string": "\t\tself:_log(true, \"[Crates] opening failed for %s: %s\", tostring(player.Name), tostring(ok))\n\t\treturn false, M.Failed\n\tend\n\treturn ok, result\nend\n",
+  "new_string": "\t\tself:_log(true, \"[Crates] opening failed for %s: %s\", tostring(player.Name), tostring(ok))\n\t\treturn false, M.Failed, R.Error\n\tend\n\tif not ok then\n\t\treturn false, result, reason or R.Error\n\tend\n\treturn true, result\nend\n\n--[[\n\t(Inventory build) RequestOpenCrate { CrateId, Count } (validated by RequestSchemas): Open with Lead =\n\tCrateConfig.MenuLead, then answer the opener with Notify CrateResult (see the header). Yields (the save): call it\n\toutside Net's dispatch. Returns the result table.\n]]\nfunction CrateCore.HandleOpenRequest(self: CrateCore, player: any, payload: any): { [string]: any }\n\tlocal crateId = if type(payload) == \"table\" then payload.CrateId else nil\n\tlocal count = if type(payload) == \"table\" then payload.Count else nil\n\tlocal ok, outcome, reason = self:Open(player, crateId, count, { Lead = CrateConfig.MenuLead })\n\tlocal result: { [string]: any } = {\n\t\tOk = ok,\n\t\tCrateId = if type(crateId) == \"string\" then crateId else nil,\n\t\tCount = if type(count) == \"number\" and count == count then count else nil,\n\t}\n\tif ok then\n\t\tresult.SessionId = outcome.SessionId\n\t\tresult.StartAt = outcome.StartAt\n\t\tresult.End = outcome.StartAt + CrateMath.duration(#outcome.Items, outcome.Best, outcome.CrateId)\n\telse\n\t\tresult.Reason = reason or R.Error\n\t\tif result.Reason == R.Unknown then\n\t\t\tlocal report = self._deps.Report\n\t\t\tif report ~= nil then\n\t\t\t\tpcall(report, player, CrateCore.Category, \"Low\", \"Unknown: \" .. tostring(crateId))\n\t\t\tend\n\t\tend\n\tend\n\tself:_fire(player, { Kind = CrateCore.ResultKind, Text = if ok then \"\" else tostring(outcome), Data = result })\n\treturn result\nend\n"
+ }
+]

@@ -1,0 +1,122 @@
+/* InkShot Minimal (temp) — shared tokens + component styles. Canvas = 1920 x 1080 px (phone mode 1920 x 887).
+   Every motion is driven by kit.js (no CSS transitions/animations), so recorded frames are exact. */
+@font-face { font-family: "Builder Sans"; font-weight: 400; src: url("fonts/BuilderSans-Regular.otf"); }
+@font-face { font-family: "Builder Sans"; font-weight: 500; src: url("fonts/BuilderSans-Medium.otf"); }
+@font-face { font-family: "Builder Sans"; font-weight: 700; src: url("fonts/BuilderSans-Bold.otf"); }
+@font-face { font-family: "Builder Sans"; font-weight: 800; src: url("fonts/BuilderSans-ExtraBold.otf"); }
+@font-face { font-family: "FredokaOne"; src: url("fonts/FredokaOne-Regular.ttf"); } /* Roblox Enum.Font.FredokaOne = what Figma Fredoka imports as */
+
+:root {
+  --scrim: #0B0C10;
+  --s1: #15161C;
+  --s2: #1D1F27;
+  --s3: #272A35;
+  --line: rgba(255, 255, 255, .08);
+  --line2: rgba(255, 255, 255, .14);
+  --t1: #F2F3F5;
+  --t2: #A3A8B5;
+  --t3: #6B7080;
+  --accent: #C5F23A;
+  --on-accent: #14160C;
+  --coin: #FFC83D;
+  --gem: #59C8FF;
+  --danger: #FF5A5F;
+  --r-common: #9AA0AE;
+  --r-uncommon: #5BD77E;
+  --r-rare: #4EA8FF;
+  --r-epic: #C77DFF;
+  --r-legendary: #FFB938;
+  --r-mythic: #FF5C8A;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .35);
+  --u: 1; /* phone mode sets 1.25 */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; transition: none !important; animation: none !important; }
+html, body { background: #000; overflow: hidden; }
+body { font-family: "Builder Sans", system-ui, sans-serif; color: var(--t1); -webkit-font-smoothing: antialiased; }
+
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0;
+  background: #101114; font-family: "Builder Sans"; font-weight: 500; font-size: 18px; color: var(--t1); }
+#stage .abs { position: absolute; }
+
+/* type */
+.lm-title { font-size: calc(40px * var(--u)); font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+.lm-h2 { font-size: calc(28px * var(--u)); font-weight: 700; line-height: 1.15; }
+.lm-h3 { font-size: calc(22px * var(--u)); font-weight: 700; line-height: 1.2; }
+.lm-body { font-size: calc(18px * var(--u)); font-weight: 500; line-height: 1.4; }
+.lm-small { font-size: calc(15px * var(--u)); font-weight: 500; line-height: 1.35; color: var(--t2); }
+.lm-label { font-size: calc(13px * var(--u)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); }
+.lm-num { font-variant-numeric: tabular-nums; font-weight: 700; }
+.t2 { color: var(--t2); } .t3 { color: var(--t3); } .accent { color: var(--accent); } .danger { color: var(--danger); }
+
+/* lobby background layers */
+.lm-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lm-scrim { position: absolute; inset: 0; background: var(--scrim); }
+
+/* shell */
+.lm-shell { position: absolute; inset: 0; }
+.lm-top { position: absolute; left: 64px; right: 64px; top: 0; height: 112px; display: flex; align-items: center; gap: 24px; }
+.lm-top .lm-title { margin-left: 4px; }
+.lm-top .spacer { flex: 1; }
+.lm-content { position: absolute; left: 64px; right: 64px; top: 136px; height: 832px; }
+.lm-foot { position: absolute; right: 64px; bottom: 32px; height: 48px; display: flex; align-items: center; gap: 24px; }
+.lm-divider { position: absolute; left: 64px; right: 64px; top: 112px; height: 1px; background: var(--line); }
+
+/* buttons */
+.lm-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 48px;
+  padding: 0 20px; border-radius: 10px; background: var(--s2); color: var(--t1); font-weight: 700; font-size: calc(18px * var(--u));
+  white-space: nowrap; cursor: default; user-select: none; }
+.lm-btn.primary { height: 56px; padding: 0 28px; background: var(--accent); color: var(--on-accent); font-size: calc(20px * var(--u)); }
+.lm-btn.ghost { background: transparent; color: var(--t2); padding: 0 12px; }
+.lm-btn.small { height: 40px; padding: 0 14px; font-size: calc(16px * var(--u)); border-radius: 8px; }
+.lm-btn.disabled { background: var(--s1); color: var(--t3); }
+.lm-btn svg { flex: none; }
+.lm-ring { position: absolute; inset: -5px; border-radius: 14px; border: 2px solid var(--accent); pointer-events: none; opacity: 0; }
+
+/* back button */
+.lm-back { height: 44px; padding: 0 16px 0 10px; gap: 6px; background: var(--s1); border: 1px solid var(--line); }
+
+/* tabs */
+.lm-tabs { position: relative; display: flex; gap: 8px; height: 48px; align-items: stretch; }
+.lm-tab { display: flex; align-items: center; padding: 0 16px; font-weight: 700; font-size: calc(18px * var(--u)); color: var(--t2); }
+.lm-tabbar { position: absolute; bottom: 0; height: 3px; border-radius: 2px; background: var(--accent); }
+
+/* chips */
+.lm-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px;
+  background: var(--s2); font-size: calc(13px * var(--u)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--t2); }
+.lm-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.lm-cur { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 10px; border-radius: 999px;
+  background: var(--s1); border: 1px solid var(--line); font-size: calc(18px * var(--u)); }
+.lm-cur img { width: 26px; height: 26px; }
+
+/* cards */
+.lm-card { position: absolute; background: var(--s1); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.lm-card .edge { position: absolute; left: 0; right: 0; top: 0; height: 3px; }
+.lm-panel { position: absolute; background: var(--s1); border: 1px solid var(--line); border-radius: 16px; }
+
+/* key hints */
+.lm-hint { display: inline-flex; align-items: center; gap: 8px; color: var(--t2); font-size: calc(15px * var(--u)); font-weight: 500; }
+.lm-key { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; padding: 0 8px;
+  border-radius: 6px; background: var(--s2); border: 1px solid var(--line2); color: var(--t1); font-size: calc(13px * var(--u)); font-weight: 700; }
+.lm-key.pad { border-radius: 50%; min-width: 28px; padding: 0; }
+
+/* toast */
+.lm-toast { position: absolute; left: 50%; bottom: 112px; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 22px 0 16px;
+  border-radius: 12px; background: var(--s2); border: 1px solid var(--line2); box-shadow: var(--shadow); font-weight: 700; font-size: calc(18px * var(--u)); white-space: nowrap; }
+
+/* coming soon */
+.lm-soon { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.lm-soon .badge { width: 96px; height: 96px; border-radius: 24px; background: var(--s1); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+
+/* popover / dialog */
+.lm-pop { position: absolute; background: var(--s1); border: 1px solid var(--line2); border-radius: 16px; box-shadow: var(--shadow); }
+
+/* demo overlays */
+#cursor { position: absolute; left: 0; top: 0; width: 34px; height: 40px; z-index: 1000; pointer-events: none; }
+#clickring { position: absolute; z-index: 999; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); opacity: 0; pointer-events: none; }
+#caption { position: absolute; left: 40px; bottom: 36px; max-width: 900px; z-index: 900; padding: 12px 18px; border-radius: 10px;
+  background: rgba(0,0,0,.72); color: #fff; font-size: 22px; font-weight: 700; line-height: 1.3; opacity: 0; pointer-events: none; }
+#caption small { display: block; font-size: 16px; font-weight: 500; color: #C9CDD6; margin-top: 2px; }
+#keypop { position: absolute; left: 50%; top: 40px; z-index: 900; display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 10px;
+  background: rgba(0,0,0,.72); color: #fff; font-size: 18px; font-weight: 700; opacity: 0; pointer-events: none; transform: translateX(-50%); }
+#tag { position: absolute; left: 40px; bottom: 120px; z-index: 900; padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.6); color: #C9CDD6; font-size: 15px; font-weight: 700; opacity: 0; }

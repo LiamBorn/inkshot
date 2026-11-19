@@ -1,0 +1,70 @@
+--- received/GameplayScreen.lua	2026-10-09 07:52:27
++++ new/GameplayScreen.lua	2026-10-09 07:52:27
+@@ -93,9 +93,18 @@
+ local YELLOW = Color3.fromRGB(255, 226, 64)
+ local RED = Color3.fromRGB(238, 42, 70)
+ local NEUTRAL = Color3.fromRGB(150, 148, 168)
+-local HP_HIGH = Color3.fromRGB(96, 226, 118)
+-local HP_MID = Color3.fromRGB(255, 206, 64)
+-local HP_LOW = Color3.fromRGB(238, 42, 70)
++-- (2026-10-09, user request: "when the health bar goes down please make the colors look a bit better. Right now when
++-- it gets to the orange part it looks a bit off") The health fill's colour by health left: close, vivid stops, so a
++-- blend between two of them never turns muddy (the old green -> yellow -> red ramp went salmon around 35 %).
++local HEALTH_STOPS: { { At: number, Color: Color3 } } = {
++	{ At = 0, Color = Color3.fromRGB(226, 40, 66) }, -- red
++	{ At = 0.2, Color = Color3.fromRGB(244, 78, 52) }, -- red-orange
++	{ At = 0.4, Color = Color3.fromRGB(255, 150, 44) }, -- orange
++	{ At = 0.6, Color = Color3.fromRGB(250, 214, 64) }, -- yellow
++	{ At = 0.8, Color = Color3.fromRGB(170, 232, 84) }, -- lime
++	{ At = 1, Color = Color3.fromRGB(96, 226, 118) }, -- green
++}
++local HEALTH_PULSE = 0.1 -- (2026-10-09) at low health the fill brightens 0 .. 2 x this (was 25 .. 50 % white: pink)
+ local OUTLINE = Color3.fromRGB(10, 7, 18)
+ 
+ local BAR_REFRESH = 0.2 -- seconds between kill-bar rankings (cheap, but not every frame)
+@@ -536,11 +545,20 @@
+ 	return "First to " .. Format.thousands(limit) .. "!"
+ end
+ 
+-function GameplayScreen.healthColor(fraction: number): Color3
+-	if fraction > 0.5 then
+-		return HP_MID:Lerp(HP_HIGH, math.clamp((fraction - 0.5) / 0.5, 0, 1))
++-- (2026-10-09) The HP number's box in the health bar (scale of the bar): was 0.16 x 1.15, taller than the bar.
++GameplayScreen.HealthTextSize = Vector2.new(0.11, 0.72)
++GameplayScreen.HealthPulse = HEALTH_PULSE
++
++function GameplayScreen.healthColor(fraction: number): Color3
++	-- (2026-10-09) blends the two HEALTH_STOPS around `fraction`
++	local f = math.clamp(if fraction == fraction then fraction else 0, 0, 1)
++	for index = 2, #HEALTH_STOPS do
++		local below, above = HEALTH_STOPS[index - 1], HEALTH_STOPS[index]
++		if f <= above.At then
++			return below.Color:Lerp(above.Color, (f - below.At) / (above.At - below.At))
++		end
+ 	end
+-	return HP_LOW:Lerp(HP_MID, math.clamp((fraction - 0.25) / 0.25, 0, 1))
++	return HEALTH_STOPS[#HEALTH_STOPS].Color
+ end
+ 
+ local function initialsOf(name: string): string
+@@ -1089,8 +1107,9 @@
+ 		if value ~= nil then
+ 			Ui.setTextColor(value, WHITE)
+ 			value.AnchorPoint = Vector2.new(1, 0.5)
+-			value.Position = UDim2.fromScale(0.985, 0.5)
+-			value.Size = UDim2.fromScale(0.16, 1.15)
++			-- (2026-10-09, user request: "Make the text smaller in the health bar") inside the bar, not over it
++			value.Position = UDim2.fromScale(0.975, 0.5)
++			value.Size = UDim2.fromScale(GameplayScreen.HealthTextSize.X, GameplayScreen.HealthTextSize.Y)
+ 			value.ZIndex = 5
+ 			for _, label in value:GetChildren() do
+ 				if label:IsA("TextLabel") then
+@@ -2375,7 +2394,7 @@
+ 	if frame.Now < self._flashUntil then
+ 		base = WHITE
+ 	elseif low then
+-		base = base:Lerp(WHITE, 0.25 + 0.25 * math.sin(frame.Now * 10))
++		base = base:Lerp(WHITE, HEALTH_PULSE + HEALTH_PULSE * math.sin(frame.Now * 8)) -- (2026-10-09) a gentle glow
+ 	end
+ 	if fill.BackgroundColor3 ~= base then
+ 		fill.BackgroundColor3 = base

@@ -1,0 +1,495 @@
+<title>INKSHOT Crate Opening</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column (≤ 1120 px) led by the main video; the lobby-plate navy as the band, Street Paint lime as
+   the "recommended" mark; rarity colours only where a rarity is meant. Tables scroll inside their own boxes. */
+:root {
+  --bg: #f3f5fb; --panel: #ffffff; --ink: #151935; --muted: #596083; --line: #dde1ef; --soft: #eef1f9;
+  --band: #252a5e; --band-ink: #f3f4ff; --accent: #b8f23b; --accent-ink: #1b2608; --pink: #e83f92;
+  --common: #8f95a3; --uncommon: #1fb43c; --rare: #0a86e0; --epic: #a514dd; --legendary: #e07f00;
+  --ok: #1f9d45; --new: #b56a00; --sys: #b3261e;
+  --f-display: "Fredoka", "Nunito Sans", system-ui, sans-serif;
+  --f-body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1023; --panel: #161937; --ink: #eceefb; --muted: #a2a8c8; --line: #2a2f58; --soft: #1c2045;
+  --band: #1b1f4c; --band-ink: #f3f4ff; --accent: #b8f23b; --accent-ink: #1b2608; --pink: #ff6fb0;
+  --common: #b4bac6; --uncommon: #4fe06a; --rare: #4aa8ff; --epic: #c766ff; --legendary: #ffa53a;
+  --ok: #4fd27a; --new: #ffb648; --sys: #ff7b72; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1023; --panel: #161937; --ink: #eceefb; --muted: #a2a8c8; --line: #2a2f58; --soft: #1c2045;
+  --band: #1b1f4c; --band-ink: #f3f4ff; --accent: #b8f23b; --accent-ink: #1b2608; --pink: #ff6fb0;
+  --common: #b4bac6; --uncommon: #4fe06a; --rare: #4aa8ff; --epic: #c766ff; --legendary: #ffa53a;
+  --ok: #4fd27a; --new: #ffb648; --sys: #ff7b72; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.band { background: var(--band); color: var(--band-ink); }
+header.band .wrap { padding-block: 40px 34px; display: grid; gap: 14px; }
+.eyebrow { font: 600 13px/1.3 var(--f-body); letter-spacing: .08em; text-transform: uppercase; opacity: .82; }
+h1 { font: 700 clamp(34px, 5vw, 54px)/1.05 var(--f-display); margin: 0; text-wrap: balance; }
+h1 .lime { color: var(--accent); }
+.lede { font-size: 18px; max-width: 70ch; margin: 0; opacity: .95; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.facts span { font: 600 14px/1 var(--f-body); padding: 9px 12px; border-radius: 999px; background: rgba(255,255,255,.1); }
+.facts b { font-family: var(--f-mono); font-weight: 500; color: var(--accent); margin-right: 4px; }
+main .wrap { padding-block: 8px 64px; display: grid; gap: 44px; }
+section { display: grid; gap: 16px; min-width: 0; }
+h2 { font: 600 28px/1.15 var(--f-display); margin: 28px 0 0; text-wrap: balance; }
+h3 { font: 600 20px/1.2 var(--f-display); margin: 8px 0 0; }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+video, .still { width: 100%; max-width: 100%; display: block; border-radius: 12px; background: #000; aspect-ratio: 16 / 9; }
+.hero-video { margin-top: -6px; }
+.vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 20px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+figcaption { font-size: 14.5px; color: var(--muted); }
+figcaption b { color: var(--ink); font-family: var(--f-display); font-weight: 600; font-size: 16px; margin-right: 6px; }
+figcaption .len { font-family: var(--f-mono); font-size: 12.5px; margin-left: 4px; }
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--soft); }
+tr:last-child td { border-bottom: 0; }
+td.num, .mono { font-family: var(--f-mono); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.id { font: 600 15px/1.3 var(--f-display); white-space: nowrap; }
+.star { display: inline-block; background: var(--accent); color: var(--accent-ink); font-weight: 800; padding: 1px 8px; border-radius: 6px; }
+.chip { display: inline-block; font: 800 11.5px/1.2 var(--f-body); letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
+.chip.live { color: var(--ok); } .chip.small { color: var(--new); } .chip.sys { color: var(--sys); }
+.r-c { color: var(--common); } .r-u { color: var(--uncommon); } .r-r { color: var(--rare); } .r-e { color: var(--epic); } .r-l { color: var(--legendary); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: currentColor; margin-right: 6px; vertical-align: -1px; }
+.callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+ul.tight { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 76ch; }
+pre { margin: 0; overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font: 13px/1.55 var(--f-mono); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 8px; min-width: 0; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 14.5px; }
+nav.toc a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--line); }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+footer { color: var(--muted); font-size: 13.5px; padding-block: 0 40px; }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">INKSHOT · Crate opening · plan + videos · 2026-11-11 · round 7: every name readable · nothing in the game has changed</div>
+    <h1>Crates pop up around you,<br>cards fly <span class="lime">into your Inventory</span></h1>
+    <p class="lede">Your CrateOpeningUI frame, animated like the Rivals case opening you sent: the real crates you open appear
+      right on the ground around you, thump with your seam glow, open one at a time, and each card pops up over its own
+      crate. After the hold every card is pulled into the INVENTORY button, a duplicate turns into coins, and you land back
+      on that crate's pop-up. <b>Round 4:</b> in the game the crates are the real 3-D crate models, never UI, and they
+      appear directly on the ground like the video.</p>
+    <div class="facts">
+      <span><b>11</b>videos</span><span><b>9.9 s</b>×10, press to pop-up</span><span><b>2.6 s</b>first crate opens</span>
+      <span><b>≤ 0.3 s</b>every pop</span><span><b>5</b>screen layouts</span><span><b>D31</b>real crates, never UI</span>
+    </div>
+  </div>
+</header>
+
+<main><div class="wrap">
+
+<nav class="toc" aria-label="Sections">
+  <a href="#watch">Videos</a><a href="#round7">Round 7</a><a href="#round6">Round 6</a><a href="#round5">Round 5</a><a href="#round4">Round 4</a><a href="#round3">Round 3</a><a href="#picks-applied">★ picks applied</a><a href="#frame">Your frame in the game</a><a href="#reference">The video measured</a>
+  <a href="#picks">Your picks it keeps</a><a href="#look">How it looks in Roblox</a><a href="#map">Mapped to the game</a>
+  <a href="#motion">Every tween</a><a href="#effects">Effects by rarity</a><a href="#devices">PC, console, mobile</a>
+  <a href="#decisions">Decisions</a><a href="#build">Building it</a><a href="#files">Files</a>
+</nav>
+
+<section id="watch">
+  <h2>Watch it</h2>
+  <figure>
+    <video class="hero-video" controls playsinline preload="metadata" poster="videos/burst_x10.jpg" src="videos/burst_x10.mp4"></video>
+    <figcaption><b>Open ×10 on PC</b><span class="len">13.4 s</span> · Inventory → Street Paint ×10 → the real crates appear on the ground around you → charge → open one by one → every card over its crate → pulled into INVENTORY → back on the pop-up (x12 → x2)</figcaption>
+  </figure>
+  <div class="vgrid">
+    <figure><video controls playsinline preload="metadata" poster="videos/burst_x10_halfspeed.jpg" src="videos/burst_x10_halfspeed.mp4"></video>
+      <figcaption><b>×10 at half speed</b><span class="len">26.8 s</span> · every tween slowed down</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/open_x1.jpg" src="videos/open_x1.mp4"></video>
+      <figcaption><b>Open ×1</b><span class="len">10.2 s</span> · one crate beside you, its card over it at 1.3 ×, x12 → x11</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/collect_halfspeed.jpg" src="videos/collect_halfspeed.mp4"></video>
+      <figcaption><b>Skip, then into INVENTORY</b><span class="len">14.8 s</span> · half speed: Space skips, Space again collects; streaks, the icon punch, coins, back on the pop-up</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/rarities.jpg" src="videos/rarities.mp4"></video>
+      <figcaption><b>Every rarity</b><span class="len">11.4 s</span> · ×5 with one of each: the effects grow from Common to Legendary</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <figcaption><b>Console / TV</b><span class="len">12.2 s</span> · 92 % title-safe, A opens ×5, A skips, the ring back on x1</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <figcaption><b>Phone</b><span class="len">13.6 s</span> · 844 × 390 pt, touch: cards over their crates, names ≥ 14 pt (×7+: the skin name only), "Tap to skip"</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/tablet.jpg" src="videos/tablet.mp4"></video>
+      <figcaption><b>Tablet</b><span class="len">11.6 s</span> · 4:3 touch, ×5</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <figcaption><b>Scaling</b><span class="len">11.0 s</span> · the ×10 hold on PC, 21:9, 4:3, phone and TV</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/koi_x5.jpg" src="videos/koi_x5.mp4"></video>
+      <figcaption><b>Koi Crate ×5</b><span class="len">12.6 s</span> · new: your Koi chests, Koi Garden skins, Bamboo's +2,500, back on the Koi pop-up</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/watchers.jpg" src="videos/watchers.mp4"></video>
+      <figcaption><b>What other players see</b><span class="len">10.2 s</span> · new: world cards over each crate, the feed line, the cards zip back into you</figcaption></figure>
+  </div>
+</section>
+
+<section id="round7">
+  <h2>Round 7: every name readable</h2>
+  <p>You said "Yes, fix it". Measuring every screen at every count showed it wasn't only phones: from ×7 up, the names of the
+    cards at the back of the ring fell behind nearer cards everywhere (on PC ×10, Chalk AK's name was fully hidden).</p>
+  <ul>
+    <li><b><span class="star">★</span> The name rule (D32):</b> a name sits under its card, like the video. If a nearer card or
+      another name would cover it, it goes over its card instead, and a small sideways nudge clears the last bit. Names
+      stay below Roblox's top bar and inside the screen.</li>
+    <li><b>Phones and tablets at ×7 and more:</b> names keep their 14 pt minimum, so they show the skin only ("Checker Tag", not
+      "Checker Tag Sniper"); the gun is in the picture.</li>
+    <li><b>Result:</b> on every screen at ×1–×10 the worst leftover overlap is 0.2 % of a name (it was up to 100 %).</li>
+    <li><b>Your Figma frame:</b> Traffic Cone Shotgun's and Chalk AK's names now sit over their cards.</li>
+    <li><b>Videos:</b> the five that show ×10 are re-rendered. Round 6 is kept in videos/v6_smaller_cards/.</li>
+  </ul>
+  <img class="still" src="stills/round7_names.jpg" alt="The phone ×10 hold before (names overlapping) and now (every name readable)" style="aspect-ratio: 32 / 9">
+</section>
+
+<section id="round6">
+  <h2>Round 6: the cards 10 % smaller</h2>
+  <p>You said "Scale down the Item Frames just a little bit". Every item card is now 10 % smaller (0.72 × its crate's width
+    instead of 0.8) and still sits just over its open crate, so it ends a few pixels lower. On a 1080p PC the front cards go
+    from 176 to 159 px.</p>
+  <ul>
+    <li><b>Everywhere the same:</b> ×1, ×5 and ×10, PC, console, tablet and phone all shrink by the same 10 %. Names never go under
+      14 pt on touch screens.</li>
+    <li><b>Your Figma frame:</b> the ten cards are rescaled to 90 % and moved to their new spots.</li>
+    <li><b>Videos:</b> all 11 are re-rendered. Round 5 is kept in videos/v5_no_tag/.</li>
+  </ul>
+  <img class="still" src="stills/round6_cards.jpg" alt="The ×10 hold in round 5 and now, with the cards 10 % smaller" style="aspect-ratio: 32 / 9">
+</section>
+
+<section id="round5">
+  <h2>Round 5: no count over INVENTORY</h2>
+  <p>You said "Remove the +4 UI that shows up within the plan of how many items get put into the Inventory". It's out of the plan:</p>
+  <ul>
+    <li><b>No "+N" tag.</b> After the pull nothing counts the new items over INVENTORY. Each card still dives in with its ink
+      streak, the icon still punches and splats once per card, and a duplicate still turns into coins.
+      <span class="mono">PlusTag = true</span> brings the tag back.</li>
+    <li><b><span class="star">★</span> Back on the pop-up sooner.</b> The 0.9 s wait after the last card was only there so the tag
+      could be read. It's 0.5 s now, so ×10 is back on the pop-up at 9.9 s instead of 10.3 s
+      (<span class="mono">ReopenDelay = 0.9</span> = before).</li>
+    <li><b>Your Figma frame:</b> I deleted the hidden "+N" layer I'd added in round 2. Nothing visible changed.</li>
+    <li><b>Videos:</b> the nine that end with the collect are re-rendered; scaling and watchers never showed the tag.</li>
+  </ul>
+  <img class="still" src="stills/round5_collect.jpg" alt="The same moment of the ×10 collect in round 4, with a green +9 over INVENTORY, and now, with no count" style="aspect-ratio: 32 / 9">
+  <p class="muted">The same moment of the ×10, about 0.35 s after the last card goes in: round 4 (left) put "+9" over INVENTORY;
+    now (right) there's no count. Round 4 is kept in videos/v4_ground_spawn_plus_tag/.</p>
+</section>
+
+<section id="round4">
+  <h2>Round 4: the real crate, on the ground</h2>
+  <p>You said "Make sure when implemented into game it shows the actual crate the player is opening, it shoudn't be UI. Also
+    it'll spawn the same way as it shows in the video. (Spawning directly on the ground)".</p>
+  <ul class="tight">
+    <li><b>The real crate, never UI (D31).</b> Opening ×N spawns N copies of <b>that crate's own 3-D model</b> on the lobby plate:
+      your Koi chest for the Koi Crate, and for the others the model the game builds today (Street Paint: wood planks, a dark
+      frame, a pink and a cyan spray stripe, the lime ink-drop "?"), until you make their real models. Every player sees
+      them. They open with their own lid and seam (the Koi chest: latch, then lid). No part of a crate is a ScreenGui or a picture.</li>
+    <li><b>On the ground, like the video (D2).</b> I looked at the video again frame by frame, and you're right: the cases appear on the
+      ground around the player and rock to rest; nothing flies. Now each crate appears at its spot 35 ms after the last,
+      pops in (0.18 s) and rocks to rest (0.3 s), with its ink on the floor at once. The show is 0.45 s shorter.</li>
+    <li><b>Your Figma frame</b> holds only UI again: I took out the crates I'd drawn in round 3. The cards stay at their
+      over-crate spots.</li>
+    <li><b>In the videos</b> the crates are drawn like the game's own models, including your black Koi chest with its
+      white-and-red koi. In the game they're the 3-D models themselves.</li>
+  </ul>
+  <img class="still" src="stills/round4_spawn.jpg" alt="Four moments of the crates appearing on the ground around the player" style="aspect-ratio: 16 / 9">
+  <p class="muted">The ×10 spawn: the crates appear on the ground one after another (35 ms apart) and rock to rest. Round 3 is kept
+    in videos/v3_cards_over_crates_thrown/.</p>
+</section>
+
+<section id="round3">
+  <h2>Round 3: every card over its crate</h2>
+  <p>You said "Have the cards appear above the crate (See Image)" and sent the video at 2:26, where each card floats right over
+    its open case. Now every card pops up out of its crate and stays over it through the hold, the same for you and for
+    other players. The best item takes the crate nearest your camera, so it's the biggest card, and it opens last. Farther
+    cards float higher so they clear the near ones. To make room, the crates spread wider, and below ×10 no two crates
+    share a column on screen.</p>
+  <img class="still" src="stills/round3_before_after.jpg" alt="Round 2 (cards at your frame's slots) next to round 3 (every card over its crate)" style="aspect-ratio: 32 / 9">
+  <p class="muted">Left: round 2 (your frame's ten slots). Right: round 3. Your Figma frame was updated the same way: the ten cards
+    sit over ten open crates (a "preview only" group the importer skips). Round 2 stays one switch away (<span class="mono">CardPlace = "Slots"</span>).</p>
+  <img class="still" src="stills/figma_round3.jpg" alt="Your Figma frame in round 2 and in round 3" style="aspect-ratio: 32 / 9">
+</section>
+
+<section id="picks-applied">
+  <h2>Round 2: ★ picks applied</h2>
+  <p>You said "Add all the recommended picks and then regenerate the videos in the plan". Every ★ is now the plan
+    (Mythic stays "not yet"). Your Figma frame was edited in place, layer names kept, still 1920 × 1080:</p>
+  <ul class="tight">
+    <li><b>The ×10 state:</b> two new cards at the bottom, Primer Grey Pistol and Brick Red Burst Rifle (D5).</li>
+    <li><b>Every gun wears its skin</b> (D6): Wildstyle pink and cyan, Hazard Tape yellow and black, and so on. In the game it's
+      the real gun in a ViewportFrame; here each gun picture is recoloured with the skin's own colours.</li>
+    <li><b>The duplicate's coin sticker</b> "+750" on Brick Red's corner (D17), and <b>the skip chip</b> at the bottom (D13).</li>
+    <li>A hidden <b>"+9" tag</b> layer for the INVENTORY button (D12; deleted in round 5).</li>
+    <li><b>Two new videos:</b> the Koi Crate (D23) and what other players see (D21).</li>
+  </ul>
+  <img class="still" src="stills/figma_before_after.jpg" alt="Your Figma frame before and after the picks" style="aspect-ratio: 32 / 9">
+  <p class="muted">Left: your frame before. Right: after the picks. The first-round videos are kept, so going back is a folder.</p>
+</section>
+
+<section id="frame">
+  <h2>Your frame in the game</h2>
+  <p>The cards are your Figma art (the five rarity cards exported from CrateOpeningUI), in Roblox's FredokaOne at the
+    importer's 1.155 ×. Laid over your frame's own background they land on the same spots and sizes (mean difference
+    5.7 / 255); the names come out about 6 % wider, as FredokaOne always does.</p>
+  <img class="still" src="stills/figma_vs_preview.jpg" alt="Your Figma frame next to the preview's cards on the same background" style="aspect-ratio: 32 / 9">
+  <img class="still" src="stills/moments.jpg" alt="Six moments of the ×10 opening: crates appear on the ground, charge, open, hold, pulled into INVENTORY, back on the pop-up" style="aspect-ratio: 16 / 6">
+  <p class="muted">Above: on the ground around you · the charge · open one by one · every card over its crate · pulled into INVENTORY · back on the pop-up.</p>
+  <div class="sgrid">
+    <figure><img class="still" src="stills/rest_x1.jpg" alt="×1 hold"><figcaption><b>×1</b> one card over its crate, 1.3 ×</figcaption></figure>
+    <figure><img class="still" src="stills/rest_x5.jpg" alt="×5 hold"><figcaption><b>×5</b> four crates behind, the best in front; the duplicate wears "+750"</figcaption></figure>
+    <figure><img class="still" src="stills/rest_pc.jpg" alt="×10 hold"><figcaption><b>×10</b> every card over its crate, the best in front</figcaption></figure>
+    <figure><img class="still" src="stills/rest_koi.jpg" alt="Koi Crate ×5 hold"><figcaption><b>Koi ×5</b> your Koi chests, Koi Garden skins</figcaption></figure>
+  </div>
+</section>
+
+<section id="reference">
+  <h2>What the video does (measured)</h2>
+  <p>Studied in the built-in browser frame by frame (60 fps) without downloading it. The full ×9 opening (press at 3:20.78),
+    a ×1 (0:29) and the Backpack after (4:14). Times are from the press.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Moment</th><th>What happens</th><th>Measured</th></tr></thead>
+    <tbody>
+      <tr><td>Press Use ×9</td><td>The Backpack and its pop-up vanish in one frame</td><td class="num">0 ms</td></tr>
+      <tr><td>The lobby returns</td><td>A dark zoom-blur clears</td><td class="num">≈ 0.25 s</td></tr>
+      <tr><td>Cases appear</td><td>Nine cases appear directly on the ground around the player, one after another (corrected in round 4)</td><td class="num">≈ 35 ms apart</td></tr>
+      <tr><td>Settle</td><td>They rock to rest, tilted</td><td class="num">at rest by ≈ 0.6 s</td></tr>
+      <tr><td>Wait</td><td>The cases sit, a faint rattle at most</td><td class="num">≈ 2.1 s</td></tr>
+      <tr><td>Open</td><td>One at a time: the lid flips up and the item pops out above it</td><td class="num">≈ 0.1 s apart</td></tr>
+      <tr><td>Card pop</td><td>From ≈ half size to full, no overshoot, then a slow drift up</td><td class="num">3–4 frames</td></tr>
+      <tr><td>Hold</td><td>Cards float over their empty cases; everyone in the lobby sees them</td><td class="num">≈ 4 s</td></tr>
+      <tr><td>Collect</td><td>The cards zip back into the player, one by one, each with a streak in its rarity colour</td><td class="num">≈ 80 ms apart</td></tr>
+    </tbody></table></div>
+  <p class="muted">It never uses a reel, a results panel, slam text, camera shake or bouncing cards. So the pace rule here is:
+    pops ≤ 0.3 s, staggers ≤ 0.1 s, one anticipation beat, one hold, one quick collect.</p>
+</section>
+
+<section id="picks">
+  <h2>Your earlier picks it keeps</h2>
+  <ul class="tight">
+    <li><b>10-12:</b> lobby only and everyone there sees it; no Mythic yet; duplicates refund half the crate's value (+750 for Street Paint); no pity; <b>the seam glow climbs to the result during the charge</b>.</li>
+    <li><b>10-12:</b> the crates' world ink is the game's own (CrateInk). <b>Game-wide:</b> Reduce Motion is ignored.</li>
+    <li><b>10-13:</b> the lobby buttons hide while crates open; they come back only for the collect.</li>
+    <li><b>10-29:</b> no slam text or edge burst for the opener; Back never cancels, it skips; a new opening mid-show is queued.</li>
+    <li><b>11-04:</b> you open from the pop-up's x1 / x5 / x10 (only usable amounts); the press is the squash + green splat at the bar's left end; <b>afterwards you're back on that crate's pop-up</b>; the pad ring starts on x1.</li>
+    <li><b>11-05:</b> no notification badges on the lobby bar (and since round 5 no count over INVENTORY at all). <b>11-08:</b> Legendary cards shine like PLAY.</li>
+  </ul>
+  <div class="callout"><b>Changes from what's in the game today, each behind a switch</b>
+    <ul class="tight">
+      <li>Crates <b>appear on the ground around you</b> instead of falling from the sky (10-12) · <span class="mono">CrateConfig.Show = "Drop"</span> brings it back.</li>
+      <li>Your burst replaces the opener's <b>minimal crate frame</b> (10-29) · <span class="mono">CrateController.OpenerUi = "Frame"</span>.</li>
+      <li>Crates open <b>one at a time, 90 ms apart</b> instead of at once (10-12 D7) · <span class="mono">OpenStagger = 0</span>.</li>
+      <li>The Koi chest opens the same way here; its own sky-drop opening stays under <span class="mono">Show = "Drop"</span>.</li>
+    </ul></div>
+</section>
+
+<section id="look">
+  <h2>How it looks in Roblox</h2>
+  <div class="two">
+    <div class="card"><h3>The world (everyone)</h3><p>The real 3-D models of the crate you open appear on the ground around you on the
+      lobby plate, thump, and open; never UI. For other players each item floats over its crate as a world card in your card
+      look, then zips back into you.</p></div>
+    <div class="card"><h3>The opener's screen</h3><p>Your cards as a ScreenGui, each one placed every frame over its own crate (so it stays
+      crisp and has a minimum size per device); at the end it's pulled into INVENTORY on the lobby bar. Your own world cards are
+      hidden, so nothing shows twice.</p></div>
+  </div>
+  <ul class="tight">
+    <li>The five card faces are uploaded pictures (the sunburst, checker and corner accent need it), one per rarity; one picture serves every size.</li>
+    <li>The gun is a <b>ViewportFrame of the gun wearing the skin</b>, not the placeholder pictures in your frame.</li>
+    <li>Names: Fredoka Bold → FredokaOne at 1.155 ×, white, a dark UIStroke at 0.14 × the Figma size.</li>
+  </ul>
+  <pre>StarterGui.UI.CrateBurstScreen   ScreenGui: DisplayOrder 46, IgnoreGuiInset, ScreenInsets = DeviceSafeInsets
+└ Board        1920 × 1080 design, AnchorPoint 0.5 / 0.5, UIScale = min(W / 1920, H / 1080) × device factor
+   ├ Slots     your 8 + S9 / S10 (never shown)
+   ├ Cards     runtime clones of Templates.Card while they fly
+   ├ Ink       splats behind cards, the trail
+   └ SkipHint  [Space] Skip · Ⓐ Skip · Tap to skip
+└ Templates.Card   Face (picture) · Shine · Gun (ViewportFrame) · Name (TextLabel + UIStroke) · Dup (coin sticker)</pre>
+  <div class="tbl"><table>
+    <thead><tr><th>In your frame</th><th>Becomes</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Default gun pictures in Render</td><td>The skinned gun</td><td>They show the plain gun, not the skin you won</td></tr>
+      <tr><td>The baseplate background</td><td>The live lobby</td><td>Preview only</td></tr>
+      <tr><td>Roblox Top Bar</td><td>Roblox's own</td><td>Roblox draws it</td></tr>
+      <tr><td>8 cards</td><td>1–10 cards</td><td>Openings are ×1 to ×10</td></tr>
+      <tr><td>Names</td><td>"&lt;Skin&gt; &lt;Gun&gt;" from CrateConfig</td><td>Already match the Street Paint skins</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="map">
+  <h2>Mapped to the game</h2>
+  <p class="muted">From this morning's saved copy of WIP, read offline (Studio wasn't opened).
+    <span class="chip live">LIVE</span> reused as is · <span class="chip small">SMALL</span> small client work · <span class="chip sys">SYSTEM</span> a new system.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Part</th><th>Today in WIP</th><th>In this plan</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>Open ×N</td><td>Inventory pop-up → RequestOpenCrate</td><td>unchanged</td><td><span class="chip live">LIVE</span></td></tr>
+      <tr><td>Roll, save, busy lock, queue</td><td>CrateService (QueueMax 12 s, refund 0.5)</td><td>unchanged</td><td><span class="chip live">LIVE</span></td></tr>
+      <tr><td>Start delay</td><td>MenuLead 1.6 s (covered the old wipe)</td><td>0.35 s for the burst</td><td><span class="chip small">SMALL</span></td></tr>
+      <tr><td>Crate spots</td><td>arcs 10–15.5 studs ahead</td><td>a ring around your avatar, same raycasts</td><td><span class="chip sys">SYSTEM</span></td></tr>
+      <tr><td>The world show</td><td>CrateShow / Styles.Koi: sky drop, open together, the gun rises</td><td>Styles.Burst: real crates on the ground, charge, one by one, cards over their crates, into INVENTORY</td><td><span class="chip sys">SYSTEM</span></td></tr>
+      <tr><td>World ink</td><td>CrateInk (VFX v2)</td><td>the same calls at the new moments</td><td><span class="chip live">LIVE</span></td></tr>
+      <tr><td>World card</td><td>CrateReveal.card (pill, stars, "Ink AK | Wildstyle")</td><td>your card look</td><td><span class="chip small">SMALL</span></td></tr>
+      <tr><td>The opener's 2-D</td><td>CrateOpenScreen (Lobby Minimal); your own 3-D show paused</td><td>CrateBurstScreen (your frame); you watch your show</td><td><span class="chip small">SMALL</span></td></tr>
+      <tr><td>Hand-off</td><td>CrateHandoff "Frame"</td><td>"Burst": fade, show, back on the pop-up</td><td><span class="chip small">SMALL</span></td></tr>
+      <tr><td>Lobby HUD</td><td>hidden during the show (HideLobbyHud)</td><td>back for the collect; INVENTORY's icon is the target; a punch per card</td><td><span class="chip small">SMALL</span></td></tr>
+      <tr><td>Legendary shine · feed · LOD</td><td>CardShine · CrateFeedToast · CrateLod</td><td>unchanged</td><td><span class="chip live">LIVE</span></td></tr>
+      <tr><td>Sounds</td><td>none in the crate show</td><td>the SFX plan's crate cues (uploads owed)</td><td><span class="chip sys">SYSTEM</span></td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="motion">
+  <h2>Every tween</h2>
+  <p><b>Pace rule:</b> pops ≤ 0.3 s, staggers ≤ 0.1 s, one anticipation beat (your charge), one hold, one quick collect.
+    Arrivals Cubic Out, pops Back Out, pulls Quad In.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Beat (seconds from the press)</th><th>×10</th><th>×1</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr><td>CrateResult Ok → the Inventory fades</td><td class="num">0.15</td><td class="num">0.15</td><td>live 0.1–0.3 s</td></tr>
+      <tr><td>First crate appears on the ground (StartAt)</td><td class="num">0.50</td><td class="num">0.50</td><td>Ok + MenuLead 0.35</td></tr>
+      <tr><td>All on the ground</td><td class="num">0.82, at rest ≈ 1.0</td><td class="num">0.50, at rest 0.68</td><td>35 ms apart; pop 0.18 s, rock 0.3 s</td></tr>
+      <tr><td>Charge</td><td class="num">1.10–2.60</td><td class="num">0.78–2.28</td><td>thumps at +0.30, +0.75, +1.20</td></tr>
+      <tr><td>Opens</td><td class="num">2.60–3.32, best 3.71</td><td class="num">2.28</td><td>worst first, 90 ms apart, 0.3 s beat</td></tr>
+      <tr><td>All cards over their crates</td><td class="num">4.05</td><td class="num">2.62</td><td>open + 0.04 + 0.30</td></tr>
+      <tr><td>Hold ends</td><td class="num">8.05</td><td class="num">5.82</td><td>3.2 s, 4.0 s with a Legendary</td></tr>
+      <tr><td>Pulled into INVENTORY</td><td class="num">8.30–9.44</td><td class="num">6.07–6.49</td><td>80 ms apart, 0.42 s each</td></tr>
+      <tr><td>Back on the pop-up</td><td class="num">9.94</td><td class="num">6.99</td><td>last arrival + 0.5 s (0.9 s while the "+N" tag showed)</td></tr>
+    </tbody></table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>Numbers</th></tr></thead>
+    <tbody>
+      <tr><td class="id">M1</td><td>Press Open ×N</td><td>button, splat</td><td>UIScale 0.94 (0.06 Quad In) → 1 (0.14 Back Out); green splat at its left end, 10 drops</td></tr>
+      <tr><td class="id">M2</td><td>CrateResult Ok</td><td>the Inventory</td><td>fade 0.20 Cubic In + UIScale 0.985; background 0.22. No wipe</td></tr>
+      <tr><td class="id">M4</td><td>Skip chip</td><td>SkipHint</td><td>in 0.16 Quad Out at StartAt + 0.2; out 0.14 when the hold ends</td></tr>
+      <tr><td class="id">M5</td><td>On the ground (round 4)</td><td>each crate, its real model</td><td>appears at its spot, 35 ms apart: ScaleTo 0.6 → 1, 0.18 s Back Out; a ±6–12° tilt rocks to rest in 0.3 s; its floor ink at once</td></tr>
+      <tr><td class="id">M6</td><td>Landing (only when thrown, rounds 1–3)</td><td>the crate</td><td>squash 1.18 / 0.80 → 1, 0.20 Back Out; its floor ink 0.14 Back Out; 4 drops</td></tr>
+      <tr><td class="id">M7</td><td>Charge (your seam glow)</td><td>every crate at once</td><td>3 thumps: squash 0.88 → 1.05 → 1, a hop; the seam white 45 % → up to Rare 70 % → the real rarity 100 %; Epic+ flash on the 3rd; a rattle up to ±2.2°</td></tr>
+      <tr><td class="id">M8</td><td>Open</td><td>the crate</td><td>the lid flips back (ScaleY → −0.85, 0.17 Back Out); inner glow in the rarity colour; body 1.08 → 1</td></tr>
+      <tr><td class="id">M8b</td><td>Skip</td><td>the rest</td><td>every crate opens now, 30 ms apart, best last; a second press = M11 now</td></tr>
+      <tr><td class="id">M9</td><td>The card leaves its crate</td><td>the card</td><td>rises out of its crate to its spot just over it, <b>0.30 s Cubic Out</b>; UIScale 0.35 → 1, 0.36 s Back Out; fade 0.08; then it follows the crate</td></tr>
+      <tr><td class="id">M10</td><td>Settle + hold</td><td>card, name, sticker</td><td>drifts up 6 px (0.8 s); name in 0.12 s; duplicate sticker pops 0.20 Back Out</td></tr>
+      <tr><td class="id">M11</td><td>The bar comes back</td><td>lobby HUD</td><td>fade 0.22 + Y +26 → 0, 0.25 Cubic Out; the cards ride above it</td></tr>
+      <tr><td class="id">M12</td><td>Pulled into INVENTORY</td><td>each card, worst first</td><td>rises ≈ 120 px then dives in, <b>0.42 s Quad In</b>, 80 ms apart; UIScale → 0.2, ±12°; an ink trail</td></tr>
+      <tr><td class="id">M12b</td><td>Arrival</td><td>INVENTORY's icon</td><td>UIScale 1.16 → 1, 0.18 Back Out; a splat in the card's colour</td></tr>
+      <tr><td class="id">M13</td><td>A duplicate</td><td>its card</td><td>pops into 6 coins → your coin bar (0.5 s Quad In); "+750" rises; the bar counts up 0.6 s</td></tr>
+      <tr><td class="id">M14</td><td>"+9" over INVENTORY</td><td>—</td><td><b>Removed in round 5</b> (your call). Rounds 1–4: a green pill on a splat (PlusTag = true)</td></tr>
+      <tr><td class="id">M15</td><td>Crates melt</td><td>each crate</td><td>ScaleY → 0, 0.35 Quad In, 50 ms apart; floor ink dries 0.5 s</td></tr>
+      <tr><td class="id">M16</td><td>Back on the pop-up</td><td>the Inventory</td><td>fade-in 0.20, UIScale 0.985 → 1; x12 → x2 rolls; the refund counts up</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="effects">
+  <h2>Effects by rarity</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Effect</th><th><span class="dot r-c"></span>Common</th><th><span class="dot r-u"></span>Uncommon</th><th><span class="dot r-r"></span>Rare</th><th><span class="dot r-e"></span>Epic</th><th><span class="dot r-l"></span>Legendary</th></tr></thead>
+    <tbody>
+      <tr><td>Seam on the 3rd thump</td><td>grey</td><td>green</td><td>blue</td><td>purple + flash</td><td>orange + flash</td></tr>
+      <tr><td>Open splat + drops</td><td class="num">4</td><td class="num">6</td><td class="num">8</td><td class="num">10</td><td class="num">12</td></tr>
+      <tr><td>Rarity column</td><td>—</td><td>—</td><td>slim, faint</td><td>slim</td><td>tall + 2 goo fireworks</td></tr>
+      <tr><td>Ink behind the card</td><td>—</td><td>—</td><td>✓</td><td>✓ + drops</td><td>✓ + drops</td></tr>
+      <tr><td>Card shine</td><td>—</td><td>—</td><td>—</td><td>—</td><td>every 2 s (PLAY's)</td></tr>
+      <tr><td>Hold</td><td class="num">3.2 s</td><td class="num">3.2 s</td><td class="num">3.2 s</td><td class="num">3.2 s</td><td class="num">4.0 s</td></tr>
+    </tbody></table></div>
+  <p class="muted">Left out on purpose: slam text, the edge burst, the results strip, camera shake, idle bobbing, a reel.</p>
+  <h3>Sounds</h3>
+  <p>The SFX plan already has crate cues: CrateDrop (a crate appearing), CrateLand (it settles), CrateShake (thumps), CrateOpen and Reveal
+    Common / Rare / Epic / Legendary. This adds CardPull (a soft whoosh) and CardIn (a pop at INVENTORY); duplicates use the coin
+    sound. Until those are uploaded: UiClick on the thumps, UiConfirm on the best card.</p>
+</section>
+
+<section id="devices">
+  <h2>PC, console and mobile</h2>
+  <p><b>The board rule:</b> your 1920 × 1080 frame, AnchorPoint 0.5 / 0.5 at the screen centre, UIScale = min(W / 1920, H / 1080) ×
+    the device factor, for the skip chip. Since round 3 the cards follow their crates: each one sits over its
+    crate, sized by the crate's distance with the factors below. The pull's target is read from INVENTORY's position at the
+    collect, so it follows the HUD's own device layout.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Screen</th><th>Layout</th><th>What changes</th></tr></thead>
+    <tbody>
+      <tr><td>PC 16:9</td><td>cards over their crates</td><td>—</td></tr>
+      <tr><td>Ultrawide 21:9</td><td>centred, height-fit</td><td>the extra width stays world</td></tr>
+      <tr><td>Console / TV</td><td>× 0.92 title-safe</td><td>names 1.1 ×; Ⓐ Skip; the HUD's TV layout is the target</td></tr>
+      <tr><td>Tablet (touch)</td><td>cards over their crates</td><td>cards 1.15 ×, names ≥ 14 pt</td></tr>
+      <tr><td>Phone (touch)</td><td>height-fit</td><td>the cards follow the world (1 ×), names ≥ 14 pt (×7+: the skin name only), "Tap to skip"</td></tr>
+    </tbody></table></div>
+  <div class="sgrid">
+    <figure><img class="still" src="stills/rest_phone.jpg" alt="Phone layout"><figcaption><b>Phone</b> 844 × 390 pt</figcaption></figure>
+    <figure><img class="still" src="stills/rest_tablet.jpg" alt="Tablet layout"><figcaption><b>Tablet</b> 1024 × 768 pt</figcaption></figure>
+    <figure><img class="still" src="stills/rest_tv.jpg" alt="TV layout"><figcaption><b>TV</b> 92 % title-safe (dashed)</figcaption></figure>
+    <figure><img class="still" src="stills/rest_ultra.jpg" alt="Ultrawide layout"><figcaption><b>Ultrawide</b> 21:9</figcaption></figure>
+  </div>
+  <ul class="tight">
+    <li><b>Gamepad:</b> nothing is selected while the show runs; A skips, a second A collects, B does the same (never cancels). Back on the pop-up the ring is on x1.</li>
+    <li><b>Touch:</b> the whole screen is the skip button while the show runs; a press starts on touch-down; the chip says "Tap to skip".</li>
+    <li><b>Keyboard:</b> Space or Enter skips; Backspace too.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <p class="muted"><span class="star">★</span> = recommended. <b>All ★ chosen on 2026-11-11</b>; the videos show them.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>The new opening vs today's crate show</td><td><span class="star">★</span> Combine: a new burst show for everyone + your cards on the opener's screen; replaces the minimal crate frame and the sky drop (switches)</td><td>keep the sky drop, swap only the frame · your cards for the opener only</td></tr>
+      <tr><td class="id">D2</td><td>Where the crates come from</td><td><span class="star">★</span> Round 4 (your request): they appear directly on the ground around you, like the video</td><td>thrown out of you (rounds 1–3) · the sky drop</td></tr>
+      <tr><td class="id">D3</td><td>Open order</td><td><span class="star">★</span> One at a time, worst first, 90 ms apart, best last after 0.3 s</td><td>all at once (your 10-12 D7) · around the ring</td></tr>
+      <tr><td class="id">D4</td><td>The wait</td><td><span class="star">★</span> Your seam glow + 3 thumps, 1.5 s</td><td>the video's still wait · 1.9 s</td></tr>
+      <tr><td class="id">D5</td><td>Layout for 1–10</td><td><span class="star">★</span> Round 3 (your request): every card over its own crate</td><td>round 2: your frame's slots · a 2 × 5 grid</td></tr>
+      <tr><td class="id">D6</td><td>The gun on the card</td><td><span class="star">★</span> The skinned gun (ViewportFrame)</td><td>your placeholder pictures · a picture per skin</td></tr>
+      <tr><td class="id">D7</td><td>Card names</td><td><span class="star">★</span> "Wildstyle AK" (your frame)</td><td>"Ink AK | Wildstyle"</td></tr>
+      <tr><td class="id">D8</td><td>The opener's cards</td><td><span class="star">★</span> On screen, following their crates; others see the same cards as world cards</td><td>world cards for everyone, the opener too</td></tr>
+      <tr><td class="id">D9</td><td>Where the cards go</td><td><span class="star">★</span> Into INVENTORY; duplicates into the coin bar</td><td>into your avatar (Rivals) · the WEAPONS button</td></tr>
+      <tr><td class="id">D10</td><td>After the collect</td><td><span class="star">★</span> Back on that crate's pop-up (your 11-04 D11), 0.5 s after the last card</td><td>stay in the lobby (your 10-29 C3)</td></tr>
+      <tr><td class="id">D11</td><td>Lobby HUD</td><td><span class="star">★</span> Hidden during the show, back for the collect (10-13)</td><td>visible throughout</td></tr>
+      <tr><td class="id">D12</td><td>A count over INVENTORY</td><td><span class="star">★</span> None (your call, round 5): the punch and splat show each card arriving</td><td>a "+N" ink tag that dries in 1.2 s (rounds 1–4) · a lasting dot (reverses 11-05)</td></tr>
+      <tr><td class="id">D13</td><td>Skip</td><td><span class="star">★</span> Any press opens every crate now; a second press collects; never cancels</td><td>no skip</td></tr>
+      <tr><td class="id">D14</td><td>Hold</td><td><span class="star">★</span> 3.2 s, 4.0 s with a Legendary</td><td>until a press</td></tr>
+      <tr><td class="id">D15</td><td>Rarity escalation</td><td><span class="star">★</span> The table above; no slam (your 10-29 C7)</td><td>bring back "LEGENDARY!" · the same for all</td></tr>
+      <tr><td class="id">D16</td><td>Rarity colours</td><td><span class="star">★</span> Your card colours for the burst's ink (Legendary orange); Rarity.lua stays</td><td>make Legendary orange game-wide</td></tr>
+      <tr><td class="id">D17</td><td>Duplicates</td><td><span class="star">★</span> A "+750" coin sticker on the card's corner, then coins → the bar</td><td>under the name · a grey card</td></tr>
+      <tr><td class="id">D18</td><td>Device scaling</td><td><span class="star">★</span> The table above</td><td>a 2 × 5 grid on phones</td></tr>
+      <tr><td class="id">D19</td><td>Camera</td><td><span class="star">★</span> Unchanged (your lobby camera)</td><td>frame the avatar during the show</td></tr>
+      <tr><td class="id">D20</td><td>Start delay</td><td><span class="star">★</span> 0.35 s</td><td>keep 1.6 s</td></tr>
+      <tr><td class="id">D21</td><td>Other players</td><td><span class="star">★</span> The burst around you with world cards that zip back into you; LOD + feed as today</td><td>today's sky drop for them</td></tr>
+      <tr><td class="id">D22</td><td>Sounds</td><td><span class="star">★</span> The SFX plan's crate cues + CardPull / CardIn</td><td>silent (today)</td></tr>
+      <tr><td class="id">D23</td><td>Koi Crate</td><td><span class="star">★</span> The same burst (the chest at case size, on its hinge)</td><td>its own opening</td></tr>
+      <tr><td class="id">D24</td><td>Reduce Motion</td><td><span class="star">★</span> Plays as designed (your game-wide pick)</td><td>a fade-only version</td></tr>
+      <tr><td class="id">D25</td><td>Opening again mid-show</td><td><span class="star">★</span> Accepted and queued (as today)</td><td>wait for the show to end</td></tr>
+      <tr><td class="id">D26</td><td>Leaving mid-show</td><td><span class="star">★</span> The show stops, items are saved, the HUD returns</td><td>finish the show first</td></tr>
+      <tr><td class="id">D27</td><td>Mythic</td><td>Not yet (your D3); a sixth card colour needs your design</td><td>—</td></tr>
+      <tr><td class="id">D28</td><td>Pad focus during the show</td><td><span class="star">★</span> None (A / B skip)</td><td>a focusable Skip button</td></tr>
+      <tr><td class="id">D29</td><td>Which crate holds the best card (new)</td><td><span class="star">★</span> The one nearest your camera: the biggest card, opened last</td><td>any crate · the crate straight ahead</td></tr>
+      <tr><td class="id">D31</td><td>What the crates are (your rule)</td><td>The real 3-D model of the crate you open, in the world for everyone; never UI</td><td>—</td></tr>
+      <tr><td class="id">D32</td><td>Names that would be hidden (round 7)</td><td><span class="star">★</span> Under the card, else over it, else nudged sideways; touch at ×7+: the skin name only</td><td>raise the back cards (they leave a phone's screen at ×9–10) · two-line names · names on the best three only</td></tr>
+      <tr><td class="id">D30</td><td>How cards stack (new)</td><td><span class="star">★</span> Farther cards float higher, so they clear the near ones</td><td>every second card higher · all at one height</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="build">
+  <h2>Building it, when you say go</h2>
+  <ul class="tight">
+    <li><b>Import</b> CrateOpeningUI with the importer (<span class="mono">--board</span>): the five card faces, the slots, the template card.</li>
+    <li><b>Server:</b> <span class="mono">Show = "Burst"</span>, MenuLead 0.35, the ring in CratePlacement, the burst timeline in CrateMath (busy lock ≈ 9.9 s for ×10).</li>
+    <li><b>World:</b> Styles.Burst on the existing CrateInk calls; CrateReveal.card in your card look; your own world cards hidden.</li>
+    <li><b>Opener:</b> CrateBurst binder + CrateBurstMotion (this plan's tables as data), OpenerUi "Burst" ("Frame" = rollback), the skip input, CrateHandoff "Burst".</li>
+    <li><b>HUD hooks:</b> INVENTORY's icon, a punch and the coin count-up.</li>
+    <li><b>Go live:</b> swap / rollback, specs (timing, layout per count, the target per device, skip), the importer's 11 sizes, Studio device + pad emulation, a lobby playtest ×1 / ×5 / ×10 and a two-player watch.</li>
+  </ul>
+</section>
+
+<section id="files">
+  <h2>Files</h2>
+  <p class="muted">Everything is in <span class="mono">reference/crate_opening/</span>: PLAN.md · source/REFERENCE.md (the video measured) ·
+    preview/ (the engine, your card art, the skin pictures, copies of your FinalInventory and PartyUI previews) · videos/ · page/.
+    Round 1 is kept in videos/v1_before_picks/, round 2 in videos/v2_picks_cards_in_slots/, round 3 in
+    videos/v3_cards_over_crates_thrown/, round 4 in videos/v4_ground_spawn_plus_tag/, round 5 in videos/v5_no_tag/, round 6 in videos/v6_smaller_cards/. Recorder ports 9375 / 9376.</p>
+</section>
+
+</div></main>
+<footer><div class="wrap">INKSHOT · crate opening plan · 2026-11-11 · a plan only: the game and Studio are unchanged.</div></footer>

@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "-- script-free copies of the authored screens (the redesign draft until it is live). The place is only read.\n",
+  "new_string": "-- script-free copies of the authored screens (the redesign draft until it is live). The place is only read.\n-- (2026-10-21, reference/final_gameplay_hud/build/specs/CHANGES.md) the caps are also found on the Final template\n-- (Design = \"Final\": the draft before its swap, live after it) and the parked Drafts.GameplayHUDScreen_TrythisCards.\n"
+ },
+ {
+  "old_string": "\t\t\t-- (2026-10-19) and the Trythis template (Design = \"Trythis\": the draft before its swap, live after it)\n\t\t\tlocal extra = {\n\t\t\t\tif drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_HUDNew\") else nil,\n\t\t\t\tif drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_GameplayNew\") else nil,\n\t\t\t\tif drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_Trythis\") else nil,\n\t\t\t}\n",
+  "new_string": "\t\t\t-- (2026-10-19) and the Trythis template (Design = \"Trythis\": the draft before its swap, live after it)\n\t\t\t-- (2026-10-21, FinalGameplayHUD) and the Final template (Design = \"Final\": the draft before its swap, live after it;\n\t\t\t-- the Trythis one is then parked as Drafts.GameplayHUDScreen_TrythisCards)\n\t\t\tlocal extra = {\n\t\t\t\tif drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_HUDNew\") else nil,\n\t\t\t\tif drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_GameplayNew\") else nil,\n\t\t\t\tif drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_Trythis\") else nil,\n\t\t\t\tif drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_TrythisCards\") else nil,\n\t\t\t\tif drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_Final\") else nil,\n\t\t\t}\n"
+ },
+ {
+  "old_string": "for _, template in { folder:FindFirstChild(HUD), redesignTemplate(folder), extra[1], extra[2], extra[3] } :: { Instance? } do\n",
+  "new_string": "for _, template in { folder:FindFirstChild(HUD), redesignTemplate(folder), extra[1], extra[2], extra[3], extra[4], extra[5] } :: { Instance? } do\n"
+ },
+ {
+  "old_string": "\t\t\t\tlocal trythis = (template :: Instance):GetAttribute(\"Design\") == \"Trythis\"\n",
+  "new_string": "\t\t\t\t-- (2026-10-21) the Final template keeps the Trythis key hints and the round map's M cap\n\t\t\t\tlocal design = (template :: Instance):GetAttribute(\"Design\")\n\t\t\t\tlocal trythis = design == \"Trythis\" or design == \"Final\"\n"
+ }
+]

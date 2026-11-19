@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\t\t-- (2026-10-11) R5: 4 rows; (2026-10-16, GameplayHUDNew §7) that layout's feed: 5 rows for 8 s. (2026-10-29, old HUD\n\t\t-- cleanup stage 8a) every kill feed is the strip feed: 5 rows, each for 8 s\n\t\t_feed = FeedModel.new(StripFeed.Rows, StripFeed.Life),\n\t\t_reticle = Ui.image(root, \"Crosshair.Reticle\"),\n",
+  "new_string": "\t\t-- (2026-10-11) R5: 4 rows; (2026-10-16, GameplayHUDNew §7) that layout's feed: 5 rows for 8 s. (2026-10-29, old HUD\n\t\t-- cleanup stage 8a) every kill feed is the strip feed: 5 rows, each for 8 s. (2026-11-18, FinalV5 D7) KillFeed's Rows\n\t\t-- attribute when it has one (FinalV5: 4)\n\t\t_feed = FeedModel.new(if type((StripFeed :: any).rowsFor) == \"function\" then (StripFeed :: any).rowsFor(Ui.gui(root, \"KillFeed\")) else StripFeed.Rows, StripFeed.Life),\n\t\t_reticle = Ui.image(root, \"Crosshair.Reticle\"),\n"
+ },
+ {
+  "old_string": "function GameplayScreen.OnDamaged(self: GameplayScreen, attackerId: number?, source: Vector3?, amount: number, now: number)\n\tif self._hitInk == nil or attackerId == nil or typeof(source) ~= \"Vector3\" or self._mapOpen then\n",
+  "new_string": "function GameplayScreen.OnDamaged(self: GameplayScreen, attackerId: number?, source: Vector3?, amount: number, now: number)\n\t-- (2026-11-18, FinalV5 E1) the red edge flash on every hit (HitInk draws it only on a screen with Screen.HitFlash)\n\tlocal flashInk = self._hitInk :: any\n\tif flashInk ~= nil and type(flashInk.Flash) == \"function\" and not self._mapOpen and type(amount) == \"number\" and amount > 0 then\n\t\thitCall(self, \"Flash\", now)\n\tend\n\tif self._hitInk == nil or attackerId == nil or typeof(source) ~= \"Vector3\" or self._mapOpen then\n"
+ }
+]

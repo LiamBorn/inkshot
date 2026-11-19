@@ -1,0 +1,34 @@
+--- before/Keys.lua	2026-10-11 20:44:42
++++ after/Keys.lua	2026-10-11 21:05:57
+@@ -32,7 +32,11 @@
+ 		SubWeaponId = "SubWeaponId", -- string
+ 		SpecialId = "SpecialId", -- string
+ 		Alive = "Alive", -- boolean
+-		RespawnAt = "RespawnAt", -- number (ServerTime) while dead
++		RespawnAt = "RespawnAt", -- number (ServerTime) while dead: the automatic respawn
++		-- (2026-10-11, respawn grace) number (ServerTime) while dead: the death screen's countdown ends and RESPAWN NOW is
++		-- allowed from here; RespawnAt = this + PlayerConfig.Respawn.RespawnNow.AutoGrace for a player, = this for a bot.
++		-- Written just before RespawnAt (RespawnService RespawnModel._publish).
++		RespawnReadyAt = "RespawnReadyAt",
+ 		SpawnProtected = "SpawnProtected", -- boolean, mirrors the SpawnProtected modifier
+ 		Kills = "Kills", -- number (current match)
+ 		Deaths = "Deaths",
+@@ -146,6 +150,8 @@
+ 		Objectives = "Objectives",
+ 		BotNodes = "BotNodes",
+ 		Decor = "Decor",
++		-- (2026-10-11, base forcefields; Shared/Config/BaseFieldConfig) TeamForcefields.<TeamId>: field panels + zones
++		TeamForcefields = "TeamForcefields",
+ 	},
+ 
+ 	-- CollectionService tags.
+@@ -161,6 +167,9 @@
+ 		-- tagged parts in CollisionGroups.Grate at runtime; they are never inked.
+ 		Grate = "Grate", -- kids stand on it; squids, ink, shots and the camera pass through
+ 		Rail = "Rail", -- a grate kids cannot walk through but can balance on (feet snap to its top)
++		-- (2026-10-11, base forcefields; Shared/Maps/BaseFields) parts in a map's TeamForcefields.<TeamId> folder
++		BaseForcefield = "BaseForcefield", -- a field panel: stops every shot, enemies of its team cannot pass it
++		BaseZone = "BaseZone", -- the protected inside of a team's base (no enemies, no hostile damage, no enemy ink)
+ 	},
+ 
+ 	-- Physics collision group names (values are the registered PhysicsService group names).

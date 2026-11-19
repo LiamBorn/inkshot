@@ -1,0 +1,14 @@
+--- Common.before.lua	2026-10-05 22:19:06
++++ Common.lua	2026-10-05 22:13:19
+@@ -62,8 +62,10 @@
+ 		local rootPos, rootSize = Layout.rect(root, origin, size)
+ 		local plan = Layout.topbarPlan(root, rootPos, rootSize, tops, insetY)
+ 		if plan.Root > 0 then
++			-- the top edge moves down by plan.Root and the bottom edge stays: a centre-anchored root (the Figma
++			-- imports since Group 356) moves by the part of the shrink above its anchor
+ 			local position, extent = authored[root].Position, authored[root].Size
+-			root.Position = position + UDim2.fromOffset(0, plan.Root)
++			root.Position = position + UDim2.fromOffset(0, math.ceil(plan.Root * (1 - root.AnchorPoint.Y)))
+ 			root.Size = extent - UDim2.fromOffset(0, plan.Root)
+ 		end
+ 		for element, offset in plan.Offsets do

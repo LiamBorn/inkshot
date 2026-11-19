@@ -1,0 +1,166 @@
+/* Equip frame v2 stage: 1920x1080 design pixels, scaled to fit. Every look comes from the Figma frame
+   (Splatoon UI > Gameplay HUD > Group 469): black 0.85 pill, dark tapered slots with a 10 px white ring,
+   black 0.8 cards with the same ring, five rarity tiles, the green Save button; Fredoka text in white.
+   (v2) additions: names, the category tab, EDITED / SAVED!, the gold Spawn button, locked tiles. */
+.stagewrap { position: relative; width: 100%; overflow: hidden; border-radius: 14px; background: #0b1426; outline: none; }
+.stagewrap:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  font-family: "Fredoka One", "FredokaLocal", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+#stage .abs { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
+#stage .bg, #stage .scrim, #stage .border, #stage .frame, #stage .death, #stage .fx, #stage .hud, #stage .wipe {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.bg { background-size: cover; background-position: center; transform: scale(1.04); will-change: filter; }
+.scrim { background: radial-gradient(ellipse 72% 64% at 42% 42%, rgba(4, 10, 24, 0.25), rgba(4, 8, 20, 0.8)); opacity: 0; pointer-events: none; }
+.border { pointer-events: none; transform-origin: 50% 50%; }
+.frame, .death, .fx, .hud, .wipe { pointer-events: none; }
+.frame.live .slot, .frame.live .tile:not(.locked), .frame.live .card, .frame.live .btn, .frame.live .back { pointer-events: auto; cursor: pointer; }
+.frame.live .tile.locked { pointer-events: auto; cursor: not-allowed; }
+.death .count, .death .dlabel { pointer-events: auto; cursor: pointer; }
+
+/* text with the game's black outline (UIStroke) */
+.sname, .tname, .cn, .btn .label, .dpill, .dname, .dlabel, .dauto, .dhint, .well span, .wname, .wkey, .hudnote, .skiptag, .toast, .saved, .caption, .back {
+  -webkit-text-stroke: 5px #05070c; paint-order: stroke fill; white-space: nowrap; }
+
+/* pill: Rectangle 9764, black 0.85, radius 40; "Map: Test Map" Fredoka Bold 65 */
+.pill { border-radius: 40px; background: rgba(0, 0, 0, 0.85); display: grid; place-items: center; }
+.pill .ptext { font-size: 62px; line-height: 1; padding-bottom: 4px; }
+
+/* badge: Rectangle 3, black, radius 2, layer blur 2; number Fredoka Bold 15 (cards: 30 px, 20) */
+.badge { position: absolute; left: 4px; top: 5px; width: 24px; height: 24px; border-radius: 3px; background: #000;
+  box-shadow: 0 0 2px 1px rgba(0, 0, 0, 0.9); display: grid; place-items: center; font-size: 15px; line-height: 1; }
+.badge.big { left: 13px; top: 13px; width: 30px; height: 30px; font-size: 20px; }
+
+/* slots: Rectangle 9754 (tapered, black 0 -> 0.98 down, grey edge); Render 115x109 at (6, 16) */
+.slot svg { position: absolute; left: 2.34px; top: 0; }
+.slot .pic { position: absolute; pointer-events: none; }
+.slot .pic.gun { width: 122px; left: 3px; top: 26px; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45)); }
+.slot .pic.icon { width: 84px; left: 22px; top: 12px; }
+.slot .pic.dice { width: 62px; left: 33px; top: 22px; }
+.slot .sname { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 18px; line-height: 22px; -webkit-text-stroke-width: 4.5px; }
+.slotring { pointer-events: none; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.35)); }
+.slotring svg { display: block; }
+.tab { display: grid; place-items: center; border-radius: 8px; background: #000; font-size: 15px; letter-spacing: 0.08em; line-height: 1;
+  box-shadow: 0 0 0 2px #fff; }
+
+/* choice tiles: the Figma rarity tiles (Epic / Rare / Uncommon / Common / Legendary) */
+.tile .clip { position: absolute; inset: 0; border-radius: 19px; overflow: hidden; }
+.tile .bgimg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile .sweep { position: absolute; top: -40%; bottom: -40%; left: 30%; width: 38%; opacity: 0; mix-blend-mode: overlay;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95) 50%, transparent); }
+.tile .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.62)); }
+.tile .pic { position: absolute; pointer-events: none; transition: transform 0.12s; }
+.tile .pic.gun { width: 132px; left: -2px; top: 16px; filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.4)); }
+.tile .pic.icon { width: 80px; left: 24px; top: 8px; }
+.tile .pic.dice { width: 60px; left: 34px; top: 18px; }
+.tile.hot .pic.gun { transform: rotate(-5deg) translateY(-5px); }
+.tile .tname { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font-size: 19px; line-height: 22px; -webkit-text-stroke-width: 4.5px; }
+.tile .ring { position: absolute; inset: -5px; border-radius: 24px; box-shadow: inset 0 0 0 5px #fff; opacity: 0; transition: opacity 0.1s; }
+.tile.hot .ring { opacity: 0.55; }
+.tile.current .ring { opacity: 1; }
+.tile .check { position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #05070c;
+  display: none; place-items: center; font-size: 17px; line-height: 1; box-shadow: 0 0 0 3px #05070c; font-family: system-ui, sans-serif; font-weight: 900; }
+.tile.current .check { display: grid; }
+.tile.dim:not(.hot) { filter: brightness(0.62) saturate(0.8); }
+.tile.locked .clip, .tile.locked .pic { filter: grayscale(0.85) brightness(0.5); }
+.tile .lock { position: absolute; width: 40px; left: 44px; top: 30px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.5)); }
+.tile .price { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 19px; -webkit-text-stroke: 4.5px #05070c; paint-order: stroke fill; }
+.tile .price img { width: 22px; }
+
+/* loadout cards: Rectangle 9754 (black 0.8, grey edge); badge (13,13); 4 renders 80x76 from (43, 28) */
+.card svg { position: absolute; left: 0; top: 0; }
+.card .ci { position: absolute; top: 28px; width: 80px; height: 76px; object-fit: contain; pointer-events: none; }
+.card .ci.gun { filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45)); }
+.card .ci.icon { width: 58px; height: 58px; margin: 6px 0 0 11px; }
+.card .ci.dice { width: 46px; height: 46px; margin: 12px 0 0 17px; }
+.card .c0 { left: 43px; } .card .c1 { left: 123px; } .card .c2 { left: 203px; } .card .c3 { left: 283px; }
+.card .cn { position: absolute; top: 99px; width: 80px; text-align: center; font-size: 14px; line-height: 18px; -webkit-text-stroke-width: 3.5px; }
+.card .n0 { left: 43px; } .card .n1 { left: 123px; } .card .n2 { left: 203px; } .card .n3 { left: 283px; }
+.card .edited { position: absolute; right: 14px; top: 12px; padding: 3px 8px 4px; border-radius: 6px; background: #000; color: #ffd84a;
+  font-size: 13px; letter-spacing: 0.06em; line-height: 1; box-shadow: 0 0 0 2px #ffd84a; opacity: 0; transform: scale(0.6); }
+.card.isedited .edited { opacity: 1; transform: scale(1); animation: tagin 0.28s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes tagin { 0% { opacity: 0; transform: scale(1.6) rotate(-8deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+.card .saved { position: absolute; left: 0; right: 0; top: 34px; text-align: center; font-size: 52px; color: rgb(126, 255, 96);
+  -webkit-text-stroke-width: 8px; opacity: 0; transform: rotate(-7deg) scale(1.6); pointer-events: none; }
+.card.flash .saved { animation: stamp 1.3s both; }
+@keyframes stamp { 0% { opacity: 0; transform: rotate(-7deg) scale(1.7); } 10% { opacity: 1; transform: rotate(-7deg) scale(0.94); }
+  18% { transform: rotate(-7deg) scale(1.02); } 24%, 78% { opacity: 1; transform: rotate(-7deg) scale(1); } 100% { opacity: 0; transform: rotate(-7deg) scale(0.9); } }
+.card.flash .ci, .card.flash .cn { opacity: 0.35; transition: opacity 0.12s; }
+.cardring { pointer-events: none; color: #fff; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.3)); transition: color 0.12s; }
+.cardring.green { color: rgb(126, 255, 96); filter: drop-shadow(0 0 14px rgba(126, 255, 96, 0.8)); }
+.cardring svg { display: block; }
+
+/* buttons: the Figma green button ("Close" group) and its gold copy for Spawn (v2) */
+.btn .face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.btn .stripes { position: absolute; left: 8px; right: 8px; top: 8px; bottom: 8px; border-radius: 6px; opacity: 0; mix-blend-mode: overlay;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 1) 50%, transparent 62%) no-repeat; background-size: 250% 100%; }
+.btn .label { position: absolute; inset: 0; display: grid; place-items: center; font-size: 35px; -webkit-text-stroke-width: 6px; padding-bottom: 3px; }
+.btn .target { left: 16px; top: 28px; }
+.btn.save.due .face { filter: brightness(1.08) saturate(1.1); }
+.btn .kc { position: absolute; right: 16px; top: 23px; }
+.back { display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 32px; background: rgba(0, 0, 0, 0.85); font-size: 28px;
+  -webkit-text-stroke-width: 0; }
+
+.kc { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 9px; box-sizing: border-box;
+  border-radius: 9px; background: linear-gradient(#ffffff, #d9dde6); color: #10131c; font-size: 22px; line-height: 1;
+  -webkit-text-stroke: 0; text-shadow: none; box-shadow: 0 0 0 3px #05070c, 0 4px 0 2px #05070c; }
+.kc.small { min-width: 30px; height: 28px; font-size: 15px; border-radius: 7px; padding: 0 7px; }
+.kc.big { min-width: 54px; height: 46px; font-size: 26px; }
+.kc.space { font-size: 20px; }
+
+/* death screen (the live SplattedScreen, unchanged) */
+.dpill { display: grid; place-items: center; border-radius: 999px; font-size: 34px; background: #1a1433; box-shadow: 0 0 0 4px #0a0712, 0 5px 0 3px rgba(0, 0, 0, 0.35); }
+.dname { display: grid; place-items: center; font-size: 86px; -webkit-text-stroke-width: 9px; }
+.well { border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 35%, #2a2350, #110c24); box-shadow: 0 0 0 5px #0a0712, 0 7px 0 4px rgba(0, 0, 0, 0.35); }
+.well.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.well span { font-size: 86px; line-height: 1; }
+.well.count.go span { color: rgb(174, 238, 34); font-size: 60px; }
+.dlabel { display: grid; place-items: center; font-size: 48px; color: #bdb8d4; }
+.dlabel.now { color: rgb(174, 238, 34); }
+.dauto { font-size: 20px; color: #e3e0f5; text-align: center; -webkit-text-stroke-width: 3.5px; }
+.dhint { display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; font-size: 30px;
+  background: #1a1433; box-shadow: 0 0 0 4px #0a0712, 0 5px 0 3px rgba(0, 0, 0, 0.35); }
+
+/* effects */
+.drop { position: absolute; left: 0; top: 0; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), inset 2px 3px 0 rgba(255, 255, 255, 0.35); }
+.inkring { position: absolute; left: 0; top: 0; border-radius: 50%; border: 12px solid; box-sizing: border-box; }
+.flyer { position: absolute; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.35)); }
+.skiptag { position: absolute; left: 0; top: 0; width: 160px; text-align: center; font-size: 15px; padding: 5px 0; border-radius: 7px;
+  background: #000; color: #fff; -webkit-text-stroke-width: 0; animation: tagpop 0.9s both; box-shadow: 0 0 0 2px #fff; }
+@keyframes tagpop { 0% { opacity: 0; transform-origin: 50% 100%; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* HUD after the spawn (simplified live Gameplay HUD) */
+.hud { opacity: 0; transition: opacity 0.2s; }
+.hud.on { opacity: 1; }
+.wlist { position: absolute; left: 1560px; top: 640px; width: 320px; }
+.wrow { position: relative; height: 106px; margin-bottom: 4px; display: flex; align-items: center; animation: hudpop 0.5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.wrow.hand { background: linear-gradient(90deg, rgba(8, 10, 20, 0.1), rgba(8, 10, 20, 0.85)); border-radius: 22px; }
+.wrow .sk { width: 168px; margin-left: 10px; filter: brightness(0) invert(1) drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.35)); }
+.wrow:not(.hand) .sk { opacity: 0.35; transform: scale(0.8); width: 140px; margin-left: 24px; }
+.wrow .wname { position: absolute; left: 22px; bottom: 2px; font-size: 26px; }
+.wrow .wkey { position: absolute; right: 22px; top: 32px; font-size: 34px; }
+.aplate { position: absolute; left: 894px; top: 920px; width: 132px; height: 116px; border-radius: 22px; display: grid; place-items: center;
+  background: rgba(8, 10, 20, 0.78); box-shadow: 0 0 0 3px #05070c, 0 5px 0 3px rgba(0, 0, 0, 0.35); animation: hudpop 0.5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.aplate img { width: 84px; filter: brightness(0) invert(1); }
+.aplate .kc { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); }
+.hudnote { position: absolute; left: 960px; top: 64px; transform: translateX(-50%); font-size: 25px; padding: 12px 24px; border-radius: 14px;
+  background: rgba(4, 6, 14, 0.75); -webkit-text-stroke-width: 0; }
+.hudnote b { color: rgb(126, 255, 96); font-weight: normal; }
+@keyframes hudpop { 0% { opacity: 0; transform: scale(0.6); } 100% { opacity: 1; transform: scale(1); } }
+
+.cursor { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 6px 4px; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5)); display: none; }
+.toast { position: absolute; left: 960px; top: 112px; transform: translateX(-50%); padding: 8px 20px; border-radius: 12px; background: rgba(4, 6, 14, 0.88);
+  font-size: 24px; opacity: 0; pointer-events: none; -webkit-text-stroke-width: 0; }
+.caption { position: absolute; left: 1380px; top: 50px; width: 470px; padding: 16px 20px; border-radius: 16px; background: rgba(4, 6, 14, 0.86);
+  font-size: 27px; line-height: 1.3; white-space: normal; -webkit-text-stroke-width: 0; opacity: 0; transition: opacity 0.15s; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85); }
+.caption.on { opacity: 1; }
+.endcard { position: absolute; inset: 0; display: none; place-items: center; background: rgba(4, 8, 18, 0.6); }
+.endcard.on { display: grid; }
+.endcard .ec-title { font-size: 62px; text-align: center; -webkit-text-stroke: 7px #05070c; paint-order: stroke fill; }
+.endcard .ec-sub { font-size: 28px; max-width: 1150px; text-align: center; margin: 18px auto 30px; color: #eef1f8; line-height: 1.35; white-space: normal;
+  -webkit-text-stroke: 4px #05070c; paint-order: stroke fill; }
+.endcard .ec-btn { display: block; margin: 0 auto; font: 40px "Fredoka One", "FredokaLocal", system-ui, sans-serif; color: #fff; cursor: pointer;
+  padding: 14px 54px; border: 0; border-radius: 12px; background: linear-gradient(#85ff7c, #008902); box-shadow: 0 0 0 4px #05070c, 0 7px 0 4px #05070c;
+  -webkit-text-stroke: 5px #05070c; paint-order: stroke fill; }
+.endcard .ec-btn:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }

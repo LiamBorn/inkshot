@@ -1,0 +1,84 @@
+--- code/new2/GameplayScreen.lua	2026-10-06 19:52:07
++++ code/new4/GameplayScreen.lua	2026-10-06 20:59:50
+@@ -46,6 +46,9 @@
+ 	                                                  enemies, Screens/DamageArcs the arrow around the crosshair
+ 	  Device layouts   a part of the screen with a "TouchPosition" (UDim2) attribute moves there on touch (and
+ 	                   takes "TouchSize" when set), back to its authored place on PC / pad
++	(2026-10-06, user request: Settings, 1, 2, 3 and Reload aligned on the right) The weapon slots' key caps keep
++	their authored place and size while their slot grows (active 1.1) or shrinks (0.94) and under UiFx's hover
++	scale, so the K, 1, 2, 3 and R caps stay one straight column.
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -148,6 +151,8 @@
+ 	BaseSize: UDim2, -- the authored size (the active slot grows from it; the button's UIScale is UiFx's)
+ 	WeaponKey: string,
+ 	StateKey: string,
++	Keycap: GuiObject?, -- (2026-10-06) pinned to its authored place while the slot grows (one column of keys)
++	KeycapHome: { Position: UDim2, Size: UDim2 }?,
+ }
+ 
+ -- (2026-10-06) a part that moves on touch ("TouchPosition" / "TouchSize" attributes)
+@@ -787,7 +792,13 @@
+ 				BaseSize = size,
+ 				WeaponKey = "?",
+ 				StateKey = "",
++				Keycap = Ui.gui(button, "Keycap"),
++				KeycapHome = nil,
+ 			}
++			local keycap = item.Keycap
++			if keycap ~= nil then
++				item.KeycapHome = { Position = keycap.Position, Size = keycap.Size }
++			end
+ 			clearPlate(item.Well)
+ 			if item.Weapon ~= nil then
+ 				-- the authored art is a placeholder (the model shows), hidden before the screen's first fade
+@@ -1482,8 +1493,40 @@
+ 			local holder: GuiObject? = item.Well or item.Weapon
+ 			if holder ~= nil then
+ 				WeaponIcon.SetTint(holder, WHITE, if isActive then 0 else 0.35)
++			end
++		end
++	end
++end
++
++-- (2026-10-06) The slots' key caps where the designer put them, whatever the slot's grow (active / idle tween)
++-- or UiFx's hover scale: the caps line up with Settings' and Reload's on the right.
++function GameplayScreen._pinKeycaps(self: GameplayScreen)
++	for _, item in self._items do
++		local keycap, home = item.Keycap, item.KeycapHome
++		if keycap == nil or home == nil then
++			continue
++		end
++		local base, size = item.BaseSize, item.Button.Size
++		local gx = if base.X.Scale > 0 then size.X.Scale / base.X.Scale else 1
++		local gy = if base.Y.Scale > 0 then size.Y.Scale / base.Y.Scale else 1
++		for _, child in item.Button:GetChildren() do
++			if child:IsA("UIScale") then
++				gx *= child.Scale
++				gy *= child.Scale
+ 			end
+ 		end
++		if gx <= 0 or gy <= 0 then
++			continue
++		end
++		local p, s = home.Position, home.Size
++		local position = UDim2.new(0.5 + (p.X.Scale - 0.5) / gx, p.X.Offset / gx, 0.5 + (p.Y.Scale - 0.5) / gy, p.Y.Offset / gy)
++		local scaled = UDim2.new(s.X.Scale / gx, s.X.Offset / gx, s.Y.Scale / gy, s.Y.Offset / gy)
++		if keycap.Position ~= position then
++			keycap.Position = position
++		end
++		if keycap.Size ~= scaled then
++			keycap.Size = scaled
++		end
+ 	end
+ end
+ 
+@@ -1752,6 +1795,7 @@
+ 	end
+ 	self:_stepCrosshair(frame, entry)
+ 	self:_stepItems(entry)
++	self:_pinKeycaps()
+ 	self:_stepSpecial(frame, entry)
+ 	self:_stepKillstreak(frame, entry)
+ 	self:_stepHealth(frame, entry)

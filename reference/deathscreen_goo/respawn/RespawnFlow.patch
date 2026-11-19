@@ -1,0 +1,56 @@
+--- RespawnFlow.before.lua	2026-10-07 22:19:50
++++ RespawnFlow.lua	2026-10-07 22:19:50
+@@ -19,6 +19,8 @@
+ 	A new splat in any phase starts over at Dead (a splatter still clearing keeps clearing over it).
+ 	Without a splatter (no Play, or no InkSplatterScreen: the kit completes at once) the swap happens as
+ 	soon as the respawn is seen.
++	(2026-10-07) Options.CoverLead: the timer's cover lead for the transition Play makes (MatchHud's goo wipe covers
++	at once, so it starts just before the respawn); default RespawnFlow.CoverLead (the splatter's).
+ 	Owner: Chat 40.
+ ]]
+ 
+@@ -46,6 +48,7 @@
+ 	Play: ((options: { [string]: any }) -> Splatter?)?, -- UiScreens:PlaySplatter (nil: no transition)
+ 	Color: (() -> Color3)?, -- the splatter backdrop's ink (the player's own)
+ 	OnSwap: () -> (), -- under the cover: hide the death screen, cut the camera back, show the HUD at once
++	CoverLead: (() -> number)?, -- (2026-10-07) seconds before the timer's respawn the cover starts
+ }
+ 
+ type Fields = {
+@@ -185,6 +188,18 @@
+ 	return true
+ end
+ 
++-- (2026-10-07) The timer cover's lead for the current transition.
++local function coverLead(self: RespawnFlow): number
++	local lead = self._options.CoverLead
++	if lead ~= nil then
++		local ok, value = pcall(lead)
++		if ok and type(value) == "number" and value >= 0 then
++			return value
++		end
++	end
++	return RespawnFlow.CoverLead
++end
++
+ local function swap(self: RespawnFlow)
+ 	self._phase = "Clearing"
+ 	note(self, "swap")
+@@ -210,7 +225,7 @@
+ 			self:Cover("Respawned", now)
+ 		elseif not facts.Alive
+ 			and self._timerFor ~= facts.RespawnAt
+-			and RespawnFlow.timerDue(facts.RespawnAt, facts.ServerNow, RespawnFlow.CoverLead, facts.LivePhase)
++			and RespawnFlow.timerDue(facts.RespawnAt, facts.ServerNow, coverLead(self), facts.LivePhase)
+ 		then
+ 			self._timerFor = facts.RespawnAt -- one timer cover per pending respawn
+ 			self:Cover("Timer", now)
+@@ -234,7 +249,7 @@
+ 		elseif now - self._coveredAt >= RespawnFlow.giveUpAfter(self._reason) then
+ 			if
+ 				self._reason ~= "Timer"
+-				and RespawnFlow.timerDue(facts.RespawnAt, facts.ServerNow, RespawnFlow.CoverLead, facts.LivePhase)
++				and RespawnFlow.timerDue(facts.RespawnAt, facts.ServerNow, coverLead(self), facts.LivePhase)
+ 			then
+ 				-- a refused RESPAWN NOW, but the timer's respawn is due now anyway: stay covered for it
+ 				self._reason = "Timer"

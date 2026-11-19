@@ -1,0 +1,39 @@
+--- before/spec_Weapons.InspectGate.lua	2026-10-11 20:44:41
++++ after/spec_Weapons.InspectGate.lua	2026-10-11 21:07:40
+@@ -5,7 +5,8 @@
+ 	able to fire, a gun with a model in hand, not firing / charging / zoomed / switching / reloading / aiming the
+ 	grenade), the restart and its spacing, every cancel cause and whether it snaps or blends, the end at Duration, the
+ 	camera push-in window, the handling-click beats and the DevBridge hold. Plus the plumbing the rules rely on: the
+-	Inspect input (V / D-pad down, Gameplay only, never with SuperJump4 on the held map; the glyphs) and the WeaponClient
++	Inspect input (V / D-pad down, Gameplay only, never with SuperJump0 (the base, 2026-10-11; SuperJump4 before) on the
++	held map; the glyphs) and the WeaponClient
+ 	BeginInspect / EndInspect queue. WeaponController's live wiring is checked in playtests (B_NOTES.md, DevBridge).
+ ]]
+ 
+@@ -380,7 +381,7 @@
+ 			t.expect(info.ToggleOn).toBeNil()
+ 			t.expect(info.Group).toBe("Inspect")
+ 			t.expect(InputBindings.ResolveAll(KEYBOARD, Enum.KeyCode.V)).toEqual({ "Inspect" })
+-			t.expect(InputBindings.ResolveAll(PAD, Enum.KeyCode.DPadDown)).toEqual({ "SuperJump4", "Inspect" })
++			t.expect(InputBindings.ResolveAll(PAD, Enum.KeyCode.DPadDown)).toEqual({ "SuperJump0", "Inspect" }) -- (2026-10-11) the base
+ 			t.expect(InputBindings.IsEnabled("Gameplay", "Inspect")).toBe(true)
+ 			for _, context in { "Map", "Menu", "Disabled" } do
+ 				t.expect(InputBindings.IsEnabled(context :: any, "Inspect")).toBe(false)
+@@ -395,7 +396,7 @@
+ 			end
+ 		end)
+ 
+-		t.it("presses Inspect with V or D-pad down in Gameplay; on the held map D-pad down stays Super Jump target 4", function()
++		t.it("presses Inspect with V or D-pad down in Gameplay; on the held map D-pad down stays the Super Jump base", function()
+ 			local processor, events = newProcessor()
+ 			processor:HandleButton(KEYBOARD, Enum.KeyCode.V, true, 1)
+ 			processor:HandleButton(KEYBOARD, Enum.KeyCode.V, false, 1)
+@@ -406,7 +407,7 @@
+ 			processor:HandleButton(PAD, Enum.KeyCode.ButtonSelect, true, 3) -- hold the map
+ 			processor:HandleButton(PAD, Enum.KeyCode.DPadDown, true, 3)
+ 			processor:HandleButton(KEYBOARD, Enum.KeyCode.V, true, 3)
+-			t.expect(events).toEqual({ "+Map", "+SuperJump4" })
++			t.expect(events).toEqual({ "+Map", "+SuperJump0" })
+ 			processor:HandleButton(PAD, Enum.KeyCode.ButtonSelect, false, 4) -- closing the map never presses it
+ 			t.expect(table.find(events, "+Inspect")).toBeNil()
+ 			t.expect(processor:IsDown("Inspect")).toBe(false)

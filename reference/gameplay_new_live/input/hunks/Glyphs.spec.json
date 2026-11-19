@@ -1,0 +1,46 @@
+[
+ {
+  "old_string": "-- PlayStation-style pads and touch, derived from the live InputConfig bindings.\n\n",
+  "new_string": "-- PlayStation-style pads and touch, derived from the live InputConfig bindings.\n-- (2026-10-14, GameplayNew HUD; reference/gameplay_new_live/input) Emote B / d-pad down, Slide C / LB, Melee F / R3 (RS\n-- on Xbox), the Special 4 + Q / Y alone; SlotPrevious is the wheel's alone (a pad cycles with RB, which wraps).\n\n"
+ },
+ {
+  "old_string": "\nlocal function texts(list: { Glyphs.Glyph }): { string }\n",
+  "new_string": "\n-- (2026-10-14, GameplayNew) a slot cycle step with no pad input (the wheel's; RB wraps through every slot on a pad)\nlocal function wheelOnlyStep(action: string): boolean\n\tfor _, spec in InputConfig.Actions do\n\t\tif spec.Name == action then\n\t\t\treturn spec.SlotDelta ~= nil and spec.Trigger == nil and #spec.Buttons == 0\n\t\tend\n\tend\n\treturn false\nend\n\nlocal GAMEPLAY_NEW = InputConfig.GameplayNew == true\n\nlocal function texts(list: { Glyphs.Glyph }): { string }\n"
+ },
+ {
+  "old_string": "\t\t\t\t\t\tif device == \"Gamepad\" and keyboardOnlyTarget(action) then\n\t\t\t\t\t\t\t-- (2026-10-11) no pad glyph: the key caps hide (Text \"\"), For refuses\n",
+  "new_string": "\t\t\t\t\t\tif device == \"Gamepad\" and (keyboardOnlyTarget(action) or wheelOnlyStep(action)) then\n\t\t\t\t\t\t\t-- (2026-10-11) no pad glyph: the key caps hide (Text \"\"), For refuses (2026-10-14: SlotPrevious too)\n"
+ },
+ {
+  "old_string": "\t\t\t\tSpecial = \"F\",\n",
+  "new_string": "\t\t\t\tSpecial = if GAMEPLAY_NEW then \"4\" else \"F\", -- (2026-10-14, GameplayNew) 4 first, Q too; F is the melee's\n"
+ },
+ {
+  "old_string": "\t\t\t\tBack = \"BACKSPACE\",\n\t\t\t}\n\t\t\tfor action, text in expected do\n\t\t\t\tt.expect(Glyphs.Text(action, \"KeyboardMouse\")).toBe(text)\n",
+  "new_string": "\t\t\t\tBack = \"BACKSPACE\",\n\t\t\t}\n\t\t\tif GAMEPLAY_NEW then -- (2026-10-14) the new HUD's keys\n\t\t\t\texpected.Emote = \"B\"\n\t\t\t\texpected.Slide = \"C\"\n\t\t\t\texpected.Melee = \"F\"\n\t\t\tend\n\t\t\tfor action, text in expected do\n\t\t\t\tt.expect(Glyphs.Text(action, \"KeyboardMouse\")).toBe(text)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(texts(Glyphs.All(\"Special\", \"KeyboardMouse\"))).toEqual({ \"F\", \"Q\" })\n",
+  "new_string": "\t\t\tt.expect(texts(Glyphs.All(\"Special\", \"KeyboardMouse\"))).toEqual(if GAMEPLAY_NEW then { \"4\", \"Q\" } else { \"F\", \"Q\" })\n"
+ },
+ {
+  "old_string": "\t\t\t\tBack = \"B\",\n\t\t\t}\n\t\t\tfor action, text in expected do\n\t\t\t\tt.expect(Glyphs.Text(action, \"Gamepad\")).toBe(text)\n",
+  "new_string": "\t\t\t\tBack = \"B\",\n\t\t\t}\n\t\t\tif GAMEPLAY_NEW then -- (2026-10-14) the new HUD's pad buttons (d-pad down held = Emote, tapped = Inspect)\n\t\t\t\texpected.Emote = \"DOWN\"\n\t\t\t\texpected.Slide = \"LB\"\n\t\t\t\texpected.Melee = \"RS\"\n\t\t\tend\n\t\t\tfor action, text in expected do\n\t\t\t\tt.expect(Glyphs.Text(action, \"Gamepad\")).toBe(text)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(texts(Glyphs.All(\"Special\", \"Gamepad\"))).toEqual({ \"Y\", \"RS\" })\n",
+  "new_string": "\t\t\t-- (2026-10-14, GameplayNew) R3 is the melee's now\n\t\t\tt.expect(texts(Glyphs.All(\"Special\", \"Gamepad\"))).toEqual(if GAMEPLAY_NEW then { \"Y\" } else { \"Y\", \"RS\" })\n"
+ },
+ {
+  "old_string": "\t\t\t\tBack = \"CIRCLE\",\n\t\t\t}\n\t\t\tfor action, text in expected do\n\t\t\t\tt.expect(Glyphs.Text(action, \"Gamepad\", \"PlayStation\")).toBe(text)\n",
+  "new_string": "\t\t\t\tBack = \"CIRCLE\",\n\t\t\t}\n\t\t\tif GAMEPLAY_NEW then -- (2026-10-14) the new HUD's pad buttons\n\t\t\t\texpected.Emote = \"DOWN\"\n\t\t\t\texpected.Slide = \"L1\"\n\t\t\t\texpected.Melee = \"R3\"\n\t\t\tend\n\t\t\tfor action, text in expected do\n\t\t\t\tt.expect(Glyphs.Text(action, \"Gamepad\", \"PlayStation\")).toBe(text)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(texts(Glyphs.All(\"Special\", \"Gamepad\", \"PlayStation\"))).toEqual({ \"TRIANGLE\", \"R3\" })\n",
+  "new_string": "\t\t\tt.expect(texts(Glyphs.All(\"Special\", \"Gamepad\", \"PlayStation\"))).toEqual(if GAMEPLAY_NEW then { \"TRIANGLE\" } else { \"TRIANGLE\", \"R3\" })\n"
+ },
+ {
+  "old_string": "\t\t\t}\n\t\t\tfor action, text in expected do\n",
+  "new_string": "\t\t\t}\n\t\t\tif GAMEPLAY_NEW then -- (2026-10-14) MobileController's EMOTE, SLIDE and MELEE\n\t\t\t\texpected.Emote = \"EMOTE\"\n\t\t\t\texpected.Slide = \"SLIDE\"\n\t\t\t\texpected.Melee = \"MELEE\"\n\t\t\tend\n\t\t\tfor action, text in expected do\n"
+ }
+]

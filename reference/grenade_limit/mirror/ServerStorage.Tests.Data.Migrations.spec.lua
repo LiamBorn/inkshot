@@ -1,0 +1,707 @@
+--!strict
+-- DataService/Migrations: v0 (INKWAVE prototype layout) -> v1, v2 -> v3, v3 -> v4 (wave H: item copies
+-- and four loadouts, golden profiles), v4 -> v5 (weapon showroom 2026-10-08: store receipts, gift tokens,
+-- the pending gift, per-weapon splats; golden v5 profile), v5 -> v6 (weekly quests 2026-10-10: the week's quests;
+-- golden v6 profile, Quests repair and validation), the full chain and the load path through the ProfileManager
+-- with a MockDataStore (Chat 20; v3 -> v4: Chat 35; v4 -> v5: weapon showroom stream B; v5 -> v6: weekly quests
+-- build, server helper). v1 -> v2 (Chat 27B): Data/RecentMatches.spec.
+
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local DataFolder = ServerScriptService.Server.Services.DataService
+local Migrations = require(DataFolder.Migrations)
+local ProfileSchema = require(DataFolder.ProfileSchema)
+local ProfileV0 = require(script.Parent.Fixtures.ProfileV0)
+local ProfileV3 = require(script.Parent.Fixtures.ProfileV3)
+local ProfileV5 = require(script.Parent.Fixtures.ProfileV5)
+local ProfileV6 = require(script.Parent.Fixtures.ProfileV6)
+local Support = require(script.Parent.Support)
+local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+
+-- The v5 fields (weapon showroom).
+local V5_FIELDS = { "Receipts", "GiftTokens", "PendingGift", "WeaponKills" }
+
+-- The golden v5 profile as the v4 server stored it: no v5 fields, SchemaVersion 4.
+local function goldenV4(): { [string]: any }
+	local data = ProfileV5()
+	data.SchemaVersion = 4
+	for _, key in V5_FIELDS do
+		data[key] = nil
+	end
+	return data
+end
+
+local NOW = 1700000000
+
+-- (v6) What the v5 -> v6 step adds: no quests drawn yet.
+local function emptyQuests(): { [string]: any }
+	return { Week = 0, Slots = {}, LastWeek = {} }
+end
+
+-- Runs one step on a copy (steps get run()'s private copy).
+local function step(from: number, data: any): any
+	return Migrations.Steps[from](table.clone(data), { Now = NOW })
+end
+
+-- ItemId of every copy, by instance number.
+local function copyIds(data: any): { string }
+	local ids: { string } = {}
+	for index = 1, data.Inventory.NextId - 1 do
+		local copy = data.Inventory.Items["i" .. index]
+		table.insert(ids, if copy ~= nil then copy.ItemId else "?")
+	end
+	return ids
+end
+
+local function starterLoadout(): { [string]: any }
+	return {
+		Primary = "InkAK",
+		Secondary = "InkPistol",
+		Utility = "InkGrenade",
+		Special = "TidalSlam",
+		Skins = { Primary = "Default", Secondary = "Default", Utility = "Default" },
+	}
+end
+
+return function(t: TestKit.Context)
+	t.describe("versions", function()
+		t.it("reads the schema version of stored tables", function()
+			t.expect(Migrations.getVersion({})).toBe(0)
+			t.expect(Migrations.getVersion({ SchemaVersion = 1 })).toBe(1)
+			t.expect(Migrations.getVersion({ SchemaVersion = 7 })).toBe(7)
+			t.expect(Migrations.getVersion("x")).toBeNil()
+			t.expect(Migrations.getVersion({ SchemaVersion = -1 })).toBeNil()
+			t.expect(Migrations.getVersion({ SchemaVersion = 1.5 })).toBeNil()
+			t.expect(Migrations.getVersion({ SchemaVersion = "1" })).toBeNil()
+		end)
+
+		t.it("has a step for every version below the current one (v4: wave H; v5: weapon showroom store; v6: quests)", function()
+			t.expect(Migrations.CurrentVersion).toBe(6)
+			for version = 0, Migrations.CurrentVersion - 1 do
+				t.expect(type(Migrations.Steps[version])).toBe("function")
+			end
+			t.expect(ProfileSchema.CurrentVersion).toBe(Migrations.CurrentVersion)
+		end)
+	end)
+
+	t.describe("v0 -> v1", function()
+		t.it("carries progress, stats, weapon and settings over", function()
+			local data = step(0, ProfileV0())
+			t.expect(data.SchemaVersion).toBe(1)
+			t.expect(data.Level).toBe(4)
+			t.expect(data.Xp).toBe(321)
+			t.expect(data.TotalXp).toBe(321 + 1150 + 1500 + 1850)
+			t.expect(data.Currency).toBe(0)
+			t.expect(data.Stats).toEqual({ Matches = 12, Wins = 7, Kills = 0, Deaths = 0, TurfInked = 9876 })
+			t.expect(data.OwnedWeapons).toEqual({ "SwellRoller" })
+			t.expect(data.Loadout).toEqual({ WeaponId = "SwellRoller", SubWeaponId = "SplatBomb", SpecialId = "TidalSlam" })
+			t.expect(data.Settings).toEqual({
+				MouseSensitivity = 1.4,
+				GamepadSensitivity = 0.9,
+				InvertY = true,
+				FieldOfView = 90,
+				GraphicsQuality = "Medium",
+				CameraShake = 0.5,
+				ShowFps = true,
+				MasterVolume = 0.7,
+				MusicVolume = 0.3,
+				SfxVolume = 1,
+				AimAssist = false,
+			})
+			t.expect(data.CreatedAt).toBe(NOW)
+			t.expect(data.name).toBeNil()
+		end)
+
+		t.it("maps every INKWAVE weapon key (renamed by v3) and falls back for unknown ones", function()
+			local expected = {
+				shooter = "InkAK",
+				roller = "SwellRoller",
+				charger = "InkSniper",
+				blaster = "InkShotgun",
+				dualies = "InkBurstRifle",
+				slosher = "TidebucketSlosher",
+				splatling = "GyreSplatling",
+			}
+			for key, weaponId in expected do
+				local v3 = Migrations.Steps[2](Migrations.Steps[1](step(0, { weapon = key }), { Now = NOW }), { Now = NOW })
+				t.expect(v3.Loadout.WeaponId).toBe(weaponId)
+			end
+			local unknown = step(0, { weapon = "bucket" })
+			t.expect(unknown.Loadout.WeaponId).toBe("Spritzer")
+			t.expect(unknown.OwnedWeapons).toEqual({})
+		end)
+
+		t.it("sanitises garbage v0 values", function()
+			local data = step(0, { level = -3, xp = 0 / 0, wins = "many", matches = 2.9 })
+			t.expect(data.Level).toBe(1)
+			t.expect(data.Xp).toBe(0)
+			t.expect(data.Stats.Wins).toBe(0)
+			t.expect(data.Stats.Matches).toBe(2)
+		end)
+
+		t.it("never modifies its input and the whole chain gives a valid current profile", function()
+			local input = ProfileV0()
+			local loaded = ProfileSchema.load(input, NOW)
+			t.expect(input).toEqual(ProfileV0())
+			t.expect(loaded.Error).toBeNil()
+			t.expect(loaded.Migrated).toBe(true)
+			t.expect(loaded.FromVersion).toBe(0)
+			local data = loaded.Data :: ProfileSchema.ProfileData
+			local ok, why = ProfileSchema.validate(data)
+			t.expect(why).toBeNil()
+			t.expect(ok).toBe(true)
+			t.expect(data.SchemaVersion).toBe(6)
+			t.expect(data.WeaponKills).toEqual({}) -- (v5) counting starts at v5
+			t.expect(data.Quests).toEqual(emptyQuests()) -- (v6) QuestService draws on load
+			t.expect(data.Settings.TouchSensitivity).toBe(1)
+			t.expect(data.Settings.OnboardingDone).toBe(true) -- (v1 -> v2) 12 matches played
+			-- level 4 owned the level 1-4 weapons by the v3 rules, plus the stored Swell Roller
+			t.expect(copyIds(data)).toEqual({ "InkAK", "InkPistol", "SwellRoller", "InkBurstRifle", "InkShotgun", "InkGrenade" })
+			t.expect(data.Loadouts[1]).toEqual(starterLoadout()) -- the Swell Roller has no wave H slot
+		end)
+	end)
+
+	t.describe("v2 -> v3", function()
+		t.it("renames the replaced weapons and the sub (Ivory arsenal)", function()
+			local v2 = {
+				SchemaVersion = 2,
+				OwnedWeapons = { "Spritzer", "SwellRoller", "GlintCharger", "InkAK" },
+				Loadout = { WeaponId = "TwinfinDualies", SubWeaponId = "SplatBomb", SpecialId = "TidalSlam" },
+				RecentMatches = { { WeaponId = "PopperBlaster" } },
+			}
+			local data = step(2, v2)
+			t.expect(data.SchemaVersion).toBe(3)
+			t.expect(data.OwnedWeapons).toEqual({ "InkAK", "SwellRoller", "InkSniper" })
+			t.expect(data.Loadout).toEqual({ WeaponId = "InkBurstRifle", SubWeaponId = "InkGrenade", SpecialId = "TidalSlam" })
+			t.expect(data.RecentMatches[1].WeaponId).toBe("InkShotgun")
+		end)
+	end)
+
+	t.describe("v3 -> v4 (wave H)", function()
+		t.it("keeps every progress field of the golden profile unchanged", function()
+			local v3 = ProfileV3()
+			local result = Migrations.run(v3, { Now = NOW })
+			t.expect(result.Error).toBeNil()
+			t.expect(result.FromVersion).toBe(3)
+			t.expect(result.ToVersion).toBe(6) -- v3 -> v4 -> v5 (weapon showroom) -> v6 (weekly quests)
+			local data = result.Data
+			t.expect(data.SchemaVersion).toBe(6)
+			for _, key in {
+				"Level",
+				"Xp",
+				"TotalXp",
+				"Currency",
+				"OwnedCosmetics",
+				"Settings",
+				"Stats",
+				"Medals",
+				"RecentMatchIds",
+				"CreatedAt",
+				"LastLoginAt",
+				"Logins",
+				"RecentMatches",
+			} do
+				t.expect(data[key]).toEqual(v3[key])
+			end
+			t.expect(data.Currency).toBe(30297)
+			t.expect(data.Level).toBe(31)
+			t.expect(data.OwnedWeapons).toBeNil()
+			t.expect(data.Loadout).toBeNil()
+			t.expect(v3).toEqual(ProfileV3()) -- the stored table is untouched
+		end)
+
+		t.it("turns every owned weapon and the Ink Grenade into unnumbered copies, in catalog order", function()
+			local data = Migrations.run(ProfileV3(), { Now = NOW }).Data
+			t.expect(copyIds(data)).toEqual({
+				"InkAK",
+				"InkPistol",
+				"SwellRoller",
+				"InkBurstRifle",
+				"InkShotgun",
+				"TidebucketSlosher",
+				"GyreSplatling",
+				"InkSniper",
+				"InkRPG",
+				"InkGrenade",
+			})
+			t.expect(data.Inventory.NextId).toBe(11)
+			for _, copy in data.Inventory.Items do
+				t.expect(copy.Serial).toBe(0)
+				t.expect(copy.AcquiredAt).toBe(NOW)
+				t.expect(copy.SkinId).toBeNil()
+			end
+		end)
+
+		t.it("maps the v3 loadout into loadout 1 by slot and starts loadouts 2-4 from the starter", function()
+			local data = Migrations.run(ProfileV3(), { Now = NOW }).Data
+			-- Ink RPG + Ink Grenade + Ink Tempest: the RPG takes Utility (the grenade does not replace it)
+			t.expect(data.Loadouts[1]).toEqual({
+				Primary = "InkAK",
+				Secondary = "InkPistol",
+				Utility = "InkRPG",
+				Special = "InkTempest",
+				Skins = { Primary = "Default", Secondary = "Default", Utility = "Default" },
+			})
+			for index = 2, 4 do
+				t.expect(data.Loadouts[index]).toEqual(starterLoadout())
+			end
+			t.expect(#data.Loadouts).toBe(4)
+			t.expect(data.SelectedLoadout).toBe(1)
+			t.expect(data.Favorites).toEqual({})
+		end)
+
+		t.it("maps primary, secondary, hidden and unknown weapons and bad specials", function()
+			local function first(weapon: any, special: any, owned: { string }?, level: number?): any
+				local v3 = ProfileV3()
+				v3.Level = level or 31
+				v3.OwnedWeapons = owned or v3.OwnedWeapons
+				v3.Loadout = { WeaponId = weapon, SubWeaponId = "InkGrenade", SpecialId = special }
+				return Migrations.run(v3, { Now = NOW }).Data.Loadouts[1]
+			end
+			local sniper = first("InkSniper", "TidalSlam")
+			t.expect(sniper.Primary).toBe("InkSniper")
+			t.expect(sniper.Utility).toBe("InkGrenade")
+			t.expect(sniper.Skins.Primary).toBe("Default") -- the free default skin (no skin items exist)
+			local pistol = first("InkPistol", "InkTempest")
+			t.expect(pistol.Primary).toBe("InkAK")
+			t.expect(pistol.Secondary).toBe("InkPistol")
+			t.expect(first("SwellRoller", "TidalSlam")).toEqual(starterLoadout())
+			t.expect(first("Bazooka", 42).Special).toBe("TidalSlam")
+			-- a weapon the v3 rules did not own stays out of the loadout
+			local unowned = first("InkSniper", "TidalSlam", { "InkAK" }, 3)
+			t.expect(unowned.Primary).toBe("InkAK")
+		end)
+
+		t.it("owns what the v3 rules owned: stored ids, level unlocks, the grenade, unknown stored ids kept", function()
+			local v3 = ProfileV3()
+			v3.Level = 4
+			v3.OwnedWeapons = { "InkSniper", "MysteryBlaster", "InkSniper", 42 :: any }
+			v3.Loadout = { WeaponId = "InkAK", SubWeaponId = "InkGrenade", SpecialId = "TidalSlam" }
+			local data = Migrations.run(v3, { Now = NOW }).Data
+			t.expect(copyIds(data)).toEqual({
+				"InkAK",
+				"InkPistol",
+				"SwellRoller",
+				"InkBurstRifle",
+				"InkShotgun",
+				"InkSniper",
+				"InkGrenade",
+				"MysteryBlaster",
+			})
+		end)
+
+		t.it("survives a malformed v3 profile without losing what it can read", function()
+			local data = Migrations.run({ SchemaVersion = 3, Level = "x", OwnedWeapons = "InkSniper", Loadout = 7, Currency = 50 }, {
+				Now = NOW,
+			}).Data
+			t.expect(data.SchemaVersion).toBe(6)
+			t.expect(data.Currency).toBe(50)
+			t.expect(copyIds(data)).toEqual({ "InkAK", "InkPistol", "InkGrenade" })
+			t.expect(data.Loadouts[1]).toEqual(starterLoadout())
+		end)
+
+		t.it("gives a valid current profile that reconcile leaves alone", function()
+			local loaded = ProfileSchema.load(ProfileV3(), NOW)
+			t.expect(loaded.Error).toBeNil()
+			t.expect(loaded.Migrated).toBe(true)
+			t.expect(loaded.FromVersion).toBe(3)
+			t.expect(loaded.Repairs).toEqual({})
+			local data = loaded.Data :: ProfileSchema.ProfileData
+			local ok, why = ProfileSchema.validate(data)
+			t.expect(why).toBeNil()
+			t.expect(ok).toBe(true)
+			local again, repairs = ProfileSchema.reconcile(data, NOW)
+			t.expect(repairs).toEqual({})
+			t.expect(again).toEqual(data)
+		end)
+	end)
+
+	t.describe("v4 -> v5 (weapon showroom store)", function()
+		t.it("adds empty receipts, gift tokens and weapon splats, no pending gift, and keeps everything else", function()
+			local v4 = goldenV4()
+			local data = step(4, v4)
+			t.expect(data.SchemaVersion).toBe(5)
+			t.expect(data.Receipts).toEqual({})
+			t.expect(data.GiftTokens).toEqual({})
+			t.expect(data.WeaponKills).toEqual({})
+			t.expect(data.PendingGift).toBeNil()
+			for key, value in goldenV4() do
+				if key ~= "SchemaVersion" then
+					t.expect(data[key]).toEqual(value)
+				end
+			end
+		end)
+
+		t.it("only adds what is missing (additive like v1 -> v2)", function()
+			local v4 = goldenV4()
+			v4.WeaponKills = { InkAK = 3 }
+			local data = step(4, v4)
+			t.expect(data.WeaponKills).toEqual({ InkAK = 3 })
+			t.expect(data.Receipts).toEqual({})
+		end)
+
+		t.it("migrates a stored v4 profile on load into a valid current profile, without repairs", function()
+			local loaded = ProfileSchema.load(goldenV4(), NOW)
+			t.expect(loaded.Error).toBeNil()
+			t.expect(loaded.Migrated).toBe(true)
+			t.expect(loaded.FromVersion).toBe(4)
+			t.expect(loaded.Repairs).toEqual({})
+			local data = loaded.Data :: ProfileSchema.ProfileData
+			local ok, why = ProfileSchema.validate(data)
+			t.expect(why).toBeNil()
+			t.expect(ok).toBe(true)
+			t.expect(data.Inventory).toEqual(goldenV4().Inventory)
+			t.expect(data.Loadouts).toEqual(goldenV4().Loadouts)
+		end)
+
+		t.it("loads the golden v5 profile with its v5 fields untouched: receipts, tokens, the pending gift, splats, the Koi copies", function()
+			local golden = ProfileV5()
+			local result = Migrations.run(golden, { Now = NOW })
+			t.expect(result.FromVersion).toBe(5)
+			t.expect(result.ToVersion).toBe(6) -- (weekly quests) v5 -> v6 only adds Quests
+			local expected = ProfileV5()
+			expected.SchemaVersion = 6
+			expected.Quests = emptyQuests()
+			t.expect(result.Data).toEqual(expected)
+			local loaded = ProfileSchema.load(golden, NOW)
+			t.expect(loaded.Error).toBeNil()
+			t.expect(loaded.Migrated).toBe(true)
+			t.expect(loaded.Repairs).toEqual({})
+			for _, field in { "Receipts", "GiftTokens", "PendingGift", "WeaponKills", "Inventory", "Loadouts", "Favorites" } do
+				t.expect(table.find(loaded.Repairs, field)).toBeNil()
+			end
+			local data = loaded.Data :: any
+			for _, key in V5_FIELDS do
+				t.expect(data[key]).toEqual(golden[key])
+			end
+			t.expect(data.Inventory.Items.i11).toEqual({ ItemId = "InkAK", SkinId = "InkAK_Koi", Serial = 7, AcquiredAt = 1791460000 })
+			t.expect((ProfileSchema.validate(data))).toBe(true)
+			t.expect(golden).toEqual(ProfileV5()) -- never modified
+		end)
+
+		t.it("repairs malformed v5 fields and keeps every readable gift token (they are paid for)", function()
+			local broken = ProfileV5()
+			broken.Receipts = { "r1", "r1", 7, "", string.rep("x", 200), "r2" }
+			broken.GiftTokens = {
+				{ BundleId = "TestBundle", PurchaseId = "p1", At = 0 / 0, RecipientUserId = 1.5, Extra = true },
+				{ BundleId = "TestBundle", PurchaseId = "p1", At = 5 }, -- duplicate receipt
+				{ PurchaseId = "p2", At = 5 }, -- no bundle: unreadable
+				"garbage",
+			}
+			broken.PendingGift = { BundleId = "TestBundle", RecipientUserId = 0, Expires = 5 }
+			broken.WeaponKills = { InkAK = -4, InkRPG = 2.7, [""] = 3, Bad = "x" }
+			local data, repairs = ProfileSchema.reconcile(broken, NOW)
+			t.expect(data.Receipts).toEqual({ "r1", "r2" })
+			t.expect(data.GiftTokens).toEqual({ { BundleId = "TestBundle", PurchaseId = "p1", At = NOW } })
+			t.expect(data.PendingGift).toBeNil()
+			t.expect(data.WeaponKills).toEqual({ InkAK = 0, InkRPG = 2 })
+			for _, field in V5_FIELDS do
+				t.expect(repairs).toContain(field)
+			end
+			t.expect((ProfileSchema.validate(data))).toBe(true)
+		end)
+
+		t.it("keeps only the newest receipts", function()
+			local many: { string } = {}
+			for index = 1, ProfileSchema.MaxReceipts + 5 do
+				table.insert(many, "receipt-" .. index)
+			end
+			local data = ProfileSchema.reconcile({ Receipts = many }, NOW)
+			t.expect(#data.Receipts).toBe(ProfileSchema.MaxReceipts)
+			t.expect(data.Receipts[1]).toBe("receipt-6")
+			t.expect(data.Receipts[#data.Receipts]).toBe("receipt-" .. (ProfileSchema.MaxReceipts + 5))
+		end)
+
+		t.it("validates the v5 fields strictly", function()
+			local function accepts(change: (any) -> ()): boolean
+				local profile: any = ProfileSchema.new(NOW)
+				change(profile)
+				return (ProfileSchema.validate(profile))
+			end
+			t.expect(accepts(function(p)
+				p.Receipts = { "a", "gift:b" }
+				p.GiftTokens = { { BundleId = "TestBundle", PurchaseId = "a", At = NOW, RecipientUserId = -2 } } -- Studio test player
+				p.PendingGift = { BundleId = "TestBundle", RecipientUserId = 99, Expires = NOW + 600 }
+				p.WeaponKills = { InkAK = 4, InkGrenade = 0 }
+			end)).toBe(true)
+			local bad: { (any) -> () } = {
+				function(p)
+					p.Receipts = { "a", "a" }
+				end,
+				function(p)
+					p.Receipts = { a = "b" }
+				end,
+				function(p)
+					p.Receipts = nil
+				end,
+				function(p)
+					p.GiftTokens = { { BundleId = "TestBundle", PurchaseId = "a", At = NOW, Extra = 1 } }
+				end,
+				function(p)
+					p.GiftTokens = {
+						{ BundleId = "TestBundle", PurchaseId = "a", At = NOW },
+						{ BundleId = "TestBundle", PurchaseId = "a", At = NOW },
+					}
+				end,
+				function(p)
+					p.PendingGift = { BundleId = "TestBundle", RecipientUserId = 0, Expires = NOW }
+				end,
+				function(p)
+					p.PendingGift = "TestBundle"
+				end,
+				function(p)
+					p.WeaponKills = { InkAK = 1.5 }
+				end,
+				function(p)
+					p.WeaponKills = nil
+				end,
+			}
+			for index, change in bad do
+				if accepts(change) then
+					t.fail("bad v5 case " .. index .. " was accepted")
+				end
+			end
+		end)
+	end)
+
+	t.describe("v5 -> v6 (weekly quests)", function()
+		t.it("adds an empty Quests (week 0, no slots, no last week) and keeps everything else", function()
+			local data = step(5, ProfileV5())
+			t.expect(data.SchemaVersion).toBe(6)
+			t.expect(data.Quests).toEqual(emptyQuests())
+			for key, value in ProfileV5() do
+				if key ~= "SchemaVersion" then
+					t.expect(data[key]).toEqual(value)
+				end
+			end
+		end)
+
+		t.it("only adds what is missing (additive like v4 -> v5)", function()
+			local v5 = ProfileV5()
+			v5.Quests = ProfileV6().Quests
+			local data = step(5, v5)
+			t.expect(data.Quests).toEqual(ProfileV6().Quests)
+		end)
+
+		t.it("migrates a stored v5 profile on load into a valid v6 profile, without repairs", function()
+			local loaded = ProfileSchema.load(ProfileV5(), NOW)
+			t.expect(loaded.Error).toBeNil()
+			t.expect(loaded.Migrated).toBe(true)
+			t.expect(loaded.FromVersion).toBe(5)
+			t.expect(loaded.Repairs).toEqual({})
+			local data = loaded.Data :: ProfileSchema.ProfileData
+			local ok, why = ProfileSchema.validate(data)
+			t.expect(why).toBeNil()
+			t.expect(ok).toBe(true)
+			t.expect(data.Quests).toEqual(emptyQuests())
+			t.expect(data.Currency).toBe(ProfileV5().Currency)
+		end)
+
+		t.it("loads the golden v6 profile untouched: the paid, the started and the fresh quest, last week", function()
+			local golden = ProfileV6()
+			local result = Migrations.run(golden, { Now = NOW })
+			t.expect(result.FromVersion).toBe(6)
+			t.expect(result.ToVersion).toBe(6)
+			t.expect(result.Data).toEqual(ProfileV6())
+			local loaded = ProfileSchema.load(golden, NOW)
+			t.expect(loaded.Error).toBeNil()
+			t.expect(loaded.Migrated).toBe(false)
+			t.expect(loaded.Repairs).toEqual({})
+			local data = loaded.Data :: any
+			t.expect(data.Quests).toEqual(golden.Quests)
+			t.expect((ProfileSchema.validate(data))).toBe(true)
+			t.expect(golden).toEqual(ProfileV6()) -- never modified
+		end)
+
+		t.it("repairs a broken Quests slot by slot (bad slots dropped) and never wipes the profile", function()
+			local broken = ProfileV6()
+			local slots = broken.Quests.Slots
+			slots[1].Paid = "yes" -- unreadable paid flag: dropped (never paid twice, never guessed)
+			slots[2].Progress = 99.6 -- clamped to the target
+			slots[2].Extra = true -- unknown field dropped
+			slots[2].Variant.Colour = "Red"
+			slots[3].DoneAt = 0 / 0 -- bad time: 0
+			table.insert(slots, { Template = "Wins", Tier = "Hard" }) -- a fourth slot: over the limit
+			broken.Quests.LastWeek = { "Assists", "Assists", 7, "Rounds", "Specials", "Wins" }
+			broken.Quests.Hacked = 1
+			local data, repairs = ProfileSchema.reconcile(broken, NOW)
+			t.expect(repairs).toContain("Quests")
+			t.expect(data.Quests.Week).toBe(2961)
+			t.expect(#data.Quests.Slots).toBe(2)
+			t.expect(data.Quests.Slots[1].Template).toBe("SplatsWith")
+			t.expect(data.Quests.Slots[1].Progress).toBe(25)
+			t.expect(data.Quests.Slots[1].Variant).toEqual({ Weapon = "InkPistol" })
+			t.expect((data.Quests.Slots[1] :: any).Extra).toBeNil()
+			t.expect(data.Quests.Slots[2].Template).toBe("Turf")
+			t.expect(data.Quests.Slots[2].DoneAt).toBe(0)
+			t.expect(data.Quests.LastWeek).toEqual({ "Assists", "Rounds", "Specials" })
+			t.expect((data.Quests :: any).Hacked).toBeNil()
+			-- the rest of the profile is untouched
+			t.expect(data.Currency).toBe(ProfileV6().Currency)
+			t.expect(data.Inventory).toEqual(ProfileV6().Inventory)
+			t.expect(table.find(repairs, "Currency")).toBeNil()
+			t.expect((ProfileSchema.validate(data))).toBe(true)
+			-- not a table at all: an empty Quests (QuestService draws again), nothing else lost
+			local garbage = ProfileV6()
+			garbage.Quests = "garbage" :: any
+			local fixed, garbageRepairs = ProfileSchema.reconcile(garbage, NOW)
+			t.expect(fixed.Quests).toEqual(emptyQuests())
+			t.expect(garbageRepairs).toEqual({ "Quests" })
+			t.expect(fixed.Currency).toBe(ProfileV6().Currency)
+		end)
+
+		t.it("validates the v6 Quests strictly", function()
+			local function accepts(change: (any) -> ()): boolean
+				local profile: any = ProfileSchema.new(NOW)
+				profile.Quests = ProfileV6().Quests
+				change(profile)
+				return (ProfileSchema.validate(profile))
+			end
+			t.expect(accepts(function(_p) end)).toBe(true)
+			t.expect(accepts(function(p)
+				p.Quests = emptyQuests()
+			end)).toBe(true)
+			local bad: { (any) -> () } = {
+				function(p)
+					p.Quests = nil
+				end,
+				function(p)
+					p.Quests.Week = -1
+				end,
+				function(p)
+					p.Quests.Week = 1.5
+				end,
+				function(p)
+					p.Quests.Extra = true
+				end,
+				function(p)
+					table.insert(p.Quests.Slots, p.Quests.Slots[1]) -- 4 slots
+				end,
+				function(p)
+					p.Quests.Slots[2].Progress = 26 -- above the target
+				end,
+				function(p)
+					p.Quests.Slots[2].Progress = 1.5
+				end,
+				function(p)
+					p.Quests.Slots[2].Target = 0
+				end,
+				function(p)
+					p.Quests.Slots[2].Text = string.rep("x", 81)
+				end,
+				function(p)
+					p.Quests.Slots[2].Reward = { Kind = "Coins", Amount = -1 }
+				end,
+				function(p)
+					p.Quests.Slots[2].Reward = { Kind = "Coins", Amount = 1e10 }
+				end,
+				function(p)
+					p.Quests.Slots[2].Reward = { Kind = "", Amount = 5 }
+				end,
+				function(p)
+					p.Quests.Slots[2].Variant = { Weapon = 5 }
+				end,
+				function(p)
+					p.Quests.Slots[2].Paid = nil
+				end,
+				function(p)
+					p.Quests.Slots[2].DoneAt = -1
+				end,
+				function(p)
+					p.Quests.Slots[2].Template = nil
+				end,
+				function(p)
+					p.Quests.Slots[2].Secret = 1
+				end,
+				function(p)
+					p.Quests.LastWeek = { "Assists", "Assists" }
+				end,
+				function(p)
+					p.Quests.LastWeek = { "A", "B", "C", "D" }
+				end,
+			}
+			for index, change in bad do
+				if accepts(change) then
+					t.fail("bad v6 case " .. index .. " was accepted")
+				end
+			end
+		end)
+	end)
+
+	t.describe("other versions", function()
+		t.it("leaves current profiles untouched", function()
+			local current = ProfileSchema.new(NOW)
+			local result = Migrations.run(current, { Now = NOW })
+			t.expect(result.FromVersion).toBe(Migrations.CurrentVersion)
+			t.expect(result.ToVersion).toBe(Migrations.CurrentVersion)
+			t.expect(result.Data).toEqual(current)
+			t.expect(result.Data == current).toBe(false)
+		end)
+
+		t.it("flags profiles written by a newer server", function()
+			local result = Migrations.run({ SchemaVersion = 99, Level = 3 }, { Now = NOW })
+			t.expect(result.Future).toBe(true)
+			t.expect(result.Error).toBeNil()
+			t.expect(result.Data.Level).toBe(3)
+		end)
+
+		t.it("reports malformed versions as errors", function()
+			t.expect(Migrations.run({ SchemaVersion = "one" }, { Now = NOW }).Error).never.toBeNil()
+			t.expect(Migrations.run(42, { Now = NOW }).Error).never.toBeNil()
+		end)
+	end)
+
+	t.describe("loading stored profiles", function()
+		t.it("migrates a stored v0 profile on load, then saves the current version with a backup of the original", function()
+			local harness = Support.harness()
+			harness.Store:Seed("Player_77", ProfileV0())
+			local player, profile = Support.load(harness, 77)
+			t.expect(profile.LoadOutcome).toBe("Migrated")
+			t.expect(profile.FromVersion).toBe(0)
+			t.expect(profile.Data.Level).toBe(4)
+			t.expect(profile.Data.Logins).toBe(1)
+
+			-- Nothing is written over the original until the first save.
+			local beforeSave = harness.Store:Peek("Player_77")
+			t.expect(beforeSave.Profile).toEqual(ProfileV0())
+
+			local ok = harness.Manager:SaveAsync(profile, "Manual", false)
+			t.expect(ok).toBe(true)
+			local record = harness.Store:Peek("Player_77")
+			t.expect(record.Format).toBe(1)
+			t.expect(record.Profile.SchemaVersion).toBe(Migrations.CurrentVersion)
+			t.expect(record.Profile.Level).toBe(4)
+			t.expect(record.MigrationBackup.FromVersion).toBe(0)
+			t.expect(record.MigrationBackup.Profile).toEqual(ProfileV0())
+			t.expect(harness.Manager:IsLoaded(player)).toBe(true)
+		end)
+
+		t.it("migrates the golden v3 record in its envelope and keeps the v3 profile as MigrationBackup", function()
+			local harness = Support.harness()
+			harness.Store:Seed("Player_2353", {
+				Format = 1,
+				Profile = ProfileV3(),
+				CreatedAt = 1790710103,
+				SavedAt = 1791067910,
+				SaveCount = 914,
+				LoadCount = 208,
+				MigrationBackup = { FromVersion = 2, At = 1791055774, Profile = { SchemaVersion = 2 } },
+			})
+			local _, profile = Support.load(harness, 2353)
+			t.expect(profile.LoadOutcome).toBe("Migrated")
+			t.expect(profile.FromVersion).toBe(3)
+			t.expect(profile.ReadOnly).toBe(false)
+			t.expect(profile.Data.Currency).toBe(30297)
+			t.expect(profile.Data.Logins).toBe(209)
+			t.expect((harness.Manager:SaveAsync(profile, "Manual", false))).toBe(true)
+			local record = harness.Store:Peek("Player_2353")
+			t.expect(record.Profile.SchemaVersion).toBe(6)
+			t.expect(record.Profile.WeaponKills).toEqual({})
+			t.expect(record.Profile.Quests).toEqual(emptyQuests()) -- (v6) drawn by QuestService, not by the load
+			t.expect(record.Profile.OwnedWeapons).toBeNil()
+			t.expect(record.SaveCount).toBe(915)
+			t.expect(record.MigrationBackup.FromVersion).toBe(3)
+			t.expect(record.MigrationBackup.Profile).toEqual(ProfileV3())
+		end)
+	end)
+end

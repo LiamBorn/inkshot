@@ -1,0 +1,387 @@
+<title>Weapons Motion Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (videos wider), in the family of the Settings, Missions, Shop and Inventory plan pages: the
+   frame's own green band, light cards, green = ★ recommended, the five rarity colours as chips. Display = Fredoka (the game's
+   face), body = Nunito Sans, data = JetBrains Mono. */
+:root {
+  --bg: #f1f7f3; --surface: #ffffff; --row: #e5f2e9; --line: #cfe4d6; --fg: #0f1f15; --fg2: #3e5847; --fg3: #6a8774;
+  --band: #157a3e; --band2: #fff27a; --green: #167a35; --green-bg: #dcf3e2; --ink: #0c1610; --amber: #8a4f00; --amber-bg: #fff0d6;
+  --red: #b8243c; --red-bg: #fde6ea; --link: #0f6b33; --shadow: 0 1px 2px rgba(15, 31, 21, .06), 0 6px 18px rgba(15, 31, 21, .08);
+  --c-common: #e9e9e9; --c-uncommon: #01f511; --c-rare: #0192f5; --c-epic: #bc01f5; --c-legendary: #f58f01;
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1610; --surface: #15211a; --row: #1b2b21; --line: #2a4233; --fg: #eaf6ee; --fg2: #b5cdbd; --fg3: #86a291;
+  --band: #0f5c2f; --band2: #fff27a; --green: #5fe07a; --green-bg: #133020; --ink: #070d09; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #7fe39a; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0d1610; --surface: #15211a; --row: #1b2b21; --line: #2a4233; --fg: #eaf6ee; --fg2: #b5cdbd; --fg3: #86a291;
+  --band: #0f5c2f; --band2: #fff27a; --green: #5fe07a; --green-bg: #133020; --ink: #070d09; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #7fe39a; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+.band { background: var(--band); color: #fff; }
+.band .wrap { padding-block: 44px 40px; }
+.eyebrow { font: 700 13px/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+h1 { font: 700 clamp(34px, 6vw, 56px)/1.05 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 70ch; font-size: 18px; margin: 0 0 10px; opacity: .97; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.fact { background: rgba(0, 0, 0, .22); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; color: var(--band2); }
+section { margin-top: 56px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 74ch; margin: 0 0 18px; }
+p { max-width: 74ch; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--band); outline-offset: 2px; }
+.hero-video { margin-top: 18px; border-radius: 14px 14px 0 0; overflow: hidden; box-shadow: var(--shadow); background: #000; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.vcard .meta { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.vcard.wide { grid-column: 1 / -1; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 6px; }
+.cap { padding: 10px 16px 14px; color: var(--fg2); font-size: 15px; background: var(--surface); border-radius: 0 0 14px 14px; box-shadow: var(--shadow); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, .tw { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+td.num { white-space: nowrap; }
+.grp td { background: var(--row); font: 600 15px var(--display); color: var(--fg); }
+.pill { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.ok { background: var(--green-bg); color: var(--green); }
+.new { background: var(--amber-bg); color: var(--amber); }
+.sys { background: var(--red-bg); color: var(--red); }
+.star { color: var(--green); font-weight: 800; }
+.tier { display: inline-flex; align-items: center; gap: 8px; font: 600 15px var(--display); white-space: nowrap; }
+.sw { width: 22px; height: 22px; border-radius: 5px; border: 3px solid; flex: none; }
+.sw.common { background: var(--c-common); border-color: #4d4d4d; }
+.sw.uncommon { background: var(--c-uncommon); border-color: #44be5a; }
+.sw.rare { background: var(--c-rare); border-color: #4467be; }
+.sw.epic { background: var(--c-epic); border-color: #7844be; }
+.sw.legendary { background: var(--c-legendary); border-color: #c58c3c; }
+.sw.mythic { background: repeating-linear-gradient(45deg, var(--row) 0 4px, var(--line) 4px 8px); border-color: var(--fg3); border-style: dashed; }
+.kept { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.kept li { background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kept b { display: block; font: 600 16px var(--display); margin-bottom: 2px; }
+.kept .when { font: 600 12px var(--mono); color: var(--fg3); }
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.dev { background: var(--surface); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+.dev h3 { margin: 0 0 4px; }
+.dev .rule { font: 600 13px var(--mono); color: var(--link); margin-bottom: 8px; }
+.dev ul { margin: 0; padding-left: 18px; color: var(--fg2); font-size: 15px; }
+pre { background: var(--ink); color: #e7f5ec; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.55 var(--mono); }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps li { counter-increment: s; background: var(--surface); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; box-shadow: var(--shadow); }
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--band); color: #fff; font: 700 15px/28px var(--display); text-align: center; }
+.note { color: var(--fg2); font-size: 15px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.shot { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.wide { grid-column: 1 / -1; }
+.shot figcaption { padding: 12px 16px 14px; font-size: 15px; color: var(--fg2); }
+.shot figcaption b { color: var(--fg); font: 600 17px var(--display); display: block; margin-bottom: 2px; }
+.callout { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; margin-top: 16px; border-left: 5px solid var(--band); }
+.callout b { font-family: var(--display); font-weight: 600; }
+.flow { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; counter-reset: f; }
+.flow li { counter-increment: f; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.flow li::before { content: counter(f); width: 30px; height: 30px; border-radius: 50%; background: var(--green-bg); color: var(--green); font: 700 15px/30px var(--display); text-align: center; }
+.flow b { font: 600 17px var(--display); display: block; }
+.flow span { color: var(--fg2); font-size: 15px; }
+@media (max-width: 760px) { .shots, .vgrid { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · Weapons · plan, 4 Nov 2026 · the ★ picks applied</div>
+    <h1>Weapons in Roblox</h1>
+    <p class="lede">Your Figma frame <b>FinalWeapons</b>, planned the way Settings, Missions, Shop and Inventory were. First it got the Missions texturing in Figma: white splats round the card grid and behind the right stat panel, and the halftone on your selected card, the open tab and TEST. The videos show it opening from the lobby, every rarity a player can pick (the guns and their skins), buying a gun, the passives, and <b>TEST taking you to your own Test Range</b> to shoot dummies with the gun before you go back.</p>
+    <p class="lede"><b>New: every recommended pick is applied</b>, in your Figma frame, the preview and all eight videos. Your grid now holds the Primary tab's four real guns in their rarity colours, with real prices and stats, and SKINS / PASSIVES sit right of TEST. See "Your screen, with the picks" below. Nothing in the game changed.</p>
+    <div class="facts">
+      <div class="fact"><b>8</b>videos</div>
+      <div class="fact"><b>0.7 s</b>to open after the wipe</div>
+      <div class="fact"><b>≤ 0.3 s</b>every tween</div>
+      <div class="fact"><b>5</b>rarities, guns and skins</div>
+      <div class="fact"><b>1</b>Test Range</div>
+      <div class="fact"><b>5</b>device layouts</div>
+      <div class="fact"><b>29</b>★ picks, all applied</div>
+      <div class="fact"><b>9</b>layers added in Figma</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">1920 × 1080 at 30 fps, drawn from your Figma frame's own shapes and colours, the game's own gun pictures, in FredokaOne (what Fredoka becomes in Roblox). The Test Range is drawn in 3-D. Every number in the plan is the value these videos use.</p>
+  <div class="hero-video"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video></div>
+  <div class="cap"><b>The tour</b><span class="dur">15.0 s</span> · Lobby → LOADOUT → your SPAWN wipe → it opens → hover → Ink Burst Rifle → Ink Sniper (locked: BUY pops in) → TEST selected (its white splat) → UTILITY → Ink RPG (Legendary sheen) → BACK.</div>
+  <div class="vgrid">
+    <div class="vcard wide"><video controls playsinline preload="metadata" poster="videos/test.jpg" src="videos/test.mp4"></video>
+      <div class="meta"><h3>TEST → the Test Range<span class="dur">20.0 s</span></h3><p>TEST's splat, a wipe in the gun's rarity colour, a Super Jump into your own range, the Ink Sniper on dummies at 25 and 50 studs (red Ink hit numbers, a headshot, the scope view, the goo burst), the strafing dummy, a grenade, reset, EXIT, back on Weapons as you left it, then BUY.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/rarities.jpg" src="videos/rarities.mp4"></video>
+      <div class="meta"><h3>Every rarity you can pick<span class="dur">19.0 s</span></h3><p>Primary Common → Uncommon → Rare → Epic, a BUY you can't afford, Utility Common + Legendary, Ability Rare + Epic + two SOON, then the Ink AK's 14 skins in every rarity: wear one, scroll, preview a locked one.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/passives.jpg" src="videos/passives.mp4"></video>
+      <div class="meta"><h3>PASSIVES<span class="dur">7.0 s</span></h3><p>The stand-in pop-up: 3 per gun, 2 on, unlocked at 10 / 50 / 150 kills. One off, another on, close.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <div class="meta"><h3>Console / TV<span class="dur">14.0 s</span></h3><p>92 % for the TV-safe area, the focus ring through the cards, A selects, LB / RB tabs, X SKINS, B back.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <div class="meta"><h3>Phone<span class="dur">14.0 s</span></h3><p>844 × 390 pt: three columns, taps, tabs, SKINS that scroll, BACK.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <div class="meta"><h3>Scaling<span class="dur">15.2 s</span></h3><p>The same screen on PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <div class="meta"><h3>Tour at half speed<span class="dur">30.0 s</span></h3><p>The tour slowed down, to study each tween.</p></div></div>
+  </div>
+</section>
+
+<section id="picks">
+  <h2>Your screen, with the picks</h2>
+  <p class="sub">Applied on 4 Nov at your request ("Add the recommended picks to the plan then show me what it looks like"). Your frame was edited in place: layer names kept, nothing deleted (unused cards are hidden), the group still 1979 × 1080.</p>
+  <div class="shots">
+    <figure class="shot wide"><img src="stills/figma_before_after_picks.jpg" alt="Your Figma frame before and after the picks" loading="lazy">
+      <figcaption><b>Your frame: before · after the picks</b>The four Primary guns in your slots and their rarity colours: Ink AK (Common, selected, Lvl 40), Ink Burst Rifle (Uncommon, Lvl 8), Ink Shotgun (Rare, locked, coin + 2,000) and Ink Sniper (Epic, locked, coin + 3,000), each with the game's own render. INK AK, 196 kills, the real stats, the right panel now FIRE RATE / RANGE / FIRE MODE. SKINS and PASSIVES right of TEST; BUY and "Not enough coins" are there as hidden states. TEST's splat is hidden at rest. The corner splats moved to frame the four cards.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/figma_picks.jpg" alt="Your frame after the picks next to the preview" loading="lazy">
+      <figcaption><b>Your frame · the preview</b>They now match: only the fonts' rendering and Roblox's own top bar differ.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_pc.jpg" alt="Primary tab" loading="lazy"><figcaption><b>PRIMARY</b>Common · Uncommon · Rare · Epic.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_secondary.jpg" alt="Secondary tab" loading="lazy"><figcaption><b>SECONDARY</b>Ink Pistol, Common; the corner splats follow its one card.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_utility.jpg" alt="Utility tab" loading="lazy"><figcaption><b>UTILITY</b>Ink Grenade (Common) and the locked Legendary Ink RPG with BUY.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_ability.jpg" alt="Ability tab" loading="lazy"><figcaption><b>ABILITY</b>Tidal Slam (Rare), Ink Tempest (Epic) and two SOON.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_skins.jpg" alt="The skins view" loading="lazy"><figcaption><b>SKINS (a stand-in, D11)</b>The Ink AK's 14 looks in their rarity colours; yours to design in Figma.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_passives.jpg" alt="The passives pop-up" loading="lazy"><figcaption><b>PASSIVES (a stand-in, D11)</b>3 per gun, 2 on; yours to design in Figma.</figcaption></figure>
+  </div>
+</section>
+
+<section id="frame">
+  <h2>Your frame, textured first</h2>
+  <p class="sub">Before the plan, FinalWeapons got the Missions set in Figma (9 new layers, your layers untouched). The Missions green would vanish on your green board, and your own splats here are white, so the new splats are white too (D24).</p>
+  <div class="shots">
+    <figure class="shot wide"><img src="stills/figma_texturing.jpg" alt="Your FinalWeapons frame before and after the texturing" loading="lazy">
+      <figcaption><b>Before · after</b>White corner splats round the card grid (behind the cards, above your plain Pattern Fade), one peeking out of the right stat panel's top-right corner, the white halftone on your Selected card, and the same dots in dark on your white PRIMARY tab and TEST.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/figma_vs_preview.jpg" alt="Your Figma frame next to the preview drawing it" loading="lazy">
+      <figcaption><b>Your frame · the preview</b>The preview draws your frame from its own shapes, position for position, so the videos look like it.</figcaption></figure>
+  </div>
+</section>
+
+<section id="rarities">
+  <h2>Every rarity a player can pick</h2>
+  <p class="sub">Your five card colours are the game's five item rarities, exactly (ItemRarity). Every tab has its own, and every gun's skins come in the same five.</p>
+  <figure class="shot wide" style="margin-top:0"><img src="stills/rarity_strip.jpg" alt="One card of each rarity in its Selected look" loading="lazy">
+    <figcaption><b>One of each, selected</b>Common Ink AK · Uncommon Ink Burst Rifle · Rare Ink Shotgun · Epic Ink Sniper · Legendary Ink RPG. Epic and Legendary sweep one sheen when selected; nothing loops.</figcaption></figure>
+  <div class="tbl" style="margin-top:18px"><table>
+    <thead><tr><th>Tier</th><th>Plate / face</th><th>Items you can pick</th><th>Skins (all guns)</th><th>On select</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tier"><span class="sw common"></span>Common</span></td><td class="num">#4D4D4D / #E9E9E9</td><td>Ink AK, Ink Pistol, Ink Grenade</td><td class="num">16</td><td>your Selected look</td></tr>
+      <tr><td><span class="tier"><span class="sw uncommon"></span>Uncommon</span></td><td class="num">#44BE5A / #01F511</td><td>Ink Burst Rifle</td><td class="num">12</td><td>your Selected look</td></tr>
+      <tr><td><span class="tier"><span class="sw rare"></span>Rare</span></td><td class="num">#4467BE / #0192F5</td><td>Ink Shotgun, Tidal Slam</td><td class="num">8</td><td>your Selected look</td></tr>
+      <tr><td><span class="tier"><span class="sw epic"></span>Epic</span></td><td class="num">#7844BE / #BC01F5</td><td>Ink Sniper, Ink Tempest</td><td class="num">4</td><td>+ one sheen sweep</td></tr>
+      <tr><td><span class="tier"><span class="sw legendary"></span>Legendary</span></td><td class="num">#C58C3C / #F58F01</td><td>Ink RPG</td><td class="num">10</td><td>+ one sheen sweep</td></tr>
+      <tr><td><span class="tier"><span class="sw mythic"></span>Mythic</span></td><td class="num">—</td><td>none yet (your 10-12 pick)</td><td class="num">0</td><td>you pick its colour when the first one exists (D4)</td></tr>
+    </tbody></table></div>
+  <div class="shots">
+    <figure class="shot"><img src="stills/rest_locked.jpg" alt="Ink Sniper selected, locked, with BUY" loading="lazy"><figcaption><b>A locked gun</b>The lock, the price in coins, and BUY pops in right of TEST (hidden until it can be used).</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_utility.jpg" alt="Utility tab with the Legendary Ink RPG" loading="lazy"><figcaption><b>Utility: Common + Legendary</b>The RPG shows its cooldown and real sustained damage (D21).</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_ability.jpg" alt="Ability tab with Rare, Epic and two SOON cards" loading="lazy"><figcaption><b>Ability: Rare + Epic + SOON</b>Ability stats show the real cooldowns (20 s / 16 s) and key X.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_skins.jpg" alt="The Ink AK's skins in the grid" loading="lazy"><figcaption><b>SKINS: the Ink AK's 14 looks</b>Default, yours rarest first (stars on the tag), then the ones you can still get and where they drop. A click on yours wears it.</figcaption></figure>
+  </div>
+</section>
+
+<section id="range">
+  <h2>The Test Range</h2>
+  <p class="sub">TEST takes you to your own private range with the gun in your hands and the rest of your loadout on 1 / 2 / G / X. Any item, owned or not: try before you buy. It runs only on your screen, so nothing counts and nothing reaches the server.</p>
+  <div class="shots">
+    <figure class="shot"><img src="stills/range/test_3.60.jpg" alt="Arriving in the Test Range" loading="lazy"><figcaption><b>Arrival</b>A Super Jump onto the pad; the camera settles on your shoulder; the HUD in your frame's pieces fades in.</figcaption></figure>
+    <figure class="shot"><img src="stills/range/test_6.10.jpg" alt="A headshot splats a dummy" loading="lazy"><figcaption><b>Hits</b>Red Ink hit numbers beside the shoulder (a 2 s running total), HP bars, the goo burst at 0 HP.</figcaption></figure>
+    <figure class="shot"><img src="stills/range/test_7.75.jpg" alt="The scope view" loading="lazy"><figcaption><b>RMB zoom</b>On the sniper, the scope view.</figcaption></figure>
+    <figure class="shot"><img src="stills/range/test_11.00.jpg" alt="A grenade blast" loading="lazy"><figcaption><b>G: the grenade</b>Its own client sim; 140 → 40 by distance. T resets the dummies and the ink.</figcaption></figure>
+  </div>
+  <h3>What's in it</h3>
+  <p>A 64 × 170 stud hall in your green and white (the back wall says TEST RANGE), lane lines, distance marks at 12 / 25 / 50 / 100 studs, a spawn pad and a red EXIT pad behind you. Dummies at 12, 25 and 50 studs plus one strafing at 35; 200 HP like a player; head ×1.75 and limbs ×0.8 from the game's balance numbers. The HUD: TEST RANGE with a chip in the item's rarity colour and your cyan name tag, "TRY BEFORE YOU BUY", a DPS meter in your right stat panel's shape, the keys, EXIT in your BACK shape, and BUY for a locked item.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Moment</th><th>What happens</th><th>Numbers</th></tr></thead>
+    <tbody>
+      <tr><td class="num">R1</td><td>Arrival</td><td>a Super Jump landing; the camera blends from a wide shot to your shoulder</td><td class="tw">fall 0.55 s Quad In · splash 14 drops · camera 1.1 s InOut Cubic</td></tr>
+      <tr><td class="num">R2</td><td>HUD in</td><td>everything fades in together</td><td class="tw">+0.6 after landing, 0.22 Quad Out</td></tr>
+      <tr><td class="num">R3</td><td>Charge + fire</td><td>the charge ring fills, the ink beam, a muzzle flash, the recoil</td><td class="tw">ring 0.65 s · beam 0.22 s · flash 0.12 s · recoil 0.26 Cubic Out</td></tr>
+      <tr><td class="num">R4</td><td>A hit</td><td>the dummy flashes, the HP bar drains, a red Ink number pops and rises, an ink mark stays</td><td class="tw">flash 0.12 · bar 0.20 Quad Out · number ×1.35 → 1 in 0.25 s, +26 px · head 64 px, body 48 px</td></tr>
+      <tr><td class="num">R5</td><td>Splat</td><td>the goo burst; the dummy sinks into its puddle</td><td class="tw">ball ×4.4 in 0.35 s + 14 drops · sink 0.30 s</td></tr>
+      <tr><td class="num">R6</td><td>Zoom</td><td>FOV 60 → 30; the sniper's scope view</td><td class="tw">0.22 Cubic Out in, 0.18 out</td></tr>
+      <tr><td class="num">R7</td><td>Grenade</td><td>the throw, the arc, a bounce, the blast</td><td class="tw">fuse 0.95 s after the throw · blast 0.45 s · 5.5-stud splat</td></tr>
+      <tr><td class="num">R8</td><td>Reset (T)</td><td>HP refills, dummies rise from their puddles, the ink fades, the meter goes to 0</td><td class="tw">0.30 Quad Out · rise 0.45 Cubic Out · ink 0.35 s</td></tr>
+      <tr><td class="num">R9</td><td>DPS meter</td><td>damage since your first hit ÷ the time; total damage; headshots</td><td class="tw">counts 0.30 Quad Out</td></tr>
+      <tr><td class="num">R10</td><td>EXIT</td><td>EXIT, B, Backspace or the pad; the wipe; back on Weapons as you left it</td><td class="tw">fade-in 0.20 under the wipe</td></tr>
+      <tr><td class="num">R11</td><td>BUY in the range</td><td>the same purchase as on the screen; the status flips to YOURS</td><td class="tw">—</td></tr>
+    </tbody></table></div>
+  <div class="callout"><b>How it gets built (★ D19):</b> grow today's PREVIEW try-out room into a range: a TestRange model built on your screen far from the lobby, local walking, client-only dummies with the game's hit zones and hit numbers, firing through today's TestFire (the gun's real numbers and the match's visuals), the grenade and abilities through their existing client sims, and the HUD as a new frame inside today's gun preview screen. No new remote, no profile writes. The alternative is a real practice server (a reserved server with bots): real hits, but a teleport each way and a much larger change.</div>
+</section>
+
+<section id="elements">
+  <h2>The screen, element by element</h2>
+  <p class="sub"><span class="pill ok">live</span> exists today · <span class="pill new">small</span> client work · <span class="pill sys">new system</span> needs one. From a read-only map of the game's code (11-03 / 11-04 copies).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Element</th><th>What it shows / does</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Tabs</td><td>PRIMARY · SECONDARY · UTILITY · ABILITY (the loadout's Primary, Secondary, Utility, Special)</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Cards</td><td>the tab's items, owned first, then by price (4 / 1 / 2 / 4); the colour is the item's rarity; the 3-D gun with its worn skin</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>"Lvl" tag</td><td>a level from that item's kills: 1 + kills ÷ 5, max 50 (D6)</td><td><span class="pill new">small</span></td></tr>
+      <tr><td>Lock + price</td><td>a gun you don't own: the dark shade, the lock, coin + price (1,500 / 2,000 / 3,000 / 3,500)</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Name, Total Kills</td><td>the display name; all-time kills with that item</td><td><span class="pill ok">live</span> <span class="pill new">small</span></td></tr>
+      <tr><td>Stats ×6</td><td>guns: DPS / DAMAGE / HEADSHOT · FIRE RATE / RANGE / FIRE MODE; the grenade and abilities their own rows; real BalanceConfig numbers</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>TEST</td><td>the Test Range</td><td><span class="pill sys">new system</span></td></tr>
+      <tr><td>BUY</td><td>a locked gun, coins, one press (D8)</td><td><span class="pill ok">live</span> <span class="pill new">small</span></td></tr>
+      <tr><td>SKINS</td><td>the gun's looks in the grid; a click on yours wears it (per gun, today's)</td><td><span class="pill ok">live</span> <span class="pill new">small</span></td></tr>
+      <tr><td>PASSIVES</td><td>3 per gun, 2 on, unlocked at 10 / 50 / 150 kills</td><td><span class="pill ok">live</span> <span class="pill new">small</span></td></tr>
+      <tr><td>Coins / gems / "+"</td><td>your coins; gems show 0 (no gems field yet); "+" says Soon!</td><td><span class="pill ok">live</span> <span class="pill sys">new system</span></td></tr>
+      <tr><td>BACK</td><td>Backspace / B; SKINS goes back to the guns first, an open PASSIVES closes first</td><td><span class="pill ok">live</span></td></tr>
+    </tbody></table></div>
+  <h3>Your placeholders → what the game shows (D5)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Your frame</th><th>Becomes</th></tr></thead>
+    <tbody>
+      <tr><td>INK BLASTER</td><td>the item's name (INK AK, INK SNIPER…)</td></tr>
+      <tr><td>"InkSniper" on the name tag</td><td>the display name, fitted; the tag stretches for long names</td></tr>
+      <tr><td>Lvl: 40</td><td>a level from the item's kills (D6)</td></tr>
+      <tr><td>$1,500,000</td><td>coin icon + the real price</td></tr>
+      <tr><td>the Ink Blaster on every card</td><td>each item's own 3-D gun and worn skin</td></tr>
+      <tr><td>500 ×6 (the right panel repeating the left)</td><td>the real stats; the right panel shows FIRE RATE / RANGE / FIRE MODE (D7)</td></tr>
+      <tr><td>9 cards</td><td>the tab's own items</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="kept">
+  <h2>Your earlier picks it keeps</h2>
+  <ul class="kept">
+    <li><span class="when">10-29</span><b>No Equip button</b>The loadout is picked when you join a match. A purchase ends on "pick it in your loadout when you join a match".</li>
+    <li><span class="when">10-29 / 10-30</span><b>Skins worn per gun</b>A press on a skin you own wears it, kept per gun (today's SkinByGun).</li>
+    <li><span class="when">10-13</span><b>SPAWN wipe on open</b>A final-look menu, like Settings, Missions, Shop and Inventory. The minimal frame keeps its no-wipe rule as the rollback.</li>
+    <li><span class="when">10-12</span><b>No Mythic yet</b>Five tiers, the five the game has.</li>
+    <li><span class="when">10-08</span><b>The PREVIEW room</b>TEST grows it into a real range; the room stays for the bundle card's Inspect.</li>
+    <li><span class="when">10-28 / 10-29 · 10-09 · 10-07</span><b>Hit numbers, goo burst, Super Jump, RMB zoom</b>The range uses the match's own look.</li>
+    <li><span class="when">11-02 → 11-04</span><b>The same texturing</b>Ink at Size 0.6, the bold halftone on what's selected, corner splats and a border splat; no panel halftone, stripes, grunge or gooey border.</li>
+    <li><span class="when">11-04</span><b>Splats: left end, click only, own colour</b>Hover only grows a button. TEST, the main action, wears its splat while selected (CLAIM's rule).</li>
+    <li><span class="when">11-04</span><b>Hide until usable</b>BUY only for a locked gun; SKINS and PASSIVES only when a gun has them. Each pops in when it applies.</li>
+    <li><span class="when">11-04</span><b>Weapon balance</b>Every stat is the live BalanceConfig number.</li>
+  </ul>
+  <p class="note">No reversals. The live skins tray and passive picker move into SKINS and PASSIVES; search is dropped (no tab has more than 4 items, D26).</p>
+</section>
+
+<section id="tweens">
+  <h2>Every tween</h2>
+  <p class="sub">Your Mamba recording's pace: every control ≤ 300 ms, cards 35 ms apart, the open done by ≈ 0.7 s after the wipe. No idle loops, no bounces on whole panels.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>Numbers</th></tr></thead>
+    <tbody>
+      <tr><td class="num">M1</td><td>Open</td><td>title, tabs (50 ms apart, your splat stamps on the open tab), cards (35 ms apart), the Selected look, name, kills, the 3-D gun, TEST, stat panels, ribbons, values count up, coins, BACK</td><td class="tw">Y −14 → 0, 0.15 Cubic Out · gun 0.85 → 1, 0.24 Back Out · ribbons 0.6 → 1, 0.18 Back Out · ≈ 0.7 s in all</td></tr>
+      <tr><td class="num">M2</td><td>Tab switch</td><td>colours swap; your white splat moves to the new tab; the cards fold out and the tab's own rise</td><td class="tw">0.12 Quad Out · dry 0.20 · out 0.09 Quad In, 15 ms apart · in 35 ms apart</td></tr>
+      <tr><td class="num">M3</td><td>Hover / focus</td><td>a card grows, its gun lifts, its shadow deepens; a button grows; TEST also wears its splat</td><td class="tw">+4 %, 0.10 Quad Out · lift 8 px, 0.12 Cubic Out</td></tr>
+      <tr><td class="num">M4</td><td>Press</td><td>a squash; the splat lands at the left end in the button's colour</td><td class="tw">0.94 in 0.06 Quad In, back 0.14 Back Out · hold 0.35, dry 0.20</td></tr>
+      <tr><td class="num">M5</td><td>Select a card</td><td>your Selected look (200 × 217, white edge, the cyan name tag); the name rolls; kills and stats count; the 3-D gun swaps; Epic / Legendary sheen</td><td class="tw">0.18 Back Out · tag 0 → 1, 0.24 Back Out at +0.06 · gun 0.85 & −6° → 1, 0.24 Back Out · counts 0.30 Quad Out · sheen 0.45 s</td></tr>
+      <tr><td class="num">M6</td><td>Side buttons</td><td>BUY, or SKINS + PASSIVES, pop in when they apply; the others shrink out</td><td class="tw">0 → 1, 0.28 Back Out at +0.16 · out 0.6 + fade, 0.16 Cubic In</td></tr>
+      <tr><td class="num">M7</td><td>BUY</td><td>green splat with 10 drops; coins count down with "−3,000"; the lock pops off; BUY leaves; the toast. Can't afford: shake + "Not enough coins" + the "+" bumps</td><td class="tw">coins 0.60 Cubic Out · lock 1.3 & −20 px, 0.22 · toast 2.6 s · shake ±7 px, 0.25 s</td></tr>
+      <tr><td class="num">M8</td><td>PASSIVES</td><td>the pop-up grows out of its button; rows drop in; a toggle squashes and recolours</td><td class="tw">0.4 → 1, 0.22 Cubic Out · rows 35 ms apart · close 0.16 Cubic In</td></tr>
+      <tr><td class="num">M9</td><td>SKINS</td><td>the cards shrink out, the gun's looks pop in, the title rolls to INK AK SKINS; a click on yours wears it</td><td class="tw">out 0.09 Quad In · in 0.9 → 1, 0.18 Back Out, 30 ms apart</td></tr>
+      <tr><td class="num">M10</td><td>Scroll</td><td>momentum, soft ends</td><td class="tw">0.45 Cubic Out</td></tr>
+      <tr><td class="num">M11</td><td>TEST</td><td>its white splat with 10 drops; the SPAWN wipe in the item's rarity colour; the range</td><td class="tw">wipe 0.45 + hold 0.35 + open 0.65</td></tr>
+      <tr><td class="num">M12</td><td>Close</td><td>cards fold up bottom-first, then everything fades</td><td class="tw">0.09 Quad In, 20 ms apart · 0.20 Cubic In</td></tr>
+      <tr><td class="num">M13</td><td>Focus ring</td><td>glides between targets</td><td class="tw">0.12 Cubic Out</td></tr>
+    </tbody></table></div>
+  <h3>Ink and effects</h3>
+  <p>Ink runs at its own quarter pace (TimeScale 4) at Size 0.6, as on Settings, Missions, Shop and Inventory. A click lands a button's splat at its left end in its own colour (TEST white, BUY green, SKINS / PASSIVES dark, BACK and EXIT red); a card click sprays drops in the card's rarity colour; hover never inks, except TEST's selected splat. Effects: the SPAWN wipe (into and out of the range in the item's rarity colour), your Selected look, pop and squash, number counts and rolls, the deny shake, the rarity sheen, the coin count-down, soft grid ends, the focus ring, the existing UI sounds, the 3-D guns (still, no idle spin), and toasts.</p>
+  <h3>Textures and splats</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>What</th><th>Where</th><th>Figma</th></tr></thead>
+    <tbody>
+      <tr><td>Bold halftone, white 25 %</td><td>your Selected card's face, top-right</td><td class="num">Card Texture 1655:54</td></tr>
+      <tr><td>Bold halftone, dark 20 %</td><td>the open tab (PRIMARY) and TEST, right end</td><td class="num">Tab Texture 1655:59 · Test Texture 1655:64</td></tr>
+      <tr><td>White corner splats</td><td>round the card grid; they follow the cards that exist</td><td class="num">Splats Behind 1655:47</td></tr>
+      <tr><td>White border splat</td><td>peeking out of the right stat panel's top-right corner</td><td class="num">Splats On Border 1655:51</td></tr>
+      <tr><td>Your splats</td><td>PRIMARY's marks the open tab and moves with it; TEST's shows while TEST is selected and on a click</td><td class="num">yours, unchanged</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="devices">
+  <h2>Console, PC and mobile</h2>
+  <div class="devices">
+    <div class="dev"><h3>PC 16:9</h3><div class="rule">board 1920 × 1080 · min(W / 1920, H / 1080)</div><ul><li>your frame exactly</li></ul></div>
+    <div class="dev"><h3>Ultrawide 21:9</h3><div class="rule">board centred · edge pins</div><ul><li>BACK and the top bar stick left, coins right (D16)</li></ul></div>
+    <div class="dev"><h3>Console / TV</h3><div class="rule">board × 0.92 (title-safe)</div><ul><li>the ring starts on the selected card</li><li>LB / RB tabs, A select, X SKINS, Y TEST, B back</li></ul></div>
+    <div class="dev"><h3>Tablet</h3><div class="rule">1067 × 800 · three columns</div><ul><li>cards × 0.72, 3 rows that scroll</li><li>stats × 0.6 with short labels</li></ul></div>
+    <div class="dev"><h3>Phone</h3><div class="rule">844 × 390 pt · three columns</div><ul><li>no CUSTOMIZATION title (D15)</li><li>cards × 0.6 that scroll; TEST 49 pt tall; labels ≥ 14 pt</li></ul></div>
+  </div>
+  <div class="shots">
+    <figure class="shot"><img src="stills/rest_tv.jpg" alt="TV layout inside the safe area" loading="lazy"><figcaption><b>TV</b>× 0.92 with pad glyphs.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_ultra.jpg" alt="Ultrawide layout" loading="lazy"><figcaption><b>Ultrawide</b>Edge pins.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_tablet.jpg" alt="Tablet layout" loading="lazy"><figcaption><b>Tablet</b>Three columns.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_phone.jpg" alt="Phone layout" loading="lazy"><figcaption><b>Phone</b>Three columns, short stat labels.</figcaption></figure>
+  </div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <p class="sub"><span class="star">★</span> = chosen: all 29 applied on 4 Nov, in your Figma frame, the preview and the videos. Name any you want changed.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr></thead>
+    <tbody>
+      <tr><td class="num">D1</td><td>What opens it?</td><td><span class="star">★</span> The lobby's LOADOUT tab; today's minimal frame stays as the rollback</td><td>a new WEAPONS tab</td></tr>
+      <tr><td class="num">D2</td><td>What are the cards?</td><td><span class="star">★</span> The tab's items, owned first then by price</td><td>always 9 slots with fillers</td></tr>
+      <tr><td class="num">D3</td><td>Card colours?</td><td><span class="star">★</span> Your five = the game's rarities; skins in the same five</td><td>skins in the coral-Legendary set</td></tr>
+      <tr><td class="num">D4</td><td>Mythic?</td><td><span class="star">★</span> None yet; you pick its colour later</td><td>a colour now</td></tr>
+      <tr><td class="num">D5</td><td>Copy fixes</td><td><span class="star">★</span> The game's names, prices, stats, coins; 3-D guns with their skins</td><td>cartoon renders like your Ink Blaster for every gun (new art)</td></tr>
+      <tr><td class="num">D6</td><td>"Lvl"?</td><td><span class="star">★</span> 1 + kills ÷ 5, max 50</td><td>mastery tier I–III · a weapon-XP system · drop it</td></tr>
+      <tr><td class="num">D7</td><td>Right stat panel?</td><td><span class="star">★</span> FIRE RATE / RANGE / FIRE MODE</td><td>compare with your loadout's gun · as drawn</td></tr>
+      <tr><td class="num">D8</td><td>BUY?</td><td><span class="star">★</span> One press</td><td>today's two presses (CONFIRM)</td></tr>
+      <tr><td class="num">D9</td><td>Skins?</td><td><span class="star">★</span> SKINS in the same grid; a click on yours wears it</td><td>a separate pop-up</td></tr>
+      <tr><td class="num">D10</td><td>Passives?</td><td><span class="star">★</span> A PASSIVES pop-up over the stats</td><td>pick them at match join · drop them</td></tr>
+      <tr><td class="num">D11</td><td>SKINS view / PASSIVES art?</td><td><span class="star">★</span> Design both in Figma first (the videos show stand-ins)</td><td>build the stand-ins</td></tr>
+      <tr><td class="num">D12</td><td>BUY / SKINS / PASSIVES spot?</td><td><span class="star">★</span> Right of TEST, hidden until usable</td><td>under TEST · under the kills pill</td></tr>
+      <tr><td class="num">D13</td><td>TEST's splat?</td><td><span class="star">★</span> While selected + on a click (CLAIM's rule)</td><td>at rest, as drawn</td></tr>
+      <tr><td class="num">D14</td><td>Gamepad?</td><td><span class="star">★</span> Ring on the selected card; LB / RB, A, X, Y, B</td><td>B closes at once</td></tr>
+      <tr><td class="num">D15</td><td>Touch?</td><td><span class="star">★</span> Three columns; no title on phones</td><td>the board scaled down (too small)</td></tr>
+      <tr><td class="num">D16</td><td>Ultrawide?</td><td><span class="star">★</span> Edge pins</td><td>all centred</td></tr>
+      <tr><td class="num">D17</td><td>What can TEST try?</td><td><span class="star">★</span> Any item, owned or locked, grenade and abilities too</td><td>owned only</td></tr>
+      <tr><td class="num">D18</td><td>The range wipe?</td><td><span class="star">★</span> In the item's rarity colour</td><td>the usual lime · your board green</td></tr>
+      <tr><td class="num">D19</td><td>Where is the range?</td><td><span class="star">★</span> On your screen only, grown from the try-out room</td><td>a real practice server</td></tr>
+      <tr><td class="num">D20</td><td>Range HUD?</td><td><span class="star">★</span> A frame in today's gun preview screen</td><td>a new screen (two specs change)</td></tr>
+      <tr><td class="num">D21</td><td>Stale texts?</td><td><span class="star">★</span> Fix: 20 s / 16 s, key X; the RPG's sustained DPS + cooldown</td><td>keep today's</td></tr>
+      <tr><td class="num">D22</td><td>Range kills?</td><td><span class="star">★</span> Never count</td><td>count toward mastery</td></tr>
+      <tr><td class="num">D23</td><td>Range contents?</td><td><span class="star">★</span> 12 / 25 / 50 + one strafing, 200 HP, T resets</td><td>moving targets / a timed challenge later</td></tr>
+      <tr><td class="num">D24</td><td>Corner splat colour?</td><td><span class="star">★</span> White</td><td>dark · Missions green</td></tr>
+      <tr><td class="num">D25</td><td>Rarity effects?</td><td><span class="star">★</span> One sheen on Epic / Legendary when selected</td><td>none · an idle shimmer</td></tr>
+      <tr><td class="num">D26</td><td>Search?</td><td><span class="star">★</span> Dropped</td><td>keep today's search</td></tr>
+      <tr><td class="num">D27</td><td>Range camera?</td><td><span class="star">★</span> Your CAMERA VIEW setting</td><td>always third person</td></tr>
+      <tr><td class="num">D28</td><td>SOON abilities?</td><td><span class="star">★</span> Dark SOON cards</td><td>hidden</td></tr>
+      <tr><td class="num">D29</td><td>Sounds?</td><td><span class="star">★</span> The existing UI cues</td><td>new cues from the SFX plan</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="build">
+  <h2>Building it, when you say go</h2>
+  <ol class="steps">
+    <li>Import FinalWeapons into Studio (board from its Base Color), as a new <code>Final</code> frame inside today's Weapons screen.</li>
+    <li>A new binder behind today's switch, with the minimal frame kept as the rollback; it reuses today's item, stat, skin, passive, buy and wear code.</li>
+    <li>The <code>WeaponsMotion</code> module: every tween above as data, with switches for the ink, textures, splats, sheen and TEST's splat.</li>
+    <li>The small work: kills and "Lvl", the side buttons, one-press BUY, SKINS, PASSIVES, the toast, the stale texts.</li>
+    <li>The Test Range: the range model, local walking, the dummies, the sims and its HUD.</li>
+    <li>Go live (swap and rollback scripts, specs, a record of the changes), then check every screen size, gamepad, touch and your own Player.</li>
+  </ol>
+</section>
+
+<section id="files">
+  <h2>Files</h2>
+  <p class="note">All in <code>reference/final_weapons/</code>: <code>PLAN.md</code> (the full plan), <code>code_map/CODE_MAP.md</code>, <code>preview/</code> (the screen, the 3-D range and the demos), <code>videos/</code>, <code>page/</code>, <code>figma/</code> (your frame before and after the texturing). Recorder ports 9359 / 9360.</p>
+</section>
+
+</main>

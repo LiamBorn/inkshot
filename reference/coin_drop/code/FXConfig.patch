@@ -1,0 +1,202 @@
+--- FXConfig.before.lua	2026-10-07 16:57:16
++++ new/FXConfig.lua	2026-10-07 17:21:32
+@@ -4,7 +4,8 @@
+ 	effect recipes, camera shake and screen effects. Visual only: nothing here changes gameplay.
+ 
+ 	Units: studs, seconds. Every texture is a built-in Roblox content file (rbxasset://textures/...),
+-	except Screen.SpeedLines.Image (an uploaded soft streak).
++	except Screen.SpeedLines.Image (an uploaded soft streak) and the CoinDrop images (uploaded
++	2026-10-07: the user's coin art, a soft glow and a star flare; reference/coin_drop/art).
+ 	Reference: INKWAVE @ 53b9aa3 src/fx/fx.js (recipes), src/fx/fxHooks.js (who triggers what),
+ 	src/fx/screenfx.js (screen effects), src/main.js:406-481 (event -> feedback).
+ 	Owner: Chat 19.
+@@ -320,7 +321,43 @@
+ 			Rotation = { 0, 360 },
+ 			WhiteMix = 0,
+ 			FixedColor = Color3.fromRGB(205, 208, 214),
++		},
++		-- (coin drop, 2026-10-07) the gold burst of a splat's coins and each coin's pickup: fixed gold,
++		-- whatever the ink (FXController plays them in one gold bank). Their soft flashes are CoinDrop's
++		-- own glow sprites (CoinDrop.Flare / CoinDrop.Pop), not particles.
++		CoinSparkle = {
++			Texture = TEX.Star,
++			Size = { { 0, 0.75 }, { 0.5, 0.6 }, { 1, 0 } },
++			Transparency = { { 0, 0 }, { 0.7, 0.1 }, { 1, 1 } },
++			Lifetime = { 0.35, 0.7 },
++			Acceleration = Vector3.new(0, -8, 0),
++			Drag = 3.5,
++			LightEmission = 0.6,
++			LightInfluence = 0,
++			Brightness = 1.4,
++			Orientation = "FacingCamera",
++			ZOffset = 0.8,
++			RotSpeed = { -120, 120 },
++			Rotation = { 0, 360 },
++			WhiteMix = 0,
++			FixedColor = Color3.fromRGB(255, 200, 60),
+ 		},
++		CoinStreak = {
++			Texture = TEX.Circle,
++			Size = { { 0, 0.3 }, { 1, 0.05 } },
++			Transparency = { { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } },
++			Squash = { { 0, 2.4 }, { 1, 1.2 } },
++			Lifetime = { 0.16, 0.3 },
++			Acceleration = Vector3.zero,
++			Drag = 5,
++			LightEmission = 0.8,
++			LightInfluence = 0,
++			Brightness = 1.6,
++			Orientation = "VelocityParallel",
++			ZOffset = 1,
++			WhiteMix = 0,
++			FixedColor = Color3.fromRGB(255, 225, 120),
++		},
+ 	} :: { [string]: StyleSpec },
+ 
+ 	--[[
+@@ -498,8 +535,23 @@
+ 				{ Style = "SplashLarge", Count = 1, Speed = { 0.5, 1 }, Spread = 0, Direction = "Up" },
+ 				{ Style = "Droplet", Count = 16, Speed = { 12, 24 }, Spread = 80, Direction = "Up" },
+ 				{ Style = "RingLarge", Count = 1, Speed = { 0.02, 0.02 }, Spread = 0, Direction = "Up", Ground = true },
++			},
++		},
++		-- (coin drop, 2026-10-07) my splat: the gold pop the coins burst out of (CoinDrop flies the coins).
++		CoinBurst = {
++			Critical = true,
++			Lines = {
++				{ Style = "CoinStreak", Count = 14, Speed = { 30, 52 }, Spread = 180, Direction = "Up" },
++				{ Style = "CoinSparkle", Count = 16, Speed = { 8, 22 }, Spread = 180, Direction = "Up" },
+ 			},
+ 		},
++		-- (coin drop) one coin reaching the killer's body.
++		CoinPickup = {
++			Critical = true,
++			Lines = {
++				{ Style = "CoinSparkle", Count = 6, Speed = { 5, 12 }, Spread = 180, Direction = "Up" },
++			},
++		},
+ 	} :: { [string]: Recipe },
+ 
+ 	-- Paint impacts (PaintController.RecordApplied): radius classes and filters.
+@@ -622,6 +674,121 @@
+ 		SizzleVolume = 0.45,
+ 	},
+ 
++	--[[
++		(coin drop, 2026-10-07) The coins a splat drops for the KILLER (FXController/CoinDrop), after the
++		user's reference video (reference/coin_drop/CHANGES.md): they burst out of the victim's chest in
++		arcs with gold trails, bounce, hover over the ground, and fly into the killer once it comes within
++		MagnetRadius (or by themselves after Linger seconds). Visual only: they stand for the coins the
++		server pays at the end of the match (ProgressionConfig.Currency.PerSplat per splat).
++	]]
++	CoinDrop = {
++		Image = "rbxassetid://98665039163413", -- the user's coin art (cropped square, 256 px)
++		GlowImage = "rbxassetid://133418377138852", -- soft white radial glow (tinted)
++		Size = 2, -- coin height, studs (a camera-facing sprite)
++		GlowSize = 4.2, -- the glow behind it
++		GlowColor = Color3.fromRGB(255, 196, 60),
++		GlowTransparency = 0.45,
++		GlowPulse = 0.12, -- +- transparency while resting
++		MaxDistance = 400, -- sprites further than this from the camera are not drawn
++		CoinsPerPiece = 1, -- one coin piece per coin earned (PerSplat 5 = 5 pieces)
++		MaxPieces = 12,
++		MaxLive = 48, -- more than this: the oldest fly in now
++		OriginLift = 2.6, -- the burst sits this far above the ground under the victim
++		Launch = {
++			Up = { 20, 27 }, -- studs/s
++			Out = { 5, 10 },
++			Jitter = 0.35, -- +- fraction of a coin's angle slot
++			Stagger = 0.03, -- seconds between two coins leaving the burst
++		},
++		Gravity = 68,
++		Radius = 0.9, -- about the sprite's half height: its bottom touches the floor
++		Bounce = 0.32, -- vertical speed kept by a bounce
++		BounceFriction = 0.55, -- horizontal speed kept by a bounce
++		MinBounce = 4, -- a bounce slower than this settles
++		MaxBounces = 2,
++		WallKeep = 0.5, -- speed kept off a wall
++		RestHeight = 1.4, -- the resting coin's centre above the ground
++		HoverDrop = 2, -- no ground under the splat (sea): the coins hover this far below the burst
++		MaxFall = 40, -- below the splat's ground: fallen off the map (fly in or fade)
++		Bob = { Amplitude = 0.2, Rate = 0.6, Settle = 8 }, -- studs, cycles/s, settle rate (1/s)
++		Spin = {
++			Flying = 2.2, -- revolutions/s
++			Resting = 0.6,
++			Homing = 3,
++			MinWidth = 0.12, -- the sprite's narrowest width (edge-on), fraction of its height
++			BackTint = Color3.fromRGB(235, 200, 140), -- the back half of a turn reads a little darker
++		},
++		Trail = {
++			Width = 0.75,
++			Lifetime = 0.3,
++			HomeWidth = 0.95, -- flying in: a wider, snappier streak
++			HomeLifetime = 0.22,
++			LightEmission = 0.3, -- (playtest) brighter values washed the streak out to white
++			Brightness = 1,
++			Color = {
++				{ 0, Color3.fromRGB(255, 225, 110) },
++				{ 0.5, Color3.fromRGB(255, 185, 50) },
++				{ 1, Color3.fromRGB(255, 135, 25) },
++			},
++			Transparency = { { 0, 0.15 }, { 0.6, 0.55 }, { 1, 1 } },
++			WidthScale = { { 0, 1 }, { 1, 0 } },
++		},
++		PickupDelay = 0.5, -- seconds after its launch before a coin may be pulled in
++		MagnetRadius = 16, -- studs from the killer's body
++		Linger = 8, -- seconds before an unfetched coin flies in by itself
++		MaxFlight = 4, -- a coin still airborne this long after Linger is forced in
++		AutoCollectRange = 220, -- a lingering coin further than this from the killer fades instead
++		FadeTime = 0.4,
++		Home = {
++			Hop = 9, -- studs/s up when the pull starts
++			Carry = 0.3, -- fraction of the horizontal speed kept into the hop
++			HopTime = 0.1,
++			Speed = 20, -- studs/s after the hop, then accelerating
++			Accel = 200,
++			MaxSpeed = 120,
++			Turn = 12, -- steering rate (1/s)
++			CollectRadius = 2,
++			MaxTime = 1.5, -- collected by then whatever happens
++			Stagger = 0.045, -- seconds between coins starting to fly in together
++		},
++		Flare = {
++			Image = "rbxassetid://83285257564636", -- white four-point star flare
++			Size = 7, -- studs at full size
++			Start = 0.15, -- fraction of Size at the pop
++			Grow = 0.12, -- seconds to full size (ease-out)
++			Hold = 0.1, -- seconds before it fades
++			Time = 0.42,
++			Turn = 25, -- degrees over its life
++			Color = Color3.fromRGB(255, 236, 160),
++			GlowColor = Color3.fromRGB(255, 190, 60),
++			GlowStart = 0.2,
++			GlowEnd = 0.85,
++			GlowTransparency = 0.25,
++		},
++		-- the small flash where a coin reaches the killer (same sprites as Flare)
++		Pop = {
++			Size = 3.4,
++			Start = 0.3,
++			Grow = 0.07,
++			Hold = 0.05,
++			Time = 0.24,
++			Turn = 40,
++			Color = Color3.fromRGB(255, 240, 180),
++			GlowColor = Color3.fromRGB(255, 200, 70),
++			GlowStart = 0.35,
++			GlowEnd = 1,
++			GlowTransparency = 0.3,
++		},
++		ParticleColor = Color3.fromRGB(255, 205, 80), -- the gold bank of CoinBurst / CoinPickup
++		Sound = {
++			Cue = "XpTick", -- the results screen's coin tick (AudioConfig sample "Coin")
++			Volume = 0.9,
++			PitchStep = 0.06, -- each coin of a quick run ticks a little higher
++			PitchMax = 1.6,
++			ChainGap = 0.6, -- seconds without a pickup that end a run
++		},
++	},
++
+ 	-- Neutral / fallback colours.
+ 	Colors = {
+ 		Neutral = Color3.fromRGB(236, 240, 245),

@@ -1,0 +1,134 @@
+--- SplattedScreen.spec.before.lua	2026-10-07 19:15:18
++++ SplattedScreen.spec.lua	2026-10-07 19:16:43
+@@ -8,6 +8,8 @@
+ -- (2026-10-06) The live template is Figma "DeathScreen": Border tiles and card art painted with the killer's ink
+ -- (their Shine layers stay white), the killer's headshot, the countdown well and the "Respawn" label as RESPAWN
+ -- NOW. Group 310 (parked as Drafts.SplattedScreen_Group310) is still drivable: one rollback test.
++-- (2026-10-07) The Deathscreen goo follows the user's reference video: covered, a hole pops open and grows into the
++-- frame, which then creeps in and wobbles; the border's drips (cut out of the tiles) stretch until the respawn.
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local StarterGui = game:GetService("StarterGui")
+@@ -170,6 +172,35 @@
+ 			t.expect(DeathScreen.respawnNowState(splat, DIED + 2.5)).toBe("Ready")
+ 			local left = (splat.RespawnAt :: number) - (DIED + RULES.MinDelay)
+ 			t.expect(left >= 2 and left <= 3).toBe(true)
++		end)
++
++		t.it("(2026-10-07) the Deathscreen goo: covered, pops open, overshoots, settles, then creeps in until the respawn", function()
++			local total = ROTATION_DELAY
++			t.expect(DeathScreen.gooScale(0, total)).toBe(0)
++			t.expect(DeathScreen.gooScale(0.07, total)).toBe(0)
++			-- a third of the frame 0.05 s after the hold, then it grows past the frame and settles on it
++			t.expect(DeathScreen.gooScale(0.13, total)).toBeCloseTo(0.33, 1e-6)
++			local peak = 0
++			for i = 0, 40 do
++				peak = math.max(peak, DeathScreen.gooScale(0.13 + i * 0.01, total))
++			end
++			t.expect(peak > 1.02 and peak < 1.05).toBe(true)
++			t.expect(DeathScreen.gooScale(0.68, total)).toBeCloseTo(1, 1e-6)
++			-- it only grows while opening
++			local previous = -1
++			for i = 0, 40 do
++				local scale = DeathScreen.gooScale(0.08 + i * 0.01, total)
++				t.expect(scale >= previous - 1e-9).toBe(true)
++				previous = scale
++			end
++			-- by the respawn the frame has closed in a little (a wobble of a few thousandths on top)
++			t.expect(math.abs(DeathScreen.gooScale(total, total) - 0.95) < 0.006).toBe(true)
++			t.expect(math.abs(DeathScreen.gooScale(2.5, total) - 1) < 0.05).toBe(true)
++			-- the drips hang as drawn, then stretch steadily by their Grow until the respawn
++			t.expect(DeathScreen.gooDripLength(0.3, 0.6, total, 200, 50)).toBe(1)
++			t.expect(DeathScreen.gooDripLength(0.6 + (total - 0.6) / 2, 0.6, total, 200, 50)).toBeCloseTo(3, 1e-9)
++			t.expect(DeathScreen.gooDripLength(total, 0.6, total, 200, 50)).toBeCloseTo(5, 1e-9)
++			t.expect(DeathScreen.gooDripLength(60, 0.6, total, 200, 50)).toBeCloseTo(5, 1e-9)
+ 		end)
+ 
+ 		t.it("drips grow at a steady speed up to their stretch limit", function()
+@@ -292,6 +323,43 @@
+ 			host:Destroy()
+ 		end)
+ 
++		t.it("(2026-10-07) the border's drips hang as drawn, then stretch in the killer's ink (highlights stay white)", function()
++			local screen, host = rig()
++			local gui = host:FindFirstChild("SplattedScreen") :: ScreenGui
++			local drips = node(gui, "Screen.Border.Drips") :: Frame
++			t.expect(drips).never.toBeNil()
++			if drips == nil then
++				cleanup(screen, host)
++				return
++			end
++			local tints, shines = {}, {}
++			for _, image in drips:GetChildren() do
++				if image:IsA("ImageLabel") then
++					t.expect(type(image:GetAttribute("Grow"))).toBe("number")
++					t.expect(image.AnchorPoint).toBe(Vector2.new(0.5, 0.5))
++					if image:GetAttribute("NoTint") == true then
++						table.insert(shines, image)
++					else
++						table.insert(tints, image)
++					end
++				end
++			end
++			t.expect(#tints > 0 and #tints == #shines).toBe(true)
++			screen:Show(info(), 0)
++			at(screen, 0.3)
++			local first = tints[1]
++			local top = first.Position.Y.Scale - first.Size.Y.Scale * first.AnchorPoint.Y
++			local restHeight = first.Size.Y.Scale
++			t.expect((node(first, "InkStem") :: ImageLabel).ImageColor3).toBe(MAGENTA)
++			t.expect((node(shines[1], "InkStem") :: ImageLabel).ImageColor3).toBe(WHITE)
++			-- 0.5 s before the respawn: longer, its top where it was
++			at(screen, ROTATION_DELAY - 0.5)
++			t.expect(first.Size.Y.Scale).toBeGreaterThan(restHeight * 1.5)
++			t.expect(first.Position.Y.Scale - first.Size.Y.Scale * first.AnchorPoint.Y).toBeCloseTo(top, 1e-6)
++			t.expect((screen:Inspect().Drip :: number) > 1.5).toBe(true)
++			cleanup(screen, host)
++		end)
++
+ 		t.it("works without the template: no splatted screen, no errors", function()
+ 			local screen, host = rig(true, function(): ScreenGui?
+ 				return nil
+@@ -313,12 +381,12 @@
+ 		t.it("floods the screen with the killer's ink and paints the card with it", function()
+ 			local screen, host = rig()
+ 			screen:Show(info(), 0)
+-			at(screen, 0.35)
++			at(screen, 0.05) -- (2026-10-07) the goo covers the screen at once
+ 			local view = screen:Inspect()
+ 			t.expect(view.Visible).toBe(true)
+ 			t.expect(view.Flood).toBe(0)
+ 			t.expect(view.InkColor).toBe(MAGENTA)
+-			t.expect(screen:GetTint()).toBe(1)
++			t.expect(screen:GetTint() > 0).toBe(true) -- (fully in by 0.3 s, checked below)
+ 			local top = node(host, "SplattedScreen.Screen.FloodTop") :: Frame
+ 			t.expect(top.Visible).toBe(true)
+ 			local shade = (node(host, "SplattedScreen.Screen.Border") :: Instance):GetAttribute("BaseShade") :: number
+@@ -339,10 +407,11 @@
+ 			t.expect(photo.Image).toBe("rbxthumb://type=AvatarHeadShot&id=156&w=150&h=150")
+ 			t.expect((node(banner, "AvatarWell.AvatarClip.Glyph") :: GuiObject).Visible).toBe(false)
+ 			t.expect(view.Avatar).toBe(photo.Image)
+-			-- recedes into the frame; the card is fully in
++			-- opens into the frame; the card is fully in (the frame then creeps in: the panels are only its thin rim)
+ 			at(screen, TIME.FloodHold + TIME.FloodRecede + 0.3)
+-			t.expect(screen:Inspect().Flood).toBeCloseTo(1, 1e-6)
+-			t.expect(top.Visible).toBe(false)
++			t.expect(math.abs(screen:Inspect().Flood - 1) < 0.02).toBe(true)
++			t.expect(screen:GetTint()).toBe(1)
++			t.expect(not top.Visible or top.Size.Y.Scale < 0.06).toBe(true)
+ 			t.expect(banner.Visible).toBe(true)
+ 			t.expect((node(banner, "KillerName.Text") :: TextLabel).TextTransparency).toBe(0)
+ 			cleanup(screen, host)
+@@ -402,10 +471,10 @@
+ 			again.DiedAt = DIED + 7
+ 			again.RespawnAt = DIED + 7 + ROTATION_DELAY
+ 			screen:Show(again, 7)
+-			at(screen, 7.3, 7.3)
++			at(screen, 7.05, 7.05)
+ 			t.expect(screen:IsShowing()).toBe(true)
+ 			t.expect(screen:Inspect().InkColor).toBe(BLUE)
+-			t.expect(screen:Inspect().Flood).toBe(0) -- flooded again, 0.3 s after the new splat
++			t.expect(screen:Inspect().Flood).toBe(0) -- covered again, just after the new splat
+ 			t.expect(screen:Inspect().RespawnNow).toBe("Waiting")
+ 			t.expect(screen:Inspect().ReadyAt).toBeNil()
+ 			cleanup(screen, host)

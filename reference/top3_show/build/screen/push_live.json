@@ -1,0 +1,11 @@
+{
+  "port": 8963,
+  "root": ".",
+  "recording": "Top5PlayersScreen dispatcher + V1 + Top3 specs (t3-screen)",
+  "steps": [
+    {"rename": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.Top5PlayersScreen", "to": "Top5PlayersScreenV1", "expect": "before/Top5PlayersScreen.lua"},
+    {"write": "code/Top5PlayersScreen.lua", "parent": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens", "name": "Top5PlayersScreen", "class": "ModuleScript", "expect": "new"},
+    {"write": "code/specs/Top5PlayersScreen.spec.lua", "parent": "game.ServerStorage.Tests.MatchEnd", "name": "Top5PlayersScreen.spec", "expect": "before/Top5PlayersScreen.spec.lua"},
+    {"write": "code/specs/Top3Screen.spec.lua", "parent": "game.ServerStorage.Tests.MatchEnd", "name": "Top3Screen.spec", "class": "ModuleScript", "expect": "new"}
+  ]
+}

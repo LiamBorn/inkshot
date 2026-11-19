@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\t\t\tfor _, name in { \"CoinFeed\", \"Currency\", \"FlyingCoins\" } do\n\t\t\t\tlocal part = root:FindFirstChild(name)\n\t\t\t\tif part ~= nil then\n\t\t\t\t\tlocal copy = part:Clone()\n\t\t\t\t\tcopy.Parent = screen\n\t\t\t\tend\n\t\t\tend",
+  "new_string": "\t\t\tfor _, name in { \"CoinFeed\", \"Currency\", \"FlyingCoins\" } do\n\t\t\t\tlocal part = root:FindFirstChild(name)\n\t\t\t\tif part ~= nil then\n\t\t\t\t\tlocal copy = part:Clone()\n\t\t\t\t\tif name == \"CoinFeed\" then\n\t\t\t\t\t\t-- (2026-10-27 polish) the orange line's own parts: a FinalV2 template's feed says Style = \"XP\"\n\t\t\t\t\t\t-- (Final.XPFeed shows the lines; Hud/FinalXPFeed tests that style)\n\t\t\t\t\t\tcopy:SetAttribute(\"Style\", nil)\n\t\t\t\t\tend\n\t\t\t\t\tcopy.Parent = screen\n\t\t\t\tend\n\t\t\tend"
+ }
+]

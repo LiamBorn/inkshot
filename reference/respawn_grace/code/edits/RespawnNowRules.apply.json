@@ -1,0 +1,22 @@
+[
+{
+"old": "--[[\n\tRespawnNowRules \u2014 who may skip the rest of the respawn timer with RESPAWN NOW, pure (no services, no\n\tclock). The splatted screen's button (UIController MatchHud SplattedScreen; green from MinDelay on)\n\tsends RequestRespawnNow with an empty payload (Types/Net.ClientReady, admitted by `validateRequest`);\n\t`check` then decides from server state only (PlayerConfig.Respawn.RespawnNow: MinDelay 2.5 s since\n\tChat 40, so a forged earlier request is refused as TooEarly):\n\t  Disabled     RESPAWN NOW is switched off",
+"new": "--[[\n\tRespawnNowRules \u2014 who may respawn now with RESPAWN NOW, pure (no services, no clock). The splatted screen's\n\tbutton (UIController MatchHud SplattedScreen; ready once its countdown reaches 0) sends RequestRespawnNow with\n\tan empty payload (Types/Net.ClientReady, admitted by `validateRequest`); `check` then decides from server state\n\tonly. (2026-10-11, user request: auto respawn 5 s after the countdown reached 0 unless Respawn was pressed) It is\n\tallowed from the pending respawn's READY time on (RespawnService:GetReadyTime: the end of the respawn delay, the\n\tcountdown's 0) until just before the automatic respawn PlayerConfig.Respawn.RespawnNow.AutoGrace s later. Chat\n\t40's early window (MinDelay 2.5 s after the splat) is gone, so a request before the countdown ends is TooEarly:\n\t  Disabled     RESPAWN NOW is switched off"
+},
+{
+"old": "\t  NotPending   no timed respawn is pending (alive, or respawns are switched off)\n\t  TooEarly     less than MinDelay seconds since the splat\n\t  AlmostDue    less than MinRemaining seconds left: the timer respawns it anyway\n\tAllowed requests only start the spawn that was already due (RespawnService:SpawnNow).",
+"new": "\t  NotPending   no timed respawn is pending (alive, or respawns are switched off)\n\t  TooEarly     before the ready time (the death screen's countdown has not reached 0)\n\t  AlmostDue    at most MinRemaining seconds left before the automatic respawn: it happens anyway\n\tAllowed requests only start the spawn that was already due (RespawnService:SpawnNow)."
+},
+{
+"old": "\nexport type Config = { Enabled: boolean, MinDelay: number, MinRemaining: number }\n",
+"new": "\nexport type Config = { Enabled: boolean, MinRemaining: number, AutoGrace: number? }\n"
+},
+{
+"old": "\tSpawning: boolean,\n\tRespawnAt: number?, -- RespawnService:GetRespawnTime (ServerTime; nil: nothing pending)\n\tDelay: number, -- RespawnService:GetDelay (the timer length the splat started)\n\tNow: number, -- ServerTime",
+"new": "\tSpawning: boolean,\n\tRespawnAt: number?, -- RespawnService:GetRespawnTime (ServerTime of the automatic respawn; nil: nothing pending)\n\tReadyAt: number?, -- (2026-10-11) RespawnService:GetReadyTime (the countdown's 0; nil: = RespawnAt, no grace)\n\tNow: number, -- ServerTime"
+},
+{
+"old": "\tend\n\t-- seconds since the splat = delay already served\n\tif facts.Delay - remaining < config.MinDelay then\n\t\treturn false, \"TooEarly\"",
+"new": "\tend\n\t-- (2026-10-11, respawn grace) from the ready time on (the countdown's 0); without one, only the timer respawns it\n\tlocal readyAt = facts.ReadyAt\n\tif readyAt == nil or readyAt ~= readyAt then\n\t\treadyAt = respawnAt\n\tend\n\tif facts.Now < (readyAt :: number) then\n\t\treturn false, \"TooEarly\""
+}
+]

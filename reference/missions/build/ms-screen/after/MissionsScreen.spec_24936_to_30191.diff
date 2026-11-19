@@ -1,0 +1,160 @@
+--- before/MissionsScreen.spec_24936.lua	2026-11-05 07:08:55
++++ code/MissionsScreen.spec.lua	2026-11-05 07:25:47
+@@ -8,6 +8,7 @@
+ -- the layouts (PC, ultrawide pins, TV x0.92 + glyphs, phone / tablet touch canvases), the pad graph (D12) and cleanup.
+ 
+ local StarterPlayer = game:GetService("StarterPlayer")
++local TextService = game:GetService("TextService")
+ 
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+ local Fake = require(script.Parent.MissionsFake)
+@@ -24,8 +25,11 @@
+ ------------------------------------------------------------------------------------------------ the world
+ type World = { Gui: ScreenGui, Binder: any, Calls: any, Reply: any, Now: { number }, Source: string }
+ 
+-local function world(): World
++local function world(prep: ((ScreenGui) -> ())?): World
+ 	local gui, source = Fake.template()
++	if prep ~= nil then
++		prep(gui) -- the template as some import / earlier bind left it, before the binder reads it
++	end
+ 	local calls = { Back = 0, Claim = {}, Reset = 0, Plus = {}, Sounds = {} }
+ 	local reply = { Claim = true, Reset = true, Plus = false, Revealed = true, Input = { Touch = false, TenFoot = false, Gamepad = false } }
+ 	local now = { NOW }
+@@ -453,6 +457,10 @@
+ 			local s = w.Binder:Inspect()
+ 			t.expect(s.Reset.Armed).toBe(true)
+ 			t.expect(s.Reset.Sure).toBe(1)
++			-- the red bar under SURE? shows (bug 4, live 11-05)
++			t.expect((w.Binder.P.ResetSure :: GuiObject).Visible).toBe(true)
++			t.expect((w.Binder.P.SureArt :: ImageLabel).ImageTransparency).toBeLessThan(0.5)
++			t.expect((w.Binder.P.SureLabel :: TextLabel).TextTransparency).toBeLessThan(0.5)
+ 			local t1 = clock(w)
+ 			w.Binder:Press("Reset")
+ 			t.expect(w.Calls.Reset).toBe(1)
+@@ -479,6 +487,32 @@
+ 			t.expect(w.Calls.Reset).toBe(1)
+ 			t.expect(has(w.Calls.Sounds, "UiError")).toBe(true)
+ 			destroy(w)
++		end)
++		t.it("SURE?'s red bar shows even when the template has it at 1; Destroy puts it back as authored", function()
++			-- the live playtest (11-05): ResetBtn.Sure.Art read at ImageTransparency 1 at bind, skipped by the faders
++			local w = world(function(gui: ScreenGui)
++				local root = gui:FindFirstChild("Missions") or gui -- not the old Minimal copy
++				local reset = root:FindFirstChild("ResetBtn", true) :: Instance
++				local sure = reset:FindFirstChild("Sure") :: Instance
++				for _, d in sure:GetDescendants() do
++					if d:IsA("ImageLabel") then
++						d.ImageTransparency = 1
++					end
++				end
++			end)
++			open(w)
++			local art = w.Binder.P.SureArt :: ImageLabel
++			t.expect(art.ImageTransparency).toBe(1) -- at rest: hidden
++			local t0 = clock(w)
++			w.Binder:Press("Reset")
++			stepTo(w, t0 + 0.2)
++			t.expect(w.Binder:Inspect().Reset.Sure).toBe(1)
++			t.expect(art.ImageTransparency).toBeLessThan(0.5)
++			-- Destroy leaves the visible values, never the rest pose (a later bind would read 1 as authored)
++			w.Binder:Destroy()
++			t.expect(art.ImageTransparency).toBe(0)
++			t.expect((art.Parent :: GuiObject).Visible).toBe(false)
++			w.Gui:Destroy()
+ 		end)
+ 		t.it("SURE? lets go after its 2 s window", function()
+ 			local w = world()
+@@ -542,8 +576,92 @@
+ 			s = w.Binder:Inspect()
+ 			t.expect(s.Device).toBe("Tablet")
+ 			t.expect(s.Layout.Canvas.Y).toBe(800)
++			destroy(w)
++		end)
++		-- 2026-11-05 (the lead's edit-mode pictures): E7's bump wrote the bind-time (board) counter sizes into the touch
++		-- layout's full-canvas Coins / Gems, the touch chips kept the import's Scale and squeezed their icons, and the
++		-- DAILY / RESET labels filled the whole tab height (RESET's pill hid its T)
++		t.it("board -> tablet: the counters keep the touch sizes through E7's bump", function()
++			local w = world()
++			open(w) -- the PC board first: the bump's base used to be recorded here only
++			local b = w.Binder
++			b:SetDevice("Tablet", Vector2.new(1024, 768))
++			stepFor(w, 0.2)
++			local G = b._layout.Geom
++			for key, want in { Coins = G.cur.coin, Gems = G.cur.gem } do
++				local icon = b:_boxOf(b.P[key .. "Icon"])
++				local amount = b:_boxOf(b.P[key .. "Amount"])
++				t.expect(icon.W).toBeCloseTo(want.icon[3], 0.5)
++				t.expect(icon.H).toBeCloseTo(want.icon[4], 0.5)
++				t.expect(amount.H).toBeCloseTo(want.num[4], 0.5)
++			end
++			-- a count-up bumps from the touch size and lands back on it
++			b:SetData(Fake.sampleView(w.Now[1]), 150000, 0, w.Now[1])
++			stepFor(w, 0.15)
++			t.expect(b:_boxOf(b.P.CoinsIcon).W).toBeLessThan(G.cur.coin.icon[3] * 1.2 + 0.5)
++			stepFor(w, 2)
++			t.expect(b:_boxOf(b.P.CoinsIcon).W).toBeCloseTo(G.cur.coin.icon[3], 0.5)
+ 			destroy(w)
+ 		end)
++		t.it("touch chips: square icons, the amount 4 px right of its icon (tablet, phone)", function()
++			local w = world()
++			open(w)
++			local b = w.Binder
++			for _, dev in { { "Tablet", Vector2.new(1024, 768) }, { "Phone", Vector2.new(844, 390) } } do
++				b:SetDevice(dev[1], dev[2])
++				stepFor(w, 0.2)
++				local fs = b._layout.Geom.row.chipFs
++				local seen = 0
++				for _, card in b._cards do
++					for _, chip in card.Chips do
++						local cf = chip.Frame :: GuiObject
++						if cf.Visible and chip.Icon ~= nil and chip.Amount ~= nil then
++							local ib = b:_boxOf(chip.Icon)
++							local ab = b:_boxOf(chip.Amount)
++							t.expect(ib.W / ib.H).toBeCloseTo(1, 0.02)
++							t.expect(ib.W).toBeCloseTo(23 * fs / 20, 0.5)
++							t.expect(ab.X - (ib.X + ib.W)).toBeCloseTo(4, 0.5)
++							t.expect(ab.Y + ab.H / 2).toBeCloseTo(ib.Y + ib.H / 2, 0.5)
++							seen += 1
++						end
++					end
++				end
++				t.expect(seen).toBeGreaterThan(10)
++			end
++			-- the board again: the import's square 23 px icons
++			b:SetDevice(nil, Vector2.new(1920, 1080))
++			stepFor(w, 0.2)
++			local card = b._byKey.Daily2
++			t.expect(card).never.toBeNil()
++			for _, chip in card.Chips do
++				local ib = b:_boxOf(chip.Icon)
++				t.expect(ib.W / ib.H).toBeCloseTo(1, 0.05)
++			end
++			destroy(w)
++		end)
++		t.it("touch: DAILY / RESET labels are one line of the plan's size, centred in the plan's box", function()
++			local w = world()
++			open(w)
++			local b = w.Binder
++			for _, dev in { { "Tablet", Vector2.new(1024, 768) }, { "Phone", Vector2.new(844, 390) } } do
++				b:SetDevice(dev[1], dev[2])
++				stepFor(w, 0.2)
++				local G = b._layout.Geom
++				for key, word in { Daily = "DAILY", Reset = "RESET" } do
++					local lab = G[string.lower(key)].lab
++					local got = b:_boxOf(b.P[key .. "Label"])
++					t.expect(got.H).toBeCloseTo(lab[5] * 1.155 * 1.155, 0.5)
++					t.expect(got.Y + got.H / 2).toBeCloseTo(lab[2] + lab[4] / 2, 0.5)
++					t.expect(got.X + got.W / 2).toBeCloseTo(lab[1] + lab[3] / 2, 0.5)
++					-- height-limited: TextScaled draws the plan's size, not the box width's
++					local tw = TextService:GetTextSize(word, math.floor(got.H), Enum.Font.FredokaOne, Vector2.new(1e5, 1e5)).X
++					t.expect(tw).toBeLessThan(got.W)
++				end
++				local sure = b:_boxOf(b.P.SureLabel)
++				t.expect(sure.H).toBeCloseTo(G.reset.lab[5] * 1.155 * 1.155, 0.5)
++			end
++			destroy(w)
++		end)
+ 		t.it("ultrawide pins the columns; a TV scales x0.92 and shows the glyphs", function()
+ 			local w = world()
+ 			w.Binder:SetDevice(nil, Vector2.new(2520, 1080))

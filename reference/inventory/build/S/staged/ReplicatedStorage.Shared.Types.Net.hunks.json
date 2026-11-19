@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "export type MarkSeenRequest = { Keys: { string } }\n\n",
+  "new_string": "export type MarkSeenRequest = { Keys: { string } }\n\n-- (2026-10-13, InkShot Inventory build, helper S) CrateService: open Count (1..CrateConfig.MaxOpen) crates of CrateId from\n-- the Inventory (lobby only), answered on Notify CrateResult. ConsumableService: use one ItemId\n-- (Shared/Config/ConsumableConfig; Slot = the weekly quest slot 1..3 for a Quest Reroll), answered on Notify UseItemResult.\nexport type OpenCrateRequest = { CrateId: string, Count: number }\nexport type UseItemRequest = { ItemId: string, Slot: number? }\n\n"
+ },
+ {
+  "old_string": "\nexport type PlayerDataSync = Player.ProfileView\n",
+  "new_string": "\n-- (2026-10-13, InkShot Inventory build) Notify Data of the Inventory, by Notify Kind (to the requesting player only):\n-- \"CrateResult\": the answer to a RequestOpenCrate. Ok = true: SessionId of the show (its Notify CrateShow went out just\n-- before), StartAt and End in server time (workspace:GetServerTimeNow()); End = StartAt + CrateMath.duration(Count, best,\n-- CrateId), the show's end (the results strip leaves 2 s later). Ok = false: Reason Unknown | NotInLobby | BadCount |\n-- NotEnough | Busy | Error, and the Notify's Text is the line to show.\nexport type CrateResult = {\n\tOk: boolean,\n\tReason: string?,\n\tCrateId: string?,\n\tCount: number?,\n\tSessionId: string?,\n\tStartAt: ServerTime?,\n\tEnd: ServerTime?,\n}\n-- \"UseItemResult\": the answer to a RequestUseItem. Until = the boost's new end (unix seconds, like ProfileView.Boosts);\n-- Slot = the rerolled quest slot. Reason Unknown | NotLoaded | NotEnough | Capped | NoSlot | QuestDone | NoQuests | Error\n-- (the Notify's Text is the line to show).\nexport type UseItemResult = { Ok: boolean, Reason: string?, ItemId: string?, Until: number?, Slot: number? }\n\nexport type PlayerDataSync = Player.ProfileView\n"
+ }
+]

@@ -1,0 +1,36 @@
+[
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.SplattedScreenV2",
+  "Base": 1204899497,
+  "After": 464156305,
+  "Swaps": [
+   [
+    "DeathScreenV2.Glints = GLINTS\n",
+    "DeathScreenV2.Glints = GLINTS\n-- (2026-11-14, round 6 item 0: the user's mid-round leave; DECISIONS_OVERNIGHT Round 6) true: when the respawn that dried\n-- LOBBY away does not come (RespawnFlow's timer cover gave up while the server holds the player, a refused RESPAWN NOW),\n-- LOBBY comes back (it pops in; lit once the lock is over); false = before 11-14: it stays gone for the rest of that\n-- death and every press on it is ignored without a sound\nDeathScreenV2.LobbyBack = true\n"
+   ],
+   [
+    "\tif self._lobbyGoneAt == nil and self._leavingAt == nil and self._respawning then\n\t\tself._lobbyGoneAt = now\n\tend\n",
+    "\tif self._lobbyGoneAt == nil and self._leavingAt == nil and self._respawning then\n\t\tself._lobbyGoneAt = now\n\telseif DeathScreenV2.LobbyBack == true and self._lobbyGoneAt ~= nil and self._leavingAt == nil and not self._respawning then\n\t\t-- (2026-11-14, round 6 item 0) no respawn came and the player is still splatted: LOBBY comes back\n\t\tself._lobbyGoneAt = nil\n\t\tself._lobbyFreeAt = now -- it pops in again\n\tend\n"
+   ]
+  ]
+ },
+ {
+  "Path": "ServerStorage.Tests.Audit.Hud.LeaveTiming.spec",
+  "Base": 1433845710,
+  "After": 3394439416,
+  "Swaps": [
+   [
+    "-- detached copies of the DeathScreenFinal template and an empty EquipScreen; the place is only read.\n",
+    "-- detached copies of the DeathScreenFinal template and an empty EquipScreen; the place is only read. (Later on 11-14) +\n-- a player held dead past the automatic respawn: SplattedScreenV2.LobbyBack brings LOBBY back once the cover gives up.\n"
+   ],
+   [
+    "local Ui = require(MatchHudFolder.Ui)\n",
+    "local Ui = require(MatchHudFolder.Ui)\nlocal RespawnFlow = require(MatchHudFolder.RespawnFlow)\nlocal CardV2 = require(MatchHudFolder.Screens.SplattedScreenV2) :: any\n"
+   ],
+   [
+    "\t\t\tcleanup(r)\n\t\t\tif not ok then\n\t\t\t\terror(problem, 0)\n\t\t\tend\n\t\tend)\n\tend)\nend\n",
+    "\t\t\tcleanup(r)\n\t\t\tif not ok then\n\t\t\t\terror(problem, 0)\n\t\t\tend\n\t\tend)\n\n\t\tt.it(\"held dead past the automatic respawn: when the timer cover gives up, LOBBY comes back and a press sends (off: it stays gone, the press is ignored)\", function()\n\t\t\tfor _, back in { true, false } do\n\t\t\t\tlocal was = CardV2.LobbyBack\n\t\t\t\tCardV2.LobbyBack = back\n\t\t\t\tlocal r = rig()\n\t\t\t\tt.expect(r).never.toBeNil()\n\t\t\t\tif r == nil then\n\t\t\t\t\tCardV2.LobbyBack = was\n\t\t\t\t\treturn\n\t\t\t\tend\n\t\t\t\tlocal ok, problem = pcall(function()\n\t\t\t\t\t-- a gun splat whose lock is long over; the automatic respawn is due now, but none comes (the server holds the\n\t\t\t\t\t-- player)\n\t\t\t\t\tlocal now = Workspace:GetServerTimeNow()\n\t\t\t\t\tr.Events:Fire(\"CombatantEliminated\", {\n\t\t\t\t\t\tVictimId = 1,\n\t\t\t\t\t\tKillerId = 2,\n\t\t\t\t\t\tKillerName = \"Bot\",\n\t\t\t\t\t\tWeaponId = \"InkSniper\",\n\t\t\t\t\t\tSourceKind = \"Weapon\",\n\t\t\t\t\t\tServerTime = now - 20,\n\t\t\t\t\t})\n\t\t\t\t\tr.Me:SetAttribute(ATTR.Alive, false)\n\t\t\t\t\tr.Me:SetAttribute(ATTR.RespawnReadyAt, now - 4)\n\t\t\t\t\tr.Me:SetAttribute(ATTR.RespawnAt, now + 0.1)\n\t\t\t\t\tfor _ = 1, 30 do\n\t\t\t\t\t\tframe(r)\n\t\t\t\t\tend\n\t\t\t\t\tt.expect(r.Hud:Inspect().Respawn.Phase).toBe(\"Covered\") -- the timer's cover (no splatter on a preview source)\n\t\t\t\t\tt.expect(lobbyOf(r).State).toBe(\"Gone\")\n\t\t\t\t\tfor _ = 1, math.ceil((RespawnFlow.TimerWait + 0.3) * 60) do\n\t\t\t\t\t\tframe(r)\n\t\t\t\t\tend\n\t\t\t\t\tt.expect(r.Hud:Inspect().Respawn.Phase).toBe(\"Dead\") -- it gave up: still splatted\n\t\t\t\t\tt.expect(r.Hud:PressDeathLobby()).toBe(true)\n\t\t\t\t\tif back then\n\t\t\t\t\t\tt.expect(sent(r)).toBe(1)\n\t\t\t\t\t\tframe(r)\n\t\t\t\t\t\tt.expect(lobbyOf(r).State).toBe(\"Leaving\")\n\t\t\t\t\telse\n\t\t\t\t\t\tt.expect(lobbyOf(r).State).toBe(\"Gone\") -- before 11-14: gone for the rest of that death\n\t\t\t\t\t\tt.expect(sent(r)).toBe(0) -- and the press ignored\n\t\t\t\t\tend\n\t\t\t\tend)\n\t\t\t\tcleanup(r)\n\t\t\t\tCardV2.LobbyBack = was\n\t\t\t\tif not ok then\n\t\t\t\t\terror(problem, 0)\n\t\t\t\tend\n\t\t\tend\n\t\t\tt.expect(CardV2.LobbyBack).toBe(true) -- the default: on (the user's \"fix it\")\n\t\tend)\n\tend)\nend\n"
+   ]
+  ]
+ }
+]

@@ -1,0 +1,451 @@
+<title>InkShot Gameplay Sounds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column; the sound list is a stack of "lanes" (a cue and its takes, like a mixer strip),
+   grouped by chapter, under a sticky filter bar. Ink-arcade palette: lime = yours, pink = theirs, cyan = sound. */
+:root {
+  --bg: #f3f4fa; --surface: #ffffff; --sunk: #e9ebf5; --ink: #171a33; --muted: #5a6082; --line: #dcdfee;
+  --lime: #4f8f00; --lime-soft: #e6f5cc; --pink: #d81f74; --pink-soft: #fde2ee;
+  --cyan: #0a7fb4; --cyan-soft: #ddf2fc; --amber: #a86e00; --amber-soft: #fbefd2; --grey-soft: #eceef5;
+  --wave: #8a91b8; --wave-on: #171a33; --focus: #2f63ff;
+  --display: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1023; --surface: #171a33; --sunk: #121429; --ink: #eef0ff; --muted: #a3a9cc; --line: #2a2e52;
+    --lime: #b6f23a; --lime-soft: #26330d; --pink: #ff5aa8; --pink-soft: #3a1630;
+    --cyan: #5ac8ff; --cyan-soft: #10304a; --amber: #ffd63c; --amber-soft: #3a3110; --grey-soft: #23264a;
+    --wave: #5b628f; --wave-on: #eef0ff; --focus: #8fb0ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1023; --surface: #171a33; --sunk: #121429; --ink: #eef0ff; --muted: #a3a9cc; --line: #2a2e52;
+  --lime: #b6f23a; --lime-soft: #26330d; --pink: #ff5aa8; --pink-soft: #3a1630;
+  --cyan: #5ac8ff; --cyan-soft: #10304a; --amber: #ffd63c; --amber-soft: #3a3110; --grey-soft: #23264a;
+  --wave: #5b628f; --wave-on: #eef0ff; --focus: #8fb0ff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; display: grid; gap: 48px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.02; }
+h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.1; }
+h3 { font-size: 21px; line-height: 1.2; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.eyebrow { font: 800 12px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 20px; min-width: 0; }
+a { color: var(--cyan); }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* hero */
+.hero { display: grid; gap: 18px; }
+.hero .lede { font-size: 18px; color: var(--muted); }
+.stats { display: flex; flex-wrap: wrap; gap: 10px 22px; font-variant-numeric: tabular-nums; }
+.stats span { display: inline-flex; gap: 6px; align-items: baseline; }
+.stats b { font: 600 24px/1 var(--display); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 4px; }
+.step .n { font: 600 14px/1 var(--display); color: var(--lime); }
+
+/* videos */
+.vids { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.vid { display: grid; gap: 8px; min-width: 0; }
+.vid video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; display: block; }
+.vid .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vid h3 { font-size: 18px; }
+
+/* status chips */
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 800 11px/1 var(--body); letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.chip.Replace { background: var(--cyan-soft); color: var(--cyan); }
+.chip.New { background: var(--lime-soft); color: var(--lime); }
+.chip.Wire { background: var(--amber-soft); color: var(--amber); }
+.chip.Keep { background: var(--grey-soft); color: var(--muted); }
+.chip.mine { background: var(--pink-soft); color: var(--pink); }
+
+/* toolbar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.cats button { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font: 600 14px/1 var(--display); cursor: pointer; white-space: nowrap; }
+.cats button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.tools input[type=search] { flex: 1 1 220px; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; }
+.tools select { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; }
+.save { font-size: 14px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.save i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.save.ok i { background: var(--lime); }
+.save.bad i { background: var(--pink); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-weight: 700; }
+
+/* lanes */
+.group { display: grid; gap: 10px; }
+.group > header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.group > header .muted { font-size: 14px; }
+.lane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px 22px; }
+.lane.changed { border-color: var(--pink); }
+.lane .head { display: grid; gap: 5px; min-width: 0; align-content: start; }
+.lane .name { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lane .name code { font: 600 17px/1.2 var(--mono); overflow-wrap: anywhere; }
+.lane .moment { font-weight: 700; }
+.lane .hook { font: 12.5px/1.45 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.lane .note { font-size: 14px; color: var(--pink); }
+.lane details { font-size: 14px; color: var(--muted); }
+.lane summary { cursor: pointer; font-weight: 700; }
+.takes { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.take { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; background: var(--sunk); border-radius: 12px; padding: 5px 10px 5px 5px; }
+.take.on { box-shadow: inset 0 0 0 2px var(--lime); }
+.play { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); display: grid; place-items: center; cursor: pointer; }
+.play svg { width: 14px; height: 14px; fill: currentColor; }
+.wave { height: 28px; width: 100%; display: block; }
+.wave rect { fill: var(--wave); }
+.take.playing .wave rect { fill: var(--wave-on); }
+.take .len { font: 12px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.use { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.use input { width: 18px; height: 18px; accent-color: var(--lime); }
+.acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border-top: 1px dashed var(--line); padding-top: 10px; }
+.acts label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 700; cursor: pointer; }
+.acts input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--pink); }
+.acts input[type=text] { flex: 1 1 220px; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 7px 10px; font-size: 14px; }
+.acts .vlink { font-size: 13px; color: var(--muted); }
+.empty { padding: 24px; text-align: center; color: var(--muted); }
+
+/* plan sections */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 6px; align-content: start; }
+.card h3 { font-size: 18px; }
+.card p { font-size: 15px; color: var(--muted); }
+ol.build { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: b; }
+ol.build li { counter-increment: b; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+ol.build li::before { content: counter(b); font: 600 22px/1 var(--display); color: var(--lime); }
+ol.build b { display: block; }
+.dec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 10px; }
+.dec .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.dec .id { font: 600 15px/1 var(--display); color: var(--pink); }
+.dec .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.dec .opts label { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; font-weight: 700; font-size: 14px; background: var(--bg); }
+.dec .opts label:has(input:checked) { border-color: var(--lime); background: var(--lime-soft); }
+.dec .opts input { accent-color: var(--lime); }
+.dec .star { color: var(--amber); }
+.decs { display: grid; gap: 12px; }
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.table table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.table th, .table td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table th { font: 800 12px/1.2 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.table td code { font: 13px/1.4 var(--mono); }
+footer { font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) {
+  .lane { grid-template-columns: minmax(0, 1fr); }
+  .take { grid-template-columns: 38px minmax(0, 1fr) auto; }
+  .take .len { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">WIP place · Night X Liam · sound plan · 2026-10-30</span>
+    <h1>InkShot Gameplay Sounds</h1>
+    <p class="lede">Every sound moment in a match, from the first shot to the results, with a new sound made for it in ElevenLabs. Watch the videos to hear each sound where it plays, then listen through the list, tick the takes you want and mark anything to redo. Your picks save to this page.</p>
+    <div class="stats">
+      <span><b>{{CUES}}</b> sound moments</span>
+      <span><b>{{SOUNDS}}</b> sounds in the plan</span>
+      <span><b>{{TAKES}}</b> takes to choose from</span>
+      <span><b>{{REPLACE}}</b> replace today's sounds</span>
+      <span><b>{{NEW}}</b> new moments</span>
+      <span><b>{{VIDEOS}}</b> videos</span>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="n">Watch</span><span>Each video plays the moments of one part of the game with the new sounds. A pill names every sound as it plays.</span></div>
+      <div class="step"><span class="n">Listen and tick</span><span>The ticked takes are in the plan. Untick, tick another take, or mark Redo with a note.</span></div>
+      <div class="step"><span class="n">Decide</span><span>Answer the 10 decisions near the end, then tell Claude to apply your picks.</span></div>
+    </div>
+  </header>
+
+  <section id="videos" aria-labelledby="h-videos">
+    <h2 id="h-videos">The videos</h2>
+    <div class="vids" id="vids"></div>
+  </section>
+
+  <section id="sounds" aria-labelledby="h-sounds">
+    <h2 id="h-sounds">Every sound</h2>
+    <p class="muted"><span class="chip Replace">New sound</span> replaces a sound the game plays today. <span class="chip New">New cue</span> is a moment that was silent and needs a small code hook. <span class="chip Wire">Wired up</span> existed but never played. <span class="chip Keep">Kept</span> stays your earlier pick. A pink border marks a sound you changed.</p>
+    <div class="bar">
+      <div class="cats" id="cats" role="group" aria-label="Chapters"></div>
+      <div class="tools">
+        <input type="search" id="q" placeholder="Search sounds, moments or code" aria-label="Search sounds">
+        <select id="f" aria-label="Show">
+          <option value="all">All sounds</option>
+          <option value="Replace">New sounds only</option>
+          <option value="New">New cues only</option>
+          <option value="mine">Changed by you</option>
+        </select>
+        <button class="btn" id="copy" type="button">Copy my picks</button>
+        <span class="save" id="save"><i></i><span>Connecting…</span></span>
+      </div>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section id="plan" aria-labelledby="h-plan">
+    <h2 id="h-plan">Getting them into the game</h2>
+    <p class="muted">Nothing in the game changes until you say go. These are the steps after your picks.</p>
+    <ol class="build" id="build"></ol>
+    <div class="table"><table>
+      <thead><tr><th>Sheet</th><th>Sounds</th><th>What it holds</th></tr></thead>
+      <tbody id="sheets"></tbody>
+    </table></div>
+  </section>
+
+  <section id="decisions" aria-labelledby="h-dec">
+    <h2 id="h-dec">Decisions</h2>
+    <p class="muted"><span class="star">★</span> marks my recommendation. Nothing is chosen until you pick.</p>
+    <div class="decs" id="decs"></div>
+  </section>
+
+  <section id="checked" aria-labelledby="h-check">
+    <h2 id="h-check">What I double-checked</h2>
+    <div class="cards" id="check"></div>
+    <h3>Kept from your earlier picks</h3>
+    <div class="cards" id="kept"></div>
+  </section>
+
+  <footer>Sounds made with ElevenLabs (eleven_text_to_sound_v2). Files and tools: <code>reference/gameplay_sfx/</code> in the project.</footer>
+</div>
+
+<script>
+const DATA = /*DATA*/null;
+const CAT = Object.fromEntries(DATA.cats.map((c) => [c.key, c.title]));
+const STATUS = { Replace: "New sound", New: "New cue", Wire: "Wired up", Keep: "Kept" };
+const byId = Object.fromEntries(DATA.cues.map((c) => [c.id, c]));
+const state = { review: {}, decisions: {}, cat: "all", q: "", f: "all" };
+let db = null;
+try { const s = JSON.parse(localStorage.getItem("inkshot-sfx-ui") || "{}"); if (s.cat) state.cat = s.cat; } catch (e) {}
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, kids = []) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") n.textContent = v; else if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const k of [].concat(kids)) if (k != null) n.append(k);
+  return n;
+};
+const svgNS = "http://www.w3.org/2000/svg";
+function waveSvg(w) {
+  const s = document.createElementNS(svgNS, "svg"); s.setAttribute("viewBox", `0 0 ${w.length * 4} 28`); s.setAttribute("preserveAspectRatio", "none"); s.setAttribute("class", "wave"); s.setAttribute("aria-hidden", "true");
+  [...w].forEach((ch, i) => { const h = 3 + (+ch / 9) * 24; const r = document.createElementNS(svgNS, "rect"); r.setAttribute("x", i * 4); r.setAttribute("y", (28 - h) / 2); r.setAttribute("width", 2.6); r.setAttribute("height", h); r.setAttribute("rx", 1.3); s.append(r); });
+  return s;
+}
+const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
+const STOP = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>';
+
+// ---------------------------------------------------------------- review state
+function current(id) {
+  const c = byId[id], r = state.review[id] || {};
+  return { use: Array.isArray(r.use) ? r.use : c.use, redo: !!r.redo, note: r.note || "" };
+}
+function changed(id) {
+  const c = byId[id], cur = current(id);
+  return cur.redo || cur.note !== "" || [...cur.use].sort().join() !== [...c.use].sort().join();
+}
+const queues = {};
+function save(path, body) {
+  const key = path.join("/");
+  if (!db) { try { localStorage.setItem("inkshot-sfx-" + key, JSON.stringify(body)); } catch (e) {} return; }
+  queues[key] = (queues[key] || Promise.resolve()).then(() => db.collection(path[0]).doc(path[1]).set({ ...body, at: new Date().toISOString() }))
+    .then(() => setSave("ok", "Saved to this page"))
+    .catch((e) => { setSave("bad", e && e.code === "invalid_argument" ? "You can't save here; use Copy my picks" : "Not saved; try again or use Copy my picks"); });
+}
+function setReview(id, patch) {
+  const next = { ...current(id), ...patch };
+  state.review[id] = next;
+  save(["review", id], { use: next.use, redo: next.redo, note: next.note });
+  refreshLane(id); counts();
+}
+function setSave(kind, text) { const s = $("#save"); s.className = "save " + kind; s.lastChild.textContent = text; }
+
+// ---------------------------------------------------------------- audio
+const audio = new Audio(); let playingBtn = null;
+audio.addEventListener("ended", stopUi); audio.addEventListener("pause", stopUi);
+function stopUi() { if (playingBtn) { playingBtn.innerHTML = PLAY; playingBtn.closest(".take").classList.remove("playing"); playingBtn.setAttribute("aria-label", playingBtn.dataset.label); playingBtn = null; } }
+function play(btn, src) {
+  if (playingBtn === btn) { audio.pause(); return; }
+  audio.pause(); stopUi();
+  audio.src = src; audio.currentTime = 0;
+  audio.play().then(() => { playingBtn = btn; btn.innerHTML = STOP; btn.closest(".take").classList.add("playing"); btn.setAttribute("aria-label", "Stop"); }).catch(() => {});
+}
+
+// ---------------------------------------------------------------- render
+function lane(c) {
+  const cur = current(c.id);
+  const takes = el("div", { class: "takes" });
+  for (const t of c.takes) {
+    const src = `a/${c.id}__t${t.k}.mp4`;
+    const label = `Play ${c.id} take ${t.k}`;
+    const btn = el("button", { class: "play", type: "button", "aria-label": label, "data-label": label });
+    btn.innerHTML = PLAY; btn.addEventListener("click", () => play(btn, src));
+    const box = el("input", { type: "checkbox", id: `use-${c.id}-${t.k}` });
+    box.checked = cur.use.includes(t.k);
+    box.addEventListener("change", () => {
+      const use = new Set(current(c.id).use); box.checked ? use.add(t.k) : use.delete(t.k);
+      setReview(c.id, { use: [...use].sort((a, b) => a - b) });
+    });
+    takes.append(el("div", { class: "take" + (box.checked ? " on" : ""), "data-k": t.k }, [
+      btn, waveSvg(t.w), el("span", { class: "len", text: `${t.len.toFixed(2)} s${c.loop ? " loop" : ""}` }),
+      el("label", { class: "use", for: box.id }, [box, document.createTextNode(`Take ${t.k}`)]),
+    ]));
+  }
+  const redo = el("input", { type: "checkbox", id: `redo-${c.id}` }); redo.checked = cur.redo;
+  redo.addEventListener("change", () => setReview(c.id, { redo: redo.checked }));
+  const note = el("input", { type: "text", id: `note-${c.id}`, placeholder: "Note (what to change)", "aria-label": `Note for ${c.id}` }); note.value = cur.note;
+  let timer = null;
+  note.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { if (note.value !== current(c.id).note) setReview(c.id, { note: note.value }); }, 700); });
+  const head = el("div", { class: "head" }, [
+    el("div", { class: "name" }, [el("code", { text: c.id }), el("span", { class: "chip " + c.status, text: STATUS[c.status] }),
+      c.variants > 1 ? el("span", { class: "chip Keep", text: `${c.variants} variations` }) : null,
+      el("span", { class: "chip mine", text: "Changed", hidden: !changed(c.id) || null })]),
+    el("span", { class: "moment", text: c.moment }),
+    el("span", { class: "hook", text: c.hook }),
+    c.note ? el("span", { class: "note", text: c.note }) : null,
+    el("details", {}, [el("summary", { text: "What was asked for" }), el("p", { text: c.prompt })]),
+  ]);
+  const acts = el("div", { class: "acts" }, [
+    el("label", { for: redo.id }, [redo, document.createTextNode("Redo")]), note,
+    c.video ? el("a", { class: "vlink", href: "#v-" + c.video, text: "In the video ↑" }) : null,
+  ]);
+  return el("article", { class: "lane" + (changed(c.id) ? " changed" : ""), id: "c-" + c.id }, [head, takes, acts]);
+}
+function refreshLane(id) {
+  const node = document.getElementById("c-" + id); if (!node) return;
+  const cur = current(id);
+  node.classList.toggle("changed", changed(id));
+  const mine = node.querySelector(".chip.mine"); if (mine) mine.hidden = !changed(id);
+  node.querySelectorAll(".take").forEach((t) => { const k = +t.dataset.k, b = t.querySelector("input"); const on = cur.use.includes(k); if (document.activeElement !== b) b.checked = on; t.classList.toggle("on", on); });
+  const r = node.querySelector(`#redo-${CSS.escape(id)}`); if (r && document.activeElement !== r) r.checked = cur.redo;
+  const n = node.querySelector(`#note-${CSS.escape(id)}`); if (n && document.activeElement !== n) n.value = cur.note;
+}
+function matches(c) {
+  if (state.cat !== "all" && c.cat !== state.cat) return false;
+  if (state.f === "mine" && !changed(c.id)) return false;
+  if (state.f === "Replace" && c.status !== "Replace") return false;
+  if (state.f === "New" && !(c.status === "New" || c.status === "Wire")) return false;
+  if (state.q) { const q = state.q.toLowerCase(); return (c.id + " " + c.moment + " " + c.hook + " " + c.prompt).toLowerCase().includes(q); }
+  return true;
+}
+function renderList() {
+  const list = $("#list"); list.replaceChildren();
+  let shown = 0;
+  for (const cat of DATA.cats) {
+    const items = DATA.cues.filter((c) => c.cat === cat.key && matches(c));
+    if (!items.length) continue;
+    shown += items.length;
+    const total = DATA.cues.filter((c) => c.cat === cat.key).length;
+    list.append(el("div", { class: "group" }, [
+      el("header", {}, [el("h3", { text: cat.title }), el("span", { class: "muted", text: `${items.length} of ${total}` })]),
+      ...items.map(lane),
+    ]));
+  }
+  if (!shown) list.append(el("p", { class: "empty", text: "No sounds match. Clear the search or pick All sounds." }));
+}
+function renderCats() {
+  const box = $("#cats"); box.replaceChildren();
+  const all = [{ key: "all", title: "All chapters" }, ...DATA.cats];
+  for (const c of all) {
+    const short = c.key === "all" ? c.title : c.title.replace(/^\d+\.\s*/, "").split(":")[0].split(" (")[0];
+    box.append(el("button", { type: "button", "aria-pressed": String(state.cat === c.key), text: short, onclick: () => {
+      state.cat = c.key; try { localStorage.setItem("inkshot-sfx-ui", JSON.stringify({ cat: c.key })); } catch (e) {}
+      renderCats(); renderList();
+    } }));
+  }
+}
+function counts() {
+  const n = DATA.cues.filter((c) => changed(c.id)).length;
+  $("#f").options[3].textContent = n ? `Changed by you (${n})` : "Changed by you";
+}
+function renderVideos() {
+  const box = $("#vids");
+  if (!DATA.videos.length) { box.append(el("p", { class: "muted", text: "Videos are still rendering." })); return; }
+  for (const v of DATA.videos) {
+    const vid = el("video", { controls: "", preload: "none", poster: `v/${v.name}.jpg`, src: `v/${v.name}.mp4`, playsinline: "" });
+    box.append(el("div", { class: "vid", id: "v-" + v.name }, [vid,
+      el("h3", { text: v.title }),
+      el("div", { class: "meta" }, [el("span", { text: `${v.count} sounds` }), el("span", { text: `${Math.floor(v.dur / 60)}:${String(Math.round(v.dur % 60)).padStart(2, "0")}` })])]));
+  }
+}
+function renderDecisions() {
+  const box = $("#decs");
+  for (const d of DATA.decisions) {
+    const cur = state.decisions[d.id] || {};
+    const opts = el("div", { class: "opts", role: "radiogroup", "aria-label": d.title });
+    for (const [val, label, star] of d.options) {
+      const r = el("input", { type: "radio", name: "dec-" + d.id, id: `dec-${d.id}-${val}`, value: val });
+      r.checked = cur.choice === val;
+      r.addEventListener("change", () => { state.decisions[d.id] = { ...(state.decisions[d.id] || {}), choice: val }; save(["decisions", d.id], { choice: val, note: state.decisions[d.id].note || "" }); });
+      const lab = el("label", { for: r.id }, [r, document.createTextNode(label)]);
+      if (star) lab.append(el("span", { class: "star", text: "★", "aria-label": "recommended" }));
+      opts.append(lab);
+    }
+    box.append(el("div", { class: "dec", id: "d-" + d.id }, [
+      el("div", { class: "top" }, [el("span", { class: "id", text: d.id }), el("h3", { text: d.title })]),
+      el("p", { class: "muted", text: d.why }), opts]));
+  }
+}
+function refreshDecisions() {
+  for (const d of DATA.decisions) { const c = state.decisions[d.id]; if (!c) continue; const r = document.getElementById(`dec-${d.id}-${c.choice}`); if (r) r.checked = true; }
+}
+function renderPlan() {
+  const b = $("#build"); for (const [t, d] of DATA.build) b.append(el("li", {}, [el("div", {}, [el("b", { text: t }), el("span", { class: "muted", text: d })])]));
+  const s = $("#sheets");
+  DATA.cats.forEach((c, i) => {
+    const items = DATA.cues.filter((x) => x.cat === c.key);
+    s.append(el("tr", {}, [el("td", {}, [el("code", { text: `${String(i + 1).padStart(2, "0")}_${c.key}` })]), el("td", { text: String(items.reduce((a, x) => a + x.use.length, 0)) }), el("td", { text: c.title.replace(/^\d+\.\s*/, "") })]));
+  });
+  for (const [t, d] of DATA.checked) $("#check").append(el("div", { class: "card" }, [el("h3", { text: t }), el("p", { text: d })]));
+  for (const [t, d] of DATA.kept) $("#kept").append(el("div", { class: "card" }, [el("h3", { text: t }), el("p", { text: d })]));
+}
+function summary() {
+  const lines = ["InkShot sound picks"];
+  for (const c of DATA.cues) {
+    if (!changed(c.id)) continue; const cur = current(c.id);
+    lines.push(`${c.id}: takes ${cur.use.join(", ") || "none"}${cur.redo ? ", REDO" : ""}${cur.note ? ` (${cur.note})` : ""}`);
+  }
+  for (const d of DATA.decisions) { const c = state.decisions[d.id]; if (c && c.choice) lines.push(`${d.id} ${d.title}: ${d.options.find((o) => o[0] === c.choice)?.[1] || c.choice}`); }
+  if (lines.length === 1) lines.push("No changes: use the plan as it is.");
+  return lines.join("\n");
+}
+$("#copy").addEventListener("click", () => {
+  const text = summary(); const btn = $("#copy");
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy my picks"), 1600); })
+    .catch(() => { const ta = el("textarea", { rows: 8, style: "width:100%", "aria-label": "Your picks" }); ta.value = text; btn.after(ta); ta.select(); });
+});
+$("#q").addEventListener("input", (e) => { state.q = e.target.value.trim(); renderList(); });
+$("#f").addEventListener("change", (e) => { state.f = e.target.value; renderList(); });
+
+renderVideos(); renderCats(); renderList(); renderPlan(); renderDecisions(); counts();
+
+// ---------------------------------------------------------------- db (saved picks)
+(async () => {
+  const timer = setTimeout(() => setSave("bad", "Can't reach saved picks yet"), 10000);
+  try { db = window.claude && (await window.claude.use("db")); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); setSave("bad", "Saving isn't available here; use Copy my picks"); return; }
+  const done = () => { clearTimeout(timer); setSave("ok", "Picks save to this page"); };
+  db.collection("review").onSnapshot((snap) => {
+    for (const d of snap.docs) { const v = d.data(); if (v) state.review[d.id] = v; }
+    if (!snap.metadata.fromCache) done();
+    DATA.cues.forEach((c) => refreshLane(c.id)); counts();
+  }, () => { clearTimeout(timer); setSave("bad", "Saved picks can't load; use Copy my picks"); });
+  db.collection("decisions").onSnapshot((snap) => {
+    for (const d of snap.docs) { const v = d.data(); if (v) state.decisions[d.id] = v; }
+    refreshDecisions();
+  }, () => {});
+})();
+</script>

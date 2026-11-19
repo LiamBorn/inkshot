@@ -1,0 +1,56 @@
+--- LobbyLayout.spec.before.lua	2026-10-05 22:19:06
++++ LobbyLayout.spec.lua	2026-10-05 22:14:43
+@@ -129,7 +129,7 @@
+ 	t.describe("lobby layout", function()
+ 		t.it("the lobby screen (side buttons, SPAWN, settings, notice) fits every screen, clear of the top bar", function()
+ 			local gui = clone("LobbyScreen") :: ScreenGui
+-			local close = clone("LoadoutScreen") :: ScreenGui
++			local close = clone("WeaponShopScreen") :: ScreenGui -- (Group 357) the close art now comes from the shop
+ 			local binder = LobbyScreen.new(gui, {
+ 				Open = function() end,
+ 				Deploy = function() end,
+@@ -174,9 +174,34 @@
+ 			t.expect(problems).toEqual({})
+ 		end)
+ 
+-		t.it("fitTopbar moves just the top elements down on a PC screen, the whole content on a phone", function()
++		t.it("(Group 357) the loadout screen's whole content moves below the top bar; its bottom edge stays", function()
++			-- its title and coin rows sit under the bar in Figma, the cards right below them: the content moves
++			-- (a centre-anchored Screen root: the position moves by the part of the shrink above the anchor)
+ 			local gui = clone("LoadoutScreen") :: ScreenGui
+ 			local root = gui:FindFirstChild("Screen") :: GuiObject
++			local authoredPos, authoredSize = root.Position, root.Size
++			for _, size in { Vector2.new(1920, 1080), Vector2.new(750, 369) } do
++				root.Position, root.Size = authoredPos, authoredSize
++				local beforePos, beforeSize = Layout.rect(root, Vector2.zero, size)
++				local stop = Common.fitTopbar(fakeGui(Vector2.zero, size, TOPBAR), root, {}, function(): number
++					return TOPBAR
++				end)
++				local pos, extent = Layout.rect(root, Vector2.zero, size)
++				t.expect(pos.Y >= TOPBAR + Layout.TopbarMargin - 0.5).toBe(true)
++				t.expect(math.abs(pos.Y + extent.Y - (beforePos.Y + beforeSize.Y)) <= 0.5).toBe(true)
++				stop()
++			end
++			gui:Destroy()
++		end)
++
++		-- (Group 357) the live loadout screen has no close button: this check uses the Group 326 screen parked in
++		-- StarterGui.UI.Drafts (its close button reaches under the bar; its tall loadouts panel does on a phone)
++		local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
++		local drafts = if folder ~= nil then folder:FindFirstChild("Drafts") else nil
++		local previous = if drafts ~= nil then drafts:FindFirstChild("LoadoutScreen_Group326") else nil
++		if previous ~= nil and previous:IsA("ScreenGui") then t.it("fitTopbar moves just the top elements down on a PC screen, the whole content on a phone", function()
++			local gui = ScreenCloner.CloneScreen(previous, nil, 40)
++			local root = gui:FindFirstChild("Screen") :: GuiObject
+ 			local button = Common.find(gui, "Screen.CloseBtn") :: GuiObject
+ 			local authoredButton, authoredRoot = button.Position, root.Position
+ 			local inset = TOPBAR
+@@ -206,7 +231,7 @@
+ 			t.expect(Layout.topbarOffset(80, 58)).toBe(0)
+ 			t.expect(Layout.topbarOffset(40, 58)).toBe(24)
+ 			gui:Destroy()
+-		end)
++		end) end
+ 
+ 		t.it("the side buttons always come home in the idle lobby (an exit cut short never leaves them out)", function()
+ 			local gui = clone("LobbyScreen") :: ScreenGui

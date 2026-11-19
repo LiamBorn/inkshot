@@ -1,0 +1,37 @@
+--- before/AvatarPool.lua	2026-11-06 22:28:47
++++ after/AvatarPool.lua	2026-11-06 22:38:09
+@@ -25,6 +25,9 @@
+ 	Every description is handed out once (Take / TakeAsync, with the id of the user it came from: for
+ 	AvatarUserId thumbnails, never for names). `Accept(userId)` is asked before a request and again at
+ 	hand-out time (a user who joined the server, a friend whose human left): refused entries are dropped.
++	(2026-11-06, live audit) `Vet`, when given, runs on every fetched look that isn't blank, before it is
++	compared or pooled. AvatarService's AssetVetting uses it to remove broken catalog items. It runs in
++	this background loop, never on a bot's spawn path. A look it leaves blank is skipped.
+ 	The fetcher, random source and wait function are injectable (deterministic specs).
+ ]]
+ 
+@@ -54,6 +57,7 @@
+ 	NextId: (() -> number?)?, -- (Chat 36) candidate ids instead of random ones; nil = none right now
+ 	Accept: ((userId: number) -> boolean)?, -- (Chat 36) may this user's look be fetched / handed out?
+ 	Registry: Registry?, -- (Chat 36) shared with other pools (default: a private one)
++	Vet: ((description: HumanoidDescription) -> ())?, -- (2026-11-06) removes broken items in place (may yield)
+ }
+ 
+ export type Stats = {
+@@ -284,6 +288,16 @@
+ 			stats.Blank += 1
+ 			description:Destroy()
+ 			return false
++		end
++		-- (2026-11-06, live audit) broken items leave the look before it is compared or pooled
++		local vet = options.Vet
++		if vet ~= nil then
++			vet(description)
++			if AvatarPool.isBlank(description) then
++				stats.Blank += 1
++				description:Destroy()
++				return false
++			end
+ 		end
+ 		local outfit = AvatarPool.outfit(description)
+ 		if countWearer(outfit, id) >= 2 and not common[outfit] then

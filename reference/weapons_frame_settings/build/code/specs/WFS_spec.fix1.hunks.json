@@ -1,0 +1,38 @@
+[
+ {
+  "old_string": "\t  * the template: the new parts (cards' faces + badge, the name's tier looks, the pill hints), their switches\n\t    (GunSlots CardLook = \"Frames\", WeaponName GradientFit, KeyBar HintLook = \"Pills\"), the old parts' spots kept\n\t    (GunSlots, WeaponName, the key row's right edge and 31 px height), AnchorPoint 0.5 (G's LightClip / Light aside);\n\t  * GameplayHUDNew.Cards on it: tier paint, the 144 / 115 sizes, a switch's cross-fade, the badge in the corner, a",
+  "new_string": "\t  * the template: the new parts (cards' faces + badge, the name's tier looks, the pill hints), their switches\n\t    (GunSlots CardLook = \"Frames\", WeaponName GradientFit, KeyBar HintLook = \"Pills\"), the old parts' boxes kept\n\t    (GunSlots, WeaponName, the KeyBar: 31 px pills on the old row's centre line and right edge), AnchorPoint 0.5 (G's\n\t    LightClip / Light aside);\n\t  * GameplayHUDNew.Cards on it: tier paint, the 144 / 115 sizes, a switch's cross-fade, the badge in the corner, a"
+ },
+ {
+  "old_string": "end\n-- a hint button's right edge in the bar's design px (its centre + half its width)",
+  "new_string": "end\n-- the KeyBar's design width (the old row's box: its right edge is the row's)\nlocal function barW(r: Rig): number\n\treturn find(r.Screen, \"KeyBar\"):GetAttribute(\"DesignW\")\nend\n-- a hint button's right edge in the bar's design px (its centre + half its width)"
+ },
+ {
+  "old_string": "\tlocal b = button(r, name)\n\tlocal W = find(r.Screen, \"KeyBar\"):GetAttribute(\"DesignW\")\n\treturn b.Position.X.Scale * W + b.Size.X.Scale * W / 2",
+  "new_string": "\tlocal b = button(r, name)\n\tlocal W = barW(r)\n\treturn b.Position.X.Scale * W + b.Size.X.Scale * W / 2"
+ },
+ {
+  "old_string": "\t\t\tt.expect(bar:GetAttribute(\"HintLook\")).toBe(\"Pills\")\n\t\t\tt.expect(bar:GetAttribute(\"DesignW\")).toBe(720)\n\t\t\tt.expect(bar:GetAttribute(\"DesignH\")).toBeCloseTo(41 * K, 1e-3)\n\t\t\tfor _, name in { \"SettingsBtn\", \"BoardBtn\", \"GrenadeBtn\", \"LobbyBtn\" } do",
+  "new_string": "\t\t\tt.expect(bar:GetAttribute(\"HintLook\")).toBe(\"Pills\")\n\t\t\tt.expect(bar:GetAttribute(\"DesignW\")).toBeCloseTo(bar.Size.X.Scale * 1920, 1e-3)\n\t\t\tt.expect(bar:GetAttribute(\"DesignH\")).toBeCloseTo(31, 1e-3)\n\t\t\tfor _, name in { \"SettingsBtn\", \"BoardBtn\", \"GrenadeBtn\", \"LobbyBtn\" } do"
+ },
+ {
+  "old_string": "\n\t\tt.it(\"keeps the old parts' spots: GunSlots and WeaponName boxes, the key row's right edge and 31 px pills\", function()\n\t\t\tlocal source, classic = framesTemplate(), classicTemplate()",
+  "new_string": "\n\t\tt.it(\"keeps the old parts' boxes: GunSlots, WeaponName, the KeyBar (31 px pills on its centre line, its right edge)\", function()\n\t\t\tlocal source, classic = framesTemplate(), classicTemplate()"
+ },
+ {
+  "old_string": "\t\t\tend\n\t\t\tfor _, path in { \"Screen.GunSlots\", \"Screen.GunSlots.WeaponName\", \"Screen.GunSlots.Slot1\", \"Screen.GunSlots.Slot3\" } do\n\t\t\t\tt.expect(find(source, path).Position).toEqual(find(classic, path).Position)",
+  "new_string": "\t\t\tend\n\t\t\tfor _, path in { \"Screen.GunSlots\", \"Screen.GunSlots.WeaponName\", \"Screen.GunSlots.Slot1\", \"Screen.GunSlots.Slot3\", \"Screen.KeyBar\" } do\n\t\t\t\tt.expect(find(source, path).Position).toEqual(find(classic, path).Position)"
+ },
+ {
+  "old_string": "\t\t\tt.expect(x[1] < x[2] and x[2] < x[3] and x[3] < x[4]).toBe(true)\n\t\t\tt.expect(rightEdge(r, \"LobbyBtn\")).toBeCloseTo(720, 0.05)\n\t\t\t-- (H6) a pad: Leaderboard / Lobby fold, Settings shows its pad button (wider), both slide to the right edge",
+  "new_string": "\t\t\tt.expect(x[1] < x[2] and x[2] < x[3] and x[3] < x[4]).toBe(true)\n\t\t\tt.expect(rightEdge(r, \"LobbyBtn\")).toBeCloseTo(barW(r), 0.05)\n\t\t\t-- (H6) a pad: Leaderboard / Lobby fold, Settings shows its pad button (wider), both slide to the right edge"
+ },
+ {
+  "old_string": "\t\t\tt.expect(i.Keys.SettingsBtn.W > 120 * K + 1).toBe(true) -- MENU is wider than K\n\t\t\tt.expect(rightEdge(r, \"GrenadeBtn\")).toBeCloseTo(720, 0.5)\n\t\t\tt.expect(rightEdge(r, \"SettingsBtn\")).toBeCloseTo(720 - i.Keys.GrenadeBtn.W - 16 * K, 0.5)\n\t\t\tstep(r, 1.5, \"KeyboardMouse\")",
+  "new_string": "\t\t\tt.expect(i.Keys.SettingsBtn.W > 120 * K + 1).toBe(true) -- MENU is wider than K\n\t\t\tt.expect(rightEdge(r, \"GrenadeBtn\")).toBeCloseTo(barW(r), 0.5)\n\t\t\tt.expect(rightEdge(r, \"SettingsBtn\")).toBeCloseTo(barW(r) - i.Keys.GrenadeBtn.W - 16 * K, 0.5)\n\t\t\tstep(r, 1.5, \"KeyboardMouse\")"
+ },
+ {
+  "old_string": "\t\t\tt.expect(i.Keys.BoardBtn.Folded).toBe(false)\n\t\t\tt.expect(rightEdge(r, \"LobbyBtn\")).toBeCloseTo(720, 0.5)\n\t\tend)",
+  "new_string": "\t\t\tt.expect(i.Keys.BoardBtn.Folded).toBe(false)\n\t\t\tt.expect(rightEdge(r, \"LobbyBtn\")).toBeCloseTo(barW(r), 0.5)\n\t\tend)"
+ }
+]

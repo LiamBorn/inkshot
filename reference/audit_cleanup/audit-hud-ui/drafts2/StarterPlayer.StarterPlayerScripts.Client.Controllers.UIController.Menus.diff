@@ -1,0 +1,114 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus
+@@ -87,23 +87,27 @@
+ local Backdrop = require(script.Overlays.Backdrop)
+ local Status = require(script.Overlays.Status)
+ local Transition = require(script.Overlays.Transition)
+ 
+-local Credits = require(script.Screens.Credits)
+-local Home = require(script.Screens.Home)
+-local HowToPlay = require(script.Screens.HowToPlay)
+-local Locker = require(script.Screens.Locker)
+-local Pause = require(script.Screens.Pause)
+-local Play = require(script.Screens.Play)
+-local Profile = require(script.Screens.Profile)
+-local Room = require(script.Screens.Room)
++-- (2026-11-12, audit client_ui_hud#17) Credits / Home / HowToPlay / Locker / Pause / Play / Profile / Room are required on
++-- their first open (ensureScreen): settings-only mode (the live game) never opens them
+ local Settings = require(script.Screens.Settings)
+ 
+ type App = MenuTypes.App
+ type Screen = MenuTypes.Screen
+ type Device = MenuTypes.Device
+ type Presentation = MenuFlow.Presentation
+ type Loadout = CombatTypes.Loadout
++-- (2026-11-12, audit client_ui_hud#17) Screens/Pause's MatchInfo (that screen is required on its first open now)
++type MatchInfo = {
++	ModeName: string,
++	MapName: string,
++	Remaining: number?,
++	Turf: number,
++	Kills: number,
++	Deaths: number,
++	SpecialReady: boolean,
++}
+ 
+ local COLOR = MenuTheme.Color
+ 
+ local ACTION_PAUSE = "InkMenu.Pause"
+@@ -515,8 +519,12 @@
+ 	self._app.QueueChanged:Fire()
+ end
+ 
+ local function onLobby(self: Menus, payload: any)
++	-- (2026-11-12, audit client_ui_hud#37) settings-only (the live game) has no rooms, as onQueueStatus / onMatchFound
++	if self._settingsOnly then
++		return
++	end
+ 	if type(payload) ~= "table" then
+ 		return
+ 	end
+ 	local app = self._app
+@@ -723,9 +731,9 @@
+ 	end
+ 	dispatch(self, { Kind = "OnboardingDone" })
+ end
+ 
+-local function matchInfo(self: Menus): Pause.MatchInfo
++local function matchInfo(self: Menus): MatchInfo
+ 	local modeId = ReplicatedStorage:GetAttribute(Keys.MatchAttributes.ModeId)
+ 	local mapId = ReplicatedStorage:GetAttribute(Keys.MatchAttributes.MapId)
+ 	local endsAt = ReplicatedStorage:GetAttribute(Keys.MatchAttributes.MatchEndsAt)
+ 	local controller = self._options.CharacterController
+@@ -1067,28 +1075,29 @@
+ 	end
+ 	local app = self._app
+ 	local parent = canvas.Canvas
+ 	local ok, built = pcall(function(): Screen?
++		-- (2026-11-12, audit client_ui_hud#17) the old screens are required here, on their first open
+ 		if id == "Home" then
+-			return Home.new(app, parent)
++			return require(script.Screens.Home).new(app, parent)
+ 		elseif id == "Play" then
+-			return Play.new(app, parent)
++			return require(script.Screens.Play).new(app, parent)
+ 		elseif id == "Room" then
+-			return Room.new(app, parent)
++			return require(script.Screens.Room).new(app, parent)
+ 		elseif id == "Locker" then
+-			return Locker.new(app, parent)
++			return require(script.Screens.Locker).new(app, parent)
+ 		elseif id == "Settings" then
+ 			return Settings.new(app, parent)
+ 		elseif id == "Profile" then
+-			return Profile.new(app, parent)
++			return require(script.Screens.Profile).new(app, parent)
+ 		elseif id == "Credits" then
+-			return Credits.new(app, parent)
++			return require(script.Screens.Credits).new(app, parent)
+ 		elseif id == "HowToPlay" then
+-			return HowToPlay.new(app, parent, function(): boolean
++			return require(script.Screens.HowToPlay).new(app, parent, function(): boolean
+ 				return self._flow.Onboarding
+ 			end)
+ 		elseif id == "Pause" then
+-			return Pause.new(app, parent, function(): Pause.MatchInfo
++			return require(script.Screens.Pause).new(app, parent, function(): MatchInfo
+ 				return matchInfo(self)
+ 			end)
+ 		end
+ 		return nil
+@@ -1684,9 +1693,12 @@
+ 
+ local function step(self: Menus, dt: number)
+ 	local now = os.clock()
+ 	self._now = now
+-	dispatch(self, { Kind = "Tick", Now = now })
++	-- (2026-11-12, audit client_ui_hud#17) settings-only mode drops Tick (dispatchSettingsOnly): no event table each frame
++	if not self._settingsOnly then
++		dispatch(self, { Kind = "Tick", Now = now })
++	end
+ 	local app = self._app
+ 	-- Timeouts.
+ 	local outcome = QueueModel.step(app.Queue, now)
+ 	if outcome ~= nil then

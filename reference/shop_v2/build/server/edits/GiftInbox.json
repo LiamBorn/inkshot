@@ -1,0 +1,26 @@
+[
+ {
+  "old_string": "\tOwner: weapon showroom stream B.\n]]",
+  "new_string": "\tOwner: weapon showroom stream B.\n\t(Shop v2, shop2-server, 2026-11-11; reference/shop_v2/build/CONTRACT.md \u00a74.7) Gifts of deals and packs: an Entry may\n\talso carry Kind (\"Bundle\" | \"Deal\" | \"Pack\") and Id; BundleId stays required and holds the gift's ref (the bundle id,\n\t\"Deal:<DealId>\" or \"Pack:<PackId>\"), so an 11-05 server keeps such an entry (it finds no bundle and leaves it) instead\n\tof dropping it. An entry without Kind is a bundle's (11-05 entries claim as before). Same Format 1.\n]]"
+ },
+ {
+  "old_string": "\tPurchaseId: string,\n\tBundleId: string,\n\tFromUserId: number,",
+  "new_string": "\tPurchaseId: string,\n\tBundleId: string, -- (Shop v2) the gift's ref\n\tKind: string?, -- (Shop v2) \"Bundle\" | \"Deal\" | \"Pack\"; nil = a bundle (11-05)\n\tId: string?, -- (Shop v2) with Kind\n\tFromUserId: number,"
+ },
+ {
+  "old_string": "\tAt: number,\n}\n\nexport type Record = {",
+  "new_string": "\tAt: number,\n}\n\nlocal KINDS: { [string]: boolean } = { Bundle = true, Deal = true, Pack = true } -- (Shop v2)\n\nexport type Record = {"
+ },
+ {
+  "old_string": "\n-- A storable gift entry.\nfunction GiftInbox.validEntry(entry: any): boolean",
+  "new_string": "\n-- A storable gift entry. (Shop v2) Kind / Id: both absent (a bundle's, 11-05), or a known Kind with its Id.\nfunction GiftInbox.validEntry(entry: any): boolean"
+ },
+ {
+  "old_string": "\t\tand entry.At >= 0\nend",
+  "new_string": "\t\tand entry.At >= 0\n\t\tand (\n\t\t\t(entry.Kind == nil and entry.Id == nil)\n\t\t\tor (type(entry.Kind) == \"string\" and KINDS[entry.Kind] == true and shortString(entry.Id, ID_LENGTH))\n\t\t)\nend"
+ },
+ {
+  "old_string": "\t\tBundleId = entry.BundleId,\n\t\tFromUserId = entry.FromUserId,",
+  "new_string": "\t\tBundleId = entry.BundleId,\n\t\tKind = entry.Kind, -- (Shop v2)\n\t\tId = entry.Id,\n\t\tFromUserId = entry.FromUserId,"
+ }
+]

@@ -1,0 +1,31 @@
+--- before/FXController.lua	2026-10-08 19:06:52
++++ new/FXController.lua	2026-10-08 19:22:53
+@@ -1788,10 +1788,12 @@
+ 		Skipped = table.clone(skipped),
+ 		Particles = if particles then (particles :: Particles.Particles):GetStats() else {
+ 			Banks = 0,
++			Slots = 0,
+ 			Emitters = 0,
+ 			Emitted = 0,
+ 			Calls = 0,
+ 			Evicted = 0,
++			Overflow = 0,
+ 		},
+ 		Records = recordCount,
+ 		Wakes = played.SwimWake or 0,
+@@ -2082,6 +2084,15 @@
+ 	end)
+ 
+ 	maid:Add(RunService.Heartbeat:Connect(PerfProbe.Wrap("FXController", onHeartbeat)))
++	-- (2026-10-08) a particle bank slot is free again once the frame it emitted in has drawn
++	-- (Particles; reference/particle_slots). PreRender runs after every BindToRenderStep callback
++	-- (CharacterVisualController / WeaponController emit at Camera + 1..2) and every RenderStepped
++	-- connection, right before the draw, so every emission between two draws is one frame.
++	maid:Add(RunService.PreRender:Connect(function()
++		if particles then
++			(particles :: Particles.Particles):Step()
++		end
++	end))
+ 	installDevBridge()
+ 	started = true
+ end

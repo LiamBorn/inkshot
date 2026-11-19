@@ -1,0 +1,946 @@
+{
+ "status": "Built + live in WIP (2026-10-30) with every \u2605 pick; one switch rolls it back (MinimalStyle LobbyStyle = \"Current\"). Live playtest passed 2026-10-30 (every frame, the crate round trip, queue + Cancel, phone and gamepad).",
+ "sections": [
+  {
+   "id": "watch",
+   "nav": "Watch first",
+   "eyebrow": "Overview",
+   "title": "Every frame, in a row",
+   "lead": "The lobby tour clicks through each hotbar button the way a player would, then the style guide shows every colour, size and motion the frames use.",
+   "videos": [
+    {
+     "file": "videos/lobby_tour.mp4",
+     "title": "Lobby tour",
+     "caption": "Shop, Pass, Gamemodes, Inventory, crate opening, Weapons"
+    },
+    {
+     "file": "videos/style_guide.mp4",
+     "title": "Style guide",
+     "caption": "colours, type, buttons, tabs, cards, buy dialog, toast, deny, gamepad focus"
+    }
+   ]
+  },
+  {
+   "id": "style",
+   "nav": "The style",
+   "eyebrow": "One look for every lobby frame",
+   "title": "InkShot Minimal (temp)",
+   "points": [
+    "**One shell everywhere:** `\u2039 Back` and the title top-left, tabs beside it, coins and gems top-right (read-only), key hints bottom-right that follow your input. The lobby stays visible behind, blurred and dimmed.",
+    "**One accent:** the SPAWN lime marks the main button, the selected thing, the active tab and gamepad focus. Coin and gem colours only appear on their icons and prices; red only on errors.",
+    "**Rarity is a hint, not a paint job:** a 3 px edge, a dot or a label.",
+    "**Builder Sans** (Roblox's own font): Title 40, H2 28, H3 22, Body 18, Small 15, Label 13.",
+    "**Short motion:** everything is 80\u2013250 ms and only moves when the player did something. No goo, drips, glows or splat wipes in these frames.",
+    "**Phones get their own stacked layout** at a size where body text is about 14 pt and main buttons about 43 pt; gamepads get a default selection and the accent ring on every frame."
+   ],
+   "html": "<h3>Colours</h3><div class=\"swatches\"><div class=\"sw\"><i style=\"background:#15161C\"></i><span><b>Surface 1</b><small>#15161C</small></span></div><div class=\"sw\"><i style=\"background:#1D1F27\"></i><span><b>Surface 2</b><small>#1D1F27</small></span></div><div class=\"sw\"><i style=\"background:#272A35\"></i><span><b>Selected</b><small>#272A35</small></span></div><div class=\"sw\"><i style=\"background:#F2F3F5\"></i><span><b>Text</b><small>#F2F3F5</small></span></div><div class=\"sw\"><i style=\"background:#A3A8B5\"></i><span><b>Text 2</b><small>#A3A8B5</small></span></div><div class=\"sw\"><i style=\"background:#6B7080\"></i><span><b>Hint</b><small>#6B7080</small></span></div><div class=\"sw\"><i style=\"background:#C5F23A\"></i><span><b>Accent</b><small>#C5F23A</small></span></div><div class=\"sw\"><i style=\"background:#FFC83D\"></i><span><b>Coin</b><small>#FFC83D</small></span></div><div class=\"sw\"><i style=\"background:#59C8FF\"></i><span><b>Gem</b><small>#59C8FF</small></span></div><div class=\"sw\"><i style=\"background:#FF5A5F\"></i><span><b>Error</b><small>#FF5A5F</small></span></div></div><h3>Rarity</h3><div class=\"swatches\"><div class=\"sw\"><i style=\"background:transparent;border:0;border-top:4px solid #9AA0AE;border-radius:4px\"></i><span><b style=\"color:#9AA0AE\">Common</b><small>edge / dot / label only</small></span></div><div class=\"sw\"><i style=\"background:transparent;border:0;border-top:4px solid #5BD77E;border-radius:4px\"></i><span><b style=\"color:#5BD77E\">Uncommon</b><small>edge / dot / label only</small></span></div><div class=\"sw\"><i style=\"background:transparent;border:0;border-top:4px solid #4EA8FF;border-radius:4px\"></i><span><b style=\"color:#4EA8FF\">Rare</b><small>edge / dot / label only</small></span></div><div class=\"sw\"><i style=\"background:transparent;border:0;border-top:4px solid #C77DFF;border-radius:4px\"></i><span><b style=\"color:#C77DFF\">Epic</b><small>edge / dot / label only</small></span></div><div class=\"sw\"><i style=\"background:transparent;border:0;border-top:4px solid #FFB938;border-radius:4px\"></i><span><b style=\"color:#FFB938\">Legendary</b><small>edge / dot / label only</small></span></div><div class=\"sw\"><i style=\"background:transparent;border:0;border-top:4px solid #FF5C8A;border-radius:4px\"></i><span><b style=\"color:#FF5C8A\">Mythic</b><small>edge / dot / label only</small></span></div></div><h3>Motion</h3><div class=\"tw\"><table><thead><tr><th>Id</th><th>When</th><th>What moves</th><th>Time</th></tr></thead><tbody>\n<tr><td>K1</td><td>a frame opens</td><td>lobby blurs + dims; content rises 16 px and fades in, 30 ms apart</td><td>180 / 220 ms</td></tr>\n<tr><td>K2</td><td>Back</td><td>content fades and drops 8 px; the lobby comes back</td><td>140 ms</td></tr>\n<tr><td>K3</td><td>tab change</td><td>the accent bar slides; content cross-fades with a 12 px shift</td><td>200 / 150 ms</td></tr>\n<tr><td>K4</td><td>hover</td><td>fill steps up one surface, buttons lift 2 px</td><td>120 ms</td></tr>\n<tr><td>K5</td><td>press</td><td>squeeze to 97 % and back</td><td>80 + 120 ms</td></tr>\n<tr><td>K6</td><td>select / gamepad focus</td><td>accent ring fades in, the card darkens</td><td>120 ms</td></tr>\n<tr><td>K7</td><td>something happened</td><td>toast rises at the bottom, stays 2.4 s</td><td>200 ms in / out</td></tr>\n<tr><td>K8</td><td>a number changes</td><td>counts to the new value</td><td>400 ms</td></tr>\n<tr><td>K9</td><td>refused</td><td>\u00b16 px shake + the reason in red words</td><td>240 ms</td></tr>\n<tr><td>K10</td><td>confirm / details</td><td>dialog scales 0.98 \u2192 1 and fades in over a dim</td><td>160 ms</td></tr>\n</tbody></table></div>"
+  },
+  {
+   "id": "weapons",
+   "nav": "Weapons / Loadout",
+   "eyebrow": "Done \u00b7 plan + 3 videos",
+   "title": "Weapons / Loadout",
+   "lead": "One page with no Equip button: slot tabs on top, the slot's guns as a list on the left, the shown gun's details on the right. It browses, compares, buys, previews and dresses guns; you pick your loadout when you join a match.",
+   "points": [
+    "Every row says plainly **In loadout**, **Owned** or **Locked \u00b7 price**. \u201cIn loadout\u201d is information (a chip and a status line), with one note: \u201cYou pick your loadout when you join a match.\u201d",
+    "**Stats** as bars and numbers compared with the gun in your loadout for that slot (\u25b2 6 / \u25bc 67, a lime tick marks yours). **Skins** and **Passives** switch in the same panel, so the list stays in view.",
+    "Buying has no surprises: the price is on the button, \u201cNeed 400 more\u201d shows before you press, and the first press asks \u201cConfirm \u00b7 3,000\u201d for 3 s. Gems sit beside it as Soon.",
+    "PREVIEW opens today's try-out room and comes back where you were. Search across every slot stays (your 10-15 ask), with `/` to focus.",
+    "The 3D gun stays still unless you drag it (a new `Calm` option on LoadoutStage).",
+    "**The one server change (W3):** pressing a skin you own wears it, remembered per gun, so it isn't lost when you swap guns at join (schema v13, `RequestWearSkin`). The alternative needs no server work but only lets you dress the gun that's currently in your loadout.",
+    "Also: the hotbar says **Loadout** while the screen says **Weapons** (W18 asks which name wins; the hotbar is part of the lobby HUD, D1). The version line leaves this frame (the lobby HUD shows it).",
+    "The tour uses an example balance of 2,600 coins so a can't-afford moment shows."
+   ],
+   "videos": [
+    {
+     "file": "screens/weapons/videos/weapons_tour.mp4",
+     "title": "Weapons tour",
+     "caption": "slots, compare, locked gun, skins, passives, buy, can't afford, gems Soon, PREVIEW, Back"
+    },
+    {
+     "file": "screens/weapons/videos/weapons_states.mp4",
+     "title": "States",
+     "caption": "every row and button state, search, refusals"
+    },
+    {
+     "file": "screens/weapons/videos/weapons_gamepad.mp4",
+     "title": "Gamepad",
+     "caption": "the D-pad graph, LB / RB slots, A / X / Y"
+    }
+   ],
+   "notes": "screens/weapons/NOTES.md",
+   "final": true,
+   "stills": [
+    {
+     "file": "screens/weapons/stills/desktop_compare.jpg",
+     "caption": "Compare with your loadout gun"
+    },
+    {
+     "file": "screens/weapons/stills/desktop_skins.jpg",
+     "caption": "Skins: press one you own to wear it"
+    },
+    {
+     "file": "screens/weapons/stills/desktop_cant_afford.jpg",
+     "caption": "Can't afford: said before you press"
+    },
+    {
+     "file": "screens/weapons/stills/gamepad_focus.jpg",
+     "caption": "Gamepad focus"
+    },
+    {
+     "file": "screens/weapons/stills/phone_stats.jpg",
+     "caption": "Phone: stats"
+    },
+    {
+     "file": "screens/weapons/stills/phone_skins.jpg",
+     "caption": "Phone: skins"
+    }
+   ],
+   "decisions": [
+    {
+     "id": "W1",
+     "q": "Page structure",
+     "rec": "one page: slot tabs + list + details (replaces Home + Select; the 10-15 Figma Loadout stays parked as the rollback)",
+     "alt": "B keep a Home page of slot cards, then a list",
+     "short": "Page structure"
+    },
+    {
+     "id": "W2",
+     "q": "No Equip (the user's call, 10-29)",
+     "rec": "Not a question: no Equip anywhere. **\u2605A** shows \"in your loadout\" as a row chip + a status chip + the state line + the note \"You pick your loadout when you join a match\"",
+     "alt": "B also a read-only loadout strip in the top bar",
+     "short": "No Equip (the user's call, 10-29)"
+    },
+    {
+     "id": "W3",
+     "q": "Wearing skins without Equip",
+     "rec": "a press on a skin you own wears it, saved **per gun** (`SkinByGun`, schema v13, `RequestWearSkin`; the join-time pick applies it). It is the same need as the Figma Weapons plan's D43, so it gets built once, outlives this temp screen and fixes P7. It is the only server work here",
+     "alt": "B no server work: wearing works only on the gun that's in your loadout now (the existing save keeps the gun and sets `Skins[slot]`); other guns' skins say \"Pick the Ink Sniper when you join a match to wear its skins\" \u00b7 C skins are view-only here",
+     "short": "Wearing skins without Equip"
+    },
+    {
+     "id": "W4",
+     "q": "Stats",
+     "rec": "today's 6 rows as bars + numbers against your loadout's gun in that slot: a caption names it, a lime tick marks its value, the amount in `--t2` (\"\u25b2 13 / \u25bc 67\")",
+     "alt": "B numbers only (today) \u00b7 C green / red deltas (colours the kit doesn't have)",
+     "short": "Stats"
+    },
+    {
+     "id": "W5",
+     "q": "Skins + passives",
+     "rec": "a Stats \u00b7 Skins \u00b7 Passives switch inside the details, so the list stays",
+     "alt": "B today's SKINS mode, which replaces the list",
+     "short": "Skins + passives"
+    },
+    {
+     "id": "W6",
+     "q": "Buy confirm",
+     "rec": "two presses: Buy \u2192 \"Confirm \u00b7 \ud83e\ude99 1,500\" (3 s) \u2192 Buying\u2026 (today's ShopModel rule, 10-15 D12)",
+     "alt": "B a confirm popover (K10) \u00b7 C one press",
+     "short": "Buy confirm"
+    },
+    {
+     "id": "W7",
+     "q": "Can't afford",
+     "rec": "said before the press (\"You need 1,900 more coins\" in `--danger`, Buy in the secondary look); a press \u2192 K9 + toast",
+     "alt": "B a disabled Buy",
+     "short": "Can't afford"
+    },
+    {
+     "id": "W8",
+     "q": "Gems",
+     "rec": "a \"\ud83d\udc8e Soon\" button beside Buy (disabled look) \u2192 \"Gems - coming soon\" (the user's 10-15 stand-by and their 10-29 \"Buy With Gems\" button)",
+     "alt": "B hide it until gems exist",
+     "short": "Gems"
+    },
+    {
+     "id": "W9",
+     "q": "The big gun",
+     "rec": "today's 3D stage (real model in its skin, drag to spin) with `Calm`: no idle bob / sway / roll, no padlock drop or shards",
+     "alt": "B 2D renders (skins would need a generated picture each)",
+     "short": "The big gun"
+    },
+    {
+     "id": "W10",
+     "q": "Search",
+     "rec": "keep it, compact, in the list header, across every slot, \"/\" focuses (the user's 10-15 ask); no field on phones",
+     "alt": "B drop it (only 9 items; reverses the 10-15 ask)",
+     "short": "Search"
+    },
+    {
+     "id": "W11",
+     "q": "Abilities",
+     "rec": "Tidal Slam + Ink Tempest (owned by level, spec rows, \"Lock after use 10 s\" fixed) + 2 Soon rows; no Preview (the room can't play specials yet)",
+     "alt": "B Preview with the room's \"can't be tried yet\" note",
+     "short": "Abilities"
+    },
+    {
+     "id": "W12",
+     "q": "Passives",
+     "rec": "a Passives view: 3 rows with what each does, the real numbers, unlock progress and an on / off switch, 2 at a time (today's rules and toasts)",
+     "alt": "B leave them off this screen (then nothing can change them)",
+     "short": "Passives"
+    },
+    {
+     "id": "W13",
+     "q": "Kills",
+     "rec": "in the meta line (\"38 kills\") and in the passive progress",
+     "alt": "B today's kills pill",
+     "short": "Kills"
+    },
+    {
+     "id": "W14",
+     "q": "Version line",
+     "rec": "dropped from this frame: the lobby HUD shows the same line under the hotbar (reverses 10-15 D17 for this frame only)",
+     "alt": "B a `--t3` line in the footer",
+     "short": "Version line"
+    },
+    {
+     "id": "W15",
+     "q": "NEW dots",
+     "rec": "an accent dot on the tab and the row (and skin / passive) for whatever lit the lobby \"!\", cleared on sight through the already-wired MarkSeen",
+     "alt": "B none (today)",
+     "short": "NEW dots"
+    },
+    {
+     "id": "W16",
+     "q": "Open state",
+     "rec": "Primary, your loadout's gun, Stats; back from PREVIEW keeps everything; a fresh open resets (today's rule)",
+     "alt": "B reopen where you left off",
+     "short": "Open state"
+    },
+    {
+     "id": "W17",
+     "q": "List order",
+     "rec": "today's (owned first, then shop order); no re-sort after a buy until the next open, so rows don't jump",
+     "alt": "B by price",
+     "short": "List order"
+    },
+    {
+     "id": "W18",
+     "q": "Title",
+     "rec": "\"Weapons\" (what's here; the hotbar label \"Loadout\" is the lead's D1, which could rename it \"Weapons\")",
+     "alt": "B \"Loadout\" to match the hotbar",
+     "short": "Title"
+    },
+    {
+     "id": "W19",
+     "q": "The try-out room's HUD",
+     "rec": "unchanged (GunPreviewScreen is the PREVIEW room, not this frame)",
+     "alt": "B restyle its banner + price button to the kit",
+     "short": "The try-out room's HUD"
+    },
+    {
+     "id": "W20",
+     "q": "Phone",
+     "rec": "the two columns kept on the phone canvas, simplified: no search, count or note, no deltas or caption, no passive descriptions, skins 5 across, all text \u2265 18 px",
+     "alt": "B list and details stacked (one at a time, with a back arrow)",
+     "short": "Phone"
+    },
+    {
+     "id": "W21",
+     "q": "Toast position",
+     "rec": "bottom 40 (kit `UI.toast(stage, { bottom: 40 })`), one at a time",
+     "alt": "B the kit default (bottom 112), which covers the action row",
+     "short": "Toast position"
+    }
+   ]
+  },
+  {
+   "id": "inventory",
+   "nav": "Inventory",
+   "eyebrow": "Done \u00b7 plan + 3 videos",
+   "title": "Inventory",
+   "lead": "Everything on one screen: owned items on the left, the selected item's details, odds and buttons always on the right. No pop-up card and no views that replace each other.",
+   "points": [
+    "Two tabs, **Crates** and **Consumables**, each with its total and a NEW dot. Only things you own are shown; an empty tab says so in one line with one action.",
+    "Odds you can read: the chance per rarity is always on screen; **See all 12 skins** opens the per-skin list (OWNED chips, fine print) in the same panel.",
+    "Your \u00d71 / \u00d75 / \u00d710 rule is unchanged (fewer than 10 \u2192 the third button is your max), now labelled **Open \u00d7N** and pinned at the bottom of the panel.",
+    "Consumables say what they do and show a live timer; a running boost's button reads **Add 30 min**. Quest Reroll lets you choose which quest to swap (the server already takes a slot).",
+    "Busy and refused states say why in words (\u201cYour crates are opening on the plate\u2026\u201d). Coins and gems show in the top bar, so a duplicate refund visibly counts up.",
+    "**Changes to your 10-14 picks** (all behind the V2 rollback): two panes instead of the pop-up card (I1), tabs (I2), currency shown (I8), and Done after a crate opening returns here instead of the automatic return (I9, with the crate opening).",
+    "No server work: a new template (`Version = \"InventoryMinimal\"`) + binder behind today's dispatcher; one controller line passes your quests to the reroll picker."
+   ],
+   "videos": [
+    {
+     "file": "screens/inventory/videos/inventory_tour.mp4",
+     "title": "Inventory tour",
+     "caption": "Koi selected \u2192 \u00d7N rule \u2192 odds \u2192 every skin \u2192 Consumables \u2192 XP Boost \u2192 Open \u00d75 (the crate opening continues it)"
+    },
+    {
+     "file": "screens/inventory/videos/inventory_pad.mp4",
+     "title": "Gamepad",
+     "caption": "focus, tabs on LB / RB, Open with A"
+    },
+    {
+     "file": "screens/inventory/videos/inventory_states.mp4",
+     "title": "States",
+     "caption": "busy, refused, choosing a quest to reroll"
+    }
+   ],
+   "notes": "screens/inventory/NOTES.md",
+   "final": true,
+   "stills": [
+    {
+     "file": "screens/inventory/stills/phone.jpg",
+     "caption": "Phone: two panes kept"
+    },
+    {
+     "file": "screens/inventory/stills/phone_consumables.jpg",
+     "caption": "Phone: Consumables"
+    },
+    {
+     "file": "screens/inventory/stills/gamepad_focus.png",
+     "caption": "Gamepad focus"
+    },
+    {
+     "file": "screens/inventory/stills/all_skins.png",
+     "caption": "See all 12 skins (per-skin odds, OWNED)"
+    },
+    {
+     "file": "screens/inventory/stills/reroll_pick.png",
+     "caption": "Quest Reroll: choose the quest"
+    },
+    {
+     "file": "screens/inventory/stills/busy.png",
+     "caption": "Busy: the reason in words"
+    },
+    {
+     "file": "screens/inventory/stills/empty.png",
+     "caption": "Empty tab: one line, one action"
+    }
+   ],
+   "decisions": [
+    {
+     "id": "I1",
+     "q": "Where an item's details live",
+     "rec": "**Two panes**: grid left, a detail panel always on the right (select = show) \u00b7 *Reverses:* the 10-14 D1 pick (pop-up, accepted with \"all the recommendations\"); rollback = V2",
+     "alt": "Keep the centred pop-up card, restyled minimal",
+     "short": "Where an item's details live"
+    },
+    {
+     "id": "I2",
+     "q": "Tabs",
+     "rec": "**Crates / Consumables**, each with its total and a NEW dot \u00b7 *Reverses:* the 10-14 D4 pick (no tabs)",
+     "alt": "One mixed grid (today)",
+     "short": "Tabs"
+    },
+    {
+     "id": "I3",
+     "q": "How odds show",
+     "rec": "**Per-rarity odds always on screen**; per-skin odds (OWNED, fine print) behind \"See all 12 skins\", in the same panel \u00b7 *Reverses:* the 10-14 layout (your Figma OddsCard)",
+     "alt": "Per-skin list only, behind a button (today)",
+     "short": "How odds show"
+    },
+    {
+     "id": "I4",
+     "q": "Crate button label + weight",
+     "rec": "**\"Open \u00d7N\"**, three equal primary buttons pinned at the bottom of the panel",
+     "alt": "(a) keep \"Use \u00d7N\" (10-14 Figma copy); (b) an amount picker + one Open button (one more click)",
+     "short": "Crate button label + weight"
+    },
+    {
+     "id": "I5",
+     "q": "Busy / refused",
+     "rec": "**Disabled + \"Your crates are opening on the plate\u2026\"**; refusals shake and say the reason",
+     "alt": "Grey buttons without words (today)",
+     "short": "Busy / refused"
+    },
+    {
+     "id": "I6",
+     "q": "Quest Reroll",
+     "rec": "**\"Choose a quest\"**: you pick one of your 3 (finished ones greyed), then Reroll \u2192 `RequestUseItem {Slot}` \u00b7 *Reverses:* the 10-13 C1 v1 rule (`Flow.rerollSlot`); it stays the fallback",
+     "alt": "Keep the automatic first-unfinished pick",
+     "short": "Quest Reroll"
+    },
+    {
+     "id": "I7",
+     "q": "Using a boost that's already running",
+     "rec": "The button says **\"Add 30 min\"** (and \"Maxed (10 h)\" at the cap)",
+     "alt": "Always \"Use\"",
+     "short": "Using a boost that's already running"
+    },
+    {
+     "id": "I8",
+     "q": "Coins / gems on this screen",
+     "rec": "**Shown** (the shell rule; read-only; coins tick when duplicates pay) \u00b7 *Reverses:* the 10-14 D5 pick (no currency); global, lead D-section",
+     "alt": "None (today)",
+     "short": "Coins / gems on this screen"
+    },
+    {
+     "id": "I9",
+     "q": "After the crate show",
+     "rec": "**lm-crates' C decision**: their frame's **Done** returns to the Inventory (`InventoryController.CrateHandoff = \"Frame\"`), same crate selected, new count \u00b7 *Reverses:* the 10-14 D3 pick (automatic return) = lm-crates' **C3**; their **C4** covers the 10-13 WalkDuringShow / HideLobbyHud picks. One switch, owned by lm-crates; \"Wipe\" is the rollback",
+     "alt": "Today's automatic return after the wipe (`\"Wipe\"`, the rollback)",
+     "short": "After the crate show"
+    },
+    {
+     "id": "I10",
+     "q": "Empty wells",
+     "rec": "**Owned items only**; an empty tab says so in one line, with one action \u00b7 *Reverses:* the 10-14 look",
+     "alt": "RIVALS-style empty wells (today)",
+     "short": "Empty wells"
+    },
+    {
+     "id": "I11",
+     "q": "When NEW clears",
+     "rec": "When you **leave** the item after it was shown (select another, switch tab, close) \u00b7 *Reverses:* small behaviour change",
+     "alt": "On select (today's `Seen`), which hides the chip of the item selected on open at once",
+     "short": "When NEW clears"
+    },
+    {
+     "id": "I12",
+     "q": "Crate pictures",
+     "rec": "**Reuse the live `CrateIcons`** (sticker renders with a white outline; no uploads)",
+     "alt": "Re-render 4 flat, outline-free icons to fit the minimal look (4 uploads)",
+     "short": "Crate pictures"
+    },
+    {
+     "id": "I13",
+     "q": "Phone",
+     "rec": "**Two panes kept** at 1097 \u00d7 507: 2-column grid, the panel without its big picture \u00b7 *Reverses:* replaces V2's 10-14 D7 phone scales (1.3 / 1.8), which stay with the rollback",
+     "alt": "Stacked: the grid full width, the panel as a full-screen sheet on tap",
+     "short": "Phone"
+    }
+   ]
+  },
+  {
+   "id": "crates",
+   "nav": "Crate opening",
+   "eyebrow": "Done \u00b7 plan + 3 videos",
+   "title": "Crate opening",
+   "lead": "The opener gets a plain 2-D results frame; everyone else in the lobby still sees today's 3D show on the plate.",
+   "points": [
+    "**Open \u00d7N** in the Inventory \u2192 a 1 s build-up (three soft thumps on the crate picture) \u2192 one card per item, lowest rarity first, 260 ms apart \u2192 a summary line with **Open \u00d7N again** and **Done**.",
+    "Rarity is only the card's top edge and label. A duplicate card says \u201cDuplicate +2,500\u201d and the coins count up. A Legendary gets a 300 ms pause and one press, with no glow, slam or burst.",
+    "Tap / Space / A shows the next card; Skip / Back / B shows everything at once (it never cancels).",
+    "The first result shows about 1.6 s after the press (today 4.7\u20135.6 s); five crates are fully shown by about 3.4 s.",
+    "Your rules stay: all crates open together, no Mythic, duplicates refund half the crate's value, no pity, lobby only.",
+    "**Changes to earlier picks** (switch `InventoryController.CrateHandoff = \"Wipe\"` brings today's flow back): **Done** returns to the Inventory (10-14: automatic return), and you can't walk while the results frame is up (10-13: walk during the show); you walk again after Back.",
+    "The only server change (C11): opening again while your show is still playing waits in a short queue instead of being refused. Alternative: no server change, and the button says \u201cReady in 6 s\u201d."
+   ],
+   "videos": [
+    {
+     "file": "screens/crates/videos/crates_open5.mp4",
+     "title": "Open \u00d75",
+     "caption": "continues the Inventory tour: build-up, a duplicate, a Legendary, summary, Done \u2192 Inventory \u2192 lobby"
+    },
+    {
+     "file": "screens/crates/videos/crates_open1.mp4",
+     "title": "Open \u00d71",
+     "caption": "Street Paint \u2192 Hazard Tape (Rare) \u2192 Done"
+    },
+    {
+     "file": "screens/crates/videos/crates_skip.mp4",
+     "title": "Skip + again",
+     "caption": "Open \u00d72 from the summary, tap skips, Backspace shows all, none left, gamepad focus on Done"
+    }
+   ],
+   "notes": "screens/crates/NOTES.md",
+   "final": true,
+   "stills": [
+    {
+     "file": "screens/crates/stills/crates_build.jpg",
+     "caption": "Build-up"
+    },
+    {
+     "file": "screens/crates/stills/crates_x5.jpg",
+     "caption": "\u00d75 summary"
+    },
+    {
+     "file": "screens/crates/stills/crates_x1.jpg",
+     "caption": "\u00d71"
+    },
+    {
+     "file": "screens/crates/stills/crates_x10.jpg",
+     "caption": "\u00d710 fits in two rows"
+    },
+    {
+     "file": "screens/crates/stills/crates_pad.jpg",
+     "caption": "Gamepad focus on Done"
+    },
+    {
+     "file": "screens/crates/stills/crates_phone.jpg",
+     "caption": "Phone \u00d75"
+    },
+    {
+     "file": "screens/crates/stills/crates_phone1.jpg",
+     "caption": "Phone \u00d71"
+    }
+   ],
+   "decisions": [
+    {
+     "id": "C1",
+     "q": "What does the 3D plate show become?",
+     "rec": "**Keep it unchanged for the room; give the opener the 2-D frame.** Everyone else still sees the crates drop and open in front of the opener (10-12 D1 kept)",
+     "alt": "(a) **2-D only**: no plate show, watchers get only the feed line. Reverses the 10-12 D1 pick \"everyone in the lobby sees it\"; switch `CrateConfig.PlateShow = false`. (b) **3D only + a minimal results card**: the opener still waits 4.7\u20135.6 s, which misses the \u2264 1.5 s build-up goal",
+     "short": "What does the 3D plate show become?"
+    },
+    {
+     "id": "C2",
+     "q": "Does the opener see their own 3D show while the frame is up?",
+     "rec": "**No.** It's under a 78 % scrim + blur anyway. Their client joins it mid-way when the frame closes (the existing late-start path)",
+     "alt": "Draw it behind the scrim (more budget, beams and goo show through the cards)",
+     "short": "Does the opener see their own 3D show while the frame is up?"
+    },
+    {
+     "id": "C3",
+     "q": "Return after an opening. **Reverses the 10-14 D3 pick** (\"the Inventory comes back by itself after the show\", built 10-13)",
+     "rec": "**A Done button returns to the Inventory**, when the player chooses. Switch `InventoryController.CrateHandoff = \"Frame\"`; `\"Wipe\"` keeps the automatic return",
+     "alt": "Keep the wipe + automatic return, and put the frame's summary inside the returned Inventory",
+     "short": "Return after an opening. **Reverses the 10-14 D3 pick** (\"the Inventory comes back by itself after the show\", built 10-13)"
+    },
+    {
+     "id": "C4",
+     "q": "Walking while the results show. **Reverses part of the 10-13 picks** \"walk around while the crates open\" (WalkDuringShow) and \"hide the lobby buttons during the show\" (HideLobbyHud), but only while the frame is up",
+     "rec": "**No walking while the frame is up.** It's a menu like the rest, and it's short (\u2248 3.4 s for \u00d75, one press to skip). The 10-13 complaint was being frozen for a ~10 s show. After Done \u2192 Back the player walks while the room's show finishes. Under `\"Wipe\"` both 10-13 switches work as today",
+     "alt": "(a) A ghost \"Watch on the plate\" button on the summary: closes to the lobby (walk, HUD hidden), no return. (b) No scrim: a bottom sheet over the walkable lobby (input clashes: Space / stick = jump / walk vs next / focus)",
+     "short": "Walking while the results show. **Reverses part of the 10-13 picks** \"walk around while the crates open\" (WalkDuringShow) and \"hide the lobby buttons during the show\" (HideLobbyHud), but only while the frame is up"
+    },
+    {
+     "id": "C5",
+     "q": "Build-up",
+     "rec": "**1.0 s: three quiet K5 thumps on the crate picture**, then the cards. Tap, Space or A skips it",
+     "alt": "(a) None: the cards at once. (b) 1.5 s with a progress line (a new motion; not in the kit)",
+     "short": "Build-up"
+    },
+    {
+     "id": "C6",
+     "q": "Reveal order",
+     "rec": "**Lowest rarity first, best last, left to right.** The row ends on the best item, so the summary needs no reorder",
+     "alt": "Drop order, i.e. random: honest but flat",
+     "short": "Reveal order"
+    },
+    {
+     "id": "C7",
+     "q": "How much weight a Legendary gets",
+     "rec": "**A 300 ms beat before it, its K10, one K5 press, UiConfirm, its label, \"Best: \u2026\" in the summary.** No glow, slam, burst or toast. Epic gets nothing extra \u00b7 *Reverses:* Koi Pond\" for the opener",
+     "alt": "Also a K7 toast \"Legendary: Ink AK \\",
+     "short": "How much weight a Legendary gets"
+    },
+    {
+     "id": "C8",
+     "q": "Reveal pace",
+     "rec": "**Auto, 260 ms per card (160 for \u00d76\u201310)**: \u00d710 is fully on screen at \u2248 3.2 s. A tap shows the rest",
+     "alt": "Tap each card to turn it (slower, more \"unboxing\")",
+     "short": "Reveal pace"
+    },
+    {
+     "id": "C9",
+     "q": "What Back does mid-show",
+     "rec": "**Shows everything (summary); a second Back = Done.** It never cancels: the crates are spent at the press",
+     "alt": "Back closes straight to the Inventory, with a K7 toast \"5 opened \u00b7 +2,500\"",
+     "short": "What Back does mid-show"
+    },
+    {
+     "id": "C10",
+     "q": "Open again from the summary",
+     "rec": "**\"Open \u00d7N\"**, secondary: the same count, or what's left, with \"N left\". Default focus stays on **Done**",
+     "alt": "Hide it (one opening per visit, back to the Inventory for more)",
+     "short": "Open again from the summary"
+    },
+    {
+     "id": "C11",
+     "q": "Open again while the room's plate show still runs (today's busy lock lasts ~10 s)",
+     "rec": "**The server queues the plate show:** the next `StartAt` is the previous show's end, and it refuses only past `CrateConfig.QueueMax` 12 s (one queued show). Small `CrateCore` change + specs; `QueueMax = 0` = today",
+     "alt": "(a) No server change: \"Open \u00d7N\" disabled with \"Ready in 6 s\" (K8 countdown) until the lock ends. (b) The newer opening cuts the running show (watchers miss the first batch)",
+     "short": "Open again while the room's plate show still runs (today's busy lock lasts ~10 s)"
+    },
+    {
+     "id": "C12",
+     "q": "How duplicates show",
+     "rec": "**\"Duplicate\" + coin + \"+2,500\" on the card**, summed in the summary; the coin chip counts up (K8) at the summary",
+     "alt": "Only the summary mentions duplicates (cards show nothing)",
+     "short": "How duplicates show"
+    },
+    {
+     "id": "C13",
+     "q": "The Legendary+ feed line for watchers (`CrateFeed`)",
+     "rec": "**Restyle the lobby feed pill as the kit toast** (top-centre, `--s2`, rarity dot, 15 px text, 4 s) in `CrateOverlay:Feed`",
+     "alt": "Leave the FredokaOne pill as it is (it's a lobby element, out of the frame)",
+     "short": "The Legendary+ feed line for watchers (`CrateFeed`)"
+    },
+    {
+     "id": "C14",
+     "q": "Rarity colours",
+     "rec": "**The kit's tokens** (Legendary amber `#FFB938`). **Settled by the lead's global D10 \u2605 (2026-10-29):** lobby frames use the game's `ItemRarity` colours (the weapon cards' table, Legendary gold 255, 176, 0), which the amber matches",
+     "alt": "`Shared.Config.Rarity`'s coral Legendary (232, 96, 104; the 3D world card and beam) is a known mismatch, to fix later outside this plan",
+     "short": "Rarity colours"
+    },
+    {
+     "id": "C15",
+     "q": "How the frame is built",
+     "rec": "**A `StarterGui.UI.CrateOpenScreen` template + binder**, editable in Studio like every other lobby frame (screen count +1)",
+     "alt": "Code-built inside CrateController, like CrateOverlay (no screen-count change, not editable in Studio)",
+     "short": "How the frame is built"
+    },
+    {
+     "id": "C16",
+     "q": "When the frame opens",
+     "rec": "**On `CrateResult` Ok** (~0.1\u20130.3 s). A refusal stays in the Inventory as K9 + one line",
+     "alt": "Open at the press (optimistic) and back out on a refusal",
+     "short": "When the frame opens"
+    }
+   ]
+  },
+  {
+   "id": "gamemodes",
+   "nav": "Gamemodes",
+   "eyebrow": "Done \u00b7 plan + 3 videos",
+   "title": "Gamemodes",
+   "lead": "One text-first list of modes grouped by what they are, one detail panel with the rules in words, one Play button, and a search you can always see and cancel.",
+   "points": [
+    "Groups: **Arcade** (drop in, bots fill) \u00b7 **Duels** (rounds, one life, vs bots for now) \u00b7 **Ranked** (locked). This also fixes the second header that read COMPETITIVE.",
+    "**Play** queues and the screen stays open: a spinner, the clock and **Cancel** in the panel and on the mode's row. Picking another mode while searching says \u201cSwitch to 2v2\u201d before you press.",
+    "Close the screen and today's matchmaking banner takes over with the same clock; reopen and the searched mode is selected. At Match found the screen holds 1.2 s, then today's teleport plays over the lobby.",
+    "Ranked: a lock, \u201cReach level 100 to unlock Ranked.\u201d, your level and a bar.",
+    "Phones get section tabs (Arcade / Duels / Ranked), up to 4 rows and 3 facts. Gamepad: focus = selection, A = Play, X = Cancel, LB / RB = sections.",
+    "**Changes to earlier picks (each behind a switch):** G4 keeps the screen open after Play (10-20: it closed 0.25 s after a queue press); G6 hides the banner while this screen is open (10-20: it docked \u00d70.8 over every menu); G7 defaults to the mode you're searching / last played / Team Deathmatch (today always 1v1).",
+    "No server work: same modes, queues and MatchmakingController. Dropped: art cards, splat entrance, party row, version line."
+   ],
+   "videos": [
+    {
+     "file": "screens/gamemodes/videos/gamemodes_tour.mp4",
+     "title": "Gamemodes tour",
+     "caption": "browse, Ranked locked, queue TDM, cancel, queue 2v2, match found"
+    },
+    {
+     "file": "screens/gamemodes/videos/gamemodes_handoff.mp4",
+     "title": "Search hand-off",
+     "caption": "close while searching \u2192 today's banner keeps the clock \u2192 reopen"
+    },
+    {
+     "file": "screens/gamemodes/videos/gamemodes_gamepad.mp4",
+     "title": "Gamepad",
+     "caption": "focus is the selection, A Play, X Cancel, LB / RB sections"
+    }
+   ],
+   "notes": "screens/gamemodes/NOTES.md",
+   "final": true,
+   "stills": [
+    {
+     "file": "screens/gamemodes/stills/gamemodes_phone.jpg",
+     "caption": "Phone: section tabs, searching 2v2"
+    },
+    {
+     "file": "screens/gamemodes/stills/gamemodes_phone_ranked.jpg",
+     "caption": "Phone: Ranked locked"
+    },
+    {
+     "file": "screens/gamemodes/stills/gamemodes_pad.jpg",
+     "caption": "Gamepad focus"
+    },
+    {
+     "file": "screens/gamemodes/stills/gamemodes_states.jpg",
+     "caption": "The action area in all 8 states"
+    },
+    {
+     "file": "screens/gamemodes/stills/gamemodes_ranked.jpg",
+     "caption": "Ranked: the condition in words + your level"
+    }
+   ],
+   "decisions": [
+    {
+     "id": "G1",
+     "q": "How modes are shown",
+     "rec": "one list (8 rows) + one detail panel with rules and facts in words; one Play button",
+     "alt": "a card per mode with its own Play (one click, today's speed, less info) \u00b7 tabs Arcade / Duels / Ranked on desktop too",
+     "short": "How modes are shown"
+    },
+    {
+     "id": "G2",
+     "q": "Section names",
+     "rec": "**ARCADE** (drop in, bots fill) \u00b7 **DUELS** (rounds, vs bots for now) \u00b7 **RANKED** \u2014 fixes the second \"COMPETITIVE\" header",
+     "alt": "keep \"COMPETITIVE\" for 1v1\u20134v4 + Ranked and fix the second header to \"ARCADE\"",
+     "short": "Section names"
+    },
+    {
+     "id": "G3",
+     "q": "Order",
+     "rec": "Arcade first (quickest to get into), then Duels, then Ranked",
+     "alt": "Duels first (today's order)",
+     "short": "Order"
+    },
+    {
+     "id": "G4",
+     "q": "After Play",
+     "rec": "the screen **stays open** and shows the search in place (clock + Cancel); closing keeps searching. **Reverses the 2026-10-20 pick** (matchmaking PLAN \u00a74 / mm-gm: the screen closes 0.25 s after a queue press), behind `BackAfterQueue`",
+     "alt": "today's auto-close (the banner is the only in-queue view)",
+     "short": "After Play"
+    },
+    {
+     "id": "G5",
+     "q": "At Match found",
+     "rec": "\"Match found\" for 1.2 s, then the screen closes so today's TELEPORTING / wipe / teleport screen play over the lobby and the return lands on the lobby",
+     "alt": "stay open under the wipe",
+     "short": "At Match found"
+    },
+    {
+     "id": "G6",
+     "q": "The banner while Gamemodes is open",
+     "rec": "hidden (the screen shows the same state; no duplicate); it lands when the screen closes. **Narrows the 2026-10-20 pick D8 / B11** (dock \u00d70.8 over every menu) for this one screen, behind `HideUnder`",
+     "alt": "dock as today",
+     "short": "The banner while Gamemodes is open"
+    },
+    {
+     "id": "G7",
+     "q": "Default selection / gamepad focus",
+     "rec": "the searched mode, else the last mode you queued this session, else Team Deathmatch. **Changes the 2026-10-20 default** (`GamemodesModel.DefaultCard = \"Duel1v1Card\"`)",
+     "alt": "always 1v1 \u00b7 always the first row",
+     "short": "Default selection / gamepad focus"
+    },
+    {
+     "id": "G8",
+     "q": "Primary label",
+     "rec": "\"Play\" (and \"Switch to 2v2\" while another mode searches)",
+     "alt": "\"Find match\" \u00b7 \"Queue\"",
+     "short": "Primary label"
+    },
+    {
+     "id": "G9",
+     "q": "Party row (headshot + 3 \"Soon!\" slots)",
+     "rec": "dropped here; parties aren't built (matchmaking D14 \"later\") and the lobby HUD keeps its party row",
+     "alt": "a one-line \"Party: just you \u00b7 invites coming soon\"",
+     "short": "Party row (headshot + 3 \"Soon!\" slots)"
+    },
+    {
+     "id": "G10",
+     "q": "Version / ping line",
+     "rec": "dropped (the lobby HUD shows it under the hotbar)",
+     "alt": "small `--t3` line at the footer's left",
+     "short": "Version / ping line"
+    },
+    {
+     "id": "G11",
+     "q": "Ranked",
+     "rec": "lock + \"Reach level 100 to unlock Ranked.\" + your level + bar; no Play",
+     "alt": "today's \"Unlocked at level 100\" text only \u00b7 hide Ranked until level 90",
+     "short": "Ranked"
+    },
+    {
+     "id": "G12",
+     "q": "\"When you press Play\" 3 steps in the panel",
+     "rec": "yes (says a teleport happens and how it ends)",
+     "alt": "no (shorter panel)",
+     "short": "\"When you press Play\" 3 steps in the panel"
+    },
+    {
+     "id": "G13",
+     "q": "Where the facts come from",
+     "rec": "text in `GamemodesModel.Minimal`, checked against `QueueConfig.Playlists` by the spec",
+     "alt": "formatted from `QueueConfig` at run time",
+     "short": "Where the facts come from"
+    },
+    {
+     "id": "G14",
+     "q": "Live counts (players searching, open arcade matches, current round)",
+     "rec": "none for now: with bots every search is a few seconds, and the client has no such data (it would need new server work)",
+     "alt": "a server `QueueInfo` broadcast later (open arcade matches, humans in each, time left)",
+     "short": "Live counts (players searching, open arcade matches, current round)"
+    },
+    {
+     "id": "G15",
+     "q": "Phone",
+     "rec": "section tabs + up to 4 rows + the panel (3 facts, no steps)",
+     "alt": "one scrolling list",
+     "short": "Phone"
+    },
+    {
+     "id": "G16",
+     "q": "Gamepad",
+     "rec": "focus = selection, A = Play, X = Cancel, LB / RB = sections",
+     "alt": "A selects, a second A on Play queues",
+     "short": "Gamepad"
+    },
+    {
+     "id": "G17",
+     "q": "Mouse shortcut",
+     "rec": "double-click a row = Play",
+     "alt": "none",
+     "short": "Mouse shortcut"
+    },
+    {
+     "id": "G18",
+     "q": "Build shape",
+     "rec": "the minimal frame inside the same `GamemodesScreen` ScreenGui; the dispatcher follows `LobbyStyle` (no template swap, no-code rollback)",
+     "alt": "a separate ScreenGui swapped in (`swap.lua` / `rollback.lua`)",
+     "short": "Build shape"
+    }
+   ]
+  },
+  {
+   "id": "shoppass",
+   "nav": "Shop + Pass",
+   "eyebrow": "Coming soon",
+   "title": "Shop and Pass",
+   "lead": "Both open one quiet coming-soon frame instead of a fake working screen: what's coming, and the one place you can act today.",
+   "points": [
+    "**Shop** replaces WeaponShopScreen on the hotbar: \u201cThe Shop is on its way\u201d, three rows of what's coming, and **Open Loadout \u2192** (guns can already be bought with coins there).",
+    "**Pass** replaces this week's quests (your 10-19 pick D2, reversed because you asked for coming soon): \u201cThe Pass is on its way\u201d and a line saying weekly quests are on the Tab board in a match.",
+    "One template (`SoonScreen`) with a `Topic` attribute serves both. WeaponShopScreen and PassScreen stay in the place as the rollback.",
+    "Phones keep the headline, one line and the action; the rows drop."
+   ],
+   "videos": [
+    {
+     "file": "screens/shoppass/videos/shop_soon.mp4",
+     "title": "Shop",
+     "caption": "lobby \u2192 Shop \u2192 hover Open Loadout \u2192 Back"
+    },
+    {
+     "file": "screens/shoppass/videos/pass_soon.mp4",
+     "title": "Pass",
+     "caption": "lobby \u2192 Pass \u2192 Backspace"
+    }
+   ],
+   "stills": [
+    {
+     "file": "screens/shoppass/stills/shop_phone.jpg",
+     "caption": "Shop on a phone (844 \u00d7 390 pt)"
+    },
+    {
+     "file": "screens/shoppass/stills/shop_gamepad.jpg",
+     "caption": "Gamepad: focus starts on Open Loadout"
+    },
+    {
+     "file": "screens/shoppass/stills/pass_phone.jpg",
+     "caption": "Pass on a phone"
+    },
+    {
+     "file": "screens/shoppass/stills/pass_quests_alt.jpg",
+     "caption": "S3 other choice: Pass keeps this week's quests under the message"
+    }
+   ],
+   "decisions": [
+    {
+     "id": "S1",
+     "q": "What the hotbar Shop opens",
+     "rec": "the coming-soon frame (your ask)",
+     "alt": "keep WeaponShopScreen",
+     "short": "What the hotbar Shop opens"
+    },
+    {
+     "id": "S2",
+     "q": "The bundle card that pops on every join",
+     "rec": "keep it (the only place bundles show)",
+     "alt": "stop the auto-pop while the Shop is coming soon",
+     "short": "Bundle card on join"
+    },
+    {
+     "id": "S3",
+     "q": "Pass",
+     "rec": "coming soon + \u201cquests are on Tab in a match\u201d (reverses 10-19 D2, as you asked)",
+     "alt": "coming soon + this week's 3 quests under it",
+     "short": "Pass"
+    },
+    {
+     "id": "S4",
+     "q": "Shop's one action",
+     "rec": "Open Loadout \u2192",
+     "alt": "no action, Back only",
+     "short": "Shop's one action"
+    },
+    {
+     "id": "S5",
+     "q": "Shop and Pass share one frame",
+     "rec": "one `SoonScreen` with a Topic",
+     "alt": "two templates",
+     "short": "One frame for both"
+    }
+   ]
+  },
+  {
+   "id": "changes",
+   "nav": "Changes to your picks",
+   "eyebrow": "Read before you pick",
+   "title": "What this changes from your earlier picks",
+   "lead": "Every \u2605 recommendation that undoes something you chose before, in one place. Each one sits behind a switch, so today's behaviour is one setting away.",
+   "html": "<div class=\"tw\"><table><thead><tr><th>Id</th><th>Your earlier pick</th><th>\u2605 Now</th><th>Switch back</th></tr></thead><tbody>\n<tr><td>D2</td><td>10-13: every menu opens with the SPAWN splat wipe</td><td>these frames open with a 0.25 s fade + rise</td><td><code>LobbyStyle = \"Current\"</code> or the screen's OpenWipe flag</td></tr>\n<tr><td>S3</td><td>10-19 D2: Pass shows this week's quests</td><td>Pass is coming soon (your ask); quests stay on the Tab board in a match</td><td>the S3 other choice keeps the quests under the message</td></tr>\n<tr><td>S1</td><td>Shop opens the bundle shop (WeaponShopScreen)</td><td>coming soon (your ask) + Open Loadout</td><td><code>LobbyStyle</code></td></tr>\n<tr><td>W1</td><td>10-15: Loadout Home page of slot cards, then a Select page</td><td>one page: slot tabs, list, details</td><td>the 10-15 Loadout stays parked (V2 dispatcher)</td></tr>\n<tr><td>W14</td><td>10-15 D17: version line on the Loadout</td><td>dropped here (the lobby HUD already shows it)</td><td>V2</td></tr>\n<tr><td>I1 \u00b7 I2</td><td>10-14 D1 / D4: one grid + a pop-up card</td><td>two panes + Crates / Consumables tabs</td><td>V2 dispatcher</td></tr>\n<tr><td>I8</td><td>10-14 D5: no coins on the Inventory</td><td>coins and gems in the top bar (same on every frame)</td><td>V2</td></tr>\n<tr><td>I9 \u00b7 C3</td><td>10-14 D3: the Inventory comes back by itself after a crate show</td><td>the results frame's Done brings you back</td><td><code>InventoryController.CrateHandoff = \"Wipe\"</code></td></tr>\n<tr><td>C4</td><td>10-13: walk during the crate show</td><td>no walking while the results frame is up; walk again after Back</td><td><code>CrateHandoff = \"Wipe\"</code></td></tr>\n<tr><td>I6</td><td>10-13: Quest Reroll swaps your first unfinished quest</td><td>you choose which quest</td><td>the old rule stays as the fallback</td></tr>\n<tr><td>G4</td><td>10-20: Gamemodes closes 0.25 s after you queue</td><td>stays open and shows the search (clock + Cancel)</td><td><code>BackAfterQueue</code></td></tr>\n<tr><td>G6</td><td>10-20 D8: the matchmaking banner docks over every menu</td><td>hidden while Gamemodes is open (the screen shows the same state)</td><td><code>HideUnder</code></td></tr>\n<tr><td>G7</td><td>10-20: gamepad focus starts on 1v1</td><td>the mode you're searching / last queued / Team Deathmatch</td><td><code>GamemodesModel.DefaultCard</code></td></tr>\n<tr><td>G9 \u00b7 G10</td><td>10-19: party row + version line on Gamemodes</td><td>dropped here (the lobby HUD has both)</td><td><code>LobbyStyle</code></td></tr>\n</tbody></table></div>\n<p><strong>Kept as you set them:</strong> no Equip button anywhere (10-29); crates open \u00d71 / \u00d75 / \u00d710 with your max; all crates open together, no Mythic, half-value duplicate refunds, no pity, lobby only, the 3D plate show for everyone else; Arcade / Duels vs bots / Ranked at level 100; the party bar stays hidden; gems and coin top-ups stay Soon; the whole match HUD, the join loadout pick, the death screen and the lobby HUD.</p>\n<p><strong>Not touched:</strong> the Figma Weapons frame plan (1404:444, v3.2) stays on hold as a candidate for your final style.</p>"
+  },
+  {
+   "id": "global",
+   "nav": "Global decisions",
+   "eyebrow": "For all frames",
+   "title": "Global decisions",
+   "decisions": [
+    {
+     "id": "D1",
+     "q": "The lobby HUD (hotbar, SPAWN, coins/gems, party row)",
+     "rec": "unchanged (not in your list)",
+     "alt": "give it the minimal look too",
+     "short": "Lobby HUD"
+    },
+    {
+     "id": "D2",
+     "q": "Opening a frame",
+     "rec": "the quick K1 rise + fade (\u2248 0.25 s). **Reverses your 10-13 pick** (the SPAWN splat wipe on every frame) for these frames only, behind the style switch",
+     "alt": "keep the splat wipe (\u2248 2.5 s) or its Reveal style (\u2248 0.9 s)",
+     "short": "Open transition"
+    },
+    {
+     "id": "D3",
+     "q": "Font",
+     "rec": "Builder Sans",
+     "alt": "Fredoka (the gameplay font)",
+     "short": "Font"
+    },
+    {
+     "id": "D4",
+     "q": "Accent colour",
+     "rec": "InkShot lime `#C5F23A` (= SPAWN)",
+     "alt": "your team ink colour, or white",
+     "short": "Accent"
+    },
+    {
+     "id": "D5",
+     "q": "What's behind a frame",
+     "rec": "the lobby, blurred and 78 % dark",
+     "alt": "an opaque dark background",
+     "short": "Background"
+    },
+    {
+     "id": "D6",
+     "q": "Switching",
+     "rec": "one switch `LobbyStyle = \"Minimal\" / \"Current\"` flips every frame together (each screen keeps its Version dispatcher)",
+     "alt": "a switch per screen",
+     "short": "One switch"
+    },
+    {
+     "id": "D7",
+     "q": "Settings (also opened in the lobby)",
+     "rec": "unchanged (not in your list)",
+     "alt": "same shell later",
+     "short": "Settings"
+    },
+    {
+     "id": "D8",
+     "q": "Sounds",
+     "rec": "today's UiHover / UiClick / UiConfirm / UiBack / UiError / UiOpen / UiClose",
+     "alt": "a quieter set",
+     "short": "Sounds"
+    },
+    {
+     "id": "D9",
+     "q": "Hotbar badges on Shop / Pass",
+     "rec": "none while they're coming soon",
+     "alt": "keep the Shop bundle badge",
+     "short": "Badges"
+    },
+    {
+     "id": "D10",
+     "q": "Rarity colours on lobby frames",
+     "rec": "the game's `ItemRarity` colours that the weapon cards already use (Legendary gold, Epic purple). The crate show's older `Shared.Config.Rarity` (Legendary red, Mythic gold) is left as is and noted as a mismatch to fix later",
+     "alt": "follow `Shared.Config.Rarity` everywhere (Legendary red)",
+     "short": "Rarity colours"
+    }
+   ]
+  },
+  {
+   "id": "build",
+   "nav": "Build plan",
+   "eyebrow": "When you say build",
+   "title": "How it gets built",
+   "lead": "All new code behind switches; today's frames stay in the place as the rollback. Templates are built by code from one style module (there is no Figma design to import), scaled with one rule and anchored 0.5 / 0.5.",
+   "html": "<div class=\"tw\"><table><thead><tr><th>Step</th><th>What</th><th>Why this order</th></tr></thead><tbody>\n<tr><td>B0</td><td><code>Shared.Config.MinimalStyle</code> (tokens) + <code>Client.UI.MinimalKit</code>: Shell, Button, Tabs, Card, Chip, Price, Toast, Popover, ComingSoon, KeyHints, the K1\u2013K10 tweens, the lobby blur, input-mode hints</td><td>every frame builds on it</td></tr>\n<tr><td>B1</td><td>Shop + Pass <code>SoonScreen</code>, LobbyFlow routing under <code>LobbyStyle</code></td><td>smallest frame; proves the kit and the switch</td></tr>\n<tr><td>B2</td><td>Gamemodes (new template + binder behind GamemodesController)</td><td>one screen, existing queue code</td></tr>\n<tr><td>B3</td><td>Inventory V3 + the crate-opening UI</td><td>they hand off to each other</td></tr>\n<tr><td>B4</td><td>Weapons V3 (no Equip anywhere)</td><td>largest screen</td></tr>\n<tr><td>B5</td><td>park today's templates in <code>Drafts</code>, <code>LobbyStyle = \"Minimal\"</code>, device check at 11 sizes, gamepad paths, suites, one live playtest</td><td>one swap, one rollback</td></tr>\n</tbody></table></div><p>Rollback: set <code>LobbyStyle = \"Current\"</code>. No code change, and each screen's <code>Version</code> dispatcher still picks today's binder.</p>\n<h3>Server work (only two, both optional)</h3><ul class=\"points\"><li><strong>W3</strong> skins worn per gun: <code>SkinByGun</code> in the profile (schema v13) + <code>RequestWearSkin</code>; the join-time pick applies it. Without it, skins can only be put on the gun that's in your loadout.</li>\n<li><strong>C11</strong> crate shows queue: opening again while your show plays waits (up to 12 s) instead of being refused. Without it, the button says \u201cReady in 6 s\u201d.</li></ul>\n<h3>Later ideas (not in this plan)</h3><ul class=\"points\"><li>A boost timer chip on the lobby HUD (today boost timers show only in the Inventory).</li><li>Live counts on Gamemodes (players searching, open Arcade matches) need a server broadcast.</li>\n<li>One rarity colour table for the crate show and the lobby frames (D10).</li><li>Rename the hotbar's \u201cLoadout\u201d to \u201cWeapons\u201d (W18) if you open up the lobby HUD.</li></ul>"
+  }
+ ]
+}

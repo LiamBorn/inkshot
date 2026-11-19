@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "--[[\n\tEmpties keys of `id`: slot 2 (the default) = its spare. Slot 1 = (2026-11-18, NewInkShot Settings D24: the trash) the\n\twhole row: the action has no keyboard / mouse key at all (stored as {}, shown \"—\"; its fixed pad button stays) until a\n\tkey is set or the row is reset (Reset gives its defaults back). The freed keys stay free: nobody else takes them.\n]]\nfunction KeyBinds.Clear(overrides: any, id: string, slot: number?): (Binds, Result)\n\tif byId[id] == nil then\n\t\treturn failed(overrides, \"UnknownAction\")\n\tend\n\tlocal which = slot or 2\n\tif which ~= 1 and which ~= 2 then\n\t\treturn failed(overrides, \"BadSlot\")\n\tend\n\tlocal before = KeyBinds.Resolve(overrides)\n\tlocal binds = copy(before)\n\tif which == 1 then\n\t\tbinds[id] = {}\n\telseif binds[id][2] ~= nil then\n\t\ttable.remove(binds[id], 2)\n\tend\n\treturn finish(before, binds, emptyResult())\nend",
+  "new_string": "-- Empties the spare (slot 2) of `id`; the main key can't be emptied (\"MainRequired\").\nfunction KeyBinds.Clear(overrides: any, id: string, slot: number?): (Binds, Result)\n\tif byId[id] == nil then\n\t\treturn failed(overrides, \"UnknownAction\")\n\tend\n\tlocal which = slot or 2\n\tif which == 1 then\n\t\treturn failed(overrides, \"MainRequired\")\n\telseif which ~= 2 then\n\t\treturn failed(overrides, \"BadSlot\")\n\tend\n\tlocal before = KeyBinds.Resolve(overrides)\n\tlocal binds = copy(before)\n\tif binds[id][2] ~= nil then\n\t\ttable.remove(binds[id], 2)\n\tend\n\treturn finish(before, binds, emptyResult())\nend"
+ },
+ {
+  "old_string": "\t    Error: \"UnknownAction\" | \"BadSlot\" | \"BadKey\" | \"Reserved\" (\"MainRequired\": never since 2026-11-18, D24)\n",
+  "new_string": "\t    Error: \"UnknownAction\" | \"BadSlot\" | \"BadKey\" | \"Reserved\" | \"MainRequired\"\n"
+ },
+ {
+  "old_string": "\t  KeyBinds.Clear(overrides, id, slot)      -> (newOverrides, Result)   slot 2 = the spare; slot 1 = the whole row (D24)\n",
+  "new_string": "\t  KeyBinds.Clear(overrides, id, slot)      -> (newOverrides, Result)   only slot 2 (the spare)\n"
+ },
+ {
+  "old_string": "\tthey are free (\"Restored\"), otherwise it has none (\"NoKey\"). (2026-11-18, NewInkShot Settings D24, the trash; reference/\n\tsettings_newinkshot/build/systems) Clear(id, 1) empties the whole row: the action has no keyboard / mouse key (\"—\"),\n\tstored as {}, until a key is set or the row is reset; Clear(id, 2) empties the spare.\n",
+  "new_string": "\tthey are free (\"Restored\"), otherwise it has none (\"NoKey\"). A main key can't be emptied; the spare can.\n"
+ }
+]

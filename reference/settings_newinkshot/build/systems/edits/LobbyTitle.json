@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "\t\t:Refresh()   :Step(dt)   :Inspect()   :Destroy()\n",
+  "new_string": "\t\t:Refresh()   :Step(dt)   :Inspect()   :Destroy()\n\t(2026-11-18, NewInkShot Settings) options.Unnamed (the player's SHOW NAMETAGS is off): no title over other players'\n\twalkers; your own (the pedestal, your walker) stays.\n"
+ },
+ {
+  "old_string": "\tQuality: (() -> number?)?,\n}\n",
+  "new_string": "\tQuality: (() -> number?)?,\n\tUnnamed: (() -> boolean)?, -- (2026-11-18, NewInkShot Settings) SHOW NAMETAGS is off\n}\n"
+ },
+ {
+  "old_string": "\tfor _, walker in walkers do\n\t\tif seen[walker.Key] then\n\t\t\tcontinue\n\t\tend\n",
+  "new_string": "\tlocal unnamed = options.Unnamed ~= nil and options.Unnamed() == true -- (2026-11-18) SHOW NAMETAGS off\n\tfor _, walker in walkers do\n\t\tif seen[walker.Key] or (unnamed and walker.Local ~= true) then\n\t\t\tcontinue\n\t\tend\n"
+ }
+]

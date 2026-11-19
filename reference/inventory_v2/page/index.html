@@ -1,0 +1,303 @@
+<title>InkShot Inventory v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a single reading column (plan) that widens for the video sheet; the Use-button rule sits up front as the
+   page's one designed moment, drawn with the game's own button faces. */
+:root {
+  --bg: #f2f3f8;          /* cool paper, a hair of the lobby blue */
+  --panel: #ffffff;
+  --ink: #17152b;         /* the game's outline navy */
+  --muted: #5e5c75;
+  --line: #dcdde8;
+  --blue: #1662e8;        /* Contents / VIEW */
+  --green: #2f9c0a;       /* Use */
+  --red: #d4142c;         /* ✖ */
+  --chip: #e8f6dd;
+  --chipfg: #2c6c0d;
+  --plate: #0d0c16;       /* the Figma plates */
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11101c; --panel: #1a1929; --ink: #ecebf6; --muted: #a4a2bd; --line: #2d2b42;
+    --blue: #6aa8ff; --green: #8bd65a; --red: #ff6b7d; --chip: #20321a; --chipfg: #a9e47f; --plate: #07060d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11101c; --panel: #1a1929; --ink: #ecebf6; --muted: #a4a2bd; --line: #2d2b42;
+  --blue: #6aa8ff; --green: #8bd65a; --red: #ff6b7d; --chip: #20321a; --chipfg: #a9e47f; --plate: #07060d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 72px; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 28px; }
+h3 { font-size: 19px; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font: 600 12px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; }
+header { display: grid; gap: 14px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font: 600 13px/1 var(--display); padding: 7px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); }
+.pill.ok { background: var(--chip); color: var(--chipfg); border-color: transparent; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 15px/1.4 var(--display); }
+nav.toc a { color: var(--blue); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { text-decoration: underline; }
+section { display: grid; gap: 18px; }
+.sec-head { display: grid; gap: 6px; }
+ul.tight { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 72ch; }
+
+/* ---- the Use rule: one plate per case, drawn with the Figma faces ---- */
+.rule { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.case { background: var(--plate); color: #fff; border-radius: 16px; padding: 16px 16px 18px; display: grid; gap: 12px; align-content: start; }
+.case .own { font: 600 15px/1.2 var(--display); color: #c9c7dd; }
+.case .own b { color: #fff; font-size: 22px; font-weight: 700; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.face { min-width: 64px; padding: 5px 10px 6px; border-radius: 4px; outline: 2.5px solid #000; outline-offset: 0;
+  font-family: var(--display); text-align: center; line-height: 1; color: #fff; position: relative; overflow: hidden; }
+.face small { display: block; font-size: 10px; font-weight: 600; color: #555; margin-bottom: 2px; }
+.face span { font-size: 20px; font-weight: 600; }
+.face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.28) 0 30%, transparent 30% 55%, rgba(255,255,255,.14) 55% 70%, transparent 70%); pointer-events: none; }
+.f-blue { background: linear-gradient(#7cfbff, #0048ff); }
+.f-green { background: linear-gradient(#85ff7c, #008902); }
+.face.max { box-shadow: 0 0 0 3px #ffe240; }
+.case .note { font-size: 13px; color: #b3b1c8; }
+
+/* ---- videos ---- */
+.videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 22px; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; align-content: start; }
+video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; max-width: 100%; }
+figcaption { padding: 14px 16px 16px; display: grid; gap: 6px; min-width: 0; }
+figcaption .t { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+figcaption .len { font: 500 12px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+figcaption p { font-size: 15px; color: var(--muted); }
+figure.feature { grid-column: 1 / -1; }
+
+/* ---- tables ---- */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 640px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 13px/1.3 var(--display); letter-spacing: 0.04em; color: var(--muted); background: color-mix(in srgb, var(--panel) 85%, var(--line)); }
+td.k { font: 500 13px/1.6 var(--mono); white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+td b { font-weight: 700; }
+.rec { color: var(--chipfg); font-weight: 700; }
+code { font: 500 13.5px/1.4 var(--mono); background: color-mix(in srgb, var(--panel) 70%, var(--line)); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 8px; min-width: 0; }
+.box h3 { font-size: 17px; }
+.box p, .box li { font-size: 15px; }
+footer { color: var(--muted); font-size: 14px; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">InkShot · WIP place · plan and preview, 14 Oct 2026</div>
+    <h1>Inventory v2: your Figma design, live</h1>
+    <p class="lede">Your Figma Inventory with the RIVALS Backpack flow from your clip: open a crate's card, check Your Odds, then use 1, 5 or 10 crates (or your max). Everything the temp Inventory does today keeps working. Nothing in the game has changed yet.</p>
+    <div class="status">
+      <span class="pill">Plan + 6 videos</span>
+      <span class="pill ok">No server change needed</span>
+      <span class="pill">Party bar on stand-by</span>
+      <span class="pill">10 decisions, all with a recommendation</span>
+    </div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#rule">Use ×1 / ×5 / ×max</a><a href="#videos">Videos</a><a href="#clip">Your clip</a><a href="#keeps">What carries over</a><a href="#screen">The screen</a><a href="#devices">Devices</a><a href="#build">Build steps</a><a href="#decisions">Decisions</a>
+    </nav>
+  </header>
+
+  <section id="rule">
+    <div class="sec-head">
+      <div class="eyebrow">Your point 1</div>
+      <h2>Use ×1, ×5 and ×10, or your max</h2>
+      <p>The third button is always the most you can open, up to 10. ×5 only shows when it isn't your max and you own at least five, so no button is ever locked or shown twice. The server already accepts any count from 1 to 10.</p>
+    </div>
+    <div class="rule">
+      <div class="case">
+        <div class="own">You own <b>12</b></div>
+        <div class="btns"><div class="face f-blue"><small>Contents</small><span>View</span></div><div class="face f-green"><small>Use</small><span>x1</span></div><div class="face f-green"><small>Use</small><span>x5</span></div><div class="face f-green max"><small>Use</small><span>x10</span></div></div>
+        <div class="note">10 or more: ×1 · ×5 · ×10</div>
+      </div>
+      <div class="case">
+        <div class="own">You own <b>7</b></div>
+        <div class="btns"><div class="face f-blue"><small>Contents</small><span>View</span></div><div class="face f-green"><small>Use</small><span>x1</span></div><div class="face f-green"><small>Use</small><span>x5</span></div><div class="face f-green max"><small>Use</small><span>x7</span></div></div>
+        <div class="note">6 – 9: the ×10 becomes your max</div>
+      </div>
+      <div class="case">
+        <div class="own">You own <b>3</b></div>
+        <div class="btns"><div class="face f-blue"><small>Contents</small><span>View</span></div><div class="face f-green"><small>Use</small><span>x1</span></div><div class="face f-green max"><small>Use</small><span>x3</span></div></div>
+        <div class="note">2 – 4: ×1 and your max (exactly 5: ×1 · ×5)</div>
+      </div>
+      <div class="case">
+        <div class="own">You own <b>1</b></div>
+        <div class="btns"><div class="face f-blue"><small>Contents</small><span>View</span></div><div class="face f-green max"><small>Use</small><span>x1</span></div></div>
+        <div class="note">One crate: just ×1</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="videos">
+    <div class="sec-head">
+      <div class="eyebrow">Preview, drawn with your Figma art and the game's live motion kit</div>
+      <h2>How it will work</h2>
+      <p>Each video is the Inventory as it would run in the game. The crate show is the real lobby-plate show, with a new ×7 clip made for this plan.</p>
+    </div>
+    <div class="videos">
+      <figure class="feature">
+        <video controls muted playsinline preload="metadata" poster="posters/inv2_use7.jpg" src="videos/inv2_use7.mp4"></video>
+        <figcaption><div class="t"><h3>Use ×7: the crate show, then back</h3><span class="len">0:22</span></div>
+          <p>Koi Crate ×7 → Use ×7. The crate leaps out, the splat wipe covers, and all seven drop on the lobby plate (LEGENDARY!, then UNBOXED ×7). You can walk around meanwhile. The Inventory comes back by itself: Koi ×7 → 0, its slot dries out and the rest close up.</p></figcaption>
+      </figure>
+      <figure>
+        <video controls muted playsinline preload="metadata" poster="posters/inv2_max.jpg" src="videos/inv2_max.mp4"></video>
+        <figcaption><div class="t"><h3>The max rule</h3><span class="len">0:16</span></div>
+          <p>Street Paint ×12, Koi ×7, Neon Arcade ×3 and Cosmic Vault ×1, each with its own button row.</p></figcaption>
+      </figure>
+      <figure>
+        <video controls muted playsinline preload="metadata" poster="posters/inv2_open.jpg" src="videos/inv2_open.mp4"></video>
+        <figcaption><div class="t"><h3>Opening the Inventory</h3><span class="len">0:11</span></div>
+          <p>Hotbar → the SPAWN splat wipe (as today). Your heading settles, the slots land in a wave with counts and NEW stickers. Hovering lifts a slot and adds the yellow ring. The big ✖ goes back to the lobby, with no wipe.</p></figcaption>
+      </figure>
+      <figure>
+        <video controls muted playsinline preload="metadata" poster="posters/inv2_card.jpg" src="videos/inv2_card.mp4"></video>
+        <figcaption><div class="t"><h3>Card and Your Odds</h3><span class="len">0:14</span></div>
+          <p>The card pops in the middle while the grid dims. Contents / VIEW swaps it for Your Odds: every skin and its own chance, best first. Owned skins are marked, and the fine print is at the end. ✖ goes back to the card, then closes it.</p></figcaption>
+      </figure>
+      <figure>
+        <video controls muted playsinline preload="metadata" poster="posters/inv2_consumable.jpg" src="videos/inv2_consumable.mp4"></video>
+        <figcaption><div class="t"><h3>A consumable: 2× XP Boost</h3><span class="len">0:12</span></div>
+          <p>The same card with Details / VIEW and Use ×1. Use stamps ACTIVE!, the count goes ×3 → ×2, the card closes itself, and the slot shows the live timer.</p></figcaption>
+      </figure>
+      <figure>
+        <video controls muted playsinline preload="metadata" poster="posters/inv2_phone.jpg" src="videos/inv2_phone.mp4"></video>
+        <figcaption><div class="t"><h3>On a phone</h3><span class="len">0:12</span></div>
+          <p>An 852 × 393 phone at true size with phone mode on. Slots are about 52 px and the card opens big, so its buttons are about 79 × 39 px.</p></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="clip">
+    <div class="sec-head">
+      <div class="eyebrow">Your reference</div>
+      <h2>What your clip shows (RIVALS Backpack, 19 s)</h2>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Time</th><th>What happens</th><th>In v2</th></tr></thead>
+      <tbody>
+        <tr><td class="k">0 – 2.4 s</td><td>Backpack: title plate, red ✖, a 6 × 2 grid of dark wells with ×2 / ×1 counts. Party "+" wells bottom-left.</td><td>Your heading + 6 × 2 slots. Party bar kept but hidden.</td></tr>
+        <tr><td class="k">2.4 → 2.7 s</td><td>Click: the card pops with a small overshoot, the Backpack dims.</td><td>The card grows out of the slot to the middle; dim 55 %.</td></tr>
+        <tr><td class="k">4.6 s</td><td>VIEW: "Your Odds" replaces the card in place. Rarity-coloured names, a % per item, a white scrollbar, fine print at the end.</td><td>Same, with your OddsCard rows, skin guns on rarity faces, and an OWNED chip.</td></tr>
+        <tr><td class="k">8.0 s</td><td>✖ on the odds goes back to the card.</td><td>Same (a spring slide).</td></tr>
+        <tr><td class="k">9.5 s</td><td>Use: the menu closes at once and the HUD fades back.</td><td>The live hand-off: crate leaps out, splat wipe, show on the plate.</td></tr>
+        <tr><td class="k">10 – 19 s</td><td>The capsule opens in the world beside the walking player; the reward card pops above it.</td><td>The live lobby-plate show; walking stays on; results strip; back to the Inventory.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="keeps">
+    <div class="sec-head">
+      <div class="eyebrow">Built around the previous Inventory</div>
+      <h2>What carries over, what changes</h2>
+    </div>
+    <div class="two">
+      <div class="box"><h3>Stays exactly as today</h3>
+        <ul class="tight">
+          <li>Open requests, the server checks and odds, duplicates paying coins</li>
+          <li>The splat wipe into the lobby-plate show (1.6 s lead so you see the fall)</li>
+          <li>Walking during the show, the lobby buttons hidden</li>
+          <li>The count held until the reveal, then coming back by itself</li>
+          <li>2× XP, 2× Coins and Quest Reroll; boosts stack +30 min</li>
+          <li>NEW stickers, boost timers, the hotbar badge, Esc / B order</li>
+        </ul></div>
+      <div class="box"><h3>Changes</h3>
+        <ul class="tight">
+          <li>The look: your Figma heading, slots, card and Your Odds</li>
+          <li>Use ×1 / ×5 / ×max replaces OPEN ×1 / ×5 / ×10 with a locked button</li>
+          <li>One grid instead of three tabs (your design has none)</li>
+          <li>Your Odds is a flat list, best first, instead of tier groups</li>
+          <li>Consumables get Details / VIEW instead of a separate card layout</li>
+          <li>Phone mode makes slots and the card bigger on small screens</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <section id="screen">
+    <div class="sec-head">
+      <div class="eyebrow">Template work on the imported draft</div>
+      <h2>The screen</h2>
+      <p>Everything keeps your Figma geometry on the 16:9 Board, with every part anchored 0.5, 0.5. The screen keeps its live name <code>StarterGui.UI.InventoryScreen</code>, so the registries and specs stay valid. The temp frame is parked in Drafts as the rollback.</p>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Step</th><th>What</th></tr></thead>
+      <tbody>
+        <tr><td class="k">T1</td><td><b>Popup</b> holds CardView, OddsView and DetailsView at one spot (centre 960, 540) over a full-screen dim. Views clip through a rounded CanvasGroup.</td></tr>
+        <tr><td class="k">T2</td><td><b>Grid</b> becomes a ScrollingFrame; Slot1 becomes the slot template, with native NEW and timer chips.</td></tr>
+        <tr><td class="k">T3</td><td><b>Your Odds</b> list becomes a ScrollingFrame; your white pill is the scrollbar; fine print added at the end.</td></tr>
+        <tr><td class="k">T4</td><td><b>Button faces</b> in each rarity colour (thumbs) and grey (Use while an opening runs), each with its own baked gloss. About 18 uploads.</td></tr>
+        <tr><td class="k">T5</td><td><b>ACTIVE! stamp</b> on the card; Count gets room for x999.</td></tr>
+        <tr><td class="k">T6</td><td><b>Party bar</b> hidden: <code>SideBar.Visible = false</code>, <code>PartyEnabled = false</code>. Nothing reads it yet.</td></tr>
+        <tr><td class="k">T7</td><td><b>Phone mode</b>: heading, ✖ and grid in one Backpack frame with a phone UIScale; another on the Popup.</td></tr>
+        <tr><td class="k">T8</td><td><b>Crate icons</b> as images: Koi is your Figma art; the other three are rendered. Consumables keep their live icons.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="devices">
+    <div class="sec-head"><div class="eyebrow">Mobile, tablet, console, PC</div><h2>Devices</h2></div>
+    <div class="two">
+      <div class="box"><h3>Phone</h3><p>On screens under 500 px tall: the heading and grid ×1.3, and the card ×1.8. Slots grow from 40 to about 52 px, and card buttons from 44 × 22 to about 79 × 39 px.</p></div>
+      <div class="box"><h3>Tablet, console, PC</h3><p>The 16:9 Board scales with the screen. The import already passed 11 sizes, from iPhone SE to 4K, with nothing off screen and nothing overlapping.</p></div>
+      <div class="box"><h3>Gamepad</h3><p>The yellow ring is the selection. A opens a card, the D-pad moves along its buttons, the shoulder buttons scroll Your Odds, and B steps back: odds → card → closed → lobby.</p></div>
+      <div class="box"><h3>Touch</h3><p>A tap is a click. There is no hover, so the press look shows on touch.</p></div>
+    </div>
+  </section>
+
+  <section id="build">
+    <div class="sec-head"><div class="eyebrow">After your answers</div><h2>Build steps</h2></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Step</th><th>What</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td class="k">B1</td><td>Template steps T1–T8 on a copy of the draft, then checked at 11 screen sizes</td><td>Studio, Drafts only</td></tr>
+        <tr><td class="k">B2</td><td>Bake and upload the rarity / grey faces and the 3 crate icons</td><td>Figma import skill</td></tr>
+        <tr><td class="k">B3</td><td>Model: the max rule, one grid, flat odds rows, details text, plus specs (12 → 1/5/10, 7 → 1/5/7, 5 → 1/5, 3 → 1/3, 1 → 1)</td><td><code>InventoryModel</code></td></tr>
+        <tr><td class="k">B4</td><td>New binder with the same API, so the controller doesn't change; the old one is kept for rollback</td><td><code>InventoryScreen</code> binder</td></tr>
+        <tr><td class="k">B5</td><td>Swap: temp template → <code>Drafts.InventoryScreen_Temp</code>; v2 → <code>StarterGui.UI.InventoryScreen</code></td><td>Studio + Inventory / UIKit tests</td></tr>
+        <tr><td class="k">B6</td><td>Check grey Uses while busy, the held count, the return, the badge</td><td>Inventory tests</td></tr>
+        <tr><td class="k">B7</td><td>Live playtest: open, card, odds, Use ×1 / ×5 / ×max, return, consumable, close; phone emulator; gamepad</td><td>Play mode</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="decisions">
+    <div class="sec-head"><div class="eyebrow">Unanswered ones get the recommendation</div><h2>Decisions for you</h2></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>Question</th><th>Recommendation</th><th>Alternative</th></tr></thead>
+      <tbody>
+        <tr><td class="k">D1</td><td>Where the card opens</td><td class="rec">Centred pop-up over the dimmed Inventory; Your Odds replaces it in place</td><td>Your Figma spots: card bottom-left, odds bottom-right, both visible</td></tr>
+        <tr><td class="k">D2</td><td>×5 when you own 5 or fewer</td><td class="rec">Hide it</td><td>Show it grey with "Need N more"</td></tr>
+        <tr><td class="k">D3</td><td>After a crate show</td><td class="rec">Come back to the Inventory by itself (live today)</td><td>Stay in the lobby, like RIVALS</td></tr>
+        <tr><td class="k">D4</td><td>Tabs</td><td class="rec">None: one grid, crates first</td><td>Bring back All / Crates / Consumables</td></tr>
+        <tr><td class="k">D5</td><td>Coins / gems on this screen</td><td class="rec">None (your design has none)</td><td>Add the currency bars</td></tr>
+        <tr><td class="k">D6</td><td>Consumables</td><td class="rec">Details / VIEW + Use ×1</td><td>Also Use ×5</td></tr>
+        <tr><td class="k">D7</td><td>Phone mode</td><td class="rec">Yes: grid ×1.3, card ×1.8</td><td>Plain scaling</td></tr>
+        <tr><td class="k">D8</td><td>Crate icons</td><td class="rec">Images (Koi from your Figma)</td><td>The live 3D model viewports</td></tr>
+        <tr><td class="k">D9</td><td>Party bar</td><td class="rec">Hidden, not wired, kept in the template</td><td>—</td></tr>
+        <tr><td class="k">D10</td><td>Your Odds extras</td><td class="rec">OWNED chip + fine print</td><td>Rows only</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <footer>
+    <div>Roblox rules for paid crates: Your Odds plus the fine print show the odds before purchase. Check <code>ArePaidRandomItemsRestricted</code> before selling crates, and <code>IsPaidItemTradingAllowed</code> before any trading.</div>
+    <div>Source: <code>reference/inventory_v2/PLAN.md</code>, preview in <code>reference/inventory_v2/preview/</code>, videos in <code>reference/inventory_v2/media/</code>.</div>
+  </footer>
+</div>

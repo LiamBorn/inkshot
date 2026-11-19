@@ -1,0 +1,65 @@
+--- round2/before/MatchHud.lua	2026-11-06 22:25:07
++++ round2/after/MatchHud.lua	2026-11-06 22:25:39
+@@ -142,6 +142,8 @@
+ 	  (2026-10-06) :MountMinimap(content?)   :GetMinimapFrame() -> GuiObject?   :PreviewPolish(args) (DevBridge)
+ 	  (2026-10-10) :SetPreviewBoard(open) (previews: hold the leaderboard open)
+ 	  (2026-10-11) :PressLobby() -> boolean (L / the Lobby hint's click; DevBridge)
++	  (2026-11-06, live audit #2 round 2) after the match on a match server :PressLobby leaves like the show's LOBBY
++	  (MatchHud.leaveAfterMatch -> MatchTripController:LeaveAfterMatch); a live match keeps RequestLeaveMatch
+ 	  (2026-10-21) :RequestLeave() -> boolean (the death screen's host.RequestLeave)   :PressDeathLobby() -> boolean (L / Y)
+ 	Studio: the DevBridge (Preview.luau) drives it with fake data for smoke checks and screenshots.
+ ]]
+@@ -267,6 +269,8 @@
+ 	Attachment: ((combatantId: number, name: string) -> Attachment?)?,
+ 	OnRespawnNow: (() -> ())?,
+ 	OnLobby: (() -> ())?,
++	-- (2026-11-06, live audit #2 round 2) specs: stands in for MatchTripController:LeaveAfterMatch (true = taken)
++	LeaveAfterMatch: (() -> boolean)?,
+ 	-- (Chat 40) the death cam: CameraController (GetMode, SetMode(mode, instant?), SetSpectateTarget)
+ 	Camera: any?,
+ 	Source: Bindings.Source?, -- (Chat 40) the first source (specs: a preview folder); default the live game
+@@ -1475,8 +1479,44 @@
+ 	instant once u pressed ... not to double click it") One press sends RequestLeaveMatch { MatchId } (live only; a
+ 	preview just shows the states): no confirm step. A press while a request is out does nothing; one the row's model
+ 	turns down itself (no running match, the rate budget spent) plays the error sound. Returns whether the press counted.
++]]
++--[[
++	(2026-11-06, live audit #2 round 2; reference/live_audit_2026-11-06/fixes/lobby_button/CHANGES.md) The HUD's own leave
++	once the match is over. On a live match server RequestLeaveMatch is refused then (MatchOver; this row does not even
++	send it), so L did nothing there. The press now goes where the show's LOBBY goes: MatchTripController:LeaveAfterMatch
++	(RETURNING TO LOBBY + RequestMapVote "Lobby" on a Duel, the vote's leave on an arcade vote server). It decides; false
++	= not taken and the press goes on as before (a live match keeps RequestLeaveMatch and its lock; a lobby server and
++	Studio's trip, where LobbyController runs, are unchanged). Live presses only. `hook` (options.LeaveAfterMatch, specs)
++	stands in for MatchTripController, which is looked up at the press, never at load (it requires UiScreens).
+ ]]
++function MatchHud.leaveAfterMatch(sourceKind: string?, hook: (() -> boolean)?): boolean
++	if sourceKind ~= "Live" then
++		return false
++	end
++	local leave = hook
++	if leave == nil then
++		local trip: any = optionalModule((script.Parent :: Instance).Parent :: Instance, { "MatchTripController" })
++		if type(trip) ~= "table" or type(trip.LeaveAfterMatch) ~= "function" then
++			return false
++		end
++		leave = function(): boolean
++			return trip:LeaveAfterMatch()
++		end
++	end
++	local ok, taken = pcall(leave :: () -> boolean)
++	if not ok then
++		warn("[MatchHud] the leave after the match failed: " .. tostring(taken))
++		return false
++	end
++	return taken == true
++end
++
+ function MatchHud.PressLobby(self: MatchHud): boolean
++	-- (2026-11-06, live audit #2 round 2) after the match on a match server: leave like the show's LOBBY (any screen)
++	if MatchHud.leaveAfterMatch(self._sourceKind, self._options.LeaveAfterMatch) then
++		remember(self, "lobby:afterMatch")
++		return true
++	end
+ 	if self._wanted[SCREENS.GameplayHUDScreen] ~= true or self._wanted[SCREENS.StageMapScreen] == true then
+ 		return false
+ 	end

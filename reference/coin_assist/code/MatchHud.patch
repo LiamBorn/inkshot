@@ -1,0 +1,15 @@
+--- MatchHud.before.lua	2026-10-08 18:12:18
++++ new/MatchHud.lua	2026-10-08 18:13:09
+@@ -955,6 +955,12 @@
+ 			local reward = KillRewards.forSplat(event.Headshot == true, self._feats:Streak(localId), store.Match.ModeId)
+ 			screens.CombatText:OnKill(event.VictimId, victimName, reward, now)
+ 			remember(self, string.format("coins:+%d", reward.Total))
++		elseif KillRewards.isAssist(event, localId) and screens.CombatText ~= nil then
++			-- (2026-10-08, user request: coins for "Assisting") the viewer helped with someone else's splat: the feed
++			-- shows the assist's coins (KillRewards.forAssist, what the payout adds per Assists stat)
++			local reward = KillRewards.forAssist(store.Match.ModeId)
++			screens.CombatText:OnAssist(event.VictimId, reward, now)
++			remember(self, string.format("coins:+%d assist", reward.Total))
+ 		end
+ 	elseif name == "MatchScoreUpdated" then
+ 		local gains: { [number]: number } = if type(extra) == "table" then extra else {}

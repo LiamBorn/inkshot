@@ -1,0 +1,59 @@
+--- GameplayScreen.before.lua	2026-10-08 08:21:10
++++ GameplayScreen.lua	2026-10-08 08:21:51
+@@ -91,6 +91,9 @@
+ 
+ local BAR_REFRESH = 0.2 -- seconds between kill-bar rankings (cheap, but not every frame)
+ local ITEM_ICON_SIZE = Vector2.new(1.45, 1.45) -- weapon model over the loadout slot's well
++-- (2026-10-08, user request: the weapon bar's guns as white sketches) the selected gun white, the others faded
++local ITEM_IDLE_COLOR = Color3.fromRGB(150, 150, 162)
++local ITEM_IDLE_TRANSPARENCY = 0.35
+ local FEED_ICON_SIZE = Vector2.new(1, 1.15)
+ local FEED_PICTOGRAM_SCALE = 1.1 -- of the weapon slot's height (Chat 42: pictograms for kills without a model)
+ local FEED_FALLBACK_ICON = "Skull"
+@@ -294,9 +297,9 @@
+ local BUBBLE_COUNT = 6 -- (2026-10-08) bubbles in the gauge's ink
+ local BUBBLE_GAP_REFILL = 0.09 -- seconds between bubbles while it refills
+ local BUBBLE_GAP_IDLE = 0.45 -- and otherwise
+-local BUBBLE_SIZE_MIN = 0.5 -- (2026-10-08, user request: bigger, more visible) of the fill's width
+-local BUBBLE_SIZE_MAX = 0.85
+-local BUBBLE_OPACITY = 0.7
++local BUBBLE_SIZE_MIN = 0.38 -- (2026-10-08, user requests: bigger, then a bit smaller and softer) of the fill's width
++local BUBBLE_SIZE_MAX = 0.62
++local BUBBLE_OPACITY = 0.5
+ local TANK_FADE_IN = 0.18 -- (2026-10-07) seconds
+ local TANK_FADE_OUT = 0.45
+ GameplayScreen.TankReadyLine = 0.82 -- (2026-10-08) the gauge's Ready line: a reload's rise reaches it as the gun can fire
+@@ -1467,6 +1470,11 @@
+ 			local corner = Instance.new("UICorner")
+ 			corner.CornerRadius = UDim.new(0.5, 0)
+ 			corner.Parent = bubble
++			-- softer: the rim fades out (a white core, see-through edges)
++			local soft = Instance.new("UIGradient")
++			soft.Rotation = 90
++			soft.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(0.45, 0.05), NumberSequenceKeypoint.new(0.55, 0.05), NumberSequenceKeypoint.new(1, 0.75) })
++			soft.Parent = bubble
+ 			bubble.Parent = fill
+ 			table.insert(self._bubbles, { Frame = bubble, Born = -math.huge, Life = 1, X = 0.5, Size = 0.4 })
+ 		end
+@@ -1794,9 +1802,10 @@
+ 		if key ~= item.WeaponKey then
+ 			item.WeaponKey = key
+ 			-- The model fills the dark well (and a little past it); the authored art is a placeholder.
++			-- (2026-10-08) drawn as a sketch: the gun's flat white silhouette
+ 			local holder: GuiObject? = item.Well or item.Weapon
+ 			if holder ~= nil then
+-				WeaponIcon.Set(holder, weaponId, ITEM_ICON_SIZE)
++				WeaponIcon.Set(holder, weaponId, ITEM_ICON_SIZE, "Sketch")
+ 			end
+ 			if item.Weapon ~= nil then
+ 				(item.Weapon :: ImageLabel).ImageTransparency = 1
+@@ -1817,7 +1826,8 @@
+ 			)
+ 			local holder: GuiObject? = item.Well or item.Weapon
+ 			if holder ~= nil then
+-				WeaponIcon.SetTint(holder, WHITE, if isActive then 0 else 0.35)
++				-- (2026-10-08) selected: white; not selected: faded out
++				WeaponIcon.SetTint(holder, if isActive then WHITE else ITEM_IDLE_COLOR, if isActive then 0 else ITEM_IDLE_TRANSPARENCY)
+ 			end
+ 		end
+ 	end

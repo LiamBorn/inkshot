@@ -1,0 +1,458 @@
+<title>Weapon Inspect Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: a review document led by the tour video; one 1080 px column, video grids of two, tables scroll inside themselves. */
+:root {
+  --bg: #0b0c11; --panel: #14161e; --panel2: #1b1e29; --line: #2a2e3b; --fg: #eef0f6; --muted: #a3a9ba;
+  --lime: #b9f23c; --lime-ink: #10140a; --pink: #ff6fd1; --gold: #ffcf3a; --now: #cfd6e6;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif; --body: "Nunito Sans", "Avenir Next", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f2f3f7; --panel: #ffffff; --panel2: #f6f7fb; --line: #d8dbe6; --fg: #14161d; --muted: #596075;
+  --lime: #4d8a00; --lime-ink: #ffffff; --pink: #c0188f; --gold: #9a6200; --now: #5b6172; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f2f3f7; --panel: #ffffff; --panel2: #f6f7fb; --line: #d8dbe6; --fg: #14161d; --muted: #596075;
+  --lime: #4d8a00; --lime-ink: #ffffff; --pink: #c0188f; --gold: #9a6200; --now: #5b6172; color-scheme: light; }
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.55 var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(38px, 7vw, 68px); font-weight: 700; line-height: 1.02; letter-spacing: -0.01em; }
+h2 { font-size: clamp(25px, 3.6vw, 34px); font-weight: 600; line-height: 1.15; }
+h3 { font-size: 19px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.eyebrow { font: 700 12.5px/1.3 var(--body); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 19px; line-height: 1.5; color: var(--fg); }
+.sub { color: var(--muted); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.facts div { background: var(--panel); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.facts b { font: 700 24px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.facts span { font-size: 13.5px; color: var(--muted); }
+video, .shot img { width: 100%; height: auto; display: block; border-radius: 12px; background: #000; aspect-ratio: 16 / 9; object-fit: cover; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 22px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+figcaption { font-size: 14.5px; color: var(--muted); }
+figcaption b { color: var(--fg); font-family: var(--display); font-weight: 600; font-size: 16.5px; }
+figcaption .len { font: 500 12.5px var(--mono); color: var(--muted); margin-left: 6px; }
+.beat b { color: var(--pink); font: 700 13px var(--mono); margin-right: 6px; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 700 12px/1.3 var(--body); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); background: var(--panel2); white-space: nowrap; }
+td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.id { font: 700 13px var(--mono); color: var(--muted); white-space: nowrap; }
+.star { background: color-mix(in srgb, var(--lime) 13%, transparent); }
+.star b:first-child::before { content: "★ "; color: var(--lime); }
+.chip { display: inline-block; font: 700 11.5px/1 var(--body); letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+.chip.live { background: color-mix(in srgb, var(--lime) 20%, transparent); color: var(--lime); }
+.chip.small { background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--gold); }
+.chip.new { background: color-mix(in srgb, var(--pink) 20%, transparent); color: var(--pink); }
+.note { border-left: 3px solid var(--pink); padding: 4px 0 4px 16px; color: var(--fg); }
+.shot.wide img { aspect-ratio: 1920 / 839; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 22px; align-items: start; }
+ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
+ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 74ch; }
+code { font: 500 13.5px var(--mono); background: var(--panel2); padding: 1px 5px; border-radius: 5px; }
+details { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+summary { cursor: pointer; padding: 12px 16px; font: 600 16px var(--display); }
+details .tablewrap { border: 0; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+a { color: var(--pink); }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+
+<section>
+  <div class="eyebrow">InkShot · match gameplay · plan of 10 November 2026 · built the same day in your WIP place · not published</div>
+  <h1>Weapon inspect</h1>
+  <p class="lede">Press <b>V</b> in a match and your character turns the gun through every side, then brings it back to the hip. This is the plan for the animation, the <b>V Inspect</b> pill that replaces <b>L Lobby</b>, and the rules that keep it out of the way of a fight. <b>It is now built in your WIP place.</b></p>
+  <p class="sub">The videos below are the plan's previews, not captures of the built game. They are rendered on the real Tidewater map with the game's own gun models, the live arm rig's sizes, your GameplayShowcase HUD and your six new Blender models. They have no sound.</p>
+  <div class="facts">
+    <div><b>8</b><span>videos</span></div>
+    <div><b>4.8 s</b><span>a rifle inspect (3.0 s before)</span></div>
+    <div><b>275°/s</b><span>fastest a rifle turns (766°/s before)</span></div>
+    <div><b>0.10 s</b><span>back to the hip when you fire</span></div>
+    <div><b>4</b><span>presets cover all 12 guns</span></div>
+    <div><b>20</b><span>picks, all built</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Built: where it stands</h2>
+  <p>All 20 starred picks are in your WIP Studio place. Nothing is published. Every test passes, and the server part also passed on a running server. <b>It was watched on screen on 11 November</b> in two playtests that you played in yourself, and your verdict was "Everything works". The pictures here are captures of the built game.</p>
+  <div class="facts">
+    <div><b>20 / 20</b><span>starred picks built</span></div>
+    <div><b>19 / 19</b><span>motion tests, with the smoothness limits</span></div>
+    <div><b>19 / 19</b><span>first-person tests on the real arm rig</span></div>
+    <div><b>9 / 9</b><span>inspect tests on a running server</span></div>
+    <div><b>0.0001</b><span>studs between a hand and its point on the gun</span></div>
+    <div><b>2</b><span>playtests watched on screen, 11 November</span></div>
+  </div>
+  <div class="grid3">
+    <figure class="shot wide"><img src="stills/built_sniper_left_look.jpg" alt="The built game: the Ink Sniper held up with its left side to the eye, both gloved hands on it, the V Inspect pill lit"><figcaption><b>Sniper, the left look.</b> Both gloved hands on the gun. The pill's rim is lit.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/built_pistol_left_look.jpg" alt="The built game: the Ink Pistol's left side, large in the middle of the screen"><figcaption><b>Pistol, the left look.</b> One hand, the gun large and sharp.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/built_pistol_finger_spin.jpg" alt="The built game: the Ink Pistol part-way through its spin about the trigger guard"><figcaption><b>Pistol, mid finger spin.</b></figcaption></figure>
+    <figure class="shot wide"><img src="stills/built_rpg_left_look.jpg" alt="The built game: the Ink RPG's left side across the screen with a skin-tone arm, a magenta cuff and a dark glove under it"><figcaption><b>RPG, the left look.</b> Skin tone, team-ink cuff, dark glove.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/built_hip_sniper_gloves.jpg" alt="The built game at the hip: the gloved arm, and the key row ending in V Inspect"><figcaption><b>At the hip.</b> The gloves, and <code>V Inspect</code> at the end of the key row.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/built_settings_lobby_button.jpg" alt="The built game's Settings screen in a match with LOBBY, RESET and SAVE in the footer"><figcaption><b>Settings in a match.</b> LOBBY sits left of RESET.</figcaption></figure>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th>Piece</th><th>What is in the game now</th><th>How it was checked</th></tr>
+    <tr><td><b>The motion</b></td><td>Four presets on V: 4.8 s rifles, 5.0 s sniper, 5.4 s RPG, 4.2 s pistol with the finger spin. The shotgun's hand racks the pump.</td><td>Measured on the built code: fastest turn 275, 247, 228 and 767°/s, the plan's numbers. It starts and ends exactly in the hip hold. All four presets seen on screen.</td></tr>
+    <tr><td><b>The arms</b></td><td>The arm solver, and the gloves (skin tone, dark glove, team-ink cuff) in all of first person.</td><td>Stepped on the real arm rig: at each long look both arm ends sit on their hand points, and a whole inspect at 60 fps never jumps. Seen on screen: the gloves take your avatar's arm colour and your team's ink.</td></tr>
+    <tr><td><b>Hold, tap, hit</b></td><td>Hold V to stay on a side for up to 8 s. Tap V to start over. A hit ends it in 0.16 s, a shot or a zoom in 0.10 s.</td><td>Rule tests, 27 of 27. In a live match with the real V key: the hold, letting go, a tap, a shot (it still fired on that frame) and a hit all did what the plan says.</td></tr>
+    <tr><td><b>What others see</b></td><td>The gun comes up in front of the chest and turns in the hand, the free arm goes to it, the head tips down. A held inspect stays held for other players.</td><td>Tests on both avatar types. The R15 hand lands on its spot. The one-piece R6 arm ends 0.23 studs short, as it must. Only glimpsed on screen.</td></tr>
+    <tr><td><b>Server</b></td><td>Each gun's own length, and hold and resume through the existing weapon action. No new remote.</td><td>28 of 28, plus 9 of 9 on a running server. In the live match it accepted every hold and resume.</td></tr>
+    <tr><td><b>The pill</b></td><td><code>V Inspect</code> in the Lobby pill's exact box, lit while it plays, a silent shake when refused, <code>▼ Inspect</code> on a gamepad. L no longer leaves while you are alive.</td><td>13 of 13 new tests. Seen on screen: lit while it plays, and V while zoomed starts nothing and shakes it.</td></tr>
+    <tr><td><b>Settings</b></td><td>A LOBBY button left of RESET. The first press asks LEAVE? for 3 s; press again to leave. It is hidden when you can't leave, and the 5 s combat lock shakes it.</td><td>32 of 32 new tests. Seen in a match; leaving through it went back to the lobby.</td></tr>
+    <tr><td><b>Camera</b></td><td>Field of view −4 and 16 % darker edges while the gun is up.</td><td>Seen: on while the gun is up, and back within a quarter second of a shot.</td></tr>
+  </table></div>
+  <h3>Still owed</h3>
+  <ul>
+    <li>Whether <code>▼</code> draws in the pill's font on a gamepad, and whether holding the touch INSPECT button holds the inspect.</li>
+    <li>A clear look at what other players see, and a published two-player test. Studio's two-player test is not the live game.</li>
+    <li>The third-person view was watched live on 12 November and changed from looking. See the next section.</li>
+  </ul>
+  <h3>Turn any part off</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Part</th><th>Switch</th><th>Off gives you</th></tr>
+    <tr><td>The new inspect</td><td><code>InspectConfig</code> attribute <code>Style = "Classic"</code></td><td>The 3.0 s inspect from October</td></tr>
+    <tr><td>The gloves</td><td><code>FpsViewModel</code> attribute <code>ArmLook = "Grey"</code></td><td>The grey arm blocks</td></tr>
+    <tr><td>The pill</td><td><code>KeyBar</code> attribute <code>LastPill = "Lobby"</code></td><td><code>L Lobby</code>, and L leaving as before</td></tr>
+    <tr><td>The Settings button</td><td><code>SettingsScreen</code> attribute <code>LobbyButton = false</code></td><td>No LOBBY button</td></tr>
+    <tr><td>The third-person view</td><td><code>InspectConfig</code> attribute <code>ThirdShow = false</code></td><td>No turn to the camera and no close-up, as on 10 November</td></tr>
+  </table></div>
+  <p class="sub">Each piece also has a rollback script that puts every script back as it was. It restores a script only if nobody changed it since, because your camera-view build edits some of the same files.</p>
+  <h3>Things to know</h3>
+  <ul>
+    <li><b>Where the build differs from the plan's videos:</b> on the AK the left hand sits under the middle of the gun, not on the front grip. For other players the free hand always goes to the handguard and not under the receiver. The darker edges are drawn with gradients instead of a picture.</li>
+    <li><b>Your Tide Pool AK skin glows white.</b> Its body is a neon material, so the bloom washes out the detail an inspect is meant to show. That is the skin, not the inspect.</li>
+    <li><b>The Controls page</b> now says the Lobby key leaves "once splatted or after the round".</li>
+    <li><b>Camera view:</b> the Studio test profile is saved on 1st person. It was on 3rd person when my second run started, and the run ended before I put it back.</li>
+    <li><b>The matches you played mid-build on 10 November:</b> the game side was in and the server side was not, so the server refused your holds and logged security warnings for that session. It went in minutes later; the check on 11 November logged none.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Third person: your own view (added 11 November, seen live 12 November)</h2>
+  <p>You asked for the inspect to work for players in 3rd person too. The plan was written while matches were first person only, so its third-person part was only what other players see. With CAMERA VIEW on 3rd person the camera sits about 20 studs behind you, so pressing V showed your own back with the gun hidden in front of it. <b>That is built in your WIP place and was watched in two live matches on 12 November. Looking at it turned up three faults, and all three are fixed: a broken camera, a gun that sat too low, and walls behind you.</b></p>
+  <div class="facts">
+    <div><b>160°</b><span>the turn to the camera, in 0.45 s</span></div>
+    <div><b>20 → 7</b><span>studs from the camera to you</span></div>
+    <div><b>20 / 20</b><span>new tests</span></div>
+    <div><b>2</b><span>live matches watched, 12 November</span></div>
+  </div>
+  <div class="grid2">
+    <figure class="shot wide"><img src="stills/third_live_ak_left_look.jpg" alt="The live game in 3rd person: the character faces the camera and holds the Ink AK across its chest, the gun in the middle of the screen on the crosshair"><figcaption><b>Ink AK, the left look.</b> The live game on 12 November with the final numbers.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/third_live_pistol_right_look.jpg" alt="The live game in 3rd person: the character faces the camera and shows the Ink Pistol's right side at mid-screen"><figcaption><b>Ink Pistol, the right look.</b></figcaption></figure>
+    <figure class="shot wide"><img src="stills/third_live_sniper_left_look.jpg" alt="The live game in 3rd person: the Ink Sniper held across the chest, its barrel running up to the right through the middle of the screen"><figcaption><b>Ink Sniper, the left look.</b> The longest gun still fits.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/third_live_rpg_right_look.jpg" alt="The live game in 3rd person: the Ink RPG held across the chest with its flared muzzle toward the camera"><figcaption><b>Ink RPG, the right look.</b></figcaption></figure>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th>When</th><th>What happens in 3rd person</th></tr>
+    <tr><td><b>You press V standing still</b></td><td>Your character turns round to the camera and shows the gun in front of its chest. The camera comes in close, comes back from over the shoulder and puts the gun in the middle of the screen. Same key, same lengths, same hold and tap as 1st person.</td></tr>
+    <tr><td><b>You move the mouse</b></td><td>The character stays where it turned to, so you can look round it and the gun.</td></tr>
+    <tr><td><b>You walk or run</b></td><td>The body turns back to where you aim and the camera lets go. The gun stays up. Stand still and the close-up comes back.</td></tr>
+    <tr><td><b>The gun goes back to the hip</b></td><td>The body turns back in 0.5 s and the camera eases out.</td></tr>
+    <tr><td><b>You fire, zoom or get hit</b></td><td>A shot or a zoom puts the body back at once, and the shot is not delayed. A hit, a reload or a swap takes 0.16 s.</td></tr>
+    <tr><td><b>A wall or a crate is close behind you</b></td><td>The close-up needs about 5 studs of free space behind you. Without it nothing turns and you keep the normal 3rd-person view. Turn toward open space and it comes in.</td></tr>
+    <tr><td><b>You press V right after shooting</b></td><td>The camera first lets go of its shooting view, so the close-up starts about a second later.</td></tr>
+    <tr><td><b>Other players</b></td><td>No change. They see the gun in front of your chest, on the way you really face.</td></tr>
+  </table></div>
+  <h3>What looking at it changed</h3>
+  <div class="grid2">
+    <figure class="shot wide"><img src="stills/third_live_before_pistol_low.jpg" alt="Before the change: the Ink Pistol sits low on the screen with its grip behind the ability cards"><figcaption><b>Before: the gun sat low.</b> The pistol's grip is behind the ability cards.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/third_live_before_wall_jam.jpg" alt="Before the change: with a wall behind the player the screen is filled by a blown-up piece of the gun"><figcaption><b>Before: a wall 3 studs behind you.</b> The camera had no room and ended up 1.8 studs away.</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>The camera, fixed on the night of 11 November.</b> The first live look showed the camera 1.8 studs from the head. The inspect's slight zoom was read by the third-person camera as aiming, and its own close-in stacked on top of mine. In third person the inspect no longer zooms. Seen working on 12 November.</li>
+    <li><b>The height.</b> Every gun sat low. The camera's aim point is now 0.9 studs lower, which puts the gun on the crosshair.</li>
+    <li><b>Walls.</b> With a wall or a crate behind you the camera could not back off. It now tests the space first. The same test covers pressing V right after a shot, which had the same fault.</li>
+    <li><b>Why my measurement missed the last two.</b> My test placed its camera 1.4 studs lower than the game does and used the wrong field of view. Both are corrected, and it now checks all six guns.</li>
+  </ul>
+  <h3>What is checked, and what is not</h3>
+  <ul>
+    <li><b>Seen on screen:</b> the AK, the pistol, the sniper and the rocket launcher on both long looks; a whole tap inspect recorded frame by frame, with no jump in the camera; moving, firing, looking up and down, a wall behind, and V right after a shot. First person is unchanged in the open.</li>
+    <li><b>Tests:</b> the 20 new ones, and the weapons, camera and character suites: 909 tests, none failing.</li>
+    <li><b>Not checked:</b> the real V key held down in 3rd person, a hit, a reload or a swap during it, two players, a phone or a gamepad. The burst rifle and the shotgun are measured, not seen.</li>
+    <li><b>The crosshair</b> stays on screen during the inspect, as in 1st person, so in 3rd person it sits over the gun.</li>
+  </ul>
+  <p class="sub">The record is <code>build/third/CHANGES.md</code>, with two rollback scripts. Nothing new is sent to the server.</p>
+  <h3>1st person by a wall (found and fixed 12 November)</h3>
+  <p>While checking that 1st person was unchanged, I stood with a wall about 3 studs in front and inspected the sniper. It filled the screen. The rule that pulls the gun back from walls was sized for a gun pointing straight ahead, and the inspect borrowed all of it even though it holds the gun sideways. It had been that way since 10 November. You said to fix it.</p>
+  <div class="grid2">
+    <figure class="shot wide"><img src="stills/wall_before_sniper_left_look.jpg" alt="Before the fix, in 1st person with a wall 3 studs ahead: the sniper's scope fills the whole screen"><figcaption><b>Before.</b> A wall 3 studs ahead: the gun is pulled 1.4 studs toward your eye.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/wall_after_sniper_left_look.jpg" alt="After the fix, the same spot: the whole sniper is in view from muzzle to stock"><figcaption><b>After.</b> The same wall: the whole gun is in view.</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>Now</b> the inspect backs off only as far as its own pose needs, and never more than 0.7 studs. In the open nothing changes.</li>
+    <li><b>Checked:</b> a new test of 5 cases on the real arms, and the camera suite (290 tests) with none failing. Seen on screen with the sniper at 2.8 studs from a wall and with the nose on the wall.</li>
+    <li><b>Not checked:</b> the other guns against a wall on screen. The rule uses each gun's own length.</li>
+    <li><b>Switch:</b> <code>FpsViewModel</code> attribute <code>ShowWallPull = "Hip"</code> gives the old behaviour.</li>
+  </ul>
+  <p class="sub">The record is <code>build/wall/CHANGES.md</code>, with its own rollback script.</p>
+</section>
+
+<section>
+  <h2>Watch it</h2>
+  <figure>
+    <video controls playsinline preload="metadata" poster="videos/inspect_tour.jpg" src="videos/inspect_tour.mp4"></video>
+    <figcaption><b>The tour</b><span class="len">26 s</span><br>The Ink AK at real speed, then at half speed with each beat named and a "what others see" inset, then the same inspect on your new cyan SMG.</figcaption>
+  </figure>
+  <div class="grid2">
+    <figure><video controls playsinline preload="metadata" poster="videos/inspect_new_models.jpg" src="videos/inspect_new_models.mp4"></video>
+      <figcaption><b>Your new models</b><span class="len">41 s</span><br>SMG, Shotgun, Sniper, Launcher, Minigun and Grenade Launcher. Not in Studio yet; the same presets fit them.</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/inspect_guns.jpg" src="videos/inspect_guns.mp4"></video>
+      <figcaption><b>Every gun in the game today</b><span class="len">39 s</span><br>Ink AK, Burst Rifle, Shotgun with a pump rack, Sniper, RPG, and the Pistol's finger spin.</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/today_vs_new.jpg" src="videos/today_vs_new.mp4"></video>
+      <figcaption><b>Today and the plan</b><span class="len">19.5 s</span><br>Today's inspect rebuilt from the live code, the plan with the same grey arms, the plan with gloves, and a graph of how fast the gun turns.</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/inspect_rules.jpg" src="videos/inspect_rules.mp4"></video>
+      <figcaption><b>It never gets in the way</b><span class="len">22 s</span><br>Fire, reload and zoom end it at once. Moving and jumping don't.</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/inspect_hold.jpg" src="videos/inspect_hold.mp4"></video>
+      <figcaption><b>Look as long as you like</b><span class="len">25 s</span><br>Hold V to stay on a side, tap V again to start over, and the optional "turn it yourself".</figcaption></figure>
+    <figure><video controls playsinline preload="metadata" poster="videos/inspect_others.jpg" src="videos/inspect_others.mp4"></video>
+      <figcaption><b>What the other players see</b><span class="len">17 s</span><br>Third person, for other players, the death cam and spectators. The avatar is a stand-in.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>What you had before the build</h2>
+  <p>You already had an inspect on V. It was built on 10 and 11 October, before first person had arms, and the game changed around it since. "Today" in the rest of this page means that older state.</p>
+  <div class="two">
+    <figure class="shot"><img src="stills/today_capture.jpg" alt="Your own capture of today's pistol inspect: one grey arm block rising from the bottom of the screen to a pistol in the middle"><figcaption><b>Today, in your own capture</b> (3 November). The gun and both arm blocks turn as one rigid piece.</figcaption></figure>
+    <figure class="shot"><img src="stills/today_replay.jpg" alt="Today's rifle inspect rebuilt in the preview: a grey arm block sweeping across most of the screen"><figcaption><b>Today, rebuilt from the live code</b> for the Ink AK. A 4-stud arm sweeps across the screen.</figcaption></figure>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th></th><th>Today</th></tr>
+    <tr><td><b>The key</b></td><td>V already starts it, and so do a D-pad down tap and a touch INSPECT button. The Controls page lists it as "Inspect: Show off the gun in your hand."</td></tr>
+    <tr><td><b>The HUD</b></td><td>No hint anywhere. The row that showed it went away in the HUD redesigns, so players don't know the key exists.</td></tr>
+    <tr><td><b>The motion</b></td><td>3.0 s: left side, a quick flip, right side, back.</td></tr>
+    <tr><td><b>The arms</b></td><td>Two plain grey blocks, 0.6 × 0.6 × 4.0 studs, each jointed at its front end. No elbow, no hand, no fingers. They never move on the gun.</td></tr>
+    <tr><td><b>Other players</b></td><td>See a third-person version: the right arm raised, the gun turned in the hand.</td></tr>
+    <tr><td><b>The Lobby pill</b></td><td>One press of L leaves the match (in rotation rounds it is refused for 5 s after you were hit). On a gamepad the pill folds away and on touch the row is hidden, so pad and touch players cannot leave while alive at all.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Your picture, and where it sits in the plan</h2>
+  <div class="two">
+    <figure class="shot"><img src="stills/reference.jpg" alt="Your reference picture: a rifle held up in first person with its left side to the eye and its barrel pointing up and to the left"><figcaption><b>Your reference.</b> Left side to the eye, barrel up-left at about 20°, the gun across about 69 % of the screen, both hands off the firing grip.</figcaption></figure>
+    <figure class="shot"><img src="stills/beat2.jpg" alt="The plan's second beat with the Ink AK in the same pose"><figcaption><b>The plan, beat B2.</b> The same side and angle on the Ink AK, with the hands moved to the grip and under the handguard.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>The seven beats</h2>
+  <p>The Rifle preset, 4.8 s. Times are seconds after V.</p>
+  <div class="grid4">
+    <figure class="shot beat"><img src="stills/beat1.jpg" alt="Beat 1"><figcaption><b>B1 0.00</b>Lift to the left side. The hands leave the rig's hold.</figcaption></figure>
+    <figure class="shot beat"><img src="stills/beat2.jpg" alt="Beat 2"><figcaption><b>B2 0.55</b>A slow look. It never stands still.</figcaption></figure>
+    <figure class="shot beat"><img src="stills/beat3.jpg" alt="Beat 3"><figcaption><b>B3 1.45</b>The top. The left hand lets go.</figcaption></figure>
+    <figure class="shot beat"><img src="stills/beat4.jpg" alt="Beat 4"><figcaption><b>B4 1.95</b>Turn round at arm's length, barrel away.</figcaption></figure>
+    <figure class="shot beat"><img src="stills/beat5.jpg" alt="Beat 5"><figcaption><b>B5 2.60</b>The right side. The left hand comes back.</figcaption></figure>
+    <figure class="shot beat"><img src="stills/beat6.jpg" alt="Beat 6"><figcaption><b>B6 3.40</b>The underside: grip and magazine.</figcaption></figure>
+    <figure class="shot beat"><img src="stills/beat7.jpg" alt="Beat 7"><figcaption><b>B7 3.90</b>Back to the hip, a 1.2° settle.</figcaption></figure>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th>Preset</th><th>Guns today</th><th>Your new models</th><th class="n">Length</th><th>What is different</th></tr>
+    <tr><td><b>Rifle</b></td><td>Ink AK, Ink Burst Rifle, Ink Shotgun</td><td>SMG, Shotgun</td><td class="n">4.8 s</td><td>The Shotgun's left hand racks the pump once on the right side</td></tr>
+    <tr><td><b>Long</b></td><td>Ink Sniper</td><td>Sniper</td><td class="n">5.0 s</td><td>Held 0.45 studs further out so the whole barrel stays in the frame</td></tr>
+    <tr><td><b>Heavy</b></td><td>Ink RPG</td><td>Launcher, Minigun, Grenade Launcher</td><td class="n">5.4 s</td><td>Slower and lower, with smaller angles, so it reads as weight</td></tr>
+    <tr><td><b>Pistol</b></td><td>Ink Pistol</td><td>your pistol</td><td class="n">4.2 s</td><td>One hand. Left side, right side, then a finger spin round the trigger guard (one turn in 0.62 s) and a catch</td></tr>
+  </table></div>
+  <div class="grid3">
+    <figure class="shot"><img src="stills/new_smg.jpg" alt="The new SMG, left side"><figcaption><b>SMG</b> · Rifle</figcaption></figure>
+    <figure class="shot"><img src="stills/new_shotgun.jpg" alt="The new shotgun, underside"><figcaption><b>Shotgun</b> · Rifle</figcaption></figure>
+    <figure class="shot"><img src="stills/new_sniper.jpg" alt="The new sniper, left side"><figcaption><b>Sniper</b> · Long</figcaption></figure>
+    <figure class="shot"><img src="stills/new_launcher.jpg" alt="The new launcher, left side"><figcaption><b>Launcher</b> · Heavy</figcaption></figure>
+    <figure class="shot"><img src="stills/new_minigun.jpg" alt="The new minigun, right side"><figcaption><b>Minigun</b> · Heavy</figcaption></figure>
+    <figure class="shot"><img src="stills/new_gl.jpg" alt="The new grenade launcher, left side"><figcaption><b>Grenade Launcher</b> · Heavy</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>The arms: what makes it look like a person</h2>
+  <p>Today the arms are welded to the gun. The plan adds an <b>arm solver</b>: the front end of each arm stays on its hand point on the gun, and the arm then points back at a fixed shoulder below the screen. When the gun turns, the arms swing like forearms. At the hip nothing changes: the arms sit exactly where the rig holds them today.</p>
+  <p>The left hand has its own story: on the handguard, off, under the receiver, off, back on the handguard. A hand that lets go and comes back is what reads as someone holding the gun.</p>
+  <div class="two">
+    <figure class="shot"><img src="stills/arms_grey.jpg" alt="The plan's inspect with today's grey arm blocks"><figcaption><b>Today's grey blocks</b> with the solver. The motion is the same either way.</figcaption></figure>
+    <figure class="shot"><img src="stills/arms_glove.jpg" alt="The plan's inspect with glove arms"><figcaption><b>Gloves (recommended, D12).</b> The avatar's skin tone, a dark glove block and a team-ink cuff. This changes the arms in all of first person.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>How smooth it is, in numbers</h2>
+  <p>Your motion specs already check three things: the gun never stops dead, it never turns too fast, and its speed never jumps between frames. The plan keeps those limits and beats them by a wide margin.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Preset</th><th class="n">Length</th><th class="n">Fastest turn</th><th class="n">Slowest moment<br>(limit &gt; 3)</th><th class="n">Biggest speed change<br>per frame (limit &lt; 200)</th><th class="n">Total turn</th></tr>
+    <tr><td><b>Rifle</b></td><td class="n">4.8 s</td><td class="n">275°/s</td><td class="n">7.4</td><td class="n">37°/s</td><td class="n">470°</td></tr>
+    <tr><td><b>Long</b></td><td class="n">5.0 s</td><td class="n">247°/s</td><td class="n">5.9</td><td class="n">30°/s</td><td class="n">455°</td></tr>
+    <tr><td><b>Heavy</b></td><td class="n">5.4 s</td><td class="n">228°/s</td><td class="n">4.5</td><td class="n">27°/s</td><td class="n">427°</td></tr>
+    <tr><td><b>Pistol</b></td><td class="n">4.2 s</td><td class="n">767°/s (the spin)</td><td class="n">7.6</td><td class="n">162°/s</td><td class="n">727°</td></tr>
+    <tr><td>Today</td><td class="n">3.0 s</td><td class="n">766°/s (the flip)</td><td class="n"></td><td class="n"></td><td class="n"></td></tr>
+  </table></div>
+  <details>
+    <summary>The Rifle keys (every number the videos use)</summary>
+    <div class="tablewrap"><table>
+      <tr><th class="n">t (s)</th><th>Beat</th><th class="n">Centre x, y, z (studs)</th><th class="n">Yaw</th><th class="n">Pitch</th><th class="n">Tip</th><th class="n">Tilt</th><th>Left hand</th></tr>
+      <tr><td class="n">0.00</td><td>hip</td><td class="n">the hip hold</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>on the handguard</td></tr>
+      <tr><td class="n">0.55</td><td>Left side</td><td class="n">−0.16, −0.24, −1.68</td><td class="n">74</td><td class="n">0</td><td class="n">−22</td><td class="n">10</td><td>on</td></tr>
+      <tr><td class="n">1.45</td><td>Left look</td><td class="n">−0.10, −0.18, −1.52</td><td class="n">82</td><td class="n">0</td><td class="n">−30</td><td class="n">20</td><td>on</td></tr>
+      <tr><td class="n">1.95</td><td>Top</td><td class="n">0.04, −0.32, −1.50</td><td class="n">60</td><td class="n">0</td><td class="n">−14</td><td class="n">58</td><td>off</td></tr>
+      <tr><td class="n">2.28</td><td>Turn round</td><td class="n">0.10, −0.36, −2.15</td><td class="n">−8</td><td class="n">6</td><td class="n">4</td><td class="n">22</td><td>off</td></tr>
+      <tr><td class="n">2.60</td><td>Right side</td><td class="n">0.24, −0.24, −1.66</td><td class="n">−76</td><td class="n">0</td><td class="n">24</td><td class="n">−10</td><td>coming back</td></tr>
+      <tr><td class="n">3.40</td><td>Right look</td><td class="n">0.18, −0.18, −1.50</td><td class="n">−84</td><td class="n">0</td><td class="n">31</td><td class="n">−20</td><td>under the receiver</td></tr>
+      <tr><td class="n">3.90</td><td>Underside</td><td class="n">0.14, −0.16, −1.56</td><td class="n">−74</td><td class="n">0</td><td class="n">22</td><td class="n">52</td><td>off</td></tr>
+      <tr><td class="n">4.25</td><td>Return</td><td class="n">0.40, −0.52, −1.95</td><td class="n">−28</td><td class="n">4</td><td class="n">8</td><td class="n">16</td><td>coming back</td></tr>
+      <tr><td class="n">4.80</td><td>hip</td><td class="n">the hip hold</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>on the handguard</td></tr>
+    </table></div>
+  </details>
+  <p class="sub">Yaw: 0 = barrel ahead, +90 = barrel left with the left side to you. Tip turns the gun in the screen plane. Tilt rolls it about its barrel. Each channel follows the same smooth curve the game's inspect uses today. The Long, Heavy and Pistol tables are in the plan file.</p>
+</section>
+
+<section>
+  <h2>The rules</h2>
+  <div class="tablewrap"><table>
+    <tr><th>What happens</th><th>What the gun does</th><th class="n">How fast</th></tr>
+    <tr><td>You fire, charge or zoom</td><td>Back to the hip. The shot leaves on the click, as it does today.</td><td class="n">0.10 s</td></tr>
+    <tr><td>You reload, swap guns, throw the grenade, use a special, go into ink form, slide, open the map</td><td>Blends out into that action</td><td class="n">0.16 s</td></tr>
+    <tr><td><b>You take a hit</b> (new)</td><td>Blends out so you are ready</td><td class="n">0.16 s</td></tr>
+    <tr><td>You are splatted, respawn, or controls lock</td><td>Ends at once (as today)</td><td class="n">0 s</td></tr>
+    <tr><td>You move, strafe or jump</td><td><b>Carries on.</b> The gun keeps 40 % of its walk bob.</td><td class="n"></td></tr>
+    <tr><td><b>You hold V</b> (new)</td><td>The clock eases to a stop where it is and a slow sway keeps the gun alive. Let go and it carries on.</td><td class="n">up to 8 s</td></tr>
+    <tr><td>You tap V again</td><td>It starts over, gliding from the pose on screen (0.28 s)</td><td class="n">every 0.5 s at most</td></tr>
+  </table></div>
+  <p class="sub">V is refused, as today, while you are splatted, firing, zoomed, reloading, swapping, throwing or in ink form, and for the grenade and specials.</p>
+</section>
+
+<section>
+  <h2>The HUD: one pill changes</h2>
+  <div class="two">
+    <figure><video controls playsinline preload="metadata" poster="videos/hud_pill.jpg" src="videos/hud_pill.mp4"></video>
+      <figcaption><b>The Inspect pill</b><span class="len">28.5 s</span><br>Lobby pill out, Inspect pill in, hover, click, lit while it plays, the refusal shake, gamepad and touch.</figcaption></figure>
+    <figure class="shot"><img src="stills/pill.jpg" alt="The key row at twice its size: K Settings, TAB Leaderboard, G Grenade and V Inspect, with the Inspect pill lit"><figcaption><b>V Inspect</b> takes the Lobby pill's exact box (143 × 31 px), so the other three pills don't move. It keeps your hover and your press splat, and it stays lit while the inspect plays.</figcaption></figure>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th>Device</th><th>Start it</th><th>Keep looking</th><th>The hint</th></tr>
+    <tr><td><b>Keyboard and mouse</b></td><td>V, or a click on the pill</td><td>hold V</td><td>The <code>V Inspect</code> pill. It follows a rebind.</td></tr>
+    <tr><td><b>Gamepad</b></td><td>tap D-pad down (a 0.3 s hold is still the emote)</td><td>not on a pad</td><td>The row gains a third pill, <code>▼ Inspect</code></td></tr>
+    <tr><td><b>Touch</b></td><td>the INSPECT button under SETTINGS (already in the layout)</td><td>hold the button</td><td>The key row stays hidden on touch, as today</td></tr>
+  </table></div>
+  <h3>Leaving a match once the Lobby pill is gone</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Way out</th><th>Today</th><th>With the plan (decision D2)</th></tr>
+    <tr><td>L while alive</td><td>leaves in one press, PC only</td><td>does nothing while you are alive</td></tr>
+    <tr><td>The key row</td><td>the <code>L Lobby</code> pill, PC only</td><td>gone</td></tr>
+    <tr class="star"><td><b>Settings</b> (K, MENU, the touch gear)</td><td>no way to leave</td><td>a <b>LOBBY</b> button that asks "Leave the match?" with the same 5 s combat lock. Works on PC, pad and touch.</td></tr>
+    <tr><td>Death screen LOBBY</td><td>yes (L, pad Y, tap)</td><td>unchanged</td></tr>
+    <tr><td>Results LOBBY</td><td>yes</td><td>unchanged</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Decisions</h2>
+  <p>You said "Build with recommended picks" on 10 November, so every starred pick below is what was built. D7, turning the gun yourself, stays out, as its pick says. Tell me the numbers you want changed.</p>
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Question</th><th>Recommended</th><th>Other options</th></tr>
+    <tr><td class="id">D1</td><td>What does V do?</td><td class="star"><b>A set sequence that shows every side.</b> It always looks good and it is the same for everyone watching.</td><td>Only free turning (D7)</td></tr>
+    <tr><td class="id">D2</td><td>Where does leaving go?</td><td class="star"><b>A LOBBY button in Settings, and L no longer leaves while you are alive.</b> A one-press leave key with no hint on screen is a trap.</td><td>Keep L working with no hint · Nothing new: leave from the death screen or results only</td></tr>
+    <tr><td class="id">D3</td><td>Length</td><td class="star"><b>4.8 s rifles, 5.0 s sniper, 5.4 s heavy, 4.2 s pistol</b></td><td>A 3.6 s cut without the top and underside · today's 3.0 s</td></tr>
+    <tr><td class="id">D4</td><td>Sides shown</td><td class="star"><b>Left, top, right, underside</b></td><td>Left and right only</td></tr>
+    <tr><td class="id">D5</td><td>Hold V to keep looking</td><td class="star"><b>Yes, up to 8 s.</b> It is how a player really looks at a skin.</td><td>No</td></tr>
+    <tr><td class="id">D6</td><td>V again while it plays</td><td class="star"><b>A tap starts it over</b> (today's rule)</td><td>Ends it · nothing</td></tr>
+    <tr><td class="id">D7</td><td>Turn it yourself: the mouse turns the gun while V is held</td><td class="star"><b>Not now.</b> Your aim is frozen while you turn, and pad and touch need their own answer. It is in the hold video so you can judge.</td><td>Add it (±60°)</td></tr>
+    <tr><td class="id">D8</td><td>Taking a hit ends it</td><td class="star"><b>Yes</b>, in 0.16 s</td><td>No (today)</td></tr>
+    <tr><td class="id">D9</td><td>Moving and jumping</td><td class="star"><b>Don't end it</b> (today)</td><td>End it</td></tr>
+    <tr><td class="id">D10</td><td>Pistol finger spin</td><td class="star"><b>Yes</b></td><td>Two sides only</td></tr>
+    <tr><td class="id">D11</td><td>Shotgun pump rack</td><td class="star"><b>Yes.</b> On today's model only the hand moves; your new shotgun can slide a real pump if it comes in as its own part.</td><td>No</td></tr>
+    <tr><td class="id">D12</td><td>The arms' look</td><td class="star"><b>Gloves:</b> skin tone, a dark glove block, a team-ink cuff. This changes the arms in all of first person.</td><td>Today's grey blocks · full avatar arms with the shirt, later</td></tr>
+    <tr><td class="id">D13</td><td>What others see</td><td class="star"><b>The matching third-person motion</b></td><td>Today's 3.0 s third-person motion · nothing</td></tr>
+    <tr><td class="id">D14</td><td>Camera</td><td class="star"><b>A small push-in (field of view −4) and 16 % edge darkening</b></td><td>Today's −3 only · add background blur</td></tr>
+    <tr><td class="id">D15</td><td>The pill while it plays</td><td class="star"><b>Lit</b>: white rim and word</td><td>No change</td></tr>
+    <tr><td class="id">D16</td><td>A refused press</td><td class="star"><b>A 0.3 s shake, no sound</b></td><td>Nothing · shake with the error sound</td></tr>
+    <tr><td class="id">D17</td><td>Gamepad</td><td class="star"><b>Show <code>▼ Inspect</code></b></td><td>Keep it folded</td></tr>
+    <tr><td class="id">D18</td><td>Sounds</td><td class="star"><b>Today's two clicks now, five own cues with the SFX plan</b></td><td>Wait for the cues</td></tr>
+    <tr><td class="id">D19</td><td>While controls are locked (round intro)</td><td class="star"><b>Keep refusing</b> (today)</td><td>Let players inspect while they wait</td></tr>
+    <tr><td class="id">D20</td><td>New models</td><td class="star"><b>Each new gun ships with Grip and SupportGrip and names its preset</b></td><td>Tune a preset per gun</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>What you didn't ask for that I put in</h2>
+  <ol>
+    <li><b>A way to leave</b> once the pill is gone (D2). Without it, PC players lose their only way out while alive. It also gives pad and touch players a way out for the first time.</li>
+    <li><b>Hold V</b> (D5): the difference between a flourish and being able to look at a skin.</li>
+    <li><b>The arm solver.</b> Without it a longer inspect would only be a longer rigid swing.</li>
+    <li><b>What others see</b> (D13), so both views match and the death cam shows it.</li>
+    <li><b>A hit ends it</b> (D8) and the 0.10 s return, so inspecting never costs a fight.</li>
+    <li><b>Gamepad and touch.</b> The hint on a pad; the touch button is already there.</li>
+    <li><b>Your new models</b> (D20). They are where an inspect pays off most, and they need two points each.</li>
+  </ol>
+  <h3>Ideas I left out (say the word)</h3>
+  <ul>
+    <li>A glint that sweeps the gun on Legendary skins: your card shine, on the gun.</li>
+    <li>A small tag while inspecting: weapon name, skin, rarity.</li>
+    <li>Splats counted per weapon, shown on that tag.</li>
+    <li>A loading-screen tip: "Press V to inspect your weapon".</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Your earlier picks it keeps</h2>
+  <ul>
+    <li><b>10 Oct:</b> V starts it; a start is checked by the server, at most every 0.5 s; a shot is never delayed.</li>
+    <li><b>10 Oct, "make the animation look smoother":</b> the same smooth curve and the same spec limits.</li>
+    <li><b>11 Oct, "fix the inspect so it looks more natural":</b> left side, turned round, right side. No full spin of a rifle.</li>
+    <li><b>3 Nov:</b> InkShot's own guns in the template arms. Same rig, same arms.</li>
+    <li><b>5 Nov:</b> at the hip the barrel points into the crosshair. The inspect starts and ends in exactly that hold.</li>
+    <li><b>7 and 9 Nov:</b> the key row is pills at today's sizes with your hover and press splat.</li>
+    <li><b>4 Nov:</b> a button's splat sits at the left end, only on a press, in the button's own colour.</li>
+    <li><b>8 Nov:</b> everyone is R6 by default. Third person aims one-piece arms.</li>
+    <li><b>12 Oct:</b> Reduce Motion is ignored. The inspect plays in full.</li>
+  </ul>
+  <p class="note"><b>One reversal, at your request today:</b> the "Lobby [L]" HUD button from 11 October leaves the match HUD. A switch on the key row brings it back.</p>
+</section>
+
+<section>
+  <h2>What it touches in the game</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Part</th><th>Today</th><th>Status</th></tr>
+    <tr><td>V, D-pad down tap, touch INSPECT, the Controls row</td><td>All bound and working</td><td><span class="chip live">live</span></td></tr>
+    <tr><td>Start, refuse and cancel rules (client and server)</td><td>Working; the server checks every start</td><td><span class="chip live">live</span> <span class="chip small">small work</span></td></tr>
+    <tr><td>The motion</td><td>Two key tables, 3.0 s</td><td><span class="chip small">small work</span> four presets, same curve</td></tr>
+    <tr><td>The arms in first person</td><td>One rigid turn of the whole rig</td><td><span class="chip new">new piece</span> the arm solver</td></tr>
+    <tr><td>Hand points per gun</td><td>Every gun has its Grip</td><td><span class="chip small">small work</span> two more points per gun</td></tr>
+    <tr><td>Third person and other players</td><td>Working (replicated by one attribute)</td><td><span class="chip small">small work</span> the chest hold, the hold flag</td></tr>
+    <tr><td>The pill row</td><td>Four pills built by code, hover and press splat</td><td><span class="chip small">small work</span> the fourth pill changes</td></tr>
+    <tr><td>Lobby</td><td>L, the death screen, the results screen</td><td><span class="chip small">small work</span> per D2</td></tr>
+    <tr><td>Sounds</td><td>Two clicks</td><td><span class="chip live">live</span> five own cues later</td></tr>
+  </table></div>
+  <p class="sub">About 18 scripts, one template change and 16 specs. No profile data, no new remote, no purchases.</p>
+</section>
+
+<section>
+  <h2>How it was built</h2>
+  <ol>
+    <li><b>Switches first.</b> One for the new motion (off = the 3.0 s inspect), one for the arm solver, one for the gloves, one for the pill, one for the Settings button. Done.</li>
+    <li><b>The motion data</b> and the smoothness tests. Done.</li>
+    <li><b>The arm solver.</b> Done. It moves the two arm joints, and the rig is exactly its own again when the inspect ends.</li>
+    <li><b>The rules</b>, client and server: length per preset, hold, a hit ends it. No new remote. Done.</li>
+    <li><b>Third person.</b> Done.</li>
+    <li><b>The HUD pill</b> and the Settings LOBBY button. Done.</li>
+    <li><b>Sounds:</b> the two clicks you have, at each preset's own times. Done. The five own cues wait for the sound plan.</li>
+    <li><b>Change records and rollback scripts.</b> Done, one per piece.</li>
+    <li><b>Playtests:</b> PC done on 11 November. A gamepad, the phone layout and a published two-player test are owed.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Files</h2>
+  <p class="sub">Everything is in <code>reference/weapon_inspect/</code>: the plan (<code>PLAN.md</code>), the motion data (<code>preview/weapons/inspect.js</code>), the eight scenes, the videos, and this page. The build's records are in <code>build/</code>: <code>lead/CHANGES.md</code> for the inspect, <code>hud/CHANGES.md</code> for the pill and <code>settings/CHANGES.md</code> for the LOBBY button, each with its <code>rollback.lua</code>. Your Figma file was only read; the temporary export frames were removed.</p>
+</section>
+
+</div>

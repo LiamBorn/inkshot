@@ -1,0 +1,13 @@
+--- code/new2/HudPolish.spec.lua	2026-10-06 19:53:11
++++ code/new3/HudPolish.spec.lua	2026-10-06 20:51:25
+@@ -458,6 +458,10 @@
+ 			end
+ 			-- (user request) no "Map M" hint at the bottom right; the card's TAB / MAP bar at 0.7 of Figma's 187 x 50
+ 			t.expect((screen:FindFirstChild("Actions") :: Instance):FindFirstChild("MapKey")).toBeNil()
++			-- (user request) Reload takes the bottom-right corner the Map hint had (its right edge at 1894)
++			local reload = rectOf("Actions.ReloadKey") :: Rect
++			t.expect(reload.Max.X).toBeCloseTo(1894, 0.5)
++			t.expect(reload.Width).toBeCloseTo(151, 0.5)
+ 			local bar = rectOf("Minimap.Pill") :: Rect
+ 			t.expect(bar.Width).toBeCloseTo(187 * 0.7, 0.5)
+ 			t.expect(bar.Height).toBeCloseTo(50 * 0.7, 0.5)

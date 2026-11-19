@@ -1,0 +1,867 @@
+--!strict
+-- Hud/HudPolish (Figma "Gameplay Polishing", user request 2026-10-06): the kill feats (Models/KillFeats), the
+-- banner / final countdown / time call-outs / notification pill (Screens/HudCallouts), the designer's damage
+-- arrow (Screens/DamageArcs Indicator), the map card and the touch places (Screens/GameplayScreen) and the
+-- enemies' health bars (Screens/EnemyBars), on DETACHED, script-free copies of the designer's GameplayHUDScreen
+-- (the place is only read; the bars' anchors are parts in a temporary Workspace folder).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local StarterPlayer = game:GetService("StarterPlayer")
+local Workspace = game:GetService("Workspace")
+
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+
+local Controllers = StarterPlayer.StarterPlayerScripts.Client.Controllers
+local MatchHudFolder = Controllers.UIController.MatchHud
+local DamageArcs = require(MatchHudFolder.Screens.DamageArcs)
+local EnemyBars = require(MatchHudFolder.Screens.EnemyBars)
+local GameplayScreen = require(MatchHudFolder.Screens.GameplayScreen)
+local HudCallouts = require(MatchHudFolder.Screens.HudCallouts)
+local KillFeats = require(MatchHudFolder.Models.KillFeats)
+local Store = require(MatchHudFolder.Store)
+local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
+local MinimapView = require(Controllers.MapController.MinimapView)
+local MapProjection = require(Controllers.MapController.MapProjection)
+
+local ATTR = Keys.CombatantAttributes
+local MAGENTA = Color3.fromHex("#e02cd8")
+
+local function hudCopy(host: Instance): ScreenGui?
+	local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
+	local source = if folder ~= nil then folder:FindFirstChild("GameplayHUDScreen") else nil
+	if source == nil or not source:IsA("ScreenGui") then
+		return nil
+	end
+	return ScreenCloner.CloneScreen(source, host)
+end
+
+local function kill(killer: number?, victim: number): KillFeats.Event
+	return { VictimId = victim, KillerId = killer }
+end
+
+local function texts(lines: { KillFeats.Line }): { string }
+	local out = {}
+	for _, line in lines do
+		table.insert(out, line.Text)
+	end
+	return out
+end
+
+local function state(overrides: { [string]: any }?): HudCallouts.State
+	local base: { [string]: any } = {
+		Visible = true,
+		Remaining = 100,
+		Live = true,
+		Overtime = false,
+		SpecialReady = false,
+		SpecialKey = "F",
+	}
+	for key, value in overrides or {} do
+		base[key] = value
+	end
+	return base :: any
+end
+
+-- 4 v 4: the viewer is id 1 (team 1); ids 2, 4, 6, 8 are the enemies.
+local function world(): Store.Store
+	local store = Store.new()
+	store:SetTeam(1, "Lime", Color3.fromHex("#a6f01a"))
+	store:SetTeam(2, "Magenta", MAGENTA)
+	for id = 1, 8 do
+		store:ApplyAttribute(id, ATTR.DisplayName, "P" .. id)
+		store:ApplyAttribute(id, ATTR.TeamId, if id % 2 == 1 then 1 else 2)
+		store:ApplyAttribute(id, ATTR.HP, 200)
+		store:ApplyAttribute(id, ATTR.MaxHP, 200)
+		store:ApplyAttribute(id, ATTR.State, CharacterState.Id.KidGround)
+	end
+	store:SetPlayerAttribute(Keys.PlayerAttributes.CombatantId, 1)
+	store:SetPlayerAttribute(Keys.PlayerAttributes.Deployed, true)
+	return store
+end
+
+return function(t: TestKit.Context)
+	t.describe("KillFeats", function()
+		t.it("names chains of splats within the window: Double, Triple, Quad, then Multi Splat", function()
+			local feats = KillFeats.new()
+			t.expect(texts(feats:OnElimination(kill(3, 9), 1, 0))).toEqual({}) -- someone else's first splat
+			t.expect(texts(feats:OnElimination(kill(1, 2), 1, 1))).toEqual({})
+			t.expect(texts(feats:OnElimination(kill(1, 4), 1, 3))).toEqual({ "Double Splat" })
+			t.expect(texts(feats:OnElimination(kill(1, 6), 1, 7))).toEqual({ "Triple Splat" }) -- 4 s later
+			t.expect(texts(feats:OnElimination(kill(1, 8), 1, 8))).toEqual({ "Quad Splat" })
+			t.expect(texts(feats:OnElimination(kill(1, 10), 1, 9))[1]).toBe("Multi Splat")
+			-- past the window the chain starts over
+			t.expect(texts(feats:OnElimination(kill(1, 2), 1, 9 + KillFeats.ChainWindow + 0.1))).toEqual({})
+			t.expect(feats:OnElimination(kill(1, 4), 1, 15)[1].Kind).toBe("Chain")
+		end)
+
+		t.it("ends the chain and the streak when the viewer is splatted; revenge once on that splatter", function()
+			local feats = KillFeats.new()
+			feats:OnElimination(kill(1, 2), 1, 0)
+			feats:OnElimination(kill(4, 1), 1, 1) -- 4 splats the viewer
+			t.expect(feats:Streak(1)).toBe(0)
+			t.expect(texts(feats:OnElimination(kill(1, 6), 1, 2))).toEqual({}) -- no Double after a death
+			t.expect(texts(feats:OnElimination(kill(1, 4), 1, 20))).toEqual({ "Revenge" })
+			t.expect(texts(feats:OnElimination(kill(1, 4), 1, 40))).toEqual({}) -- once
+			-- a splat nobody caused (the sea) gives no revenge target
+			feats:OnElimination(kill(nil, 1), 1, 50)
+			t.expect(texts(feats:OnElimination(kill(1, 4), 1, 60))).toEqual({})
+		end)
+
+		t.it("calls a Shutdown on a streak of 3+, the viewer's streaks every 5, and the match's First Splat", function()
+			local feats = KillFeats.new()
+			t.expect(texts(feats:OnElimination(kill(1, 2), 1, 0))).toEqual({ "First Splat" })
+			for index = 1, 3 do
+				feats:OnElimination(kill(4, 100 + index), 1, index * 10) -- 4 is on a streak of 3
+			end
+			t.expect(feats:Streak(4)).toBe(3)
+			t.expect(texts(feats:OnElimination(kill(1, 4), 1, 50))).toEqual({ "Shutdown" })
+			t.expect(feats:Streak(4)).toBe(0)
+			feats:OnElimination(kill(1, 6), 1, 60)
+			feats:OnElimination(kill(1, 8), 1, 70)
+			t.expect(texts(feats:OnElimination(kill(1, 10), 1, 80))).toEqual({ "Splat Streak x5" })
+			-- a new match: the next splat is a first again
+			feats:Reset()
+			t.expect(texts(feats:OnElimination(kill(1, 2), 1, 0))).toEqual({ "First Splat" })
+		end)
+
+		t.it("lists the feats of one splat most important first", function()
+			local feats = KillFeats.new()
+			feats:OnElimination(kill(2, 7), 1, 0)
+			feats:OnElimination(kill(2, 9), 1, 1)
+			feats:OnElimination(kill(2, 1), 1, 2) -- 2: three in a row, the last one the viewer
+			feats:OnElimination(kill(1, 6), 1, 10)
+			t.expect(texts(feats:OnElimination(kill(1, 2), 1, 11))).toEqual({ "Double Splat", "Shutdown", "Revenge" })
+		end)
+	end)
+
+	t.describe("HudCallouts", function()
+		t.it("counts the last ten seconds down in the ring, green, red from 3, gone at 0 or in overtime", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: Instance
+			local callouts = HudCallouts.new(root)
+			t.expect(callouts ~= nil).toBe(true)
+			if callouts == nil then
+				return
+			end
+			local countdown = root:FindFirstChild("Countdown") :: GuiObject
+			local ring = countdown:FindFirstChild("Ring") :: ImageLabel
+			callouts:Step({ Now = 1, Dt = 1 / 60 }, state({ Remaining = 10.4 }))
+			t.expect(callouts:Inspect().Countdown).toBeNil()
+			t.expect(countdown.Visible).toBe(false)
+			callouts:Step({ Now = 2, Dt = 1 / 60 }, state({ Remaining = 9.6 }))
+			local seen = callouts:Inspect()
+			t.expect(seen.Countdown).toBe("10")
+			t.expect(seen.CountdownRed).toBe(false)
+			t.expect(ring.ImageColor3).toBe(Color3.new(1, 1, 1))
+			callouts:Step({ Now = 8, Dt = 1 / 60 }, state({ Remaining = 3.5 }))
+			t.expect(callouts:Inspect().CountdownRed).toBe(false)
+			callouts:Step({ Now = 9, Dt = 1 / 60 }, state({ Remaining = 2.9 }))
+			local red = callouts:Inspect()
+			t.expect(red.Countdown).toBe("3")
+			t.expect(red.CountdownRed).toBe(true)
+			t.expect(ring.ImageColor3 ~= Color3.new(1, 1, 1)).toBe(true)
+			callouts:Step({ Now = 10, Dt = 1 / 60 }, state({ Remaining = 0.2 }))
+			t.expect(callouts:Inspect().Countdown).toBe("1")
+			callouts:Step({ Now = 11, Dt = 1 / 60 }, state({ Remaining = 0 }))
+			t.expect(callouts:Inspect().Countdown).toBeNil()
+			callouts:Step({ Now = 12, Dt = 1 / 60 }, state({ Remaining = 5, Overtime = true }))
+			t.expect(callouts:Inspect().Countdown).toBeNil()
+			callouts:Step({ Now = 13, Dt = 1 / 60 }, state({ Remaining = 5, Live = false }))
+			t.expect(callouts:Inspect().Countdown).toBeNil()
+			-- hidden with the HUD (the map, a menu)
+			callouts:Step({ Now = 14, Dt = 1 / 60 }, state({ Remaining = 5, Visible = false }))
+			t.expect(countdown.Visible).toBe(false)
+			t.expect(HudCallouts.countdownValue(10)).toBe(10)
+			t.expect(HudCallouts.countdownValue(9.0)).toBe(9)
+			t.expect(HudCallouts.countdownValue(10.01)).toBeNil()
+			callouts:Destroy()
+			host:Destroy()
+		end)
+
+		t.it("calls out 1 minute and 30 seconds left once each as the clock crosses them", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: Instance
+			local callouts = HudCallouts.new(root) :: HudCallouts.HudCallouts
+			callouts:Step({ Now = 1, Dt = 1 / 60 }, state({ Remaining = 60.2 }))
+			t.expect(callouts:Inspect().Callout).toBeNil()
+			callouts:Step({ Now = 1.5, Dt = 1 / 60 }, state({ Remaining = 59.7 }))
+			t.expect(callouts:Inspect().Callout).toBe("1 Minute Left!")
+			-- the server's OneMinuteLeft right after: not twice
+			callouts:TimeCallout(60, 1.6)
+			callouts:Step({ Now = 2, Dt = 1 / 60 }, state({ Remaining = 59.2 }))
+			t.expect(callouts:Inspect().Callout).toBe("1 Minute Left!")
+			callouts:Step({ Now = 6, Dt = 1 / 60 }, state({ Remaining = 55 }))
+			t.expect(callouts:Inspect().Callout).toBeNil()
+			local label = (root:FindFirstChild("Callout") :: Instance):FindFirstChild("Label") :: Instance
+			callouts:Step({ Now = 30, Dt = 1 / 60 }, state({ Remaining = 30.1 }))
+			callouts:Step({ Now = 30.3, Dt = 1 / 60 }, state({ Remaining = 29.8 }))
+			t.expect(callouts:Inspect().Callout).toBe("30 Seconds Left!")
+			local text = label:FindFirstChild("Text") :: TextLabel
+			t.expect(text.Text).toBe("30 Seconds Left!")
+			-- slides in from the right, then sits where the designer put it
+			local callout = root:FindFirstChild("Callout") :: GuiObject
+			callouts:Step({ Now = 31, Dt = 1 / 60 }, state({ Remaining = 29 }))
+			local home = ((callout:GetAttribute("DX") :: number) + (callout:GetAttribute("DW") :: number) / 2) / 1920
+			t.expect(math.abs(callout.Position.X.Scale - home) < 0.002).toBe(true)
+			-- a round that starts under a mark (a late join) does not call it
+			local late = HudCallouts.new(root) :: HudCallouts.HudCallouts
+			late:Step({ Now = 1, Dt = 1 / 60 }, state({ Remaining = 25 }))
+			t.expect(late:Inspect().Callout).toBeNil()
+			-- overtime never
+			local over = HudCallouts.new(root) :: HudCallouts.HudCallouts
+			over:Step({ Now = 1, Dt = 1 / 60 }, state({ Remaining = 30.5, Overtime = true }))
+			over:Step({ Now = 2, Dt = 1 / 60 }, state({ Remaining = 29.5, Overtime = true }))
+			t.expect(over:Inspect().Callout).toBeNil()
+			host:Destroy()
+		end)
+
+		t.it("prompts the ready special with the device's key, queues notes, fits the pill to the words", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: Instance
+			local callouts = HudCallouts.new(root) :: HudCallouts.HudCallouts
+			local prompt = root:FindFirstChild("SpecialPrompt") :: GuiObject
+			local pill = prompt:FindFirstChild("Pill") :: GuiObject
+			local wide = pill.Size.X.Scale
+			callouts:Step({ Now = 1, Dt = 1 / 60 }, state({ SpecialReady = true })) -- ready when first seen: no prompt
+			t.expect(callouts:Inspect().Prompt).toBeNil()
+			callouts:Step({ Now = 2, Dt = 1 / 60 }, state({ SpecialReady = false }))
+			callouts:Notify("GO!", 2.1)
+			callouts:Step({ Now = 2.2, Dt = 1 / 60 }, state())
+			t.expect(callouts:Inspect().Prompt).toBe("GO!")
+			t.expect(pill.Size.X.Scale < wide * 0.5).toBe(true) -- a short note: a short pill
+			-- the special cuts in (after the note's minimum time)
+			callouts:Step({ Now = 3.5, Dt = 1 / 60 }, state({ SpecialReady = true }))
+			callouts:Step({ Now = 3.8, Dt = 1 / 60 }, state({ SpecialReady = true }))
+			t.expect(callouts:Inspect().Prompt).toBe("Special Ability! Press F")
+			t.expect(math.abs(pill.Size.X.Scale - wide) < wide * 0.08).toBe(true) -- the designer's words: their pill
+			-- used: it goes away
+			callouts:Step({ Now = 4.5, Dt = 1 / 60 }, state({ SpecialReady = false }))
+			callouts:Step({ Now = 5, Dt = 1 / 60 }, state({ SpecialReady = false }))
+			t.expect(callouts:Inspect().Prompt).toBeNil()
+			-- touch: no key
+			t.expect(HudCallouts.specialText("")).toBe("Special Ability Ready!")
+			t.expect(HudCallouts.specialText("Y")).toBe("Special Ability! Press Y")
+			host:Destroy()
+		end)
+
+		t.it("shows one feat at a time in the kill banner; a bigger chain takes over the one showing", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: Instance
+			local callouts = HudCallouts.new(root) :: HudCallouts.HudCallouts
+			local banner = root:FindFirstChild("KillBanner") :: GuiObject
+			callouts:Banner("Double Splat", "Chain", 1)
+			callouts:Banner("Revenge", "Revenge", 1)
+			callouts:Step({ Now = 1.05, Dt = 1 / 60 }, state())
+			t.expect(callouts:Inspect().Banner).toBe("Double Splat")
+			t.expect(callouts:Inspect().BannerQueue).toEqual({ "Revenge" })
+			callouts:Banner("Triple Splat", "Chain", 1.5)
+			callouts:Step({ Now = 1.6, Dt = 1 / 60 }, state())
+			t.expect(callouts:Inspect().Banner).toBe("Triple Splat")
+			local title = (banner:FindFirstChild("Title") :: Instance):FindFirstChild("Text") :: TextLabel
+			t.expect(title.Text).toBe("Triple Splat")
+			-- popped in: full size after the pop
+			callouts:Step({ Now = 2.2, Dt = 1 / 60 }, state())
+			t.expect((banner:FindFirstChild("PolishScale") :: UIScale).Scale).toBeCloseTo(1, 1e-3)
+			-- then the next line
+			for step = 1, 60 do
+				callouts:Step({ Now = 2.2 + step * 0.05, Dt = 0.05 }, state())
+			end
+			t.expect(callouts:Inspect().Banner).toBe("Revenge")
+			-- hidden with the HUD
+			callouts:Step({ Now = 5.3, Dt = 1 / 60 }, state({ Visible = false }))
+			t.expect(banner.Visible).toBe(false)
+			host:Destroy()
+		end)
+
+		t.it("gives the banner's slot to the 1 minute / 30 seconds call-out; banner lines wait behind it", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: Instance
+			local callouts = HudCallouts.new(root) :: HudCallouts.HudCallouts
+			local banner = root:FindFirstChild("KillBanner") :: GuiObject
+			-- a Double Splat well into its hold when the minute mark comes: it gives way and isn't shown again
+			callouts:Banner("Double Splat", "Chain", 1)
+			callouts:Step({ Now = 1.05, Dt = 1 / 60 }, state({ Remaining = 61.5 }))
+			callouts:Step({ Now = 2, Dt = 1 / 60 }, state({ Remaining = 60.5 }))
+			t.expect(callouts:Inspect().Banner).toBe("Double Splat")
+			callouts:Step({ Now = 2.6, Dt = 1 / 60 }, state({ Remaining = 59.9 }))
+			t.expect(callouts:Inspect().Callout).toBe("1 Minute Left!")
+			callouts:Step({ Now = 2.85, Dt = 1 / 60 }, state({ Remaining = 59.65 }))
+			t.expect(callouts:Inspect().Banner).toBeNil()
+			t.expect(banner.Visible).toBe(false)
+			t.expect(callouts:Inspect().BannerQueue).toEqual({})
+			-- a feat during the call-out waits behind it (longer than a line normally waits), then shows
+			callouts:Banner("Revenge", "Revenge", 2.7)
+			for step = 1, 29 do
+				callouts:Step({ Now = 2.85 + step * 0.1, Dt = 0.1 }, state({ Remaining = 59.65 - step * 0.1 }))
+				t.expect(callouts:Inspect().Banner).toBeNil()
+			end
+			callouts:Step({ Now = 5.95, Dt = 0.1 }, state({ Remaining = 56.55 }))
+			t.expect(callouts:Inspect().Callout).toBeNil()
+			t.expect(callouts:Inspect().Banner).toBe("Revenge")
+			-- a line that only just popped in when the 30 s mark comes shows again after the call-out
+			callouts:Step({ Now = 29, Dt = 1 / 60 }, state({ Remaining = 31.5 }))
+			callouts:Banner("Triple Splat", "Chain", 29.9)
+			callouts:Step({ Now = 30, Dt = 1 / 60 }, state({ Remaining = 30.4 }))
+			t.expect(callouts:Inspect().Banner).toBe("Triple Splat")
+			callouts:Step({ Now = 30.1, Dt = 1 / 60 }, state({ Remaining = 29.95 }))
+			t.expect(callouts:Inspect().Callout).toBe("30 Seconds Left!")
+			t.expect(callouts:Inspect().BannerQueue).toEqual({ "Triple Splat" })
+			callouts:Step({ Now = 32, Dt = 1 / 60 }, state({ Remaining = 28 }))
+			t.expect(callouts:Inspect().Banner).toBeNil()
+			callouts:Step({ Now = 33.5, Dt = 1 / 60 }, state({ Remaining = 26.5 }))
+			t.expect(callouts:Inspect().Callout).toBeNil()
+			t.expect(callouts:Inspect().Banner).toBe("Triple Splat")
+			host:Destroy()
+		end)
+	end)
+
+	t.describe("DamageArcs with the designer's arrow", function()
+		t.it("draws the IncomingShot arrow per source on the ring, turned toward it", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: Instance
+			local indicator = (root:FindFirstChild("IncomingShot") :: Instance):FindFirstChild("Indicator") :: ImageLabel
+			t.expect(indicator ~= nil).toBe(true)
+			local overlay = DamageArcs.new(root, { Indicator = indicator })
+			local camera = Instance.new("Camera")
+			camera.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1))
+			overlay:OnDamage(4, Vector3.new(20, 0, 0), MAGENTA, 60, 0) -- right
+			overlay:OnDamage(6, Vector3.new(0, 0, 20), Color3.fromRGB(245, 140, 30), 30, 0) -- behind, another ink
+			overlay:Step({ Now = 0.2, Dt = 1 / 60, Camera = camera, Origin = Vector3.zero, Locate = nil })
+			local seen = overlay:Inspect()
+			t.expect(seen.Count).toBe(2)
+			t.expect(seen.Indicator).toBe(indicator.Image)
+			local layer = root:FindFirstChild("DamageArcs") :: Frame
+			local right: ImageLabel? = nil
+			for _, child in layer:GetChildren() do
+				t.expect(child:IsA("CanvasGroup")).toBe(false)
+				if child:IsA("ImageLabel") and child.Visible and math.abs(child.Rotation - 90) < 1 then
+					right = child
+				end
+			end
+			t.expect(right ~= nil).toBe(true)
+			local arrow = right :: ImageLabel
+			t.expect(arrow.Image).toBe(indicator.Image)
+			-- the attacking team's ink on the white art; the highlights stay white and fade with it
+			t.expect(arrow.ImageColor3).toBe(MAGENTA)
+			local shine = arrow:FindFirstChild("Shine") :: ImageLabel
+			t.expect(shine ~= nil).toBe(true)
+			t.expect(shine.ImageColor3).toBe(Color3.new(1, 1, 1))
+			t.expect(shine.ImageTransparency).toBeCloseTo(arrow.ImageTransparency, 1e-6)
+			t.expect(math.abs(arrow.Position.X.Scale - (0.5 + DamageArcs.Geometry.Radius)) < 0.01).toBe(true)
+			t.expect(math.abs(arrow.Position.Y.Scale - 0.5) < 0.01).toBe(true)
+			t.expect(arrow.ImageTransparency < 0.5).toBe(true)
+			-- its design size (218.5 x 72 of the 1080 p screen) in the layer (half the shorter side)
+			t.expect(arrow.Size.X.Scale).toBeCloseTo(218.5 / 540, 1e-3)
+			overlay:Step({ Now = 30, Dt = 1 / 60, Camera = camera, Origin = Vector3.zero, Locate = nil })
+			t.expect(overlay:Inspect().Count).toBe(0)
+			overlay:Destroy()
+			host:Destroy()
+		end)
+	end)
+
+	t.describe("GameplayScreen's polish parts", function()
+		t.it("hides the driven parts, keys the map card per device and moves the touch parts", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: any
+			local store = world()
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			for _, name in { "KillBanner", "Countdown", "Callout", "SpecialPrompt", "EnemyHealthbar", "IncomingShot" } do
+				t.expect(root[name].Visible).toBe(false)
+			end
+			t.expect(root.Minimap.Visible).toBe(true)
+			local pcMap, pcPrompt = root.Minimap.Position, root.SpecialPrompt.Position
+			-- (2026-10-07, user request) the killstreak meter is gone (the ability slots show the special's charge)
+			t.expect(root:FindFirstChild("Killstreak")).toBeNil()
+			local function frameFor(device: string, now: number): GameplayScreen.FrameInfo
+				return { Dt = 1 / 60, Now = now, ServerNow = Workspace:GetServerTimeNow(), Device = device :: any, Camera = Workspace.CurrentCamera }
+			end
+			screen:Step(frameFor("KeyboardMouse", 1))
+			t.expect(screen:Inspect().MapKey).toBe("TAB")
+			-- touch: the card is top left (the MAP button), the prompt above the slots
+			screen:Step(frameFor("Touch", 2))
+			t.expect(screen:Inspect().MapKey).toBeNil()
+			t.expect(root.Minimap.Position).toBe(root.Minimap:GetAttribute("TouchPosition"))
+			t.expect(root.Minimap.Size).toBe(root.Minimap:GetAttribute("TouchSize"))
+			t.expect(root.Minimap.Position.Y.Scale < 0.3).toBe(true)
+			t.expect(root.SpecialPrompt.Position.Y.Scale < pcPrompt.Y.Scale).toBe(true)
+			screen:Step(frameFor("Gamepad", 3))
+			t.expect(root.Minimap.Position).toBe(pcMap)
+			t.expect(screen:Inspect().MapKey ~= nil).toBe(true)
+			-- a slot that grows (the active one, 1.1) or shrinks (0.94) keeps its key cap where the designer put it
+			local button = root.Loadout.Item2Btn
+			local cap = button.Keycap
+			local homePosition, homeSize = cap.Position, cap.Size
+			local base = button.Size
+			for _, grow in { 1.1, 0.94 } do
+				button.Size = UDim2.fromScale(base.X.Scale * grow, base.Y.Scale * grow)
+				screen:_pinKeycaps()
+				t.expect((cap.Position.X.Scale - 0.5) * grow).toBeCloseTo(homePosition.X.Scale - 0.5, 1e-6)
+				t.expect(cap.Size.X.Scale * grow).toBeCloseTo(homeSize.X.Scale, 1e-6)
+			end
+			button.Size = base
+			screen:_pinKeycaps()
+			t.expect(cap.Position.X.Scale).toBeCloseTo(homePosition.X.Scale, 1e-6)
+			t.expect(cap.Size.X.Scale).toBeCloseTo(homeSize.X.Scale, 1e-6)
+			-- the corner minimap mounts on the card's screen and is handed back on Destroy
+			local content = Instance.new("Frame")
+			content.Name = "InkMinimap"
+			screen:MountMinimap(content)
+			t.expect(content.Parent).toBe(root.Minimap.MapScreen.MapClip) -- the screen's rounded clip
+			t.expect(content.Size).toBe(UDim2.fromScale(1, 1)) -- the whole phone screen
+			t.expect(content:GetAttribute("Fill")).toBe(true)
+			t.expect(screen:Inspect().MinimapMounted).toBe(true)
+			t.expect(screen:GetMinimapFrame()).toBe(root.Minimap)
+			screen:Destroy()
+			t.expect(content.Parent).toBeNil()
+			content:Destroy()
+			host:Destroy()
+		end)
+
+		t.it("shows the gun's magazine in the gauge beside the reticle while firing, hidden 2 s after", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: any
+			local store = world()
+			store:ApplyAttribute(1, ATTR.MagSize, 30)
+			store:ApplyAttribute(1, ATTR.Ammo, 30)
+			store:ApplyAttribute(1, ATTR.Ink, 100)
+			store:ApplyAttribute(1, ATTR.MaxInk, 100)
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			local tank = root.Crosshair.InkTank
+			local function step(now: number)
+				screen:Step({ Dt = 0.1, Now = now, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" :: any, Camera = Workspace.CurrentCamera })
+			end
+			step(1)
+			step(1.1)
+			t.expect(tank.Visible).toBe(false) -- not shooting: no gauge
+			-- shots drain the magazine (the ink tank only pays on reload): the gauge pops up and drains
+			store:ApplyAttribute(1, ATTR.Ammo, 15)
+			for i = 1, 10 do
+				step(1.1 + i * 0.1)
+			end
+			t.expect(tank.Visible).toBe(true)
+			t.expect(screen:Inspect().InkTankShown).toBe(true)
+			t.expect(tank.Fill.Size.Y.Scale).toBeCloseTo(0.5, 0.02)
+			t.expect(tank.BackgroundTransparency).toBeCloseTo(0, 1e-3) -- faded in
+			-- still up 1.5 s after the last shot, then it fades out after 2 s
+			step(3.6)
+			t.expect(tank.Visible).toBe(true)
+			t.expect(tank.BackgroundTransparency > 0.02 and tank.BackgroundTransparency < 0.98).toBe(true) -- fading
+			for i = 1, 8 do
+				step(3.6 + i * 0.1)
+			end
+			t.expect(tank.Visible).toBe(false)
+			-- a reload brings it back
+			store:ApplyAttribute(1, ATTR.Reloading, true)
+			step(4.5)
+			step(4.6)
+			t.expect(tank.Visible).toBe(true)
+			host:Destroy()
+		end)
+
+		t.it("shows the gooey border in the enemy's ink while the viewer stands in enemy ink", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: any
+			local border = root:FindFirstChild("EnemyInkBorder") :: GuiObject
+			t.expect(border ~= nil).toBe(true)
+			local store = world()
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			local now = 1
+			local function step(count: number)
+				for _ = 1, count do
+					now += 0.1
+					screen:Step({ Dt = 0.1, Now = now, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" :: any, Camera = Workspace.CurrentCamera })
+				end
+			end
+			step(2)
+			t.expect(border.Visible).toBe(false) -- on the viewer's own ground: nothing
+			store:ApplyAttribute(1, ATTR.State, CharacterState.Id.KidEnemyInk)
+			step(1)
+			t.expect(border.Visible).toBe(true) -- oozing in
+			step(4)
+			t.expect(screen:Inspect().EnemyInkBorder).toBe(true)
+			-- the enemy's ink (the viewer is Lime), the white shines left white, fully faded in
+			local tinted, shines = 0, 0
+			for _, image in border:GetDescendants() do
+				if image:IsA("ImageLabel") then
+					if image:GetAttribute("NoTint") == true then
+						shines += 1
+						t.expect(image.ImageColor3).toBe(Color3.new(1, 1, 1))
+					else
+						tinted += 1
+						t.expect(image.ImageColor3).toBe(MAGENTA)
+					end
+					t.expect(image.ImageTransparency).toBeCloseTo(0, 1e-3)
+				end
+			end
+			t.expect(tinted).toBe(8)
+			t.expect(shines).toBe(8)
+			-- swimming in it too; out of it: it fades away
+			store:ApplyAttribute(1, ATTR.State, CharacterState.Id.SquidEnemyInk)
+			step(2)
+			t.expect(border.Visible).toBe(true)
+			store:ApplyAttribute(1, ATTR.State, CharacterState.Id.KidGround)
+			step(2)
+			t.expect(border.Visible).toBe(true) -- still fading
+			step(5)
+			t.expect(border.Visible).toBe(false)
+			host:Destroy()
+		end)
+
+		t.it("gives the player's health bar the enemy bars' hit effect: the near-white lost part and the edge line", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: any
+			t.expect(root.HealthBar:FindFirstChild("Flash") ~= nil).toBe(true)
+			local store = world()
+			local screen = GameplayScreen.new({ Gui = gui, Store = store })
+			local now = 1
+			local function step(count: number)
+				for _ = 1, count do
+					now += 0.05
+					screen:Step({ Dt = 0.05, Now = now, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" :: any, Camera = Workspace.CurrentCamera })
+				end
+			end
+			step(2)
+			t.expect(screen:Inspect().HpFlash).toBe(false)
+			store:ApplyAttribute(1, ATTR.HP, 120) -- 200 -> 120
+			step(3)
+			local view = screen:Inspect()
+			t.expect(view.HpFlash).toBe(true)
+			t.expect(view.HpGhost > view.HpFill + 0.1).toBe(true) -- the lost part held near-white
+			t.expect(root.HealthBar.Ghost.BackgroundColor3).toBe(Color3.fromRGB(236, 233, 228))
+			step(30)
+			view = screen:Inspect()
+			t.expect(view.HpFlash).toBe(false) -- faded
+			t.expect(view.HpGhost).toBeCloseTo(view.HpFill, 0.01) -- caught up
+			t.expect(view.HpFill).toBeCloseTo(0.6, 0.01)
+			host:Destroy()
+		end)
+
+		t.it("lays the new parts out clear of the HUD and of each other on a 1920 x 1080 screen", function()
+			local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
+			local source = if folder ~= nil then folder:FindFirstChild("GameplayHUDScreen") else nil
+			if source == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local screen = source:FindFirstChild("Screen") :: Instance
+			-- a part's rect in design pixels (at 16:9 every section has its design aspect)
+			local function rectOf(path: string): Rect?
+				local node: Instance? = screen
+				local min, size = Vector2.zero, Vector2.new(1920, 1080)
+				for name in string.gmatch(path, "[^%.]+") do
+					node = if node ~= nil then node:FindFirstChild(name) else nil
+					if node == nil or not node:IsA("GuiObject") then
+						return nil
+					end
+					local g = node :: GuiObject
+					local s = Vector2.new(g.Size.X.Scale * size.X + g.Size.X.Offset, g.Size.Y.Scale * size.Y + g.Size.Y.Offset)
+					local c = min + Vector2.new(g.Position.X.Scale * size.X + g.Position.X.Offset, g.Position.Y.Scale * size.Y + g.Position.Y.Offset)
+					min = c - s * g.AnchorPoint
+					size = s
+				end
+				return Rect.new(min, min + size)
+			end
+			local function overlaps(a: Rect, b: Rect): boolean
+				return a.Min.X < b.Max.X and b.Min.X < a.Max.X and a.Min.Y < b.Max.Y and b.Min.Y < a.Max.Y
+			end
+			local shown = { "KillBanner", "Callout", "SpecialPrompt", "Minimap" }
+			-- (2026-10-06) the crosshair's visible parts: its 200 px box has empty margins the kill banner may use
+			local hud = {
+				"Crosshair.Reticle", "Crosshair.InkTank", "Loadout", "HealthBar", "KillFeed", "ModeLabel",
+				"Top.TopBar", "Top.Roster", "Top.GoalLabel", "Controls", "Actions.ReloadKey", "Actions.MapKey",
+			}
+			for _, name in shown do
+				local a = rectOf(name)
+				t.expect(a ~= nil).toBe(true)
+				for _, other in hud do
+					local b = rectOf(other)
+					if a ~= nil and b ~= nil then
+						t.expect(if overlaps(a, b) then name .. " x " .. other else "clear").toBe("clear")
+					end
+				end
+			end
+			-- (2026-10-06) the kill banner and the time call-out share one slot: HudCallouts never shows both
+			local shared = { ["KillBanner x Callout"] = true }
+			for index, name in shown do
+				for other = index + 1, #shown do
+					local a, b = rectOf(name), rectOf(shown[other])
+					if a ~= nil and b ~= nil and not shared[name .. " x " .. shown[other]] then
+						t.expect(if overlaps(a, b) then name .. " x " .. shown[other] else "clear").toBe("clear")
+					end
+				end
+			end
+			-- the countdown's ring (with its glow: 240 / 220 of the section) clears the kill bar and the reticle; (2026-10-07,
+			-- user request) it may cover the banner / call-out slot: it draws in front of them (checked below)
+			local countdown = rectOf("Countdown") :: Rect
+			local centre = (countdown.Min + countdown.Max) / 2
+			local radius = countdown.Height / 2 * 240 / 220
+			for _, other in { "Top.Roster", "Top.TopBar", "Crosshair.Reticle", "Crosshair.InkTank" } do
+				local b = rectOf(other)
+				if b ~= nil then
+					local nearest = Vector2.new(math.clamp(centre.X, b.Min.X, b.Max.X), math.clamp(centre.Y, b.Min.Y, b.Max.Y))
+					t.expect(if (nearest - centre).Magnitude <= radius then "Countdown x " .. other else "clear").toBe("clear")
+				end
+			end
+			-- (user request) the kill banner: 0.85 of Figma's 591 x 197, centred right under the player leaderboard
+			local banner = rectOf("KillBanner") :: Rect
+			local roster = rectOf("Top.Roster") :: Rect
+			t.expect(banner.Width).toBeCloseTo(591 * 0.85, 0.5)
+			t.expect(banner.Height).toBeCloseTo(197 * 0.85, 0.5)
+			t.expect(math.abs((banner.Min.X + banner.Max.X) / 2 - (roster.Min.X + roster.Max.X) / 2) < 1).toBe(true)
+			local gap = banner.Min.Y - roster.Max.Y
+			t.expect(if gap >= 0 and gap <= 8 then "under the leaderboard" else "gap " .. gap).toBe("under the leaderboard")
+			-- (2026-10-07, user request) the final countdown sits right under the player leaderboard, centred, in front
+			-- of every other part of the screen (the kill banner, call-outs and notifications pop up under it)
+			local ring = rectOf("Countdown.Ring") :: Rect
+			t.expect(math.abs((ring.Min.X + ring.Max.X) / 2 - (roster.Min.X + roster.Max.X) / 2) < 1).toBe(true)
+			local ringGap = ring.Min.Y - roster.Max.Y
+			t.expect(if ringGap >= 0 and ringGap <= 10 then "under the leaderboard" else "gap " .. ringGap).toBe("under the leaderboard")
+			local countdownZ = (screen:FindFirstChild("Countdown") :: GuiObject).ZIndex
+			for _, part in screen:GetChildren() do
+				if part:IsA("GuiObject") and part.Name ~= "Countdown" then
+					t.expect(if countdownZ > part.ZIndex then "in front" else "behind " .. part.Name).toBe("in front")
+				end
+			end
+			-- (user request) "1 Minute Left!" / "30 Seconds Left!" take the banner's slot at the top, at their Figma
+			-- size, in front of it
+			local callout = rectOf("Callout") :: Rect
+			t.expect(callout.Width).toBeCloseTo(586, 0.5)
+			t.expect(callout.Height).toBeCloseTo(119, 0.5)
+			t.expect(math.abs((callout.Min.X + callout.Max.X) / 2 - (banner.Min.X + banner.Max.X) / 2) < 1).toBe(true)
+			t.expect(math.abs((callout.Min.Y + callout.Max.Y) / 2 - (banner.Min.Y + banner.Max.Y) / 2) < 1).toBe(true)
+			t.expect((screen:FindFirstChild("Callout") :: GuiObject).ZIndex > (screen:FindFirstChild("KillBanner") :: GuiObject).ZIndex).toBe(true)
+			-- (user request) no "Map M" hint at the bottom right; the card's TAB / MAP bar at 0.7 of Figma's 187 x 50
+			t.expect((screen:FindFirstChild("Actions") :: Instance):FindFirstChild("MapKey")).toBeNil()
+			-- (user requests) Reload sits in the bottom-right corner, and the Settings, 1, 2, 3 and Reload key caps
+			-- share one right edge (one column of keys on the right)
+			local reload = rectOf("Actions.ReloadKey") :: Rect
+			t.expect(reload.Width).toBeCloseTo(151, 0.5)
+			local column = (rectOf("Controls.SettingsKey.Keycap") :: Rect).Max.X
+			for _, path in { "Loadout.Item1Btn.Keycap", "Loadout.Item2Btn.Keycap", "Loadout.Item3Btn.Keycap", "Actions.ReloadKey.Keycap" } do
+				t.expect((rectOf(path) :: Rect).Max.X).toBeCloseTo(column, 0.5)
+			end
+			t.expect(reload.Max.X > 1880).toBe(true) -- still the bottom-right corner
+			local bar = rectOf("Minimap.Pill") :: Rect
+			t.expect(bar.Width).toBeCloseTo(187 * 0.7, 0.5)
+			t.expect(bar.Height).toBeCloseTo(50 * 0.7, 0.5)
+			-- every GuiObject of the new parts is centre-anchored (the user's 0.5, 0.5 rule)
+			for _, name in { "KillBanner", "Countdown", "Callout", "SpecialPrompt", "Minimap", "EnemyHealthbar", "IncomingShot" } do
+				local part = screen:FindFirstChild(name) :: Instance
+				for _, d in part:GetDescendants() do
+					if d:IsA("GuiObject") then
+						t.expect(d.AnchorPoint).toBe(Vector2.new(0.5, 0.5))
+					end
+				end
+			end
+		end)
+	end)
+
+	t.describe("MinimapView on the map card", function()
+		t.it("letterboxes the map at its aspect, or stretches the whole map over the slot with Fill", function()
+			local view = MinimapView.new()
+			local projection = MapProjection.new({ MinX = -100, MaxX = 100, MinZ = -176, MaxZ = 176 }, Vector3.zAxis, 1)
+			local function update()
+				view:Update({
+					Projection = projection,
+					SelfWorld = Vector3.zero,
+					SelfFacing = Vector3.new(0, 0, -1),
+					TeamColor = MAGENTA,
+					Dots = {},
+					Pads = {},
+					Marks = {},
+					ServerNow = 0,
+				})
+			end
+			local fit = view.Root:FindFirstChild("Fit") :: Frame
+			update()
+			local aspect = fit:FindFirstChildOfClass("UIAspectRatioConstraint")
+			t.expect(aspect ~= nil).toBe(true)
+			t.expect((aspect :: UIAspectRatioConstraint).AspectRatio).toBeCloseTo(200 / 352, 1e-3)
+			view.Root:SetAttribute("Fill", true)
+			update()
+			t.expect(fit:FindFirstChildOfClass("UIAspectRatioConstraint")).toBeNil()
+			view.Root:SetAttribute("Fill", false)
+			update()
+			t.expect(fit:FindFirstChildOfClass("UIAspectRatioConstraint") ~= nil).toBe(true)
+			view:Destroy()
+		end)
+	end)
+
+	t.describe("EnemyBars", function()
+		t.it("shows a hurt or aimed-at enemy's health above its head, never a teammate's or a hidden swimmer's", function()
+			local host = Instance.new("Folder")
+			local gui = hudCopy(host)
+			if gui == nil then
+				t.fail("no GameplayHUDScreen template")
+				return
+			end
+			local root = gui:FindFirstChild("Screen") :: Instance
+			local template = root:FindFirstChild("EnemyHealthbar") :: GuiObject
+			local camera = Workspace.CurrentCamera
+			if camera == nil or camera.ViewportSize.Y <= 0 then
+				return -- no viewport to project on (never in Studio's Edit mode)
+			end
+			-- puppet anchors 20 studs in front of the camera: 2 and 3 a little left, 4 right on the crosshair
+			local scene = Instance.new("Folder")
+			scene.Name = "HudPolishSpec"
+			scene.Archivable = false
+			local anchors: { [number]: Attachment } = {}
+			for id, offset in { [2] = Vector3.new(-4, 0, -20), [3] = Vector3.new(-6, 0, -20), [4] = Vector3.new(0, 0, -20), [6] = Vector3.new(4, 0, -20) } do
+				local part = Instance.new("Part")
+				part.Anchored = true
+				part.Transparency = 1
+				part.CanCollide = false
+				part.CFrame = camera.CFrame * CFrame.new(offset)
+				local attachment = Instance.new("Attachment")
+				attachment.Parent = part
+				part.Parent = scene
+				anchors[id] = attachment
+			end
+			scene.Parent = Workspace
+			local store = world()
+			store:ApplyAttribute(3, ATTR.TeamId, 1) -- a teammate
+			local bars = EnemyBars.new({
+				Store = store,
+				Template = template,
+				Parent = host,
+				Attachment = function(id: number, _name: string): Attachment?
+					return anchors[id]
+				end,
+			})
+			local function step(now: number, aiming: boolean?)
+				bars:Step({ Now = now, Dt = 1 / 30, Camera = camera, Aiming = aiming })
+			end
+			local function bar(id: number): any
+				for _, entry in bars:Inspect().Bars do
+					if entry.Id == id then
+						return entry
+					end
+				end
+				return nil
+			end
+			local function ids(): { number }
+				local list = {}
+				for _, entry in bars:Inspect().Bars do
+					table.insert(list, entry.Id)
+				end
+				return list
+			end
+			-- (2026-10-07, bug fix) the enemy under the crosshair (4) gets its bar even without the reticle's
+			-- hostile flag; nobody else (nobody hurt)
+			step(1)
+			step(1.05)
+			t.expect(bars:Inspect().Aimed).toBe(4)
+			t.expect(ids()).toEqual({ 4 })
+			-- 2 and 3 lose HP: the enemy (2) gets a bar too, at its fraction; the teammate (3) never
+			store:ApplyAttribute(2, ATTR.HP, 50)
+			store:ApplyAttribute(3, ATTR.HP, 20)
+			-- (2026-10-07, user request) the video's effect on the Figma capsule: a bright line flashing at the
+			-- fill's edge on the hit, the lost part held near-white while the fill drains (no name label)
+			for frame = 1, 4 do
+				step(1 + frame / 30)
+			end
+			local hit = bar(2)
+			t.expect(hit.Name).toBe("P2") -- (2026-10-07) the enemy's name above the bar again
+			t.expect(hit.Flash).toBe(true)
+			t.expect(hit.Ghost > hit.Fill + 0.1).toBe(true)
+			for frame = 5, 30 do
+				step(1 + frame / 30)
+			end
+			t.expect(bar(2).Flash).toBe(false) -- faded
+			t.expect(ids()).toEqual({ 2, 4 })
+			t.expect(bar(2).Fill).toBeCloseTo(0.25, 0.02)
+			t.expect(bar(2).Shown).toBe(1)
+			local folder = host:FindFirstChild("EnemyHealthbars") :: Folder
+			local adorned = {}
+			for _, billboard in folder:GetChildren() do
+				if billboard:IsA("BillboardGui") and billboard.Enabled then
+					adorned[billboard.Adornee] = true
+					-- (2026-10-07) drawn on top: hats and props never hide it (walls do, by line of sight)
+					t.expect(billboard.AlwaysOnTop).toBe(true)
+				end
+			end
+			t.expect(adorned[anchors[2]]).toBe(true)
+			-- aiming: the enemy on the crosshair (4) shows at full health
+			step(2.1, true)
+			t.expect(bars:Inspect().Aimed).toBe(4)
+			-- 2 dives into its ink: hidden
+			store:ApplyAttribute(2, ATTR.State, CharacterState.Id.SquidSwimming)
+			for frame = 1, 15 do
+				step(2.1 + frame / 30, true)
+			end
+			t.expect(ids()).toEqual({ 4 })
+			-- 4 leaves the crosshair: its bar lingers a moment, then (nobody hurt lately) nothing shows
+			local part4 = anchors[4].Parent :: BasePart
+			part4.CFrame = camera.CFrame * CFrame.new(10, 0, -20)
+			step(2.7)
+			t.expect(bars:Inspect().Aimed).toBeNil()
+			t.expect(ids()).toEqual({ 4 }) -- lingering
+			for frame = 1, 20 do
+				step(10 + frame / 30)
+			end
+			t.expect(#bars:Inspect().Bars).toBe(0)
+			-- a hit of the viewer shows the bar at once; Hide drops it
+			bars:OnHit(6, 11)
+			step(11.05)
+			t.expect(bars:Inspect().Bars[1].Id).toBe(6)
+			bars:Hide()
+			t.expect(#bars:Inspect().Bars).toBe(0)
+			bars:Destroy()
+			scene:Destroy()
+			host:Destroy()
+		end)
+	end)
+end

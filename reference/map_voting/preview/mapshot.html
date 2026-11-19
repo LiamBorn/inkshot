@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Map pictures (stand-ins)</title>
+<script type="importmap">{"imports":{"three":"../../top3_show/preview/lib/three/build/three.module.js","three/addons/":"../../top3_show/preview/lib/three/addons/"}}</script>
+<style>html,body{margin:0;background:#000;overflow:hidden}#stage{position:relative;width:1920px;height:1080px}#gl{position:absolute;left:0;top:0;width:1920px;height:1080px}</style>
+</head><body><div id="stage"><canvas id="gl" width="1920" height="1080"></canvas></div>
+<script type="module">
+// Stand-in map pictures from the real Tidewater geometry (top3_show's three.js kit), used until Studio can capture the
+// real Roblox renders. run(t) shows view round(t).
+import * as S from "../../top3_show/preview/src/stage3d.js";
+const VIEWS = [
+  { name: "tide_alpha_deck", pos: [62, 38, -182], at: [0, 6, -112], fov: 50 },
+  { name: "tide_centre", pos: [-78, 48, 46], at: [0, 6, -8], fov: 50 },
+  { name: "tide_kraken", pos: [95, 34, -36], at: [18, 3, -96], fov: 50 },
+  { name: "tide_overview", pos: [130, 120, -210], at: [0, 0, -10], fov: 45 },
+  { name: "tide_bravo", pos: [-62, 38, 182], at: [0, 6, 112], fov: 50 },
+  { name: "tide_kiosk", pos: [-20, 22, -170], at: [40, 4, -112], fov: 52 },
+];
+await S.init();
+window.__mk = {
+  durations: { views: VIEWS.length }, demo() { return VIEWS.length; },
+  run(t) { const v = VIEWS[Math.max(0, Math.min(VIEWS.length - 1, Math.round(t)))]; S.setCamera(S.lookCam(v.pos, v.at, v.fov)); S.inkUpdate && S.inkUpdate(0); S.render(); },
+  views: VIEWS.map((v) => v.name),
+};
+window.isReady = true;
+</script></body></html>

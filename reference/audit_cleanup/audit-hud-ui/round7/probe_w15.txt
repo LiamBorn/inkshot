@@ -1,0 +1,28 @@
+round 7 probe (w15_probe.lua), 2026-11-14 03:20Z, studio f5befaa2, Edit (read-only). Live checksums (w15_sums.lua): SettingsFinal 2682798292,
+MatchHud 28609225, SplattedScreenV2 3954081616, GameplayHUDNew 816128839 (Trythis 188653275, Cards 1570574898, Final 998270947,
+ServerStatus 991531194), GameplayScreen 90158967, ResultsScreen 1146465780, JudgingMeterScreen 2315566671, StageMapScreen 306643393,
+CombatTextScreen 1382609662, MatchEndShow 1888169900, SplatWipe 3761300131, GooWipe 1400289182, InkSplatter 3975431778, UiScreens 3569715094.
+Audit/Hud specs 15; AuditRollback.Hud copies 54.
+
+ScreenGuis (StarterGui.UI): every one IgnoreGuiInset = true; ScreenInsets DeviceSafeInsets except InkSplatterScreen None,
+SplattedScreen None, PassScreen None (the lobby chat's). SettingsScreen DeviceSafeInsets (#46's premise holds).
+SplattedScreen: Screen {0.5,0.5 | 1,1}; Board {0.5,0.5 | 1,1} + UIAspectRatioConstraint 1.7778 FitWithinMaxSize (a centred 16:9 fit);
+  SplatCard pos (0.5001, 0.7723) size (0.3031, 0.3296) ap 0.5; SpawnButton pos (0.2359, 0.8598) size (0.4725, 0.2809);
+  LobbyButton pos (0.7617, 0.8598) same size; no UIScale on Board / card (1080p: buttons 275 x 100, bottom 67.8 px above the screen's).
+GameplayHUDScreen (DeviceSafeInsets, IgnoreGuiInset): top row = Timer (0.4998, 0.0605 | 0.1201 x 0.1024, AR 2.0859), PointsL (0.3868,
+  0.0759 | 0.1006 x 0.1233, AR 1.4507), PointsR (0.6132, 0.0759), Top10 (0.5, 0.1898 | 0.625 x 0.1759, AR 6.3158), ServerStatus (0.9204,
+  0.0546 | 0.1255 x 0.0241, AR 9.2692, DeviceScale UIScale 1), TagCounter (0.9204, 0.1208 | 0.1255 x 0.0677, AR 3.2969), ModeLabel
+  (0.7827, 0.0588 | 0.2167 x 0.0361); Minimap (0.0757, 0.1682 + 40 px; attribute TopbarOffset = 40; TouchPosition (0.0591, 0.34)).
+InkSplatterScreen: None + IgnoreGuiInset; Screen (0,0 | 1,1): Splat1-5 ImageLabels, GooWipe (Hole, Glow), SplatWipe (Backdrop,
+  Cover1-5, Hole, Rim): nothing tappable (ImageLabels / Frames; SplatWipe's panels Active = false).
+GuiService in Edit: TopbarInset 0,0,0,0 (no top bar in Edit). StudioDeviceEmulatorService: GetService returns nil here;
+ReflectionService has no members for it: the device emulator can't be driven from a script.
+
+round 7 window 2 (both locks 03:38:56-03:4xZ): Play CLIENT (w17_topbar_client.lua), desktop Studio viewport 1464 x 640:
+TopbarInset Min=(208, 0) Max=(1464, 58) (1256 x 58 free); GetGuiInset 0, 58; TopbarEnabled true. CoreGui: the unibar on the
+left (ends at x 208); nothing at the right of the band (its HealthBar and the fullscreen title bar sit off screen, y < 0).
+=> Roblox's own buttons take the band's top-left 208 x 58 only. HUD top row (HUD-local, DeviceSafeInsets) on an iPhone 15
+(safe area 734 x 372): Top10 roster box x 160-574, y 38-103 -> its left end (x 160-208, y 38-58) reaches the unibar's corner
+when the roster is full (10 entries; a 6-entry roster spans x ~286-448, clear); PointsL x 251-317 / Timer x 327-407 /
+PointsR / ServerStatus / TagCounter: clear (the free middle and right of the band). Desktop 1464 x 640: Top10 y 65-178
+(below the band): clear.

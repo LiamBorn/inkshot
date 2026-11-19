@@ -1,0 +1,66 @@
+--- before/RotationService.lua	2026-11-06 21:53:12
++++ after/RotationService.lua	2026-11-06 21:56:17
+@@ -33,6 +33,9 @@
+ 	  This service owns the remote's only handler (Net: one per message) on every server: a match server's next-match
+ 	  vote (MatchmakingService.MatchVote, also in a Studio trip) takes requests through SetVoteDelegate first. The
+ 	  reserved OptionId "Lobby" (the arcade show's LOBBY = leave now) is the delegate's; here it is NotAnOption.
++	  (2026-11-06, live audit #2; reference/live_audit_2026-11-06/fixes/lobby_button/CHANGES.md) Except on a match server
++	  with no vote delegate (a Duel): there "Lobby" goes to that server's receiver (MatchLeave: leave now, as the vote's
++	  Leave does), so the show's LOBBY sends the player back at once instead of leaving them on the bare map.
+ 	* Tests: SuspendForTests() pauses the rotation for a DevBridge "RunTests" run (Bootstrap): the round ends
+ 	  without results (no rewards), rotation bots leave, humans respawn in the classic flow and MatchService
+ 	  is idle with its default policy, as every live spec expects; the returned function restores it.
+@@ -82,6 +85,8 @@
+ local FriendLinks = require(script.FriendLinks)
+ local MapSupport = require(script.MapSupport)
+ local RotationMachine = require(script.RotationMachine)
++-- (2026-11-06, live audit #2) pure: the show's LOBBY on a match server without a vote (RequestMapVote "Lobby")
++local MatchLeave = require(script.MatchLeave)
+ -- (matchmaking 2026-10-20) pure: QueueConfig + the DataModel (no service dependency)
+ local Deployment = require(script.Parent.PartyService.SocialKit.Deployment)
+ 
+@@ -439,6 +444,24 @@
+ 	end)
+ end
+ 
++-- (2026-11-06, live audit #2) MatchLeave's live hooks. MatchmakingService is required at the request, not at load (it
++-- is loaded by then; a top-level require would tie the two services' load order).
++local matchLeaveHooks: MatchLeave.Hooks = {
++	IsMatchServer = Deployment.IsMatchServer,
++	GetReceiver = function(): any
++		local module = script.Parent:FindFirstChild("MatchmakingService")
++		if module == nil or not module:IsA("ModuleScript") then
++			return nil
++		end
++		local service: any = (require :: any)(module)
++		return if type(service) == "table" and type(service.GetMatchReceiver) == "function" then service:GetMatchReceiver() else nil
++	end,
++	Reply = reply,
++	Warn = function(message: string)
++		log:Warn("match leave: %s", message)
++	end,
++}
++
+ -- RequestDeploy (the payload passed RequestSchemas.Validators.RequestDeploy).
+ function RotationService:HandleDeployRequest(player: Player, payload: any)
+ 	local index = if type(payload) == "table" then payload.LoadoutIndex else nil
+@@ -459,6 +482,8 @@
+ 	takes); else { OptionId } names an offered option and { MapId } (the V1 screen, the rollback) the first offered option
+ 	on that map. Answer: Notify MapVote { Ok, Reason?, OptionId? (the option named), MapId? (the request's, else the
+ 	option's map) }. The reserved "Lobby" is NotAnOption here (no security report).
++	(2026-11-06, live audit #2) On a match server without a delegate (a Duel) "Lobby" goes to MatchLeave first: the
++	receiver's Leave (Notify MatchTrip Leave, the trip back) or Notify MatchTrip LeaveRefused; never a report.
+ ]]
+ function RotationService:HandleVoteRequest(player: Player, payload: any)
+ 	local delegate = voteDelegate
+@@ -474,6 +499,10 @@
+ 	local optionId = if type(payload) == "table" and type(payload.OptionId) == "string" then payload.OptionId else nil
+ 	local mapId = if type(payload) == "table" and type(payload.MapId) == "string" then payload.MapId else nil
+ 	if optionId == LOBBY_OPTION then
++		-- (2026-11-06, live audit #2) a match server without a vote (a Duel): leave now through its receiver
++		if MatchLeave.handle(player, matchLeaveHooks) then
++			return
++		end
+ 		reply(player, "MapVote", { Ok = false, Reason = "NotAnOption", OptionId = optionId })
+ 		return
+ 	end

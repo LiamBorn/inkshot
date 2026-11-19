@@ -1,0 +1,18 @@
+[
+{
+"old": "\t  Adapter built without a ClientArea skip it.\n\tOwner: Chat 08 (PrepareSpawn: Chat 46).",
+"new": "\t  Adapter built without a ClientArea skip it.\n\t* (2026-10-11, respawn grace) AutoGrace: a PLAYER's automatic respawn comes PlayerConfig.Respawn.RespawnNow.AutoGrace\n\t  seconds after the ready time (the death screen's countdown; they may press RESPAWN NOW from then); bots get 0\n\t  (Adapter.autoGrace).\n\tOwner: Chat 08 (PrepareSpawn: Chat 46)."
+},
+{
+"old": "\n-- The CFrame CharacterService pivots the root to, for a spawn whose FEET point is `feet`.",
+"new": "\n--[[\n\t(2026-10-11, respawn grace) Seconds a combatant's automatic respawn waits after its ready time: a player gets\n\t`config.AutoGrace` (PlayerConfig.Respawn.RespawnNow) while RESPAWN NOW is on, since they can press it from the\n\tready time; bots never (they don't press it); 0 for a missing or bad value.\n]]\nfunction Adapter.autoGrace(config: any, isPlayer: boolean): number\n\tif not isPlayer or type(config) ~= \"table\" or config.Enabled ~= true then\n\t\treturn 0\n\tend\n\tlocal seconds = config.AutoGrace\n\tif type(seconds) ~= \"number\" or seconds ~= seconds or seconds <= 0 or seconds == math.huge then\n\t\treturn 0\n\tend\n\treturn seconds\nend\n\n-- The CFrame CharacterService pivots the root to, for a spawn whose FEET point is `feet`."
+},
+{
+"old": "\t\t\tend\n\t\tend,\n\n\t\tEliminated = requireSignal(services.DamageService, \"DamageService\", \"Eliminated\"),",
+"new": "\t\t\tend\n\t\tend,\n\t\t-- (2026-10-11, respawn grace) players wait AutoGrace after the ready time (RESPAWN NOW), bots don't\n\t\tAutoGrace = function(id: CombatantId): number\n\t\t\tlocal combatant = characters:GetCombatant(id)\n\t\t\treturn Adapter.autoGrace(PlayerConfig.Respawn.RespawnNow, combatant ~= nil and combatant.Player ~= nil)\n\t\tend,\n\n\t\tEliminated = requireSignal(services.DamageService, \"DamageService\", \"Eliminated\"),"
+},
+{
+"old": "\tPrepareSpawn = true,\n\tEliminated = true,",
+"new": "\tPrepareSpawn = true,\n\tAutoGrace = true, -- (2026-10-11)\n\tEliminated = true,"
+}
+]

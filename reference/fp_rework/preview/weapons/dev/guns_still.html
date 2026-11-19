@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Gun models check</title>
+<script type="importmap">{ "imports": { "three": "../../node_modules/three/build/three.module.js", "three/addons/": "../../node_modules/three/examples/jsm/" } }</script>
+</head><body>
+<script type="module">
+import * as K from "./kit3.js";
+import { buildGun, GUN_IDS, SPEC } from "../guns.js";
+const { THREE, renderer, env } = K.boot();
+const scene = new THREE.Scene(); scene.environment = env; scene.background = new THREE.Color("#1b1834");
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a3046, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 6, 4); scene.add(sun);
+const guns = GUN_IDS.map((id) => { const g = buildGun(THREE, id, { ink: "#ff9f1c" }); scene.add(g); return g; });
+// markers: muzzle (cyan), grip origin (lime), support hand (pink), sight (yellow)
+const dot = (c) => new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), new THREE.MeshBasicMaterial({ color: c, depthTest: false }));
+for (const g of guns) {
+  const api = g.userData.gun; const m = dot(0x35d6ff); m.position.copy(g.getObjectByName("muzzle").position); m.renderOrder = 9; g.add(m);
+  const o = dot(0xb6f23a); o.renderOrder = 9; g.add(o);
+  if (api.spec.L) { const l = dot(0xff3d9a); l.position.set(...api.spec.L.p); l.renderOrder = 9; g.add(l); }
+  if (api.spec.sight) { const s = dot(0xffcf3a); s.position.set(...api.spec.sight); s.renderOrder = 9; g.add(s); }
+}
+const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
+const cols = 4, rows = 2, cw = K.W / cols, ch = K.H / rows;
+function draw(t, view, extra) {
+  renderer.setScissorTest(true); renderer.setClearColor("#1b1834");
+  guns.forEach((g, i) => guns.forEach((h, j) => (h.visible = i === j)));
+  GUN_IDS.forEach((id, i) => {
+    const g = guns[i]; for (const h of guns) h.visible = h === g;
+    const api = g.userData.gun; extra && extra(api, t);
+    const c = (i % cols), r = Math.floor(i / cols); const x = c * cw, y = K.H - (r + 1) * ch;
+    renderer.setViewport(x, y, cw, ch); renderer.setScissor(x, y, cw, ch);
+    const box = new THREE.Box3().setFromObject(g); const ctr = box.getCenter(new THREE.Vector3()); const rad = box.getSize(new THREE.Vector3()).length() / 2;
+    cam.aspect = cw / ch; cam.updateProjectionMatrix();
+    const d = rad / Math.sin(THREE.MathUtils.degToRad(15)) * 0.95;
+    if (view === "side") cam.position.set(ctr.x - d, ctr.y, ctr.z); // from the gun's left side (-X)
+    else if (view === "right") cam.position.set(ctr.x + d, ctr.y, ctr.z);
+    else cam.position.copy(ctr).add(new THREE.Vector3(-0.35, 0.45, 1).normalize().multiplyScalar(d)); // FP-ish: behind, above, left
+    cam.lookAt(ctr); renderer.render(scene, cam);
+  });
+  renderer.setScissorTest(false);
+  GUN_IDS.forEach((id, i) => { const c = (i % cols), r = Math.floor(i / cols); K.label(id + "  ·  " + SPEC[id].cls, c * cw + cw / 2, r * ch + 40, { size: 28 }); });
+  K.label(view === "fp" ? "behind-left 3/4 (first-person side)" : view === "right" ? "right side" : "left side (support-hand side)", K.W - cw / 2, K.H - ch / 2 - 20, { size: 30, color: "#b6f23a" });
+  K.label("dots: lime = grip / palm · pink = support hand · cyan = muzzle · yellow = ADS sight", K.W - cw / 2, K.H - ch / 2 + 30, { size: 20 });
+}
+K.scene("side", 1, (t) => draw(t, "side"));
+K.scene("right", 1, (t) => draw(t, "right"));
+K.scene("fp", 1, (t) => draw(t, "fp"));
+K.scene("reload", 1, (t) => draw(t, "side", (api) => { api.setFill(0.35); api.setPump(1); api.setWarhead(0.4); api.setCharge(0.8); api.setFlash(1); }));
+</script></body></html>

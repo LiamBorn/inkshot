@@ -1,0 +1,357 @@
+--!strict
+--[[
+	OpenMatches — (matchmaking 2026-10-20, reference/matchmaking/build/CONTRACT.md "Arcade") the registry of arcade match
+	servers that still take late joiners: one MemoryStore sorted map per playlist ("<prefix>OpenMatches_<QueueId>"), keyed
+	by the reserved server's PrivateServerId. Server-side only: the entry holds the access code, which never reaches a
+	client.
+
+	  * The lobby server that launches an arcade match publishes its entry at once (Publish: the formed humans, open), so
+	    later searchers can join it before the match server has even booted.
+	  * The lease holder of the playlist sends searchers into the open match with room first (List + Pick), claiming the
+	    seats atomically (Claim: UpdateAsync; refused when the match closed or is full): a claimed player is "Admitted".
+	  * The match server keeps its entry fresh every OpenMatchRefresh s (Keep: the humans here; open only while it has
+	    room (MaxHumans) and more than OpenMatchMinTimeLeft s on the clock), prunes the admitted players who arrived or
+	    whose seat hold (OpenMatchAdmitTtl) ran out, answers IsAdmitted for an arriving stranger, and removes the entry
+	    when the match ends (Close).
+	Every method YIELDS (MemoryStore). Seats: MaxHumans - humans here - admitted players still on their way.
+	Owner: matchmaking build (mm-srv).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+local Validate = require(script.Parent.Parent.PartyService.SocialKit.Validate)
+
+export type OpenMatch = {
+	MatchId: string,
+	QueueId: string,
+	PrivateServerId: string,
+	PlaceId: number,
+	AccessCode: string,
+	ModeId: string,
+	MapId: string,
+	TeamSize: number?,
+	MaxHumans: number,
+	Humans: { number }, -- the humans in (or, until the match server keeps the entry, formed for) the match
+	Admitted: { [string]: number }, -- UserId (string) -> server time its seat was claimed (a late joiner on its way)
+	Open: boolean,
+	EndsAt: number?, -- server time the match clock ends (once it started)
+	UpdatedAt: number,
+}
+
+export type KeepState = {
+	Humans: { number },
+	Open: boolean,
+	EndsAt: number?,
+}
+
+export type Options = {
+	Store: any, -- MemoryStoreService or a MockMemoryStore
+	Now: () -> number,
+	Ttl: number, -- an entry's life without a refresh (Matchmaking.OpenMatchTtl)
+	AdmitTtl: number, -- a claimed seat waits this long for its player (Matchmaking.OpenMatchAdmitTtl)
+	MapPrefix: string?,
+	Log: Log.Logger?,
+}
+
+export type OpenMatchesRegistry = {
+	Publish: (self: OpenMatchesRegistry, entry: OpenMatch, ttl: number?) -> boolean,
+	List: (self: OpenMatchesRegistry, queueId: string, limit: number?) -> { OpenMatch },
+	Claim: (self: OpenMatchesRegistry, queueId: string, privateServerId: string, userIds: { number }) -> OpenMatch?,
+	Keep: (self: OpenMatchesRegistry, queueId: string, privateServerId: string, state: KeepState) -> OpenMatch?,
+	IsAdmitted: (self: OpenMatchesRegistry, queueId: string, privateServerId: string, userId: number) -> boolean,
+	Close: (self: OpenMatchesRegistry, queueId: string, privateServerId: string) -> (),
+}
+
+local MAX_RANGE = 200
+local MAX_HUMANS = 64
+local MAX_ID_LENGTH = 128
+
+local OpenMatches = {}
+
+local function isId(value: any): boolean
+	return type(value) == "string" and #value > 0 and #value <= MAX_ID_LENGTH
+end
+
+-- Validates a stored entry (store data is never trusted blindly); nil when malformed.
+function OpenMatches.parse(value: any): OpenMatch?
+	if type(value) ~= "table" then
+		return nil
+	end
+	if not (isId(value.MatchId) and isId(value.QueueId) and isId(value.PrivateServerId) and isId(value.AccessCode)) then
+		return nil
+	end
+	if not (isId(value.ModeId) and isId(value.MapId)) or not Validate.isInteger(value.PlaceId) then
+		return nil
+	end
+	if not Validate.isInteger(value.MaxHumans) or value.MaxHumans < 1 or value.MaxHumans > MAX_HUMANS then
+		return nil
+	end
+	if not Validate.isArrayOf(value.Humans, MAX_HUMANS, Validate.isUserId) then
+		return nil
+	end
+	local admitted: { [string]: number } = {}
+	if type(value.Admitted) == "table" then
+		for key, at in value.Admitted do
+			local userId = tonumber(key)
+			if type(key) == "string" and userId ~= nil and Validate.isUserId(userId) and Validate.isFiniteNumber(at) then
+				admitted[key] = at
+			end
+		end
+	end
+	return {
+		MatchId = value.MatchId,
+		QueueId = value.QueueId,
+		PrivateServerId = value.PrivateServerId,
+		PlaceId = value.PlaceId,
+		AccessCode = value.AccessCode,
+		ModeId = value.ModeId,
+		MapId = value.MapId,
+		TeamSize = if Validate.isInteger(value.TeamSize) and value.TeamSize >= 1 and value.TeamSize <= 8 then value.TeamSize else nil,
+		MaxHumans = value.MaxHumans,
+		Humans = table.clone(value.Humans),
+		Admitted = admitted,
+		Open = value.Open == true,
+		EndsAt = if Validate.isFiniteNumber(value.EndsAt) then value.EndsAt else nil,
+		UpdatedAt = if Validate.isFiniteNumber(value.UpdatedAt) then value.UpdatedAt else 0,
+	}
+end
+
+-- Seats left for late joiners: MaxHumans - the humans in - admitted players still on their way (not in yet, not stale).
+function OpenMatches.freeSeats(entry: OpenMatch, now: number, admitTtl: number): number
+	local taken = #entry.Humans
+	for key, at in entry.Admitted do
+		local userId = tonumber(key)
+		if userId ~= nil and table.find(entry.Humans, userId) == nil and now - at < admitTtl then
+			taken += 1
+		end
+	end
+	return math.max(0, entry.MaxHumans - taken)
+end
+
+--[[
+	The open match a group of `size` joins: the one with the most humans that still has room (fill servers up before
+	starting new ones); ties: the one that ends last. nil = none fits (a new match starts).
+]]
+function OpenMatches.pick(list: { OpenMatch }, size: number, now: number, admitTtl: number): OpenMatch?
+	local best: OpenMatch? = nil
+	local bestHumans = -1
+	for _, entry in list do
+		if entry.Open and OpenMatches.freeSeats(entry, now, admitTtl) >= size then
+			local humans = entry.MaxHumans - OpenMatches.freeSeats(entry, now, admitTtl)
+			local later = best ~= nil and (entry.EndsAt or math.huge) > ((best :: OpenMatch).EndsAt or math.huge)
+			if humans > bestHumans or (humans == bestHumans and later) then
+				best, bestHumans = entry, humans
+			end
+		end
+	end
+	return best
+end
+
+export type PlaceOptions = {
+	Registry: OpenMatchesRegistry,
+	Pool: any, -- QueueTypes.QueuePool (Claim / Release / Remove / PostTicket)
+	QueueId: string,
+	Entries: { any }, -- QueueTypes.QueueEntry, oldest first
+	Now: number,
+	AdmitTtl: number,
+	NewToken: () -> string, -- a claim token (a GUID)
+	Log: Log.Logger?,
+}
+
+export type Placement = { EntryId: string, UserIds: { number }, MatchId: string, PrivateServerId: string }
+
+--[[
+	The lease holder's late placement: each search (oldest first) goes into the open match with room (Pick), claimed in
+	this order — the search in the pool (another matchmaker may have it: then it is left alone), then the seats in the
+	registry (refused when full or closed: the search is released and the next open match tried) — then removed from
+	the pool, and each of its players gets a Late ticket for that match (TeamId 0: the match's balancer picks; a bot
+	makes room). Returns the searches still to form and what was placed. YIELDS.
+]]
+function OpenMatches.placeLate(options: PlaceOptions): ({ any }, { Placement })
+	local remaining: { any } = {}
+	local placements: { Placement } = {}
+	if #options.Entries == 0 then
+		return remaining, placements
+	end
+	local open = options.Registry:List(options.QueueId)
+	if #open == 0 then
+		return table.clone(options.Entries), placements
+	end
+	for _, entry in options.Entries do
+		local handled = false
+		local tried: { [string]: boolean } = {}
+		while not handled do
+			local candidates: { OpenMatch } = {}
+			for _, match in open do
+				if not tried[match.PrivateServerId] then
+					table.insert(candidates, match)
+				end
+			end
+			local target = OpenMatches.pick(candidates, #entry.UserIds, options.Now, options.AdmitTtl)
+			if target == nil then
+				break
+			end
+			tried[target.PrivateServerId] = true
+			local token = options.NewToken()
+			if not options.Pool:Claim(options.QueueId, { entry.EntryId }, token) then
+				handled = true -- another matchmaker has this search
+				break
+			end
+			local claimed = options.Registry:Claim(options.QueueId, target.PrivateServerId, entry.UserIds)
+			if claimed == nil then
+				options.Pool:Release(options.QueueId, { entry.EntryId }, token)
+				continue
+			end
+			for index, match in open do
+				if match.PrivateServerId == claimed.PrivateServerId then
+					open[index] = claimed
+				end
+			end
+			options.Pool:Remove(options.QueueId, { entry.EntryId })
+			for _, userId in entry.UserIds do
+				options.Pool:PostTicket(userId, {
+					MatchId = claimed.MatchId,
+					QueueId = options.QueueId,
+					ModeId = claimed.ModeId,
+					MapId = claimed.MapId,
+					PlaceId = claimed.PlaceId,
+					AccessCode = claimed.AccessCode,
+					TeamId = 0,
+					CreatedAt = options.Now,
+					TeamSize = claimed.TeamSize,
+					Late = true,
+				}, entry.SourceJobId)
+			end
+			table.insert(placements, {
+				EntryId = entry.EntryId,
+				UserIds = table.clone(entry.UserIds),
+				MatchId = claimed.MatchId,
+				PrivateServerId = claimed.PrivateServerId,
+			})
+			handled = true
+		end
+		if not handled then
+			table.insert(remaining, entry)
+		end
+	end
+	return remaining, placements
+end
+
+function OpenMatches.new(options: Options): OpenMatchesRegistry
+	assert(type(options) == "table" and options.Store ~= nil, "OpenMatches.new: Store required")
+	local log = options.Log or Log.new("OpenMatches")
+	local prefix = options.MapPrefix or "Inkwave_"
+	local registry = {}
+
+	local function map(queueId: string): any
+		return options.Store:GetSortedMap(prefix .. "OpenMatches_" .. queueId)
+	end
+
+	local function safely(label: string, call: () -> any): (boolean, any)
+		local ok, result = pcall(call)
+		if not ok then
+			log:Warn("OpenMatches %s failed: %s", label, tostring(result))
+		end
+		return ok, result
+	end
+
+	function registry.Publish(_self: OpenMatchesRegistry, entry: OpenMatch, ttl: number?): boolean
+		local ok = safely("Publish", function()
+			return map(entry.QueueId):SetAsync(entry.PrivateServerId, entry, ttl or options.Ttl)
+		end)
+		return ok
+	end
+
+	function registry.List(_self: OpenMatchesRegistry, queueId: string, limit: number?): { OpenMatch }
+		local list: { OpenMatch } = {}
+		local count = math.clamp(math.floor(limit or 50), 1, MAX_RANGE)
+		local ok, items = safely("List", function()
+			return map(queueId):GetRangeAsync(Enum.SortDirection.Ascending, count)
+		end)
+		if not ok or type(items) ~= "table" then
+			return list
+		end
+		for _, item in items do
+			local entry = OpenMatches.parse(if type(item) == "table" then item.value else nil)
+			if entry ~= nil and entry.QueueId == queueId then
+				table.insert(list, entry)
+			end
+		end
+		return list
+	end
+
+	function registry.Claim(_self: OpenMatchesRegistry, queueId: string, privateServerId: string, userIds: { number }): OpenMatch?
+		local now = options.Now()
+		local ok, result = safely("Claim", function()
+			return map(queueId):UpdateAsync(privateServerId, function(value: any): any
+				local entry = OpenMatches.parse(value)
+				if entry == nil or not entry.Open or OpenMatches.freeSeats(entry, now, options.AdmitTtl) < #userIds then
+					return nil -- closed, gone or full: refused
+				end
+				for _, userId in userIds do
+					value.Admitted = value.Admitted or {}
+					value.Admitted[tostring(userId)] = now
+				end
+				value.UpdatedAt = now
+				return value
+			end, options.Ttl)
+		end)
+		if not ok or result == nil then
+			return nil
+		end
+		return OpenMatches.parse(result)
+	end
+
+	function registry.Keep(_self: OpenMatchesRegistry, queueId: string, privateServerId: string, state: KeepState): OpenMatch?
+		local now = options.Now()
+		local ok, result = safely("Keep", function()
+			return map(queueId):UpdateAsync(privateServerId, function(value: any): any
+				local entry = OpenMatches.parse(value)
+				if entry == nil then
+					return nil -- gone (expired): the match server re-publishes it itself (it knows nothing to rebuild it)
+				end
+				local admitted: { [string]: number } = {}
+				for key, at in entry.Admitted do
+					local userId = tonumber(key) :: number
+					if table.find(state.Humans, userId) == nil and now - at < options.AdmitTtl then
+						admitted[key] = at -- still on its way
+					end
+				end
+				value.Humans = table.clone(state.Humans)
+				value.Admitted = admitted
+				value.EndsAt = state.EndsAt
+				value.UpdatedAt = now
+				local merged = OpenMatches.parse(value) :: OpenMatch
+				value.Open = state.Open and OpenMatches.freeSeats(merged, now, options.AdmitTtl) > 0
+				return value
+			end, options.Ttl)
+		end)
+		if not ok or result == nil then
+			return nil
+		end
+		return OpenMatches.parse(result)
+	end
+
+	function registry.IsAdmitted(_self: OpenMatchesRegistry, queueId: string, privateServerId: string, userId: number): boolean
+		local ok, value = safely("IsAdmitted", function()
+			return map(queueId):GetAsync(privateServerId)
+		end)
+		local entry = if ok then OpenMatches.parse(value) else nil
+		if entry == nil then
+			return false
+		end
+		local at = entry.Admitted[tostring(userId)]
+		return at ~= nil and options.Now() - at < options.AdmitTtl
+	end
+
+	function registry.Close(_self: OpenMatchesRegistry, queueId: string, privateServerId: string)
+		safely("Close", function()
+			return map(queueId):RemoveAsync(privateServerId)
+		end)
+	end
+
+	return registry :: any
+end
+
+return OpenMatches

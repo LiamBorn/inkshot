@@ -1,0 +1,557 @@
+====================================================================================================
+UI.JudgeScreen.spec :: InkJudge 
+  -- InkJudge
+     114: local gui = host:FindFirstChild("InkJudge") :: ScreenGui
+     121: t.expect(host:FindFirstChild("InkJudge")).toBeNil()
+     144: local judging = node(host, "InkJudge.Screen.Judging")
+     171: local left = node(host, "InkJudge.Screen.Judging.LeftTeam.Percent") :: Instance
+     184: local bar = node(host, "InkJudge.Screen.Judging.Bar")
+     206: local judging = node(host, "InkJudge.Screen.Judging")
+     215: t.expect((host:FindFirstChild("InkJudge") :: ScreenGui).Enabled).toBe(false)
+     290: local judging = node(host, "InkJudge.Screen.Judging")
+    code literal hits: 1 C.Controllers.UIController.Widgets.JudgeScreen
+====================================================================================================
+Menus.RankedPanel.spec :: Queue 
+  -- Queue
+      10: local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)
+      17: local QueueModel = require(Menus.Model.QueueModel)
+      38: CanQueue = true,
+      73: for _, playlist in QueueConfig.Playlists do
+      74: if (playlist :: any).Ranked == true and playlist.Queueable then
+      83: function ranked.JoinQueue(self: any, queueId: string)
+      99: Queue = QueueModel.new(),
+     102: QueueChanged = Signal.new(),
+     116: app.LeaveQueue = function() end
+     117: app.JoinQueue = function(queueId: string)
+     140: for id, playlist in QueueConfig.Playlists do
+     141: if (playlist :: any).Ranked == true and playlist.Queueable and not playlist.StudioOnly then
+     155: t.expect(open.CanQueue).toBe(true)
+     157: local locked = RankedModel.gate(fakeRanked(status({ CanQueue = false, BlockReason = "RankedPenalty" }), 299.2))
+     158: t.expect(locked.CanQueue).toBe(false)
+     161: local blocked = RankedModel.gate(fakeRanked(status({ CanQueue = false, BlockReason = "SecurityLevel" })))
+     173: local ranked = fakeRanked(status({ CanQueue = false, BlockReason = "RankedPenalty" }), 120)
+     188: local queue = frame:FindFirstChild("Queue") :: Frame
+    code literal hits: 24 SSS.Server.Services.MatchmakingService.SettingsRules; C.Controllers.UIController.Menus; ServerStorage.WeaponInspect_Rollback_Settings.Menus_before; SSS.Server.Services.MatchService
+====================================================================================================
+Menus.SettingsInkShot.spec :: InkShotBridge 
+  -- InkShotBridge
+      85: return (world.Gui:FindFirstChild("InkShotBridge") :: BindableFunction):Invoke(...)
+     117: t.expect(world.Gui:FindFirstChild("InkShotBridge")).never.toBeNil()
+    code literal hits: 1 C.Controllers.UIController.Menus.Screens.SettingsInkShot
+====================================================================================================
+Menus.FinalRows.spec :: SettingsScreen_Final 
+  -- SettingsScreen_Final
+     203: -- the imported template's row prototypes (Drafts.SettingsScreen_Final, or the live SettingsScreen once swapped)
+     215: gui = if drafts ~= nil then drafts:FindFirstChild("SettingsScreen_Final") else nil
+     931: t.it("builds from Drafts.SettingsScreen_Final's prototypes (skipped: not imported yet)", function() end)
+    code literal hits: 1 C.Controllers.UIController.Menus.Screens.SettingsFinal.StandIn
+====================================================================================================
+Menus.SettingsFinal.spec :: SettingsScreen_Final, FinalBridge 
+  -- SettingsScreen_Final
+       4: -- is the Final design, else Drafts.SettingsScreen_Final, else the code-built SettingsFinal.StandIn; Edit mode, frozen
+      34: local draft = if drafts ~= nil then drafts:FindFirstChild("SettingsScreen_Final") else nil
+    code literal hits: 1 C.Controllers.UIController.Menus.Screens.SettingsFinal.StandIn
+  -- FinalBridge
+      88: return (world.Gui:FindFirstChild("FinalBridge") :: BindableFunction):Invoke(...)
+     275: t.it("binds the template, marks it bound and installs FinalBridge", function()
+     278: t.expect(world.Gui:FindFirstChild("FinalBridge")).never.toBeNil()
+    code literal hits: 2 ServerStorage.WeaponInspect_Rollback_Settings.SettingsFinal_before; C.Controllers.UIController.Menus.Screens.SettingsFinal
+====================================================================================================
+Menus.SettingsLobby.spec :: FinalBridge 
+  -- FinalBridge
+     111: return (world.Gui:FindFirstChild("FinalBridge") :: BindableFunction):Invoke(...)
+     792: return (gui:FindFirstChild("FinalBridge") :: BindableFunction):Invoke(...)
+    code literal hits: 2 ServerStorage.WeaponInspect_Rollback_Settings.SettingsFinal_before; C.Controllers.UIController.Menus.Screens.SettingsFinal
+====================================================================================================
+UIKit.Contracts.spec :: RequestStubService 
+  -- RequestStubService
+       3: -- RequestSchemas' validators (each request has its owner: RequestStubService, the temporary refuser, was
+      87: t.expect(services:FindFirstChild("RequestStubService")).toBeNil()
+    code literal hits: 1 ServerStorage.UpdateList_Rollback.Contracts.spec_before
+====================================================================================================
+UIKit.InkSplatter.spec :: UiFxSplatScale, UiFxBackdrop 
+  -- UiFxSplatScale
+     167: t.expect(splat:FindFirstChild("UiFxSplatScale")).never.toBeNil()
+    code literal hits: 1 C.UI.InkSplatter
+  -- UiFxBackdrop
+     169: local backdrop = (gui :: any).Screen:FindFirstChild("UiFxBackdrop") :: Frame
+    code literal hits: 1 C.UI.InkSplatter
+====================================================================================================
+UIKit.UiFx.spec :: UiFxShine 
+  -- UiFxShine
+     508: t.expect(image:FindFirstChild("UiFxShine")).toBeNil()
+     512: local overlay = image:FindFirstChild("UiFxShine") :: ImageLabel
+     517: t.expect(image:FindFirstChild("UiFxShine")).toBeNil()
+    code literal hits: 3 C.UI.UiFx; ServerStorage.AuditRollback.Hud.UiFx_before; C.Controllers.LobbyController.Screens.LobbyScreen
+====================================================================================================
+UIKit.UiScreens.spec :: UiScreensPop 
+  -- UiScreensPop
+     234: local pop = frame:FindFirstChild("UiScreensPop") :: UIScale
+    code literal hits: 5 C.Controllers.UiScreens.Transitions; ServerStorage.UpdateList_Rollback.UiScreens.spec_before; C.Controllers.UpdateListController.UpdateListScreen; ServerStorage.AuditRollback.Hud.Transitions_before
+====================================================================================================
+UIKit.GooWipe.spec :: GooPanelTop 
+  -- GooPanelTop
+     119: t.expect((wipe:FindFirstChild("GooPanelTop") :: Frame).BackgroundColor3).toBe(LIME)
+    code literal hits: 2 ServerStorage.AuditRollback.Hud.GooWipe_before; C.UI.GooWipe
+====================================================================================================
+UIKit.SplatWipe.spec :: WipeScale 
+  -- WipeScale
+      90: local scale = (cover:FindFirstChild("WipeScale") :: UIScale).Scale
+    code literal hits: 2 C.UI.SplatWipe; ServerStorage.AuditRollback.Hud.SplatWipe_before
+====================================================================================================
+UIKit.Integration.UiTemplatesLive.spec :: UITemplateDrafts, RequestStubService 
+  -- UITemplateDrafts
+      89: t.it("(2026-11-06) parks StarterGui.UI.Drafts in ServerStorage.UITemplateDrafts, not in the replicated folder", function()
+      94: local parked = game:GetService("ServerStorage"):FindFirstChild("UITemplateDrafts")
+    code literal hits: 2 SSS.Server.Services.UiTemplateService; ServerStorage.UpdateList_Rollback.Contracts.spec_before
+  -- RequestStubService
+      10: * (Chat 39) RequestStubService, the temporary refuser of unhandled wave H requests, is gone: every
+     123: t.it("boots without RequestStubService: every wave H request has its owner's handler (Chat 39)", function()
+     126: t.expect(folder:FindFirstChild("RequestStubService")).toBeNil()
+    code literal hits: 1 ServerStorage.UpdateList_Rollback.Contracts.spec_before
+====================================================================================================
+Hud.HudData.spec :: Events 
+  -- Events
+      90: return root, folder, folder:FindFirstChild("Events") :: BindableEvent
+     384: local events = folder:FindFirstChild("Events") :: BindableEvent
+     526: local events = folder:FindFirstChild("Events") :: BindableEvent
+    code literal hits: 3 C.Controllers.UIController.MatchHud.Bindings; ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudCues.spec_before; C.Controllers.UIController.MatchHud.Preview
+====================================================================================================
+Hud.HudScreens.spec :: Number1, Number3, FeedSlam, FeedWipe, Segment1 
+  -- Number1
+     431: local frame = holder:FindFirstChild("Number1")
+     489: local frame = holder:FindFirstChild("Number1") :: GuiObject
+     540: local frame = holder:FindFirstChild("Number1") :: GuiObject
+     573: local frame = holder:FindFirstChild("Number1") :: GuiObject
+     637: local frame = holder:FindFirstChild("Number1") :: GuiObject
+     663: local frame = holder:FindFirstChild("Number1") :: GuiObject
+     715: local oldest = holder:FindFirstChild("Number1") :: GuiObject
+    code literal hits: 1 ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudScreens.spec_before
+  -- Number3
+     716: local newest = holder:FindFirstChild("Number3") :: GuiObject
+    code literal hits: 1 ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudScreens.spec_before
+  -- FeedSlam
+     931: t.expect(feed.KillRow.Line:FindFirstChild("FeedSlam")).toBeNil()
+    code literal hits: 1 ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudScreens.spec_before
+  -- FeedWipe
+    1204: -- (2026-10-11, PLAN.md §2 problem 1, §3.1) the splash shoots out to the right: a UIGradient (FeedWipe, made by
+    1217: local wipe = art:FindFirstChild("FeedWipe")
+    1221: t.fail("PointsFeed.KillRow.Art has no FeedWipe UIGradient")
+    code literal hits: 2 ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudScreens.spec_before; C.Controllers.UIController.MatchHud.Screens.CombatTextScreen
+  -- Segment1
+    1594: local segment = keys:FindFirstChild("Segment1") :: Instance
+    code literal hits: 1 ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudScreens.spec_before
+====================================================================================================
+Hud.SplattedScreen.spec :: EnterScale 
+  -- EnterScale
+     979: local splatScale = node(card, "Splat.EnterScale") :: UIScale
+     985: local avatarScale = node(avatar, "EnterScale") :: UIScale
+    1002: local scale = child:FindFirstChild("EnterScale")
+    code literal hits: 2 C.Controllers.UIController.MatchHud.Screens.SplattedScreenV2; C.Controllers.UIController.MatchHud.Screens.SplattedScreenV1
+====================================================================================================
+Hud.HudPolish.spec :: HitInkBorder, InkDrops, EnemyHealthbars 
+  -- HitInkBorder
+     351: local copy = root:FindFirstChild("HitInkBorder") :: GuiObject
+     386: t.expect(root.HitInkBorder.TileR1C2.ImageTransparency).toBeCloseTo(0, 1e-3)
+     387: t.expect(root.HitInkBorder.TileR1C0.ImageTransparency).toBeCloseTo(1, 1e-3)
+     404: t.expect(root:FindFirstChild("HitInkBorder")).toBeNil() -- gone with the screen
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.GameplayScreen.HitInk
+  -- InkDrops
+     353: t.expect(root:FindFirstChild("InkDrops") ~= nil).toBe(true)
+     405: t.expect(root:FindFirstChild("InkDrops")).toBeNil()
+     411: -- squeezes it. None of it with reduced motion, with the map open, or with InkDrops = false.
+     412: t.it("(2026-10-16) drops ink off the border in enemy ink and on hits; reduced motion, the map and InkDrops = false stop it", function()
+     507: -- InkDrops = false: nothing falls (and nothing on hits)
+     508: border:SetAttribute("InkDrops", false)
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.GameplayScreen.HitInk
+  -- EnemyHealthbars
+     633: local folder = host:FindFirstChild("EnemyHealthbars") :: Folder
+     767: local folder = host:FindFirstChild("EnemyHealthbars") :: Folder
+    code literal hits: 2 ServerStorage.AuditRollback.Hud.EnemyBars_before; C.Controllers.UIController.MatchHud.Screens.EnemyBars
+====================================================================================================
+Hud.Leaderboard.spec :: Team2, Player11, Player12 
+  -- Team2
+     235: local first = list:FindFirstChild("Team2") :: Instance
+     256: t.expect(frames[1].Name).toBe("Team2")
+    code literal hits: 0 
+  -- Player11
+     257: t.expect(frames[2].Name).toBe("Player11")
+     275: t.expect(text(list:FindFirstChild("Player11") :: Instance, "Score")).toBe("2,650")
+     287: t.expect(list:FindFirstChild("Player11")).toBeNil()
+    code literal hits: 0 
+  -- Player12
+     279: t.expect(list:FindFirstChild("Player12")).toBeNil()
+    code literal hits: 0 
+====================================================================================================
+Hud.CrosshairNew.spec :: Sweep, ArcTrack, Rifle1 
+  -- Sweep
+     757: local sweep = part(b, "NewRingHalfR"):FindFirstChild("Art"):FindFirstChild("Sweep")
+     764: local left = part(b, "NewRingHalfL"):FindFirstChild("Art"):FindFirstChild("Sweep")
+    code literal hits: 3 C.Controllers.UIController.MatchHud.Screens.CrosshairRig; ServerStorage.UpdateList_Rollback.HudPolished_before; C.Controllers.LobbyController.Screens.LobbyScreen.HudPolished
+  -- ArcTrack
+     658: local track = part(b, "ArcTrack")
+     679: t.expect(label .. " " .. tostring((spot(part(n, "ArcTrack")) - (centre + NEW.ArcOffset)).Magnitude < 0.01)).toBe(label .. " true")
+     680: t.expect((spot(part(n, "ArcTrack")) - Vector2.new(46.91, 0.11)).Magnitude < 0.01).toBe(true)
+     906: local track = root:FindFirstChild("ArcTrack") :: GuiObject
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.CrosshairRig
+  -- Rifle1
+     345: for _, name in { "Rifle1", "Pistol1", "SMG1", "Sniper1", "Explosive1", "Shotgun1", "ExplosiveRing", "ShotgunRing", "Ticks1" } do
+     911: t.expect(root:FindFirstChild("Rifle1")).toBeNil() -- (2026-10-28) no per-class part is made
+    code literal hits: 0 
+====================================================================================================
+Hud.HudRedesignAim.spec :: HudFlash, Ammo, ReloadBar, Loadout, HealthBar, Controls 
+  -- HudFlash
+     134: local flash = reticle:FindFirstChild("HudFlash") :: ImageLabel
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.GameplayScreen
+  -- Ammo
+      82: [ATTR.Ammo] = 30,
+     192: local ammo = crosshair:FindFirstChild("Ammo") :: GuiObject
+     194: store:ApplyAttribute(1, ATTR.Ammo, 3)
+     200: t.expect(screen:Inspect().Ammo == "RELOADING").toBe(false)
+    code literal hits: 8 C.Controllers.LobbyController.WeaponStats; ServerStorage.UpdateList_Rollback.Contracts.spec_before; RS.Shared.Types.Keys; ServerStorage.AuditRollback.Hud.Store_before
+  -- ReloadBar
+     202: t.expect(crosshair:FindFirstChild("ReloadBar")).toBeNil()
+    code literal hits: 0 
+  -- Loadout
+     403: local old = { "Loadout", "HealthBar", "Controls", "WeaponPanel", "Killstreak" }
+     415: slot.Parent = root:FindFirstChild("Loadout")
+    code literal hits: 59 ServerStorage.UpdateList_Rollback.LobbyFlow.spec_before; C.Controllers.EquipController; C.Controllers.LobbyController.LoadoutModel; C.Controllers.LobbyController.InputRouting
+  -- HealthBar
+      11: -- checks run on the live template; the cases that only drew V1 parts (HealthBar's HP number and low-health edges,
+     346: -- (2026-10-29, old HUD cleanup stage 8b) the HealthBar's own motion went (its landing, the HP number's flash and pulse,
+     403: local old = { "Loadout", "HealthBar", "Controls", "WeaponPanel", "Killstreak" }
+     418: fill.Parent = root:FindFirstChild("HealthBar")
+    code literal hits: 2 C.Controllers.UIController.MatchHud.Screens.StageMapScreen; C.Controllers.UIController.MatchHud.Screens.GameplayScreen
+  -- Controls
+     403: local old = { "Loadout", "HealthBar", "Controls", "WeaponPanel", "Killstreak" }
+     421: row.Parent = root:FindFirstChild("Controls")
+    code literal hits: 29 C.Controllers.UIController.Menus.Screens.Room; ServerStorage.AvatarR6_Rollback.SettingsLayout_before; C.Controllers.UIController.Menus.Model.SettingsLayout; C.Controllers.MobileController.TouchView
+====================================================================================================
+Hud.HudRedesignCallouts.spec :: PolishScale, CountdownBurst 
+  -- PolishScale
+     158: local box = countdown:FindFirstChild("PolishScale") :: UIScale
+     159: local numberScale = number:FindFirstChild("PolishScale") :: UIScale
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.HudCallouts
+  -- CountdownBurst
+     185: t.expect(seen.CountdownBurst).toBe(true)
+     186: local burst = root:FindFirstChild("CountdownBurst") :: Frame
+     202: t.expect(callouts:Inspect().CountdownBurst).toBe(false)
+     206: t.expect(root:FindFirstChild("CountdownBurst")).toBeNil()
+     226: t.expect(other:FindFirstChild("CountdownBurst")).toBeNil()
+     257: t.expect(table.find(made, "CountdownBurst")).never.toBeNil() -- today's countdown: its burst ring
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.HudCallouts
+====================================================================================================
+Hud.HudMotion.spec :: HudShine 
+  -- HudShine
+     254: local overlay = image:FindFirstChild("HudShine")
+     286: t.expect(image:FindFirstChild("HudShine")).toBeNil()
+     294: local overlay = image:FindFirstChild("HudShine")
+    code literal hits: 1 C.Controllers.UIController.MatchHud.HudMotion
+====================================================================================================
+Hud.HudCues.spec :: Events 
+  -- Events
+     187: type Rig = { Hud: any, Ui: FakeUi, Host: Folder, Root: Folder, Me: Folder, Events: BindableEvent, Shot: any }
+     253: Events = preview:FindFirstChild("Events") :: BindableEvent,
+     728: rig.Events:Fire("CombatFeedback", { VictimId = 2, Amount = 72, Damage = 72, Killed = false, Blocked = false, Position = position })
+     729: rig.Events:Fire("CombatFeedback", { VictimId = 2, Amount = 24, Damage = 24, Killed = false, Blocked = false, Position = position, Zone = "Body" })
+     730: rig.Events:Fire("CombatFeedback", { VictimId = 2, Amount = 30, Damage = 30, Killed = false, Blocked = false, Position = position, Zone = "Head" })
+     731: rig.Events:Fire("CombatFeedback", { VictimId = 2, Amount = 0, Damage = 0, Killed = false, Blocked = true, Position = position })
+     732: rig.Events:Fire("CombatantEliminated", { VictimId = 2, KillerId = 1, VictimName = "Bot", KillerName = "Me", Position = position })
+    code literal hits: 3 C.Controllers.UIController.MatchHud.Bindings; ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudCues.spec_before; C.Controllers.UIController.MatchHud.Preview
+====================================================================================================
+Hud.CrosshairRig.spec :: Crop, ArcFill, GaugeFill 
+  -- Crop
+     335: -- The span of a picture its "Crop" gradient shows solid: its first and last solid times (0 top .. 1 bottom).
+     337: local gradient = item:FindFirstChild("Crop")
+    1483: local wrongCrop = 0
+    1501: wrongCrop += 1 -- the empty part: from the arc's top end down to the fill
+    1515: t.expect(wrongCrop).toBe(0)
+    code literal hits: 2 C.Controllers.UIController.MatchHud.Screens.CrosshairRig; C.UI.MinimalKit
+  -- ArcFill
+     366: -- The arc parts (ArcTrack, ArcFill, ...) shown under the rig's root.
+     943: t.expect(sameColor(part(b, "ArcFill").ImageColor3, INK)).toBe(true)
+    1226: for _, name in { "ArcTrack", "ArcRed", "ArcGhost", "ArcGhostEnd", "ArcFill", "ArcFillEnd", "ArcHighlight", "ArcHighlightEnd", "ArcShine", "ArcMeniscus
+    1239: t.expect(part(b, "ArcFill").Visible).toBe(true)
+    1262: local fill = part(b, "ArcFill")
+    1273: local finish = part(b, "ArcFillEnd")
+    1297: local top, bottom = cropSpan(part(b, "ArcFill"))
+    1300: t.expect(part(b, "ArcFillEnd").Visible).toBe(false)
+    1302: t.expect(part(b, "ArcFill").Visible).toBe(false)
+    1303: t.expect(part(b, "ArcFillEnd").Visible).toBe(false)
+    1309: t.expect(part(b, "ArcFill").ImageTransparency).toBeCloseTo(0.5, 0.01)
+    1462: local c = part(b, "ArcFill").ImageColor3
+    1470: t.expect(sameColor(part(b, "ArcFillEnd").ImageColor3, part(b, "ArcFill").ImageColor3)).toBe(true) -- its round end too
+    1473: t.expect(sameColor(part(b, "ArcFill").ImageColor3, INK)).toBe(true)
+    1551: local finish = part(b, "ArcFillEnd")
+    1687: local fill = rigRoot:FindFirstChild("ArcFill") :: GuiObject?
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.CrosshairRig
+  -- GaugeFill
+    1241: for _, name in { "GaugeTrack", "GaugeTrackBack", "GaugeFill", "GaugeDrop", "GaugeDropFill", "GaugeDropOutline" } do
+    1689: t.expect(rigRoot:FindFirstChild("GaugeFill")).toBeNil()
+    code literal hits: 0 
+====================================================================================================
+Hud.FinalXPFeed.spec :: Line_ 
+  -- Line_
+       9: * words and icons per kind (D34, D35); the clones (Line_<n>, HudNewRuntime, the shade renamed), the template untouched
+     229: local found = if feed ~= nil then feed:FindFirstChild("Line_" .. n) else nil
+     490: itXP("words and icons per kind (D34, D35); each line a clone Line_<n> (HudNewRuntime), the template untouched", function()
+     513: t.expect(string.match(line.Name, "^Line_%d+$") ~= nil).toBe(true)
+    1237: if d.Name == "GooFx" or string.match(d.Name, "^Line_%d+$") ~= nil then
+    code literal hits: 2 C.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.Final.XPFeed; ServerStorage.AuditRollback.Hud.XPFeed_before
+====================================================================================================
+Hud.CrosshairSettings.spec :: NewRingBoost, NewLine, NewRing, NewDot, NewLineTR 
+  -- NewRingBoost
+     224: t.expect(shown(root:FindFirstChild("NewRingBoost"))).toBe(false)
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.CrosshairRig
+  -- NewLine
+     220: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineTR", "NewLineBR", "NewLineBL" } do
+     230: local centre, size = spot(root:FindFirstChild("NewLine" .. line.Name))
+     320: local item = part(b, "NewLine" .. line.Name)
+     377: t.expect(shown(part(b, "NewLineTR"))).toBe(true)
+     392: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineTR", "NewLineBR", "NewLineBL" } do
+     422: local name = "NewLine" .. key
+     431: t.expect(anyShown(long.Rig:Inspect().Root, "NewLine")).toBe(false)
+     443: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineBR" } do
+     620: t.expect(preview:Inspect().Root:FindFirstChild("NewLineTR").ImageColor3).toBe(Color3.fromRGB(0, 255, 255))
+     625: t.expect(size("NewLineTR")).toBeCloseTo(NEW.LineBox * 2, 1e-3)
+     630: t.expect(size("NewLineTR")).toBeCloseTo(NEW.LineBox, 1e-3)
+     632: t.expect(size("NewLineTR")).toBeCloseTo(NEW.LineBox * 2, 1e-3)
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.CrosshairRig
+  -- NewRing
+     220: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineTR", "NewLineBR", "NewLineBL" } do
+     223: t.expect(anyShown(root, "NewRingHalf")).toBe(false) -- no clockwise draw
+     224: t.expect(shown(root:FindFirstChild("NewRingBoost"))).toBe(false)
+     236: local ring, ringSize = spot(root:FindFirstChild("NewRing"))
+     239: t.expect(root:FindFirstChild("NewRing").ImageTransparency).toBeCloseTo(0, 1e-3)
+     331: local _, ringSize = spot(part(b, "NewRing"))
+     378: t.expect(shown(part(b, "NewRing"))).toBe(true)
+     392: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineTR", "NewLineBR", "NewLineBL" } do
+     401: t.expect(shown(part(thick, "NewRing"))).toBe(true)
+     432: t.expect(shown(part(long, "NewRing"))).toBe(true)
+     443: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineBR" } do
+     628: t.expect(preview:Inspect().Root:FindFirstChild("NewRing").ImageColor3).toBe(Color3.fromRGB(255, 0, 255))
+     633: t.expect(preview:Inspect().Root:FindFirstChild("NewRing").ImageColor3).toBe(Color3.fromRGB(255, 0, 255))
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.CrosshairRig
+  -- NewDot
+     220: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineTR", "NewLineBR", "NewLineBL" } do
+     240: local dot, dotSize = spot(root:FindFirstChild("NewDot"))
+     328: local _, dotSize = spot(part(b, "NewDot"))
+     330: t.expect(part(b, "NewDot").ImageColor3).toBe(LOOK.White)
+     372: local _, size = spot(part(b, "NewDot"))
+     376: t.expect(shown(part(b, "NewDot"))).toBe(false)
+     392: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineTR", "NewLineBR", "NewLineBL" } do
+     402: t.expect(shown(part(thick, "NewDot"))).toBe(true)
+     433: t.expect(shown(part(long, "NewDot"))).toBe(true)
+     443: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineBR" } do
+     447: t.expect(colorNear(part(b, "NewDot").ImageColor3, LOOK.Hostile, 0.02)).toBe(true)
+     449: t.expect(colorNear(part(b, "NewDot").ImageColor3, custom, 0.01)).toBe(true)
+     534: local _, dotSize = spot(part(b, "NewDot"))
+     566: local _, dotSize = spot(part(b, "NewDot"))
+     568: t.expect(part(b, "NewDot").ImageColor3).toBe(LOOK.White)
+     616: t.expect(size("NewDot")).toBeCloseTo(NEW.DotBox * 2, 1e-3)
+     618: t.expect(size("NewDot")).toBeCloseTo(NEW.DotBox * 2, 1e-3) -- kept
+     619: t.expect(preview:Inspect().Root:FindFirstChild("NewDot").ImageColor3).toBe(Color3.fromRGB(0, 255, 255))
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.CrosshairRig
+  -- NewLineTR
+     220: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineTR", "NewLineBR", "NewLineBL" } do
+     377: t.expect(shown(part(b, "NewLineTR"))).toBe(true)
+     392: for _, name in { "NewRing", "NewDot", "NewLineTL", "NewLineTR", "NewLineBR", "NewLineBL" } do
+     620: t.expect(preview:Inspect().Root:FindFirstChild("NewLineTR").ImageColor3).toBe(Color3.fromRGB(0, 255, 255))
+     625: t.expect(size("NewLineTR")).toBeCloseTo(NEW.LineBox * 2, 1e-3)
+     630: t.expect(size("NewLineTR")).toBeCloseTo(NEW.LineBox, 1e-3)
+     632: t.expect(size("NewLineTR")).toBeCloseTo(NEW.LineBox * 2, 1e-3)
+    code literal hits: 0 
+====================================================================================================
+Hud.SplattedScreenV2.spec :: TileR 
+  -- TileR
+     452: local tile = border:FindFirstChild("TileR" .. r .. "C" .. c)
+     492: local tileName = if edge.Prefix == "T" then "TileR0C" .. start // 640
+     493: elseif edge.Prefix == "B" then "TileR2C" .. start // 640
+     494: elseif edge.Prefix == "L" then "TileR" .. start // 360 .. "C0"
+     495: else "TileR" .. start // 360 .. "C2"
+     663: t.expect(node(screen, "Border.TileR0C0.Shine")).never.toBeNil()
+     664: t.expect(node(screen, "Border.TileR2C2.Shine")).never.toBeNil()
+     730: t.expect((node(gui, "Screen.Border.TileR0C0") :: GuiObject).Visible).toBe(false)
+    1095: for _, name in { "TileR0C0", "TileR0C1", "TileR0C2", "TileR1C0", "TileR1C2", "TileR2C0", "TileR2C1", "TileR2C2" } do
+    1381: local tile = node(gui, "Screen.Border.TileR0C0") :: ImageLabel
+    code literal hits: 0 
+====================================================================================================
+Hud.StripFeed.spec :: WeaponView, Events 
+  -- WeaponView
+     413: t.expect((newest.Gun :: Frame):FindFirstChild("WeaponView")).toBeNil()
+     560: t.expect((row.Gun :: Frame):FindFirstChild("WeaponView")).toBeNil()
+    code literal hits: 1 C.Controllers.UIController.MatchHud.WeaponIcon
+  -- Events
+     975: local events = preview:FindFirstChild("Events") :: BindableEvent
+    code literal hits: 3 C.Controllers.UIController.MatchHud.Bindings; ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudCues.spec_before; C.Controllers.UIController.MatchHud.Preview
+====================================================================================================
+Hud.MinimapRound.spec :: Round 
+  -- Round
+       3: Hud/MinimapRound (2026-10-19, Trythis HUD; reference/gameplay_hud_trythis/PLAN.md §4 P2-P6, D9-D11,
+      18: local ROUND = MinimapView.Round
+     107: t.it("keeps today's card when the card has no MapStyle = Round (the old template)", function()
+     114: t.expect(root:FindFirstChild("Round")).toBeNil() -- nothing round is even built
+     126: t.it("turns round on MapStyle = Round, moves the raster into a nested CanvasGroup, and goes back without it", function()
+     127: local m = mount("Round")
+     132: local round = root:FindFirstChild("Round") :: Frame
+     133: t.expect(m.View:Inspect().Style).toBe("Round")
+     159: local m = mount("Round")
+     170: t.expect(m.View.Root.Round.Map.Heading.World.Size).toEqual(UDim2.fromScale(2, 3.52))
+     175: local m = mount("Round")
+     179: local heading = m.View.Root.Round.Map.Heading
+     202: local m = mount("Round")
+     234: local m = mount("Round")
+     236: local round = m.View.Root.Round
+     252: local m = mount("Round")
+     276: local m = mount("Round")
+     300: local m = mount("Round")
+     321: local m = mount("Round")
+     349: local m = mount("Round")
+     357: local anon = mount("Round")
+     368: local m = mount("Round")
+     461: local m = mount("Round", false)
+     480: local m = mount("Round")
+     493: local m = mount("Round")
+    code literal hits: 45 ServerStorage.UpdateList_Rollback.LobbyFlow.spec_before; RS.Shared.Types.Paint; ServerStorage.AuditRollback.Hud.MatchHud_before; ServerStorage.DevTools.Perf.PerfBridge
+====================================================================================================
+Hud.GameplayHUDCards.spec :: CardPose, Numbers 
+  -- CardPose
+     327: local pose = g:FindFirstChild("CardPose")
+    code literal hits: 2 ServerStorage.AuditRollback.Hud.Cards_before; C.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.Cards
+  -- Numbers
+    1045: t.expect(slots:FindFirstChild("Numbers")).toBeNil() -- the badges show the keys
+    code literal hits: 0 
+====================================================================================================
+Hud.FinalAnnounce.spec :: GameplayHUDScreen_Final 
+  -- GameplayHUDScreen_Final
+     159: local parkedV3 = if showcaseParked ~= nil then path(showcaseParked, "Drafts.GameplayHUDScreen_FinalV3") else nil
+     161: return parkedV3, "Drafts.GameplayHUDScreen_FinalV3"
+     168: local final = if drafts ~= nil then drafts:FindFirstChild("GameplayHUDScreen_Final") else nil
+     170: return final, "Drafts.GameplayHUDScreen_Final"
+    1410: local draft: Instance? = if draftsFolder ~= nil then (draftsFolder:FindFirstChild("GameplayHUDScreen_FinalV3") or draftsFolder:FindFirstChild("Gamepla
+    1419: t.skip(name .. " [skipped: no Final template (Drafts.GameplayHUDScreen_Final or a live Design = Final) with a baked Screen.Announce]", function() end)
+    code literal hits: 0 
+====================================================================================================
+Hud.FinalCoins.spec :: CoinFeedFinal 
+  -- CoinFeedFinal
+     429: t.expect(oldScreen:FindFirstChild("CoinFeedFinal") ~= nil).toBe(true)
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.Final.Coins
+====================================================================================================
+Hud.FinalRoster.spec :: GameplayHUDScreen_Final, YouMark, Card_3, Card_2, Card_1, RosterFx, Card_4, Card_11 
+  -- GameplayHUDScreen_Final
+     142: local draft = if drafts ~= nil then drafts:FindFirstChild("GameplayHUDScreen_Final") else nil
+     748: t.fail("no Final template (live GameplayHUDScreen with Design = Final, or Drafts.GameplayHUDScreen_Final)")
+    code literal hits: 0 
+  -- YouMark
+     217: t.expect(top:FindFirstChild("YouMark")).toBeNil()
+     705: t.expect(top:FindFirstChild("YouMark")).toBeNil()
+     762: t.expect(top:FindFirstChild("YouMark")).toBeNil()
+    code literal hits: 2 ServerStorage.AuditRollback.Hud.Roster_before; C.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.Final.Roster
+  -- Card_3
+     257: local card3 = top10(x):FindFirstChild("Card_3") :: Instance
+     550: local hit = (top10(x):FindFirstChild("Card_3") :: Instance):FindFirstChild("Hit", true) :: GuiObject
+     729: t.expect(textOf((top:FindFirstChild("Card_3") :: Instance):FindFirstChild("Rank"))).toBe("2nd")
+     880: local card = top10(x):FindFirstChild("Card_3") :: Instance
+     932: local withPhoto = top10(x):FindFirstChild("Card_3") :: Instance
+    code literal hits: 0 
+  -- Card_2
+     265: local first = top10(x):FindFirstChild("Card_2") :: Instance
+     294: local frame = top10(x):FindFirstChild("Card_2") :: GuiObject
+     469: t.expect(textOf((top10(x):FindFirstChild("Card_2") :: Instance):FindFirstChild("Rank", true))).toBe("2nd")
+     525: t.expect(top10(x):FindFirstChild("Card_2")).toBeNil()
+     611: local first = top:FindFirstChild("Card_2") :: GuiObject
+     628: t.expect(top:FindFirstChild("Card_2")).toBeNil()
+     669: local first = top:FindFirstChild("Card_2") :: Instance
+     726: local first = top:FindFirstChild("Card_2") :: Instance
+     908: local card = top10(x):FindFirstChild("Card_2") :: Instance
+     938: local none = top10(x):FindFirstChild("Card_2") :: Instance
+    code literal hits: 0 
+  -- Card_1
+     267: local mine = top10(x):FindFirstChild("Card_1") :: Instance
+     497: local mine = top10(x):FindFirstChild("Card_1") :: Instance
+     539: t.expect(top10(x):FindFirstChild("Card_11")).toBeNil()
+     801: t.expect(top10(x):FindFirstChild("Card_1")).toBeNil()
+     835: local mine = top10(x):FindFirstChild("Card_1") :: Instance
+    code literal hits: 0 
+  -- RosterFx
+     361: for _, d in (top10(x):FindFirstChild("RosterFx") :: Instance):GetChildren() do
+     629: t.expect(top:FindFirstChild("RosterFx")).toBeNil()
+    code literal hits: 2 ServerStorage.AuditRollback.Hud.Roster_before; C.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.Final.Roster
+  -- Card_4
+     399: local card4 = top10(x):FindFirstChild("Card_4") :: Instance
+     452: local card4 = top10(x):FindFirstChild("Card_4") :: GuiObject
+    code literal hits: 0 
+  -- Card_11
+     539: t.expect(top10(x):FindFirstChild("Card_11")).toBeNil()
+    code literal hits: 0 
+====================================================================================================
+Hud.DeathLeave.spec :: SplattedScreen_Final, Events 
+  -- SplattedScreen_Final
+      15: -- template (live once swapped in, else Drafts.SplattedScreen_Final); RespawnFlow with a fake splatter. The place is only
+      47: local draft = if drafts ~= nil then drafts:FindFirstChild("SplattedScreen_Final") else nil
+    code literal hits: 0 
+  -- Events
+     101: Events: BindableEvent,
+     152: local events = folder:FindFirstChild("Events") :: BindableEvent
+     153: local r: Rig = { Hud = hud, Host = host, Root = root, Me = me, Player = player, Match = match, Events = events, Device = device }
+     173: r.Events:Fire("CombatantEliminated", {
+     206: r.Events:Fire("Notify", { Kind = "LeftMatch", Data = { MatchId = "m1", Ok = ok, Reason = reason } })
+    code literal hits: 3 C.Controllers.UIController.MatchHud.Bindings; ServerStorage.WeaponInspect_Rollback_Hud.Hud.HudCues.spec_before; C.Controllers.UIController.MatchHud.Preview
+====================================================================================================
+Hud.MapVotingScreenV2.spec :: MapVotingScreen_V2, Voter_101, MapVoteBlur 
+  -- MapVotingScreen_V2
+       6: Version is "InkShotVote", else Drafts.MapVotingScreen_V2), parked in a non-Archivable ServerStorage folder (Edit mode:
+      42: local draft = if drafts ~= nil then drafts:FindFirstChild("MapVotingScreen_V2") else nil
+    code literal hits: 0 
+  -- Voter_101
+     420: t.expect(r.Gui:FindFirstChild("Voter_101", true) ~= nil).toBe(true)
+    code literal hits: 0 
+  -- MapVoteBlur
+     567: local blur = holder:FindFirstChild("MapVoteBlur")
+     571: t.expect(holder:FindFirstChild("MapVoteBlur")).toBeNil() -- Destroy takes it away
+    code literal hits: 1 C.Controllers.UIController.MatchHud.Screens.MapVotingScreenV2
+====================================================================================================
+Hud.InspectPill.spec :: TrythisPose 
+  -- TrythisPose
+     422: local pose = btn:FindFirstChild("TrythisPose") :: UIScale
+    code literal hits: 3 ServerStorage.WeaponInspect_Rollback_Hud.Trythis_before; ServerStorage.AuditRollback.Hud.Trythis_before; C.Controllers.UIController.MatchHud.Screens.GameplayHUDNew.Trythis
+====================================================================================================
+MatchEnd.Top3Screen.spec :: Top5PlayersScreen_Top3 
+  -- Top5PlayersScreen_Top3
+       6: Drafts.Top5PlayersScreen_Top3) whose Screen is laid out at a fixed size in a parent-less folder (Edit: nothing is
+      46: local draft = if drafts ~= nil then drafts:FindFirstChild("Top5PlayersScreen_Top3") else nil
+    code literal hits: 0 
+====================================================================================================
+MatchEnd.Top3Spots.spec :: Open 
+  -- Open
+     258: spotPart(folder, "Open", Vector3.new(0, 0, -20), Vector3.zAxis)
+     278: local result = Top3Spots.check(map, "Open", 3)
+     286: local spot = Top3Spots.find(map, "Open") :: Top3Spots.Spot
+     290: t.expect(Top3Spots.check(map, spots:FindFirstChild("Open"), 3).Ok).toBe(true)
+     296: t.expect(Top3Spots.check(map, "Open", 3, params).Ok).toBe(true)
+     303: local result = Top3Spots.check(map, "Open", 3)
+     312: t.expect(hasIssue(Top3Spots.check(map, "Open", 3), "Sign")).toBe(true)
+     314: t.expect(Top3Spots.check(map, "Open", 3).Ok).toBe(true)
+     321: t.expect(hasIssue(Top3Spots.check(map, "Open", 3), "3rd: the floor under")).toBe(true)
+     326: local result = Top3Spots.check(map, "Open", 3)
+     329: t.expect(Top3Spots.check(map, "Open", 2).Ok).toBe(true)
+     333: local spot = Top3Spots.find(map, "Open") :: Top3Spots.Spot
+     335: local result = Top3Spots.check(map, "Open", 1)
+     349: local spot = Top3Spots.find(map, "Open") :: Top3Spots.Spot
+     352: local result = Top3Spots.check(map, "Open", 3)
+     361: local result = Top3Spots.check(loose, "Open", 3)
+     366: t.expect(Top3Spots.check(nil, "Open", 3).Ok).toBe(false)
+    code literal hits: 91 C.Controllers.CrateController; C.Controllers.LobbyController.Screens.ShopFinal; ServerStorage.UpdateList_Rollback.LobbyFlow.spec_before; C.Crates.Styles.Koi
+====================================================================================================
+Loading.LoadingArrival.spec :: TeleportMeta 
+  -- TeleportMeta
+     269: t.expect(snap:FindFirstChild("TeleportMeta") ~= nil).toBe(true)
+     282: (snap:FindFirstChild("TeleportMeta") :: Instance):Destroy()
+    code literal hits: 1 ReplicatedFirst.LoadingScreen.V2
+====================================================================================================
+Audit.Hud.KitFixes.spec :: UiFxShine 
+  -- UiFxShine
+     130: local overlay = image:FindFirstChild("UiFxShine")
+    code literal hits: 3 C.UI.UiFx; ServerStorage.AuditRollback.Hud.UiFx_before; C.Controllers.LobbyController.Screens.LobbyScreen
+====================================================================================================
+Audit.Hud.SplattedParts.spec :: FloodScale   [SPEC NOT IN AUTOSAVE]

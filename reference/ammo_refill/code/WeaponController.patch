@@ -1,0 +1,45 @@
+--- received/WeaponController.lua	2026-10-08 08:04:01
++++ new/WeaponController.lua	2026-10-08 08:05:55
+@@ -38,7 +38,8 @@
+ 	equips none: SubSpecialController throws it). Input: InputController SlotPressed (1 / 2 / 3, d-pad,
+ 	touch), SlotCyclePressed (LB / RB, wheel) -> RequestSwitchSlot; ReloadPressed (R / X / touch) ->
+ 	RequestReload. A shot spends a predicted round; an emptied magazine reloads automatically
+-	(Magazine.AutoReloadDelay later, also requested so the server agrees), and so does an empty
++	(Magazine.AutoReloadDelay later, also requested so the server agrees), and (2026-10-08) a part-used one tops
++	itself up IDLE_TOP_UP after the last shot once the trigger is released; and so does an empty
+ 	magazine whenever the weapon is in hand and the tank holds a round; firing with an empty magazine
+ 	clicks (EmptyClicked) and reloads. The switch time and a running reload hold the trigger.
+ 	Trigger presses are sent BEFORE the frame's shots (server-side semi-auto needs the press first).
+@@ -136,6 +137,9 @@
+ local RELOAD_PITCH_MIN = 0.8
+ local RELOAD_PITCH_MAX = 1.25
+ local AUTO_RELOAD_RETRY = 0.5 -- seconds between automatic reload attempts of an empty magazine
++-- (2026-10-08, user request) a part-used magazine tops itself up this long after the last shot (trigger released):
++-- an ordinary reload, requested like R, so the HUD gauge refills before it hides
++local IDLE_TOP_UP = 0.6
+ local MAX_DECODED_AIMS = 200
+ local DEFAULT_INK_COLOR = Color3.fromRGB(255, 255, 255)
+ local MOVEMENT_LOCK_REASON = "WeaponRoll"
+@@ -982,6 +986,22 @@
+ 		and pendingAutoReload == nil
+ 		and Arsenal.UsesMagazine(state)
+ 		and Arsenal.GetAmmo(state) < 1
++		and os.clock() - lastAutoReloadTry >= AUTO_RELOAD_RETRY
++	then
++		lastAutoReloadTry = os.clock()
++		startReload(time, true)
++	end
++	-- (2026-10-08) the idle top-up of a part-used magazine
++	local slot = Arsenal.GetSlot(state)
++	if
++		state.Reload == nil
++		and pendingAutoReload == nil
++		and slot ~= nil
++		and Arsenal.UsesMagazine(state)
++		and Arsenal.GetAmmo(state) < Arsenal.GetMagSize(state)
++		and (slot.LastShot == nil or time - slot.LastShot >= IDLE_TOP_UP)
++		and not InputController:IsDown("Fire")
++		and not (weapon ~= nil and type((weapon :: any).IsZoomed) == "function" and (weapon :: any):IsZoomed()) -- never mid-aim
+ 		and os.clock() - lastAutoReloadTry >= AUTO_RELOAD_RETRY
+ 	then
+ 		lastAutoReloadTry = os.clock()

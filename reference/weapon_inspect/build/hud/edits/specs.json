@@ -1,0 +1,46 @@
+{
+  "MatchEnd.MatchServerLobbyKey.spec": [
+    {
+      "old_string": "\t    the live match's rules are unchanged (QuitModel: Results is not quittable, Playing is)\n]]\n",
+      "new_string": "\t    the live match's rules are unchanged (QuitModel: Results is not quittable, Playing is)\n\t(2026-11-10, weapon inspect D2; reference/weapon_inspect/build/hud/CHANGES.md) L goes through MatchHud:PressLobbyKey:\n\ton any row but the Inspect pill's it presses exactly as before (the death screen's LOBBY, else PressLobby); beside the\n\tInspect pill it no longer leaves a running match and only asks leaveAfterMatch (Hud/InspectPill has the presses).\n]]\n"
+    },
+    {
+      "old_string": "\t\t\tt.expect(string.find(hud, \"if self._sourceKind == \\\"Live\\\" and not self:PressDeathLobby() then\\n\\t\\t\\t\\tself:PressLobby()\", 1, true)).never.toBeNil()\n",
+      "new_string": "\t\t\t-- (2026-11-10, weapon inspect D2) L goes through :PressLobbyKey: any row but the Inspect pill's presses exactly as\n\t\t\t-- before (the death screen's LOBBY first, else :PressLobby); beside the Inspect pill only the leave after the match\n\t\t\tt.expect(string.find(hud, \"if self._sourceKind == \\\"Live\\\" then\\n\\t\\t\\t\\tself:PressLobbyKey()\", 1, true)).never.toBeNil()\n\t\t\tt.expect(string.find(hud, \"function MatchHud.PressLobbyKey(self: MatchHud): boolean\\n\\tif self:LastPill() ~= \\\"Inspect\\\" then\\n\\t\\tif not self:PressDeathLobby() then\\n\\t\\t\\treturn self:PressLobby()\\n\\t\\tend\\n\\t\\treturn true\\n\\tend\\n\\tif self:PressDeathLobby() then\\n\\t\\treturn true\\n\\tend\\n\\tif MatchHud.leaveAfterMatch(self._sourceKind, self._options.LeaveAfterMatch) then\\n\\t\\tremember(self, \\\"lobby:afterMatch\\\")\\n\\t\\treturn true\\n\\tend\\n\\treturn false\\nend\", 1, true)).never.toBeNil()\n"
+    }
+  ],
+  "Hud.FinalHud.spec": [
+    {
+      "old_string": "\t\"Abilities.AbilityZ\", \"KeyBar.SettingsBtn.Keycap\", \"KeyBar.BoardBtn.Keycap\", \"KeyBar.GrenadeBtn.Keycap\", \"KeyBar.LobbyBtn.Keycap\",\n",
+      "new_string": "\t\"Abilities.AbilityZ\", \"KeyBar.SettingsBtn.Keycap\", \"KeyBar.BoardBtn.Keycap\", \"KeyBar.GrenadeBtn.Keycap\", \"KeyBar.LobbyBtn.Keycap\",\n\t\"KeyBar.InspectBtn.Keycap\", -- (2026-11-10, weapon inspect) the row's last pill; LobbyBtn stays for LastPill = \"Lobby\"\n"
+    },
+    {
+      "old_string": "\t\t\tfor _, name in { \"SettingsBtn\", \"BoardBtn\", \"GrenadeBtn\", \"LobbyBtn\" } do\n\t\t\t\tUi.Fx.Activate(Ui.find(r.Root, \"KeyBar.\" .. name) :: GuiButton)\n\t\t\tend\n\t\t\ttask.wait()\n\t\t\tt.expect(table.concat(r.Calls, \" \")).toBe(\"Settings Board Grenade Lobby\")\n",
+      "new_string": "\t\t\t-- (2026-11-10, weapon inspect) the row's last pill is V Inspect (KeyBar LastPill = \"Inspect\"); the hidden Lobby pill\n\t\t\t-- is not bound, so its click does nothing (Hud/InspectPill has the \"Lobby\" row)\n\t\t\tt.expect(tr.LastPill).toBe(\"Inspect\")\n\t\t\tfor _, name in { \"SettingsBtn\", \"BoardBtn\", \"GrenadeBtn\", \"InspectBtn\", \"LobbyBtn\" } do\n\t\t\t\tUi.Fx.Activate(Ui.find(r.Root, \"KeyBar.\" .. name) :: GuiButton)\n\t\t\tend\n\t\t\ttask.wait()\n\t\t\tt.expect(table.concat(r.Calls, \" \")).toBe(\"Settings Board Grenade Inspect\")\n"
+    }
+  ],
+  "Hud.GameplayHUDNew.spec": [
+    {
+      "old_string": "\t\t\tgui:SetAttribute(\"Design\", \"Trythis\")\n\t\t\tlocal root = gui:FindFirstChild(\"Screen\") :: Instance\n\t\t\t-- the Trythis top bar's parts and its badges (a Frame per missing name)\n",
+      "new_string": "\t\t\tgui:SetAttribute(\"Design\", \"Trythis\")\n\t\t\tlocal root = gui:FindFirstChild(\"Screen\") :: Instance\n\t\t\t-- (2026-11-10, weapon inspect) a Trythis-era template has no Inspect pill and no LastPill switch: its row ends in\n\t\t\t-- L Lobby, shown (a template without the Inspect pill keeps today's row)\n\t\t\tlocal oldBar = root:FindFirstChild(\"KeyBar\") :: Instance\n\t\t\toldBar:SetAttribute(\"LastPill\", nil)\n\t\t\tif oldBar:FindFirstChild(\"InspectBtn\") ~= nil then\n\t\t\t\t(oldBar :: any).InspectBtn:Destroy()\n\t\t\tend\n\t\t\tif oldBar:FindFirstChild(\"LobbyBtn\") ~= nil then\n\t\t\t\t(oldBar :: any).LobbyBtn.Visible = true\n\t\t\tend\n\t\t\t-- the Trythis top bar's parts and its badges (a Frame per missing name)\n"
+    }
+  ],
+  "Hud.GameplayShowcase.spec": [
+    {
+      "old_string": "\t\t\tfor _, name in { \"SettingsBtn\", \"BoardBtn\", \"GrenadeBtn\", \"LobbyBtn\" } do\n\t\t\t\tlocal splat = find(S, \"KeyBar.\" .. name .. \".Splat\")\n",
+      "new_string": "\t\t\tfor _, name in { \"SettingsBtn\", \"BoardBtn\", \"GrenadeBtn\", \"LobbyBtn\", \"InspectBtn\" } do -- (2026-11-10) + the Inspect pill\n\t\t\t\tlocal splat = find(S, \"KeyBar.\" .. name .. \".Splat\")\n"
+    }
+  ],
+  "Hud.HudCues.spec": [
+    {
+      "old_string": "\t\t\tlocal TRYTHIS = { [\"KeyBar.SettingsBtn.Keycap\"] = true, [\"KeyBar.BoardBtn.Keycap\"] = true, [\"KeyBar.GrenadeBtn.Keycap\"] = true, [\"KeyBar.LobbyBtn.Keycap\"] = true }\n",
+      "new_string": "\t\t\tlocal TRYTHIS = { [\"KeyBar.SettingsBtn.Keycap\"] = true, [\"KeyBar.BoardBtn.Keycap\"] = true, [\"KeyBar.GrenadeBtn.Keycap\"] = true, [\"KeyBar.LobbyBtn.Keycap\"] = true }\n\t\t\tTRYTHIS[\"KeyBar.InspectBtn.Keycap\"] = true -- (2026-11-10, weapon inspect) the row's Inspect pill: the Inspect cap's path now\n"
+    }
+  ],
+  "Hud.HudScreens.spec": [
+    {
+      "old_string": "\t\t\t\tInspect = rectOf(hud, \"Controls.InspectKey\"), -- (2026-10-10, gun inspect) the row under Settings\n",
+      "new_string": "\t\t\t\tInspect = rectOf(hud, \"KeyBar.InspectBtn\"), -- (2026-11-10, weapon inspect) the key row's Inspect pill (it was Controls.InspectKey)\n"
+    }
+  ]
+}

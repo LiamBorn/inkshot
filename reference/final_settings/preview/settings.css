@@ -1,0 +1,38 @@
+/* FinalSettings preview: the four Figma pages (General 1467:618, Audio 1508:44, Graphics 1508:229, Controls 1508:522;
+   the Account page was dropped on 2 Nov at the user's request) drawn the way Roblox will draw them: the exported Figma
+   art plus FredokaOne text (what the import turns Fredoka into). Every motion is a K.val read by a render callback;
+   nothing here animates by itself. */
+.fs-screen { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.fs-board { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.fs-abs { position: absolute; left: 0; top: 0; }
+.fs-img { position: absolute; display: block; pointer-events: none; user-select: none; max-width: none; }
+.fs-txt { position: absolute; font-family: "FredokaOne"; white-space: nowrap; line-height: 1; color: #fff; }
+.fs-rowbg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #262626; box-shadow: 0 4.8px 5.76px rgba(0, 0, 0, .35); }
+.fs-track { position: absolute; background: #151515; }
+.fs-fill { position: absolute; background: linear-gradient(90deg, #b3ffc0, #49f365); }
+.fs-knob { position: absolute; border-radius: 50%; background: #fff; }
+.fs-pill { position: absolute; border-radius: 999px; }
+.fs-clip { position: absolute; overflow: hidden; }
+.fs-tex { position: absolute; pointer-events: none; }   /* texture overlays (art/tex, from ui-resources.com) */
+.fs-splat { position: absolute; pointer-events: none; background: #49f365;   /* the Map Voting splat, tinted green */
+  -webkit-mask: url(art/tex/splat_vote.png) center / contain no-repeat; mask: url(art/tex/splat_vote.png) center / contain no-repeat; }
+.fs-ring { position: absolute; border: 4px solid #fff; border-radius: 12px; pointer-events: none;
+  box-shadow: 0 0 22px rgba(73, 243, 101, .9), inset 0 0 12px rgba(73, 243, 101, .35); }
+.fs-glyph { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-family: "Builder Sans"; font-weight: 800; color: #fff; }
+.fs-glyph.sq { border-radius: 9px; }
+.fs-dim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000; }
+.fs-device { position: absolute; background: #0a0a0d; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 0 0 3px #2b2c33; }
+.fs-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #0b0d13 75%); }
+.fs-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 22px; letter-spacing: .08em; color: #8a93a8; text-transform: uppercase; }
+.fs-safe { position: absolute; border: 3px dashed rgba(255, 220, 90, .9); pointer-events: none; }
+.fs-scrollbar { position: absolute; width: 6px; border-radius: 3px; background: rgba(255, 255, 255, .35); }
+
+/* demo chrome for this plan: captions top (the screen's top band is empty), key pops bottom-right, tag top-left */
+#caption { left: 470px; top: 22px; bottom: auto; max-width: 1380px; background: rgba(8, 10, 16, .78); }
+#keypop { left: auto; right: 36px; top: auto; bottom: 22px; transform: none; }
+#tag { left: 36px; top: 22px; bottom: auto; }
+.fs-fps { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 20px; color: #fff; padding: 4px 10px; border-radius: 6px; background: rgba(0, 0, 0, .55); }
+/* ink splats (the game's InkSplat art: white splats tinted through a mask) and droplets */
+.fs-ink { position: absolute; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.fs-drop { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }

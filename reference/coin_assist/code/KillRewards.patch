@@ -1,0 +1,86 @@
+--- KillRewards.before.lua	2026-10-08 18:12:18
++++ new/KillRewards.lua	2026-10-08 18:12:44
+@@ -11,19 +11,25 @@
+ 	                           (EliminationEvent.Headshot)
+ 	  Dominating!              + Currency.PerDominating for the splat that brings the killer's streak (splats in
+ 	                           a row without being splatted) to KillBonuses.DominatingStreak (once per streak)
++	  Assisting                Currency.PerAssist for a splat the player helped with: it damaged the victim within
++	                           Health.AssistWindow and someone else finished it (EliminationEvent.AssistIds;
++	                           MatchMachine counts the Assists stat, Rewards pays Assists x PerAssist). (2026-10-08,
++	                           user request: "include 'Assisting' for coins earning".)
+ 	ProgressionConfig.ModeOverrides[modeId].Currency applies, like Rewards.resolveRates.
+ 
+ 	  KillRewards.rates(modeId?) -> Rates
+ 	  KillRewards.isDominating(streakAfter) -> boolean
+ 	  KillRewards.forSplat(headshot, streakAfter, modeId?) -> Reward
++	  KillRewards.forAssist(modeId?) -> AssistReward
++	  KillRewards.isAssist(event, combatantId) -> boolean
+ ]]
+ 
+ local ProgressionConfig = require(script.Parent.Parent.Config.ProgressionConfig)
+ 
+-export type Rates = { PerSplat: number, PerHeadshot: number, PerDominating: number }
++export type Rates = { PerSplat: number, PerHeadshot: number, PerDominating: number, PerAssist: number }
+ 
+ export type Line = {
+-	Kind: "Splat" | "Headshot" | "Dominating",
++	Kind: "Splat" | "Headshot" | "Dominating" | "Assist",
+ 	Label: string,
+ 	Amount: number,
+ }
+@@ -36,12 +42,20 @@
+ 	Lines: { Line }, -- the splat line, then the bonus lines earned
+ }
+ 
++-- (2026-10-08) the coins one assist earns
++export type AssistReward = {
++	Assist: number,
++	Total: number,
++	Lines: { Line }, -- the "Assisting" line
++}
++
+ local KillRewards = {}
+ 
+ KillRewards.Labels = table.freeze({
+ 	Splat = "Eliminated",
+ 	Headshot = "Headshot",
+ 	Dominating = "Dominating!",
++	Assist = "Assisting",
+ })
+ 
+ local function finite(value: any): boolean
+@@ -54,6 +68,7 @@
+ 		PerSplat = currency.PerSplat or 0,
+ 		PerHeadshot = currency.PerHeadshot or 0,
+ 		PerDominating = currency.PerDominating or 0,
++		PerAssist = currency.PerAssist or 0,
+ 	}
+ 	local overrides: any = ProgressionConfig.ModeOverrides
+ 	local override = if modeId ~= nil and type(overrides) == "table" then overrides[modeId] else nil
+@@ -95,4 +110,26 @@
+ 	}
+ end
+ 
++-- (2026-10-08) An assist on a splat: PerAssist (the payout pays the same per Assists stat).
++function KillRewards.forAssist(modeId: string?): AssistReward
++	local assist = math.max(0, KillRewards.rates(modeId).PerAssist)
++	return {
++		Assist = assist,
++		Total = assist,
++		Lines = { { Kind = "Assist", Label = KillRewards.Labels.Assist, Amount = assist } },
++	}
++end
++
++-- (2026-10-08) Whether `combatantId` assisted the splat in `event` (in its AssistIds, and neither its killer nor
++-- its victim), like MatchMachine's Assists count.
++function KillRewards.isAssist(event: any, combatantId: number?): boolean
++	if type(event) ~= "table" or type(combatantId) ~= "number" or type(event.AssistIds) ~= "table" then
++		return false
++	end
++	if event.KillerId == combatantId or event.VictimId == combatantId then
++		return false
++	end
++	return table.find(event.AssistIds, combatantId) ~= nil
++end
++
+ return KillRewards

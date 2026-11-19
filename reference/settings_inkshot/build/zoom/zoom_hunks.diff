@@ -1,0 +1,240 @@
+--- before/ReplicatedStorage.Shared.Weapons.WeaponClient.lua	2026-10-15 16:17:42
++++ after/ReplicatedStorage.Shared.Weapons.WeaponClient.lua	2026-10-15 16:24:59
+@@ -436,7 +436,9 @@
+ 
+ -- Camera FOV kick (degrees, negative zooms in) and boom delta (studs) while the weapon wants them. Zoomed:
+ -- the zoom's kick and boom, or the archetype's when they go deeper (a charging sniper keeps its scope).
+-function WeaponClient.GetCameraEffects(self: Weapon): (number?, number?)
++-- (2026-10-15, InkShot Settings) zoomFovScale (nil = 1): the player's Aiming FOV Scale on the zoom's FOV kick only (not
++-- the boom, not the archetype's charge zoom); camera only, the zoom's accuracy is unchanged (Zoom.ScaleKick).
++function WeaponClient.GetCameraEffects(self: Weapon, zoomFovScale: number?): (number?, number?)
+ 	if not self._equipped then
+ 		return nil, nil
+ 	end
+@@ -445,7 +447,7 @@
+ 		fov, boom = self._hooks.GetCameraEffects(self)
+ 	end
+ 	if self._zoomSince ~= nil then
+-		local zoomFov, zoomBoom = Zoom.CameraEffects(Zoom.Params(self.Definition))
++		local zoomFov, zoomBoom = Zoom.CameraEffects(Zoom.Params(self.Definition), zoomFovScale)
+ 		fov, boom = Zoom.Combine(fov, zoomFov), Zoom.Combine(boom, zoomBoom)
+ 	end
+ 	return fov, boom
+--- before/ReplicatedStorage.Shared.Weapons.Zoom.lua	2026-10-15 16:21:54
++++ after/ReplicatedStorage.Shared.Weapons.Zoom.lua	2026-10-15 16:24:59
+@@ -22,8 +22,13 @@
+ 		Zoom.SpreadScale(params?, factor): number           spread cone multiplier
+ 		Zoom.PelletScale(params?, factor): number           pellet cone multiplier
+ 		Zoom.MoveSpeed(params?, base?): number?             kid top speed while zoomed (base nil = run speed)
+-		Zoom.CameraEffects(params?): (number?, number?)     FOV kick, boom delta (nil, nil without a zoom)
++		Zoom.CameraEffects(params?, fovScale?): (number?, number?)   FOV kick (x fovScale), boom delta (nil, nil without a zoom)
+ 		Zoom.Combine(a?, b?): number?                       the stronger (lower) of two camera values
++		Zoom.ScaleKick(kick, scale?): number                (2026-10-15) a FOV kick x the player's Aiming FOV Scale
++
++	(2026-10-15, InkShot Settings AimFovScale; reference/settings_inkshot/build/zoom) The camera's share of the zoom kick
++	is the player's: fovScale 0..1 (nil = 1, the gun's own kick; 0 = no narrowing). Camera only: Factor, SpreadScale,
++	PelletScale and MoveSpeed (the shots' accuracy on both sides) never read it, and the boom is unchanged.
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -81,11 +86,22 @@
+ 	return math.min(base, params.MoveSpeed)
+ end
+ 
+-function Zoom.CameraEffects(params: Params?): (number?, number?)
++-- (2026-10-15, InkShot Settings) A FOV kick x the player's share of each gun's zoom (`scale` 0..1, nil = 1).
++function Zoom.ScaleKick(kick: number, scale: number?): number
++	if scale == nil or scale ~= scale or scale >= 1 then
++		return kick
++	end
++	if scale <= 0 then
++		return 0
++	end
++	return kick * scale
++end
++
++function Zoom.CameraEffects(params: Params?, fovScale: number?): (number?, number?)
+ 	if params == nil then
+ 		return nil, nil
+ 	end
+-	return params.FovKick, params.Boom
++	return Zoom.ScaleKick(params.FovKick, fovScale), params.Boom
+ end
+ 
+ -- Two optional camera values (FOV kicks or boom deltas, negative = in): the stronger one. A charging
+--- before/StarterPlayer.StarterPlayerScripts.Client.Controllers.InputController.InputProcessor.lua	2026-10-15 16:17:42
++++ after/StarterPlayer.StarterPlayerScripts.Client.Controllers.InputController.InputProcessor.lua	2026-10-15 16:24:59
+@@ -38,6 +38,10 @@
+ 	  other actions (SuperJump0) take it as usual. Gated keys (InputBindings.InputGate: 4 = the Special) take their
+ 	  action only when the gate is on at the press. SetSuppressed(action) turns an action off like a context would
+ 	  (InputController: Fire while Left Alt frees the cursor).
++	* (2026-10-15, InkShot Settings ToggleAim; reference/settings_inkshot/build/zoom) settings.ToggleAim (optional, nil =
++	  off) makes the mouse buttons and keys of Zoom (AIM_ACTION) toggle sources too, like its pad button and the touch
++	  source: a right click zooms in, the next one zooms out. A press held since before it was turned on still ends as
++	  the hold it began as; switching it on or off ends a toggled zoom.
+ 	Owner: Chat 02 (private helper of InputController).
+ ]]
+ 
+@@ -66,6 +70,7 @@
+ 	TouchSensitivity: number,
+ 	InvertY: boolean,
+ 	ToggleSquid: boolean,
++	ToggleAim: boolean?, -- (2026-10-15, InkShot Settings) mouse / keyboard presses toggle Zoom (nil = they hold it)
+ }
+ 
+ type ActionState = {
+@@ -111,6 +116,7 @@
+ local SETTINGS = SettingsConfig.Fields
+ local VIRTUAL_SOURCE = "Virtual"
+ local TOGGLEABLE_ACTION = "Squid"
++local AIM_ACTION = "Zoom" -- (2026-10-15) the action settings.ToggleAim lets mouse / keyboard presses toggle
+ local MAP_ACTION = "Map"
+ local MOVE_EPSILON = 1e-4
+ -- Sources delivered through ContextActionService bindings (cleared when CAS cancels a binding).
+@@ -138,9 +144,17 @@
+ 	return action == TOGGLEABLE_ACTION and self._settings.ToggleSquid
+ end
+ 
++-- (2026-10-15) A key or a mouse button (Toggle Aim's sources).
++local function isKeyboardMouseSource(sourceId: string): boolean
++	return string.sub(sourceId, 1, 4) == "Key." or string.sub(sourceId, 1, 6) == "Mouse."
++end
++
+ -- (2026-10-07) A source whose presses toggle `state`'s action (InputConfig ToggleOn: pad buttons, the virtual
+--- touch source) instead of holding it.
+-local function isLatchSource(state: ActionState, sourceId: string): boolean
++-- touch source) instead of holding it. (2026-10-15) With settings.ToggleAim, Zoom's mouse buttons and keys too.
++local function isLatchSource(self: InputProcessor, state: ActionState, sourceId: string): boolean
++	if state.Name == AIM_ACTION and self._settings.ToggleAim == true and isKeyboardMouseSource(sourceId) then
++		return true
++	end
+ 	local toggleOn = InputBindings.GetInfo(state.Name).ToggleOn
+ 	if toggleOn == nil then
+ 		return false
+@@ -242,7 +256,8 @@
+ 
+ local function setSource(self: InputProcessor, action: string, sourceId: string, down: boolean, now: number)
+ 	local state = self._actions[action]
+-	if isLatchSource(state, sourceId) then
++	-- (2026-10-15) a source already holding the action (pressed before Toggle Aim was turned on) ends as a hold
++	if isLatchSource(self, state, sourceId) and not state.Sources[sourceId] then
+ 		-- (2026-10-07) a toggle source: a press flips the latch, a release only re-arms the source
+ 		if not down then
+ 			state.LatchSources[sourceId] = nil
+@@ -391,6 +406,7 @@
+ 			TouchSensitivity = SETTINGS.TouchSensitivity.Default,
+ 			InvertY = SETTINGS.InvertY.Default,
+ 			ToggleSquid = SETTINGS.ToggleSquid.Default,
++			ToggleAim = false, -- (2026-10-15) the mouse holds Zoom (SettingsConfig ToggleAim's default)
+ 		},
+ 		_moveKeys = {},
+ 		_leftStick = Vector2.zero,
+@@ -410,16 +426,34 @@
+ 
+ function Processor.SetSettings(self: InputProcessor, settings: ProcessorSettings, now: number)
+ 	local toggleChanged = settings.ToggleSquid ~= self._settings.ToggleSquid
++	local toggleAim = settings.ToggleAim == true -- (2026-10-15) optional: nil = the mouse holds Zoom
++	local aimChanged = toggleAim ~= (self._settings.ToggleAim == true)
+ 	self._settings = {
+ 		MouseSensitivity = settings.MouseSensitivity,
+ 		GamepadSensitivity = settings.GamepadSensitivity,
+ 		TouchSensitivity = settings.TouchSensitivity,
+ 		InvertY = settings.InvertY,
+ 		ToggleSquid = settings.ToggleSquid,
++		ToggleAim = toggleAim,
+ 	}
+ 	if toggleChanged then
+ 		-- Switching hold <-> toggle starts from "not swimming"; a held key counts again under hold.
+ 		self._actions[TOGGLEABLE_ACTION].Toggled = false
++	end
++	if aimChanged then
++		-- (2026-10-15) Switching Toggle Aim ends a toggled zoom and re-arms the mouse / keyboard toggle sources (a button
++		-- held since before keeps holding: setSource)
++		local aim = self._actions[AIM_ACTION]
++		if aim ~= nil then
++			aim.Latched = false
++			for sourceId in table.clone(aim.LatchSources) do
++				if isKeyboardMouseSource(sourceId) then
++					aim.LatchSources[sourceId] = nil
++				end
++			end
++		end
++	end
++	if toggleChanged or aimChanged then
+ 		refresh(self, now, nil, false)
+ 	end
+ end
+--- before/StarterPlayer.StarterPlayerScripts.Client.Controllers.InputController.lua	2026-10-15 16:17:42
++++ after/StarterPlayer.StarterPlayerScripts.Client.Controllers.InputController.lua	2026-10-15 16:24:59
+@@ -28,6 +28,9 @@
+ 	so neither undoes the other), Fire off meanwhile (InputProcessor:SetSuppressed). The touch BOARD button calls
+ 	:ToggleBoard (MatchHud toggles the leaderboard on BoardToggled). All of it off when InputConfig.GameplayNew is false
+ 	(InputConfig's GameplayNewInput attribute): the signals then never fire.
++	(2026-10-15, InkShot Settings; reference/settings_inkshot/build/zoom) The ToggleAim setting lets a right click toggle
++	Zoom like the pad's stick click and the touch ZOOM button (InputProcessor settings.ToggleAim), applied live on
++	SettingsController.Changed; WeaponController.AimSettings' attribute AimSettingsEnabled = false turns it off at once.
+ 
+ 	Public API
+ 		MoveVectorChanged: Signal<(Vector2)>        x = right, y = forward, magnitude <= 1
+@@ -100,6 +103,7 @@
+ local SettingsController = require(script.Parent.SettingsController)
+ local Signal = require(ReplicatedStorage.Shared.Utilities.Signal)
+ local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
++local AimSettings = require(script.Parent.WeaponController.AimSettings) -- (2026-10-15, InkShot Settings) Toggle Aim
+ 
+ type Signal<T...> = CoreTypes.Signal<T...>
+ type Device = InputBindings.Device
+@@ -117,6 +121,7 @@
+ 	TouchSensitivity = true,
+ 	InvertY = true,
+ 	ToggleSquid = true,
++	ToggleAim = true, -- (2026-10-15, InkShot Settings) a right click toggles Zoom
+ }
+ 
+ local InputController = {
+@@ -280,6 +285,9 @@
+ 		TouchSensitivity = settings.TouchSensitivity,
+ 		InvertY = settings.InvertY,
+ 		ToggleSquid = settings.ToggleSquid,
++		ToggleAim = select(3, AimSettings.Read(function(key: string): any
++			return (settings :: any)[key]
++		end, AimSettings.IsEnabled())),
+ 	}, os.clock())
+ end
+ 
+@@ -447,6 +455,7 @@
+ 			applySettings()
+ 		end
+ 	end))
++	maid:Add(AimSettings.SwitchChanged(applySettings)) -- (2026-10-15) the rollback switch applies at once
+ 	applyMatchPhase()
+ 	maid:Add(ReplicatedStorage:GetAttributeChangedSignal(Keys.MatchAttributes.MatchPhase):Connect(applyMatchPhase))
+ 	bindActions()
+--- before/StarterPlayer.StarterPlayerScripts.Client.Controllers.WeaponController.lua	2026-10-15 16:17:42
++++ after/StarterPlayer.StarterPlayerScripts.Client.Controllers.WeaponController.lua	2026-10-15 16:24:59
+@@ -769,8 +769,13 @@
+ 		MovementController:SetControlLocked(locked, MOVEMENT_LOCK_REASON)
+ 	end
+ 	local fov: number?, boom: number? = nil, nil
++	-- (2026-10-15, InkShot Settings; reference/settings_inkshot/build/zoom) Aiming FOV Scale x the zoom's FOV kick and
++	-- Aiming Sensitivity x the zoomed look speed, read every frame so the panel applies live (the child AimSettings; its
++	-- attribute AimSettingsEnabled = false restores today's zoom). Required here: this chunk is at Luau's register limit.
++	local AimSettings = require(script.AimSettings)
++	local aimSensitivity, aimFovScale = AimSettings.Current()
+ 	if current ~= nil then
+-		fov, boom = current:GetCameraEffects()
++		fov, boom = current:GetCameraEffects(aimFovScale)
+ 	end
+ 	if fov ~= cameraFov then
+ 		cameraFov = fov
+@@ -784,7 +789,9 @@
+ 	local look: number? = nil
+ 	local zoomParams = if current ~= nil and current:IsZoomed() then current:GetZoomParams() else nil
+ 	if zoomParams ~= nil then
+-		look = CameraController:GetZoomLookScale(zoomParams.FovKick)
++		-- (2026-10-15) matched to the kick the camera really uses, then x the player's Aiming Sensitivity
++		local matched = CameraController:GetZoomLookScale(AimSettings.ScaleKick(zoomParams.FovKick, aimFovScale))
++		look = AimSettings.LookScale(matched, aimSensitivity)
+ 	end
+ 	if look ~= zoomLook then
+ 		zoomLook = look

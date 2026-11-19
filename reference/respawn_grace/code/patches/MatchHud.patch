@@ -1,0 +1,72 @@
+--- before/MatchHud.lua	2026-10-11 20:44:42
++++ after/MatchHud.lua	2026-10-11 21:05:57
+@@ -50,8 +50,10 @@
+ 	MapController's corner minimap on the screen's map card.
+ 	(Chat 40) The death flow: a splat hides the match HUD (GameplayHUDScreen with its overlays, CombatText)
+ 	and shows only the SplattedScreen while DeathCam spectates the killer (CameraController Spectate:
+-	follow behind and above them, orbit fallbacks); RESPAWN NOW greys out with the countdown until
+-	PlayerConfig.Respawn.RespawnNow.MinDelay (2.5 s), then turns green. RespawnFlow plays the respawn: the
++	follow behind and above them, orbit fallbacks); RESPAWN NOW greys out while the countdown runs and turns green
++	when it reaches 0 ((2026-10-11, respawn grace) the record's RespawnReadyAt, DeathInfo.ReadyAt; a player who doesn't
++	press it is respawned at RespawnAt, PlayerConfig.Respawn.RespawnNow.AutoGrace s later, while "Auto respawn in n"
++	counts it down; the timer's cover below leads that automatic respawn). RespawnFlow plays the respawn: the
+ 	ink splatter covers (from RESPAWN NOW, or CoverLead before the timer's respawn), the swap happens under
+ 	the cover (death screen hidden, camera cut back to the player, the HUD shown with no transition), then
+ 	the splats clear over the HUD. (2026-10-07, user request: the respawn transition of their reference video)
+@@ -69,10 +71,10 @@
+ 	"Inspect [V]" key cap when the local player's inspect starts (:_hookInspect -> GameplayScreen:SetInspecting).
+ 	(2026-10-11, user request: "a Lobby button right above Settings ... to teleport to the lobby") The GameplayHUDScreen's
+ 	"Lobby [L]" row: L (keyboard, read from UserInputService like Tab) or a click on the row while the round HUD shows
+-	(not under the open map) arms it, a second press within LobbyLeave.ConfirmTime sends RequestLeaveMatch (QUIT MATCH;
+-	MatchService refuses it "InCombat" right after a hit, the rotation policy's QuitCombatLock); the Notify LeftMatch
+-	answer is written on the row (Models/LobbyLeave). Ok: the rotation takes the player to the lobby (Deployed = false),
+-	where SPAWN deploys them again.
++	(not under the open map) sends RequestLeaveMatch at once (QUIT MATCH; (2026-10-11, user request: "should be instant
++	once u pressed ... not to double click it") one press, no "Leave?" confirm; MatchService refuses it "InCombat" right
++	after a hit, the rotation policy's QuitCombatLock); the Notify LeftMatch answer is written on the row
++	(Models/LobbyLeave). Ok: the rotation takes the player to the lobby (Deployed = false), where SPAWN deploys them again.
+ 	(2026-10-11, HUD redesign: reference/hud_redesign/PLAN.md §2) Only while the bound GameplayHUDScreen has the attribute
+ 	Redesign = true (without it the HUD is exactly as before):
+ 	  * one HudMotion (MatchHud.HudMotion: the parts' presence timeline) goes to GameplayScreen.new / AbilityBar.new as
+@@ -313,7 +315,7 @@
+ 	_deathEvent: CombatTypes.EliminationEvent?, -- (2026-10-08) the elimination of the current death (late binding)
+ 	_lateScreens: { LateScreen }, -- (2026-10-08) screens not bound yet (a slow boot): bound when UiScreens has them
+ 	_lateConnections: { any }, -- UiScreens.Bound / Ready while screens are late
+-	_lobbyLeave: LobbyLeave.Model, -- (2026-10-11) the "Lobby [L]" row: confirm, request, the server's answer
++	_lobbyLeave: LobbyLeave.Model, -- (2026-10-11) the "Lobby [L]" row: the request, the server's answer
+ 	_motion: HudMotion.HudMotion, -- (2026-10-11, HUD redesign) the parts' presence timeline (GameplayScreen / AbilityBar)
+ 	_redesign: Redesign, -- (2026-10-11, HUD redesign) cues, key caps, feedback hooks
+ 	_destroyed: boolean,
+@@ -1070,8 +1072,10 @@
+ 
+ --[[
+ 	(2026-10-11) A press of the "Lobby [L]" row (L or a click): only while the round HUD shows and the stage map is
+-	closed. The first press arms it, the second sends RequestLeaveMatch { MatchId } (live only; a preview just shows the
+-	states). Returns whether the press counted.
++	closed. (2026-10-11, user request: "should be instant once u pressed ... not to double click it") One press sends
++	RequestLeaveMatch { MatchId } (live only; a preview just shows the states): no confirm step. A press while a request
++	is out does nothing; one the row turns down itself (no running match, the rate budget spent) plays the error sound.
++	Returns whether the press counted.
+ ]]
+ function MatchHud.PressLobby(self: MatchHud): boolean
+ 	if self._wanted[SCREENS.GameplayHUDScreen] ~= true or self._wanted[SCREENS.StageMapScreen] == true then
+@@ -1086,10 +1090,7 @@
+ 	local leave = self._lobbyLeave
+ 	local request = leave:Press(self._now, matchId, store.Match.Phase)
+ 	if request == nil then
+-		if leave.Stage == "Armed" then
+-			UiFx.PlaySound(UiFx.Sounds.Click)
+-			remember(self, "lobby:armed")
+-		elseif leave.Stage == "Refused" then
++		if leave.Stage == "Refused" then
+ 			UiFx.PlaySound(UiFx.Sounds.Error)
+ 			remember(self, "lobby:refused:" .. tostring(leave.Reason))
+ 		end
+@@ -1236,6 +1237,7 @@
+ 		SourceKind = if event ~= nil then event.SourceKind else nil,
+ 		Color = color,
+ 		RespawnAt = if entry ~= nil then entry.RespawnAt else nil,
++		ReadyAt = if entry ~= nil then entry.RespawnReadyAt else nil, -- (2026-10-11) the countdown's 0 (RESPAWN NOW)
+ 		DiedAt = if event ~= nil and type(event.ServerTime) == "number" then event.ServerTime else Workspace:GetServerTimeNow(),
+ 		KillerUserId = killerUserId,
+ 	}

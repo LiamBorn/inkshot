@@ -1,0 +1,90 @@
+[
+{
+"old": "-- earlier request is refused.\n-- (2026-10-11, user request: auto respawn 5 s after the death screen's countdown reached 0 unless Respawn was\n-- pressed) RESPAWN NOW is allowed from the READY time (RespawnService:GetReadyTime: the countdown's 0) until just\n-- before the automatic respawn PlayerConfig.Respawn.RespawnNow.AutoGrace s later; the 2.5 s early window is gone.\n",
+"new": "-- earlier request is refused.\n"
+},
+{
+"old": "\nlocal CONFIG: RespawnNowRules.Config = { Enabled = true, MinRemaining = 0.3, AutoGrace = 5 }\nlocal ROTATION_MODES = { \"TeamDeathmatchMode\", \"CaptureTheFlagMode\" }",
+"new": "\nlocal CONFIG: RespawnNowRules.Config = { Enabled = true, MinDelay = 2.5, MinRemaining = 0.3 }\nlocal ROTATION_MODES = { \"TeamDeathmatchMode\", \"CaptureTheFlagMode\" }"
+},
+{
+"old": "\n-- (2026-10-11) Combatant 7, splatted at ServerTime 98 on a 5 s timer: ready at 103 (the countdown's 0), the\n-- automatic respawn 5 s later at 108; asking at 104 during Playing: allowed.\nlocal function facts(): RespawnNowRules.Facts",
+"new": "\n-- Combatant 7, splatted at ServerTime 98 on a 5 s timer, asking at 101 during Playing: allowed.\nlocal function facts(): RespawnNowRules.Facts"
+},
+{
+"old": "\t\tSpawning = false,\n\t\tRespawnAt = 108,\n\t\tReadyAt = 103,\n\t\tNow = 104,\n\t}",
+"new": "\t\tSpawning = false,\n\t\tRespawnAt = 103,\n\t\tDelay = 5,\n\t\tNow = 101,\n\t}"
+},
+{
+"old": "\tt.describe(\"RespawnNowRules\", function()\n\t\tt.it(\"(2026-10-11) lets a splatted combatant respawn once the countdown has ended (the ready time)\", function()\n\t\t\tlocal ok, reason = check(facts())",
+"new": "\tt.describe(\"RespawnNowRules\", function()\n\t\tt.it(\"lets a splatted combatant respawn once MinDelay has passed\", function()\n\t\t\tlocal ok, reason = check(facts())"
+},
+{
+"old": "\n\t\tt.it(\"(2026-10-11) refuses before the ready time and allows from exactly then (the countdown's 0)\", function()\n\t\t\tlocal f = facts()",
+"new": "\n\t\tt.it(\"refuses before MinDelay and allows from exactly MinDelay\", function()\n\t\t\tlocal f = facts()"
+},
+{
+"old": "\t\t\tlocal f = facts()\n\t\t\tf.Now = 102.9 -- 0.1 s left on the countdown\n\t\t\tt.expect(select(2, check(f))).toBe(\"TooEarly\")",
+"new": "\t\t\tlocal f = facts()\n\t\t\tf.Now = 100.4 -- 2.4 s after the splat\n\t\t\tt.expect(select(2, check(f))).toBe(\"TooEarly\")"
+},
+{
+"old": "\t\t\tt.expect(select(2, check(f))).toBe(\"TooEarly\")\n\t\t\tf.Now = 103 -- 0: the button has just turned green\n\t\t\tt.expect((check(f))).toBe(true)",
+"new": "\t\t\tt.expect(select(2, check(f))).toBe(\"TooEarly\")\n\t\t\tf.Now = 100.5 -- 2.5 s: the button has just turned green\n\t\t\tt.expect((check(f))).toBe(true)"
+},
+{
+"old": "\n\t\tt.it(\"(2026-10-11) refuses a forged request sent while the countdown runs (Chat 40's 2.5 s window is gone)\", function()\n\t\t\tfor _, after in { 0, 0.1, 1, 2.5, 3, 4, 4.99 } do\n\t\t\t\tlocal f = facts()",
+"new": "\n\t\tt.it(\"refuses a forged request sent before the button turns green\", function()\n\t\t\tfor _, after in { 0, 0.1, 1, 1.5, 2, 2.49 } do\n\t\t\t\tlocal f = facts()"
+},
+{
+"old": "\n\t\tt.it(\"(2026-10-11) allows the whole grace until the automatic respawn's last MinRemaining seconds\", function()\n\t\t\tlocal f = facts()",
+"new": "\n\t\tt.it(\"leaves the last MinRemaining seconds to the timer\", function()\n\t\t\tlocal f = facts()"
+},
+{
+"old": "\t\t\tlocal f = facts()\n\t\t\tfor _, now in { 103, 104, 105.5, 107, 107.6 } do\n\t\t\t\tf.Now = now\n\t\t\t\tt.expect((check(f))).toBe(true)\n\t\t\tend\n\t\t\tf.Now = 107.75\n\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")",
+"new": "\t\t\tlocal f = facts()\n\t\t\tf.Now = 102.75\n\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")"
+},
+{
+"old": "\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")\n\t\t\tf.Now = 107.7\n\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\") -- exactly MinRemaining left",
+"new": "\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")\n\t\t\tf.Now = 102.7\n\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\") -- exactly MinRemaining left"
+},
+{
+"old": "\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\") -- exactly MinRemaining left\n\t\t\tf.Now = 109 -- overdue: the spawn is about to start anyway\n\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")",
+"new": "\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\") -- exactly MinRemaining left\n\t\t\tf.Now = 102.6\n\t\t\tt.expect((check(f))).toBe(true)\n\t\t\tf.Now = 104 -- overdue: the spawn is about to start anyway\n\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")"
+},
+{
+"old": "\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")\n\t\tend)\n\n\t\tt.it(\"(2026-10-11) without a ready time (no grace: a bot, or RESPAWN NOW off) only the timer respawns it\", function()\n\t\t\tlocal f = facts()\n\t\t\tf.ReadyAt = nil\n\t\t\tf.RespawnAt = 103\n\t\t\tf.Now = 101\n\t\t\tt.expect(select(2, check(f))).toBe(\"TooEarly\")\n\t\t\tf.Now = 102.8\n\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")\n\t\t\tf.ReadyAt = 0 / 0\n\t\t\tf.Now = 101\n\t\t\tt.expect(select(2, check(f))).toBe(\"TooEarly\")\n\t\tend)",
+"new": "\t\t\tt.expect(select(2, check(f))).toBe(\"AlmostDue\")\n\t\tend)"
+},
+{
+"old": "\t\t\tlocal f = facts()\n\t\t\tf.Config = { Enabled = false, MinRemaining = 0.3, AutoGrace = 5 }\n\t\t\tf.Held = true",
+"new": "\t\t\tlocal f = facts()\n\t\t\tf.Config = { Enabled = false, MinDelay = 2.5, MinRemaining = 0.3 }\n\t\t\tf.Held = true"
+},
+{
+"old": "\n\t\tt.it(\"(2026-10-11) has sane tuning: a grace long enough to press the button in\", function()\n\t\t\tlocal config = PlayerConfig.Respawn.RespawnNow :: any\n\t\t\tt.expect(type(config.Enabled)).toBe(\"boolean\")",
+"new": "\n\t\tt.it(\"has sane tuning: arms before the timer ends\", function()\n\t\t\tlocal config = PlayerConfig.Respawn.RespawnNow\n\t\t\tt.expect(type(config.Enabled)).toBe(\"boolean\")"
+},
+{
+"old": "\t\t\tt.expect(type(config.Enabled)).toBe(\"boolean\")\n\t\t\tt.expect(config.MinDelay).toBeNil() -- the early window is gone\n\t\t\tt.expect(config.MinRemaining).toBeGreaterThanOrEqual(0)",
+"new": "\t\t\tt.expect(type(config.Enabled)).toBe(\"boolean\")\n\t\t\tt.expect(config.MinDelay).toBeGreaterThanOrEqual(0)\n\t\t\tt.expect(config.MinRemaining).toBeGreaterThanOrEqual(0)"
+},
+{
+"old": "\t\t\tt.expect(config.MinRemaining).toBeGreaterThanOrEqual(0)\n\t\t\tt.expect(config.AutoGrace).toBeGreaterThan(config.MinRemaining + 1)\n\t\tend)",
+"new": "\t\t\tt.expect(config.MinRemaining).toBeGreaterThanOrEqual(0)\n\t\t\tt.expect(config.MinDelay + config.MinRemaining).toBeLessThan(PlayerConfig.Respawn.Time)\n\t\tend)"
+},
+{
+"old": "\n\t\tt.it(\"(2026-10-11, user request) the rotation modes count 5 s down, then auto respawn 5 s later\", function()\n\t\t\tlocal config = PlayerConfig.Respawn.RespawnNow",
+"new": "\n\t\tt.it(\"(Chat 40) the rotation modes respawn after 5 s and RESPAWN NOW arms with 2-3 s left\", function()\n\t\t\tlocal config = PlayerConfig.Respawn.RespawnNow"
+},
+{
+"old": "\t\t\tt.expect(config.Enabled).toBe(true)\n\t\t\tt.expect(config.AutoGrace).toBe(5)\n\t\t\tfor _, name in ROTATION_MODES do",
+"new": "\t\t\tt.expect(config.Enabled).toBe(true)\n\t\t\tfor _, name in ROTATION_MODES do"
+},
+{
+"old": "\t\t\t\tt.expect(delay).toBe(5)\n\t\t\t\t-- splatted at 0: ready at the delay, refused before it, allowed until the automatic respawn\n\t\t\t\tlocal f = facts()\n\t\t\t\tf.ReadyAt = delay\n\t\t\t\tf.RespawnAt = delay + config.AutoGrace\n\t\t\t\tf.Config = config\n\t\t\t\tf.Now = delay - 0.01\n\t\t\t\tt.expect(select(2, check(f))).toBe(\"TooEarly\")\n\t\t\t\tf.Now = delay\n\t\t\t\tt.expect((check(f))).toBe(true)\n\t\t\t\tf.Now = delay + config.AutoGrace - config.MinRemaining - 0.01\n\t\t\t\tt.expect((check(f))).toBe(true)\n\t\t\tend",
+"new": "\t\t\t\tt.expect(delay).toBe(5)\n\t\t\t\tt.expect(delay - config.MinDelay).toBeGreaterThanOrEqual(2)\n\t\t\t\tt.expect(delay - config.MinDelay).toBeLessThanOrEqual(3)\n\t\t\t\tt.expect(config.MinDelay + config.MinRemaining).toBeLessThan(delay)\n\t\t\tend"
+},
+{
+"old": "\t\t\t\tt.expect((string.find(source, \"RespawnService:SpawnNow(combatantId)\", 1, true))).never.toBeNil()\n\t\t\t\t-- (2026-10-11) the rules read the ready time\n\t\t\t\tt.expect((string.find(source, \"ReadyAt = RespawnService:GetReadyTime(combatantId)\", 1, true))).never.toBeNil()\n\t\t\tend)",
+"new": "\t\t\t\tt.expect((string.find(source, \"RespawnService:SpawnNow(combatantId)\", 1, true))).never.toBeNil()\n\t\t\tend)"
+}
+]

@@ -1,0 +1,18 @@
+[
+ {
+  "old": "-- Glyphs, MatchHud.KeyHints (Scoreboard / Board / Lobby too) and HudKeycaps. Every test puts the shipped keys back.\n",
+  "new": "-- Glyphs, MatchHud.KeyHints (Scoreboard / Board / Lobby too) and HudKeycaps. Every test puts the shipped keys back.\n-- (2026-11-06, reference/keycaps_spec_fix) The HudKeycaps case follows the Grenade cap (SubWeapon): the HUD's only Reload\n-- cap (GameplayNew's KeyBar.ReloadBtn) went with that template in the 2026-10-28 old-HUD cleanup (stage 1).\n"
+ },
+ {
+  "old": "\t\t\tt.expect(HudKeycaps.keysFor(\"Reload\")).toEqual({ Enum.KeyCode.R, Enum.KeyCode.ButtonX })\n",
+  "new": "\t\t\t-- (2026-11-06) an action InputConfig binds (G, pad B) whose cap the live HUD has: KeyBar.GrenadeBtn.Keycap\n\t\t\tt.expect(HudKeycaps.keysFor(\"SubWeapon\")).toEqual({ Enum.KeyCode.G, Enum.KeyCode.ButtonB })\n"
+ },
+ {
+  "old": "\t\t\tt.expect(manualKeys[Enum.KeyCode.R]).toEqual({ \"Reload\" })\n\t\t\tt.expect(liveKeys[Enum.KeyCode.Tab]).toEqual({ \"Scoreboard\" })\n\t\t\trebind({ Reload = { \"T\" }, Leaderboard = { \"MouseButton3\" }, Lobby = { \"J\" } })\n\t\t\tt.expect(HudKeycaps.keysFor(\"Reload\")).toEqual({ Enum.KeyCode.T, Enum.KeyCode.ButtonX })\n",
+  "new": "\t\t\tt.expect(manualKeys[Enum.KeyCode.G]).toEqual({ \"SubWeapon\" })\n\t\t\tt.expect(liveKeys[Enum.KeyCode.Tab]).toEqual({ \"Scoreboard\" })\n\t\t\trebind({ SubWeapon = { \"T\" }, Leaderboard = { \"MouseButton3\" }, Lobby = { \"J\" } })\n\t\t\tt.expect(HudKeycaps.keysFor(\"SubWeapon\")).toEqual({ Enum.KeyCode.T, Enum.KeyCode.ButtonB })\n"
+ },
+ {
+  "old": "\t\t\tt.expect(liveKeys[Enum.KeyCode.T]).toEqual({ \"Reload\" })\n\t\t\tt.expect(liveKeys[Enum.KeyCode.R]).toBeNil()\n\t\t\tt.expect(liveKeys[Enum.UserInputType.MouseButton3]).toEqual({ \"Scoreboard\" })\n\t\t\tt.expect(manualKeys[Enum.KeyCode.R]).toEqual({ \"Reload\" })\n\t\t\tmanual:RebindKeys()\n\t\t\tt.expect(manualKeys[Enum.KeyCode.R]).toBeNil()\n",
+  "new": "\t\t\tt.expect(liveKeys[Enum.KeyCode.T]).toEqual({ \"SubWeapon\" })\n\t\t\tt.expect(liveKeys[Enum.KeyCode.G]).toBeNil()\n\t\t\tt.expect(liveKeys[Enum.KeyCode.ButtonB]).toEqual({ \"SubWeapon\" }) -- pads keep their buttons\n\t\t\tt.expect(liveKeys[Enum.UserInputType.MouseButton3]).toEqual({ \"Scoreboard\" })\n\t\t\tt.expect(manualKeys[Enum.KeyCode.G]).toEqual({ \"SubWeapon\" })\n\t\t\tmanual:RebindKeys()\n\t\t\tt.expect(manualKeys[Enum.KeyCode.G]).toBeNil()\n"
+ }
+]

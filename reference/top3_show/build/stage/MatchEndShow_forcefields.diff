@@ -1,0 +1,160 @@
+--- after_v1/MatchEndShow.lua	2026-10-21 17:59:48
++++ after/MatchEndShow.lua	2026-10-21 17:59:48
+@@ -66,7 +66,12 @@
+ 	                                    Top3.Clips[r] from ClipDelay after the landing (emote kinds; "Inspect" = the gun
+ 	                                    inspect, its gun turn through SetWeaponOffset) and holds gun-ready with Top3.Sway
+ 	                                    (a Victory holds). Reduced motion: the end pose at once, no fall, drift, kick or
+-	                                    sway. Low quality: no camera kick, glob ring, ripples or goo, a smaller splat
++	                                    sway. Low quality: no camera kick, glob ring, ripples or goo, a smaller splat.
++	                                    (lead's go, 2026-10-21) The map's team base forcefield panels (Shared/Maps/
++	                                    BaseFields) are hidden on this client from Enter to Leave (LocalTransparencyModifier
++	                                    1, never replicated; each panel's own value back at Leave or another Enter), and
++	                                    the clearance checks look through them meanwhile: no stripes over a spot inside a
++	                                    base, the push-in may fly through a panel
+ 	  :FeetPoints() -> { Vector2? }     per rank, the GUI pixel of that player's feet for this frame's camera (nil while
+ 	                                    parked before its fall): the screen's plates ride on them
+ 	  options.Effects                   the landing ink (Top3Stage.Effects; false = none; default ProjectileRenderer's
+@@ -80,6 +85,7 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local RunService = game:GetService("RunService")
+ 
++local BaseFields = require(ReplicatedStorage.Shared.Maps.BaseFields)
+ local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+ local EmoteConfig = require(ReplicatedStorage.Shared.Config.EmoteConfig)
+ local InspectMotion = require(ReplicatedStorage.Shared.Characters.InspectMotion)
+@@ -216,6 +222,7 @@
+ 	_style: string?, -- (Top 3) PrepareLineup's Style
+ 	_top3: Top3Shot?,
+ 	_effects: any?, -- (Top 3) the default landing ink, once looked up (false: none)
++	_panels: { [BasePart]: number }?, -- (Top 3) base forcefield panels hidden here: part -> its own LocalTransparencyModifier
+ }
+ 
+ local MatchEndShow = {}
+@@ -306,6 +313,7 @@
+ 		_style = nil,
+ 		_top3 = nil,
+ 		_effects = nil,
++		_panels = nil,
+ 	}
+ 	return setmetatable(fields, MatchEndShow)
+ end
+@@ -516,7 +524,11 @@
+ 		free = math.clamp((hit.Distance - pad) / length, 0, 1)
+ 	end
+ 	local beyond = from + offset.Unit * reach
++	local hidden = self._panels -- (Top 3) base forcefield panels hidden on this client: see-through
+ 	for _, part in screensOf(self, map) do
++		if hidden ~= nil and hidden[part] ~= nil then
++			continue
++		end
+ 		local entry = MatchEndShow.segmentEntry(part.CFrame, part.Size, from, beyond) * reach
+ 		if entry < reach then
+ 			free = math.min(free, math.clamp((entry - pad) / length, 0, 1))
+@@ -1358,6 +1370,42 @@
+ 		end
+ 	end
+ 	return if self._effects == false then nil else self._effects
++end
++
++-- (lead's go, 2026-10-21: finding 1 option d) The map's team base forcefield panels (Shared/Maps/BaseFields; zones
++-- excluded) hidden on this client while the Top 3 is on: LocalTransparencyModifier 1 (never replicated). freeFraction
++-- looks through them meanwhile. showPanels puts each panel's own value back.
++local function hidePanels(self: MatchEndShow, map: Instance)
++	if self._panels ~= nil then
++		return
++	end
++	local hidden: { [BasePart]: number } = {}
++	local ok, fields = pcall(BaseFields.Collect, map)
++	if ok then
++		for _, panel in fields.Panels do
++			local part = panel.Part
++			if part ~= nil and hidden[part] == nil then
++				hidden[part] = part.LocalTransparencyModifier
++				part.LocalTransparencyModifier = 1
++			end
++		end
++	else
++		noteError(self, "BaseFields.Collect", fields)
++	end
++	self._panels = hidden
++end
++
++local function showPanels(self: MatchEndShow)
++	local hidden = self._panels
++	self._panels = nil
++	if hidden == nil then
++		return
++	end
++	for part, before in hidden do
++		if part.Parent ~= nil then
++			part.LocalTransparencyModifier = before
++		end
++	end
+ end
+ 
+ -- The largest share of the push-in's start offsets (1, 0.7, 0.4, else 0) whose path keeps the stage in view with
+@@ -1654,6 +1702,10 @@
+ 	local viewport = viewportOf(self, args.Viewport)
+ 	local origin = guiOrigin(self)
+ 	self._origin = origin
++	local map = mapOf(self)
++	if map ~= nil then
++		hidePanels(self, map) -- before the stage is solved: its clearance checks look through them
++	end
+ 	local ok, shot = pcall(top3Shot, self, args.CardPoints or {}, viewport, origin, args.Spot)
+ 	if not ok then
+ 		noteError(self, "Top 3 stage", shot)
+@@ -1661,6 +1713,7 @@
+ 	end
+ 	self._top3 = shot
+ 	if shot == nil then
++		showPanels(self) -- no stage: the screens play over the live world
+ 		return
+ 	end
+ 	self._origin = shot.Origin
+@@ -1835,6 +1888,9 @@
+ 		return
+ 	end
+ 	self._stage = kind
++	if kind ~= "Lineup" then
++		showPanels(self) -- (Top 3) the panels come back with any other part
++	end
+ 	if kind == "Mvp" then
+ 		enterMvp(self, args)
+ 	elseif kind == "Judge" then
+@@ -1897,7 +1953,7 @@
+ function MatchEndShow.Leave(self: MatchEndShow)
+ 	self._stage = nil
+ 	unbind(self)
+-	-- (Top 3) a flight trail still in the air fades out where it is
++	-- (Top 3) a flight trail still in the air fades out where it is; the base forcefield panels come back
+ 	local top3 = self._top3
+ 	self._top3 = nil
+ 	self._style = nil
+@@ -1906,6 +1962,7 @@
+ 			ink.Stop()
+ 		end
+ 	end
++	showPanels(self)
+ 	local destroyed: { [Puppet]: boolean } = {}
+ 	for _, puppet in self._lineup do
+ 		if not destroyed[puppet] then
+@@ -1976,6 +2033,10 @@
+ 			phases[rank] = if puppet ~= nil then puppet.Phase else nil
+ 			lands[rank] = top3.Times[rank].Land
+ 		end
++		local panels = 0
++		for _ in self._panels or {} do
++			panels += 1
++		end
+ 		top3Info = {
+ 			Source = top3.Source,
+ 			Spot = top3.SpotName,
+@@ -1990,6 +2051,7 @@
+ 			StartScale = top3.StartScale,
+ 			Cards = top3.Cards,
+ 			Ink = next(top3.Ink) ~= nil,
++			Panels = panels, -- base forcefield panels hidden on this client
+ 		}
+ 	end
+ 	return {

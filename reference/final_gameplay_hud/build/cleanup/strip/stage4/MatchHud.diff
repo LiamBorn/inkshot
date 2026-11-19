@@ -1,0 +1,107 @@
+--- before/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.lua	2026-10-27 23:20:42
++++ after/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.lua	2026-10-28 00:01:06
+@@ -98,7 +98,9 @@
+ 	need; each does nothing on today's template:
+ 	  * event rows (PLAN.md D15): a teammate's SpecialReady false -> true edge (MatchHud.specialEdges, scanned when the
+ 	    store changes) and a CTF flag banner (Notify "Banner", Data.Id Flag*) go to GameplayScreen:OnFeedEvent, which adds a
+-	    row only on a strip feed (Screen.KillFeed FeedStyle = "Strip"); the flag call-out stays as it is
++	    row only on a strip feed (Screen.KillFeed FeedStyle = "Strip"); the flag call-out stays as it is ((2026-10-28, old
++	    HUD cleanup stage 4) the HUDNew / Trythis call-out went with GameplayHUDNew.flagLine: the Final HUD's announcement
++	    plate shows the flags, any other template the banner's toast)
+ 	  * the ink arc's shake (I5): a reload / trigger refused for ink (_noteRefused) and NO INK / RELOAD being raised call
+ 	    GameplayScreen:OnRefused(now) (the crosshair rig's Refused, when it has one)
+ 	  * the key hints' clicks: hudNewActions also gives Lobby (= L: :PressLobby) and SubWeapon (= G: the quick grenade)
+@@ -685,9 +687,10 @@
+ --[[
+ 	(2026-10-14, GameplayNew: reference/gameplay_new_live/CHANGES.md) What a click / tap on the GameplayNew HUD's buttons
+ 	does: the same thing as its key. Slots 1-3 switch (as the touch row does), 4 = the Special (InputController's
+-	SpecialPressed, as Q / 4 / pad Y), Inspect / Reload the same way; Emote / Slide / Melee fire the input session's
+-	signals when InputConfig has them (else the controllers' own TryX / Toggle); Settings opens the menu; Score-Board
+-	(and the touch BOARD button, InputController.BoardToggled) toggles the leaderboard, Tab still holds it.
++	SpecialPressed, as Q / 4 / pad Y), Inspect / Reload the same way; Slide fires the input session's signal when
++	InputConfig has it (else the movement's TrySlide); Settings opens the menu; Score-Board (and the touch BOARD button,
++	InputController.BoardToggled) toggles the leaderboard, Tab still holds it.
++	(2026-10-28, old HUD cleanup stage 4) Emote and Melee went with the GameplayHUDNew key rows, their last buttons.
+ ]]
+ function MatchHud.gameplayNewActions(self: MatchHud): { [string]: any }
+ 	local function fire(name: string): boolean
+@@ -721,27 +724,11 @@
+ 		Reload = function()
+ 			fire("ReloadPressed")
+ 		end,
+-		Emote = function()
+-			if not fire("EmotePressed") then
+-				local emote = controller("EmoteController")
+-				if emote ~= nil and type(emote.Toggle) == "function" then
+-					emote:Toggle()
+-				end
+-			end
+-		end,
+ 		Slide = function()
+ 			if not fire("SlidePressed") then
+ 				local movement = self._options.Movement
+ 				if movement ~= nil and type(movement.TrySlide) == "function" then
+ 					movement:TrySlide()
+-				end
+-			end
+-		end,
+-		Melee = function()
+-			if not fire("MeleePressed") then
+-				local weapon = self._options.Weapon
+-				if weapon ~= nil and type(weapon.TryMelee) == "function" then
+-					weapon:TryMelee()
+ 				end
+ 			end
+ 		end,
+@@ -759,8 +746,8 @@
+ 
+ --[[
+ 	(2026-10-16, GameplayHUDNew: reference/gameplay_hud_new/build/lead/CHANGES.md) The new HUD's clicks: GameplayNew's set
+-	plus Grenade (a quick throw: G pressed, then released a frame later, as a tap of G) and Emote (InputController:PressEmote,
+-	which drops the flag while carrying it: the B key's own path).
++	plus Grenade (a quick throw: G pressed, then released a frame later, as a tap of G). (2026-10-28, old HUD cleanup stage 4)
++	its Emote (InputController:PressEmote) went with the GameplayHUDNew key rows.
+ ]]
+ function MatchHud.hudNewActions(self: MatchHud): { [string]: any }
+ 	local actions = MatchHud.gameplayNewActions(self)
+@@ -777,14 +764,6 @@
+ 			end)
+ 		end
+ 	end
+-	local emote = actions.Emote
+-	actions.Emote = function()
+-		if input ~= nil and type(input.PressEmote) == "function" then
+-			input:PressEmote()
+-		else
+-			emote()
+-		end
+-	end
+ 	-- (2026-10-19, Trythis key hints) the hints' clicks: Lobby = what L does (the lobby-leave request, :PressLobby: refused
+ 	-- in combat, a preview only shows the states); SubWeapon = what G does (the quick grenade, as Grenade above)
+ 	actions.Lobby = function()
+@@ -2256,23 +2235,12 @@
+ 			end
+ 		end
+ 		-- (2026-10-21, FinalGameplayHUD N9) on the Final HUD a flag event is a line on the announcement plate (OnEvent,
+-		-- above): no TeamCallout and no toast
++		-- above): no TeamCallout and no toast. (2026-10-28, old HUD cleanup stage 4) the HUDNew / Trythis call-out ("<Ink>
++		-- Took Your Flag!" in that team's ink: GameplayHUDNew.flagLine, D20) is gone: other templates show the banner's toast
+ 		if payload.Kind == "Banner" and type(data.Id) == "string" and string.sub(data.Id, 1, 4) == "Flag" and self._redesign.Gui ~= nil and (self._redesign.Gui :: Instance):GetAttribute("Design") == "Final" then
+ 			remember(self, "flag:" .. tostring(data.Id))
+ 			return
+ 		end
+-		-- (2026-10-16, GameplayHUDNew D20) a CTF flag banner becomes "<Ink> Took Your Flag!" in that team's ink
+-		local hudGui = self._redesign.Gui
+-		if payload.Kind == "Banner" and callouts ~= nil and type((callouts :: any).TeamCallout) == "function" and hudGui ~= nil and hudGui:GetAttribute("Layout") == "GameplayHUDNew" then
+-			local word, rest, who = GameplayHUDNew.flagLine(data.Id, function(teamId: number): string
+-				return store:TeamName(teamId)
+-			end, store:LocalTeam(), tonumber(data.TeamId), tonumber(data.FlagTeamId))
+-			if word ~= nil and rest ~= nil and who ~= nil then
+-				(callouts :: any):TeamCallout(word, store:TeamColor(who), rest, now)
+-				remember(self, "flag:" .. tostring(data.Id))
+-				return
+-			end
+-		end
+ 		local text = toastFor(payload.Kind, payload)
+ 		if text ~= nil then
+ 			self:ShowCallout("Toast", { Text = text })

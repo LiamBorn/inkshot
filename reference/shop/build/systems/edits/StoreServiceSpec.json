@@ -1,0 +1,22 @@
+[
+ {
+  "old": "\tsimulate / reset tools. Uses its own test skins and bundles (the real catalog's skins are stream A's).\n\tOwner: weapon showroom stream B.\n",
+  "new": "\tsimulate / reset tools. Uses its own test skins and bundles (the real catalog's skins are stream A's).\n\t(Shop build, shop-systems, 2026-11-04) Every StoreResult now also names its request's Kind (a bundle's = its Action);\n\tthe exact-shape checks below carry it. Packs and daily deals: Tests/Shop/StorePacks.\n\tOwner: weapon showroom stream B.\n"
+ },
+ {
+  "old": "\t\t\tt.expect(cancelled).toEqual({ BundleId = \"Koi\", Action = \"Buy\", Ok = false, Reason = \"Cancelled\" })\n",
+  "new": "\t\t\tt.expect(cancelled).toEqual({ BundleId = \"Koi\", Action = \"Buy\", Kind = \"Buy\", Ok = false, Reason = \"Cancelled\" })\n"
+ },
+ {
+  "old": "\t\t\t\tBundleId = \"Koi\",\n\t\t\t\tAction = \"Gift\",\n\t\t\t\tOk = false,\n\t\t\t\tReason = \"Cancelled\",\n\t\t\t\tRecipientUserId = 2,\n\t\t\t})\n",
+  "new": "\t\t\t\tBundleId = \"Koi\",\n\t\t\t\tAction = \"Gift\",\n\t\t\t\tKind = \"Gift\",\n\t\t\t\tOk = false,\n\t\t\t\tReason = \"Cancelled\",\n\t\t\t\tRecipientUserId = 2,\n\t\t\t})\n"
+ },
+ {
+  "old": "\t\t\tt.expect(result).toEqual({ BundleId = \"Koi\", Action = \"Gift\", Ok = true, RecipientUserId = 2 })\n",
+  "new": "\t\t\tt.expect(result).toEqual({ BundleId = \"Koi\", Action = \"Gift\", Kind = \"Gift\", Ok = true, RecipientUserId = 2 })\n"
+ },
+ {
+  "old": "\t\t\tt.expect(last(notes(env, alpha, \"StoreResult\"))).toEqual({ BundleId = \"Koi\", Action = \"Gift\", Ok = true, RecipientUserId = 3 })\n",
+  "new": "\t\t\tt.expect(last(notes(env, alpha, \"StoreResult\"))).toEqual({ BundleId = \"Koi\", Action = \"Gift\", Kind = \"Gift\", Ok = true, RecipientUserId = 3 })\n"
+ }
+]

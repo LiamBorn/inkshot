@@ -1,0 +1,66 @@
+[
+ {
+  "old_string": "\tto the profile's all-time WeaponKills (schema v5; the showroom's KILLS chip reads them from the profile view).\n\tOwner: Chat 20 (WeaponKills: weapon showroom stream B).\n",
+  "new_string": "\tto the profile's all-time WeaponKills (schema v5; the showroom's KILLS chip reads them from the profile view).\n\t(InkShot Inventory build, helper S, 2026-10-13; reference/inventory/build/CONTRACT.md \"Consumables\") 2× boosts: inside\n\tthe same Update the earned XP is multiplied by ConsumableConfig.multiplierOf(profile.Boosts, \"Xp\", now) and the earned\n\tcoins (base, turf, splats, headshot / Dominating bonuses) by multiplierOf(profile.Boosts, \"Coins\", now), rounded;\n\tlevel-up bonus coins are not boosted. now = deps.Now (unix seconds, as the match's EndedAt). Profiles without Boosts\n\t(before schema v10) get x1. The extra XP shows as one more RewardGranted line (ConsumableConfig.XpBoostLabel), so the\n\tlines still sum to Xp; RewardGranted, RecentMatches and the report carry the boosted numbers (report XpBoost /\n\tCoinBoost = the extra amounts). Dry runs use the profile view's Boosts the same way.\n\tOwner: Chat 20 (WeaponKills: weapon showroom stream B).\n"
+ },
+ {
+  "old_string": "\nlocal NetTypes = require(ReplicatedStorage.Shared.Types.Net)\n",
+  "new_string": "\nlocal ConsumableConfig = require(ReplicatedStorage.Shared.Config.ConsumableConfig)\nlocal NetTypes = require(ReplicatedStorage.Shared.Types.Net)\n"
+ },
+ {
+  "old_string": "\tPlayedSeconds: number?,\n}\n\n",
+  "new_string": "\tPlayedSeconds: number?,\n\t-- (Inventory build) the extra XP / coins a running 2× boost added (0 or nil without one)\n\tXpBoost: number?,\n\tCoinBoost: number?,\n}\n\n-- (Inventory build) The boosted amounts: (xp, coins, extraXp, extraCoins) for a reward under `boosts` at `now`.\nlocal function boosted(reward: Rewards.Reward, boosts: any, now: number): (number, number, number, number)\n\tlocal xp = math.max(math.floor(reward.Xp * ConsumableConfig.multiplierOf(boosts, \"Xp\", now) + 0.5), 0)\n\tlocal coins = math.max(math.floor(reward.Currency * ConsumableConfig.multiplierOf(boosts, \"Coins\", now) + 0.5), 0)\n\treturn xp, coins, xp - reward.Xp, coins - reward.Currency\nend\n\n-- (Inventory build) The RewardGranted lines: the reward's, plus the boost's extra XP (so they still sum to Xp).\nlocal function boostedLines(reward: Rewards.Reward, extraXp: number): { any }\n\tlocal lines = table.clone(reward.Lines)\n\tif extraXp > 0 then\n\t\ttable.insert(lines, { Label = ConsumableConfig.XpBoostLabel, Amount = extraXp })\n\tend\n\treturn lines\nend\n\n"
+ },
+ {
+  "old_string": "\tlocal _, currencyRates = Rewards.resolveRates(modeId, config)\n\tlocal level, _, levels = Rewards.applyXp(view.Level, view.Xp, reward.Xp, config)\n\tlocal currency = reward.Currency + levels * math.max(math.floor(currencyRates.PerLevelUp), 0)\n\tif key ~= nil then\n",
+  "new_string": "\tlocal _, currencyRates = Rewards.resolveRates(modeId, config)\n\t-- (Inventory build) the view's 2× boosts\n\tlocal gainedXp, earned, extraXp, extraCoins = boosted(reward, (view :: any).Boosts, self._now())\n\tlocal level, _, levels = Rewards.applyXp(view.Level, view.Xp, gainedXp, config)\n\tlocal currency = earned + levels * math.max(math.floor(currencyRates.PerLevelUp), 0)\n\tif key ~= nil then\n"
+ },
+ {
+  "old_string": "\t\t\treward.Outcome,\n\t\t\treward.Xp,\n\t\t\tcurrency,\n",
+  "new_string": "\t\t\treward.Outcome,\n\t\t\tgainedXp,\n\t\t\tcurrency,\n"
+ },
+ {
+  "old_string": "\t\tOutcome = reward.Outcome,\n\t\tXp = reward.Xp,\n\t\tCurrency = currency,\n",
+  "new_string": "\t\tOutcome = reward.Outcome,\n\t\tXp = gainedXp,\n\t\tCurrency = currency,\n"
+ },
+ {
+  "old_string": "\t\tShare = reward.Share,\n\t\tPlayedSeconds = reward.PlayedSeconds,\n\t}\nend\n",
+  "new_string": "\t\tShare = reward.Share,\n\t\tPlayedSeconds = reward.PlayedSeconds,\n\t\tXpBoost = extraXp,\n\t\tCoinBoost = extraCoins,\n\t}\nend\n"
+ },
+ {
+  "old_string": "\tlocal endedAt = self._now()\n\n",
+  "new_string": "\tlocal endedAt = self._now()\n\tlocal gainedXp, extraXp, extraCoins = reward.Xp, 0, 0 -- (Inventory build) after the 2× boosts\n\n"
+ },
+ {
+  "old_string": "\t\tend\n\t\tlocal level, xp, levels = Rewards.applyXp(profile.Level, profile.Xp, reward.Xp, config)\n\t\tprofile.Level = level\n\t\tprofile.Xp = xp\n\t\tprofile.TotalXp = math.min(profile.TotalXp + reward.Xp, config.TotalXpMax)\n\n\t\tlocal currency = reward.Currency + levels * math.max(math.floor(currencyRates.PerLevelUp), 0)\n\t\tprofile.Currency = math.min(profile.Currency + currency, config.CurrencyMax)\n",
+  "new_string": "\t\tend\n\t\t-- (Inventory build) 2× boosts from the profile's Boosts (schema v10; x1 without)\n\t\tlocal earned\n\t\tgainedXp, earned, extraXp, extraCoins = boosted(reward, profile.Boosts, endedAt)\n\t\tlocal level, xp, levels = Rewards.applyXp(profile.Level, profile.Xp, gainedXp, config)\n\t\tprofile.Level = level\n\t\tprofile.Xp = xp\n\t\tprofile.TotalXp = math.min(profile.TotalXp + gainedXp, config.TotalXpMax)\n\n\t\tlocal currency = earned + levels * math.max(math.floor(currencyRates.PerLevelUp), 0)\n\t\tprofile.Currency = math.min(profile.Currency + currency, config.CurrencyMax)\n"
+ },
+ {
+  "old_string": "\t\t\t\tResult = reward.Outcome,\n\t\t\t\tXp = reward.Xp,\n\t\t\t\tCurrency = currency,\n",
+  "new_string": "\t\t\t\tResult = reward.Outcome,\n\t\t\t\tXp = gainedXp,\n\t\t\t\tCurrency = currency,\n"
+ },
+ {
+  "old_string": "\t\tOutcome = reward.Outcome,\n\t\tXp = if duplicate then 0 else reward.Xp,\n\t\tCurrency = if duplicate then 0 else currencyGained,\n",
+  "new_string": "\t\tOutcome = reward.Outcome,\n\t\tXp = if duplicate then 0 else gainedXp,\n\t\tCurrency = if duplicate then 0 else currencyGained,\n"
+ },
+ {
+  "old_string": "\t\tShare = reward.Share,\n\t\tPlayedSeconds = reward.PlayedSeconds,\n\t}\n\tif duplicate then\n",
+  "new_string": "\t\tShare = reward.Share,\n\t\tPlayedSeconds = reward.PlayedSeconds,\n\t\tXpBoost = if duplicate then 0 else extraXp,\n\t\tCoinBoost = if duplicate then 0 else extraCoins,\n\t}\n\tif duplicate then\n"
+ },
+ {
+  "old_string": "\t\tself._sendReward(player, {\n\t\t\tXp = reward.Xp,\n\t\t\tCurrency = currencyGained,\n\t\t\tLines = reward.Lines,\n\t\t\tLeveledUp = levelsGained > 0,\n",
+  "new_string": "\t\tself._sendReward(player, {\n\t\t\tXp = gainedXp,\n\t\t\tCurrency = currencyGained,\n\t\t\tLines = boostedLines(reward, extraXp),\n\t\t\tLeveledUp = levelsGained > 0,\n"
+ },
+ {
+  "old_string": "\t\tself._log:Info(\n\t\t\t\"%s (%d): %s +%d XP, +%d currency -> level %d%s%s\",\n\t\t\tplayer.Name,\n",
+  "new_string": "\t\tself._log:Info(\n\t\t\t\"%s (%d): %s +%d XP, +%d currency -> level %d%s%s%s\",\n\t\t\tplayer.Name,\n"
+ },
+ {
+  "old_string": "\t\t\treward.Outcome,\n\t\t\treward.Xp,\n\t\t\tcurrencyGained,\n",
+  "new_string": "\t\t\treward.Outcome,\n\t\t\tgainedXp,\n\t\t\tcurrencyGained,\n"
+ },
+ {
+  "old_string": "\t\t\tif levelsGained > 0 then string.format(\" (LEVEL UP x%d)\", levelsGained) else \"\",\n\t\t\tshareNote(reward, result)\n\t\t)\n",
+  "new_string": "\t\t\tif levelsGained > 0 then string.format(\" (LEVEL UP x%d)\", levelsGained) else \"\",\n\t\t\tshareNote(reward, result),\n\t\t\tif extraXp > 0 or extraCoins > 0 then string.format(\" (2x boosts: +%d XP, +%d coins)\", extraXp, extraCoins) else \"\"\n\t\t)\n"
+ }
+]

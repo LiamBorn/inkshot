@@ -1,0 +1,363 @@
+<title>Gamemode Selector Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column led by the videos; the selector's own world: its dark purple backdrop as the band, the
+   ARCADE chip as the label style, its lime SEARCHING chip as "★ recommended". Display Fredoka (the game's face),
+   body Nunito Sans, numbers JetBrains Mono. */
+:root {
+  --bg: #f6f3fb; --surface: #ffffff; --row: #efe9f8; --line: #ddd2ec; --fg: #1a1426; --fg2: #50456a; --fg3: #7f7398;
+  --band: #2a1d57; --band-2: #3a2a78; --band-fg: #ffffff; --lime: #b2f02c; --lime-ink: #3f6a00; --lime-bg: #eef9d6;
+  --chip: #ffffff; --chip-ink: #1a1a1a; --tdm: #3a3ac8; --ffa: #2e6ad8; --ctf: #7c8597; --amber: #8f5200; --amber-bg: #fff0d6;
+  --link: #4b2bb8; --shadow: 0 1px 2px rgba(26, 20, 38, .06), 0 8px 22px rgba(26, 20, 38, .09);
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #110d1d; --surface: #1a1430; --row: #221a3d; --line: #33295a; --fg: #f1edfb; --fg2: #c3b9de; --fg3: #9488b5;
+  --band: #251a4b; --band-2: #382970; --band-fg: #ffffff; --lime: #b2f02c; --lime-ink: #c8ff5a; --lime-bg: #1f2c0d;
+  --chip: #f2f2f2; --chip-ink: #1a1a1a; --tdm: #8d8dff; --ffa: #7fb2ff; --ctf: #c4cad6; --amber: #f2b45a; --amber-bg: #33240d;
+  --link: #c3b0ff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .32); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #110d1d; --surface: #1a1430; --row: #221a3d; --line: #33295a; --fg: #f1edfb; --fg2: #c3b9de; --fg3: #9488b5;
+  --band: #251a4b; --band-2: #382970; --band-fg: #ffffff; --lime: #b2f02c; --lime-ink: #c8ff5a; --lime-bg: #1f2c0d;
+  --chip: #f2f2f2; --chip-ink: #1a1a1a; --tdm: #8d8dff; --ffa: #7fb2ff; --ctf: #c4cad6; --amber: #f2b45a; --amber-bg: #33240d;
+  --link: #c3b0ff; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .32); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 80px; }
+.band { background: linear-gradient(180deg, var(--band-2), var(--band)); color: var(--band-fg); }
+.band .wrap { padding-block: 40px 36px; }
+.chip { display: inline-block; font: 800 12px/1 "Montserrat", var(--body); letter-spacing: .06em; text-transform: uppercase; background: var(--chip); color: var(--chip-ink);
+  border-radius: 4px; padding: 5px 9px; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.5), 0 2px 0 rgba(0,0,0,.45); }
+.eyebrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 700 13px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; opacity: .92; }
+h1 { font: 700 clamp(34px, 6vw, 58px)/1.04 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 70ch; font-size: 18px; margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fact { background: rgba(0, 0, 0, .26); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; color: var(--lime); }
+.note { margin-top: 22px; background: rgba(0, 0, 0, .28); border-radius: 12px; padding: 14px 16px; max-width: 80ch; font-size: 15px; }
+.note p { margin: 0 0 6px; max-width: none; } .note ul { margin: 6px 0 0; padding-left: 20px; }
+.note code { background: rgba(255,255,255,.12); padding: 1px 5px; border-radius: 4px; }
+.band a { color: var(--lime); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 14px; font-weight: 700; }
+nav.toc a { color: var(--band-fg); opacity: .85; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.3); }
+section { margin-top: 56px; scroll-margin-top: 16px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 8px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 24px 0 8px; }
+.sub { color: var(--fg2); max-width: 72ch; margin: 0 0 18px; }
+p, li { max-width: 76ch; }
+code { font-family: var(--mono); font-size: .86em; background: var(--row); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--link); }
+.star { color: var(--lime-ink); font-weight: 800; }
+.hero-video { margin-top: 18px; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vcard { margin: 0; background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+.vcard figcaption { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 8px; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.gallery { display: grid; gap: 18px; margin-top: 16px; }
+.gallery.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gallery.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gallery figure { margin: 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
+.gallery img { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.gallery figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.wideimg { background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); margin-top: 14px; }
+.wideimg img { display: block; width: 100%; max-width: 100%; }
+.wideimg figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+th { font: 800 11.5px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.id { font: 700 13px var(--mono); white-space: nowrap; color: var(--fg2); }
+td.tw { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+tr.rec td:nth-child(3) { background: var(--lime-bg); }
+.pill { display: inline-block; font: 800 11px/1 var(--body); letter-spacing: .04em; padding: 4px 7px; border-radius: 999px; white-space: nowrap; background: var(--row); color: var(--fg2); }
+.pill.ok { background: var(--lime-bg); color: var(--lime-ink); } .pill.new { background: var(--amber-bg); color: var(--amber); }
+.code { overflow-x: auto; background: #120d22; color: #e8e2fb; border-radius: 12px; margin: 14px 0; box-shadow: var(--shadow); }
+.code pre { margin: 0; padding: 16px 18px; font: 12.5px/1.55 var(--mono); }
+.code code { background: none; padding: 0; color: inherit; font-size: inherit; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+footer { margin-top: 60px; color: var(--fg3); font-size: 14px; }
+@media (max-width: 760px) { .vgrid, .gallery.g2, .gallery.g3, .cols { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+</style>
+
+<header class="band"><div class="wrap">
+  <div class="eyebrow"><span class="chip">Live in WIP</span> InkShot · Gamemode Selector · built 13 Nov 2026 · not published</div>
+  <h1>Your Gamemode Selector in Roblox</h1>
+  <p class="lede">How your new GamemodeSelector frame will look, move and scale in the game. PLAY opens it with your SPAWN wipe,
+  the header draws out and the three Classic cards rise in, the card you point at pops up your white outline, a pick starts the
+  search right on the card, and Match found flies it into the Matching Bar.</p>
+  <p class="lede"><strong>Built and live in WIP (13 Nov, 23:15 UTC; not published):</strong> PLAY and the GAMEMODES tab now open
+  this selector; your old Gamemodes screen is parked in Drafts and one script puts it back. 243 Gamemodes tests pass on the
+  swapped place. Small differences from the videos: your Figma frame's own sizes (cards 2 px higher, 100 px party squares),
+  whole-number text sizes, a slightly wider MATCH FOUND! chip, the leader-only bubble holds 1.35 s, and phone cards fill a
+  little more of the width. The build record is in <code>reference/gamemode_selector/build/</code>.</p>
+  <p class="lede"><strong>New this round:</strong> the screen is just Capture the Flag, Team Deathmatch and Free For All, and a
+  click queues a match (no mode pages: D20 settled). Hovering or focusing a card now pops up the leaning, white-outlined Selected
+  look from your weapon swap, Inventory and GameLoadout, in place of the first round's lift, shine and moving art (archived).
+  Every ★ from the last round stays chosen.</p>
+  <div class="facts">
+    <span class="fact"><b>7</b>videos</span><span class="fact"><b>3</b>cards + party</span>
+    <span class="fact"><b>0.62 s</b>open after the wipe</span><span class="fact"><b>≤ 0.3 s</b>every tween</span>
+    <span class="fact"><b>6</b>device layouts</span><span class="fact"><b>23</b>decisions settled</span><span class="fact"><b>0</b>open</span>
+  </div>
+  <div class="note"><p><strong>How your frame was read.</strong> The Figma connector is not signed in for this session ("needs auth"; the</p><p>claude.ai Figma connector used until 11-12 isn't in this session either), so node ids weren't read and nothing was exported or changed in Figma. Instead:</p>
+<ul><li><strong>positions</strong> were measured from your 12:40 screenshot (the board is 978 px wide there; ±2 board px), copied to <code>source/figma/</code> with the board resampled to 1920 × 1080;</li><li><strong>art</strong> is the same layers' 10-19 export (<code>reference/gamemodes_figma_export</code>: the Arcade cards of 962:26 these cards were made from: rays, clouds, guns, splats, players, grain, halftone, star, plus);</li><li><strong>text</strong> is real text in Roblox's fonts, sized to match your screenshot.</li><li>The check, side by side: <code>checks/figma_vs_preview_v2.jpg</code>. Once Figma is signed in (type <code>/mcp</code> and sign in to figma), a short round re-exports the art and checks it pixel for pixel.</li></ul></div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#outline">White outline</a><a href="#picks">★ Picks applied</a><a href="#watch">Videos</a><a href="#look">The look</a><a href="#check">Your frame vs the preview</a><a href="#recording">Your recording</a>
+    <a href="#kept">Picks kept</a><a href="#roblox">In Roblox</a><a href="#elements">Every element</a><a href="#tweens">Every tween</a>
+    <a href="#effects">Effects</a><a href="#devices">Console, PC, mobile</a><a href="#decisions">Decisions</a><a href="#build">Building it</a><a href="#files">Files</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section id="outline">
+  <h2>5b. The selection look: your white outline (added 2026-11-13, at your request)</h2>
+  <div class="gallery g2"><figure><img loading="lazy" src="stills/outline_now.jpg" alt="★ Now (D23): Team Deathmatch hovered with your white-outline Selected look"><figcaption><span class="star">★</span> Now (D23): Team Deathmatch hovered with your white-outline Selected look</figcaption></figure><figure><img loading="lazy" src="stills/outline_before.jpg" alt="Before (archived): the first round&#x27;s lift, shine and moving art"><figcaption>Before (archived): the first round's lift, shine and moving art</figcaption></figure><figure><img loading="lazy" src="stills/outline_tile.jpg" alt="The “+” square wears the same look"><figcaption>The “+” square wears the same look</figcaption></figure><figure><img loading="lazy" src="stills/outline_tv.jpg" alt="On a pad (TV), the outline is the focus"><figcaption>On a pad (TV), the outline is the focus</figcaption></figure></div>
+  <p>You asked for "the same selecting/hovering white outline as what it shows within the gameplay for swapping to different weapons, inventory, and weapon &amp; ability shop". Those three screens share one look: the selected card <strong>leans</strong> (its top edge rises to the right, its left side tucks in) inside a <strong>white outline</strong>, and it <strong>pops up</strong> over the flat card.</p>
+<ul><li><strong>The shape.</strong> Measured from GameLoadout's hovered card (its <code>Card2</code> plate, 11-08) and scaled by the card's height, so a wide mode card leans by the same few pixels: outer corners at (−4, 17), (394, 2), (389, 212), (8, 205) on a 393 × 210 card; a <strong>4 px white outline</strong>, a 2.5 px dark ring inside it (GameLoadout's plate), then the card's art. Squares use the same lean at 96 px with a 3 px outline.</li><li><strong>The motion</strong> (your Inventory's numbers, 11-11): the look pops up, UIScale 0.85 → 1 in 0.22 s with Roblox's Back Out, fading in over 0.08 s; the card grows 4 %. Leaving, it fades in 0.10 s as it shrinks to 0.95. A pad's focus wears the same look (no separate ring). No ink on hover (your 11-04 rule); the press keeps its left-end splat.</li><li><strong>What stays upright:</strong> the title, subtitle and chips are live text on top of the look, so they stay crisp and level (as GameLoadout's gun picture and name do). SEARCHING's lime ring steps aside while the outline shows.</li><li><strong>In Roblox:</strong> one <strong>Selected picture per card</strong> (the leaning card with its white outline, exported at 2×), like your Inventory's Selected pictures, plus one for the squares. Draw them in Figma as "(Hover / Selected)" copies of the three cards (owed with the other Figma edits), or I make them from the measured lean.</li><li><strong>Replaced</strong> (kept one switch away, <code>HoverStyle = "Lift"</code>): the first round's lift (8 px, ×1.035, a deeper shadow), the hover shine (E3), the turning rays (E5), the moving art (D8) and the pad ring (M9).</li></ul>
+</section>
+
+<section id="picks">
+  <h2>★ Picks applied</h2>
+  <p class="sub">Added 13 Nov 2026, at your request.</p>
+  <p>You said "Add the recommended picks to the plan". What that settles, by part of the screen:</p>
+<div class="tbl"><table><thead><tr><th>Part</th><th>Chosen</th><th>Decisions</th></tr></thead><tbody>
+<tr><td>Backdrop</td><td>the purple INSPECT style you asked for this morning (gradient #382970 → #251A4B → #140F2D, #43253C glow, two #372F52 corner splats), edge to edge, no rounded #BFBFBF border</td><td>D1, D2</td></tr>
+<tr><td>Opening</td><td>your SPAWN wipe at menu speed, then the 0.62 s open; one shine across the row at the end</td><td>D21, D19</td></tr>
+<tr><td>Cards</td><td>Capture the Flag, Team Deathmatch, Free For All only (Duels and Ranked leave this screen; their queues stay); CTF keeps its bigger title and the Gun Game guns for now</td><td>D5, D7, D17</td></tr>
+<tr><td>Copy</td><td>CTF "Steal the enemy flag to score!", FFA "The player with the most points wins!", your headshot in place of the sample picture</td><td>D6</td></tr>
+<tr><td>Hover / focus</td><td>lift 8 px, ×1.035, one shine, each card's art moves, the rays turn only while hovered; no live counts</td><td>D8, D18, D11</td></tr>
+<tr><td>Press and search</td><td>splat at the card's LEFT end in its own colour; the search starts on the card (SEARCHING m:ss + lime ring), the screen stays open; MATCH FOUND! closes it 1.2 s later and the card flies into the Matching Bar</td><td>D9, D4, D13, D10</td></tr>
+<tr><td>Leaving</td><td>Backspace / pad B, a mouse click on the empty backdrop, a ✕ on touch screens</td><td>D3</td></tr>
+<tr><td>Party squares</td><td>mirror the lobby row (heads, crown, "+" until 4); Back from the Party screen returns to the selector</td><td>D12, D22</td></tr>
+<tr><td>Devices</td><td>phone ×1.63 under a ✕ row with subtitles hidden; TV 90 % title-safe ×1.12, focus ring, no glyphs; the ring starts on your search / last mode / Team Deathmatch</td><td>D14, D15, D16</td></tr>
+<tr><td>Mode pages</td><td>none: the screen is the three cards and a click queues (your round 3 answer)</td><td>D20</td></tr>
+<tr><td>Selection look</td><td>your white outline (round 3, your ask)</td><td>D23</td></tr>
+</tbody></table></div>
+<p><strong>Owed in Figma</strong> (once the connector is signed in: type <code>/mcp</code> and sign in to figma), on GamemodeSelector, keeping your layer names:</p>
+<ol><li><strong>D1:</strong> the backdrop becomes the purple style (the baseplate picture fill hidden, not deleted, under the new gradient, glow and two splats, grouped as <code>Backdrop Purple</code>);</li><li><strong>D2:</strong> the frame's rounded #BFBFBF stroke hidden (eye off, kept) and the radius 0, as on your Update List;</li><li><strong>D6:</strong> the two subtitles' text, and the <code>image 2</code> sample kept as the headshot placeholder (it's replaced in the game);</li><li><strong>D23 (added in round 3):</strong> a "(Hover / Selected)" copy of each card and of the squares, leaning with your white outline (as GameLoadout's <code>Card2</code>), hidden at rest.</li></ol>
+<p>Everything else is motion and behaviour, so it lives in the build (§7), not in the frame.</p>
+</section>
+
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">Rendered frame by frame from the card art in Roblox's own fonts, at 1920 × 1080. Every number in the plan is the one these videos use, and they show every ★ choice.</p>
+  <div class="hero-video"><figure class="vcard wide"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video><figcaption><h3>Tour<span class="dur">18 s</span></h3><p>Lobby → PLAY → your SPAWN wipe → the open → hover every card (your white outline) → the party squares → Backspace closes → PLAY again → pick Team Deathmatch: SEARCHING on the card → MATCH FOUND! → it closes and the card flies into the Matching Bar</p></figcaption></figure></div>
+  <div class="vgrid"><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video><figcaption><h3>Tour halfspeed<span class="dur">36 s</span></h3><p>The same at half speed</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/cards.jpg" src="videos/cards.mp4"></video><figcaption><h3>Cards<span class="dur">13.5 s</span></h3><p>Close-up (×1.45): your white outline on each card, the press and its splat, then opening while a search runs (SEARCHING 0:12) and stopping it</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/party.jpg" src="videos/party.mp4"></video><figcaption><h3>Party<span class="dur">9 s</span></h3><p>"+" opens your Party screen; friends pop into the row, the crown, the "+" hides at 4</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video><figcaption><h3>Console<span class="dur">16 s</span></h3><p>TV layout: your white outline marks the focus (Team Deathmatch first), D-pad around the cards and squares, B closes, A picks, Match found closes it into the bar</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video><figcaption><h3>Phone<span class="dur">12.8 s</span></h3><p>Phone 19.5:9: the touch layout, the ✕, press on touch-down, pick, Match found</p></figcaption></figure><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video><figcaption><h3>Scaling<span class="dur">15 s</span></h3><p>The same open on PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV</p></figcaption></figure></div>
+</section>
+
+<section id="look">
+  <h2>The look, with your picks</h2>
+  <p class="sub">Stills from the same preview, with every ★. The backdrop row shows D1's ★ purple style next to the two options it beat (each one switch away).</p>
+  <div class="gallery g2"><figure><img loading="lazy" src="stills/rest.jpg" alt="★ At rest (PC): the purple INSPECT backdrop (D1), your three cards, your party squares"><figcaption><span class="star">★</span> At rest (PC): the purple INSPECT backdrop (D1), your three cards, your party squares</figcaption></figure><figure><img loading="lazy" src="stills/hover_ctf.jpg" alt="Capture the Flag hovered: your white outline pops up, the card leans (D23)"><figcaption>Capture the Flag hovered: your white outline pops up, the card leans (D23)</figcaption></figure><figure><img loading="lazy" src="stills/hover_tdm.jpg" alt="Team Deathmatch hovered: the same Selected look; title and chip stay upright"><figcaption>Team Deathmatch hovered: the same Selected look; title and chip stay upright</figcaption></figure><figure><img loading="lazy" src="stills/hover_ffa.jpg" alt="Free For All hovered: the same look on every card"><figcaption>Free For All hovered: the same look on every card</figcaption></figure><figure><img loading="lazy" src="stills/searching.jpg" alt="Opened while searching: Team Deathmatch wears SEARCHING 0:14 and the lime ring (D13)"><figcaption>Opened while searching: Team Deathmatch wears SEARCHING 0:14 and the lime ring (D13)</figcaption></figure><figure><img loading="lazy" src="stills/party4.jpg" alt="A party of 4: heads, your crown, no “+” (D12)"><figcaption>A party of 4: heads, your crown, no “+” (D12)</figcaption></figure></div>
+  <h3>Backdrop (D1)</h3>
+  <div class="gallery g3"><figure><img loading="lazy" src="stills/rest.jpg" alt="★ D1 · Purple INSPECT style (your ask this morning)"><figcaption><span class="star">★</span> D1 · Purple INSPECT style (your ask this morning)</figcaption></figure><figure><img loading="lazy" src="stills/figma.jpg" alt="D1 B · Your frame as drawn (baseplate under 80 % black, rounded edge)"><figcaption>D1 B · Your frame as drawn (baseplate under 80 % black, rounded edge)</figcaption></figure><figure><img loading="lazy" src="stills/dim.jpg" alt="D1 C · The live lobby under 80 % black, blurred"><figcaption>D1 C · The live lobby under 80 % black, blurred</figcaption></figure></div>
+  <h3>Devices</h3>
+  <div class="gallery g2"><figure><img loading="lazy" src="stills/phone.jpg" alt="Phone 19.5:9: content ×1.63 under the ✕ row"><figcaption>Phone 19.5:9: content ×1.63 under the ✕ row</figcaption></figure><figure><img loading="lazy" src="stills/tablet.jpg" alt="Tablet 4:3: content ×1.43, ✕"><figcaption>Tablet 4:3: content ×1.43, ✕</figcaption></figure><figure><img loading="lazy" src="stills/tv.jpg" alt="Console / TV: title-safe ×1.12, your white outline marks the focus"><figcaption>Console / TV: title-safe ×1.12, your white outline marks the focus</figcaption></figure><figure><img loading="lazy" src="stills/ultrawide.jpg" alt="Ultrawide 21:9: board centred, backdrop fills"><figcaption>Ultrawide 21:9: board centred, backdrop fills</figcaption></figure></div>
+</section>
+
+<section id="check">
+  <h2>Your frame vs the preview</h2>
+  <p class="sub">Left: your 12:40 screenshot's board, resampled to 1920 × 1080. Right: the preview with your frame's copy and backdrop. Positions agree within about 2 px; the squares show a sample headshot where your frame has its placeholder picture.</p>
+  <figure class="wideimg"><img loading="lazy" src="img/figma_vs_preview.jpg" alt="Side by side: Figma screenshot and preview"><figcaption>Cards, header and party squares, Figma left, preview right.</figcaption></figure>
+</section>
+
+<section id="recording">
+  <h2>What the reference recording does (measured frame by frame)</h2>
+  <p>no recording came with this request, so the pace is FinalSettings' (every tween ≤ 0.3 s, D2 of 11-02), checked against your own 10-15 RIVALS mode-screen recording (<code>source/motion_reference.mov</code>, the one the first Gamemodes design came from; sheets in <code>source/frames/</code>).</p>
+<p><strong>Code:</strong> a read-only map of today's Gamemodes code is in <code>code_map/CODE_MAP.md</code>. Studio itself couldn't be read (closed since 14:59Z, a firewall blocks roblox.com), so it was built from the 11-12 auto-recovery copy plus every push recorded since, checksum-matched.</p>
+  <p>Your 10-15 recording: 2940 × 1838, 43 fps, 12.1 s, another game's mode list (<code>source/frames/overview.jpg</code>, <code>scroll_down_2.6-4.6s.jpg</code>, <code>scroll_up_6.5-7.7s.jpg</code>).</p>
+<div class="tbl"><table><thead><tr><th>Moment</th><th>What happens</th><th>Measured</th></tr></thead><tbody>
+<tr><td>At rest</td><td>Cards sit still: no pulse, no shine, no idle motion</td><td>nothing moves in 12 s except the scroll</td></tr>
+<tr><td>Wheel scroll</td><td>One notch jumps about a card's height in one frame, then settles</td><td>settles in ≈ 0.40 s, ease Out (2.87–3.40 s)</td></tr>
+<tr><td>Hover</td><td>No visible change on the cards</td><td>—</td></tr>
+<tr><td>Backdrop</td><td>A dark purple, blurred game view behind the list</td><td>#12101D – #251A2A</td></tr>
+</tbody></table></div>
+<p>It never uses bounces, loops or idle motion. The selector has only three cards, so nothing scrolls; what carries over is the calm: things move when you open the screen, touch them or start a search, never at rest. Its dark purple backdrop also matches the INSPECT-style background you asked for this morning (D1).</p>
+  <figure class="wideimg"><img loading="lazy" src="img/recording_overview.jpg" alt="Contact sheet of the RIVALS mode-screen recording, every 0.5 s"><figcaption>Your 10-15 recording every 0.5 s: it scrolls, and nothing else moves.</figcaption></figure>
+</section>
+
+<section id="kept"><h2>Your earlier picks this plan keeps</h2><ul><li><strong>10-13, sped up 11-06:</strong> opening a menu plays your SPAWN splat wipe (<code>UiScreens.OpenWipe</code>, Speed 3, Hold 0.1, ≈ 0.8 s); closing never wipes. (Today's Minimal list opens without it, your 10-29 Lobby Minimal D2; the selector is not a Minimal frame, so the wipe comes back: D21.)</li><li><strong>10-12:</strong> Reduce Motion is ignored game-wide (<code>UiFx.HonorReducedMotion = false</code>), so every motion here plays in your Player too.</li><li><strong>10-20/21 matchmaking:</strong> Gun Game became Capture the Flag; CTF / TDM / FFA queue <code>QuickCaptureTheFlag</code> / <code>QuickTeamDeathmatch</code> / <code>QuickFreeForAll</code> (up to 4 humans + bots, party ≤ 4). <strong>11-07:</strong> the arcade cards don't wait: an ongoing match first, else a bot match at once.</li><li><strong>10-29 Lobby Minimal (today's Gamemodes list):</strong> <strong>G4</strong> the screen stays open after you pick and shows the search in place; <strong>G5</strong> it closes 1.2 s after Match found; <strong>G6</strong> the Matching Bar stays hidden under it while it's open; <strong>G7</strong> the pad starts on the mode you're searching, else the last one you queued, else Team Deathmatch; <strong>G16</strong> Enter / A play, C / pad X stop the search. (G17, double-tap a row to play, is moot: a card plays on one press.)</li><li><strong>11-02:</strong> the squares next to PLAY are the PARTY only ("limited to 2 … this represents a party": you + "+"). <strong>11-08 Party round 2, D15:</strong> members show as heads in that row (<code>RowStyle = "Heads"</code>). The selector's squares follow the same rule (D12).</li><li><strong>11-02 lobby D14:</strong> console / TV = 90 % title-safe, ×1.12, no pad glyphs; Party <code>KeyHints</code> off (your no-hint picks).</li><li><strong>11-04:</strong> a button's splat comes only with a click, at the LEFT end of a bar, in the button's own colour.</li><li><strong>11-04:</strong> an action that can't be used yet is hidden, not greyed.</li><li><strong>11-06 PLAY:</strong> hover keeps Figma's colours: motion (lift, pop, shine), never recolours.</li><li><strong>Your white-outline Selected look</strong> (the source of D23): the HUD's held weapon card wears a white frame and leans (11-07 / 11-09); GameLoadout's hovered weapon or ability leans into a white outline (11-08, its <code>Card2</code> layers); your Inventory's Selected outline pops up over a card on hover (11-11: UIScale 0.85 → 1, 0.22 s Back Out).</li><li><strong>11-02 Matching Bar D26:</strong> no bean art: a grey card + your avatar bust. The selector's fly-in (E7) lands on that card.</li><li><strong>11-13 (this morning, another chat):</strong> "change up the background style to match the 1st image" (the purple INSPECT picture). That chat couldn't reach Figma, so it isn't in your frame yet; it is drawn here as D1 <span class="star">★</span>. The full-screen TDM / FFA frames asked for in the same message aren't drawn (D20).</li></ul>
+<p><strong>Reversals:</strong> none. Duels (1v1–4v4) and Ranked leave this screen only because your new frame drops them (D5); their queues stay in the code (test recipes rely on <code>MatchmakingController.DevBridge</code> "Join" "Duels1v1").</p></section>
+<section id="roblox"><h2>How it will look in Roblox</h2><ul><li><strong>Text.</strong> Figma's Fredoka becomes Roblox's FredokaOne: card titles 29.5 px (Capture the Flag 36.5 px, drawn bigger in your frame), subtitles 14.6 px, white with a 2.7–3.2 px #0A0A14 UIStroke and a Shadow copy 3 px lower (55 % black). The header (21 px) and the chips (13.2 px) are Montserrat Black. Text drawn Bold in Figma comes out a touch heavier in Roblox.</li><li><strong>Native parts.</strong> Card faces (UIGradient, 3 keys, corner 8), gloss and bottom shade (gradients), the 3 px border as a top frame (Figma draws a stroke above the children; a UIStroke would sit under them), the chips (UIGradient + UIStroke + UICorner 4), the header lines (white with a transparency gradient), the squares (your lobby's <code>Party.Me</code> look: #1A1A1A, a 2 px #666 UIStroke with a gradient that fades it in from the top, a soft shadow).</li><li><strong>Pictures.</strong> The 10-19 uploads already exist for the rays, clouds, grain, halftone, guns, splats (white art tinted with ImageColor3), players and "+" (asset ids in <code>reference/gamemodes_figma_export/uploads.json</code>). New: the white star, a soft shadow (9-slice) under each card, the backdrop's glow and its two splats (your InkSplat art).</li><li><strong>Clipping.</strong> Roblox doesn't clip rotated children, and the rays turn. Each card's art therefore lives in a <strong>CanvasGroup</strong> (rounded by its UICorner), with the title, subtitle and chips in a plain Frame above it, so text stays crisp.</li></ul>
+<div class="code"><pre><code>StarterGui.UI.GamemodesScreen (ScreenGui; the same name: Keys, ScreenPolicy 45, LobbyFlow and 27-screen specs stay)
+│   gui Version &quot;GamemodeSelector&quot;, ShowsSearch true, UiScaleSelf true; no Minimal child (or the dispatcher routes by Version)
+├ Backdrop (Frame, the whole screen; never Active)        D1 ★ Purple: UIGradient #382970 → #251A4B → #140F2D
+│   ├ Glow (ImageLabel, radial #43253C)                    E2
+│   └ SplatBL, SplatBR (ImageLabel, InkSplat art tinted #372F52)   E1
+├ Screen (the safe area: ScreenInsets DeviceSafeInsets)
+│   └ Board (Frame 1920 × 1080 design px, AnchorPoint 0.5, 0.5, Position 0.5, 0.5, UIScale = §6)
+│       ├ Header { LineLeft, StarLeft, Label { Shadow, Text }, StarRight, LineRight }
+│       ├ ClickInk (Frame under the cards: the E6 splats)
+│       ├ Cards
+│       │   ├ CaptureTheFlagCard (ImageButton; ModeId &quot;CaptureTheFlag&quot;, QueueId &quot;QuickCaptureTheFlag&quot;)
+│       │   │   ├ Shadow (9-slice)        ├ Face (UIGradient, UICorner 8)
+│       │   │   ├ Art (CanvasGroup, UICorner 8) { Rays, Clouds, LongGun, Pistol, Pistol2, Grain, BottomShade, Halftone, Gloss, Shine }
+│       │   │   ├ Selected (ImageLabel: the leaning card with your white outline, one picture per card; D23)
+│       │   │   ├ Text { Title { Shadow, Text }, Subtitle { Shadow, Text }, ArcadeChip { Label }, SearchChip { Label, Clock }, FoundChip { Label } }
+│       │   │   ├ Border (UICorner 8 + 3 px stroke frame, on top)
+│       │   │   └ SearchGlow (lime ring, E9)
+│       │   ├ TeamDeathmatchCard   (Art: Rays, Clouds, SplatYellow, SplatPurple, Player1–4, …)
+│       │   └ FreeForAllCard       (Art: Rays, Clouds, Splat1–4, Player1–4, …)
+│       └ Party { Me { Selected, Headshot, Crown }, Member1–3, InviteBtn { Selected, Plus } }   (the names PartyRow looks for)
+└ CloseX (touch only, top-right in the safe area; D3)</code></pre></div>
+<p><strong>Copy fixes</strong> (<span class="star">★</span> D6; the videos show the fixed copy, your frame's copy is one switch away):</p>
+<div class="tbl"><table><thead><tr><th>In the frame</th><th>Becomes</th><th>Why</th></tr></thead><tbody>
+<tr><td>Capture the Flag: "Race to the final weapon to win!"</td><td>"Steal the enemy flag to score!"</td><td>It's Gun Game's line; this is the game's own CTF line today</td></tr>
+<tr><td>Free For All: "The player with the points wins"</td><td>"The player with the most points wins!"</td><td>Matches Team Deathmatch's line; "most" was lost</td></tr>
+<tr><td>The squares' sample picture (<code>image 2</code>)</td><td>your own headshot (<code>rbxthumb</code> AvatarHeadShot 150)</td><td>It's the design's placeholder, as in the lobby row</td></tr>
+</tbody></table></div></section>
+<section id="elements"><h2>Every element, mapped to the game</h2><p>From <code>code_map/CODE_MAP.md</code> (<span class="pill ok" title="live">✅ live</span> live, <span class="pill new" title="small client work">🆕 small client work</span> small client work, <span class="pill sys" title="new system">🔧 new system</span> needs a new system).</p>
+<div class="tbl"><table><thead><tr><th>Element</th><th>What it uses in the game</th><th>Values</th><th>Status</th></tr></thead><tbody>
+<tr><td>Opening</td><td>PLAY (LobbyScreen <code>SpawnAction = "Matchmaking"</code>), F / pad X, the GAMEMODES tab (VOTE during a lobby vote) → <code>LobbyController:OpenScreen("Gamemodes")</code> → LobbyFlow → <code>UiScreens:Show("GamemodesScreen")</code>; a party member's PLAY shows "Your party leader starts the match"</td><td>DisplayOrder 45, Menu layer (the lobby hides, the cursor frees); OpenWipe Speed 3 / Hold 0.1 (≈ 0.8 s)</td><td><span class="pill ok" title="live">✅ live</span></td></tr>
+<tr><td>Header "<span class="star">★</span> CLASSIC GAMEMODES <span class="star">★</span>"</td><td>the old board's <code>ArcadeHeader</code> parts (today they read "COMPETITIVE")</td><td>static text</td><td><span class="pill ok" title="live">✅ live</span> parts, <span class="pill new" title="small client work">🆕 small client work</span> text and place</td></tr>
+<tr><td>Capture the Flag</td><td><code>QuickCaptureTheFlag</code> → <code>MatchmakingController:Join</code></td><td>4v4, 8 players, 4 humans max, party ≤ 4, join in progress, Tidewater</td><td><span class="pill ok" title="live">✅ live</span> queue, <span class="pill new" title="small client work">🆕 small client work</span> binder</td></tr>
+<tr><td>Team Deathmatch</td><td><code>QuickTeamDeathmatch</code></td><td>same as CTF</td><td><span class="pill ok" title="live">✅ live</span> queue, <span class="pill new" title="small client work">🆕 small client work</span> binder</td></tr>
+<tr><td>Free For All</td><td><code>QuickFreeForAll</code></td><td>no teams, 8 players, 4 humans max, party ≤ 4, Testing Map</td><td><span class="pill ok" title="live">✅ live</span> queue, <span class="pill new" title="small client work">🆕 small client work</span> binder</td></tr>
+<tr><td>ARCADE chip</td><td>static "ARCADE"</td><td>—</td><td><span class="pill ok" title="live">✅ live</span></td></tr>
+<tr><td>SEARCHING / MATCH FOUND on a card</td><td><code>MatchmakingController:GetState()</code> { State, QueueId, StartedAt } + <code>StateChanged</code> (8 states: Searching, AddingBots, Switch, Found…)</td><td>clock m:ss from server time, refreshed every 0.25 s</td><td><span class="pill ok" title="live">✅ live</span> data, <span class="pill new" title="small client work">🆕 small client work</span> on the cards</td></tr>
+<tr><td>Stop / switch a search</td><td><code>MatchmakingController:Leave()</code> (C / pad X, or the searched card again); another card → <code>Join(new)</code> (the server re-queues)</td><td>joins 0.6 s apart at most</td><td><span class="pill ok" title="live">✅ live</span></td></tr>
+<tr><td>Your square</td><td><code>Party.Me</code> + <code>rbxthumb://type=AvatarHeadShot&amp;id=&lt;you&gt;&amp;w=150&amp;h=150</code>; crown when you lead 2+</td><td>50 px in the lobby (×1.25); 96 px here</td><td><span class="pill ok" title="live">✅ live</span> data, <span class="pill new" title="small client work">🆕 small client work</span> square on this screen</td></tr>
+<tr><td>Members' squares + "+"</td><td><code>PartyController:GetState().Members</code> + <code>Changed</code>; <code>PartyRow.new({ Lobby, Open })</code>; "+" → <code>PartyController:Open()</code>; hidden at 4/4</td><td>party 1–4</td><td><span class="pill ok" title="live">✅ live</span> API, <span class="pill new" title="small client work">🆕 small client work</span> a second PartyRow</td></tr>
+<tr><td>"+" → Party screen</td><td><code>OpenScreen("Party")</code>: today LobbyFlow goes back to the lobby first, so Back from Party lands on the lobby</td><td>—</td><td><span class="pill ok" title="live">✅ live</span>, <span class="pill new" title="small client work">🆕 small client work</span> back to the selector (D22)</td></tr>
+<tr><td>A party member presses a card</td><td>the server refuses non-leaders (<code>NotLeader</code>); the client shows "Only your party leader can start a search"</td><td>—</td><td><span class="pill ok" title="live">✅ live</span> server, <span class="pill new" title="small client work">🆕 small client work</span> the bubble on the card (M11)</td></tr>
+<tr><td>Closing</td><td>Backspace / pad B (CAS <code>Inkwave.Lobby</code>, priority 3050) → LobbyFlow Back; 1.2 s after Match found; Esc is never bound (Roblox's menu)</td><td>returns to the lobby's quick pop</td><td><span class="pill ok" title="live">✅ live</span> keys, <span class="pill new" title="small client work">🆕 small client work</span> touch ✕ + backdrop click</td></tr>
+<tr><td>Matching Bar under the screen</td><td><code>MatchmakingScreen</code> (54) stays down while gui <code>ShowsSearch = true</code> (<code>HideUnder</code>); lands 0.17 s after a menu closes</td><td>—</td><td><span class="pill ok" title="live">✅ live</span></td></tr>
+<tr><td>Pad focus</td><td><code>LobbyController.Defaults["GamemodesScreen"] = binder:GetDefault()</code>; your white-outline Selected look marks the focus (no UiFx ring: <code>SelectionImageObject</code> blank, as the Minimal rows do)</td><td>searched &gt; last queued &gt; Team Deathmatch</td><td><span class="pill ok" title="live">✅ live</span>, <span class="pill new" title="small client work">🆕 small client work</span> navigation for 3 cards + squares</td></tr>
+<tr><td>Phone / tablet / TV layouts</td><td>PhoneHeight 500 (the lobby's rule); TV 0.9 safe × 1.12 (lobby, Matching Bar)</td><td>—</td><td><span class="pill new" title="small client work">🆕 small client work</span> for this board</td></tr>
+<tr><td>UI Scale setting (0.8–1.2)</td><td><code>UiScaler</code> skips guis with <code>UiScaleSelf = true</code></td><td>—</td><td><span class="pill ok" title="live">✅ live</span>, the binder folds it into §6</td></tr>
+<tr><td>Live "N playing"</td><td>server only (OpenMatches, <code>QueueService:CountHumans</code>)</td><td>—</td><td><span class="pill sys" title="new system">🔧 new system</span> (D11)</td></tr>
+<tr><td>Estimated wait</td><td><code>QueueStatus.EstimatedWait</code> arrives, the client model drops it</td><td>seconds</td><td><span class="pill new" title="small client work">🆕 small client work</span> (not in the design)</td></tr>
+</tbody></table></div></section>
+<section id="tweens"><h2>Motion: every tween</h2><p><strong>Pace rule:</strong> every tween ≤ 0.3 s (the shine 0.48 s and the rays turn are effects, not controls). After your SPAWN wipe reveals the screen, the whole open takes <strong>0.62 s</strong>; a close takes <strong>0.30 s</strong> (0.42 s when the card flies into the Matching Bar). Nothing moves at rest. Small pops use Back Out (stars, chips, squares, splats); cards never bounce.</p>
+<div class="tbl"><table><thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo (time, style, direction, delay)</th></tr></thead><tbody>
+<tr><td class="id">M1a</td><td>Open (at the wipe's reveal)</td><td>Backdrop glow fades up (E2)</td><td class="tw">0.30, Quad, Out, 0</td></tr>
+<tr><td class="id">M1b</td><td></td><td>Backdrop splats land (E1): transparency 1 → 0, UIScale 0.82 → 1</td><td class="tw">0.09 Linear + 0.30 Back Out, 70 ms apart</td></tr>
+<tr><td class="id">M1c</td><td></td><td>Header label: Y −10 → 0, transparency 1 → 0</td><td class="tw">0.18 Cubic Out; 0.15 Quad Out; 0</td></tr>
+<tr><td class="id">M1d</td><td></td><td>Header stars: UIScale 0 → 1, Rotation −120° → 0°</td><td class="tw">0.26 Back Out; 0.26 Cubic Out; +0.04</td></tr>
+<tr><td class="id">M1e</td><td></td><td>Header lines draw outwards from the stars: Size X 0 → full</td><td class="tw">0.28, Cubic, Out, +0.06</td></tr>
+<tr><td class="id">M1f</td><td></td><td>Cards rise: Y +40 → 0, UIScale 0.94 → 1, transparency 0.16 s</td><td class="tw">0.26, Cubic, Out; CTF +0.10, TDM +0.16, FFA +0.22</td></tr>
+<tr><td class="id">M1g</td><td></td><td>Each card's art settles as it lands: rays −15° → 0; CTF long gun X −34 → 0, pistols Y +14 → 0; TDM / FFA splats UIScale 0.5 → 1; players Y +22 → 0</td><td class="tw">rays 0.42 Cubic Out; gun 0.30 Cubic Out (+0.04); pistols 0.26 Cubic Out (+0.08 / +0.10); splats 0.26 Back Out (+0.04, 30 ms apart); players 0.22 Cubic Out (+0.08, 40 ms apart)</td></tr>
+<tr><td class="id">M1h</td><td></td><td>Titles stamp: UIScale 1.18 → 1, transparency 1 → 0</td><td class="tw">0.18 Quad Out; 0.12; +0.12 after its card</td></tr>
+<tr><td class="id">M1i</td><td></td><td>Subtitles fade in</td><td class="tw">0.15, Quad, Out, +0.17 after its card</td></tr>
+<tr><td class="id">M1j</td><td></td><td>Chips pop (ARCADE, or SEARCHING on the searched card): UIScale 0 → 1</td><td class="tw">0.20, Back, Out, +0.20 after its card</td></tr>
+<tr><td class="id">M1k</td><td></td><td>Party squares rise: Y +24 → 0, transparency 0.15 s</td><td class="tw">0.22, Cubic, Out, +0.34, 50 ms apart</td></tr>
+<tr><td class="id">M1l</td><td></td><td>Touch ✕ slides in: X +30 → 0</td><td class="tw">0.20, Cubic, Out, +0.30</td></tr>
+<tr><td class="id">E4</td><td></td><td>One shine runs across the row</td><td class="tw">0.48 Quad Out per card, +0.56, 80 ms apart</td></tr>
+<tr><td class="id">M2</td><td>Hover / pad focus on a card (<strong>changed 11-13, D23</strong>)</td><td>Your Selected look pops up over the card (the card leaning into a white outline, §5b): UIScale 0.85 → 1 and transparency 1 → 0; the flat card fades under it; the card grows 4 %</td><td class="tw">0.22 Back Out (Roblox's) · 0.08 Quad Out · body 0.08 (+0.04) · 0.10 Quad Out</td></tr>
+<tr><td></td><td>Leave</td><td>The look fades as it shrinks to 0.95; the flat card comes back; the card returns to 1</td><td class="tw">0.10 Quad Out · 0.10 Quad In · 0.08 · 0.10 Quad Out</td></tr>
+<tr><td></td><td>(first round, replaced 11-13)</td><td>Y −8, ×1.035, a deeper shadow, E3 shine, E5 rays, D8 moving art</td><td><code>HoverStyle = "Lift"</code> (archived in <code>videos/v1_lift_hover/</code>)</td></tr>
+<tr><td class="id">M3</td><td>Press (mouse down, touch down, pad A, Enter)</td><td>UIScale ×0.96 → ×1.05 → ×1, plus the E6 splat</td><td class="tw">0.06 Quad Out → 0.10 Quad Out → 0.10 Quad Out</td></tr>
+<tr><td class="id">M4</td><td>Pick (0.12 s after the press)</td><td>The search starts ON the card (your G4: the screen stays open): ARCADE → SEARCHING m:ss (M6a) and the lime ring (E9)</td><td class="tw">ring 0.16 Quad Out</td></tr>
+<tr><td class="id">M6a</td><td>SEARCHING</td><td>ARCADE: UIScale → 0 + fade; SEARCHING (lime #B2F02C, the clock from the search start) pops in, growing left from the same corner</td><td class="tw">0.12 Quad In; 0.20 Back Out (+0.12)</td></tr>
+<tr><td class="id">M6b</td><td>Match found</td><td>SEARCHING → MATCH FOUND!; the card bumps 1.06 → 1</td><td class="tw">0.12 Quad In; 0.22 Back Out (+0.12); bump 0.10 + 0.16 Quad Out</td></tr>
+<tr><td class="id">M6c</td><td>Stop / switch</td><td>Pressing the searched card again (or C / pad X) turns its chip back to ARCADE and the ring fades; pressing another card moves SEARCHING there</td><td class="tw">0.12 Quad In out; 0.20 Back Out in</td></tr>
+<tr><td class="id">M5</td><td>Party squares</td><td>Hover / focus: the square's Selected look (the same lean + white outline) pops up the same way, the square grows 4 %; "+" turns a quarter (Rotation 0 → 90°)</td><td class="tw">M2's numbers; 0.20 Back Out</td></tr>
+<tr><td></td><td></td><td>Press: 0.92 → 1.05 → 1 with a centred splat in the square's colour (#262626), then your Party screen opens</td><td class="tw">0.06 / 0.10 / 0.10 Quad Out</td></tr>
+<tr><td class="id">M7</td><td>Close (Backspace, pad B, ✕, a mouse click on the empty backdrop, 1.2 s after Match found)</td><td>With no search: cards drop 24 px and fade, right to left · header + squares fade · ✕ fades · backdrop fades · lobby HUD back</td><td class="tw">0.14 Quad In, 30 ms apart · 0.14 (+0.04) · 0.12 (+0.04) · 0.18 Quad In (+0.10) · +0.18</td></tr>
+<tr><td></td><td></td><td>With a search running or found: E7 the searched card (a CanvasGroup clone) flies into the Matching Bar's card while the bar lands (+0.04); the other cards drop 30 px and fade</td><td class="tw">0.30 Cubic In (GroupTransparency → 1 over its last 0.08 s) · 0.16 Quad In, 30 ms apart</td></tr>
+<tr><td class="id">M8</td><td>✕ press (touch)</td><td>UIScale 0.9 → 1, then M7</td><td class="tw">0.06 Quad Out → 0.12 Quad Out</td></tr>
+<tr><td class="id">M9</td><td>Pad focus (<strong>changed 11-13</strong>)</td><td>No separate ring: the focused card or square wears your white outline (M2 / M5); moving leaves one (0.10 s) and pops the next (0.22 s)</td><td class="tw">M2's numbers (the first round's ring: <code>FocusRing = true</code>, 0.12 Cubic Out glide)</td></tr>
+<tr><td class="id">M10</td><td>A party member joins</td><td>Their square pops in (UIScale 0 → 1), the row re-centres, "+" hides at 4, the crown pops onto the leader</td><td class="tw">0.28 Back Out · 0.20 Cubic Out · 0.16 Cubic In · 0.25 Back Out</td></tr>
+<tr><td class="id">M11</td><td>A party member presses a card</td><td>The press, then the leader-only bubble above that card ("Your party leader starts the match", the PLAY bubble's look)</td><td class="tw">bubble 0.18 Back Out in, holds 1.9 s, 0.15 out (not in a video)</td></tr>
+</tbody></table></div>
+<p><strong>The Luau shape</strong> (one <code>GamemodesMotion</code> module holds this table as data; the binder plays it):</p>
+<div class="code"><pre><code>-- Client.UI.GamemodesMotion (data only; numbers = PLAN §5)
+return {
+  Open = {
+    Glow     = { T = 0.30, S = &quot;Quad&quot;,  D = &quot;Out&quot; },
+    Splats   = { T = 0.30, S = &quot;Back&quot;,  D = &quot;Out&quot;, From = { Scale = 0.82 }, Stagger = 0.07 },
+    Label    = { T = 0.18, S = &quot;Cubic&quot;, D = &quot;Out&quot;, From = { Y = -10 } },
+    Stars    = { T = 0.26, S = &quot;Back&quot;,  D = &quot;Out&quot;, Delay = 0.04, From = { Scale = 0, Rotation = -120 } },
+    Lines    = { T = 0.28, S = &quot;Cubic&quot;, D = &quot;Out&quot;, Delay = 0.06, From = { SizeX = 0 } },
+    Cards    = { T = 0.26, S = &quot;Cubic&quot;, D = &quot;Out&quot;, Delay = 0.10, Stagger = 0.06, From = { Y = 40, Scale = 0.94 } },
+    Chips    = { T = 0.20, S = &quot;Back&quot;,  D = &quot;Out&quot;, After = 0.20, From = { Scale = 0 } },
+    Squares  = { T = 0.22, S = &quot;Cubic&quot;, D = &quot;Out&quot;, Delay = 0.34, Stagger = 0.05, From = { Y = 24 } },
+  },
+  Hover  = { T = 0.14, S = &quot;Quad&quot;, D = &quot;Out&quot;, Lift = 8, Scale = 1.035, ShineT = 0.48, RaysDegPerSec = 10 },
+  Press  = { { 0.96, 0.06 }, { 1.05, 0.10 }, { 1.00, 0.10 } },
+  Search = { After = 0.12, ChipOut = 0.12, ChipIn = 0.20, Ring = 0.16 },
+  Found  = { ChipIn = 0.22, Bump = 1.06, CloseAfter = 1.2 },
+  Close  = { T = 0.14, S = &quot;Quad&quot;, D = &quot;In&quot;, Stagger = 0.03, BackdropT = 0.18, FlyT = 0.30, FlyStyle = &quot;Cubic&quot;, FlyDir = &quot;In&quot; },
+}
+
+local function tween(obj, t, style, dir, goal, delay)
+  local info = TweenInfo.new(t, Enum.EasingStyle[style], Enum.EasingDirection[dir], 0, false, delay or 0)
+  local tw = TweenService:Create(obj, info, goal); tw:Play(); return tw
+end</code></pre></div>
+<p>Cards fade with the <code>fadeTree</code> helper the other Final screens use (every descendant's transparency, no CanvasGroup for text). The art's CanvasGroup fades by GroupTransparency. Scale moves through a UIScale on each card, so hover, press and the open multiply instead of fighting. The cards use <code>UiFx.Button</code> with these numbers instead of <code>UiFx.BindAll</code>'s default hover (×1.04) and press (×0.95).</p></section>
+<section id="effects"><h2>Effects</h2><div class="tbl"><table><thead><tr><th>#</th><th>Effect</th><th>Where</th><th>Roblox</th></tr></thead><tbody>
+<tr><td class="id">E1</td><td>Two lighter splats land in the backdrop's bottom corners on open (like the INSPECT picture)</td><td>Backdrop</td><td class="tw">InkSplat art (splat1, splat4) tinted #372F52; UIScale 0.82 → 1, 0.30 s Back Out</td></tr>
+<tr><td class="id">E2</td><td>A warm glow comes up behind the cards</td><td>Backdrop</td><td>radial picture #43253C, ImageTransparency 1 → 0, 0.30 s</td></tr>
+<tr><td class="id">E3</td><td>~~One white shine sweeps a card when you hover / focus it~~ replaced on 11-13 by your white outline (D23); <code>HoverStyle = "Lift"</code> brings it back</td><td>Card Art</td><td>(the bar is still used by E4)</td></tr>
+<tr><td class="id">E4</td><td>One shine runs across the row when the open finishes</td><td>Cards</td><td>E3, 80 ms apart, +0.56 s</td></tr>
+<tr><td class="id">E5</td><td>~~The rays turn while a card is hovered / focused~~ replaced on 11-13 (D23)</td><td>Card Art.Rays</td><td><code>HoverStyle = "Lift"</code></td></tr>
+<tr><td class="id">E6</td><td>A press leaves a splat at the card's LEFT end, in its own colour, behind the cards</td><td>ClickInk</td><td class="tw">1.45 × the card height, 10 % of the height in; CTF #AEB4C2, TDM #3A3AC8, FFA #2E6AD8; land 0.12 s Back Out, hold 0.35 s, dry 0.42 s; a close takes it away (0.16 s)</td></tr>
+<tr><td class="id">E7</td><td>When the screen closes during a search (or after Match found), the searched card flies into the Matching Bar's card</td><td>Card clone</td><td>CanvasGroup clone, 0.30 s Cubic In to the bar card's rect; the bar lands at +0.04 (not the usual 0.17 s after)</td></tr>
+<tr><td class="id">E8</td><td>"+" turns a quarter on hover</td><td>InviteBtn.Plus</td><td class="tw">Rotation 0 → 90°, 0.20 s Back Out</td></tr>
+<tr><td class="id">E9</td><td>A lime ring around the card you're searching (the old board's SearchGlow)</td><td>Card.SearchGlow</td><td>3 px #B2F02C + a soft glow; transparency 1 → 0, 0.16 s; still (no pulse)</td></tr>
+</tbody></table></div>
+<p><strong>Left out on purpose:</strong> anything that moves at rest (no pulse, breath or idle rays: your recording never moves at rest; the SEARCHING clock ticking is the only live motion while you wait); bounces on whole cards or panels; drips; hover recolours (your 11-06 PLAY rule); ink on hover or focus (your 11-04 rule: ink only on a click).</p></section>
+<section id="devices"><h2>Scaling: PC, console, tablet and phone</h2><p><strong>Board rule:</strong> the Board is the 1920 × 1080 design, AnchorPoint 0.5, 0.5, centred, <code>UIScale = min(W / 1920, H / 1080)</code>. The backdrop always fills the whole screen behind it. Touch screens scale the <strong>content block</strong> (header + cards + squares: 1212 × 536 design px) instead of the whole board, so the cards fill the screen. Your UI Scale setting (0.8–1.2) multiplies the result (<code>UiScaleSelf = true</code>, as the lobby does).</p>
+<div class="tbl"><table><thead><tr><th>Device</th><th>Layout</th><th>What changes</th></tr></thead><tbody>
+<tr><td>PC 16:9</td><td>board at 100 %, centred</td><td>—</td></tr>
+<tr><td>PC 21:9 / 32:9</td><td>board centred</td><td>the backdrop fills the sides; nothing else moves</td></tr>
+<tr><td>PC 4:3 / 5:4</td><td>board fits the width</td><td>everything shrinks with the board (mouse)</td></tr>
+<tr><td>Console / TV</td><td>board ×0.9 (title-safe) × 1.12 (your lobby D14)</td><td>subtitles ×1.2; your white outline marks the focus; no pad glyphs</td></tr>
+<tr><td>Tablet (touch, ≥ 500 pt tall)</td><td>content ×1.43 of the board scale (≤ 90 % width), centred</td><td>subtitles ×1.25 (≈ 14 pt); ✕ 64 px top-right; press on touch-down</td></tr>
+<tr><td>Phone (touch, &lt; 500 pt tall, the lobby's PhoneHeight 500)</td><td>content ×1.63 of the board scale, under a 70 px ✕ row, 27 px above the home indicator</td><td>titles 17 pt (CTF 21 pt), header ×1.15 = 14 pt, squares 56 pt, ✕ 46 pt; subtitles hidden (the phone rule from Settings)</td></tr>
+</tbody></table></div>
+<p><strong>Gamepad graph:</strong> your white outline (D23) opens on the mode you're searching, else the last one you queued, else Team Deathmatch (G7). ◀ ▶ move between the cards; ▼ from any card goes to the squares (you first); ◀ ▶ between the squares; ▲ from the squares returns to the card you left. <strong>A</strong> = pick (card) / open your Party screen (square); <strong>X</strong> = stop the search; <strong>B</strong> = close. No glyphs on screen (your D14). Keys on a keyboard: Enter = pick the focused card, C = stop, Backspace = close. The screen's own keys go in a CAS action at priority 3000 (as <code>GamemodesMinimalKeys</code> today), under the lobby's 3050.</p>
+<p><strong>Touch:</strong> whole cards are the hit areas (231 × 124 pt on a phone), the squares 56 pt, the ✕ 46 pt; a press starts on touch-down; there is no hover; a tap on the empty backdrop does nothing (only a mouse click closes, D3).</p></section>
+<section id="decisions"><h2>Decisions (<span class="star">★</span> = chosen on 2026-11-13 at your request; the videos show them)</h2>
+  <p class="sub">Every ★ is chosen (you said “Add the recommended picks to the plan”, 13 Nov); D20 is settled by your answer and D23 is your white outline. Name a D number to change one.</p><div class="tbl"><table><thead><tr><th>#</th><th>Question</th><th><span class="star">★</span> Chosen</th><th>Other options (one switch away)</th></tr></thead><tbody>
+<tr class="rec"><td class="id">D1</td><td>Backdrop</td><td><span class="star">★</span> <strong>The purple INSPECT style you asked for this morning</strong>: #382970 → #251A4B → #140F2D, a warm #43253C glow behind the cards, two lighter #372F52 splats in the bottom corners (it also matches your RIVALS recording's dark purple)</td><td>B: your frame as drawn: black 80 % over the baseplate picture (<code>page/stills/figma.jpg</code>) · C: black 80 % over the live lobby, blurred (<code>dim.jpg</code>)</td></tr>
+<tr class="rec"><td class="id">D2</td><td>The frame's rounded #BFBFBF edge</td><td><span class="star">★</span> Off: the backdrop runs edge to edge (as your Update List's background, 11-11)</td><td>Keep it as a window border (<code>figma.jpg</code>)</td></tr>
+<tr class="rec"><td class="id">D3</td><td>How to leave (your frame has no BACK; Esc is Roblox's menu)</td><td><span class="star">★</span> Backspace / pad B (as today), a mouse click on the empty backdrop, and a ✕ on touch screens only</td><td>B: your red BACK bar from the other screens on every device · C: keys only (touch would have no way out)</td></tr>
+<tr class="rec"><td class="id">D4</td><td>What a card press does</td><td><span class="star">★</span> Starts that search on the card and stays open (your 10-29 G4); Match found closes it 1.2 s later (G5) into the Matching Bar</td><td>Close straight back to the lobby where the Matching Bar shows it (the 10-20 InkShot way, <code>BackAfterQueue</code>) · a mode page first (D20)</td></tr>
+<tr class="rec"><td class="id">D5</td><td>Duels 1v1–4v4 and Ranked (not in your new frame)</td><td><span class="star">★</span> Off this screen; their queues stay in the code (admin / DevBridge)</td><td>A second row with the Duels cards · a small "MORE MODES" link</td></tr>
+<tr class="rec"><td class="id">D6</td><td>Copy (§3 table)</td><td><span class="star">★</span> Fix both subtitles ("Steal the enemy flag to score!", "…the most points wins!"); your headshot replaces the sample picture</td><td>Keep the frame's copy (<code>Copy = "Figma"</code>)</td></tr>
+<tr class="rec"><td class="id">D7</td><td>Capture the Flag's title is ~25 % bigger than the other two</td><td><span class="star">★</span> Keep it as you drew it</td><td>Match all three to Team Deathmatch's size</td></tr>
+<tr><td class="id">D8</td><td>Each card's own art moving on hover</td><td>Moot since 11-13: replaced by your white outline (D23)</td><td><code>HoverStyle = "Lift"</code> brings it back</td></tr>
+<tr class="rec"><td class="id">D9</td><td>The press splat</td><td><span class="star">★</span> At the card's LEFT end, in its own colour, behind the cards (your 11-04 rule)</td><td>Centred · none</td></tr>
+<tr class="rec"><td class="id">D10</td><td>The searched card flies into the Matching Bar when the screen closes</td><td><span class="star">★</span> On (0.30 s); it puts the mode's picture where D26's grey card is</td><td>Off: the bar just lands</td></tr>
+<tr class="rec"><td class="id">D11</td><td>Live "N playing" on the cards (not in your frame)</td><td><span class="star">★</span> Not now: your frame has no slot for it</td><td>A small count under ARCADE (needs a per-mode count feed: <span class="pill sys" title="new system">🔧 new system</span>)</td></tr>
+<tr class="rec"><td class="id">D12</td><td>The party squares</td><td><span class="star">★</span> Mirror the lobby row: heads + "+" while there's room, your crown when 2+, both squares open your Party screen</td><td>Exactly the two squares as drawn</td></tr>
+<tr class="rec"><td class="id">D13</td><td>How a search shows on the card</td><td><span class="star">★</span> SEARCHING with the clock (m:ss) in ARCADE's place + a still lime ring; MATCH FOUND! when found</td><td>Chip only, no ring · the clock alone</td></tr>
+<tr class="rec"><td class="id">D14</td><td>Phone layout</td><td><span class="star">★</span> Content ×1.63 under a ✕ row, subtitles hidden</td><td>Board-scaled like PC (titles 10 pt) · subtitles on two lines</td></tr>
+<tr class="rec"><td class="id">D15</td><td>Console</td><td><span class="star">★</span> 90 % title-safe ×1.12, focus ring, no glyphs (your D14)</td><td>Glyph hints (A Play, X Stop, B Back)</td></tr>
+<tr class="rec"><td class="id">D16</td><td>Where the pad ring starts</td><td><span class="star">★</span> Your search, else the last mode you queued, else Team Deathmatch (your G7)</td><td>Always Capture the Flag (the first card)</td></tr>
+<tr class="rec"><td class="id">D17</td><td>Capture the Flag's picture is Gun Game's guns</td><td><span class="star">★</span> Keep it for now (your frame); a flag picture in a later art pass</td><td>Swap it now</td></tr>
+<tr><td class="id">D18</td><td>The rays</td><td>Moot since 11-13: they don't turn with the white outline (D23)</td><td><code>HoverStyle = "Lift"</code></td></tr>
+<tr class="rec"><td class="id">D19</td><td>The open shine (E4)</td><td><span class="star">★</span> On, once per open</td><td>Off</td></tr>
+<tr><td class="id">D20</td><td>The full-screen TDM / FFA frames from this morning</td><td><strong>Settled 11-13 (your answer):</strong> "It should just be 1. Capture the Flag 2. Team Deathmatch 3. Free For All. When a player clicks on this then they'll queue up for a match": no mode pages; a click queues at once (D4)</td><td>—</td></tr>
+<tr class="rec"><td class="id">D21</td><td>The SPAWN wipe on open</td><td><span class="star">★</span> On (every Final screen since 11-06 opens with it; the selector isn't a Minimal frame)</td><td>Off, like today's Minimal list (your 10-29 D2)</td></tr>
+<tr class="rec"><td class="id">D22</td><td>Back from the Party screen (opened with "+")</td><td><span class="star">★</span> Returns to the selector</td><td>Lands on the lobby, as today</td></tr>
+<tr><td class="id">D23</td><td>The selection (hover / focus) look</td><td><strong>Your call, 11-13:</strong> your white-outline Selected look from the weapon swap, Inventory and GameLoadout (§5b)</td><td>The first round's lift + shine + moving art (<code>HoverStyle = "Lift"</code>)</td></tr>
+</tbody></table></div></section>
+<section id="build"><h2>Building it (when you say go)</h2><ol><li><strong>Before anything:</strong> Studio has to be reachable again (closed since 14:59Z; a firewall blocks roblox.com), and the audit's round-4 batches that touch GamemodesController, GamemodesMinimal, MatchmakingController, MatchingBar, PartyScreen and PartyToast go first (they're checksum-gated: coordinate with that session, <code>reference/audit_cleanup</code>). Re-check the templates with <code>inspect_instance</code> (the map is from the 11-12 copy).</li><li><strong>Figma.</strong> Sign in the Figma connector. Make the three frame edits under "<span class="star">★</span> picks applied" (D1 backdrop, D2 edge, D6 copy), then import with <code>figma-roblox-ui-import --board</code> into <code>Drafts.GamemodesScreen_Selector</code> (reusing the 10-19 uploads where the art is the same).</li><li><strong>Binder.</strong> Keep the ScreenGui name <code>GamemodesScreen</code> (Keys, ScreenPolicy 45, LobbyFlow, the 27-screen specs and TeleportScreen stay). A new <code>GamemodesController.GamemodesSelector</code> binder, picked by gui <code>Version = "GamemodeSelector"</code> in the controller's dispatcher, with today's binder contract (<code>bind(gui, actions)</code>, <code>SetSearching</code>, <code>PlayEntrance</code>, <code>GetDefault</code>, <code>Press</code>, <code>Step</code>, <code>Reset</code>, <code>StayOpen = true</code> …). Today's template (with its Minimal frame and the InkShot board) is parked in Drafts as the rollback.</li><li><strong>Motion.</strong> <code>Client.UI.GamemodesMotion</code> (§5 as data) with the switches as gui attributes: <code>Backdrop</code> ("Purple" / "Figma" / "Dim"), <code>HoverStyle</code> ("Outline" / "Lift"), <code>OpenShine</code>, <code>ClickSplat</code>, <code>FlyIn</code>, <code>SearchChip</code>, <code>CloseX</code> ("Touch" / "All" / "None"), <code>Copy</code> ("Fixed" / "Figma"), <code>OpenWipe</code> (D21).</li><li><strong>Small client work (<span class="pill new" title="small client work">🆕 small client work</span>):</strong> SEARCHING / MATCH FOUND on the cards; the fly-in clone handed to the Matching Bar; a second <code>PartyRow</code> for this screen; the leader-only bubble on a card; navigation for 3 cards + squares; the tablet / phone layouts and the ✕; Party's Back returning to the selector (D22, a LobbyFlow change).</li><li><strong>New systems (<span class="pill sys" title="new system">🔧 new system</span>):</strong> none for the <span class="star">★</span> plan. Live "N playing" counts (D11) would need one.</li><li><strong>Go live</strong> with <code>roblox-ui-go-live</code>: swap.lua / rollback.lua; the specs: <code>GamemodesScreen.spec</code> rewritten for Version "GamemodeSelector" (today it skips unless the gui says "InkShotGamemodes"), <code>GamemodesMinimal.spec</code> pointed at the parked Drafts copy, plus layout and motion specs; a live playtest (PLAY → open → each card's search, stop, switch, Match found; Backspace / B / ✕ close; "+" → Party → Back).</li><li><strong>Checks:</strong> the importer's 11 screen sizes; Studio's device emulation (phone, tablet); gamepad through the binder's own SetDevice / Select (Studio's virtual pad doesn't reach the game's bindings); your Player with Reduce Motion on (must change nothing); a 2-account party test (owed since 11-08).</li></ol></section>
+<section id="files"><h2>Files</h2><div class="tbl"><table><thead><tr><th>Path</th><th>What</th></tr></thead><tbody>
+<tr><td><code>source/figma/</code></td><td>your 12:40 screenshot, its board resampled to 1920 × 1080, this morning's two screenshots</td></tr>
+<tr><td><code>source/motion_reference.mov</code>, <code>source/frames/</code></td><td>your 10-15 RIVALS mode-screen recording and its sheets</td></tr>
+<tr><td><code>code_map/CODE_MAP.md</code></td><td>the read-only map of today's Gamemodes code (sources, checksums, line numbers)</td></tr>
+<tr><td><code>preview/gamemode.js</code>, <code>gamemode.css</code></td><td>the engine: <code>GS.build</code> (cards, header, squares, backdrop, M1–M11, E1–E9), <code>GS.layout</code> (§6), <code>GS.wipe</code>, <code>GS.scene</code></td></tr>
+<tr><td><code>preview/pu.js</code>, <code>pu_lobby.js</code>, <code>pu.css</code></td><td>today's lobby (PLAY, party row, Matching Bar), copied from the Update List plan (the bar's clock can start from the search start)</td></tr>
+<tr><td><code>preview/demos.js</code>, <code>record.html</code></td><td>the videos and stills</td></tr>
+<tr><td><code>preview/art/</code></td><td><code>cards/</code> (the 10-19 card art), <code>party/</code>, <code>lobby/</code>, <code>ink/</code> (the game's splats), <code>bg/</code> (the baseplate)</td></tr>
+<tr><td><code>kit/</code>, <code>tools/render_videos.sh</code></td><td>the preview kit and the renderer</td></tr>
+<tr><td><code>videos/</code></td><td>the seven videos + posters</td></tr>
+<tr><td><code>videos/v1_lift_hover/</code>, <code>page/stills_before_outline/</code>, <code>preview/gamemode_v1_lift_hover.js</code></td><td>the first round's hover (lift, shine, turning rays, moving art), archived 11-13 when your white outline replaced it</td></tr>
+<tr><td><code>page/index.html</code> (built by <code>page/build.py</code> from this file), <code>page/stills/</code>, <code>page/img/</code></td><td>the plan page</td></tr>
+<tr><td><code>checks/</code></td><td>Figma vs preview, frame sheets, render logs</td></tr>
+</tbody></table></div>
+<p>Recorder ports: <strong>9203</strong> (videos) / <strong>9204</strong> (stills, page checks).</p></section>
+<footer>Plan folder: <code>reference/gamemode_selector</code> · PLAN.md is the source of this page.</footer>
+</main>

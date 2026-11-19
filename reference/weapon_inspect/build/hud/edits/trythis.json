@@ -1,0 +1,106 @@
+[
+  {
+    "old_string": "\t\"left end, on click, the button's colour\" rule).\n\n\t  Trythis.new(ctx) -> Trythis   (2026-10-29) never nil: a part the template lacks is left out\n\t  :Step(frame, info, entry)   info { MapOpen, BoardOpen, LobbyText?, LobbyTone? }; entry = the viewer's store entry\n",
+    "new_string": "\t\"left end, on click, the button's colour\" rule).\n\t(2026-11-10, user: \"the 'Lobby' button in the match HUD replaced by Inspect on V\"; plan reference/weapon_inspect/PLAN.md\n\t\"The pill (H1 - H5)\", D2 / D15 / D16 / D17; record reference/weapon_inspect/build/hud/CHANGES.md) The row's last pill is\n\tKeyBar.InspectBtn (`V Inspect`) when the bar has it and its LastPill attribute does not say \"Lobby\" (the rollback:\n\ttoday's KeyBar.LobbyBtn row; also every template without the pill). Read once, at bind, which also sets both buttons'\n\tVisible: the other one stays hidden and takes no room. The Inspect pill sits in the Lobby pill's box (the same words'\n\twidth rule), so the other three do not move. Its states: (H2) a click asks ctx.Act(\"Inspect\"); its press (dip, spring,\n\tleft-end splat) plays when an inspect starts (info.InspectStartedAt: the key, the pad, touch or the click), not on the\n\tbare key: a refused V and the pad's hold-for-emote start none; (H3) lit while one plays (info.InspectActive): rim and\n\tword white over LitIn, back over LitOut, the rim LitRim times as thick; (H4) a refused press (info.InspectRefusedAt)\n\tshakes it with the white flash and no sound; (H6) it stays on a pad, flipping to the pad's button as Settings and\n\tGrenade do: Trythis.PadInspect (a down arrow) in place of KeyHints' \"DOWN\".\n\n\t  Trythis.new(ctx) -> Trythis   (2026-10-29) never nil: a part the template lacks is left out\n\t  :Step(frame, info, entry)   info { MapOpen, BoardOpen, LobbyText?, LobbyTone?, InspectActive?, InspectStartedAt?,\n\t                              InspectRefusedAt? } (the stamps on frame.Now's clock); entry = the viewer's store entry\n\t  :LastPill() -> \"Inspect\" | \"Lobby\"   (2026-11-10) the row's last pill as bound (MatchHud's Lobby key reads it)\n"
+  },
+  {
+    "old_string": "local KEY_TEXT: { [string]: string } = { Settings = \"K\", Scoreboard = \"TAB\", SubWeapon = \"G\", Lobby = \"L\" }",
+    "new_string": "local KEY_TEXT: { [string]: string } = { Settings = \"K\", Scoreboard = \"TAB\", SubWeapon = \"G\", Lobby = \"L\", Inspect = \"V\" }"
+  },
+  {
+    "old_string": "Trythis.KeysAt = 1.0 -- (H1) just after the top bar\n",
+    "new_string": "Trythis.KeysAt = 1.0 -- (H1) just after the top bar\n-- (2026-11-10, weapon inspect H3) the Inspect pill while the inspect plays: its rim and word go white over LitIn s and back\n-- over LitOut s; at full light the rim is LitRim times as thick (the plan's 1.2 -> 2.1 px)\nTrythis.LitIn = 0.12\nTrythis.LitOut = 0.2\nTrythis.LitRim = 1.75\n-- (2026-11-10, weapon inspect D17) the Inspect pill's key on a gamepad, as the plan shows it: a down arrow for the d-pad's\n-- down. HUD-local (KeyHints is unchanged for every other screen); nil shows KeyHints' own word, \"DOWN\", again\nTrythis.PadInspect = \"\\u{25BC}\" :: string?\n"
+  },
+  {
+    "old_string": "export type StepInfo = { Visible: boolean?, MapOpen: boolean?, BoardOpen: boolean?, LobbyText: string?, LobbyTone: string? }\n",
+    "new_string": "export type StepInfo = {\n\tVisible: boolean?,\n\tMapOpen: boolean?,\n\tBoardOpen: boolean?,\n\tLobbyText: string?,\n\tLobbyTone: string?,\n\t-- (2026-11-10, weapon inspect) the local gun inspect for the Inspect pill, stamped on frame.Now's clock: one plays,\n\t-- when the last one started (the pill's press), when a press was last refused (its shake)\n\tInspectActive: boolean?,\n\tInspectStartedAt: number?,\n\tInspectRefusedAt: number?,\n}\n"
+  },
+  {
+    "old_string": "\tRim: UIStroke?,\n\tRimRest: Color3?,\n}\n",
+    "new_string": "\tRim: UIStroke?,\n\tRimRest: Color3?,\n\t-- (2026-11-10, weapon inspect H3) the lit rim: the thickness it rests at while lit, and the one last drawn\n\tRimThick: number?,\n\tRimDrawn: number?,\n}\n"
+  },
+  {
+    "old_string": "\t_lobbyTone: string,\n",
+    "new_string": "\t_lobbyTone: string,\n\t_lastPill: string, -- (2026-11-10, weapon inspect) \"Inspect\" | \"Lobby\": the row's last pill\n\t_lit: number, -- 0..1: the Inspect pill's light (H3)\n"
+  },
+  {
+    "old_string": "\t\t_lobbyTone = \"Idle\",\n",
+    "new_string": "\t\t_lobbyTone = \"Idle\",\n\t\t_lastPill = \"Lobby\",\n\t\t_lit = 0,\n"
+  },
+  {
+    "old_string": "\t-- the key hints\n\tlocal hints = {\n\t\t{ \"SettingsBtn\", \"Settings\", 3 },\n\t\t{ \"BoardBtn\", \"Scoreboard\", 2 },\n\t\t{ \"GrenadeBtn\", \"SubWeapon\", 1 },\n\t\t{ \"LobbyBtn\", \"Lobby\", 0 },\n\t}\n",
+    "new_string": "\t-- the key hints. (2026-11-10, weapon inspect D2) the last pill: Inspect when the bar has the pill and its LastPill\n\t-- switch does not say \"Lobby\" (the rollback: today's row). Read once, here; both buttons' Visible follow it from the\n\t-- bind on (the template shows only the one it was saved with), so the other one stays hidden and takes no room\n\tlocal inspectBtn = child(root, \"KeyBar.InspectBtn\")\n\tif keyBar ~= nil and keyBar:GetAttribute(\"LastPill\") ~= \"Lobby\" and inspectBtn ~= nil and inspectBtn:IsA(\"GuiButton\") then\n\t\tself._lastPill = \"Inspect\"\n\tend\n\tsetVisible(gui(root, \"KeyBar.InspectBtn\"), self._lastPill == \"Inspect\")\n\tsetVisible(gui(root, \"KeyBar.LobbyBtn\"), self._lastPill == \"Lobby\")\n\tlocal hints = {\n\t\t{ \"SettingsBtn\", \"Settings\", 3 },\n\t\t{ \"BoardBtn\", \"Scoreboard\", 2 },\n\t\t{ \"GrenadeBtn\", \"SubWeapon\", 1 },\n\t\tif self._lastPill == \"Inspect\" then { \"InspectBtn\", \"Inspect\", 0 } else { \"LobbyBtn\", \"Lobby\", 0 },\n\t}\n"
+  },
+  {
+    "old_string": "\t\t\tRim = nil,\n\t\t\tRimRest = nil,\n\t\t}\n",
+    "new_string": "\t\t\tRim = nil,\n\t\t\tRimRest = nil,\n\t\t\tRimThick = nil,\n\t\t\tRimDrawn = nil,\n\t\t}\n"
+  },
+  {
+    "old_string": "\t\tsetBg(hint.Flash, 1)\n\t\ttable.insert(self._hints, hint)\n",
+    "new_string": "\t\tif action == \"Inspect\" and hint.Flash ~= nil then\n\t\t\t(hint.Flash :: GuiObject).BackgroundColor3 = WHITE -- (2026-11-10, weapon inspect H4) its refusal flashes white\n\t\tend\n\t\tsetBg(hint.Flash, 1)\n\t\ttable.insert(self._hints, hint)\n"
+  },
+  {
+    "old_string": "-- (2026-11-07) the pill hints' words now: the keyboard key (its fallback when unbound) and the pad button (\"\" for the\n-- hints that fold on a pad)\nlocal function hintWords(self: Trythis, hint: Hint): (string, string)\n",
+    "new_string": "-- (2026-11-10, weapon inspect D17) A hint's pad button words (\"\" for the hints that fold on a pad). The Inspect pill shows\n-- Trythis.PadInspect in place of KeyHints' word for the d-pad's down, while KeyHints has one\nlocal function padWord(self: Trythis, hint: Hint): string\n\tif hint.Action == \"Lobby\" or hint.Action == \"Scoreboard\" then\n\t\treturn \"\"\n\tend\n\tlocal word = self._ctx.KeyText(hint.Action, \"Gamepad\")\n\tlocal arrow = Trythis.PadInspect\n\tif hint.Action == \"Inspect\" and word ~= \"\" and type(arrow) == \"string\" and arrow ~= \"\" then\n\t\treturn arrow\n\tend\n\treturn word\nend\n\n-- (2026-11-07) the pill hints' words now: the keyboard key (its fallback when unbound) and the pad button (\"\" for the\n-- hints that fold on a pad)\nlocal function hintWords(self: Trythis, hint: Hint): (string, string)\n"
+  },
+  {
+    "old_string": "\tlocal pad = if hint.Action == \"Lobby\" or hint.Action == \"Scoreboard\" then \"\" else self._ctx.KeyText(hint.Action, \"Gamepad\")\n\treturn kb, pad\n",
+    "new_string": "\tlocal pad = padWord(self, hint) -- (2026-11-10) the Inspect pill's pad arrow too\n\treturn kb, pad\n"
+  },
+  {
+    "old_string": "\t\tlocal fallback = { Settings = Enum.KeyCode.K, Scoreboard = Enum.KeyCode.Tab, SubWeapon = Enum.KeyCode.G, Lobby = Enum.KeyCode.L }\n",
+    "new_string": "\t\tlocal fallback = { Settings = Enum.KeyCode.K, Scoreboard = Enum.KeyCode.Tab, SubWeapon = Enum.KeyCode.G, Lobby = Enum.KeyCode.L, Inspect = Enum.KeyCode.V }\n"
+  },
+  {
+    "old_string": "local function stepKeys(self: Trythis, frame: FrameInfo, now: number, info: StepInfo, entry: any)\n",
+    "new_string": "-- (2026-11-10, weapon inspect H3) The lit rim's thickness: LitRim times the thickness it rests at, at full light. UiScale\n-- sets that rest per screen size, so a thickness someone else wrote while the pill is lit becomes the new rest; when the\n-- light is out the rim goes back to it.\nlocal function litRim(hint: Hint, lit: number)\n\tlocal rim = hint.Rim\n\tif rim == nil then\n\t\treturn\n\tend\n\tif lit > 0.001 then\n\t\tlocal drawn = hint.RimDrawn\n\t\tif hint.RimThick == nil or drawn == nil or math.abs(rim.Thickness - drawn) > 1e-3 then\n\t\t\thint.RimThick = rim.Thickness\n\t\tend\n\t\tlocal want = (hint.RimThick :: number) * lerp(1, Trythis.LitRim, lit)\n\t\tif math.abs(rim.Thickness - want) > 1e-4 then\n\t\t\trim.Thickness = want\n\t\tend\n\t\thint.RimDrawn = rim.Thickness\n\telseif hint.RimThick ~= nil then\n\t\tlocal drawn = hint.RimDrawn\n\t\tif drawn ~= nil and math.abs(rim.Thickness - drawn) <= 1e-3 then\n\t\t\trim.Thickness = hint.RimThick :: number\n\t\tend\n\t\thint.RimThick, hint.RimDrawn = nil, nil\n\tend\nend\n\nlocal function stepKeys(self: Trythis, frame: FrameInfo, now: number, info: StepInfo, entry: any)\n"
+  },
+  {
+    "old_string": "\t\tself._lobbyTone = tone\n\tend\n\tlocal ki = since(self, \"Timer\", now) - Trythis.KeysAt\n",
+    "new_string": "\t\tself._lobbyTone = tone\n\tend\n\t-- (2026-11-10, weapon inspect H2 - H4) the Inspect pill's answers, stamped by MatchHud on this clock: an inspect that\n\t-- started is its press and a refused press its shake (both below); while one plays the pill is lit (LitIn / LitOut)\n\tlocal startedAt = if type(info.InspectStartedAt) == \"number\" then info.InspectStartedAt :: number else -math.huge\n\tlocal refusedAt = if type(info.InspectRefusedAt) == \"number\" then info.InspectRefusedAt :: number else -math.huge\n\tlocal litStep = math.clamp(frame.Dt, 0, 0.1)\n\tif info.InspectActive == true and self._lastPill == \"Inspect\" then\n\t\tself._lit = math.min(1, self._lit + litStep / Trythis.LitIn)\n\telse\n\t\tself._lit = math.max(0, self._lit - litStep / Trythis.LitOut)\n\tend\n\tlocal lit = self._lit * self._lit * (3 - 2 * self._lit)\n\tlocal ki = since(self, \"Timer\", now) - Trythis.KeysAt\n"
+  },
+  {
+    "old_string": "\t\tlocal padText = if hint.Action == \"Lobby\" or hint.Action == \"Scoreboard\" then \"\" else self._ctx.KeyText(hint.Action, \"Gamepad\")\n",
+    "new_string": "\t\tlocal padText = padWord(self, hint) -- (2026-11-10) the Inspect pill's pad arrow too\n"
+  },
+  {
+    "old_string": "\t\tlocal flip = if flipping and (hint.Name == \"SettingsBtn\" or hint.Name == \"GrenadeBtn\") then math.abs(math.cos(math.pi * fl / 0.22)) else 1\n",
+    "new_string": "\t\tlocal flip = if flipping and (hint.Name == \"SettingsBtn\" or hint.Name == \"GrenadeBtn\" or hint.Name == \"InspectBtn\") then math.abs(math.cos(math.pi * fl / 0.22)) else 1\n"
+  },
+  {
+    "old_string": "\t\t\thint.DownAt = now\n\t\t\thint.PressAt = now -- (2026-11-09, H8) the key itself counts as a press\n\t\t\tif hint.Action == \"Settings\" then\n\t\t\t\thint.OkAt = now -- (H5b)\n\t\t\tend\n\t\telseif not down then\n\t\t\thint.DownAt = -math.huge\n\t\tend\n",
+    "new_string": "\t\t\thint.DownAt = now\n\t\t\tif hint.Action ~= \"Inspect\" then\n\t\t\t\thint.PressAt = now -- (2026-11-09, H8) the key itself counts as a press\n\t\t\tend\n\t\t\tif hint.Action == \"Settings\" then\n\t\t\t\thint.OkAt = now -- (H5b)\n\t\t\tend\n\t\telseif not down then\n\t\t\thint.DownAt = -math.huge\n\t\tend\n\t\tif hint.Action == \"Inspect\" then\n\t\t\t-- (2026-11-10, weapon inspect H2 / H4) its press is an inspect starting (the key, the pad, touch or the click): a\n\t\t\t-- refused V, or the pad's d-pad held for the emote wheel, starts none; a refused press shakes it (no sound)\n\t\t\thint.PressAt = math.max(hint.PressAt, startedAt)\n\t\t\thint.RefusedAt = math.max(hint.RefusedAt, refusedAt)\n\t\tend\n"
+  },
+  {
+    "old_string": "\t\t\t\tlocal rim = (hint.RimRest :: Color3):Lerp(WHITE, 0.55 * hint.HoverK)\n\t\t\t\tif (hint.Rim :: UIStroke).Color ~= rim then\n\t\t\t\t\t(hint.Rim :: UIStroke).Color = rim\n\t\t\t\tend\n\t\t\tend\n",
+    "new_string": "\t\t\t\t-- (2026-11-10, weapon inspect H3) the Inspect pill's rim goes all the way to white, and thicker, while lit\n\t\t\t\tlocal glow = if hint.Action == \"Inspect\" then math.max(0.55 * hint.HoverK, lit) else 0.55 * hint.HoverK\n\t\t\t\tlocal rim = (hint.RimRest :: Color3):Lerp(WHITE, glow)\n\t\t\t\tif (hint.Rim :: UIStroke).Color ~= rim then\n\t\t\t\t\t(hint.Rim :: UIStroke).Color = rim\n\t\t\t\tend\n\t\t\t\tif hint.Action == \"Inspect\" then\n\t\t\t\t\tlitRim(hint, lit)\n\t\t\t\tend\n\t\t\tend\n"
+  },
+  {
+    "old_string": "\t\t\tlocal c = if down then WHITE else LABEL_IDLE\n",
+    "new_string": "\t\t\t-- (2026-11-10, weapon inspect H3) the Inspect pill's word is white while lit\n\t\t\tlocal c = if down then WHITE elseif hint.Action == \"Inspect\" and lit > 0 then LABEL_IDLE:Lerp(WHITE, lit) else LABEL_IDLE\n"
+  },
+  {
+    "old_string": "\tself._inspect.Keys = keys\n",
+    "new_string": "\tself._inspect.Keys = keys\n\tself._inspect.Lit = math.floor(lit * 100 + 0.5) / 100 -- (2026-11-10, weapon inspect H3) the Inspect pill's light\n"
+  },
+  {
+    "old_string": "\telseif hint.Name == \"LobbyBtn\" then\n\t\tself._ctx.Act(\"Lobby\")\n\tend\nend\n",
+    "new_string": "\telseif hint.Name == \"LobbyBtn\" then\n\t\tself._ctx.Act(\"Lobby\")\n\telseif hint.Name == \"InspectBtn\" then\n\t\tself._ctx.Act(\"Inspect\") -- (2026-11-10, weapon inspect H2) what V does (MatchHud: InputController.InspectPressed)\n\tend\nend\n"
+  },
+  {
+    "old_string": "function Trythis.Step(self: Trythis, frame: FrameInfo, info: StepInfo, entry: any)\n",
+    "new_string": "-- (2026-11-10, weapon inspect D2) The row's last pill as bound: \"Inspect\" or \"Lobby\" (MatchHud's Lobby key reads it).\nfunction Trythis.LastPill(self: Trythis): string\n\treturn self._lastPill\nend\n\nfunction Trythis.Step(self: Trythis, frame: FrameInfo, info: StepInfo, entry: any)\n"
+  },
+  {
+    "old_string": "\tself._cooling = false\n\tself._mapOpen = false\n\tself._openAt, self._closeAt = -math.huge, -math.huge\nend\n",
+    "new_string": "\tself._cooling = false\n\tself._mapOpen = false\n\tself._openAt, self._closeAt = -math.huge, -math.huge\n\tself._lit = 0 -- (2026-11-10, weapon inspect H3) the next Step draws the Inspect pill unlit, its rim back at rest\nend\n"
+  },
+  {
+    "old_string": "\tout.HintCount = #self._hints\n",
+    "new_string": "\tout.HintCount = #self._hints\n\tout.LastPill = self._lastPill -- (2026-11-10, weapon inspect) \"Inspect\" | \"Lobby\"\n"
+  },
+  {
+    "old_string": "function Trythis.Destroy(self: Trythis)\n\tfor _, d in self._root:GetDescendants() do\n",
+    "new_string": "function Trythis.Destroy(self: Trythis)\n\t-- (2026-11-10, weapon inspect H3) a lit rim goes back to the thickness it rests at\n\tfor _, hint in self._hints do\n\t\tif hint.Rim ~= nil and hint.RimThick ~= nil then\n\t\t\t(hint.Rim :: UIStroke).Thickness = hint.RimThick :: number\n\t\t\thint.RimThick, hint.RimDrawn = nil, nil\n\t\tend\n\tend\n\tfor _, d in self._root:GetDescendants() do\n"
+  }
+]

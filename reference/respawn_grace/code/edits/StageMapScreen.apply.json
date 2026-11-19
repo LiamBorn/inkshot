@@ -1,0 +1,10 @@
+[
+{
+"old": "\n-- What the bar's segments depend on (a change rebuilds them).",
+"new": "\n-- (2026-10-11, respawn grace) Once the countdown has ended (RESPAWN NOW is ready on the death screen behind the map):\n-- the seconds left to the automatic respawn (\"Respawning...\" at 0).\nfunction StageMapScreen.autoRespawnLine(seconds: number): string\n\tlocal whole = math.ceil(seconds)\n\treturn if whole > 0 then string.format(\"Auto respawn in %d\", whole) else \"Respawning...\"\nend\n\n--[[\n\t(2026-10-11, respawn grace) The splatted viewer's description line: counts to the ready time (RespawnReadyAt, the\n\tdeath screen's countdown), then to the automatic respawn (RespawnAt) when a grace follows; nil without a pending\n\trespawn.\n]]\nfunction StageMapScreen.splattedLine(respawnAt: number?, readyAt: number?, serverNow: number): string?\n\tif respawnAt == nil then\n\t\treturn nil\n\tend\n\tif readyAt ~= nil and readyAt < respawnAt and serverNow >= readyAt then\n\t\treturn StageMapScreen.autoRespawnLine(respawnAt - serverNow)\n\tend\n\tlocal target = if readyAt ~= nil and readyAt <= respawnAt then readyAt else respawnAt\n\treturn StageMapScreen.respawnLine(target - serverNow)\nend\n\n-- What the bar's segments depend on (a change rebuilds them)."
+},
+{
+"old": "\tlocal respawnAt = if planning and me ~= nil then me.RespawnAt else nil\n\tif respawnAt ~= nil then\n\t\tdescription = StageMapScreen.respawnLine(respawnAt - frame.ServerNow)\n\tend",
+"new": "\tlocal respawnAt = if planning and me ~= nil then me.RespawnAt else nil\n\tif respawnAt ~= nil and me ~= nil then\n\t\t-- (2026-10-11, respawn grace) the countdown, then the automatic respawn's\n\t\tdescription = StageMapScreen.splattedLine(respawnAt, me.RespawnReadyAt, frame.ServerNow) or description\n\tend"
+}
+]

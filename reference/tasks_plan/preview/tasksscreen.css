@@ -1,0 +1,29 @@
+/* TASKS preview, round 3 (2026-11-18): your rebuilt Figma frame "Teleporting" 2226:2698 (Splatoon UI › NewInkShot),
+   drawn the way Roblox will draw it: the frame's shapes as SVG polygons with the frame's colours, its 2× pictures for the
+   stopwatches and placeholder icons, the square overlay and banner stripes, and live text in Roblox's own Luckiest Guy file
+   (every text in your frame is Luckiest Guy since 11-18). Every motion is a K.val read by a render callback (kit.css turns
+   CSS transitions off), so a recorded frame is a pure function of time. Round 2 (FredokaOne) = tasksscreen_v2_picks_fredoka.js. */
+@font-face { font-family: "LuckiestGuy"; src: url("../kit/fonts/LuckiestGuy-Regular.ttf"); }
+
+.ts-screen { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.ts-abs { position: absolute; left: 0; top: 0; }
+.ts-grp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.ts-img { position: absolute; display: block; pointer-events: none; user-select: none; max-width: none; }
+.ts-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.ts-scrim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(6, 6, 26, .22); }
+.ts-txt { position: absolute; font-family: "LuckiestGuy"; white-space: nowrap; line-height: 1; color: #fff; }
+.ts-clip { position: absolute; overflow: hidden; }
+.ts-panel { position: absolute; background: rgba(48, 48, 52, .6); }
+.ts-stripes { position: absolute; background: url(art/tex_banner_stripes.png) 0 0 / 100% 100% no-repeat; opacity: .2; pointer-events: none; }
+.ts-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.ts-float { position: absolute; font-family: "LuckiestGuy"; white-space: nowrap; line-height: 1; color: #fff; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ts-float img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+.ts-glyph { position: absolute; width: 38px; height: 38px; border-radius: 50%; font-family: "Builder Sans"; font-weight: 800; font-size: 22px;
+  line-height: 38px; text-align: center; color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); border: 2px solid rgba(255, 255, 255, .85); }
+.ts-shine { position: absolute; pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, 0) 100%); }
+.ts-sbar { position: absolute; width: 6px; border-radius: 3px; background: rgba(255, 255, 255, .55); }
+.ts-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #2a2f45, #0d0f18 75%); }
+.ts-device { position: absolute; background: #0b0b0f; border: 3px solid #3a3d48; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+.ts-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 700; font-size: 26px; color: #c9cbd6; }

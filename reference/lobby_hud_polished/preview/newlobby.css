@@ -1,0 +1,33 @@
+/* New lobby preview (2026-11-18, PLAN.md §15). Design px = the Figma frame LobbyHUDNewPolished1 copy 2214:2094 on the
+   NewInkShot page. Every moving thing is a K.val() read by newlobby.js: no CSS transitions. */
+@font-face { font-family: "LuckiestGuy"; src: url("../kit/fonts/LuckiestGuy-Regular.ttf"); }
+@font-face { font-family: "MontserratX"; font-weight: 800; src: url("../kit/fonts/Montserrat-Black.ttf"); }
+
+.nl-root { position: absolute; overflow: hidden; background: #000; }
+.nl-g { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; }
+.nl-sub { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.nl-img { position: absolute; display: block; max-width: none; }
+.nl-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.nl-txt { position: absolute; font-family: "LuckiestGuy"; white-space: nowrap; }
+.nl-mask { position: absolute; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.nl-scrim { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(0, 0, 0, 0), rgba(4, 6, 14, .38)); }
+.nl-rbx { position: absolute; border-radius: 12px; background: rgba(18, 18, 21, .62); }
+.nl-rbx svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.nl-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.nl-page { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.nl-focus { position: absolute; border: 4px solid #fff; border-radius: 10px; box-shadow: 0 0 0 3px rgba(0, 0, 0, .45); pointer-events: none; }
+.nl-hit { position: absolute; border: 2px dashed rgba(178, 240, 44, .95); background: rgba(178, 240, 44, .14); border-radius: 6px; }
+.nl-safe { position: absolute; border: 3px dashed rgba(255, 255, 255, .6); pointer-events: none; }
+.nl-row { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.nl-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #0c0d12; }
+.nl-device { position: absolute; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .18); }
+.nl-devlabel { position: absolute; font: 600 22px "Builder Sans"; color: #fff; }
+.nl-devlabel small { display: block; font: 500 16px "Builder Sans"; color: #a3a8b5; margin-top: 4px; }
+.nl-compare { position: absolute; font: 700 26px "Builder Sans"; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
+
+/* demo chrome: captions centred under the Matching Bar's spot (it lands in the tour), tag top-centre, key pops bottom-right */
+#caption { left: 0; right: 0; margin: 0 auto; width: max-content; top: 262px; bottom: auto; max-width: 1000px; text-align: center; padding: 8px 18px;
+  background: rgba(8, 10, 16, .82); font-size: 21px; }
+#caption small { display: block; margin-top: 3px; font-size: 15.5px; }
+#keypop { left: auto; right: 36px; top: auto; bottom: 26px; transform: none; }
+#tag { left: 0; right: 0; margin: 0 auto; width: max-content; top: 18px; bottom: auto; font-size: 17px; }

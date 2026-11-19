@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\t\tlocal screen = GameplayScreen.new({ Gui = gui, Store = HudStore.new() })\n\t\tscreen:Step({ Dt = 1 / 60, Now = 1, ServerNow = Workspace:GetServerTimeNow(), Device = \"Touch\", Camera = Workspace.CurrentCamera })\n",
+  "new_string": "\t\tlocal store = HudStore.new()\n\t\tlocal screen = GameplayScreen.new({ Gui = gui, Store = store })\n\t\tlocal frame = { Dt = 1 / 60, Now = 1, ServerNow = Workspace:GetServerTimeNow(), Device = \"Touch\", Camera = Workspace.CurrentCamera }\n\t\tscreen:Step(frame)\n\t\t-- MatchHud also steps the GameplayNew binder on that layout: on touch it hides WeaponName and moves GunSlots to the\n\t\t-- bottom-centre row (Slot4 hidden)\n\t\tlocal hud: any = nil\n\t\tif gui:GetAttribute(\"Layout\") == \"GameplayNew\" then\n\t\t\tlocal GameplayNew = require(Controllers.UIController.MatchHud.Screens.GameplayNew) :: any\n\t\t\thud = GameplayNew.new({ Gui = gui, Store = store })\n\t\t\tif hud ~= nil then\n\t\t\t\thud:Step(frame, { Visible = true, MapOpen = false, BoardOpen = false })\n\t\t\tend\n\t\tend\n"
+ },
+ {
+  "old_string": "\t\tend)\n\t\tscreen:Destroy()\n",
+  "new_string": "\t\tend)\n\t\tif hud ~= nil then\n\t\t\thud:Destroy()\n\t\tend\n\t\tscreen:Destroy()\n"
+ }
+]

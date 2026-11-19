@@ -1,0 +1,37 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.HudCallouts
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.HudCallouts
+@@ -77,8 +77,9 @@
+ local Ui = require(script.Parent.Parent.Ui)
+ local UiFx = require(script.Parent.Parent.Parent.Parent.Parent.UI.UiFx)
+ local InkSplat = require(script.Parent.Parent.Parent.Parent.Parent.UI.InkSplat)
+ local Fade = require(script.Parent.Parent.Parent.UI.Fade)
++local Format = require(game:GetService("ReplicatedStorage").Shared.Utilities.Format) -- (2026-11-13, Modular) the shared commas
+ 
+ -- (weekly quests) QuestController.QuestEvents, when there (the eruption's call-out moments); optional
+ local QuestEvents: any = (function(): any
+ 	local controllers = script.Parent.Parent.Parent.Parent
+@@ -244,21 +245,11 @@
+ 		end
+ 	end
+ end
+ 
+--- (weekly quests) Thousands commas: 1500 -> "1,500".
+-local function commas(n: number): string
+-	local text = tostring(math.floor(n))
+-	local sign, digits = string.match(text, "^(%-?)(%d+)$")
+-	if digits == nil then
+-		return text
+-	end
+-	local out = string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")))
+-	if string.sub(out, 1, 1) == "," then
+-		out = string.sub(out, 2)
+-	end
+-	return (sign or "") .. out
+-end
++-- (weekly quests) Thousands commas: 1500 -> "1,500". (2026-11-13, Modular) One copy, Shared.Utilities.Format (it was
++-- this function, byte for byte; QuestDraw and MissionsTrack use it too).
++local commas = Format.commas
+ 
+ -- (weekly quests) The reward tag: "+500 Coins" (the coins landed so far).
+ function HudCallouts.questRewardText(counted: number, kind: string?): string
+ 	local word = if kind == nil or kind == "Coins" then "Coins" elseif kind == "Xp" then "XP" else kind

@@ -1,0 +1,458 @@
+{
+ "key": "MAPS",
+ "area": "MAPS: maps and environment (playable maps, layout, spawn rooms, base force fields, kill volumes, jump pads, lighting, props, rotation and voting)",
+ "now": [
+  "A tester sees 3 maps, all in rotation with Team Deathmatch and Capture the Flag (RotationConfig:69-73): Tidewater Plaza (5v5), Test Arena (5v5) and Testing Map (10v10 through MinTeamSize 10). VoteOptions 3 (RotationConfig:82), so every vote offers the same 3 maps. The first round is random (RotationMachine:658-669). Rounds run 600 s, to 100 splats in TDM or 10 captures in CTF (RotationConfig:76-77). The vote card shows the name only, with no picture (MapVotingScreen:6-14). The display names come from UIController.Catalog:116-120.",
+  "TidewaterPlaza is built in code by DevTools.MapBuilders.TidewaterPlaza from the INKWAVE @53b9aa3 layout at 4 studs/m. It is 200x352 studs: 63 Geometry primitives, 59 Decor primitives (lamps, palms, a Glass SeaSurface at y -6.7), 32 BotNodes and 'greybox-plus' materials. IsTestMap=false, MaxPlayers attribute 8. The last playtest log registered 275 surfaces and 140,660 paint cells. It is the only map that passes MapValidator.",
+  "TestArena is a 132x196 grey SmoothPlastic mechanics room: 28 parts with grates, rails, a low gap, climb walls and 24-stud perimeter walls. IsTestMap=true, 50,336 paint cells. It is also MatchConfig.Map.LobbyMapId (MatchConfig:146), so it loads at boot.",
+  "TestingMap is the user's own map: an enclosed 272x479 arena at y\u2248119 with 60-stud perimeter walls and a 3-stud cap on top (top 182.3). Each base is a closed room with a roof and 2 force-field gates. It has 6 cyan JumpBoost pads (40-stud launch, JumpPadConfig:55), 375 navy/yellow Plastic parts with 1,929 grid Decals, BotJumpMax 6.4 and MaxPlayers 20. It fails MapValidator: a PaintSurface Cylinder plus overlapping parts. This is the known red test 'TestingMap validates without errors'.",
+  "Base force fields are on all 3 maps (Shared.Maps.BaseFields, BaseFieldConfig; reference/base_forcefields/CHANGES.md). They stop shots for every team. They shelter victims in their own zone. Enemies are stopped by invisible client colliders (BaseFieldController:63-77) and the server fence. They also block paint and Super Jump landings. The panels are white ForceField parts with a striped Beam, the same for both teams. Spawn protection is these fields plus the 1.6 s SpawnProtected.",
+  "Hazards: Tidewater has a sea KillVolume with its top at -5.8, a visible sea plane, water notches and 4.2-stud railings. TestArena has a KillVolume at y -40, TestingMap one at y 97-110. Nothing enforces MapBounds for players; it is used only by the validator, nav, camera and match-end show. A map that fails MapCheck still loads (reference/new_map/PLAN.md \u00a78.5).",
+  "Lighting is one global Studio default for every map: ClockTime 14.5, Brightness 3, Atmosphere density 0.3, Bloom 1/24/2, SunRays 0.01, sky 6444884337 (Edit-mode read). No script sets ClockTime. MatchSettings.TimeOfDay ('Day', MatchConfig:165) is never applied. The ink VFX colours were tuned under this lighting (ShotVfxConfig:700, :1155).",
+  "The Super Jump stage map and minimap are generated from geometry (MapController, TurfRaster). The InkShot Teleporting map passed a live check on Test Arena only; Tidewater, gamepad and touch were not checked (memory teleport-inkshot-plan). Bots navigate all 3 maps through runtime NavGrids but never use jump pads (reference/map_bots/CHANGES.md 'Not done').",
+  "Blender art for Tidewater exists but is not installed. blender/export/Tidewater_{Level,Props,Backdrop}.fbx was exported at 3.5 studs/m (blender/tidewater_common.py:15), while the game uses 4 (MapConventions:45). Props alone are 204,844 triangles (blender/export/IMPORT_CHECK.md).",
+  "Workspace still holds 4 source models that ship and replicate in the live game: KoiCrate, Ivory_Squid_Rigged, Ivory_Arsenal_Library and InkBackpack. All are collidable, around (200, 0-48, 850). No runtime code references them; only comments do (CharacterVisualController.Puppet:94)."
+ ],
+ "findings": [
+  {
+   "id": "MAPS-1",
+   "kind": "fix",
+   "title": "Cap server size and team size per map (60-slot server, 8-player maps)",
+   "detail": "Players.MaxPlayers is still 60, while RotationConfig.MaxPlayers is 20. Rotation team growth ignores the map's MaxPlayers attribute: RotationMachine._roundBots uses self._config.MaxPlayers (RotationMachine:1353, RotationRules.TargetTeamSize:45-53). PickTeam then falls back to 'every team' once all teams are full (RotationRules:94-96). Tidewater and Test Arena are tagged MaxPlayers 8 but get 5v5 bots. With 20 testers they run 10v10, and with 60 up to 30v30. Fix: set Game Settings Max Players to the test size (20 or the agreed number). Add an optional per-map MaxTeamSize, or read MapService:GetMapInfo().MaxPlayers in _roundBots/PickTeam, and send overflow players to another server or hold them in the lobby. Re-tag Tidewater and Test Arena with their real capacity.",
+   "evidence": "Edit-mode read Players.MaxPlayers=60 / PreferredPlayers=60; RotationMachine:1353; RotationRules:45-53, 94-96; map attrs TidewaterPlaza/TestArena MaxPlayers=8; reference/live_audit_2026-10-12/FINDINGS.md item 2",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "A closed test usually sends everyone to one server at once. 30v30 on a 4v4 harbour or a 132x196 room is unplayable spawn chaos and a frame-rate collapse, which ruins the session and the feedback.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "Partly real, but the severe part of the claim is wrong.\n\nWhat holds up:\n- The server size is still 60. Edit-mode read: Players.MaxPlayers=60, PreferredPlayers=60, against RotationConfig.MaxPlayers=20.\n- The rotation never reads a map's MaxPlayers. RotationMachine._roundBots:1353, _reconcile:1429 and Deploy:1522 all pass self._config.MaxPlayers.\n- The map tags are stale. TidewaterPlaza and TestArena have MaxPlayers=8, so they run 5v5 bots and grow to 10v10.\n\nWhat is refuted:\n- \"With 60 players, up to 30v30\" (repeated from live_audit FINDINGS.md item 2) cannot happen. MatchMachine.AddParticipant:2606-2607 returns \"Full\" once the roster count reaches _rosterCapacity (MatchMachine:2337-2344).\n- That capacity is Mode.MaxPlayers. For TDM and CTF, Mode.MaxPlayers is RotationConfig.MaxPlayers (TeamDeathmatchMode:181, CaptureTheFlagMode:202), so a round is capped at 20 combatants.\n- The PickTeam fallback (RotationRules:94-96) only picks a team; it never gets past that cap. RotationMachine.Deploy:1550-1554 gets the refusal back.\n\nWhat actually happens with more than 20 humans:\n- Players 21 to 60 join the server, but every SPAWN press is refused. They see the 4 s notice \"The round is full\" (LobbyFlow:111) and stay in the lobby until a slot frees.\n- This is not a crash or a softlock, but those testers cannot play.\n\n\"10v10 with 20 testers\" is not a bug. It is the documented design: user decision Chat 39 in RotationConfig:17-19, also pinned by RotationRules.spec:39.\n\nFix (S effort):\n- The owner sets Game Settings > Places > Max Players to 20, or to an agreed size that matches RotationConfig.MaxPlayers. They have owed this since the 10-12 audit.\n- Optionally re-tag the maps, or add a per-map MaxTeamSize. Whether Tidewater/TestArena should cap below 10v10 is an owner design call (P2).\n\nPriority: P1, because a closed test with up to 20 concurrent testers is unaffected. It becomes P0 only if more than 20 testers will share one server.",
+    "corrected_evidence": "Players.MaxPlayers=60 / PreferredPlayers=60 (Edit-mode read); RotationConfig:87 MaxPlayers=20; RotationMachine:1353/1429/1522 use self._config.MaxPlayers (map attr ignored); ServerStorage.Maps TidewaterPlaza/TestArena MaxPlayers=8, TestingMap=20; MatchMachine._rosterCapacity:2337-2344 = Mode.MaxPlayers; TeamDeathmatchMode:181 and CaptureTheFlagMode:202 MaxPlayers = RotationConfig.MaxPlayers; MatchMachine.AddParticipant:2606-2607 returns 'Full' at 20, so the 30v30 claim is refuted; RotationMachine.Deploy:1550-1554 passes the refusal back; LobbyFlow:111 'The round is full' notice (4 s). Design 5v5 -> 10v10: RotationConfig:17-19, RotationRules.spec:36-39."
+   }
+  },
+  {
+   "id": "MAPS-2",
+   "kind": "fix",
+   "title": "TestingMap: perimeter wall cap and gate balconies reachable (out-of-play perch, spawn-camp)",
+   "detail": "From the raised jump pads (top 146.4, ~13 studs from the side walls), the 40-stud launch apex (186.4) clears the 3-stud perimeter cap (top 182.3). JumpPadConfig's own comment says 40 was chosen to clear 'a ledge 36'. Every TestingMap part also has PaintFaces Top/Front/Back/Left/Right with no WallSwimmable override, so squids can ink and swim up the 60-stud inner walls too. From the cap a player overlooks the whole map and can drop outside the arena. The upper decks at y 152-155 also run straight over each base gate (deck x -606..-514, z 226..256, about 33 studs above the gate opening at y 119-151), so a human can shoot down at players leaving the spawn. Bots never use pads, so only humans get there. My reading of the geometry; a playtest should confirm both spots. Fix: set WallSwimmable=false on the 5 perimeter wall parts and remove Top from their PaintFaces. Lower the raised pads' LaunchHeight attribute to about 30, or add a sloped or invisible lip on the cap. Extend each gate's force field up to the deck, or set the balcony edge back.",
+   "evidence": "Edit-mode geometry: raised pads at x -592.8 / -353.5 y 144.9; wall caps x -609..-606 / -340..-337 y 179.3..182.3; JumpPadConfig:52-55; PaintFaces attr on all 355 TestingMap parts; Keys.MapAttributes WallSwimmable (Keys:161, SurfaceMapping:840); reference/jump_pads/CHANGES.md (a ledge at 182, 16 studs to the side)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers find perches and spawn-camp spots within minutes. Bots can't answer them, so matches turn one-sided and the feedback becomes about exploits instead of the gameplay.",
+   "verdict": {
+    "real": true,
+    "confidence": "medium",
+    "corrected_priority": "P2",
+    "note": "Half right. The perimeter cap really is reachable, two ways, and nothing in the code stops a player standing on it. The balcony spawn-camp part is mostly wrong.\n\n1. From the pads: the raised pads (top 146.4, footprint x -600.3..-585.3) sit about 6 studs from the wall's inner face. The launch peak was measured live at 186.4, which clears the cap top at 182.3 by about 4 studs. The jump-pad author's own notes list \"a ledge at 182 (+36) 16 studs to the side\", and that ledge is the perimeter cap. JumpPadConfig:52-55 says 40 was picked to clear it.\n\n2. By wall swim: a deck at 167.3 (x -606.2..-570.3, z 31.7..85.5) runs right up to the wall. Wall faces are swimmable by default (SurfaceMapping:840), and none of the perimeter parts set WallSwimmable. So a squid can ink the wall above the deck, climb 15 studs, and ledge-pop onto the cap (WallSwim:121-134; PlayerConfig:300-309 sets ForwardCarry to 10).\n\n3. Nothing enforces bounds. MapBounds is non-colliding and is only read by the camera, bot navigation, the map validator and the match-end show. Grep finds no out-of-bounds check. The cap (x -609.2..-606.2) is inside MapBounds. A player who steps off the outside falls into the KillVolume (y 97..110.5) and dies, so it is a death, not a softlock.\n\n4. Landing on a 3-stud-wide cap is not proven. Air acceleration and the ledge-pop carry make overshooting likely unless the player steers back, so a playtest should confirm it.\n\nThe balcony claim is overstated. The balcony slab (y 152.3..155.3, z 226.1..256) sits right over the gate exit:\n- The lower gate opening (y 119.4..131.4) leads out under the 137.4 deck, which covers z 193.2..256.\n- The upper opening (y 137.4..149.4) leads onto that deck under the balcony.\n- So the balcony floor itself blocks the view of the gate. Players leaving can only be seen once they pass z 226, about 30 studs out. That is ordinary high ground, not a spawn camp.\n- No stairs or ramp to the roof showed up in the geometry scan. The only route spotted is climbing the perimeter wall, which the WallSwimmable fix also closes.\n- Raising the force field is not needed.\n\nWhy P2: TestingMap is in the live rotation as 10 v 10 (RotationConfig:72), so testers will play it. But the perch is exposed and other players can shoot back. Falling outside only kills the player. An accidental death needs the player to hold toward the wall during a launch, and pads face their decks. The fix is small (S) and worth folding into any map pass:\n- Set WallSwimmable=false on the perimeter wall and cap parts.\n- Set the raised pads' LaunchHeight to about 30 (the 167.3 deck needs +21).\n- Or add an invisible collider above the cap.\n\nSmall corrections: TestingMap has 375 BaseParts in total, and the gates are two stacked openings, not one opening from 119 to 151.",
+    "corrected_evidence": "Edit-mode geometry, read with read-only execute_luau on ServerStorage.Maps.TestingMap:\n- Raised pads: Interactables.JumpBoost parts at x -592.8 / -353.5, top 146.4, size 15x3x6.\n- Perimeter wall: x -609.2..-606.2, y 119.4..179.3. Cap: y 179.3..182.3 (mirrored at x -340..-337).\n- Deck next to the wall: x -606.2..-570.3, z 31.7..85.5, y 164.3..167.3.\n- Volumes.MapBounds: non-colliding, x -609.2..-337, y 112..275. Volumes.KillVolume: y 97..110.5, x -699..-247.3.\n- Balcony slab: x -606.2..-513.5, z 226.1..256, y 152.3..155.3. Outside deck: y 134.4..137.4, z 193.2..256.\n- Gate openings at z 256..259: y 119.4..131.4 and y 137.4..149.4.\n\nCode and notes:\n- ReplicatedStorage.Shared.Config.JumpPadConfig:52-55 (LaunchHeight 40, \"a ledge 36\").\n- reference/jump_pads/CHANGES.md: live apex 186.4; \"a ledge at 182 (+36) 16 studs to the side\"; \"Nothing is overhead\".\n- ReplicatedStorage.Shared.Paint.SurfaceMapping:840 (WallSwimmable defaults to true on wall faces). Perimeter parts carry only the PaintFaces attribute.\n- ReplicatedStorage.Shared.Movement.WallSwim:121-134 (LedgePop).\n- ReplicatedStorage.Shared.Config.PlayerConfig:282-317 (WallSwim, LedgePop ForwardCarry 10) and :136-147 (air control, Gravity 100).\n- grep for MapBounds finds only the camera, bot navigation, the map validator and MatchEndShow; no out-of-bounds kill.\n- ReplicatedStorage.Shared.Config.RotationConfig:72 (TestingMap in rotation, MinTeamSize 10).\n- ServerStorage.DevTools.MapBuilders.BaseForcefields:75-83 (bases are closed rooms with roofs; BaseZone ends at y 152.3)."
+   }
+  },
+  {
+   "id": "MAPS-3",
+   "kind": "fix",
+   "title": "TestingMap geometry cleanup: duplicates, z-fighting, PaintSurface cylinder, hidden paint faces",
+   "detail": "6 exact duplicate parts, including a full 3x60x266 wall at (-473,149,-179) and 5 parts at x\u2248-570..-600, z 30. 24 overlapping part pairs share a coplanar face (z-fight flicker and ink fighting on the same plane). The centre Cylinder (75x57x57 at -473,157,59) is tagged PaintSurface, but cylinders cannot show ink. All 355 parts list every side face as paintable, including the outer faces of the perimeter walls that nobody can reach, which inflates the paint grid. Fix: delete the duplicates, nudge or merge the overlaps, tag the cylinder NoPaint (or replace it with blocks), and drop unreachable faces from PaintFaces. Then rerun MapCheck so the suite's only red test goes green.",
+   "evidence": "Edit-mode scan of ServerStorage.Maps.TestingMap.Geometry (6 duplicates, 24 coplanar overlaps, Cylinder at -473.1,156.8,58.6); reference/map_bots/CHANGES.md (23 validator errors); reference/live_bugs_2026-10-12/CHANGES.md (suite's one failure)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Flickering walls and ink that vanishes on the centre piece look like rendering bugs. They also generate duplicate bug reports.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The facts in the claim check out, but the z-fight part is overstated. I ran read-only scans of ServerStorage.Maps.TestingMap.Geometry in Edit mode (355 BaseParts: 343 Part and 12 WedgePart).\n\nWhat is confirmed:\n- **Duplicates:** there are 6 exact duplicates (same class, size and CFrame). One is the 3x59.8x266.3 wall at (-473,149,-179). The other five sit at x -569..-602, z 30.18.\n- **Coplanar overlaps:** 24 pairs overlap and share a plane. 6 are the duplicates, 6 share a top and 12 share a side or bottom plane. MapValidator.GeometryRules:110-144 turns 22 of them into errors (12 ZFighting with TopSeparation 0.32, 10 SharedSidePlane).\n- **Cylinder:** it adds the 23rd error (PaintRules:67-75, Paint.UnsupportedShape). That matches the \"23 errors\" in reference/map_bots/CHANGES.md:58 and the suite's one failure, \"TestingMap validates without errors\" (TidewaterPlaza.spec:175-178; reference/live_bugs_2026-10-12/CHANGES.md:62-63).\n- **The cylinder takes no ink.** SurfaceMapping.ShapeOf:304-316 returns nil for a cylinder, and SurfaceMapping:773-780 then skips the part with a warning. This is not a small prop: it stands upright (RightVector 0,1,0), 56.8 studs across and 74.8 tall (y 119-194), in the middle of the map at (-473,59). It looks like the inkable geometry around it (same Br. yellowish green Plastic and textures), so shots that hit it leave nothing.\n- **PaintFaces:** all 355 parts list \"Top,Front,Back,Left,Right\". The four perimeter walls (59.8 tall, 478.7 and 266.3 long) offer about 89k stud\u00b2 of outer face. That alone is about 2.7M texels at High against a 4-page (4.19M texel) budget. Fully buried faces are dropped (SurfaceMapping:884-885), but these outer faces are not buried, so they push the atlas density down (AtlasLayout:17).\n- **In tester rotation:** TestingMap is a live map (RotationConfig:72, 10v10), so testers will play on it.\n\nWhat is overstated:\n- The z-fight flicker is probably not visible. Every overlapping pair has the same Plastic material and colour. 1,881 of the 1,893 textures tile at 2.992 studs, which matches the map's 2.9916-stud grid, so the patterns line up.\n- Live ink on both copies should also match. TurfGrid:11-14 paints every registered face within a splat's radius, so both get the same cells.\n- Ink could flicker in one case, not seen in game. GridRebuild:186 seeds edge noise per surface, so after a rejoin, resync or palette redraw the two copies get different ink edges. The biggest overlaps are two 5,549 stud\u00b2 base decks at y 137.4, around (-560,-109) and (-386,226).\n\nPriority: P1, narrowed. Before testers:\n- Trim PaintFaces on unreachable faces. This is the same fix as the paint-budget finding in tester_build/audit/DIGEST.md:495 (TestingMap density 0.242, faces left unplaced on Low), so merge the two rather than counting it twice.\n- Tag the cylinder NoPaint and give it a look that is clearly not inkable, or rebuild it from blocks.\n\nThe duplicate and overlap cleanup, and turning the suite green, is hygiene with little visible effect; P2 on its own. Effort is S overall: delete 6 parts, adjust 18 overlapping pairs, set one tag, then rerun the validator.",
+    "corrected_evidence": "- Duplicates and overlaps: an Edit-mode execute_luau scan found 6 exact duplicates, 6 overlaps with a shared top and 12 with a shared side or bottom plane. That gives 22 validator errors (GeometryRules:110-144), plus the cylinder's error (PaintRules:67-75), for 23 in total.\n- Cylinder skip: SurfaceMapping.ShapeOf:304-316 returns nil for a cylinder, and SurfaceMapping:773-780 skips the part.\n- Cylinder size and place: Size 74.8x56.8x56.8, RightVector (0,1,0), at (-473.1,156.8,58.6).\n- PaintFaces is \"Top,Front,Back,Left,Right\" on all 355 parts.\n- Atlas: PaintVisualConfig gives 4/2/1 pages of 1024\u00b2 and DensityShrink 0.92 (AtlasLayout:17). Perimeter outer faces come to about 89k stud\u00b2, roughly 2.7M of the 4.19M texels at High.\n- Map rotation: RotationConfig:72.\n- Ink copies: TurfGrid:11-14 paints every face within the splat radius. GridRebuild:186 seeds each surface separately, so ink may flicker only after a redraw.\n- Textures: 1,881 of 1,893 tile at 2.992 studs on the 2.9916-stud grid.\n- Suite and notes: reference/map_bots/CHANGES.md:58,89; reference/live_bugs_2026-10-12/CHANGES.md:62-63; the paint-budget finding in tester_build/audit/DIGEST.md:495."
+   }
+  },
+  {
+   "id": "MAPS-4",
+   "kind": "polish",
+   "title": "Take Test Arena out of the tester rotation (or turn it into a warm-up room)",
+   "detail": "Test Arena is a bare grey SmoothPlastic test room with sparse cover (4-6-stud blocks on an open 128x192 floor) and 'Test' in its name. It gets 5v5 bots and up to 10v10 with humans. It is offered in every vote because VoteOptions = 3 = all maps. Remove its RotationConfig.Maps entry for the test (keep it as LobbyMapId and an admin/practice map), or replace it with a second real map. With 2 maps, set VoteOptions to 2 or keep the repeats.",
+   "evidence": "RotationConfig:69-73, :82; ServerStorage.Maps.TestArena.Geometry (28 grey parts, IsTestMap=true); MatchConfig:146",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "First impressions shape feedback. A grey dev box in rotation makes testers rate the game as unfinished and distracts from the core loop the owner wants feedback on."
+  },
+  {
+   "id": "MAPS-5",
+   "kind": "polish",
+   "title": "Readable base force fields: team tint, hit and bump feedback, owned stripe texture",
+   "detail": "All panels are white ForceField parts with the same white stripe Beam for both teams. Enemies are stopped by an invisible client collider (BaseFieldController:63-77) with no flash, sound or message. A shot that hits a panel only shows the generic impact splat. The stripe texture 120664693107851 (48 beams) belongs to another account and refused anonymous access in the live audit, so live testers may not see the stripes at all. Fix: tint panels and beams in the owning team's ink at match start (own team faint, enemy solid). Add a ripple/flash plus a 'zap' SFX when an enemy bumps a panel or a shot hits it, and an optional 'ENEMY BASE' toast once per life. Re-upload the stripe under the game's owner.",
+   "evidence": "Edit-mode read: panel Color 1,1,1, beam texture rbxassetid://120664693107851 x48; BaseFieldController:63-77; reference/base_forcefields/CHANGES.md rule 1 ('nothing extra was added'); reference/live_audit_2026-10-12/FINDINGS.md 'Image ownership'",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "'Why can't I walk in or shoot him?' becomes a bug report. Clear team-coloured walls with feedback show it is a rule, not a glitch."
+  },
+  {
+   "id": "MAPS-6",
+   "kind": "fix",
+   "title": "Ink can be hidden by map decals (TestingMap grid decals share ZIndex with the ink)",
+   "detail": "The ink is drawn as one Texture per face (SurfaceCanvas:185-193) with the default ZIndex 1. TestingMap has 1,929 Decals (texture 112929180509646, Transparency 0.1, ZIndex 1) on every face of 361 parts. On a ZIndex tie Roblox does not define which draws on top, so the ink can render under a 90%-opaque grid. This is a guess from the data; check it in a TestingMap playtest. Fix: set texture.ZIndex = 2 (or higher) in SurfaceCanvas.CreateTexture, and raise the transparency of the TestingMap decals or remove them. The grid texture also belongs to another account (live audit), so live testers may see different walls than Studio does.",
+   "evidence": "SurfaceCanvas:185-193 (no ZIndex set); Edit-mode scan: 1,929 Decals Z1 Transparency 0.1 on TestingMap; reference/live_audit_2026-10-12/FINDINGS.md (112929180509646 owned by nightycode)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Ink you can't see breaks the core read of a Splatoon-style game: where you can swim and whose ground it is.",
+   "verdict": {
+    "real": true,
+    "confidence": "medium",
+    "corrected_priority": "P1",
+    "note": "The code side of the claim holds. Whether the ink actually shows under the grid is still unproven. SurfaceCanvas.CreateTexture:185-193 makes the \"InkPaint\" Texture without setting ZIndex, so it stays at the default 1. Nothing sets it afterwards: all three callers (RendererCore:1096, 1578 and 1817) ignore the returned Texture, and no script touches ZIndex on map textures or strips them.\n\nA read-only scan of TestingMap matches the counts in the claim. The objects are Texture instances, though, not Decals. All 1,929 have ZIndex 1, Transparency 0.1, Color3 white and rbxassetid://112929180509646. 1,893 of them sit on PaintSurface-tagged Geometry parts (355 parts, every face) and 36 on the JumpBoost pads. TestArena and TidewaterPlaza have no Textures at all, so only TestingMap is affected. TestingMap is in the tester rotation as the 10v10 map (RotationConfig:72), and StreamingEnabled is on, so InkPaint is rebuilt on every stream-in (RendererCore:1817). That means the draw order is never pinned down.\n\nRoblox orders Textures on a face only by ZIndex, so a tie gives no guaranteed winner. Several things make the visible impact likely mild:\n- InkPaint is created after the map's textures.\n- Many 10v10 TestingMap bot rounds have been run, and no note reports hidden ink.\n- The grid image's own alpha is unknown. If it is a lines-only grid, the worst case is faint grid lines over the ink, not hidden ink.\n\nSo this is not a P0. It is still worth a one-line hardening before testers: set texture.ZIndex = 2 (or 10) in SurfaceCanvas.CreateTexture. The other part of the proposed fix, raising the transparency of the map textures or removing them, becomes an owner art choice once ZIndex is set, not a fix.\n\nThe ownership point is confirmed: MarketplaceService:GetProductInfo gives Creator nightycode. The live audit says the asset refuses anonymous access, so live testers may see plain part colours where Studio shows the grid. That is a separate P2 cosmetic item.\n\nThis duplicates INK-2 in reference/tester_build/audit/DIGEST.md:498-500, so merge the two. The live audit's label for 112929180509646 (\"JumpBoost pad texture\") is incomplete: the same id covers almost every face of the map.",
+    "corrected_evidence": "SurfaceCanvas.CreateTexture:185-193 (Instance.new(\"Texture\") with no ZIndex, so the default 1). RendererCore:1096/1578/1817 (callers that never set ZIndex). Read-only execute_luau on ServerStorage.Maps.TestingMap: 1,929 Texture instances (not Decals), all with ZIndex 1, Transparency 0.1, Color3 ffffff and id 112929180509646. 1,893 sit on Geometry parts (355 PaintSurface parts, all six faces) and 36 on Interactables. TestArena and TidewaterPlaza have 0 Textures. workspace.StreamingEnabled is true. RotationConfig:72 (TestingMap in rotation, 10v10). GetProductInfo(112929180509646).Creator is nightycode. Duplicate of reference/tester_build/audit/DIGEST.md:498-500 (INK-2). Not checked in a playtest: which texture draws on top, and the grid image's alpha."
+   }
+  },
+  {
+   "id": "MAPS-7",
+   "kind": "polish",
+   "title": "Team-ink contrast on TestingMap's saturated navy and yellow surfaces",
+   "detail": "Team palettes rotate every match (MatchConfig RotateTeamPalettes, MatchMachine:3268-3274): Tangerine/Cobalt, Bubblegum/Mint, Lemon/Grape, Aqua/Cherry, Lime/Magenta. TestingMap is 254 parts of Navy (0,59,94) and 93 parts of olive-yellow (165,173,16). Cobalt (#2f5bff) ink on navy and Lemon (#f2e312) or Lime (#a6f01a) on olive-yellow will read poorly. Tidewater and Test Arena use the neutral light greys and sands INKWAVE expects. Fix: recolour the TestingMap floors and walls to light neutral greys and keep navy/yellow as trims, or exclude low-contrast palettes on this map.",
+   "evidence": "Edit-mode colour count TestingMap: 0,59,94 x254, 165,173,16 x93; TeamConfig:66-72; MatchMachine:3268-3274",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "If testers can't tell their ink from the floor, swimming, turf reading and 'who controls this area' all feel broken."
+  },
+  {
+   "id": "MAPS-8",
+   "kind": "fix",
+   "title": "Measure TestingMap paint and perf budget at 10v10 on a phone",
+   "detail": "TestingMap's paintable face area sums to ~802k studs\u00b2, against Tidewater's 148k (which registered 140,660 cells). That puts TestingMap at an estimated 0.5-0.75 M cells, over MapConventions.Budgets.MaxPaintCells 300,000 ('tuned for a 4v4 stage on phones'). The ink atlas has a fixed 4/2/1 pages of 1024\u00b2 (High/Medium/Low; phones default to Medium), so ink there is drawn about 2-3x coarser than on Tidewater. It can fall to the pooled-decal fallback below MinDensity 0.75. The map also runs 20 combatants, and the bot tick is already 14% over budget (map_bots notes). These are estimates. Run PaintRenderer DevBridge 'Stats', the TurfGrid log line, phone FPS and memory, and the join snapshot time in one 10v10 round. If it is over budget, trim the hidden faces (MAPS-3) or shrink the map, or use 7v7.",
+   "evidence": "Edit-mode face-area sum (TestingMap 801,889 vs TidewaterPlaza 148,432 studs\u00b2); console '[TurfGridService] registered 275 surfaces ... 140660 cells' (Tidewater); MapConventions:98-102; PaintVisualConfig:28-73; reference/map_bots/CHANGES.md (bot tick)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Phone and console testers hitting low FPS or blurry ink on one map will report the whole game as laggy.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "Confirmed. TestingMap's paint is about 2.3x over the map's own cell budget, and on a phone its ink is drawn about 2.5x coarser (linear) than on Tidewater. I checked this with a read-only Edit-mode re-run of the SurfaceMapping and AtlasLayout rules. Run on Tidewater, the same script gives 275 faces and 140,660 cells, exactly what its live log shows, so the method is sound.\n\nTwo parts of the claim are wrong:\n1. **Decal fallback.** Falling below MinDensity 0.75 does not switch the map to the pooled-decal fallback. That fallback only runs when AtlasLayout.pack returns nil (RendererCore:501-503). A face below MinDensity is put in 'Unplaced' instead (AtlasLayout.tryPack:249-251), gets a warning, and is never drawn (RendererCore:509-510). On Low quality (1 page), my simulation leaves about 830 of the roughly 970 faces unplaced at scale 0.242 (walls 0.73 texels/stud). Walls would show no ink while the server still paints them and players can still swim on them. That outcome is worse than a decal fallback.\n2. **Bot tick.** The bot tick is not \"14% over budget\". map_bots/CHANGES.md says it averages 3.4 ms (p95 4.5 ms) against a 4 ms budget, and 14% of ticks go over.\n\nOther points:\n- The atlas pages are fixed, so phone EditableImage memory (2 x 4 MB on Medium) does not grow with the map. The costs that do grow with the map are resolution, the client's SurfaceMapping.Build at map load (runs on the main thread, dead-cell probe over about 1,760 faces) and late-join snapshot and rebuild time.\n- The DevBridge 'Stats' command only exists in Studio (PaintRenderer.createDevBridge:273). On a real phone, measure with the Developer Console (memory, FPS) and the client log.\n- This item overlaps three existing findings: INK-1 (same resolution and Low-walls problem, with face and cell counts that leave buried faces in), INK-8 (snapshot and registration stalls) and BOTS-6 (10v10 load not measured live). Merge it into them rather than listing it separately.\n- It stays P1, not P0. Nothing crashes or softlocks: paint is visual-only here, and the rotation runs only TDM and CTF on this map.",
+    "corrected_evidence": "**Cell and face counts** (read-only execute_luau on ServerStorage.Maps, my estimates):\n- TidewaterPlaza: 275 faces, 140,660 cells. This matches the TurfGridService log exactly. Area is 91,550 floor/slope plus 49,338 wall studs\u00b2.\n- TestingMap: 355 PaintSurface parts and 1,762 candidate faces (Bottom already excluded by PaintFaces). Upper bound 797,817 cells (302k floor/slope, 494k wall).\n- After dropping fully buried faces (sampled dead-cell probe, SurfaceMapping.Build:884-886), about 967 faces and about 685k cells remain (about 602k of them live). The budgets are MaxPaintCells 300,000 and MaxPaintFaces 900 (MapConventions:98-102). The only budget check is a warning in MapValidator.PaintRules:174-179.\n\n**Atlas simulation** (copy of the AtlasLayout.tryPack algorithm, PagePadding 4, Shrink 0.92, MinDensity 0.75), floor/wall texels per stud:\n\n| Quality (pages) | TidewaterPlaza | TestingMap |\n|---|---|---|\n| High (4 pages) | 5.06 / 4.28 | 1.86 / 1.57 |\n| Medium (2 pages, phone default) | 2.97 / 2.64 | 1.19 / 1.05 |\n| Low (1 page) | 1.80 / 1.54 | 0.85 / 0.73 |\n\nOn Low, about 829 TestingMap faces are unplaced and never drawn.\n\n**Code references:**\n- Phone default and settings: PaintRenderer.deviceQuality:77-82 sets touch-only devices to Medium. The GraphicsQuality setting can select Low (resolveQuality:85-90).\n- Unplaced path: AtlasLayout.tryPack:249-251, RendererCore.buildLayout:501-511. The decal fallback only runs when pack returns nil.\n- Pages: PaintVisualConfig:28-73 (4/2/1 pages of 1024\u00b2, MinDensity 0.75 at :25).\n- Rotation: RotationConfig:72 runs TestingMap with TDM and CTF, MinTeamSize 10.\n- Bot tick: reference/map_bots/CHANGES.md:71 and :87-88 (avg 3.4 ms, p95 4.5 ms, 14% of ticks over the 4 ms budget).\n- Studio-only bridge: PaintRenderer:273 returns early outside Studio.\n- Overlapping findings: reference/tester_build/audit/DIGEST.md, INK-1 (line 494), INK-8 (line 522), BOTS-6 (line 33)."
+   }
+  },
+  {
+   "id": "MAPS-9",
+   "kind": "polish",
+   "title": "Verify the Super Jump map, minimap and spawns on Tidewater and TestingMap with all three input types",
+   "detail": "The InkShot Teleporting map (diorama camera, pins, tap-latch) passed live only on Test Arena; gamepad, touch and Tidewater were not checked. TestingMap is off-origin (y 119), with roofed bases and stacked decks, so the overhead camera framing and TurfRaster's top-down raster may hide floors or show base roofs. Run one round per map on PC, phone and gamepad. Check the map opens, frames the whole stage with the own base at the bottom, pins land on teammates, base pin 0 works, the minimap ink matches, and you spawn facing mid.",
+   "evidence": "memory teleport-inkshot-plan ('Gamepad, touch and Tidewater were not checked live'); MapController:27-44; console '[MapController] map layout TIDEWATER PLAZA: 200x352 px'",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Super Jump is a core comeback tool. A broken camera or unpickable pins on one map is a softlock-feeling moment."
+  },
+  {
+   "id": "MAPS-10",
+   "kind": "polish",
+   "title": "Jump pad feel: launch SFX/VFX, visible to others, landing hint",
+   "detail": "A pad launch only fires the normal jump (MovementController:629-647, Jumped:Fire(false)). There is no launch sound, ink burst or speed lines. Other players see nothing special, and nothing shows where the arc lands (the Beam is only a vertical column, JumpPadConfig:9-10). Add a 'boing/whoosh' plus ink geyser at the pad (local and replicated), a short trail while rising, and an idle pulse on the pad. Optionally add a faint arc or landing ring for the deck it serves.",
+   "evidence": "MovementController:629-647; JumpPadConfig:1-14; Edit-mode: pads are cyan Plastic with a Beam column (texture 9006027964)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A 40-stud launch with no feedback feels like a physics glitch. Clear audio and visuals make it read as a feature testers will use and talk about."
+  },
+  {
+   "id": "MAPS-11",
+   "kind": "add",
+   "title": "Map vote cards with a picture and the mode",
+   "detail": "Vote slots show only the map name and ink-splat voter tokens (MapVotingScreen:6-14). There is no thumbnail, and the mode is picked after the vote (RotationMachine._lockVote:882). Add a per-map thumbnail (Studio capture of an overhead shot, or a map attribute holding an image id), with size and team-size badges ('5v5', '10v10'). Show the mode once it is locked.",
+   "evidence": "MapVotingScreen:6-14; RotationMachine:867-908; grep 'Thumbnail' finds no map use",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Testers can't vote meaningfully between names like 'Testing Map' and 'Test Arena'. A picture also helps them name maps in their feedback."
+  },
+  {
+   "id": "MAPS-12",
+   "kind": "add",
+   "title": "Per-map lighting and sky preset (apply TimeOfDay)",
+   "detail": "Every map uses the same default Studio lighting and sky, nothing sets Lighting per map, and MatchSettings.TimeOfDay is parsed but never applied (MatchConfig:165; no ClockTime writes anywhere). Add a small client hook on MapLoaded that reads Lighting attributes from the map model (ClockTime, Ambient, Atmosphere, Sky id, ColorCorrection) and restores the lobby set on unload. Showroom.Scene already has capture/restore code to reuse. Constraint: ShotVfx paintTint was calibrated under Brightness 3 (ShotVfxConfig:700, :1155), so recheck ink colours per preset.",
+   "evidence": "Edit-mode Lighting read; grep ClockTime = none; MatchConfig:165; LobbyController.Showroom.Scene:87-251; ShotVfxConfig:700, :1155",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Distinct moods help testers tell maps apart and make the game feel finished, but this is not needed to test the gameplay."
+  },
+  {
+   "id": "MAPS-13",
+   "kind": "add",
+   "title": "Tidewater art pass from the existing Blender export (Decor only)",
+   "detail": "The Tidewater meshes (Level, Props, Backdrop) exist in blender/export but are not installed, so the map is still primitive blocks with lamps and palms on an empty sea and default sky. Re-export at 4 studs/m (tidewater_common.py:15 STUDS_PER_M = 3.5 does not match MapConventions.World.StudsPerMeter 4). Import into ServerStorage.Maps.TidewaterPlaza.Decor as non-colliding, non-query parts over the existing block colliders. Skip the setup script's Workspace collision, Terrain sea and SpawnLocation steps. Check the triangle and texture budget on phones (Props 204,844 tris) and keep MapCheck clean.",
+   "evidence": "blender/README.md; blender/tidewater_common.py:15; MapConventions:45; blender/export/IMPORT_CHECK.md; ServerStorage.Maps.TidewaterPlaza (0 MeshParts)",
+   "priority": "P2",
+   "effort": "L",
+   "why_testers": "Not needed for gameplay feedback, but one finished-looking map raises testers' perceived quality and engagement."
+  },
+  {
+   "id": "MAPS-14",
+   "kind": "polish",
+   "title": "Team-tinted spawn pads and base markers",
+   "detail": "Spawn pads are dark slabs (#2b2f3a / Black; TestingMap's are invisible) and the force fields are white, so nothing in the world says 'this is your base' or 'that is theirs'. At match start, tint the pads (a ring or glow) and the panel trims in each team's ink. The Blender export already has TintMask pads, flags and banners for when the art lands.",
+   "evidence": "Edit-mode Spawns colours (Black, TestingMap Transparency 1); MapKit:460; TestArena builder:241; blender/README.md (TintMask)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "New players orient faster ('push toward the magenta side') and are less likely to walk into the enemy field by mistake."
+  },
+  {
+   "id": "MAPS-15",
+   "kind": "add",
+   "title": "Map ambience loops",
+   "detail": "There is phase music (AudioController MusicDirector) but no environment sound: no sea, gulls or harbour on Tidewater, and no arena room tone on Test Arena or TestingMap. Add one quiet looping ambience per map on the SFX bus, started on MapLoaded and ducked under match call-outs (AudioController:StartLoop already supports loops and fades).",
+   "evidence": "grep 'ambience' = no matches; AudioController:18-23 (loops, music by phase)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Silence between shots makes maps feel empty. Cheap ambience makes the space feel alive."
+  },
+  {
+   "id": "MAPS-16",
+   "kind": "fix",
+   "title": "Move the leftover source models out of Workspace",
+   "detail": "KoiCrate, Ivory_Squid_Rigged, Ivory_Arsenal_Library and InkBackpack sit in Workspace, collidable and queryable, around (200, 0-48, 850). They replicate to every client in the live game and are referenced only by comments. Move them to ServerStorage (or a ReplicatedStorage asset folder if a client clones them).",
+   "evidence": "Edit-mode Workspace children; grep Ivory_Arsenal_Library: comments only (CharacterVisualController.Puppet:94, CharacterVisualConfig:366)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Saves memory and join time on phones and removes stray geometry that may show on the horizon."
+  },
+  {
+   "id": "MAPS-17",
+   "kind": "add",
+   "title": "Validate maps at load and report problems to admins",
+   "detail": "MapService.LoadMap never runs MapValidator (MapManager:208-238), so a map with errors (TestingMap today) loads silently. On LoadMap, run a cheap subset (spawn pads per team, kill-volume coverage, MapBounds) and log or warn admins on the dashboard. Keep it non-blocking.",
+   "evidence": "MapManager:208-238; reference/new_map/PLAN.md \u00a78.5",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Catches a broken map edit before a tester session instead of during it."
+  },
+  {
+   "id": "MAPS-18",
+   "kind": "polish",
+   "title": "Bots ignore TestingMap's jump pads and upper decks",
+   "detail": "NavGrid has no pad edges, so bots never reach the upper decks (y 152-183), which become human-only safe zones in bot rounds. Either add pad launch edges to NavBuilder (start at the pad, land on the deck along LookVector), or treat this as known and use pads only in human-heavy rounds.",
+   "evidence": "reference/map_bots/CHANGES.md 'Not done'; memory jump-pads ('Bots don't route over the pads')",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Bot rounds feel easy to cheese from above, which skews testers' balance feedback."
+  }
+ ],
+ "assets": [
+  {
+   "type": "VFX",
+   "name": "Force-field team tint + idle shimmer",
+   "trigger": "Always while a round is loaded; tinted at match start",
+   "look_or_sound": "Each base's panels glow faintly in the owning team's ink with slow vertical stripes; the enemy side is more opaque",
+   "today": "partial",
+   "evidence": "White ForceField panels + white stripe Beam (texture 120664693107851, owned by another account)",
+   "priority": "P1"
+  },
+  {
+   "type": "VFX",
+   "name": "Force-field hit ripple",
+   "trigger": "A shot, grenade or rocket hits a base panel",
+   "look_or_sound": "Hex or ink ripple ring spreading from the impact point in the panel's team ink, 0.3 s",
+   "today": "partial",
+   "evidence": "Only the generic ShotVfx impact splat plays (reference/base_forcefields/CHANGES.md rule 1)",
+   "priority": "P1"
+  },
+  {
+   "type": "SFX",
+   "name": "Force-field bump / shot-blocked zap",
+   "trigger": "Enemy walks or swims into a panel; a shot is stopped by a panel",
+   "look_or_sound": "Short electric 'bzzt' with a soft thud, pitched lower for shots",
+   "today": "missing",
+   "priority": "P1"
+  },
+  {
+   "type": "SFX",
+   "name": "Force-field hum",
+   "trigger": "Within ~20 studs of a base panel",
+   "look_or_sound": "Quiet looping energy hum, 3D, fading with distance",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "'Enemy base' toast",
+   "trigger": "First time per life an enemy is stopped by a field",
+   "look_or_sound": "Small call-out 'ENEMY BASE - can't enter' in the HUD's call-out style, 1.5 s",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "VFX",
+   "name": "Jump pad launch geyser",
+   "trigger": "A player is launched by a JumpBoost pad (seen by everyone)",
+   "look_or_sound": "Upward ink burst and two swirl rings at the pad in the jumper's ink, plus a short speed-line trail while rising",
+   "today": "missing",
+   "evidence": "MovementController:629-647 fires only Jumped",
+   "priority": "P1"
+  },
+  {
+   "type": "SFX",
+   "name": "Jump pad launch",
+   "trigger": "Pad launch",
+   "look_or_sound": "Springy 'boing' layered with an air whoosh, 3D for others",
+   "today": "placeholder",
+   "evidence": "Generic Jump sound through Jumped:Fire(false)",
+   "priority": "P1"
+  },
+  {
+   "type": "VFX",
+   "name": "Jump pad idle pulse",
+   "trigger": "Always",
+   "look_or_sound": "Cyan column pulses up every second; chevrons scroll upward",
+   "today": "partial",
+   "evidence": "Static Beam column (texture 9006027964, third-party)",
+   "priority": "P2"
+  },
+  {
+   "type": "Model",
+   "name": "Jump pad",
+   "trigger": "TestingMap Interactables.JumpBoost",
+   "look_or_sound": "Rounded launch plate with arrow decal and rim light instead of a cyan block",
+   "today": "placeholder",
+   "evidence": "15x3x6 cyan Plastic Part with the grid Texture",
+   "priority": "P2"
+  },
+  {
+   "type": "VFX",
+   "name": "Sea fall splash",
+   "trigger": "A combatant falls into Tidewater's sea",
+   "look_or_sound": "White water splash column and ripples at the sea plane, then the death goo",
+   "today": "partial",
+   "evidence": "Generic death flow; 'Splash' sample exists in AudioConfig:116 but no sea cue (guess)",
+   "priority": "P2"
+  },
+  {
+   "type": "SFX",
+   "name": "Sea fall splash",
+   "trigger": "Same as above",
+   "look_or_sound": "Heavy water plop",
+   "today": "partial",
+   "evidence": "AudioConfig Splash sample (impact_water) used for swimming only",
+   "priority": "P2"
+  },
+  {
+   "type": "Model",
+   "name": "Tidewater art meshes (level, props, backdrop)",
+   "trigger": "Tidewater Plaza rounds",
+   "look_or_sound": "Textured pier deck, TIDE SNACKS kiosk, containers, murals, bridge and hills backdrop",
+   "today": "partial",
+   "evidence": "blender/export/*.fbx at 3.5 studs/m, not installed; map is primitives",
+   "priority": "P2"
+  },
+  {
+   "type": "Model",
+   "name": "Test Arena / Testing Map art",
+   "trigger": "Their rounds",
+   "look_or_sound": "Neutral light floors with coloured trims; props for cover silhouettes",
+   "today": "placeholder",
+   "evidence": "Grey SmoothPlastic / navy+yellow Plastic with grid decals",
+   "priority": "P2"
+  },
+  {
+   "type": "Model",
+   "name": "Spawn pad with team ring",
+   "trigger": "Every spawn",
+   "look_or_sound": "Dark pad with a glowing ring in team ink; a short ink pop when someone spawns",
+   "today": "placeholder",
+   "evidence": "#2b2f3a / Black slabs; TestingMap pads invisible",
+   "priority": "P2"
+  },
+  {
+   "type": "Model",
+   "name": "CTF flag and flag stand",
+   "trigger": "Capture the Flag rounds",
+   "look_or_sound": "Team-ink banner on a pole over a base disc; rides the carrier's back",
+   "today": "placeholder",
+   "evidence": "ObjectiveService.FlagVisual: server-built primitive pole + banner + disc",
+   "priority": "P1"
+  },
+  {
+   "type": "UI",
+   "name": "Map vote thumbnails",
+   "trigger": "Map vote after results",
+   "look_or_sound": "Overhead picture per map card with team-size badge",
+   "today": "missing",
+   "evidence": "MapVotingScreen:6-14",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Vote tick + reveal",
+   "trigger": "Last 5 s of the vote, lock",
+   "look_or_sound": "Tick sounds, winner pops, others dim",
+   "today": "exists",
+   "evidence": "MapVotingScreen:10-11",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Stage map / minimap per map",
+   "trigger": "M / TAB / corner minimap",
+   "look_or_sound": "Generated overhead turf raster with pins",
+   "today": "exists",
+   "evidence": "MapController, TurfRaster; only Test Arena verified live",
+   "priority": "P1"
+  },
+  {
+   "type": "UI",
+   "name": "Map title card on first deploy",
+   "trigger": "First deploy into a round on a map",
+   "look_or_sound": "Map name + mode + arrow toward enemy base for 2 s",
+   "today": "partial",
+   "evidence": "GET READY wipe shows the Catalog name (reference/new_map/PLAN.md \u00a76)",
+   "priority": "P2"
+  },
+  {
+   "type": "Music",
+   "name": "Map ambience loops",
+   "trigger": "While a map is loaded",
+   "look_or_sound": "Tidewater: waves, gulls, harbour bell; arenas: low room tone and distant crowd",
+   "today": "missing",
+   "evidence": "No ambience cues (grep)",
+   "priority": "P2"
+  },
+  {
+   "type": "Music",
+   "name": "Phase music",
+   "trigger": "Lobby / match phases",
+   "look_or_sound": "Calm lobby track, match tracks, round-end sting",
+   "today": "exists",
+   "evidence": "AudioController MusicDirector (AudioController:22-23)",
+   "priority": "P2"
+  },
+  {
+   "type": "Other",
+   "name": "Per-map lighting + sky preset",
+   "trigger": "MapLoaded",
+   "look_or_sound": "Tidewater sunny harbour (warm sun, blue sky, light haze); arenas neutral bright",
+   "today": "missing",
+   "evidence": "Global default Lighting; TimeOfDay unused",
+   "priority": "P2"
+  },
+  {
+   "type": "Model",
+   "name": "Lobby plate",
+   "trigger": "Players in the lobby",
+   "look_or_sound": "Round walkable plate with stair, ramp, pillars and ink splats",
+   "today": "exists",
+   "evidence": "LobbyPlateService.PlateBuilder:1-16 (procedural SmoothPlastic)",
+   "priority": "P2"
+  },
+  {
+   "type": "VFX",
+   "name": "Sea surface",
+   "trigger": "Tidewater",
+   "look_or_sound": "Glass plane at -6.7, transparency 0.2; could gain gentle wave texture scroll",
+   "today": "partial",
+   "evidence": "Decor.SeaSurface 2048x2048 Glass",
+   "priority": "P2"
+  }
+ ],
+ "questions": [
+  "Which maps go to testers: Tidewater only, Tidewater + a cleaned-up TestingMap, or all three including the grey Test Arena?",
+  "How many testers per server, and what team size per map (Tidewater was designed for 4v4; today it gets 5v5 bots and up to 10v10 or more)? Should Game Settings Max Players drop from 60 to 20 or your test size?",
+  "On TestingMap, are the perimeter wall tops and the decks above the base gates meant to be reachable (by jump pads and wall-swimming)? Or should they be blocked?",
+  "Should TestingMap keep its navy/yellow colours and grid decals, or move to neutral light surfaces so every team ink reads clearly?",
+  "Do you want the Tidewater Blender art installed before the test (it needs a re-export at 4 studs/m, multi-day), or after gameplay feedback?",
+  "Rename 'Test Arena' / 'Testing Map' to real map names for testers? If so, which names?",
+  "Per-map lighting moods (sunny harbour, etc.) now or later? Note that ink VFX colours were tuned under the current lighting and would need a recheck.",
+  "Round length for testers: keep 10-minute rounds to 100 splats / 10 captures, or shorten them so testers see more maps per session?"
+ ]
+}

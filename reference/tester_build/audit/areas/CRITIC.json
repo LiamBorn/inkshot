@@ -1,0 +1,352 @@
+{
+ "area": "CRITIC",
+ "now": [
+  "Settings already cover a lot: separate mouse, gamepad and touch sensitivity, InvertY, FOV 65-100, hold/toggle for squid and aim, aim assist, Camera Shake 0-1, six volume buses, crosshair look, Graphics, Show FPS and Colour-Blind Inks (ReplicatedStorage.Shared.Config.SettingsConfig:31-66). There is no vibration, flash-reduction, HUD-size or captions option.",
+  "Colour-blind support is thorough. InkPalette overrides every replicated team and owner colour on the client, so paint, HUD, FX and outlines all follow the Sun/Sea palette (Client.Rendering.PaintRenderer.InkPalette:3-21, CharacterVisualController.TeamOutline:21-50). Separately, the game deliberately ignores Roblox's Reduce Motion setting (the HonorReducedMotion switch is off; UiFx:216-219, ReplicatedFirst.LoadingScreen:699-702).",
+  "Game-feel hooks already exist: camera recoil kick (CameraController:643), trauma shake scaled by the setting, FOV punch on a kill, hit punch on heavy hits, kill flash and hurt pulse (Shared.Config.FXConfig:686-707). There is no hit-stop and no rumble or haptics: HapticService is never used.",
+  "Input recovery is in place. Focus loss, typing in a text box and opening the Roblox menu release all held keys, and gamepad disconnects are handled (Controllers.InputController:476-487). Roblox's Esc-menu 'Reset Character' is not handled anywhere (no ResetButtonCallback and no Humanoid.Died listener).",
+  "The death cam follows the killer, and the InkShot death card shows the killer's gun and live HP (CameraController:549, MatchHud.Screens.SplattedScreenV2:24).",
+  "Team pick is friends first: players who followed someone into the server, are in a party together, or are Roblox friends join the same team, up to the team size (RotationService.RotationRules:69-104, RotationService.FriendLinks:6-15). Admin tools to run a session exist: announce, bots 0-8, startround/endround, team, spectate, map, mode, shutdown, resetdata (AdminService.Commands).",
+  "Server-side soak tooling exists (Tests.QA.Scenario.MatchSoak, BotSoak, DevTools.Perf.SoakProbe), and the client has PerfCapture through DiagnosticsController. Profile data uses session locking, autosave and saves on shutdown (DataService.ProfileManager, DataConfig:75-96).",
+  "Platform facts read in Studio: the place is group-owned (GameId 10768615314), StreamingEnabled is on, and Players.MaxPlayers is 60. TextChatService runs with only its default channels: there are no Roblox Team instances and ChannelTabs are off. VoiceChatService.EnableDefaultVoice and HttpService.HttpEnabled are both true.",
+  "A build label 'v<PlaceVersion> (BETA) \u2022 country \u2022 ping' shows on the HUD, in Settings and on the stage map (MatchHud.Screens.GameplayHUDNew:2163, Menus.Screens.SettingsInkShot:1956). All 1,007 text labels in the 21 live screens have AutoLocalize = true.",
+  "No playtest brief, tester script, known-issues list or survey exists anywhere in the project. The only hits are feature PLAN files; reference/tester_build holds just audit/, preview/, sfx/, tools/ and videos/."
+ ],
+ "findings": [
+  {
+   "id": "CRITIC-1",
+   "kind": "add",
+   "title": "Write the playtest brief, tester script and session run-sheet",
+   "detail": "Nothing says what this test should answer or how a session runs. Write one short doc plus an in-game 'today's tasks' list. (a) 4-6 test questions, each with how it is measured (a telemetry event from TESTER-4, a survey item, or observation). Examples: does a new player learn swim-to-refill within 2 rounds; how does time-to-kill feel per gun; do phones hold 30+ FPS on TestingMap 10v10; is CTF understood. (b) The script for each session: join, first-play card, one round vs Chill/Fresh bots, one humans-only round (admin `bots 0`), try all 7 weapons (TESTER-8), one CTF round, one Super Jump, leave with L, then a 5-6 question survey. (c) Staff run-sheet. Roles: a host using the admin dashboard (announce, spectate, startround/endround, bots, team); a note-taker who watches one first-timer for 10 minutes without helping; a triager. Before: publish the frozen build (NOTES-14), set server size, check the version line, have the kill-switch sheet ready (CRITIC-5), confirm platform settings (CRITIC-13). After: export telemetry and feedback, triage, update known issues (CRITIC-2). (d) Schedule and devices: 45-60 minute sessions in one time slot with at least 6 humans so PvP happens. Device matrix with pass bars: low and mid Windows PC, Mac trackpad, iPhone, low-end Android (3-4 GB), iPad, Xbox and PS pads on PC, and real consoles only if enabled. (e) Exit criteria for the next phase, e.g. zero softlocks over N sessions, no crashes, median session length, survey score.",
+   "evidence": "No playtest plan or known-issues doc in /Users/liamsantos/Roblox Splatoon: a grep for 'known issues', 'test script', 'survey' and 'playtest plan' hits only feature PLAN.md files. /Users/liamsantos/Roblox Splatoon/reference/tester_build holds only audit/, preview/, sfx/, tools/ and videos/. The admin commands needed to drive a session exist: ServerScriptService.Server.Services.AdminService.Commands (announce, bots, startround, endround, spectate, team, map, mode, shutdown).",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Without it testers wander, staff can't compare sessions, and the telemetry and feedback tools built elsewhere have no questions to answer."
+  },
+  {
+   "id": "CRITIC-2",
+   "kind": "add",
+   "title": "Known-issues list and per-build notes testers can see",
+   "detail": "Keep a short Known Issues + What's New list for each published version. The HUD already shows v<PlaceVersion> (BETA). Pin the list in the tester channel and show it in game (a lobby card or Settings > About); use the announce banner for hotfix notices. Every bug report carries the version (TESTER-3), so the triager can close duplicates and confirm fixes by build. Seed the list with problems already known (TestingMap geometry, SOON slots, placeholder sounds, Turf War absent) so testers don't spend time reporting them.",
+   "evidence": "Version line exists: StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayHUDNew:2163 and Menus.Screens.SettingsInkShot:1956 ('v<PlaceVersion> (BETA)'). No known-issues or what's-new UI or doc found by grep. ServerScriptService.Server.Services.AdminService.Commands.announce exists for in-session notices.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers stop re-reporting known problems and look for new ones, and the team can tell which build each report came from."
+  },
+  {
+   "id": "CRITIC-3",
+   "kind": "fix",
+   "title": "Testers who join through the host all land on one team (humans vs bots, no PvP)",
+   "detail": "When a human deploys, the team pick looks first for the team holding the most of their 'friends', up to the target team size (5, or 10 on TestingMap). FriendLinks counts anyone who followed another player into the server (Player.FollowUserId), shares a Roblox party, came in with the same teleport, or is a Roblox friend. 'Came together' links chain: C followed B who followed A, so all three count. In a closed test where everyone clicks 'Join' on the host's profile, or the testers are friends with each other, every human stacks on one team against bots until it is full. Add a playtest switch, on by default for tester sessions, that ignores friend links and alternates humans across teams. It could be a RotationService attribute (e.g. BalanceHumans) or an admin `teams split` command. Keep friends-first as an option. Until then the host can move people with the admin `team` command.",
+   "evidence": "ServerScriptService.Server.Services.RotationService.RotationRules:69-104 (pickBefore puts friends first; the humanCap is the target team size). RotationService.FriendLinks:6-15 (FollowUserId, PartyId, GetJoinData Members and Roblox friends; chained 'came together' groups). Team sizes MinTeamSize 5 / TestingMap 10 (audit DIGEST BOTS 'now').",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "PvP balance, hit registration between humans and netcode can only be tested when humans actually fight each other."
+  },
+  {
+   "id": "CRITIC-4",
+   "kind": "fix",
+   "title": "Roblox menu 'Reset Character' is not handled (possible softlock)",
+   "detail": "The game never sets StarterGui:SetCore('ResetButtonCallback') and never listens for Humanoid.Died. Players.CharacterAutoLoads is off at runtime, so Roblox will not respawn a reset character. Health lives in DamageService, not the Humanoid, so a reset doesn't count as an elimination either. What actually happens is unverified. The hidden gameplay rig (Humanoid neutralised, BreakJointsOnDeath left at its default of true) may fall apart or freeze while the server still counts the player as alive. Roblox players press Reset by habit when stuck, and the notes already list stuck spots. Fix: in client boot, set ResetButtonCallback to a BindableEvent that asks the server for a self-splat (no kill credit, normal respawn timer, a cooldown, refused where unsafe), or pass false to grey the button out. Live-test a reset mid-round, in the lobby, during a Super Jump and while carrying the flag.",
+   "evidence": "script_grep found no 'ResetButtonCallback', no 'SetCore(' and no '.Died:Connect' / 'Humanoid.Died' anywhere. ServerScriptService.Server.Services.RespawnService:16-17,104 (CharacterAutoLoads = false at runtime). ReplicatedStorage.Shared.Movement.CharacterRig:24-27,197-200 (hidden gameplay character; EvaluateStateMachine = false). BreakJointsOnDeath = false is only set in AvatarService.TemplateBuilder:187, LobbyPlateService.Walker:87 and CharacterVisualController.AvatarKid:167. The outcome needs a live check (PLAUSIBLE).",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A tester who presses Reset could stay stuck for the rest of the round, with leaving the game as the only way out."
+  },
+  {
+   "id": "CRITIC-5",
+   "kind": "add",
+   "title": "Live kill switches and a rollback sheet for the test",
+   "detail": "Almost every recent feature has a rollback switch, but each one is a Studio attribute (Enabled = false, Layout / Version / Style = V1, HonorReducedMotion, MotionStyle, CrosshairStyle, CameraStyle...). Turning one off mid-session means edit, publish and migrate servers. Write a one-page sheet of every switch: name, instance path, what it reverts, and the risk. Add an admin `flag <name> <value>` command limited to a whitelist of safe switches. Use MessagingService so every tester server flips together, and a replicated attribute that clients read for client-side switches. Also note how to revert a bad publish from the place's Version History.",
+   "evidence": "AdminService.Commands has 60+ commands but no flag or feature toggle (search_game_tree). No FeatureFlag/LiveConfig module exists (script_search). Rollback switches are listed as attributes across the memory notes, e.g. MatchEndConfig.Enabled, MotionStyle 'Goo', LoadingScreen Style V1, EquipScreen Version, GameplayHUD Layout, CrosshairStyle = Classic, LobbyWalk CameraStyle = Orbit (/Users/liamsantos/.claude/projects/-Users-liamsantos-Roblox-Splatoon/memory/MEMORY.md).",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "If a new screen or effect breaks during a session, the host can switch it off in seconds instead of ending the session for a republish."
+  },
+  {
+   "id": "CRITIC-6",
+   "kind": "add",
+   "title": "No controller rumble or phone haptics",
+   "detail": "HapticService is never used. Add a small client Haptics module with short profiles. Fire: a light tick per shot for automatics, stronger for Shotgun, Sniper and RPG. Hit taken: scaled by damage, the same rule as the HeavyHit shake. Also: kill confirm (double pulse), splatted, nearby explosion, landing from a jump pad or Super Jump, special ready. Use HapticService:SetMotor (Large/Small) after IsVibrationSupported on gamepads, and the same API on phones where supported. Add a Vibration setting next to Camera Shake (default on for gamepad) and scale every profile by it.",
+   "evidence": "script_grep 'HapticService' finds no matches. ReplicatedStorage.Shared.Config.SettingsConfig:31-66 has CameraShake but no vibration field. The events to hook into already exist: ReplicatedStorage.Shared.Config.FXConfig:686-697 (HeavyHit, Splatted, KillPunch, HitPunch).",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Controller testers expect rumble in a shooter; it makes hits, kills and damage taken readable without looking at the screen."
+  },
+  {
+   "id": "CRITIC-7",
+   "kind": "polish",
+   "title": "Hit-stop on heavy hits and a near-miss whiz for incoming fire",
+   "detail": "(a) Add a 40-70 ms hit-stop on Quick Melee hits and the Tidal Slam landing: hold the local puppet's animation and the camera follow, not the simulation. On a kill, freeze the victim's puppet for 1-2 frames. This gives the heavy actions weight. (b) When an enemy round passes within about 3 studs of the camera, play a short whiz or crack, panned to the side it passed. Players then know they are under fire before the damage arc shows. Pair it with the near-miss streak VFX already on the WEAPONS asset list. Also check that enemy gunfire is louder or more distinct than ally gunfire at the same distance (unverified).",
+   "evidence": "script_grep finds nothing for 'HitStop', 'hitstop', 'Whiz' or 'Flyby'. WEAPONS assets list 'VFX: Near-miss streak (missing)', which covers the visual only. FXConfig.Shake (ReplicatedStorage.Shared.Config.FXConfig:686-697) moves the camera only.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers judge feel in the first minutes, and these are cheap cues that make fights easier to read."
+  },
+  {
+   "id": "CRITIC-8",
+   "kind": "polish",
+   "title": "Accessibility beyond colour-blind inks: screen effects, HUD size, sound cues",
+   "detail": "Colour-blind inks are well covered. Missing: (1) The game ignores Roblox's Reduce Motion everywhere (HonorReducedMotion off), and Camera Shake is the only in-game replacement. Splat wipes, kill flash, GO pop, screen goo and drips can't be calmed. Add a 'Reduce screen effects / flashing' toggle that also covers the FOV pulses in MOVE-8. (2) No HUD or text size option: the HUD scale comes from the screen size alone. Add a HUD Scale slider (about 0.85-1.25) for small phones and TVs. (3) No sound visualisation for audio-only cues (enemy footsteps, grenade beep, off-screen flag stingers). Offer optional direction pips. (4) Check the team palettes for red-green colour blindness. BubblegumMint (#ff3f9e vs #18d48c) is my guess for the weakest pair; verify it with a CVD simulator and consider dropping it for the test. Mention COLOUR-BLIND INKS on the first-play card, since it is off by default. Subtitles only become necessary if the AUDIO-19 announcer is built.",
+   "evidence": "StarterPlayer.StarterPlayerScripts.Client.UI.UiFx:216-219 and ReplicatedFirst.LoadingScreen:699-702 (HonorReducedMotion switch, off since 2026-10-12; memory live-reduce-motion.md). ReplicatedStorage.Shared.Config.SettingsConfig:31-66 has no flash, HUD-scale or caption field. Client.Controllers.MobileController:297 calls HudLayout.computeScale(size) with no user factor. ReplicatedStorage.Shared.Config.TeamConfig:66-72 (palettes) and :74 (ColorblindPalette); PaintRenderer.InkPalette:3-21.",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Some testers will be sensitive to motion or flashing, or play on small phones or TVs; without options they quit early and their feedback is lost."
+  },
+  {
+   "id": "CRITIC-9",
+   "kind": "add",
+   "title": "Team communication: no team chat and no quick signals",
+   "detail": "Teams are custom and no Roblox Team instances exist, so TextChatService never creates team channels; ChannelTabs are off and all chat goes to everyone. There is no quick signal ('This way!', 'Need help', 'Booyah', or a ping on a spot), so teammates on phone or gamepad can't communicate at all. Add: (1) a team TextChannel per team, created on the server with members from TeamService, reached with a /t prefix or a tab; (2) a 4-option signal on a key, d-pad up and a touch button that shows a marker over the sender, a minimap ping and a sound for teammates, with a rate limit. Also decide on spatial voice: VoiceChatService.EnableDefaultVoice is on, so nearby enemies hear you. Check where bubble chat and voice attach on the hidden gameplay character (unverified).",
+   "evidence": "Read-only execute_luau: Teams has 0 children; TextChatService.CreateDefaultTextChannels = true; ChannelTabsConfiguration.Enabled = false; ChatWindowConfiguration.Enabled = true; VoiceChatService.EnableDefaultVoice = true. script_grep finds no 'Instance.new(\"Team\")', 'TextChannel', 'QuickChat', 'VoiceChat' or 'BubbleChat'. ReplicatedStorage.Shared.Movement.CharacterRig:26 (gameplay character hidden; the visible avatar is a client puppet).",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Team modes, CTF above all, depend on coordination, and pad and phone testers currently have no way to coordinate."
+  },
+  {
+   "id": "CRITIC-10",
+   "kind": "fix",
+   "title": "Roblox auto-translation can rewrite every live label, including player names",
+   "detail": "All 1,007 text labels in the 21 live screens have AutoLocalize = true. If automatic translation is on for the experience (Creator Hub > Localization), non-English testers get machine-translated text squeezed into Figma-fitted boxes (FitLine labels, keycaps). Captured player names in the kill feed, scoreboard and death card can be 'translated' too. For a gameplay test, either turn automatic translation off (English-only test) or set AutoLocalize = false on name, number and keycap labels and on runtime-built screens.",
+   "evidence": "Read-only execute_luau count over StarterGui.UI, excluding Drafts: 3,384 GuiBase2d, all AutoLocalize = true, including all 1,007 TextLabels/TextButtons (e.g. GameplayHUDScreen 180, Top5PlayersScreen 130, EquipScreen 123). The Creator Hub localization setting can't be read from Studio.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Garbled or overflowing text and renamed players make testers report layout bugs that aren't really there."
+  },
+  {
+   "id": "CRITIC-11",
+   "kind": "add",
+   "title": "Client long-session soak on phone and PC",
+   "detail": "Server soaks exist, but nobody has played 5-6 rounds back to back on one client. Run DiagnosticsController/PerfCapture on a low-end Android, an iPhone and a PC through 5+ rounds, including lobby returns, deaths, a crate, and opening and closing Settings. Log per round: client memory, instance count, Lua heap, FPS p50/p95, and on phones the FPS after 20-30 minutes (heat throttling). Fail if memory grows more than about 10% per round or FPS drops more than 20% by round 5. Look for screens rebound each round, VFX pools, paint textures and sound voices that are never released.",
+   "evidence": "Only server-side soaks exist: ServerStorage.Tests.QA.Scenario.MatchSoak.spec:3-15, ServerStorage.Tests.QA.Scenario.BotSoak.spec:3-13, ServerStorage.DevTools.Perf.SoakProbe:3-19. Client capture exists but has no soak: ReplicatedStorage.Shared.Diagnostics.PerfCapture:3-6 (used by DiagnosticsController). Client.Rendering.PaintRenderer:268-287 samples ClientMemoryMb only in its stats.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers play for 30-60 minutes; a slow client leak or phone throttling turns the last matches into a slideshow and spoils the feedback."
+  },
+  {
+   "id": "CRITIC-12",
+   "kind": "fix",
+   "title": "New mock-up assets must belong to the group, and audio needs moderation lead time",
+   "detail": "The experience is group-owned. Images, meshes and sounds uploaded under a personal account play in Studio for the owner but can fail with 'no permission' on live servers; this already happened with the VFX pack. Upload every new SFX, VFX texture and model for the tester build under the group, or grant this universe permission. That includes the planned mock-ups and the generated bank in reference/tester_build/sfx/bank. Verify them on a published server with ContentProvider:PreloadAsync statuses, using a small audit script that lists every rbxassetid in AudioConfig, FXConfig and ShotVfxConfig with its load status. Allow time for audio moderation and the monthly audio upload quota.",
+   "evidence": "execute_luau: game.CreatorType = Group, GameId 10768615314. Memory shot-vfx.md:25-38 (pack textures failed with 'no permission' in the group game and loaded only in Studio). Memory figma-to-roblox-import.md:13 (WIP is group-owned, group 342089293). /Users/liamsantos/Roblox Splatoon/reference/tester_build/sfx/bank holds about 40 generated .wav files waiting to be uploaded.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Sounds or textures missing on the live server look like broken features to testers, even though they worked in Studio."
+  },
+  {
+   "id": "CRITIC-13",
+   "kind": "add",
+   "title": "Roblox-side release checklist for the tester build",
+   "detail": "Settings that live in Creator Hub, not in the place, decide whether testers can get in and play together. (1) Maturity & Compliance Questionnaire: Roblox restricts unrated experiences. Check the status on Creator Hub; if the experience is unrated, outside testers may not be able to join at all. (2) Devices: enable Computer, Phone and Tablet, and Console only if console testing is planned (console also needs the maturity label). (3) Access: private, friends or group-role access for testers (TESTER-1), plus a private server link or a 'join the host' instruction so everyone lands in one server (with MaxPlayers at 20). (4) A description and thumbnail that say 'closed playtest' and explain how to report, and a Discord social link for feedback, since off-platform links are only allowed through the experience's social links. (5) A decision on voice chat. (6) HttpEnabled is true: confirm only server code uses it and nothing sends player data out. Record the final settings in the run-sheet.",
+   "evidence": "execute_luau: game.CreatorType = Group, GameId 10768615314, PlaceId 116196356143708, Players.MaxPlayers = 60, HttpService.HttpEnabled = true, VoiceChatService.EnableDefaultVoice = true. Creator Hub settings (questionnaire, devices, access, server fill) can't be read from Studio, so they are unverified.",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "A missing questionnaire or device toggle can stop testers joining at all, and testers spread over several servers never meet each other."
+  },
+  {
+   "id": "CRITIC-14",
+   "kind": "polish",
+   "title": "Mark staff-altered rounds in telemetry",
+   "detail": "Admin powers change outcomes: god, oneshot, infink, infspecial, speed, firerate, autoaim, explosive, bigink, fastrespawn, bots overrides and pausetimer. Tag every telemetry record (match, weapon and kill events from TESTER-4 / WEAPONS-8) with altered = true when any power or rotation override was active in that round, and leave those rounds out of balance numbers by default.",
+   "evidence": "ServerScriptService.Server.Services.AdminService.Commands has god, oneshot, infink, infspecial, speed, firerate, autoaim, explosive, bigink, fastrespawn, bots and pausetimer. AdminService.Audit keeps the last 200 actions per server (AdminService.AdminConfig:12-15, 41-42), but nothing links them to match records.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "The host will use admin tools during sessions; without a tag, one god-mode round skews weapon and K/D data."
+  }
+ ],
+ "assets": [
+  {
+   "type": "UI",
+   "name": "Known issues / What's new card",
+   "trigger": "Opened from the lobby or Settings > About; pops once after each new publish",
+   "look_or_sound": "Short list headed with the version (v<PlaceVersion> BETA): 3-6 known issues and 3-6 changes, plus a 'Report a bug' button linking to the TESTER-3 panel",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No known-issues UI found by grep; version line exists in GameplayHUDNew:2163"
+  },
+  {
+   "type": "Other",
+   "name": "Playtest brief, tester script and staff run-sheet",
+   "trigger": "Before, during and after each tester session",
+   "look_or_sound": "One doc: test questions and how each is measured, session script, staff roles, schedule, device matrix with pass bars, exit criteria, survey questions",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "None in /Users/liamsantos/Roblox Splatoon (grep)"
+  },
+  {
+   "type": "Other",
+   "name": "Post-session survey (external form through the Discord social link)",
+   "trigger": "End of each session; linked from the run-sheet and the experience's social link",
+   "look_or_sound": "5-6 questions: fun 1-5, what confused you, best and worst weapon, device, a time-to-kill feel scale, would you play again",
+   "today": "missing",
+   "priority": "P1"
+  },
+  {
+   "type": "Other",
+   "name": "Controller rumble profiles",
+   "trigger": "Fire (per shot, by gun class), hit taken (scaled by damage), kill confirm, splatted, nearby explosion, jump-pad or Super Jump landing, special ready",
+   "look_or_sound": "Short motor pulses: light ticks for automatics, a 120 ms heavy pulse for Shotgun/Sniper/RPG, a double pulse on a kill, a long low rumble when splatted",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "HapticService unused (script_grep)"
+  },
+  {
+   "type": "Other",
+   "name": "Phone haptic taps",
+   "trigger": "Kill confirm, hit taken, splatted, special ready (devices that support vibration)",
+   "look_or_sound": "Single short taps; a double tap on a kill",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Vibration setting row",
+   "trigger": "Settings > Controls, next to Camera Shake",
+   "look_or_sound": "On/off toggle plus a 0-100% strength slider, default on for gamepad",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "SettingsConfig:31-66"
+  },
+  {
+   "type": "Animation",
+   "name": "Hit-stop micro freeze",
+   "trigger": "Quick Melee hit, Tidal Slam landing, the victim's puppet on a kill",
+   "look_or_sound": "40-70 ms hold on the local puppet's animation and the camera follow (simulation keeps running); 1-2 frame freeze on the victim before the goo burst",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "SFX",
+   "name": "Near-miss whiz / crack",
+   "trigger": "An enemy round passes within about 3 studs of the camera",
+   "look_or_sound": "A short airy 'fwip' for ink rounds and a sharper crack for the Sniper, panned to the side it passed, ducked under the hit-taken sound",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Reset Character handling",
+   "trigger": "Player picks Reset Character in the Roblox Esc menu",
+   "look_or_sound": "Either greyed out, or a self-splat with a toast 'Splatted yourself - respawning' and the normal death screen",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No ResetButtonCallback anywhere (script_grep)"
+  },
+  {
+   "type": "UI",
+   "name": "Admin kill-switch page / `flag` command",
+   "trigger": "The host turns a feature off or on mid-session",
+   "look_or_sound": "List of whitelisted switches showing current value, scope (server/client, all servers) and a confirm prompt; result line in the admin bar",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "AdminService.Commands has no toggle command"
+  },
+  {
+   "type": "UI",
+   "name": "Reduce screen effects / flashing toggle",
+   "trigger": "Settings > Accessibility",
+   "look_or_sound": "One toggle that tones down splat wipes, kill flash, GO pop, screen goo and FOV pulses (fades instead of flashes)",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "HonorReducedMotion off: UiFx:216-219"
+  },
+  {
+   "type": "UI",
+   "name": "HUD scale slider",
+   "trigger": "Settings > Accessibility / Interface",
+   "look_or_sound": "0.85-1.25 multiplier applied on top of HudLayout.computeScale, with a live preview",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Sound visualisation pips",
+   "trigger": "Optional: enemy footsteps, gunfire, grenade beep and flag stingers from off-screen",
+   "look_or_sound": "Small arcs around the crosshair pointing at the source, ink-coloured for enemies",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Colour-blind inks setting",
+   "trigger": "Settings > Accessibility",
+   "look_or_sound": "Remaps your ink to Sun yellow and enemy ink to Sea blue for paint, HUD, FX and outlines",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "PaintRenderer.InkPalette:3-21; SettingsConfig:46"
+  },
+  {
+   "type": "UI",
+   "name": "Quick signal wheel + world marker + minimap ping",
+   "trigger": "Signal key, d-pad up, or touch button; picks 'This way!', 'Need help', 'Booyah', 'Enemy here'",
+   "look_or_sound": "Ink-drop marker over the sender (or on the aimed spot) for 3 s, the same ping on teammates' minimap, rate-limited",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "SFX",
+   "name": "Signal pings",
+   "trigger": "A teammate sends a quick signal",
+   "look_or_sound": "Short bright two-note chirp, a different pitch per signal, positional from the sender",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Team chat channel",
+   "trigger": "/t prefix or a TEAM tab in chat during a round",
+   "look_or_sound": "Team-coloured channel tag; messages only reach teammates",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "No Team instances, ChannelTabs off (execute_luau)"
+  },
+  {
+   "type": "UI",
+   "name": "Build / ping version line",
+   "trigger": "Always on the HUD, Settings and stage map",
+   "look_or_sound": "'v<PlaceVersion> (BETA) \u2022 country \u2022 ping ms'",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:2163"
+  },
+  {
+   "type": "Other",
+   "name": "Asset load audit script",
+   "trigger": "Run on a published server before each tester session",
+   "look_or_sound": "Lists every rbxassetid in AudioConfig / FXConfig / ShotVfxConfig with its PreloadAsync status, and flags 'no permission' or failed loads",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "memory shot-vfx.md:25-38"
+  },
+  {
+   "type": "Other",
+   "name": "Camera recoil, trauma shake, FOV kill punch, kill flash",
+   "trigger": "Firing, heavy hits taken, kills, explosions",
+   "look_or_sound": "Pitch kick per shot, smooth noise shake scaled by the Camera Shake setting, short FOV punch on a kill",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "CameraController:643; FXConfig:686-707"
+  },
+  {
+   "type": "UI",
+   "name": "Death cam on the killer + killer card with gun and live HP",
+   "trigger": "Being splatted",
+   "look_or_sound": "Camera blends to the splat spot, then follows the killer; the card shows the killer's name, gun and draining HP bar",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "CameraController:549; SplattedScreenV2:24"
+  }
+ ],
+ "questions": [
+  "During tester sessions, should humans be split evenly across teams for PvP (ignoring friend grouping), or stay with friends and fight bots?",
+  "Which devices are officially in scope? Is real Xbox/PlayStation part of this test (it needs console enabled and a maturity label), or only gamepads on PC?",
+  "Will any testers be under 13? That decides voice chat, team chat, and what feedback text and telemetry you may store. Do you want spatial voice on?",
+  "Is this an English-only test (turn off Roblox auto-translation), or should translated text be tested too?",
+  "Do you want a separate private 'INKWAVE Playtest' experience, or will you test in this group experience (GameId 10768615314) that will later go public?",
+  "What should Roblox's Reset Character do: be greyed out, or splat you (and count as a death in K/D)?",
+  "How many sessions, how long each, how many testers per session, and what result means 'ready for the next phase'?",
+  "May testers record or stream the build, and do you need an NDA or a short tester agreement?",
+  "Should controller and phone vibration be on by default?"
+ ],
+ "key": "CRITIC"
+}

@@ -1,0 +1,32 @@
+[
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.MapVotingScreenV2",
+  "Base": 3356102630,
+  "After": 412913608,
+  "Swaps": [
+   [
+    "-- cards stay as they are); false (default) = today: every change press sends, the server drops the ones over its budget\n",
+    "-- cards stay as they are); false = the old answers: every change press sends, the server drops the ones over its budget\n"
+   ],
+   [
+    "MapVotingScreenV2.VoteCooldown = false\n",
+    "MapVotingScreenV2.VoteCooldown = true -- (2026-11-14, R6-13) the recommended option, under the user's standing permission\n"
+   ]
+  ]
+ },
+ {
+  "Path": "ServerStorage.Tests.Audit.Hud.VoteCooldown.spec",
+  "Base": 11433934,
+  "After": 3896968348,
+  "Swaps": [
+   [
+    "-- refill kept in hand). Off (the default) = today: every change press sends. On: change presses past the budget do\n",
+    "-- refill kept in hand). Off (the old answers): every change press sends. On (R6-13): change presses past the budget do\n"
+   ],
+   [
+    "\t\tt.it(\"off (the default, today): every change press sends\", function()\n\t\t\tt.expect((BinderV2 :: any).VoteCooldown).toBe(false)\n",
+    "\t\tt.it(\"off (the old answers): every change press sends\", function()\n\t\t\tt.expect((BinderV2 :: any).VoteCooldown).toBe(true) -- R6-13: ON since 11-14; this case pins the OFF answers\n"
+   ]
+  ]
+ }
+]

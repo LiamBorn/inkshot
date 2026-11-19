@@ -1,0 +1,174 @@
+--- HudScreens.spec.before.lua	2026-10-07 17:04:29
++++ HudScreens.spec.lua	2026-10-07 17:04:29
+@@ -13,10 +13,14 @@
+ local Workspace = game:GetService("Workspace")
+ 
+ local Keys = require(ReplicatedStorage.Shared.Types.Keys)
++local KillRewards = require(ReplicatedStorage.Shared.Modes.KillRewards)
++local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
++local SpecialConfig = require(ReplicatedStorage.Shared.Config.SpecialConfig)
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+ 
+ local Controllers = StarterPlayer.StarterPlayerScripts.Client.Controllers
+ local MatchHudFolder = Controllers.UIController.MatchHud
++local AbilityBar = require(MatchHudFolder.Screens.AbilityBar)
+ local CombatTextScreen = require(MatchHudFolder.Screens.CombatTextScreen)
+ local GameplayScreen = require(MatchHudFolder.Screens.GameplayScreen)
+ local MapVotingScreen = require(MatchHudFolder.Screens.MapVotingScreen)
+@@ -456,7 +460,8 @@
+ 	end)
+ 
+ 	t.describe("CombatTextScreen", function()
+-		t.it("pops damage numbers (gold for headshots), Kill! and the splatted name", function()
++		-- (2026-10-07) the live template is Figma "Gameplay Polishing" 538:2173 (DamageNumbers + PointsFeed)
++		t.it("(Gameplay Polishing) one number per enemy that adds up: white body hits, gold head hits, red on the splat", function()
+ 			local host = Instance.new("Folder")
+ 			local gui = copy("CombatTextScreen", host)
+ 			if gui == nil then
+@@ -464,30 +469,128 @@
+ 				return
+ 			end
+ 			local screen = CombatTextScreen.new(gui)
+-			screen:OnHit(34, "Body", Vector3.new(0, 5, 0), false, 1)
+-			screen:OnHit(59.6, "Head", Vector3.new(0, 6, 0), false, 1)
+-			screen:OnHit(10, nil, nil, true, 1) -- blocked: nothing
+-			screen:OnKill(4, "P4", 1)
+-			screen:OnKill(4, "P4", 1.1) -- the same kill from the elimination message
+-			screen:OnPoints(1, 1.2)
+-			screen:Step({ Dt = 1 / 60, Now = 1.05, Camera = Workspace.CurrentCamera })
++			local camera = Workspace.CurrentCamera
++			screen:OnHit(7, 30, "Body", Vector3.new(0, 5, 0), false, false, 1)
++			screen:OnHit(7, 24, "Body", Vector3.new(0, 5, 0), false, false, 1.1)
++			t.expect(screen:Inspect().Numbers).toEqual({ "54:White" })
++			screen:OnHit(7, 60, "Head", Vector3.new(0, 6, 0), false, false, 1.2)
++			t.expect(screen:Inspect().Numbers).toEqual({ "114:Gold" })
++			screen:OnHit(9, 40, "Body", nil, false, false, 1.25) -- another enemy: its own number
++			screen:OnHit(9, 10, nil, nil, true, false, 1.26) -- blocked (spawn protection): nothing
++			screen:OnHit(7, 89, "Body", Vector3.new(0, 5, 0), false, true, 1.3) -- the hit that splats
+ 			local view = screen:Inspect()
+-			t.expect(view.Hits).toBe(2)
+-			t.expect(view.Numbers).toEqual({ "34", "60" })
+-			t.expect(view.ActiveCrits).toBe(1)
++			t.expect(view.Hits).toBe(5)
++			t.expect(view.Numbers).toEqual({ "203:Red", "40:White" })
++			screen:Step({ Dt = 1 / 60, Now = 1.4, Camera = camera })
++			-- the red number holds (KillHold); the white one fades NumberHold s after its last hit
++			screen:Step({ Dt = 1 / 60, Now = 2.0, Camera = camera })
++			t.expect(screen:Inspect().ActiveNumbers).toBe(2)
++			screen:Step({ Dt = 1 / 60, Now = 2.6, Camera = camera })
++			t.expect(screen:Inspect().ActiveNumbers).toBe(0)
++			-- a new hit on the splatted enemy's id later starts a new number
++			screen:OnHit(7, 12, "Body", nil, false, false, 3)
++			t.expect(screen:Inspect().Numbers).toEqual({ "12:White" })
++			host:Destroy()
++		end)
++
++		t.it("(Gameplay Polishing) the points feed: the splat's coins, its bonus lines and the count-up to the total", function()
++			local host = Instance.new("Folder")
++			local gui = copy("CombatTextScreen", host)
++			if gui == nil then
++				t.fail("no CombatTextScreen template")
++				return
++			end
++			local screen = CombatTextScreen.new(gui)
++			local camera = Workspace.CurrentCamera
++			local rates = KillRewards.rates(nil)
++			local streak = ProgressionConfig.KillBonuses.DominatingStreak
++			local reward = KillRewards.forSplat(true, streak, nil) -- a head-hit finish that makes the streak Dominating
++			screen:OnKill(4, "P4", reward, 1)
++			screen:OnKill(4, "P4", reward, 1.1) -- the same splat reported twice: once
++			local view = screen:Inspect()
+ 			t.expect(view.Kills).toBe(1)
+-			t.expect(view.KillShown).toBe(true)
+-			t.expect(view.PointsName).toBe("P4")
+-			t.expect(view.PointsValue).toBe("+1p")
+-			screen:Step({ Dt = 1 / 60, Now = 5, Camera = Workspace.CurrentCamera })
+-			local later = screen:Inspect()
+-			t.expect(later.ActiveNumbers).toBe(0)
+-			t.expect(later.KillShown).toBe(false)
+-			t.expect(later.PointsShown).toBe(false)
++			t.expect(view.FeedShown).toBe(true)
++			t.expect(view.FeedLabel).toBe("Eliminated P4")
++			t.expect(view.FeedPoints).toBe("+" .. rates.PerSplat .. "p")
++			t.expect(view.FeedBonus).toEqual({ "+" .. rates.PerHeadshot .. "p Headshot", "+" .. rates.PerDominating .. "p Dominating!" })
++			screen:Step({ Dt = 1 / 60, Now = 2.5, Camera = camera })
++			t.expect(screen:Inspect().FeedPoints).toBe("+" .. reward.Total .. "p")
++			screen:Step({ Dt = 1 / 60, Now = 5, Camera = camera })
++			t.expect(screen:Inspect().FeedShown).toBe(false)
++			-- a plain splat: just its line
++			screen:OnKill(5, "P5", KillRewards.forSplat(false, 1, nil), 6)
++			t.expect(screen:Inspect().FeedBonus).toEqual({})
++			t.expect(screen:Inspect().FeedLabel).toBe("Eliminated P5")
+ 			host:Destroy()
+ 		end)
+ 	end)
+ 
++	t.describe("AbilityBar", function()
++		-- (2026-10-07, Gameplay Polishing 538:2173; user's choices: slot 1 = the special, 2-3 locked, keys unchanged,
++		-- locked SpecialConfig.Lock.Seconds at spawn and after each use)
++		t.it("(Gameplay Polishing) slot 1 = the special: the lock counts down, then the charge, then ready; 2-3 locked", function()
++			local host = Instance.new("Folder")
++			local gui = copy("GameplayHUDScreen", host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			local bar = AbilityBar.new(gui)
++			t.expect(bar).never.toBeNil()
++			if bar == nil then
++				host:Destroy()
++				return
++			end
++			local frame: any = {
++				Now = 0,
++				ServerNow = 100,
++				Device = "KeyboardMouse",
++				Visible = true,
++				SpecialKey = "F",
++				SpecialId = "TidalSlam",
++				SpecialReady = false,
++				SpecialCharge = 0.25,
++				SpecialLockedUntil = 103.2,
++			}
++			bar:Step(frame)
++			local slots = bar:Inspect().Slots
++			t.expect(#slots).toBe(3)
++			t.expect(slots[1].State).toBe("Locked")
++			t.expect(slots[1].Seconds).toBe(4)
++			t.expect(slots[1].Fill).toBe(math.floor(3.2 / SpecialConfig.Lock.Seconds * 100 + 0.5) / 100)
++			t.expect(slots[1].Key).toBe("F")
++			t.expect(slots[1].KeyShown).toBe(true)
++			t.expect(slots[1].Icon).toBe("TidalSlam")
++			for index = 2, 3 do
++				t.expect(slots[index].State).toBe("Soon")
++				t.expect(slots[index].Lock).toBe(true)
++				t.expect(slots[index].KeyShown).toBe(false)
++			end
++			-- the lock is over: the gauge's uncharged part stays shaded
++			frame.ServerNow = 104
++			bar:Step(frame)
++			slots = bar:Inspect().Slots
++			t.expect(slots[1].State).toBe("Charging")
++			t.expect(slots[1].Seconds).toBeNil()
++			t.expect(slots[1].Fill).toBe(0.75)
++			-- full: ready, no shade
++			frame.SpecialReady = true
++			frame.SpecialCharge = 1
++			bar:Step(frame)
++			slots = bar:Inspect().Slots
++			t.expect(slots[1].State).toBe("Ready")
++			t.expect(slots[1].Fill).toBe(0)
++			-- touch: no key cap; hidden with the HUD / the stage map
++			frame.SpecialKey = ""
++			bar:Step(frame)
++			t.expect(bar:Inspect().Slots[1].KeyShown).toBe(false)
++			frame.Visible = false
++			bar:Step(frame)
++			t.expect(bar:Inspect().Visible).toBe(false)
++			host:Destroy()
++		end)
++	end)
++
+ 	t.describe("StageMapScreen", function()
+ 		-- (2026-10-06) the live template is Figma "Teleporting": the map name, the mode and the key bar (the pins are
+ 		-- MapController's markers on the stage itself)

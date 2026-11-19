@@ -1,0 +1,62 @@
+[
+ {
+  "old_string": "--[[\n\tDataService/ProfileSchema — the stored profile (schema v9): defaults for new players, repair of\n\tloaded data (reconcile), strict validation after every server mutation, the migration entry\n",
+  "new_string": "--[[\n\tDataService/ProfileSchema — the stored profile (schema v10): defaults for new players, repair of\n\tloaded data (reconcile), strict validation after every server mutation, the migration entry\n"
+ },
+ {
+  "old_string": "\n\tStored profile v9 (server-only; the view is a subset):\n\t  SchemaVersion, Level, Xp (progress inside the level), TotalXp (lifetime), Currency (= coins),\n",
+  "new_string": "\n\tStored profile v10 (server-only; the view is a subset):\n\t  SchemaVersion, Level, Xp (progress inside the level), TotalXp (lifetime), Currency (= coins),\n"
+ },
+ {
+  "old_string": "\t    ProfileView.Passives and ProfileView.Seen (copies).\n\tEvery owned weapon / skin is an item instance (one per copy); Serial is its number in the exists\n",
+  "new_string": "\t    ProfileView.Passives and ProfileView.Seen (copies).\n\t  (v10, InkShot Inventory build 2026-10-13, reference/inventory/build/CONTRACT.md \"Consumables\"; ConsumableService and\n\t  QuestService (quest rewards) write it, ProgressionService reads the boosts)\n\t  Consumables = { [ItemId]: count } (Shared/Config/ConsumableConfig ids only, whole counts in 0..MaxConsumablesOwned =\n\t    ConsumableConfig.MaxOwned; a used-up item may stay at 0), Boosts = { Xp: unixUntil?, Coins: unixUntil? } (the 2×\n\t    boosts' end times, whole unix seconds in 0..MaxBoostUntil; a past time is an ended boost and is kept). reconcile\n\t    drops unknown ids / kinds and floors and clamps the numbers (a bad count becomes 0, a bad time is dropped); validate\n\t    refuses anything else. The owner view carries both as ProfileView.Consumables and ProfileView.Boosts (copies).\n\tEvery owned weapon / skin is an item instance (one per copy); Serial is its number in the exists\n"
+ },
+ {
+  "old_string": "\tv7: titles build, helper A, 2026-10-12; v8: skin crates build, helper A, 2026-10-12; v9: weapons screen build,\n\thelper S, 2026-10-13).\n]]\n",
+  "new_string": "\tv7: titles build, helper A, 2026-10-12; v8: skin crates build, helper A, 2026-10-12; v9: weapons screen build,\n\thelper S, 2026-10-13; v10: InkShot Inventory build, helper S, 2026-10-13).\n]]\n"
+ },
+ {
+  "old_string": "local CombatTypes = require(ReplicatedStorage.Shared.Types.Combat)\nlocal CrateConfig = require(ReplicatedStorage.Shared.Config.CrateConfig)\n",
+  "new_string": "local CombatTypes = require(ReplicatedStorage.Shared.Types.Combat)\nlocal ConsumableConfig = require(ReplicatedStorage.Shared.Config.ConsumableConfig)\nlocal CrateConfig = require(ReplicatedStorage.Shared.Config.CrateConfig)\n"
+ },
+ {
+  "old_string": "\tSeen: { string }, -- (v9) the NEW-badge keys already seen, oldest first (InventoryService)\n}\n",
+  "new_string": "\tSeen: { string }, -- (v9) the NEW-badge keys already seen, oldest first (InventoryService)\n\tConsumables: { [string]: number }, -- (v10) consumables held per ConsumableConfig id (ConsumableService, QuestService)\n\tBoosts: { [string]: number }, -- (v10) \"Xp\" / \"Coins\" -> unix seconds the 2× boost runs until (ConsumableService)\n}\n"
+ },
+ {
+  "old_string": "ProfileSchema.SeenKeyLength = 64\n\n",
+  "new_string": "ProfileSchema.SeenKeyLength = 64\n-- (v10, Inventory build) Consumable bounds (ConsumableService reads them): the most of one item, the latest boost end.\nProfileSchema.MaxConsumablesOwned = ConsumableConfig.MaxOwned\nProfileSchema.MaxBoostUntil = 2 ^ 32 -- unix seconds (year 2106)\n\n"
+ },
+ {
+  "old_string": "\tSeen = true, -- (v9, weapons screen build)\n}\n",
+  "new_string": "\tSeen = true, -- (v9, weapons screen build)\n\tConsumables = true, -- (v10, Inventory build)\n\tBoosts = true, -- (v10, Inventory build)\n}\n"
+ },
+ {
+  "old_string": "\t\tSeen = {}, -- (v9) nothing seen yet\n\t}\n",
+  "new_string": "\t\tSeen = {}, -- (v9) nothing seen yet\n\t\tConsumables = {}, -- (v10) no consumables\n\t\tBoosts = {}, -- (v10) no boost used\n\t}\n"
+ },
+ {
+  "old_string": "end\n\n--[[\n\tRepairs a (current-version) profile table field by field: missing or invalid fields get defaults,\n",
+  "new_string": "end\n\n-- (v10, Inventory build) Consumables: known ConsumableConfig ids only (others dropped), counts floored and clamped into\n-- 0..MaxConsumablesOwned (a negative, NaN or non-number count becomes 0).\nlocal function reconcileConsumables(raw: any): { [string]: number }\n\tlocal owned: { [string]: number } = {}\n\tif type(raw) ~= \"table\" then\n\t\treturn owned\n\tend\n\tfor id, count in raw do\n\t\tif ConsumableConfig.IsItem(id) then\n\t\t\towned[id] = wholeInRange(count, 0, ProfileSchema.MaxConsumablesOwned) or 0\n\t\tend\n\tend\n\treturn owned\nend\n\n-- (v10) Boosts: only ConsumableConfig.BoostKinds keys with a readable time (floored, clamped into 0..MaxBoostUntil);\n-- anything else is dropped (the boost reads as never used).\nlocal function reconcileBoosts(raw: any): { [string]: number }\n\tlocal boosts: { [string]: number } = {}\n\tif type(raw) ~= \"table\" then\n\t\treturn boosts\n\tend\n\tfor _, kind in ConsumableConfig.BoostKinds do\n\t\tlocal value = wholeInRange(raw[kind], 0, ProfileSchema.MaxBoostUntil)\n\t\tif value ~= nil then\n\t\t\tboosts[kind] = value\n\t\tend\n\tend\n\treturn boosts\nend\n\n--[[\n\tRepairs a (current-version) profile table field by field: missing or invalid fields get defaults,\n"
+ },
+ {
+  "old_string": "\tnote(\"Seen\", not Util.deepEqual(seen, data.Seen))\n\tnote(\"SchemaVersion\", data.SchemaVersion ~= ProfileSchema.CurrentVersion)\n",
+  "new_string": "\tnote(\"Seen\", not Util.deepEqual(seen, data.Seen))\n\t-- (v10) consumables held and the boosts' end times\n\tlocal consumables = reconcileConsumables(data.Consumables)\n\tnote(\"Consumables\", not Util.deepEqual(consumables, data.Consumables))\n\tlocal boosts = reconcileBoosts(data.Boosts)\n\tnote(\"Boosts\", not Util.deepEqual(boosts, data.Boosts))\n\tnote(\"SchemaVersion\", data.SchemaVersion ~= ProfileSchema.CurrentVersion)\n"
+ },
+ {
+  "old_string": "\t\tSeen = seen,\n\t}\n",
+  "new_string": "\t\tSeen = seen,\n\t\tConsumables = consumables,\n\t\tBoosts = boosts,\n\t}\n"
+ },
+ {
+  "old_string": "end\n\n--[[\n\tStrict check of a profile after a server mutation (no repair). Returns (true) or (false, reason).\n",
+  "new_string": "end\n\n-- (v10, Inventory build) Consumables: known item ids -> whole counts in 0..MaxConsumablesOwned; Boosts: BoostKinds ->\n-- whole unix seconds in 0..MaxBoostUntil.\nlocal function validateConsumables(data: any): (boolean, string?)\n\tlocal owned = data.Consumables\n\tif type(owned) ~= \"table\" then\n\t\treturn false, \"Consumables must be a table\"\n\tend\n\tfor id, count in owned do\n\t\tif not ConsumableConfig.IsItem(id) then\n\t\t\treturn false, \"Consumables keys must be item ids\"\n\t\tend\n\t\tif not (Util.isInteger(count) and count >= 0 and count <= ProfileSchema.MaxConsumablesOwned) then\n\t\t\treturn false, string.format(\"Consumables.%s must be a whole number in 0..%d\", id, ProfileSchema.MaxConsumablesOwned)\n\t\tend\n\tend\n\tlocal boosts = data.Boosts\n\tif type(boosts) ~= \"table\" then\n\t\treturn false, \"Boosts must be a table\"\n\tend\n\tfor kind, untilValue in boosts do\n\t\tif type(kind) ~= \"string\" or table.find(ConsumableConfig.BoostKinds, kind) == nil then\n\t\t\treturn false, \"Boosts keys must be boost kinds\"\n\t\tend\n\t\tif not (Util.isInteger(untilValue) and untilValue >= 0 and untilValue <= ProfileSchema.MaxBoostUntil) then\n\t\t\treturn false, string.format(\"Boosts.%s must be a whole unix time\", kind)\n\t\tend\n\tend\n\treturn true, nil\nend\n\n--[[\n\tStrict check of a profile after a server mutation (no repair). Returns (true) or (false, reason).\n"
+ },
+ {
+  "old_string": "\t\treturn false, passivesReason\n\tend\n",
+  "new_string": "\t\treturn false, passivesReason\n\tend\n\tlocal consumablesOk, consumablesReason = validateConsumables(data)\n\tif not consumablesOk then\n\t\treturn false, consumablesReason\n\tend\n"
+ },
+ {
+  "old_string": "\t\tSeen = if type(data.Seen) == \"table\" then table.clone(data.Seen) else {}, -- (v9) the NEW-badge keys seen\n\t}\n",
+  "new_string": "\t\tSeen = if type(data.Seen) == \"table\" then table.clone(data.Seen) else {}, -- (v9) the NEW-badge keys seen\n\t\t-- (v10, Inventory build) the consumables held and the boosts' end times (unix seconds)\n\t\tConsumables = if type(data.Consumables) == \"table\" then table.clone(data.Consumables) else {},\n\t\tBoosts = if type(data.Boosts) == \"table\" then table.clone(data.Boosts) :: any else {},\n\t}\n"
+ }
+]

@@ -1,0 +1,554 @@
+# r4 perf AFTER2 (the lead's final pass, 2026-11-14 00:34-00:38Z, fresh Studio f5befaa2, Studio in front, 60 fps; a background CTF rotation round with bots ran on the server, as in the before run)
+r4-after2-lobby-idle
+-
+[Perf] Client r4-after2-lobby-idle: 20.0 s, 1193 frames (59.6 fps), 1 player(s)
+  frame ms: avg 16.762 p50 16.670 p95 20.083 p99 26.992 max 56.946
+  measured work: 127.2 ms/s = 12.7% of one core = 2.121 ms per 60 Hz frame
+  measured work ms/frame: avg 2.134 p50 1.994 p95 3.851 p99 5.118 max 12.534
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PaintRenderer                         42.70     1.00      0.716     0.716     4.085
+    CharacterVisualController             21.02     1.00      0.353     0.352     1.646
+    Recv.PaintSplatBatch                   9.04     0.33      0.152     0.463     2.872
+    SubSpecialController                   9.01     1.00      0.151     0.151     0.952
+    ProjectileRenderer                     8.88     1.00      0.149     0.149     7.768
+    UIController.MatchHud                  5.99     1.00      0.100     0.100     1.725
+    WeaponController                       4.89     1.00      0.082     0.082     0.873
+    FXController                           4.60     1.00      0.077     0.077     0.779
+    TitleController                        3.52     1.00      0.059     0.059     0.366
+    Recv.ShotsFired                        3.39     0.25      0.057     0.223     2.656
+    MapController                          2.40     1.00      0.040     0.040     4.223
+    AdminDashboardController               1.72     1.00      0.029     0.029     7.289
+    LobbyController                        1.09     1.00      0.018     0.018     0.122
+    InputController                        0.99     1.00      0.017     0.017     1.257
+    EquipController                        0.94     1.00      0.016     0.016     0.321
+    ShopController                         0.75     1.00      0.013     0.013     2.320
+    CameraController                       0.64     1.00      0.011     0.011     0.109
+    Recv.Notify                            0.61     0.01      0.010     1.114     2.411
+    AudioController                        0.58     1.00      0.010     0.010     0.226
+    PassController                         0.54     1.00      0.009     0.009     0.228
+    MobileController                       0.52     1.00      0.009     0.009     0.223
+    UIController.Menus                     0.50     1.00      0.008     0.008     0.326
+    CharacterVisualController.Cache        0.36     1.00      0.006     0.006     0.461
+    Recv.CombatantEliminated               0.36     0.01      0.006     0.798     2.021
+    MatchmakingController                  0.35     1.00      0.006     0.006     0.051
+    QuestController                        0.34     1.00      0.006     0.006     0.094
+    PartyController                        0.33     1.00      0.005     0.005     0.078
+    Recv.SpecialEvent                      0.29     0.03      0.005     0.186     0.884
+    Recv.AimSnapshots                      0.27     0.27      0.005     0.017     0.412
+    InventoryController                    0.19     1.00      0.003     0.003     0.020
+    MovementController                     0.18     1.00      0.003     0.003     0.058
+    Recv.BombEvent                         0.12     0.02      0.002     0.136     0.347
+    GamemodesController                    0.08     1.00      0.001     0.001     0.007
+    UpdateListController                   0.06     1.00      0.001     0.001     0.020
+    Recv.SuperJumpEvent                    0.02     0.01      0.000     0.043     0.085
+    Recv.ObjectiveUpdated                  0.00     0.01      0.000     0.008     0.013
+    Recv.MatchScoreUpdated                 0.00     0.00      0.000     0.030     0.047
+  sent (estimated): 3 B/s (0.00 KB/s)
+    remote                         msg/s       B/s    B/msg
+    ReportClientDiagnostics          0.0         3     56.0
+  received (estimated): 7863 B/s (7.68 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 19.5      5094    260.7
+    ShotsFired                      15.2      1037     68.3
+    AimSnapshots                    15.9       985     61.8
+    SpecialEvent                     1.5       225    145.2
+    BombEvent                        0.9       138    153.3
+    ObjectiveUpdated                 0.5       106    192.7
+    Notify                           0.5        92    167.8
+    CombatantEliminated              0.4        88    195.2
+    SuperJumpEvent                   0.4        50    124.0
+    MatchScoreUpdated                0.1        48    481.0
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 3.13, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 87794.95, MovingPrimitivesCount 102.38, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1322.52, RenderCPUFrameTime 0.01, RenderGPUFrameTime 0.01, SceneDrawcallCount 98.29, SceneTriangleCount 13562.67
+  memory MB: AnimationMb 2.4, BasePartsMb 10.7, GraphicsMeshPartsMb 13.0, GraphicsTextureMb 145.7, GuiMb 326.1, InstancesMb 154.1, LuaHeapEndMb 80.2, LuaHeapMaxMb 93.0, LuaHeapMb 1049.7, LuaHeapStartMb 78.1, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 19.5, TotalMb 8545.3
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.79 received=12577
+  RenderStepMs: avg 0.844 p50 0.734 p95 1.546 max 7.325 (all BindToRenderStep callbacks, per frame)
+=====
+r4-after2-weapons
+open ok=true res=true shown=WeaponsScreen
+[Perf] Client r4-after2-weapons: 10.0 s, 585 frames (58.4 fps), 1 player(s)
+  frame ms: avg 17.144 p50 16.636 p95 21.867 p99 35.848 max 135.983
+  measured work: 196.5 ms/s = 19.7% of one core = 3.275 ms per 60 Hz frame
+  measured work ms/frame: avg 3.364 p50 2.884 p95 7.059 p99 13.017 max 27.998
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PaintRenderer                         53.88     1.00      0.922     0.922     7.431
+    CharacterVisualController             23.94     1.00      0.410     0.410     2.718
+    SubSpecialController                  16.80     1.00      0.288     0.288     3.551
+    LobbyController                       16.27     1.00      0.278     0.278     2.920
+    Recv.PaintSplatBatch                  14.25     0.33      0.244     0.743     7.188
+    ProjectileRenderer                    13.73     1.00      0.235     0.235     1.012
+    UIController.MatchHud                 10.71     1.00      0.183     0.183     6.086
+    WeaponController                       7.09     1.00      0.121     0.121     1.174
+    FXController                           6.99     1.00      0.120     0.120     0.973
+    MapController                          5.94     1.00      0.102     0.102    23.121
+    Recv.ShotsFired                        5.38     0.23      0.092     0.396     2.239
+    AdminDashboardController               4.40     1.00      0.075     0.075    12.924
+    ShopController                         1.88     1.00      0.032     0.032     9.221
+    InputController                        1.49     1.00      0.025     0.025     0.299
+    Recv.SpecialEvent                      1.48     0.02      0.025     1.139     9.818
+    TitleController                        1.42     1.00      0.024     0.024     1.620
+    EquipController                        1.37     1.00      0.023     0.023     0.171
+    Recv.CombatantEliminated               1.32     0.01      0.023     2.206     5.675
+    AudioController                        1.05     1.00      0.018     0.018     1.159
+    CameraController                       0.95     1.00      0.016     0.016     0.155
+    MobileController                       0.89     1.00      0.015     0.015     0.539
+    UIController.Menus                     0.82     1.00      0.014     0.014     0.577
+    PassController                         0.79     1.00      0.014     0.014     0.125
+    QuestController                        0.56     1.00      0.010     0.010     0.549
+    CharacterVisualController.Cache        0.55     1.00      0.009     0.009     0.155
+    MatchmakingController                  0.51     1.00      0.009     0.009     0.049
+    PartyController                        0.49     1.00      0.008     0.008     0.110
+    Recv.AimSnapshots                      0.40     0.27      0.007     0.026     0.493
+    Recv.BombEvent                         0.35     0.02      0.006     0.273     1.227
+    InventoryController                    0.29     1.00      0.005     0.005     0.057
+    MovementController                     0.29     1.00      0.005     0.005     0.266
+    Recv.Notify                            0.14     0.00      0.002     1.438     1.438
+    GamemodesController                    0.12     1.00      0.002     0.002     0.044
+    UpdateListController                   0.09     1.00      0.002     0.002     0.036
+    Recv.SuperJumpEvent                    0.03     0.01      0.001     0.057     0.120
+    Recv.ObjectiveUpdated                  0.00     0.00      0.000     0.007     0.007
+  sent (estimated): 0 B/s (0.00 KB/s)
+  received (estimated): 8171 B/s (7.98 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 19.2      5646    294.5
+    AimSnapshots                    15.8       952     60.3
+    ShotsFired                      13.6       935     68.9
+    SpecialEvent                     1.3       205    158.2
+    BombEvent                        1.3       201    154.5
+    CombatantEliminated              0.6       120    200.3
+    SuperJumpEvent                   0.6        76    127.7
+    ObjectiveUpdated                 0.1        19    190.0
+    Notify                           0.1        16    164.0
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 2.07, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 87752.09, MovingPrimitivesCount 87.18, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1321.55, RenderCPUFrameTime 0.01, RenderGPUFrameTime 0.01, SceneDrawcallCount 81.09, SceneTriangleCount 6630.55
+  memory MB: AnimationMb 2.4, BasePartsMb 10.8, GraphicsMeshPartsMb 18.2, GraphicsTextureMb 167.9, GuiMb 326.1, InstancesMb 154.1, LuaHeapEndMb 69.0, LuaHeapMaxMb 94.5, LuaHeapMb 1023.4, LuaHeapStartMb 83.0, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 20.1, TotalMb 8562.3
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.79 received=14844
+  RenderStepMs: avg 1.108 p50 0.855 p95 2.261 max 24.794 (all BindToRenderStep callbacks, per frame)
+=====
+r4-after2-shop
+open ok=true res=true shown=WeaponShopScreen
+[Perf] Client r4-after2-shop: 10.0 s, 599 frames (59.8 fps), 1 player(s)
+  frame ms: avg 16.726 p50 16.631 p95 19.841 p99 24.562 max 33.111
+  measured work: 141.1 ms/s = 14.1% of one core = 2.352 ms per 60 Hz frame
+  measured work ms/frame: avg 2.359 p50 2.062 p95 4.368 p99 7.335 max 19.611
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PaintRenderer                         36.22     1.00      0.606     0.606     5.304
+    LobbyController                       21.95     1.00      0.367     0.367     3.341
+    CharacterVisualController             18.47     1.00      0.309     0.309     9.441
+    ProjectileRenderer                     9.69     1.00      0.162     0.162     5.038
+    SubSpecialController                   9.02     1.00      0.151     0.151     0.694
+    Recv.PaintSplatBatch                   8.74     0.33      0.146     0.438     2.474
+    UIController.MatchHud                  7.12     1.00      0.119     0.119     2.398
+    WeaponController                       5.50     1.00      0.092     0.092     1.569
+    FXController                           5.25     1.00      0.088     0.088     0.846
+    Recv.ShotsFired                        3.49     0.26      0.058     0.226     2.929
+    AdminDashboardController               2.46     1.00      0.041     0.041     7.526
+    MapController                          2.34     1.00      0.039     0.039     2.829
+    InputController                        1.08     1.00      0.018     0.018     0.198
+    EquipController                        1.00     1.00      0.017     0.017     0.113
+    ShopController                         0.89     1.00      0.015     0.015     1.430
+    TitleController                        0.84     1.00      0.014     0.014     0.124
+    CameraController                       0.69     1.00      0.012     0.012     0.070
+    AudioController                        0.66     1.00      0.011     0.011     0.804
+    Recv.CombatantEliminated               0.57     0.01      0.010     0.954     1.318
+    PassController                         0.55     1.00      0.009     0.009     0.058
+    Recv.SpecialEvent                      0.54     0.02      0.009     0.542     3.164
+    MobileController                       0.54     1.00      0.009     0.009     0.207
+    UIController.Menus                     0.51     1.00      0.009     0.009     0.039
+    QuestController                        0.41     1.00      0.007     0.007     0.387
+    Recv.BombEvent                         0.40     0.01      0.007     0.674     3.294
+    MatchmakingController                  0.39     1.00      0.007     0.007     0.053
+    PartyController                        0.35     1.00      0.006     0.006     0.028
+    CharacterVisualController.Cache        0.35     1.00      0.006     0.006     0.052
+    Recv.Notify                            0.32     0.00      0.005     3.170     3.170
+    Recv.AimSnapshots                      0.32     0.26      0.005     0.020     0.228
+    InventoryController                    0.21     1.00      0.003     0.003     0.050
+    MovementController                     0.18     1.00      0.003     0.003     0.024
+    GamemodesController                    0.09     1.00      0.001     0.001     0.035
+    UpdateListController                   0.07     1.00      0.001     0.001     0.015
+    Recv.SuperJumpEvent                    0.01     0.00      0.000     0.061     0.076
+    Recv.ObjectiveUpdated                  0.00     0.00      0.000     0.030     0.030
+    Recv.MatchScoreUpdated                 0.00     0.00      0.000     0.024     0.024
+  sent (estimated): 6 B/s (0.01 KB/s)
+    remote                         msg/s       B/s    B/msg
+    ReportClientDiagnostics          0.1         6     56.0
+  received (estimated): 7217 B/s (7.05 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 20.0      4667    233.7
+    ShotsFired                      15.5      1083     70.0
+    AimSnapshots                    15.7       991     63.2
+    SpecialEvent                     1.0       157    157.0
+    CombatantEliminated              0.6       120    200.5
+    BombEvent                        0.6        92    153.3
+    MatchScoreUpdated                0.1        48    481.0
+    SuperJumpEvent                   0.2        26    129.0
+    Notify                           0.1        17    173.0
+    ObjectiveUpdated                 0.1        17    167.0
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 1.55, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 87767.91, MovingPrimitivesCount 77.82, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1319.45, RenderCPUFrameTime 0.01, RenderGPUFrameTime 0.01, SceneDrawcallCount 81.91, SceneTriangleCount 10783.09
+  memory MB: AnimationMb 2.4, BasePartsMb 11.0, GraphicsMeshPartsMb 23.3, GraphicsTextureMb 209.2, GuiMb 326.2, InstancesMb 154.2, LuaHeapEndMb 62.0, LuaHeapMaxMb 95.5, LuaHeapMb 1015.3, LuaHeapStartMb 89.3, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 20.1, TotalMb 8634.1
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.85 received=16780
+  RenderStepMs: avg 0.726 p50 0.604 p95 1.331 max 14.430 (all BindToRenderStep callbacks, per frame)
+=====
+r4-after2-inventory
+open ok=true res=true shown=InventoryScreen
+[Perf] Client r4-after2-inventory: 10.0 s, 599 frames (59.8 fps), 1 player(s)
+  frame ms: avg 16.723 p50 16.684 p95 19.598 p99 22.698 max 33.048
+  measured work: 124.4 ms/s = 12.4% of one core = 2.073 ms per 60 Hz frame
+  measured work ms/frame: avg 2.079 p50 1.830 p95 3.653 p99 5.258 max 5.876
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PaintRenderer                         35.18     1.00      0.588     0.588     3.033
+    CharacterVisualController             20.95     1.00      0.350     0.350     2.062
+    InventoryController                   10.25     1.00      0.171     0.171     1.024
+    Recv.PaintSplatBatch                   8.43     0.34      0.141     0.420     2.375
+    SubSpecialController                   7.78     1.00      0.130     0.130     1.344
+    ProjectileRenderer                     7.53     1.00      0.126     0.126     0.505
+    UIController.MatchHud                  5.81     1.00      0.097     0.097     2.179
+    WeaponController                       4.56     1.00      0.076     0.076     0.283
+    FXController                           4.41     1.00      0.074     0.074     0.973
+    TitleController                        3.75     1.00      0.063     0.063     0.876
+    Recv.ShotsFired                        2.97     0.25      0.050     0.201     0.770
+    MapController                          2.27     1.00      0.038     0.038     2.998
+    AdminDashboardController               1.62     1.00      0.027     0.027     2.317
+    LobbyController                        1.02     1.00      0.017     0.017     0.094
+    InputController                        0.95     1.00      0.016     0.016     0.081
+    EquipController                        0.87     1.00      0.015     0.015     0.269
+    ShopController                         0.70     1.00      0.012     0.012     1.714
+    CameraController                       0.64     1.00      0.011     0.011     0.236
+    MobileController                       0.57     1.00      0.009     0.009     0.706
+    PassController                         0.49     1.00      0.008     0.008     0.051
+    AudioController                        0.46     1.00      0.008     0.008     0.125
+    UIController.Menus                     0.44     1.00      0.007     0.007     0.068
+    MatchmakingController                  0.34     1.00      0.006     0.006     0.049
+    QuestController                        0.33     1.00      0.006     0.006     0.190
+    PartyController                        0.30     1.00      0.005     0.005     0.018
+    CharacterVisualController.Cache        0.29     1.00      0.005     0.005     0.045
+    Recv.SpecialEvent                      0.29     0.02      0.005     0.205     1.125
+    Recv.AimSnapshots                      0.28     0.26      0.005     0.018     0.450
+    Recv.Notify                            0.24     0.00      0.004     1.204     1.333
+    Recv.CombatantEliminated               0.24     0.01      0.004     0.790     1.034
+    Recv.ObjectiveUpdated                  0.19     0.00      0.003     0.964     1.922
+    MovementController                     0.16     1.00      0.003     0.003     0.052
+    GamemodesController                    0.08     1.00      0.001     0.001     0.008
+    Recv.BombEvent                         0.07     0.01      0.001     0.124     0.221
+    UpdateListController                   0.06     1.00      0.001     0.001     0.006
+    Recv.SuperJumpEvent                    0.01     0.00      0.000     0.042     0.051
+  sent (estimated): 0 B/s (0.00 KB/s)
+  received (estimated): 7617 B/s (7.44 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 20.1      5157    256.9
+    AimSnapshots                    15.7      1030     65.7
+    ShotsFired                      14.8       980     66.3
+    SpecialEvent                     1.4       202    144.4
+    BombEvent                        0.6        92    153.3
+    CombatantEliminated              0.3        61    204.0
+    ObjectiveUpdated                 0.2        38    190.0
+    Notify                           0.2        33    164.0
+    SuperJumpEvent                   0.2        24    119.5
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 3.66, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 87920.73, MovingPrimitivesCount 98.82, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1356.09, RenderCPUFrameTime 0.02, RenderGPUFrameTime 0.01, SceneDrawcallCount 99.45, SceneTriangleCount 19201.82
+  memory MB: AnimationMb 2.4, BasePartsMb 11.2, GraphicsMeshPartsMb 25.0, GraphicsTextureMb 244.7, GuiMb 326.3, InstancesMb 154.2, LuaHeapEndMb 86.9, LuaHeapMaxMb 90.8, LuaHeapMb 1028.0, LuaHeapStartMb 80.7, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 20.1, TotalMb 8713.2
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.96 received=18880
+  RenderStepMs: avg 0.710 p50 0.658 p95 1.022 max 3.725 (all BindToRenderStep callbacks, per frame)
+=====
+r4-after2-pass
+open ok=true res=true shown=PassScreen
+[Perf] Client r4-after2-pass: 10.0 s, 601 frames (60.0 fps), 1 player(s)
+  frame ms: avg 16.665 p50 16.714 p95 19.350 p99 22.653 max 27.139
+  measured work: 127.0 ms/s = 12.7% of one core = 2.117 ms per 60 Hz frame
+  measured work ms/frame: avg 2.116 p50 1.962 p95 3.526 p99 4.961 max 6.453
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PaintRenderer                         43.11     1.00      0.718     0.718     3.307
+    CharacterVisualController             20.76     1.00      0.346     0.346     3.534
+    Recv.PaintSplatBatch                   9.78     0.32      0.163     0.510     3.206
+    ProjectileRenderer                     8.71     1.00      0.145     0.145     1.159
+    SubSpecialController                   6.77     1.00      0.113     0.113     0.419
+    UIController.MatchHud                  5.52     1.00      0.092     0.092     0.969
+    PassController                         4.53     1.00      0.075     0.075     0.697
+    FXController                           4.43     1.00      0.074     0.074     0.857
+    WeaponController                       4.36     1.00      0.073     0.073     0.276
+    Recv.ShotsFired                        3.94     0.29      0.066     0.228     2.502
+    TitleController                        3.67     1.00      0.061     0.061     0.247
+    MapController                          2.20     1.00      0.037     0.037     1.367
+    AdminDashboardController               1.37     1.00      0.023     0.023     2.363
+    LobbyController                        0.99     1.00      0.017     0.017     0.131
+    InputController                        0.89     1.00      0.015     0.015     0.142
+    ShopController                         0.81     1.00      0.014     0.014     2.638
+    EquipController                        0.81     1.00      0.013     0.013     0.070
+    CameraController                       0.58     1.00      0.010     0.010     0.044
+    AudioController                        0.52     1.00      0.009     0.009     0.303
+    MobileController                       0.47     1.00      0.008     0.008     0.223
+    UIController.Menus                     0.42     1.00      0.007     0.007     0.036
+    MatchmakingController                  0.33     1.00      0.005     0.005     0.036
+    Recv.Notify                            0.30     0.00      0.005     1.494     1.718
+    PartyController                        0.29     1.00      0.005     0.005     0.028
+    QuestController                        0.28     1.00      0.005     0.005     0.026
+    CharacterVisualController.Cache        0.28     1.00      0.005     0.005     0.053
+    Recv.AimSnapshots                      0.23     0.26      0.004     0.014     0.045
+    InventoryController                    0.17     1.00      0.003     0.003     0.022
+    Recv.SpecialEvent                      0.15     0.02      0.003     0.141     0.766
+    MovementController                     0.15     1.00      0.003     0.003     0.027
+    Recv.CombatantEliminated               0.13     0.00      0.002     1.265     1.265
+    Recv.BombEvent                         0.07     0.01      0.001     0.080     0.150
+    GamemodesController                    0.07     1.00      0.001     0.001     0.008
+    UpdateListController                   0.06     1.00      0.001     0.001     0.013
+    Recv.SuperJumpEvent                    0.01     0.00      0.000     0.046     0.053
+    Recv.MatchScoreUpdated                 0.00     0.00      0.000     0.024     0.033
+    Recv.ObjectiveUpdated                  0.00     0.00      0.000     0.013     0.020
+  sent (estimated): 6 B/s (0.01 KB/s)
+    remote                         msg/s       B/s    B/msg
+    ReportClientDiagnostics          0.1         6     56.0
+  received (estimated): 8103 B/s (7.91 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 19.2      5272    274.9
+    ShotsFired                      17.3      1185     68.6
+    AimSnapshots                    15.9      1125     70.9
+    SpecialEvent                     1.1       154    140.2
+    BombEvent                        0.9       142    158.2
+    MatchScoreUpdated                0.2        96    481.0
+    SuperJumpEvent                   0.3        38    127.7
+    Notify                           0.2        35    173.0
+    ObjectiveUpdated                 0.2        33    167.0
+    CombatantEliminated              0.1        22    221.0
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 2.92, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 87944.27, MovingPrimitivesCount 101.27, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1353.64, RenderCPUFrameTime 0.02, RenderGPUFrameTime 0.02, SceneDrawcallCount 99.64, SceneTriangleCount 15533.36
+  memory MB: AnimationMb 2.4, BasePartsMb 11.3, GraphicsMeshPartsMb 25.0, GraphicsTextureMb 253.9, GuiMb 326.4, InstancesMb 154.2, LuaHeapEndMb 81.5, LuaHeapMaxMb 93.7, LuaHeapMb 1050.2, LuaHeapStartMb 69.6, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 20.2, TotalMb 8680.7
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.39 received=21162
+  RenderStepMs: avg 0.673 p50 0.624 p95 1.002 max 4.969 (all BindToRenderStep callbacks, per frame)
+=====
+r4-after2-party
+open ok=true res=true shown=PartyScreen
+[Perf] Client r4-after2-party: 10.0 s, 598 frames (59.7 fps), 1 player(s)
+  frame ms: avg 16.743 p50 16.672 p95 19.146 p99 21.574 max 53.030
+  measured work: 126.9 ms/s = 12.7% of one core = 2.115 ms per 60 Hz frame
+  measured work ms/frame: avg 2.124 p50 2.052 p95 3.447 p99 4.440 max 9.637
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PaintRenderer                         46.32     1.00      0.775     0.775     2.174
+    CharacterVisualController             19.79     1.00      0.331     0.331     1.326
+    Recv.PaintSplatBatch                  10.47     0.31      0.175     0.558     3.213
+    ProjectileRenderer                     9.10     1.00      0.152     0.152     0.734
+    UIController.MatchHud                  5.67     1.00      0.095     0.095     6.973
+    SubSpecialController                   5.61     1.00      0.094     0.094     0.252
+    FXController                           4.54     1.00      0.076     0.076     0.773
+    WeaponController                       4.36     1.00      0.073     0.073     0.562
+    Recv.ShotsFired                        3.85     0.27      0.064     0.236     2.933
+    TitleController                        3.62     1.00      0.061     0.061     0.581
+    AdminDashboardController               2.12     1.00      0.035     0.035     6.438
+    PartyController                        1.94     1.00      0.032     0.032     0.088
+    MapController                          1.57     1.00      0.026     0.026     0.826
+    LobbyController                        1.03     1.00      0.017     0.017     0.342
+    InputController                        0.94     1.00      0.016     0.016     0.680
+    EquipController                        0.83     1.00      0.014     0.014     0.185
+    ShopController                         0.65     1.00      0.011     0.011     1.719
+    CameraController                       0.58     1.00      0.010     0.010     0.048
+    MobileController                       0.58     1.00      0.010     0.010     1.219
+    AudioController                        0.50     1.00      0.008     0.008     0.099
+    PassController                         0.49     1.00      0.008     0.008     0.121
+    UIController.Menus                     0.42     1.00      0.007     0.007     0.046
+    MatchmakingController                  0.30     1.00      0.005     0.005     0.021
+    QuestController                        0.30     1.00      0.005     0.005     0.030
+    CharacterVisualController.Cache        0.29     1.00      0.005     0.005     0.036
+    Recv.AimSnapshots                      0.28     0.26      0.005     0.018     0.253
+    Recv.SpecialEvent                      0.20     0.01      0.003     0.246     1.398
+    Recv.Notify                            0.19     0.00      0.003     0.962     1.029
+    InventoryController                    0.17     1.00      0.003     0.003     0.025
+    MovementController                     0.15     1.00      0.002     0.002     0.026
+    GamemodesController                    0.07     1.00      0.001     0.001     0.009
+    UpdateListController                   0.06     1.00      0.001     0.001     0.008
+    Recv.BombEvent                         0.02     0.00      0.000     0.176     0.176
+    Recv.ObjectiveUpdated                  0.00     0.00      0.000     0.007     0.008
+  sent (estimated): 0 B/s (0.00 KB/s)
+  received (estimated): 8338 B/s (8.14 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 18.8      5765    306.9
+    ShotsFired                      16.3      1213     74.5
+    AimSnapshots                    15.8      1168     74.0
+    SpecialEvent                     0.8       107    133.8
+    ObjectiveUpdated                 0.2        38    190.0
+    Notify                           0.2        33    164.0
+    BombEvent                        0.1        15    146.0
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 2.77, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 87971.27, MovingPrimitivesCount 99.82, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1353.27, RenderCPUFrameTime 0.01, RenderGPUFrameTime 0.01, SceneDrawcallCount 99.82, SceneTriangleCount 16572.91
+  memory MB: AnimationMb 2.4, BasePartsMb 11.4, GraphicsMeshPartsMb 25.0, GraphicsTextureMb 257.4, GuiMb 326.4, InstancesMb 154.3, LuaHeapEndMb 82.1, LuaHeapMaxMb 93.4, LuaHeapMb 1022.9, LuaHeapStartMb 70.0, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 20.2, TotalMb 8684.3
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.70 received=24146
+  RenderStepMs: avg 0.629 p50 0.602 p95 0.920 max 2.401 (all BindToRenderStep callbacks, per frame)
+=====
+r4-after2-gamemodes
+open ok=true res=true shown=GamemodesScreen
+[Perf] Client r4-after2-gamemodes: 10.0 s, 601 frames (60.0 fps), 1 player(s)
+  frame ms: avg 16.671 p50 16.668 p95 19.168 p99 21.545 max 27.710
+  measured work: 107.4 ms/s = 10.7% of one core = 1.791 ms per 60 Hz frame
+  measured work ms/frame: avg 1.791 p50 1.539 p95 3.194 p99 4.455 max 9.968
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PaintRenderer                         30.49     1.00      0.508     0.508     2.919
+    CharacterVisualController             20.51     1.00      0.342     0.342     2.103
+    SubSpecialController                   9.24     1.00      0.154     0.154     0.741
+    Recv.PaintSplatBatch                   6.95     0.29      0.116     0.405     2.790
+    UIController.MatchHud                  5.96     1.00      0.099     0.099     1.180
+    ProjectileRenderer                     5.89     1.00      0.098     0.098     0.446
+    WeaponController                       4.49     1.00      0.075     0.075     0.255
+    FXController                           4.30     1.00      0.072     0.072     0.756
+    TitleController                        3.67     1.00      0.061     0.061     0.551
+    MapController                          2.83     1.00      0.047     0.047     1.703
+    Recv.ShotsFired                        2.12     0.16      0.035     0.226     0.759
+    AdminDashboardController               1.91     1.00      0.032     0.032     8.514
+    LobbyController                        1.05     1.00      0.017     0.017     0.168
+    InputController                        0.89     1.00      0.015     0.015     0.073
+    EquipController                        0.84     1.00      0.014     0.014     0.048
+    GamemodesController                    0.75     1.00      0.013     0.013     0.431
+    CameraController                       0.59     1.00      0.010     0.010     0.058
+    UIController.Menus                     0.54     1.00      0.009     0.009     1.090
+    ShopController                         0.50     1.00      0.008     0.008     0.460
+    MobileController                       0.47     1.00      0.008     0.008     0.110
+    PassController                         0.47     1.00      0.008     0.008     0.043
+    AudioController                        0.43     1.00      0.007     0.007     0.137
+    Recv.Notify                            0.39     0.00      0.006     1.292     1.593
+    MatchmakingController                  0.33     1.00      0.005     0.005     0.029
+    PartyController                        0.30     1.00      0.005     0.005     0.020
+    QuestController                        0.29     1.00      0.005     0.005     0.023
+    Recv.SpecialEvent                      0.29     0.03      0.005     0.179     0.875
+    CharacterVisualController.Cache        0.28     1.00      0.005     0.005     0.029
+    Recv.AimSnapshots                      0.24     0.27      0.004     0.015     0.040
+    Recv.CombatantEliminated               0.17     0.00      0.003     0.570     0.698
+    InventoryController                    0.17     1.00      0.003     0.003     0.016
+    MovementController                     0.17     1.00      0.003     0.003     0.064
+    Recv.BombEvent                         0.09     0.02      0.002     0.092     0.193
+    UpdateListController                   0.06     1.00      0.001     0.001     0.009
+    Recv.SuperJumpEvent                    0.04     0.01      0.001     0.044     0.070
+    Recv.ObjectiveUpdated                  0.00     0.00      0.000     0.014     0.023
+    Recv.MatchScoreUpdated                 0.00     0.00      0.000     0.019     0.023
+  sent (estimated): 6 B/s (0.01 KB/s)
+    remote                         msg/s       B/s    B/msg
+    ReportClientDiagnostics          0.1         6     56.0
+  received (estimated): 6128 B/s (5.98 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 17.2      3752    218.5
+    AimSnapshots                    16.0       962     60.2
+    ShotsFired                       9.4       651     69.4
+    SpecialEvent                     1.6       232    145.4
+    BombEvent                        1.0       157    157.0
+    SuperJumpEvent                   0.9       115    127.7
+    MatchScoreUpdated                0.2        96    481.0
+    CombatantEliminated              0.3        60    200.3
+    ObjectiveUpdated                 0.3        52    174.7
+    Notify                           0.3        51    170.0
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 3.15, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 87998.91, MovingPrimitivesCount 101.18, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1364.00, RenderCPUFrameTime 0.02, RenderGPUFrameTime 0.02, SceneDrawcallCount 99.64, SceneTriangleCount 16559.00
+  memory MB: AnimationMb 2.4, BasePartsMb 11.7, GraphicsMeshPartsMb 25.0, GraphicsTextureMb 267.9, GuiMb 326.4, InstancesMb 154.2, LuaHeapEndMb 66.2, LuaHeapMaxMb 99.9, LuaHeapMb 1034.8, LuaHeapStartMb 70.3, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 20.2, TotalMb 8706.4
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.88 received=26111
+  RenderStepMs: avg 0.729 p50 0.697 p95 1.078 max 2.847 (all BindToRenderStep callbacks, per frame)
+=====
+r4-after2-updatelist
+open ok=true res=true shown=UpdateListScreen
+[Perf] Client r4-after2-updatelist: 10.0 s, 601 frames (60.0 fps), 1 player(s)
+  frame ms: avg 16.670 p50 16.709 p95 19.782 p99 22.411 max 27.964
+  measured work: 128.7 ms/s = 12.9% of one core = 2.146 ms per 60 Hz frame
+  measured work ms/frame: avg 2.144 p50 2.002 p95 3.909 p99 4.871 max 9.679
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    PaintRenderer                         46.21     1.00      0.770     0.770     2.730
+    CharacterVisualController             20.58     1.00      0.343     0.343     1.711
+    Recv.PaintSplatBatch                  11.16     0.32      0.186     0.579     3.353
+    ProjectileRenderer                     8.88     1.00      0.148     0.148     0.782
+    UIController.MatchHud                  5.34     1.00      0.089     0.089     1.066
+    SubSpecialController                   4.79     1.00      0.080     0.080     0.464
+    WeaponController                       4.50     1.00      0.075     0.075     0.468
+    FXController                           4.42     1.00      0.074     0.074     0.355
+    TitleController                        3.78     1.00      0.063     0.063     0.404
+    UpdateListController                   3.41     1.00      0.057     0.057     0.150
+    Recv.ShotsFired                        2.96     0.25      0.049     0.194     0.995
+    AdminDashboardController               2.06     1.00      0.034     0.034     8.312
+    MapController                          1.91     1.00      0.032     0.032     0.978
+    LobbyController                        0.98     1.00      0.016     0.016     0.054
+    InputController                        0.89     1.00      0.015     0.015     0.090
+    ShopController                         0.88     1.00      0.015     0.015     2.339
+    EquipController                        0.85     1.00      0.014     0.014     0.056
+    CameraController                       0.60     1.00      0.010     0.010     0.054
+    AudioController                        0.54     1.00      0.009     0.009     0.566
+    MobileController                       0.49     1.00      0.008     0.008     0.191
+    PassController                         0.47     1.00      0.008     0.008     0.078
+    UIController.Menus                     0.43     1.00      0.007     0.007     0.037
+    MatchmakingController                  0.34     1.00      0.006     0.006     0.040
+    QuestController                        0.31     1.00      0.005     0.005     0.043
+    Recv.Notify                            0.30     0.00      0.005     1.514     1.530
+    PartyController                        0.30     1.00      0.005     0.005     0.041
+    CharacterVisualController.Cache        0.28     1.00      0.005     0.005     0.027
+    Recv.CombatantEliminated               0.28     0.00      0.005     0.924     1.464
+    Recv.AimSnapshots                      0.25     0.27      0.004     0.015     0.088
+    Recv.SpecialEvent                      0.19     0.03      0.003     0.108     1.156
+    InventoryController                    0.18     1.00      0.003     0.003     0.015
+    MovementController                     0.15     1.00      0.003     0.003     0.024
+    GamemodesController                    0.07     1.00      0.001     0.001     0.010
+    Recv.BombEvent                         0.06     0.01      0.001     0.105     0.167
+    Recv.SuperJumpEvent                    0.01     0.00      0.000     0.052     0.058
+    Recv.ObjectiveUpdated                  0.00     0.00      0.000     0.013     0.019
+  sent (estimated): 0 B/s (0.00 KB/s)
+  received (estimated): 8286 B/s (8.09 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 19.3      5620    291.5
+    AimSnapshots                    16.4      1123     68.5
+    ShotsFired                      15.3      1050     68.7
+    SpecialEvent                     1.8       244    135.4
+    BombEvent                        0.6        92    153.3
+    CombatantEliminated              0.3        61    203.0
+    ObjectiveUpdated                 0.2        38    190.0
+    Notify                           0.2        33    164.0
+    SuperJumpEvent                   0.2        26    129.0
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 1.99, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 88005.45, MovingPrimitivesCount 84.55, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1351.09, RenderCPUFrameTime 0.02, RenderGPUFrameTime 0.02, SceneDrawcallCount 99.00, SceneTriangleCount 15684.36
+  memory MB: AnimationMb 2.4, BasePartsMb 10.5, GraphicsMeshPartsMb 25.0, GraphicsTextureMb 273.9, GuiMb 326.4, InstancesMb 154.2, LuaHeapEndMb 91.4, LuaHeapMaxMb 98.1, LuaHeapMb 1044.8, LuaHeapStartMb 83.0, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 20.2, TotalMb 8712.1
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.45 received=28481
+  RenderStepMs: avg 0.632 p50 0.584 p95 0.960 max 2.054 (all BindToRenderStep callbacks, per frame)
+=====
+open true true
+press TEST true true
+showroom CardOpen=false GiftsWaiting=0 JoinPending=false LobbyEntry=false Popup=Done RoomOpen=true StoreKnown=true StoreReady=true
+[Perf] Client r4-after2-range: 10.0 s, 599 frames (59.9 fps), 1 player(s)
+  frame ms: avg 16.703 p50 16.679 p95 19.020 p99 20.942 max 30.939
+  measured work: 117.9 ms/s = 11.8% of one core = 1.965 ms per 60 Hz frame
+  measured work ms/frame: avg 1.970 p50 1.720 p95 3.410 p99 5.794 max 10.062
+    label                                  ms/s  calls/f   avg ms/f   ms/call    max ms
+    CharacterVisualController             23.08     1.00      0.385     0.385     2.746
+    PaintRenderer                         21.80     1.00      0.364     0.364     2.646
+    Showroom.Range                        12.22     1.00      0.204     0.204     1.044
+    LobbyController                       11.98     1.00      0.200     0.200     0.964
+    UIController.MatchHud                  6.96     1.00      0.116     0.116     2.784
+    ProjectileRenderer                     6.44     1.00      0.107     0.107     0.755
+    Recv.PaintSplatBatch                   5.30     0.29      0.089     0.303     1.960
+    SubSpecialController                   4.97     1.00      0.083     0.083     0.700
+    WeaponController                       4.88     1.00      0.081     0.081     0.356
+    FXController                           4.20     1.00      0.070     0.070     0.339
+    AdminDashboardController               2.32     1.00      0.039     0.039     7.604
+    Recv.ShotsFired                        2.18     0.17      0.036     0.220     2.067
+    MapController                          1.95     1.00      0.033     0.033     0.350
+    EquipController                        0.90     1.00      0.015     0.015     0.086
+    InputController                        0.89     1.00      0.015     0.015     0.057
+    TitleController                        0.82     1.00      0.014     0.014     0.162
+    ShopController                         0.74     1.00      0.012     0.012     1.587
+    CameraController                       0.71     1.00      0.012     0.012     0.111
+    Recv.CombatantEliminated               0.70     0.01      0.012     0.996     2.249
+    MobileController                       0.63     1.00      0.011     0.011     0.727
+    AudioController                        0.53     1.00      0.009     0.009     0.117
+    PassController                         0.52     1.00      0.009     0.009     0.036
+    UIController.Menus                     0.51     1.00      0.009     0.009     0.178
+    Recv.Notify                            0.43     0.01      0.007     1.445     2.275
+    MatchmakingController                  0.38     1.00      0.006     0.006     0.065
+    Recv.AimSnapshots                      0.36     0.26      0.006     0.023     0.643
+    PartyController                        0.35     1.00      0.006     0.006     0.035
+    QuestController                        0.35     1.00      0.006     0.006     0.064
+    CharacterVisualController.Cache        0.33     1.00      0.005     0.005     0.035
+    InventoryController                    0.21     1.00      0.003     0.003     0.025
+    MovementController                     0.17     1.00      0.003     0.003     0.027
+    Recv.SpecialEvent                      0.17     0.01      0.003     0.336     0.908
+    GamemodesController                    0.09     1.00      0.001     0.001     0.011
+    UpdateListController                   0.07     1.00      0.001     0.001     0.021
+    Recv.BombEvent                         0.06     0.01      0.001     0.095     0.169
+    Recv.SuperJumpEvent                    0.04     0.00      0.001     0.213     0.382
+    Recv.ObjectiveUpdated                  0.00     0.01      0.000     0.009     0.013
+  sent (estimated): 0 B/s (0.00 KB/s)
+  received (estimated): 5047 B/s (4.93 KB/s)
+    remote                         msg/s       B/s    B/msg
+    PaintSplatBatch                 17.5      3055    174.7
+    AimSnapshots                    15.7       877     55.9
+    ShotsFired                       9.9       675     68.2
+    CombatantEliminated              0.7       135    192.7
+    BombEvent                        0.6        92    153.3
+    SpecialEvent                     0.5        78    157.0
+    ObjectiveUpdated                 0.3        57    188.7
+    Notify                           0.3        51    169.0
+    SuperJumpEvent                   0.2        27    134.5
+  engine (avg): ContactsCount 1.00, DataReceiveKbps 0.00, DataSendKbps 2.53, FrameTime 0.02, HeartbeatTime 0.00, InstanceCount 88458.00, MovingPrimitivesCount 88.09, PhysicsReceiveKbps 0.00, PhysicsSendKbps 0.00, PhysicsStepTime 0.00, PrimitivesCount 1487.82, RenderCPUFrameTime 0.01, RenderGPUFrameTime 0.01, SceneDrawcallCount 50.00, SceneTriangleCount 17030.00
+  memory MB: AnimationMb 2.4, BasePartsMb 9.6, GraphicsMeshPartsMb 25.0, GraphicsTextureMb 278.1, GuiMb 326.5, InstancesMb 154.0, LuaHeapEndMb 79.1, LuaHeapMaxMb 96.7, LuaHeapMb 1030.0, LuaHeapStartMb 79.4, PhysicsCollisionMb 0.0, ScriptMb 293.4, SoundsMb 21.1, TotalMb 8720.7
+  PaintRenderer: fallback=0 pages=4 imageMB=12.08 cpuMB=15.76 received=36546
+  RenderStepMs: avg 0.899 p50 0.841 p95 1.449 max 3.448 (all BindToRenderStep callbacks, per frame)

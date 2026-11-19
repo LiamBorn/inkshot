@@ -1,0 +1,40 @@
+--- KillRewards.before.lua	2026-10-08 18:41:18
++++ new/KillRewards.lua	2026-10-08 18:41:18
+@@ -22,6 +22,10 @@
+ 	  KillRewards.forSplat(headshot, streakAfter, modeId?) -> Reward
+ 	  KillRewards.forAssist(modeId?) -> AssistReward
+ 	  KillRewards.isAssist(event, combatantId) -> boolean
++	  KillRewards.advanceStreak(streaks, event) -> number   (2026-10-08) the streak rule for clients that
++	                           track it themselves (FXController's coin drop): like MatchMachine's KillBonus and
++	                           the HUD's KillFeats, any splat ends the victim's streak and a credited splat adds
++	                           one to the killer's
+ ]]
+ 
+ local ProgressionConfig = require(script.Parent.Parent.Config.ProgressionConfig)
+@@ -110,6 +114,26 @@
+ 	}
+ end
+ 
++--[[
++	(2026-10-08) Applies one elimination to `streaks` ({ [combatantId] = splats in a row without being splatted }):
++	the victim's streak ends; a credited splat (a killer that is not the victim) adds one to the killer's.
++	Returns the killer's streak after it (0 when nobody is credited), ready for forSplat's `streakAfter`.
++]]
++function KillRewards.advanceStreak(streaks: { [number]: number }, event: any): number
++	if type(event) ~= "table" or type(event.VictimId) ~= "number" then
++		return 0
++	end
++	local victim = event.VictimId
++	local killer = event.KillerId
++	streaks[victim] = 0
++	if type(killer) ~= "number" or killer == victim then
++		return 0
++	end
++	local after = (streaks[killer] or 0) + 1
++	streaks[killer] = after
++	return after
++end
++
+ -- (2026-10-08) An assist on a splat: PerAssist (the payout pays the same per Assists stat).
+ function KillRewards.forAssist(modeId: string?): AssistReward
+ 	local assist = math.max(0, KillRewards.rates(modeId).PerAssist)

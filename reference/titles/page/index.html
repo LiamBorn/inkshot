@@ -1,0 +1,898 @@
+<title>INKWAVE Titles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column (max 1180) that opens into a two-up grid for videos and tag cards; stacks at phone width.
+   A single deliberate dark look: the in-game TAB board's indigo, with the two default team inks as accents. */
+:root {
+  color-scheme: dark;
+  --bg: #120f22;
+  --panel: #1c1735;
+  --panel-2: #241e42;
+  --line: #322a5a;
+  --fg: #f4f1ff;
+  --muted: #aaa3cc;
+  --dim: #7d76a3;
+  --tangerine: #ff8a14;
+  --cobalt: #4d73ff;
+  --mint: #18d48c;
+  --code-bg: #0d0b1a;
+  --font-display: "Fredoka", "Rubik", system-ui, sans-serif;
+  --font-body: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 80px; display: grid; gap: 64px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: 0.005em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+h3 { font-size: 1.35rem; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--fg); }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+.eyebrow { font-family: var(--font-body); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 22px; }
+.lede { color: var(--muted); font-size: 1.08rem; }
+/* header */
+.hero { display: grid; gap: 18px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 0.88rem; color: var(--fg); }
+.pill i { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); display: inline-block; }
+/* videos */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.two > * { min-width: 0; }
+figure { margin: 0; display: grid; gap: 10px; }
+figcaption { color: var(--muted); font-size: 0.92rem; }
+video, .still { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 14px; background: #000; border: 1px solid var(--line); }
+.still { object-fit: cover; }
+/* references */
+.refs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.ref .pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.ref .pair img { width: 100%; border-radius: 10px; aspect-ratio: 638 / 272; object-fit: cover; border: 1px solid var(--line); }
+.ref .arrow { color: var(--muted); font-family: var(--font-display); font-size: 1.4rem; }
+.ref p { color: var(--muted); font-size: 0.93rem; }
+.ref strong { color: var(--fg); font-weight: 600; }
+/* set 2 references */
+.refgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.refgrid figure { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; min-width: 0; }
+.refgrid figure.wide { grid-column: 1 / -1; }
+.refgrid img { width: 100%; border-radius: 8px; display: block; }
+.refgrid figcaption { font-size: 0.86rem; }
+/* toc */
+.toc { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.toc a { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); text-decoration: none; font-size: 0.9rem; }
+.toc a:hover, .toc a:focus-visible { border-color: var(--muted); }
+.toc span { width: 9px; height: 9px; border-radius: 50%; background: var(--chip); }
+/* tag cards */
+.tags { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.tag { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-width: 0; scroll-margin-top: 20px; }
+.tag .vid video { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
+.tag.wide { grid-column: 1 / -1; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto; }
+.tag.wide .vid { align-self: start; }
+.tag.wide .vid video { border-bottom: 0; border-right: 1px solid var(--line); }
+.tag-body { padding: 18px 20px 20px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.tag-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.num { font-family: var(--font-mono); color: var(--dim); font-size: 0.9rem; }
+.chip { font-weight: 600; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: #15122a; }
+.badge { font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); background: var(--panel-2); }
+.badge.ref { border-color: var(--tangerine); }
+.meta { color: var(--muted); font-size: 0.88rem; }
+.spec { display: grid; grid-template-columns: 7.2em 1fr; gap: 6px 14px; margin: 0; font-size: 0.95rem; }
+.spec dt { color: var(--muted); font-weight: 500; }
+.spec dd { margin: 0; min-width: 0; }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+summary { cursor: pointer; color: var(--muted); font-weight: 500; font-size: 0.92rem; }
+summary:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; border-radius: 4px; }
+.build { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.88rem; color: var(--fg); }
+.build li { font-variant-numeric: tabular-nums; }
+/* where */
+.where { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; align-items: start; }
+.where > * { min-width: 0; }
+.places { display: grid; gap: 14px; }
+.place { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; display: grid; gap: 6px; }
+.place h3 { font-size: 1.1rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.place p { color: var(--muted); font-size: 0.94rem; }
+.tagnote { font-family: var(--font-body); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c); color: var(--c); }
+.stack { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; overflow-x: auto; }
+.stack svg { display: block; width: 100%; height: auto; min-width: 300px; }
+/* admin */
+.admin { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 22px; align-items: start; }
+.admin > * { min-width: 0; }
+.bar { background: linear-gradient(160deg, #3a6bd8, #2a4fb0 50%, #e08a2a); border-radius: 18px; padding: 22px; display: grid; justify-items: center; gap: 0; }
+.bar .input { background: rgba(255,255,255,0.96); color: #111; border-radius: 12px; padding: 8px 16px; font-family: var(--font-mono); font-size: 0.95rem; min-width: 230px; text-align: left; }
+.bar .input b { color: #111; }
+.bar .caret { display: inline-block; width: 2px; height: 1.05em; background: #111; vertical-align: -2px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .bar .caret { animation: none; } }
+@keyframes blink { 50% { opacity: 0; } }
+.bar ul { list-style: none; margin: 8px 0 0; padding: 4px 0; background: rgba(0,0,0,0.6); width: 210px; border-radius: 8px; }
+.bar li { text-align: center; color: #fff; font-size: 0.92rem; padding: 4px 0; font-family: var(--font-body); }
+.bar li.best { background: #fff; color: #000; font-weight: 700; }
+.bar .hint { margin-top: 10px; color: rgba(255,255,255,0.9); font-size: 0.82rem; }
+pre { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.55; color: #e7e3ff; }
+pre .k { color: #ff9d4d; } pre .s { color: #8fe3b0; } pre .c { color: var(--dim); }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+ol.steps li { max-width: 68ch; }
+/* flow */
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+.node { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 2px; min-width: 0; flex: 1 1 150px; }
+.node b { font-weight: 600; font-size: 0.95rem; }
+.node span { color: var(--muted); font-size: 0.84rem; }
+.node.save { border-color: var(--tangerine); }
+.node.out { border-color: var(--cobalt); }
+.to { align-self: center; color: var(--dim); font-family: var(--font-display); font-size: 1.3rem; }
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.93rem; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.id { font-family: var(--font-mono); color: var(--muted); white-space: nowrap; }
+td .rec { color: var(--mint); font-weight: 500; }
+.note { color: var(--muted); font-size: 0.92rem; }
+footer { color: var(--dim); font-size: 0.88rem; display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 22px; }
+@media (max-width: 980px) {
+  .tags, .two, .refs, .where, .admin, .refgrid { grid-template-columns: 1fr; }
+  .tag.wide { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .tag.wide .vid video { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  .wrap { padding-inline: 16px; gap: 48px; }
+  .spec { grid-template-columns: 1fr; gap: 2px; }
+  .spec dd { margin-bottom: 8px; }
+  .ref .pair { grid-template-columns: 1fr; }
+  .ref .arrow { transform: rotate(90deg); justify-self: center; }
+}
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">INKWAVE · cosmetics plan · 12 Oct 2026</span>
+    <h1>INKWAVE Titles</h1>
+    <p class="lede">23 styled player names to sell later, plus a developer title. Each has its own look, VFX and animation. They show above the player's head in a match and on their row in the server list (the TAB leaderboard). Until the shop exists, an admin gives a title with a new <code>title</code> command in the <code>\</code> admin bar.</p>
+    <div class="status">
+      <span class="pill" style="--c: var(--tangerine)"><i></i>Plan + preview videos · nothing in the game yet</span>
+      <span class="pill" style="--c: var(--cobalt)"><i></i>23 titles + Developer · 2 sets</span>
+      <span class="pill" style="--c: var(--mint)"><i></i>Admin test now · shop later</span>
+    </div>
+  </header>
+
+  <section aria-labelledby="see">
+    <h2 id="see">All of them at once</h2>
+    <div class="two">
+      <figure>
+        <video muted loop playsinline preload="none" controls poster="posters/overview.jpg" src="media/titles_overview.mp4" aria-label="Set 1 titles animating"></video>
+        <figcaption><strong>Set 1:</strong> 10 titles and the developer title. Each plays its equip animation, then its idle loop.</figcaption>
+      </figure>
+      <figure>
+        <video muted loop playsinline preload="none" controls poster="posters/overview2.jpg" src="media/titles_overview2.mp4" aria-label="Set 2 titles animating"></video>
+        <figcaption><strong>Set 2:</strong> 13 bigger "showcase" titles based on your 12:05-12:06 videos.</figcaption>
+      </figure>
+      <figure>
+        <video muted loop playsinline preload="none" controls poster="posters/serverlist.jpg" src="media/titles_serverlist.mp4" aria-label="The TAB server list wearing set 1 titles"></video>
+        <figcaption>The TAB server list with Set 1 titles. Row effects stay inside the bar, which clips them.</figcaption>
+      </figure>
+      <figure>
+        <video muted loop playsinline preload="none" controls poster="posters/serverlist2.jpg" src="media/titles_serverlist2.mp4" aria-label="The TAB server list wearing set 2 titles"></video>
+        <figcaption>The same board with Set 2 titles. Their big clouds and crests shrink to row-sized versions.</figcaption>
+      </figure>
+    </div>
+    <p class="note">The previews use the real Roblox fonts and only effects Roblox UI can do: gradients, outlines, image particles, per-letter labels, clipped copies and 3-D emitters. There is no text stretching and no image fill inside letters.</p>
+  </section>
+
+  <section aria-labelledby="refs">
+    <h2 id="refs">From your first two reference videos</h2>
+    <div class="refs">
+      <div class="ref">
+        <div class="pair"><img src="ref1.jpg" alt="Reference 1: cyan-to-white name with white twinkles"><span class="arrow" aria-hidden="true">→</span><img src="posters/FrostGlint_tag.jpg" alt="Frost Glint title"></div>
+        <p><strong>Reference 1 → 03 Frost Glint.</strong> Cyan top fading to white, soft bloom, 1-3 white four-point twinkles at a time, each about 0.75 s. The letters stay still.</p>
+      </div>
+      <div class="ref">
+        <div class="pair"><img src="ref2.jpg" alt="Reference 2: gold name with lightning arcs"><span class="arrow" aria-hidden="true">→</span><img src="posters/GoldVolt_tag.jpg" alt="Gold Volt title"></div>
+        <p><strong>Reference 2 → 07 Gold Volt.</strong> Gold to cream with a dark under-shadow, 2-3 crackling arcs redrawn about 20 times a second, square pixel glints.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="tags">
+    <h2 id="tags">Set 1</h2>
+    <p class="note">Each video shows the title above a teammate at real size, then a close-up, plus that player's TAB row. Timings and sizes are at the overhead text size of 32 px; the server list uses the same numbers scaled down.</p>
+    <nav class="toc" aria-label="Jump to a title"><a href="#FreshInk"><span style="--chip:#b8c0d0"></span>Fresh Ink</a><a href="#BubblegumPop"><span style="--chip:#3fa9ff"></span>Bubblegum Pop</a><a href="#FrostGlint"><span style="--chip:#3fa9ff"></span>Frost Glint</a><a href="#TidalWave"><span style="--chip:#b45cff"></span>Tidal Wave</a><a href="#ToxicOoze"><span style="--chip:#b45cff"></span>Toxic Ooze</a><a href="#Inferno"><span style="--chip:#b45cff"></span>Inferno</a><a href="#GoldVolt"><span style="--chip:#ffb21a"></span>Gold Volt</a><a href="#Glitch"><span style="--chip:#ffb21a"></span>Glitch</a><a href="#HoloFoil"><span style="--chip:#ffb21a"></span>Holo Foil</a><a href="#CosmicOrbit"><span style="--chip:#ff4f8b"></span>Cosmic Orbit</a><a href="#NebulaDrift"><span style="--chip:#b45cff"></span>Nebula Drift</a><a href="#HighRoller"><span style="--chip:#ffb21a"></span>High Roller</a><a href="#RoyalFireworks"><span style="--chip:#b45cff"></span>Royal Fireworks</a><a href="#GoldRush"><span style="--chip:#ffb21a"></span>Gold Rush</a><a href="#FangCrest"><span style="--chip:#ff4f8b"></span>Fang Crest</a><a href="#BloodMoon"><span style="--chip:#ffb21a"></span>Blood Moon</a><a href="#Eclipse"><span style="--chip:#ff4f8b"></span>Eclipse</a><a href="#Hexfire"><span style="--chip:#b45cff"></span>Hexfire</a><a href="#VoidShards"><span style="--chip:#ffb21a"></span>Void Shards</a><a href="#AcidSplat"><span style="--chip:#3fa9ff"></span>Acid Splat</a><a href="#SwampGas"><span style="--chip:#3fa9ff"></span>Swamp Gas</a><a href="#StormVortex"><span style="--chip:#ffb21a"></span>Storm Vortex</a><a href="#ShadowAura"><span style="--chip:#ff4f8b"></span>Shadow Aura</a><a href="#Developer"><span style="--chip:#2fe0a0"></span>Developer</a></nav>
+    <div class="tags">
+
+<article class="tag" id="FreshInk">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/FreshInk.jpg" src="media/title_FreshInk.mp4" aria-label="Fresh Ink preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">01</span>
+      <h3>Fresh Ink</h3>
+      <span class="chip" style="--chip:#b8c0d0">Common</span>
+      
+    </header>
+    <p class="meta"><code>FreshInk</code> · FredokaOne · 500 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>White name, outline in the wearer&#x27;s team ink (changes with the palette).</dd>
+      <dt>VFX</dt><dd>Team-ink drip forms under a letter every 2.6 s, stretches and falls. 6-drop splash on equip.</dd>
+      <dt>Motion</dt><dd>Stamp in (1.45x to 1x, back-out 0.45 s), slow 3 s bob.</dd>
+      <dt>Server list</dt><dd>Ink outline + one drip every 4 s.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill white · UIStroke 3.2 px = team ink (record PaintOwnerId → InkColors) · shadow copy +2.6 px, 0.45</li><li>Drip every 2.6 s ±25 % on a letter without a descender: form 0.35 s (bulb 0→2.7 px, back-out), stretch 0.5 s (stem → 13 px), release 0.45 s (drop falls 35 px, quad-in, fades)</li><li>Equip: scale 1.45→1, back-out 2.4, 0.45 s · 6-drop radial splash 0.5 s</li><li>Idle: bob ±1.1 px, 3 s sine</li><li>Instances: label + stroke + shadow copy, 2 ImageLabels</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="BubblegumPop">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/BubblegumPop.jpg" src="media/title_BubblegumPop.mp4" aria-label="Bubblegum Pop preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">02</span>
+      <h3>Bubblegum Pop</h3>
+      <span class="chip" style="--chip:#3fa9ff">Rare</span>
+      
+    </header>
+    <p class="meta"><code>BubblegumPop</code> · FredokaOne · 1,500 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Pink to lilac gradient, white outline, soft pink glow.</dd>
+      <dt>VFX</dt><dd>Soap bubbles rise from behind the letters and pop with a ring. 8-bubble burst on equip.</dd>
+      <dt>Motion</dt><dd>Inflate pop (elastic 0.7 s). Every 3 s the letters hop in a wave.</dd>
+      <dt>Server list</dt><dd>Gradient + 2 bubbles + the letter hop.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill #FFA6EA → #FF5FC8 (0.5) → #B07BFF, rotation 90 · white stroke 2.7 px · 2 pink glow copies</li><li>Bubbles: one per 0.42 s, life 2 s, rise 48 px (ease-out), wobble ±2.6 px, r 1.9–4.2 px, 35 % in front · pop ring ×2.1 in 0.16 s · pool 6</li><li>Equip: elastic inflate 0.7 s + 8-bubble burst</li><li>Idle: every 3 s letters hop 5.8 px + scale 1.1 (0.32 s, stagger 0.06 s), per-letter labels</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="FrostGlint">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/FrostGlint.jpg" src="media/title_FrostGlint.mp4" aria-label="Frost Glint preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">03</span>
+      <h3>Frost Glint</h3>
+      <span class="chip" style="--chip:#3fa9ff">Rare</span>
+      <span class="badge ref">Matches reference video 1</span>
+    </header>
+    <p class="meta"><code>FrostGlint</code> · Montserrat Bold · 2,000 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Cyan top to white bottom, thin navy edge, cyan bloom.</dd>
+      <dt>VFX</dt><dd>4-point star twinkles (1-3 alive, 0.75 s each) on and around the name, falling frost dust, cyan glow.</dd>
+      <dt>Motion</dt><dd>Frost-in (0.86x to 1x + white sweep). A shine band crosses the name every 4.5 s.</dd>
+      <dt>Server list</dt><dd>Gradient + 1 twinkle at a time + the shine.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill #00B8FF → #1FCBFF (0.4) → #A8EEFF (0.66) → #FFFFFF · stroke 1 px #0A4A78 · 2 cyan glow copies</li><li>Twinkles (star4): one per 0.42 s ±80 %, life 0.75 s, scale 0→1 (first third, back-out) → 0 (quad-in), spin 1.2 rad/s, r 5–10.5 px, pool 4 (1–3 alive, like the reference)</li><li>Frost dust: soft dots fall 45 px over 2.6 s</li><li>Equip: 0.86→1 out-cubic 0.45 s, fade 0.3 s, white sweep 0.7 s, 5 twinkles</li><li>Idle: shine copy, 20° band (0.16 wide) every 4.5 s, 0.7 s in-out sine</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="TidalWave">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/TidalWave.jpg" src="media/title_TidalWave.mp4" aria-label="Tidal Wave preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">04</span>
+      <h3>Tidal Wave</h3>
+      <span class="chip" style="--chip:#b45cff">Epic</span>
+      
+    </header>
+    <p class="meta"><code>TidalWave</code> · FredokaOne · 4,000 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Water gradient that scrolls sideways, navy outline.</dd>
+      <dt>VFX</dt><dd>Foam spray flicks off the wave crest; a scrolling foam line rides under the name.</dd>
+      <dt>Motion</dt><dd>Letters roll in like a wave on equip, then ride a travelling sine wave (1.5 s) with a tilt. The water gradient scrolls.</dd>
+      <dt>Server list</dt><dd>Scrolling water gradient + small letter wave.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill horizontal, periodic #0A3FD6 · #1AA6F0 · #9AF7FF · #1AA6F0 · #0A3FD6, UIGradient.Offset scrolls one period / 2.4 s and wraps</li><li>Per-letter wave: dy = −4.5 px · sin(2πt/1.5 − 0.6·i), tilt ±0.09 rad; each letter&#x27;s gradient Offset set from its x</li><li>Spray: 2 drops / 0.12 s from the crest letter, vx ±35, vy −70…−115 px/s, gravity 224 px/s², life 0.65 s</li><li>Foam line: scrolling foam-strip ImageLabel 20 px under the name</li><li>Equip: letters rise 29 px, back-out, stagger 0.05 s + 10-drop splash</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="ToxicOoze">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/ToxicOoze.jpg" src="media/title_ToxicOoze.mp4" aria-label="Toxic Ooze preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">05</span>
+      <h3>Toxic Ooze</h3>
+      <span class="chip" style="--chip:#b45cff">Epic</span>
+      
+    </header>
+    <p class="meta"><code>ToxicOoze</code> · Luckiest Guy · 4,000 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Acid lime to green, dark green outline, pulsing toxic glow. Caps-only font.</dd>
+      <dt>VFX</dt><dd>Three goo drips ooze down, hang, drop a blob and snap back (the lobby&#x27;s 3.9 s Ooze drip cycle). Toxic bubbles pop on top.</dd>
+      <dt>Motion</dt><dd>Letters plop down one by one on equip, then a slow 2.4 s wobble and a pulsing toxic glow.</dd>
+      <dt>Server list</dt><dd>Gradient + 1 short drip + glow pulse.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill #EFFF5A → #82F21E (0.45) → #25A82C · stroke 3.2 px #0A3A10 · glow copies pulse (3.2 rad/s)</li><li>3 drips staggered 1.3 s, 3.9 s cycle: rest 5 px 0.8 s → ooze to 14 px 1.2 s → hang + jiggle 0.6 s → blob drops 51 px in 0.8 s → snap to 0.7× (back-out 0.4 s) → recover 0.9 s. Same cycle as the lobby&#x27;s DripStyle &quot;Ooze&quot; (DripMath.oozeStretch)</li><li>Bubbles pop on top, one per 0.55 s</li><li>Equip: letters drop from −35 px (quad-in 0.35 s, stagger 0.06 s), land with spring scale +18 % (2.6 Hz, damping 6)</li><li>Idle: whole title wobbles ±1.7°, 2.4 s</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="Inferno">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/Inferno.jpg" src="media/title_Inferno.mp4" aria-label="Inferno preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">06</span>
+      <h3>Inferno</h3>
+      <span class="chip" style="--chip:#b45cff">Epic</span>
+      
+    </header>
+    <p class="meta"><code>Inferno</code> · Bangers · 5,000 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Fire gradient that flickers upward, dark red outline. Caps-only font.</dd>
+      <dt>VFX</dt><dd>Flame licks dance along the top (flipbook ImageLabels), embers rise (a 3-D ParticleEmitter on the head), flickering heat gradient.</dd>
+      <dt>Motion</dt><dd>Ignites left to right on equip (each letter flashes white and pops). Uneven fire &#x27;breathing&#x27; scale.</dd>
+      <dt>Server list</dt><dd>Heat gradient flicker + 2 small flames + 3 embers.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill #FFF4A8 → #FFC22A (0.3) → #FF6A1A (0.62) → #D0161C, Offset flickers ±0.08 (11 + 17.3 rad/s sines) · stroke 2.9 px #3A0505</li><li>Flames: 5 flipbook ImageLabels behind the top edge, 24–35 px, each flickering on its own rate</li><li>Embers: 3-D ParticleEmitter on HeadTop: Rate 10, Lifetime 1.3, Speed 1.5–2.5 studs/s up, Spread 25, Size 0.08→0, #FFE27A→#FF3A12, LightEmission 1, Drag 1</li><li>Equip: letters ignite 0.06 s apart: charcoal → white flash → fire, scale 1.25→1 in 0.18 s, flame grows 0.3 s</li><li>Idle: breathe 1 ± 0.02 (5.1 + 8.7 rad/s sines)</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="GoldVolt">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/GoldVolt.jpg" src="media/title_GoldVolt.mp4" aria-label="Gold Volt preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">07</span>
+      <h3>Gold Volt</h3>
+      <span class="chip" style="--chip:#ffb21a">Legendary</span>
+      <span class="badge ref">Matches reference video 2</span>
+    </header>
+    <p class="meta"><code>GoldVolt</code> · Montserrat Bold · 10,000 coins or Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Bright gold to cream, no outline, dark under-shadow.</dd>
+      <dt>VFX</dt><dd>Electric arcs crackle over and around the name (2-3 alive, re-jittered 20x/s), square pixel glints pop, the name flashes on big strikes.</dd>
+      <dt>Motion</dt><dd>A bolt strikes the name on equip (white flash, 1.25x pop). Micro-jolts on big strikes.</dd>
+      <dt>Server list</dt><dd>Gold gradient + 1 short arc + pixel glints.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill #FFF07A → #FFD92E (0.35) → #FFE56B (0.72) → #FFF6C8 · no stroke · shadow #2A1A00 0.75 +2.6 px · gold glow copies</li><li>Bolts: one per 0.16 s ±90 %, life 0.22 s; arc over the top 45 % / side whip 30 % / across the letters 25 %; re-jittered every 0.045 s; glow 8 px @0.14, mid 3 px @0.45, core 1.3 px @0.95; 60 % branch</li><li>Roblox bolts: 8 segments each = thin rotated Frame (core) + stretched soft-line ImageLabel (glow), pool ≈ 48</li><li>Pixel glints: one per 0.24 s, life 0.5 s, 3–9 px squares, hold 60 % then fade</li><li>Equip: bolt draws down from 4 name-heights (0.2 s), white flash 1→0 in 0.35 s, scale 1.25→1, 6 pixels burst · Idle: 35 % of strikes flash 0.5 for 0.06 s + ±1 px jolt</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="Glitch">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/Glitch.jpg" src="media/title_Glitch.mp4" aria-label="Glitch preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">08</span>
+      <h3>Glitch</h3>
+      <span class="chip" style="--chip:#ffb21a">Legendary</span>
+      
+    </header>
+    <p class="meta"><code>Glitch</code> · Builder Mono Bold · 10,000 coins or Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>White core with cyan and magenta split copies, scanlines.</dd>
+      <dt>VFX</dt><dd>RGB-split copies (cyan / magenta), slice tears every ~1.9 s, digital blocks, scanlines, a letter that flickers to a wrong glyph.</dd>
+      <dt>Motion</dt><dd>Boots up: types in letter by letter behind a block cursor, then a glitch burst.</dd>
+      <dt>Server list</dt><dd>RGB split + small slice tears every 3 s.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Builder Mono Bold, tracking 1.3 px · white + 1.6 px dark stroke · cyan #00E6FF / magenta #FF2BD6 copies ±1.1 px</li><li>Bursts every 1.9 s ±50 %, 0.3 s: split jumps to ±2.6–5.8 px; 5 bands (ClipsDescendants Frames holding copies) shift ±14 px, re-rolled every 0.05 s; up to 7 digital blocks</li><li>Scanline strip at 13 % scrolls down · pixel dust rises · a random letter shows #$%&amp;@!?01&lt;&gt;/ for 0.07 s every 0.9 s</li><li>Equip: types in one letter / 0.045 s behind a blinking cyan block cursor, then a burst</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="HoloFoil">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/HoloFoil.jpg" src="media/title_HoloFoil.mp4" aria-label="Holo Foil preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">09</span>
+      <h3>Holo Foil</h3>
+      <span class="chip" style="--chip:#ffb21a">Legendary</span>
+      
+    </header>
+    <p class="meta"><code>HoloFoil</code> · Builder Sans ExtraBold · Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Pastel iridescent foil whose colours slide as the camera moves around the player.</dd>
+      <dt>VFX</dt><dd>Iridescent foil that shifts colour as the camera turns (like a holo card), prism diamond glints, drifting light motes.</dd>
+      <dt>Motion</dt><dd>Foil reveal on equip (0.5x to 1x with a twist and a white sweep). A rainbow sheen sweeps every 3.5 s.</dd>
+      <dt>Server list</dt><dd>Foil gradient that drifts + a sheen sweep + 1 glint.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill rotation 30°, periodic #FF9AE8 · #B9A8FF · #7CE8FF · #8DFFC8 · #FFF3A0 · #FF9AE8</li><li>Offset = 0.6 × the viewer&#x27;s camera yaw relative to the wearer + 0.05·t (the holo-card shift)</li><li>Stroke 2.2 px white→lavender, shifting the opposite way · prism diamonds one per 0.38 s, life 0.6 s, 4.5–8 px · motes rise 42 px / 2.2 s</li><li>Equip: scale 0.5→1 (back-out) + rotation −17°→0 in 0.55 s + white sweep · Idle: rainbow sheen 30° every 3.5 s (0.8 s)</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="CosmicOrbit">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/CosmicOrbit.jpg" src="media/title_CosmicOrbit.mp4" aria-label="Cosmic Orbit preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">10</span>
+      <h3>Cosmic Orbit</h3>
+      <span class="chip" style="--chip:#ff4f8b">Mythic</span>
+      
+    </header>
+    <p class="meta"><code>CosmicOrbit</code> · Builder Extended Bold · Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>White to violet, outline gradient that spins (pink / cyan).</dd>
+      <dt>VFX</dt><dd>Three stars orbit the name with comet trails (passing behind and in front), a breathing nebula, twinkling starfield; the outline gradient spins.</dd>
+      <dt>Motion</dt><dd>Warps in (a star streak, shockwave ring, 0 to 1.08 to 1). Glow pulses every 2.5 s.</dd>
+      <dt>Server list</dt><dd>Spinning outline + 1 orbiter riding the row + twinkles.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Fill #FFFFFF → #E0CEFF (0.45) → #8A6BFF · stroke 2.4 px gradient #FF4FD8 · #4FD8FF · #FF4FD8, UIGradient.Rotation spins 60°/s · glow pulses 2.5 s</li><li>3 orbiters on an ellipse rx = name/2 + 18 px, ry 13 px, tilt −7°, 1.5 rad/s; far half drawn behind the text (ZIndex swap, 62 % size, 55 % alpha); 7 trail ghosts each</li><li>Nebula: purple + teal soft blobs breathing behind · twinkles one per 0.28 s</li><li>Equip: star streak from the left 0.25 s, shockwave ring 0.6 s, name pops 0→1 (back-out 2.2, 0.45 s), orbiters fade in</li></ul></details>
+  </div>
+</article>
+    </div>
+  </section>
+
+  <section aria-labelledby="set2">
+    <h2 id="set2">Set 2: from your 12:05-12:06 videos</h2>
+    <p class="lede">The three new recordings show a pack of big "showcase" titles: the effects are as large as the name or larger. Each style below is redrawn as our own design with an original name.</p>
+    <div class="refgrid">
+      <figure class="wide"><img src="ref3.jpg" alt="Reference 12:05:06: blue nebula, red smoke with cards, serif fire with gold swirl, gold streak"><figcaption>12:05:06 → Nebula Drift, High Roller, Royal Fireworks, Gold Rush</figcaption></figure>
+      <figure><img src="ref4.jpg" alt="Reference 12:05:53: purple fanged crest with flaming wings"><figcaption>12:05:53 → Fang Crest</figcaption></figure>
+      <figure><img src="ref5a.jpg" alt="Reference 12:06:27: red moon, eclipse with flare, green flames"><figcaption>12:06:27 → Blood Moon, Eclipse, Hexfire</figcaption></figure>
+      <figure><img src="ref5b.jpg" alt="Reference 12:06:27: purple shards, lime goo, green mist"><figcaption>12:06:27 → Void Shards, Acid Splat, Swamp Gas</figcaption></figure>
+      <figure><img src="ref5c.jpg" alt="Reference 12:06:27: cyan vortex and purple aura"><figcaption>12:06:27 → Storm Vortex, Shadow Aura</figcaption></figure>
+    </div>
+    <p class="note">These videos come from a third-party VFX pack (its name shows on the titles). The titles here are our own art in the same spirit. Don't import that pack's textures or models into the game unless it was bought with a licence that allows it.</p>
+    <div class="tags">
+
+<article class="tag" id="NebulaDrift">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/NebulaDrift.jpg" src="media/title_NebulaDrift.mp4" aria-label="Nebula Drift preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">11</span>
+      <h3>Nebula Drift</h3>
+      <span class="chip" style="--chip:#b45cff">Epic</span>
+      <span class="badge ref">Matches 12:05:06 video (blue)</span>
+    </header>
+    <p class="meta"><code>NebulaDrift</code> · Montserrat Black · 4,500 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Icy blue name inside a glowing blue nebula cloud.</dd>
+      <dt>VFX</dt><dd>A blue nebula cloud (additive smoke puffs) breathes behind the name, white five-point stars twinkle, star dust drifts.</dd>
+      <dt>Motion</dt><dd>The cloud blooms open (0.7 s) and the name rises 30 % of its height into place. Idle: slow cloud spin.</dd>
+      <dt>Server list</dt><dd>Small cloud inside the row + 1 star at a time.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Name: Montserrat Black, fill #F4FBFF → #A8D6FF (0.45) → #5B9DFF, stroke 1.6 px #0B2A66, blue glow copy</li><li>Cloud: 3-D ParticleEmitter (Center attachment) · smoke-puff flipbook · Color #1F5FE0 / #3C8CFF / #0E2F8A · LightEmission 1 · Rate 6, Lifetime 2.5 s, RotSpeed ±15°/s, Size 1.8→2.6 studs, Transparency 0.5→1</li><li>Stars: 5-point star ImageLabels (UI layer), one per 0.22 s, life 0.9 s, 4–8.5 px, scale-in back-out then out · star dust: tiny dots, one per 0.07 s</li><li>Equip: cloud blooms 0→1 in 0.7 s (emitter :Emit(10) + Size curve), name rises 10 px and fades in 0.5 s</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="HighRoller">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/HighRoller.jpg" src="media/title_HighRoller.mp4" aria-label="High Roller preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">12</span>
+      <h3>High Roller</h3>
+      <span class="chip" style="--chip:#ffb21a">Legendary</span>
+      <span class="badge ref">Matches 12:05:06 video (red cards)</span>
+    </header>
+    <p class="meta"><code>HighRoller</code> · Oswald Bold · 10,000 coins or Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Orange-to-red casino name with a yellow outline in red smoke.</dd>
+      <dt>VFX</dt><dd>Red casino smoke behind the name; playing cards (diamonds and hearts) fly out, spin and flip; red sparks.</dd>
+      <dt>Motion</dt><dd>A deck bursts open on equip (12 cards fan out) and the name slams in. Every 2.2 s a &#x27;jackpot&#x27; pulse.</dd>
+      <dt>Server list</dt><dd>Red glow + 1 card flicking through the row.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Name: Oswald Bold ×1.06, fill #FFE680 → #FF9A1A (0.4) → #E8261A, stroke 2 px #FFE38A (the yellow outline), dark red glow copy</li><li>Smoke: 3-D emitter, Color #C0120A / #FF2A12, LightEmission 1, Rate 5</li><li>Cards: card ImageLabels (front + back art), one per 0.2 s from the name&#x27;s ends, fly outward on an arc (gravity 45 px/s²), spin ±2.5 rad/s, flip = Size.X × cos(3–8 rad/s · age), life 1.5 s; 25 % pass in front</li><li>Equip: 12-card burst fanning out over 1 s + name slam 1.5→1 (back-out 2) · Idle: jackpot pulse every 2.2 s (spring scale +7 %, 3 Hz)</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="RoyalFireworks">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/RoyalFireworks.jpg" src="media/title_RoyalFireworks.mp4" aria-label="Royal Fireworks preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">13</span>
+      <h3>Royal Fireworks</h3>
+      <span class="chip" style="--chip:#b45cff">Epic</span>
+      <span class="badge ref">Matches 12:05:06 video (serif + gold swirl)</span>
+    </header>
+    <p class="meta"><code>RoyalFireworks</code> · Merriweather (outline-bolded) · 5,000 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Serif fire-gradient name wrapped in gold calligraphy ribbons.</dd>
+      <dt>VFX</dt><dd>Gold calligraphy ribbons curl around a serif name, fireworks burst beside it every 1.3 s, ember glow behind, gold sparks fall.</dd>
+      <dt>Motion</dt><dd>The ribbons draw themselves in (0.7 s) as the name fades up, then the first firework pops. A light glint rides each ribbon.</dd>
+      <dt>Server list</dt><dd>One ribbon under the name + small fireworks.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Name: Merriweather made bold with a 1.1 px UIStroke in the fill gradient + a 3.8 px dark outline copy; fill #FFE08A → #FF8A1A (0.45) → #C8160C</li><li>Ribbons: 2 gold tapered ribbons (ImageLabel sprites, or Beams with a ribbon texture on 4 attachments) revealed with a UIGradient Transparency wipe in 0.7 s; a glint (soft dot + star) rides each one every 2.9 s</li><li>Fireworks: burst flipbook (16 spokes) every 1.3 s on alternating sides, 0.9 s, gold / orange; ember smoke behind (3-D, LightEmission 1); falling gold sparks</li><li>Equip: ribbons draw in, name fades 0.9→1, first firework at 0.55 s</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="GoldRush">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/GoldRush.jpg" src="media/title_GoldRush.mp4" aria-label="Gold Rush preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">14</span>
+      <h3>Gold Rush</h3>
+      <span class="chip" style="--chip:#ffb21a">Legendary</span>
+      <span class="badge ref">Matches 12:05:06 video (gold streak)</span>
+    </header>
+    <p class="meta"><code>GoldRush</code> · Titillium Web Bold · 10,000 coins or Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Gold bevelled name on a streaking molten-gold band.</dd>
+      <dt>VFX</dt><dd>A glowing molten-gold band behind the name with gold bars streaking through it at different speeds, sparks flying off the ends.</dd>
+      <dt>Motion</dt><dd>The band wipes open from the centre (0.4 s), then the name. A bright shine crosses the letters every 2.6 s.</dd>
+      <dt>Server list</dt><dd>A thin gold band with streaks behind the name (fits the row perfectly).</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Band: a gold glow ImageLabel (W + 2.6 × text size wide) with a horizontal transparency gradient, opened by Size.X 0→1 (out-cubic 0.4 s)</li><li>Streaks: 16 thin Frames inside the band (ClipsDescendants), lengths 10–50 px, scrolling left at 45–135 px/s, 30 % white · sparks fly off both ends</li><li>Name: Titillium Web Bold, fill #FFF7C8 → #FFD23A (0.4) → #F0A21A (0.75) → #C27410, stroke 1.9 px #4A2A00, shine copy every 2.6 s (15°)</li><li>Row: the band fits the 50 px row as-is, the best Set 2 row title</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="FangCrest">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/FangCrest.jpg" src="media/title_FangCrest.mp4" aria-label="Fang Crest preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">15</span>
+      <h3>Fang Crest</h3>
+      <span class="chip" style="--chip:#ff4f8b">Mythic</span>
+      <span class="badge ref">Matches 12:05:53 video (purple crest)</span>
+    </header>
+    <p class="meta"><code>FangCrest</code> · Denk One · Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Pink name held in the jaws of a one-eyed purple crest with flaming bat wings.</dd>
+      <dt>VFX</dt><dd>A purple fanged crest behind the name: flaming bat wings that fade to orange tips, a single blinking eye, fangs above and below the name, purple fire on top, embers.</dd>
+      <dt>Motion</dt><dd>Wings unfold (0.6 s, back-out), the fangs bite down around the name, the eye opens. Idle: wing flap, fire flicker, blink every 4 s.</dd>
+      <dt>Server list</dt><dd>Fangs above / below the name + purple glow (the wings don&#x27;t fit a row).</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Crest art (one sprite sheet, separate pieces so they can move): 2 wings, face, eye, upper and lower fang rows, purple flame flipbook</li><li>Wings: unfold from −63° to 0 (back-out 1.4, 0.6 s), then flap ±3.4° (3 rad/s) · fangs bite in from ±16 px (back-out 2, 0.25–0.55 s) · eye opens at 0.6 s, blinks every 4 s (0.15 s)</li><li>Name: Denk One, fill #FF9AD0 → #E0287A, stroke 1.9 px #2A0420, purple glow; orange embers (3-D emitter, LightEmission 1)</li><li>Big: needs the Showcase billboard (§3.3). Row: fangs + glow only</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="BloodMoon">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/BloodMoon.jpg" src="media/title_BloodMoon.mp4" aria-label="Blood Moon preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">16</span>
+      <h3>Blood Moon</h3>
+      <span class="chip" style="--chip:#ffb21a">Legendary</span>
+      <span class="badge ref">Matches 12:06:27 video (red moon)</span>
+    </header>
+    <p class="meta"><code>BloodMoon</code> · Grenze Gotisch Bold · Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Gothic blood-red name in front of a cratered red moon and dark haze.</dd>
+      <dt>VFX</dt><dd>A cratered red moon rises behind the name inside a dark haze, its glow pulses and its surface slowly turns; red embers drift.</dd>
+      <dt>Motion</dt><dd>The moon rises from below (0.8 s) while the gothic name fades in. Idle: glow pulse every 3 s.</dd>
+      <dt>Server list</dt><dd>A small moon behind the first letters + dark haze.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Moon: sphere ImageLabel (red shading baked) + crater layer that rotates 0.08 rad/s inside a circular mask (UICorner 1) + red rim · glow: soft dot, pulse every 3 s</li><li>Haze: dark smoke puffs (UI ImageLabels, normal blending: dark smoke can&#x27;t be additive)</li><li>Name: Grenze Gotisch Bold ×1.1, fill #FF6A5A → #A00C0C, stroke 2.2 px #0D0000, black glow copy</li><li>Equip: moon rises 38 px (out-cubic 0.8 s), name fades in from 0.3 s · red embers drift</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="Eclipse">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/Eclipse.jpg" src="media/title_Eclipse.mp4" aria-label="Eclipse preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">17</span>
+      <h3>Eclipse</h3>
+      <span class="chip" style="--chip:#ff4f8b">Mythic</span>
+      <span class="badge ref">Matches 12:06:27 video (eclipse + flare)</span>
+    </header>
+    <p class="meta"><code>Eclipse</code> · Arimo Bold · Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Fire-gradient name with a black outline over a black sun and its corona, cut by a lens flare.</dd>
+      <dt>VFX</dt><dd>A black eclipse disc with a flickering orange corona and turning rays sits behind the name; a long lens-flare streak cuts through it; a diamond-ring sparkle flashes on the rim.</dd>
+      <dt>Motion</dt><dd>A bright sun appears, the dark disc slides across it (0.5 s) and the flare flashes. Idle: rays turn, flare breathes.</dd>
+      <dt>Server list</dt><dd>Small eclipse behind the name + the flare streak along the row.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Corona: radial glow + 18 ray triangles (one rotating ImageLabel, 0.15 rad/s) with flickering length; black disc ImageLabel with a thin gold rim</li><li>Flare: long horizontal streak ImageLabel (≈ 3 × name width) breathing on a 2.9 s sine; flashes at equip</li><li>Name: Arimo Bold, fill #FFD04A → #FF6A1A (0.5) → #D0161C, stroke 2.9 px black (reads over the disc)</li><li>Equip: sun appears, disc slides in from the right (in-out cubic 0.5 s), flare flash, then the name fades in · diamond-ring star every 3 s</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="Hexfire">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/Hexfire.jpg" src="media/title_Hexfire.mp4" aria-label="Hexfire preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">18</span>
+      <h3>Hexfire</h3>
+      <span class="chip" style="--chip:#b45cff">Epic</span>
+      <span class="badge ref">Matches 12:06:27 video (green flames)</span>
+    </header>
+    <p class="meta"><code>Hexfire</code> · Permanent Marker · 4,500 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Hand-drawn lime name in green witch-fire.</dd>
+      <dt>VFX</dt><dd>Green witch-fire licks up both ends and over the top of the name, green wisps swirl around it, green embers rise.</dd>
+      <dt>Motion</dt><dd>A green flash ring on equip, then the flames grow up (0.4 s). Idle: flames lick at their own rates, wisps orbit.</dd>
+      <dt>Server list</dt><dd>Short green flames at each end + embers.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Flames: green flame flipbook ImageLabels (the Inferno flipbook with ImageColor3 green), 6 of them at the ends and over the top, each flickering at its own rate</li><li>Wisps: 3 orbiting dot trails (or 3-D Trails on spinning attachments), green embers rise</li><li>Name: Permanent Marker, fill #EAFF7A → #7CF21E (0.5) → #18B02A, stroke 2.2 px #062A05</li><li>Equip: green ring flash (0.5 s) and flames grow from 0 (0.4 s)</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="VoidShards">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/VoidShards.jpg" src="media/title_VoidShards.mp4" aria-label="Void Shards preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">19</span>
+      <h3>Void Shards</h3>
+      <span class="chip" style="--chip:#ffb21a">Legendary</span>
+      <span class="badge ref">Matches 12:06:27 video (purple shards)</span>
+    </header>
+    <p class="meta"><code>VoidShards</code> · Zekton · 10,000 coins or Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Glowing violet name in a black void with crystal shards circling.</dd>
+      <dt>VFX</dt><dd>A dark void cloud with a purple rim; violet crystal shards orbit through it on tilted paths, passing behind and in front of the name; purple glints.</dd>
+      <dt>Motion</dt><dd>The shards implode from far away into orbit (0.7 s) as the void forms. Idle: shards orbit and spin.</dd>
+      <dt>Server list</dt><dd>Dark haze + 3 small shards drifting through the row.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Void: dark smoke puffs (normal) + purple rim puffs (additive 3-D emitter, LightEmission 1)</li><li>Shards: 9 crystal ImageLabels on tilted elliptical orbits (0.4–0.9 rad/s, ZIndex swaps behind / in front), spinning; implode from 4× radius in 0.7 s</li><li>Name: Zekton ×1.12, bolded with a 1.3 px stroke in its own gradient + a 3.8 px dark outline copy; fill #F7E2FF → #B56BFF</li><li>Row: dark haze + 3 small shards</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="AcidSplat">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/AcidSplat.jpg" src="media/title_AcidSplat.mp4" aria-label="Acid Splat preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">20</span>
+      <h3>Acid Splat</h3>
+      <span class="chip" style="--chip:#3fa9ff">Rare</span>
+      <span class="badge ref">Matches 12:06:27 video (lime goo)</span>
+    </header>
+    <p class="meta"><code>AcidSplat</code> · FredokaOne · 2,000 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Lime name on a splatter of acid goo with holes and drips.</dd>
+      <dt>VFX</dt><dd>Lime acid goo splattered behind the name (blobs with holes burned through), drips that grow and fall, a new splat plops on every 2.2 s, acid specks.</dd>
+      <dt>Motion</dt><dd>A big splat slams in (0 to 1.15 to 1, back-out) with a spray of drops. Idle: the goo wobbles and drips.</dd>
+      <dt>Server list</dt><dd>A flat goo smear behind the name + 1 drip.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Goo: 5 splat ImageLabels (art with burned holes) that slam in 0→1.15→1 and wobble ±5 % · a new splat plops every 2.2 s and fades</li><li>Drips: 3 drips on a 2.4 s cycle (grow 1.6 s, drop 0.8 s), lime #7AD81A · equip spray of 10 drops</li><li>Name: FredokaOne, fill #F6FF9A → #A6EC2A, stroke 2.9 px #1F3A05</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="SwampGas">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/SwampGas.jpg" src="media/title_SwampGas.mp4" aria-label="Swamp Gas preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">21</span>
+      <h3>Swamp Gas</h3>
+      <span class="chip" style="--chip:#3fa9ff">Rare</span>
+      <span class="badge ref">Matches 12:06:27 video (green mist)</span>
+    </header>
+    <p class="meta"><code>SwampGas</code> · Builder Sans Bold · 1,500 coins</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Lime name in a rolling green mist with bubbles.</dd>
+      <dt>VFX</dt><dd>A rolling green mist cloud with bubbles rising out of it and popping, plus little dark specks buzzing around.</dd>
+      <dt>Motion</dt><dd>The mist seeps up from below (0.7 s) and the name fades through it. Idle: the mist rolls side to side.</dd>
+      <dt>Server list</dt><dd>A low mist inside the row + 2 bubbles.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Mist: 3-D emitter, Color #2A8A1A / #4AC82A / #6AE04A, LightEmission 1, rises from below and rolls sideways (attachment sways ±8 px)</li><li>Bubbles: bubble ImageLabels, one per 0.35 s, rise 38 px and pop · 5 dark specks buzz around (fast jitter)</li><li>Name: Builder Sans Bold ×1.04, fill #EEFF9A → #6AD81A, stroke 1.9 px #0E2A06, green glow</li></ul></details>
+  </div>
+</article>
+
+<article class="tag" id="StormVortex">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/StormVortex.jpg" src="media/title_StormVortex.mp4" aria-label="Storm Vortex preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">22</span>
+      <h3>Storm Vortex</h3>
+      <span class="chip" style="--chip:#ffb21a">Legendary</span>
+      <span class="badge ref">Matches 12:06:27 video (cyan swirl)</span>
+    </header>
+    <p class="meta"><code>StormVortex</code> · Roboto Bold · Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Ice-cyan name inside a spinning cyan energy vortex.</dd>
+      <dt>VFX</dt><dd>Cyan energy arcs whip around the name on tilted orbits over a dark storm core, with bright heads, tiny lightning crackles and sparks.</dd>
+      <dt>Motion</dt><dd>The vortex spins up from still (0.8 s) and the name pops in. Idle: constant spin, a crackle every ~0.7 s.</dd>
+      <dt>Server list</dt><dd>Two flat arcs circling the name inside the row.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Arcs: 5 cyan energy arcs on tilted orbits. Best built as 3-D Beams (or Trails) on attachments spinning around the head, LightEmission 1, width tapering to 0</li><li>Dark core: dark smoke puffs · crackle: a short bolt (the Gold Volt bolt module, cyan) about every 0.7 s</li><li>Name: Roboto Bold, fill #F0FFFF → #5FE6FF, stroke 1.6 px #002A33</li><li>Equip: spin ramps from 0 over 0.8 s, name pops (back-out 2)</li></ul></details>
+  </div>
+</article>
+
+<article class="tag wide" id="ShadowAura">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/ShadowAura.jpg" src="media/title_ShadowAura.mp4" aria-label="Shadow Aura preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">23</span>
+      <h3>Shadow Aura</h3>
+      <span class="chip" style="--chip:#ff4f8b">Mythic</span>
+      <span class="badge ref">Matches 12:06:27 video (purple aura)</span>
+    </header>
+    <p class="meta"><code>ShadowAura</code> · Builder Sans ExtraBold · Robux</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>Lilac name over a purple-black flame band, ringed by orbs, with aura beams down the body.</dd>
+      <dt>VFX</dt><dd>A rolling purple-black flame band behind the name, a ring of purple orbs circling it, and purple aura beams pouring down the body (3-D Beams from head to feet).</dd>
+      <dt>Motion</dt><dd>The band ignites from the centre out, the orbs spiral in, then the beams fade down the body. Idle: orbs orbit, flames roll, beams shimmer.</dd>
+      <dt>Server list</dt><dd>The flame band inside the row + 4 orbs.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Band: dark smoke puffs + 9 purple flame flipbooks rolling along it (additive 3-D emitter)</li><li>Orbs: 12 glowing orbs on an ellipse, 0.9 rad/s, ZIndex swap behind / in front; spiral in from 3× radius</li><li>Aura: 3 Beams from the HeadTop rig down to the feet (Width0 0.5, Width1 1.2 studs, purple, LightEmission 1, texture scrolls), fade in 0.6 s after equip</li><li>Name: Builder Sans ExtraBold, fill #F6D6FF → #B04BFF, stroke 1.9 px #1A0030</li></ul></details>
+  </div>
+</article>
+    </div>
+  </section>
+
+  <section aria-labelledby="devtag">
+    <h2 id="devtag">Developer title</h2>
+    <div class="tags">
+
+<article class="tag wide" id="Developer">
+  <div class="vid"><video muted loop playsinline preload="none" controls poster="posters/Developer.jpg" src="media/title_Developer.mp4" aria-label="Developer preview video"></video></div>
+  <div class="tag-body">
+    <header class="tag-head">
+      <span class="num">DEV</span>
+      <h3>Developer</h3>
+      <span class="chip" style="--chip:#2fe0a0">Developer</span>
+      
+    </header>
+    <p class="meta"><code>Developer</code> · Builder Sans ExtraBold + Builder Mono · Not for sale (developers only)</p>
+    <dl class="spec">
+      <dt>Look</dt><dd>A &lt;/&gt; DEV badge and a white name whose outline cycles through every team ink.</dd>
+      <dt>VFX</dt><dd>A DEV badge with a shine, an outline that cycles through all the team inks, ink splats bursting behind letters with flung droplets.</dd>
+      <dt>Motion</dt><dd>Badge slams in from the left, letters pop out of an ink splat, badge shine every 3 s.</dd>
+      <dt>Server list</dt><dd>DEV badge before the name + ink-cycling outline.</dd>
+    </dl>
+    <details><summary>Roblox build numbers</summary><ul class="build"><li>Badge: dark pill 72×30 px, 2.2 px outline gradient cycling the inks, &quot;&lt;/&gt;&quot; Builder Mono in the current ink + &quot;DEV&quot; Builder Sans ExtraBold, shine every 3 s</li><li>Name: Builder Sans ExtraBold white→#E4E8FF, stroke 3.2 px cycling tangerine · cobalt · mint · bubblegum · lemon · grape · aqua · magenta, 1.6 s each (smoothstep)</li><li>Ink splats behind a random letter every 1.7 s (0.18 s pop, fade over the last 30 %), 3 flung drops each</li><li>Equip: badge slams in from −70 px at −20° (back-out 0.35 s), big splat behind the name, letters pop (stagger 0.03 s)</li><li>Only for the developer list; refused for anyone else</li></ul></details>
+  </div>
+</article>
+    </div>
+  </section>
+
+  <section aria-labelledby="where">
+    <h2 id="where">Where titles show</h2>
+    <div class="where">
+      <div class="places">
+        <div class="place">
+          <h3>Above heads <span class="tagnote" style="--c: var(--cobalt)">match</span></h3>
+          <p>Nothing shows names overhead today: Roblox's name display is off, and only the admin <code>nametags</code> tool draws plain name labels. Cosmetic titles use a pooled BillboardGui on the puppet's <code>HeadTop</code> (<code>SquidTop</code> in squid form), 1.05 studs up, clear of the health bar at 0.55. Walls hide them, like a body. They don't show for you, splatted players, or enemies hidden in their ink.</p>
+        </div>
+        <div class="place">
+          <h3>Server list (hold TAB) <span class="tagnote" style="--c: var(--cobalt)">match</span></h3>
+          <p>Roblox's player list is turned off, so the TAB board is the server list. The title replaces the name in the 230 × 40 Player cell, and its effects live under the row's Bar, which already clips. Rows animate only while the board is open. Your row keeps its highlight ring.</p>
+        </div>
+        <div class="place">
+          <h3>Lobby <span class="tagnote" style="--c: var(--tangerine)">proposal · D2</span></h3>
+          <p>The lobby has no characters and no player list. Proposed: your own title over your pedestal puppet, so you can see what you're wearing, and an optional small "In this server" list.</p>
+        </div>
+      </div>
+      <div class="stack">
+        <svg viewBox="0 0 420 330" role="img" aria-labelledby="stackTitle">
+          <title id="stackTitle">Billboard stack above a head: HeadTop, the health bar at 0.55 studs, the title from 1.05 studs, effects room above</title>
+          <rect x="150" y="240" width="96" height="84" rx="10" fill="#f3c89c"/>
+          <rect x="246" y="232" width="18" height="84" fill="#c79f78"/>
+          <rect x="150" y="232" width="114" height="8" fill="#ffdcb5"/>
+          <ellipse cx="180" cy="274" rx="5" ry="9" fill="#1a1416"/><ellipse cx="216" cy="274" rx="5" ry="9" fill="#1a1416"/>
+          <path d="M180 296 Q198 308 216 296" stroke="#1a1416" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <line x1="40" y1="210" x2="40" y2="20" stroke="#7d76a3" stroke-width="2"/>
+          <g fill="#7d76a3" font-family="JetBrains Mono, monospace" font-size="11">
+            <line x1="34" y1="210" x2="46" y2="210" stroke="#7d76a3" stroke-width="2"/><text x="6" y="214">0</text>
+            <line x1="34" y1="172" x2="46" y2="172" stroke="#7d76a3" stroke-width="2"/><text x="0" y="176">.55</text>
+            <line x1="34" y1="138" x2="46" y2="138" stroke="#7d76a3" stroke-width="2"/><text x="0" y="142">1.05</text>
+          </g>
+          <circle cx="198" cy="210" r="6" fill="#ff8a14"/>
+          <line x1="206" y1="210" x2="292" y2="210" stroke="#ff8a14" stroke-dasharray="3 4"/>
+          <text x="296" y="214" fill="#f4f1ff" font-family="Rubik, sans-serif" font-size="13">HeadTop</text>
+          <rect x="148" y="164" width="100" height="14" rx="7" fill="#1c1735" stroke="#0d0b1a" stroke-width="2"/>
+          <rect x="150" y="166" width="70" height="10" rx="5" fill="#18d48c"/>
+          <text x="296" y="176" fill="#f4f1ff" font-family="Rubik, sans-serif" font-size="13">Health bar · 0.55</text>
+          <text x="198" y="132" text-anchor="middle" fill="#a8eeff" stroke="#0a4a78" stroke-width="1" font-family="Fredoka, sans-serif" font-weight="700" font-size="30">Liam</text>
+          <line x1="128" y1="138" x2="268" y2="138" stroke="#4d73ff" stroke-dasharray="3 4"/>
+          <text x="296" y="142" fill="#f4f1ff" font-family="Rubik, sans-serif" font-size="13">Title bottom · 1.05</text>
+          <rect x="118" y="24" width="160" height="78" rx="10" fill="none" stroke="#4d73ff" stroke-dasharray="5 5"/>
+          <path d="M150 70 l6 -14 l4 10 l7 -18" stroke="#ffe45c" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+          <path d="M236 48 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 l9 -3 z" fill="#ffffff"/>
+          <circle cx="206" cy="58" r="5" fill="none" stroke="#ff9ae8" stroke-width="2"/>
+          <text x="296" y="60" fill="#f4f1ff" font-family="Rubik, sans-serif" font-size="13">Effects room</text>
+          <text x="296" y="76" fill="#aaa3cc" font-family="Rubik, sans-serif" font-size="11">320 × 120 px billboard</text>
+          <text x="40" y="236" fill="#aaa3cc" font-family="Rubik, sans-serif" font-size="11" text-anchor="middle">studs</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="admin">
+    <h2 id="admin">Admin test: give yourself a title</h2>
+    <p class="lede">A new admin command, <code>title</code>, is one module in <code>AdminService.Commands</code>, and the admin bar picks it up with no client code. It gives the title if the player doesn't own it, equips it, and everyone sees it straight away. <code>title none</code> takes it off.</p>
+    <div class="admin">
+      <div class="bar" aria-label="Admin bar example">
+        <div class="input"><b>title</b> fro<span class="caret"></span></div>
+        <ul>
+          <li class="best">FrostGlint</li>
+          <li>FreshInk</li>
+          <li>none</li>
+        </ul>
+        <div class="hint">Enter = for you · Tab = pick players</div>
+      </div>
+      <pre><code><span class="k">return</span> {
+  Name = <span class="s">"title"</span>,
+  Aliases = { <span class="s">"givetitle"</span> },
+  Group = <span class="s">"Data"</span>,
+  Description = <span class="s">"Give and equip a title (none = take it off)"</span>,
+  Order = 435,
+  Args = {
+    { Name = <span class="s">"title"</span>, Type = <span class="s">"Choice"</span>,
+      Options = { Choices = { <span class="c">--[[ TitleConfig ids ]]</span> <span class="s">"none"</span> } } },
+    { Name = <span class="s">"players"</span>, Type = <span class="s">"Players"</span>, Optional = <span class="k">true</span>,
+      Default = <span class="s">"me"</span>, Options = { Bots = <span class="k">true</span> } },
+  },
+  Guards = { Guards.MaxTargets(1, 50) },
+  Run = <span class="k">function</span>(ctx, title, targets) <span class="c">-- grant if missing, equip, save</span> <span class="k">end</span>,
+}</code></pre>
+    </div>
+    <ol class="steps">
+      <li><strong>Players.</strong> <code>InventoryService:GrantItem</code> gives the title if it's missing (into the existing owned-cosmetics list). Then the profile's new <code>EquippedTitle</code> field is set and saved, and the combatant record's <code>TitleId</code> is updated. In Studio the result says it wrote the Studio profile store, like <code>give</code>.</li>
+      <li><strong>Bots</strong> (testing only): only the bot's record gets the title, for one round. A solo admin can see every title overhead in a bot round.</li>
+      <li><strong>Developer title</strong>: only for the developer list (the two admin UserIds by default). Anyone else gets "The Developer title is for developers only".</li>
+      <li><strong>Try it:</strong> <code>\</code> → <code>title FrostGlint</code>, hold TAB to see your row; <code>title GoldVolt</code> on a few bots, Deploy, and look at them. A two-player Studio test shows each player the other's title.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it's built</h2>
+    <div class="flow" role="list" aria-label="Data flow">
+      <div class="node" role="listitem"><b><code>title</code> / shop later</b><span>server only</span></div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node save" role="listitem"><b>Profile</b><span>OwnedCosmetics + new <code>EquippedTitle</code> (schema v7)</span></div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node" role="listitem"><b>Record attribute</b><span><code>TitleId</code> (+ a Player attribute for the lobby)</span></div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node" role="listitem"><b>HUD Store</b><span>added to the roster fields, so the board rebuilds</span></div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node out" role="listitem"><b>Overhead + TAB row</b><span>TitleController: style, motion, one module per effect</span></div>
+    </div>
+    <ul class="build" style="font-size:0.95rem">
+      <li><strong>Config:</strong> <code>Shared.Config.TitleConfig</code> holds every number on this page (fonts, colour sequences, outlines, effect lists, row overrides). The titles are catalog cosmetics with <code>Slot = "Title"</code>.</li>
+      <li><strong>Watch out:</strong> the inventory auto-gives any cosmetic priced 0 once a player reaches its unlock level. Titles, the Developer title above all, have to be excluded from that rule, or everyone gets them free.</li>
+      <li><strong>Set 2 is bigger.</strong> Roblox UI can't blend additively, so the glowing clouds, smoke, arcs and aura beams in Set 2 are 3-D ParticleEmitters and Beams (LightEmission for the glow) on a small rig of attachments at the head. The name stays a BillboardGui. These showcase titles use a billboard sized in studs, so the name and the 3-D effects scale together, and only the nearest 3 run at full detail.</li>
+      <li><strong>No new remote.</strong> The title rides on the combatant record the HUD already mirrors. The future shop will add an equip request through InventoryService (owned check, fuzz template).</li>
+    </ul>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Detail level</th><th>When</th><th>What runs</th></tr></thead>
+        <tbody>
+          <tr><td>Full</td><td>Nearest 6 on-screen titles within 60 studs</td><td>Style, motion and every effect (and the 3-D embers)</td></tr>
+          <tr><td>Lite</td><td>Other on-screen titles within 120 studs, or Graphics Quality ≤ 3</td><td>Style and idle motion, no effects</td></tr>
+          <tr><td>Off</td><td>Off-screen, too far, or hidden by the rules</td><td>Billboard disabled</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">One RenderStepped step drives every title, with 2-D effects at 30 updates a second or fewer. Pools have fixed sizes, and no particle gets its own tween. Before shipping, profile a 10v10 bot round where everyone wears a title.</p>
+  </section>
+
+  <section aria-labelledby="order">
+    <h2 id="order">Build order</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Step</th><th>Work</th><th>Checked by</th></tr></thead>
+        <tbody>
+          <tr><td class="id">M0</td><td>Answer the decisions below</td><td>-</td></tr>
+          <tr><td class="id">M1</td><td>Data: TitleConfig, catalog entries + the auto-unlock exclusion, schema v7 <code>EquippedTitle</code>, <code>TitleId</code> on records, developer list, Store fields</td><td>Migration v6→v7 golden tests, ProfileSchema, ItemCatalog, Keys / Contracts counts</td></tr>
+          <tr><td class="id">M2</td><td>Renderer core + the two reference titles (Frost Glint, Gold Volt) and Fresh Ink</td><td>Style and effect specs, Edit-mode captures compared with these videos</td></tr>
+          <tr><td class="id">M3</td><td>Overhead titles: visibility rules and detail levels</td><td>Hidden for self, splatted, swimming enemies, behind walls; pool caps</td></tr>
+          <tr><td class="id">M4</td><td>TAB rows</td><td>Row styled, white text under gradients, effects under Bar, animates only while open</td></tr>
+          <tr><td class="id">M5</td><td>The other 8 Set 1 titles' effects, one helper per effect module</td><td>Per-effect specs and previews</td></tr>
+          <tr><td class="id">M5b</td><td>Set 2: the head rig, the studs-sized showcase billboard, new art (smoke puffs, cards, crest, moon, corona, shards, goo), then the 13 titles</td><td>Showcase LOD cap, rig cleanup on despawn, previews vs these videos</td></tr>
+          <tr><td class="id">M6</td><td><code>title</code> admin command</td><td>Admin/EquippedTitle spec, catalog listing</td></tr>
+          <tr><td class="id">M7</td><td>Lobby pedestal title (+ lobby list if wanted)</td><td>Lobby specs, playtest</td></tr>
+          <tr><td class="id">M8</td><td>Performance pass and playtests</td><td>10v10 profile, two-player test, full suite</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="decide">
+    <h2 id="decide">Decisions before building</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th></th><th>Question</th><th>Recommendation</th></tr></thead>
+        <tbody>
+          <tr><td class="id">D1</td><td>Keep these 10 designs and names, or swap some?</td><td><span class="rec">Keep.</span> 03 and 07 follow your references.</td></tr>
+          <tr><td class="id">D2</td><td>Lobby: your title over your pedestal puppet? A small lobby server list?</td><td><span class="rec">Yes to the pedestal title.</span> The list is optional.</td></tr>
+          <tr><td class="id">D3</td><td>Overhead: only players who wear a title, or a plain name for everyone else too?</td><td><span class="rec">Only tagged players.</span> Titles stay special and the match stays clean.</td></tr>
+          <tr><td class="id">D4</td><td>Does an admin grant save (new profile field, schema v7) or last only for the session?</td><td><span class="rec">Save it.</span> The shop needs the same data.</td></tr>
+          <tr><td class="id">D5</td><td>Developer title: on by default for developers (they can switch), or always forced?</td><td><span class="rec">Default, switchable.</span> Same two UserIds as the admin list, kept in their own list.</td></tr>
+          <tr><td class="id">D6</td><td>Rarity tiers (Mythic is new) and prices</td><td><span class="rec">Set with the shop.</span> Placeholders: Common 500, Rare 1,500-2,000, Epic 4,000-5,000 coins, Legendary 10k coins or Robux, Mythic Robux.</td></tr>
+          <tr><td class="id">D7</td><td>Command name next to the existing <code>nametags</code> tool</td><td><span class="rec"><code>title</code></span> with the alias <code>givetitle</code></td></tr>
+          <tr><td class="id">D8</td><td>A "reduce effects" setting?</td><td><span class="rec">Not now.</span> Follow Graphics Quality automatically.</td></tr>
+          <tr><td class="id">D9</td><td>Should bots wear random titles in bot rounds?</td><td><span class="rec">No.</span> Only the admin test puts titles on bots, for one round.</td></tr>
+          <tr><td class="id">D10</td><td>Two sizes of title: standard (Set 1) and showcase (Set 2, bigger 3-D effects)?</td><td><span class="rec">Yes.</span> Showcase titles get the studs-sized billboard and a lower detail cap.</td></tr>
+          <tr><td class="id">D11</td><td>Ship all 23, or start with a smaller first wave?</td><td><span class="rec">First wave of about 8:</span> the 3 reference titles (Frost Glint, Gold Volt, Fang Crest) plus a spread of rarities. Several greens (Toxic Ooze, Hexfire, Acid Splat, Swamp Gas) can be spaced across later waves.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>Full plan: <code>reference/titles/PLAN.md</code>. Preview renderer: <code>reference/titles/preview</code>. Videos: <code>reference/titles/media</code>. Renamed from "name tags" to Titles on 12 Oct; the existing admin <code>nametags</code> tool keeps its name.</span>
+    <span>Code facts come from the 11 Oct code mirror; Studio wasn't connected when this was written.</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  // Videos load only when played (preload="none"); each plays while mostly on screen, unless reduced motion is on.
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const v = e.target;
+      if (e.isIntersecting && e.intersectionRatio >= 0.45) {
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      } else if (!v.paused) {
+        v.pause();
+      }
+    }
+  }, { threshold: [0, 0.45] });
+  document.querySelectorAll("video").forEach((v) => io.observe(v));
+})();
+</script>

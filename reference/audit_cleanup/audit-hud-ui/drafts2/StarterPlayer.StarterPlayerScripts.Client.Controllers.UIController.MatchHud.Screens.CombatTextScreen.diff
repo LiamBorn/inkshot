@@ -1,0 +1,15 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.CombatTextScreen
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.CombatTextScreen
+@@ -1555,9 +1555,11 @@
+ 		number.Frame.Visible = false
+ 		return
+ 	end
+ 	local k = math.max(self._root.AbsoluteSize.Y, 1) / 1080
+-	local at = (point :: Vector2) - holder.AbsolutePosition + (NUMBER_OFFSET + number.Offset - Vector2.new(0, rise)) * k
++	-- (2026-11-12, audit client_ui_hud#41) the top-bar inset off, as screenPoint (Ink) and the Pop look take it: the
++	-- viewport point counts the top bar, AbsolutePosition doesn't (the Classic rollback drew one top-bar height low)
++	local at = (point :: Vector2) - CombatTextScreen.guiInset() - holder.AbsolutePosition + (NUMBER_OFFSET + number.Offset - Vector2.new(0, rise)) * k
+ 	number.Frame.Position = UDim2.fromOffset(at.X, at.Y)
+ 	number.Frame.Visible = true
+ 	number.Scale.Scale = if UiFx.IsReducedMotion() then 1 else scale
+ 	alignNumber(number, number.Align) -- (2026-10-28, live check) the template's, should an Ink number have changed it

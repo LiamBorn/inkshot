@@ -1,0 +1,10 @@
+[
+{
+"old": "\tand shows only the SplattedScreen while DeathCam spectates the killer (CameraController Spectate:\n\tfollow behind and above them, orbit fallbacks); RESPAWN NOW greys out while the countdown runs and turns green\n\twhen it reaches 0 ((2026-10-11, respawn grace) the record's RespawnReadyAt, DeathInfo.ReadyAt; a player who doesn't\n\tpress it is respawned at RespawnAt, PlayerConfig.Respawn.RespawnNow.AutoGrace s later, while \"Auto respawn in n\"\n\tcounts it down; the timer's cover below leads that automatic respawn). RespawnFlow plays the respawn: the\n\tink splatter covers (from RESPAWN NOW, or CoverLead before the timer's respawn), the swap happens under",
+"new": "\tand shows only the SplattedScreen while DeathCam spectates the killer (CameraController Spectate:\n\tfollow behind and above them, orbit fallbacks); RESPAWN NOW greys out with the countdown until\n\tPlayerConfig.Respawn.RespawnNow.MinDelay (2.5 s), then turns green. RespawnFlow plays the respawn: the\n\tink splatter covers (from RESPAWN NOW, or CoverLead before the timer's respawn), the swap happens under"
+},
+{
+"old": "\t\tRespawnAt = if entry ~= nil then entry.RespawnAt else nil,\n\t\tReadyAt = if entry ~= nil then entry.RespawnReadyAt else nil, -- (2026-10-11) the countdown's 0 (RESPAWN NOW)\n\t\tDiedAt = if event ~= nil and type(event.ServerTime) == \"number\" then event.ServerTime else Workspace:GetServerTimeNow(),",
+"new": "\t\tRespawnAt = if entry ~= nil then entry.RespawnAt else nil,\n\t\tDiedAt = if event ~= nil and type(event.ServerTime) == \"number\" then event.ServerTime else Workspace:GetServerTimeNow(),"
+}
+]

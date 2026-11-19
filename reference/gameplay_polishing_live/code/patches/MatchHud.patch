@@ -1,0 +1,299 @@
+--- code/received/MatchHud.lua	2026-10-06 16:52:09
++++ code/new/MatchHud.lua	2026-10-06 17:09:16
+@@ -25,6 +25,13 @@
+ 	every frame) and the ink warning beside the crosshair's gauge (Screens/InkWarning: LOW INK / NO INK /
+ 	RELOAD + key; a reload refused for ink — R / the reload button / a trigger pull with nothing to fire —
+ 	shows NO INK with the error cue).
++	(2026-10-06, Figma Gameplay Polishing, user request) More overlays on the GameplayHUDScreen clone:
++	Screens/HudCallouts (the kill banner for the viewer's feats from Models/KillFeats: Double Splat, Revenge, …;
++	the countdown of the match's last ten seconds, red from 3; "1 Minute Left!" / "30 Seconds Left!"; the
++	notification pill: the special's "Press F" and every short call-out, which no longer use the toast line
++	when the screen has the pill), the arrow of Screens/DamageArcs (the screen's IncomingShot.Indicator) and
++	Screens/EnemyBars (health bars over enemies: aimed at, or hurt in the last seconds). :MountMinimap puts
++	MapController's corner minimap on the screen's map card.
+ 	(Chat 40) The death flow: a splat hides the match HUD (GameplayHUDScreen with its overlays, CombatText)
+ 	and shows only the SplattedScreen while DeathCam spectates the killer (CameraController Spectate:
+ 	follow behind and above them, orbit fallbacks); RESPAWN NOW greys out with the countdown until
+@@ -39,6 +46,7 @@
+ 	  :IsResultsShowing() -> boolean  :GetResultsButtons() -> { GuiButton }  :Inspect() -> table
+ 	  :SetSource(source?) (preview data; nil = live)  :Destroy()
+ 	  (Chat 43) :ReopenVote() -> boolean   :IsVoteClosed() -> boolean
++	  (2026-10-06) :MountMinimap(content?)   :GetMinimapFrame() -> GuiObject?   :PreviewPolish(args) (DevBridge)
+ 	Studio: the DevBridge (Preview.luau) drives it with fake data for smoke checks and screenshots.
+ ]]
+ 
+@@ -57,11 +65,14 @@
+ local CombatTextScreen = require(script.Screens.CombatTextScreen)
+ local DamageArcs = require(script.Screens.DamageArcs)
+ local DeathCam = require(script.DeathCam)
++local EnemyBars = require(script.Screens.EnemyBars)
+ local GameplayScreen = require(script.Screens.GameplayScreen)
++local HudCallouts = require(script.Screens.HudCallouts)
+ local InkWarning = require(script.Screens.InkWarning)
+ local InkWarningModel = require(script.Models.InkWarningModel)
+ local JudgeScreen = require(script.Parent.Widgets.JudgeScreen)
+ local KeyHints = require(script.KeyHints)
++local KillFeats = require(script.Models.KillFeats)
+ local MapVotingScreen = require(script.Screens.MapVotingScreen)
+ local RespawnFlow = require(script.RespawnFlow)
+ local ResultsScreen = require(script.Screens.ResultsScreen)
+@@ -69,6 +80,7 @@
+ local SplattedScreen = require(script.Screens.SplattedScreen)
+ local StageMapScreen = require(script.Screens.StageMapScreen)
+ local Store = require(script.Store)
++local Ui = require(script.Ui)
+ local UiFx = require(script.Parent.Parent.Parent.UI.UiFx)
+ 
+ type Store = Store.Store
+@@ -96,6 +108,8 @@
+ 	-- (Chat 38) world positions for the damage arcs: a combatant's puppet, the local character
+ 	Locate: ((combatantId: number) -> Vector3?)?,
+ 	LocalPosition: (() -> Vector3?)?,
++	-- (2026-10-06) a puppet's named attachment (CharacterVisualController:GetAttachment): the enemies' health bars
++	Attachment: ((combatantId: number, name: string) -> Attachment?)?,
+ 	OnRespawnNow: (() -> ())?,
+ 	OnLobby: (() -> ())?,
+ 	-- (Chat 40) the death cam: CameraController (GetMode, SetMode(mode, instant?), SetSpectateTarget)
+@@ -119,6 +133,8 @@
+ 	Voting: MapVotingScreen.MapVotingScreen?,
+ 	Arcs: DamageArcs.Overlay?, -- (Chat 38)
+ 	InkWarning: InkWarning.Warning?, -- (Chat 38)
++	Callouts: HudCallouts.HudCallouts?, -- (2026-10-06) kill banner, countdown, time call-outs, notification pill
++	EnemyBars: EnemyBars.EnemyBars?, -- (2026-10-06)
+ }
+ 
+ type Fields = {
+@@ -159,6 +175,8 @@
+ 	_instant: { [string]: boolean }, -- (Chat 40) screens the next applyScreens shows without a transition
+ 	_deadRoot: BasePart?, -- (Chat 40) the local character's root when splatted (the respawn brings a new one)
+ 	_frozen: boolean, -- (Chat 40, Studio DevBridge "Freeze") the HUD holds its frame for screenshots
++	_feats: KillFeats.Feats, -- (2026-10-06) the viewer's splat feats for the kill banner
++	_minimap: GuiObject?, -- (2026-10-06) MapController's corner minimap (UIController:MountMinimap)
+ 	_destroyed: boolean,
+ }
+ 
+@@ -214,6 +232,8 @@
+ 		_instant = {},
+ 		_deadRoot = nil,
+ 		_frozen = false,
++		_feats = KillFeats.new(),
++		_minimap = nil,
+ 		_destroyed = false,
+ 	}
+ 	local self = setmetatable(fields, MatchHud)
+@@ -371,10 +391,25 @@
+ 				end
+ 				else nil,
+ 		})
+-		-- (Chat 38) the overlays drawn on the same screen
++		-- (Chat 38) the overlays drawn on the same screen; (2026-10-06) the arcs are the designer's arrow
+ 		local root = gui:FindFirstChild("Screen") or gui
+-		screens.Arcs = DamageArcs.new(root)
++		screens.Arcs = DamageArcs.new(root, { Indicator = Ui.image(root, "IncomingShot.Indicator") })
+ 		screens.InkWarning = InkWarning.new(root)
++		-- (2026-10-06, Gameplay Polishing) the kill banner, countdown, call-outs and notification pill; the
++		-- enemies' health bars (BillboardGuis next to the screen, in PlayerGui); the corner minimap on the card
++		screens.Callouts = HudCallouts.new(root)
++		local template = Ui.gui(root, "EnemyHealthbar")
++		if template ~= nil then
++			screens.EnemyBars = EnemyBars.new({
++				Store = store,
++				Template = template,
++				Parent = gui.Parent,
++				Attachment = self._options.Attachment,
++			})
++		end
++		if self._minimap ~= nil then
++			(screens.Gameplay :: GameplayScreen.GameplayScreen):MountMinimap(self._minimap)
++		end
+ 	end)
+ 	try(SCREENS.CombatTextScreen, function(gui: ScreenGui)
+ 		screens.CombatText = CombatTextScreen.new(gui)
+@@ -797,6 +832,12 @@
+ 	if gameplay ~= nil then
+ 		gameplay:Reset()
+ 	end
++	-- (2026-10-06) the feats, the banner and the time call-outs start over
++	self._feats:Reset()
++	local callouts = self._screens.Callouts
++	if callouts ~= nil then
++		callouts:Reset()
++	end
+ 	remember(self, "match:" .. tostring(matchId))
+ end
+ 
+@@ -811,6 +852,10 @@
+ 		local feedback = payload :: NetTypes.CombatFeedback
+ 		local damage = if type(feedback.Damage) == "number" then feedback.Damage else feedback.Amount
+ 		local world = if typeof(feedback.Position) == "Vector3" then feedback.Position else nil
++		-- (2026-10-06) the viewer's hit shows the victim's health bar at once
++		if screens.EnemyBars ~= nil and type(feedback.VictimId) == "number" then
++			screens.EnemyBars:OnHit(feedback.VictimId, now)
++		end
+ 		if screens.CombatText ~= nil then
+ 			screens.CombatText:OnHit(damage, feedback.Zone, world, feedback.Blocked == true, now)
+ 			if feedback.Killed == true then
+@@ -831,6 +876,15 @@
+ 			showDeath(self, event)
+ 		end
+ 		remember(self, string.format("kill:%s>%s%s", tostring(event.KillerId), tostring(event.VictimId), if event.Headshot then ":HS" else ""))
++		-- (2026-10-06) the viewer's feats (Double Splat, Revenge, …) on the kill banner
++		local lines = self._feats:OnElimination(event :: any, localId, now)
++		local callouts = screens.Callouts
++		for _, line in lines do
++			if callouts ~= nil then
++				callouts:Banner(line.Text, line.Kind, now)
++			end
++			remember(self, "feat:" .. line.Text)
++		end
+ 	elseif name == "MatchScoreUpdated" then
+ 		local gains: { [number]: number } = if type(extra) == "table" then extra else {}
+ 		local gain = if localId ~= nil then gains[localId] else nil
+@@ -872,6 +926,13 @@
+ 			-- (Chat 43) the round's end: the callout stage starts with the message that plays the sting
+ 			self:_beginEnding(if data.Id == "Finish" then "Finish" else "TimesUp")
+ 		end
++		local callouts = screens.Callouts
++		if payload.Kind == "Callout" and data.Id == "OneMinuteLeft" and callouts ~= nil and callouts:HasCallout() then
++			-- (2026-10-06) the designer's "1 Minute Left!" call-out (once: the timer may have shown it already)
++			callouts:TimeCallout(60, now)
++			remember(self, "callout:60")
++			return
++		end
+ 		local text = toastFor(payload.Kind, payload)
+ 		if text ~= nil then
+ 			self:ShowCallout("Toast", { Text = text })
+@@ -1205,8 +1266,10 @@
+ 		stepScreen(self, "Gameplay", function()
+ 			gameplay:SetMapOpen(wanted[SCREENS.StageMapScreen] == true)
+ 			gameplay:Step(frame)
++			-- (2026-10-06) a screen with the notification pill shows the call-outs there instead
+ 			local toast = self._toast
+-			gameplay:SetToast(if toast ~= nil and self._now < toast.Until then toast.Text else nil)
++			local pill = screens.Callouts ~= nil and (screens.Callouts :: HudCallouts.HudCallouts):HasPrompt()
++			gameplay:SetToast(if toast ~= nil and self._now < toast.Until and not pill then toast.Text else nil)
+ 		end)
+ 	end
+ 	-- (Chat 38) damage arcs and the ink warning: only with the gameplay HUD; the stage map hides them
+@@ -1233,9 +1296,42 @@
+ 				Camera = Workspace.CurrentCamera,
+ 				Origin = origin,
+ 				Locate = if live then self._options.Locate else nil,
++			})
++		end)
++	end
++	-- (2026-10-06, Gameplay Polishing) the banner, countdown, call-outs and pill; the enemies' health bars
++	local callouts = screens.Callouts
++	if callouts ~= nil then
++		stepScreen(self, "Callouts", function()
++			local entry = store:Local()
++			local phase = store.Match.Phase
++			local remaining = GameplayScreen.remaining(store, serverNow)
++			callouts:Step(frame, {
++				Visible = hudOn and not mapOpen,
++				Remaining = remaining,
++				Live = phase == "Playing" or phase == "FinalPhase" or (phase == nil and remaining ~= nil),
++				Overtime = store.Match.Overtime,
++				SpecialReady = entry ~= nil and entry.SpecialReady,
++				SpecialKey = KeyHints.text("Special", device),
+ 			})
+ 		end)
+ 	end
++	local bars = screens.EnemyBars
++	if bars ~= nil then
++		stepScreen(self, "EnemyBars", function()
++			if not hudOn or mapOpen or self._sourceKind ~= "Live" then
++				bars:Hide()
++				return
++			end
++			local aiming = false
++			local weapon = self._options.Weapon
++			if weapon ~= nil and type(weapon.GetReticleState) == "function" then
++				local ok, state = pcall(weapon.GetReticleState, weapon)
++				aiming = ok and type(state) == "table" and state.TargetHostile == true
++			end
++			bars:Step({ Now = self._now, Dt = dt, Camera = Workspace.CurrentCamera, Aiming = aiming })
++		end)
++	end
+ 	local warning = screens.InkWarning
+ 	if warning ~= nil then
+ 		stepScreen(self, "InkWarning", function()
+@@ -1308,10 +1404,56 @@
+ 		return
+ 	end
+ 	local hold = if type(info.Duration) == "number" then info.Duration else TOAST_HOLD
++	local callouts = self._screens.Callouts
++	if kind == "OneMinute" and type(info.Text) ~= "string" and callouts ~= nil and callouts:HasCallout() then
++		-- (2026-10-06) the designer's "1 Minute Left!" call-out
++		callouts:TimeCallout(60, self._now)
++		remember(self, "callout:60")
++		return
++	end
+ 	self._toast = { Text = text, Until = self._now + hold }
++	if callouts ~= nil and callouts:HasPrompt() then
++		-- (2026-10-06) the notification pill (the toast line stays empty)
++		callouts:Notify(text, self._now, hold)
++	end
+ 	remember(self, "toast:" .. text)
+ end
+ 
++-- (2026-10-06) MapController's corner minimap on the screen's map card (nil unmounts it).
++function MatchHud.MountMinimap(self: MatchHud, content: GuiObject?)
++	self._minimap = content
++	local gameplay = self._screens.Gameplay
++	if gameplay ~= nil then
++		gameplay:MountMinimap(content)
++	end
++end
++
++-- (2026-10-06) The screen's map card (the touch MAP target), nil before the screens bind.
++function MatchHud.GetMinimapFrame(self: MatchHud): GuiObject?
++	local gameplay = self._screens.Gameplay
++	return if gameplay ~= nil then gameplay:GetMinimapFrame() else nil
++end
++
++-- (2026-10-06, Studio DevBridge "Polish") shows the polish pieces with preview words:
++-- { Banner = text?, Kind = string?, Notify = text?, TimeCallout = 60 | 30? }
++function MatchHud.PreviewPolish(self: MatchHud, args: { [string]: any }): boolean
++	local callouts = self._screens.Callouts
++	if callouts == nil then
++		return false
++	end
++	if type(args.Banner) == "string" then
++		callouts:Banner(args.Banner, if type(args.Kind) == "string" then args.Kind else nil, self._now)
++	end
++	if type(args.Notify) == "string" then
++		callouts:Notify(args.Notify, self._now, if type(args.Hold) == "number" then args.Hold else nil)
++	end
++	if type(args.TimeCallout) == "number" then
++		callouts:Reset()
++		callouts:TimeCallout(args.TimeCallout, self._now)
++	end
++	return true
++end
++
+ -- RESPAWN NOW from the Jump input (Space / gamepad A): only while the death screen offers it.
+ function MatchHud.TryRespawnNow(self: MatchHud): boolean
+ 	local splatted = self._screens.Splatted
+@@ -1389,6 +1531,8 @@
+ 		VoteClosed = self._closedVote == true, -- (Chat 43)
+ 		Voting = if screens.Voting ~= nil then screens.Voting:Inspect() else nil,
+ 		Arcs = if screens.Arcs ~= nil then screens.Arcs:Inspect() else nil, -- (Chat 38)
++		Polish = if screens.Callouts ~= nil then screens.Callouts:Inspect() else nil, -- (2026-10-06)
++		EnemyBars = if screens.EnemyBars ~= nil then screens.EnemyBars:Inspect() else nil,
+ 		InkWarning = if screens.InkWarning ~= nil then screens.InkWarning:Inspect() else nil,
+ 		-- (Chat 40) the death flow
+ 		HudAllowed = self._hudAllowed,
+@@ -1442,6 +1586,12 @@
+ 	if screens.InkWarning ~= nil then
+ 		screens.InkWarning:Destroy()
+ 	end
++	if screens.Callouts ~= nil then
++		screens.Callouts:Destroy()
++	end
++	if screens.EnemyBars ~= nil then
++		screens.EnemyBars:Destroy()
++	end
+ end
+ 
+ return MatchHud

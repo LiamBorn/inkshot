@@ -1,0 +1,30 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.FinalLayout
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.FinalLayout
+@@ -27,9 +27,9 @@
+ local Players = game:GetService("Players")
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ 
+ local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig) -- (2026-11-06) ForceInMatch
+-local RigChoice = require(ReplicatedStorage.Shared.Characters.RigChoice) -- (2026-11-08) AVATAR TYPE row
++local Keys = require(ReplicatedStorage.Shared.Types.Keys) -- (2026-11-13, audit shared#47) the AVATAR TYPE row's yes / no
+ 
+ export type Display = "Number" | "Percent" | "Decimal"
+ 
+ export type Item = {
+@@ -293,13 +293,13 @@
+ 	end
+ 	return items
+ end
+ 
+--- (2026-11-08) The AVATAR TYPE row is only for players who may pick R15 (AvatarConfig.Rig.R15Access).
++-- (2026-11-08) The AVATAR TYPE row is only for players who may pick R15. (2026-11-13, audit shared#47) The server
++-- decides (AvatarService: RigChoice with its server-only list, again on every IsAdmin change) and replicates a yes / no.
+ local function rigRowAllowed(): boolean
+ 	local player = Players.LocalPlayer
+-	local isAdmin = player ~= nil and player:GetAttribute("IsAdmin") == true
+-	return RigChoice.canPickR15(if player ~= nil then player.UserId else 0, isAdmin)
++	return player ~= nil and player:GetAttribute(Keys.PlayerAttributes.CanPickR15) == true
+ end
+ 
+ local function onDevice(item: Item, device: string): boolean
+ 	if item.Key == "AvatarRig" and not rigRowAllowed() then

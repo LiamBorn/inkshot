@@ -1,0 +1,45 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.MatchEndShow
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.MatchEndShow
+@@ -1688,8 +1688,22 @@
+ 		end
+ 	end
+ end
+ 
++-- (2026-11-12, audit client_ui_hud#7) A line-up whose stage cannot be solved plays its screens over the live world: an
++-- MVP shot before it is undone as enterJudge does (its puppet parked, the live puppets back, the camera to Overview
++-- while the show still holds it as Scripted; Leave gives it back). Nothing changes when no part took the camera.
++local function leaveMvpShot(self: MatchEndShow)
++	local mvp = self._mvp
++	if mvp ~= nil and mvp.Feet ~= nil then
++		park(self, mvp)
++	end
++	setLiveHidden(self, false)
++	local mode = cameraMode(self)
++	if self._camera.Owned == "Scripted" and (mode == nil or mode == "Scripted") then
++		takeCamera(self, "Overview")
++	end
++end
+ local function enterTop3(self: MatchEndShow, args: EnterArgs)
+ 	for _, puppet in self._lineup do
+ 		build(self, puppet)
+ 	end
+@@ -1713,8 +1727,9 @@
+ 	end
+ 	self._top3 = shot
+ 	if shot == nil then
+ 		showPanels(self) -- no stage: the screens play over the live world
++		leaveMvpShot(self) -- (2026-11-12, audit client_ui_hud#7) the MVP shot's camera and hidden world given back
+ 		return
+ 	end
+ 	self._origin = shot.Origin
+ 	takeCamera(self, "Scripted")
+@@ -1861,8 +1876,9 @@
+ 		shot = nil
+ 	end
+ 	self._lineupShot = shot
+ 	if shot == nil then
++		leaveMvpShot(self) -- (2026-11-12, audit client_ui_hud#7) no stage: the MVP shot's camera and world given back
+ 		return
+ 	end
+ 	takeCamera(self, "Scripted")
+ 	setLiveHidden(self, true)

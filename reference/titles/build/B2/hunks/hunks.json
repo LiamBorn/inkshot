@@ -1,0 +1,84 @@
+{
+ "Store": [
+  {
+   "old_string": "local ATTR = Keys.CombatantAttributes\n",
+   "new_string": "local ATTR = Keys.CombatantAttributes\n-- (titles build, helper B2, 2026-10-12; reference/titles/build/CONTRACT.md §5) the equipped title on a record\n-- (\"TitleId\" until Keys.CombatantAttributes has it)\nlocal TITLE_ID: string = (ATTR :: any).TitleId or \"TitleId\"\n"
+  },
+  {
+   "old_string": "\tSkins: { [number]: string },\n}\n",
+   "new_string": "\tSkins: { [number]: string },\n\tTitleId: string, -- (titles build, 2026-10-12) the equipped title id (\"\": none); the TAB rows show it\n}\n"
+  },
+  {
+   "old_string": "\t[ATTR.Alive] = true,\n}\n",
+   "new_string": "\t[ATTR.Alive] = true,\n\t[TITLE_ID] = true, -- (titles build, 2026-10-12) the TAB rows show titles\n}\n"
+  },
+  {
+   "old_string": "\t\tSkins = {},\n\t}\nend\n",
+   "new_string": "\t\tSkins = {},\n\t\tTitleId = \"\",\n\t}\nend\n"
+  },
+  {
+   "old_string": "\tlocal slot = SLOT_WEAPON[name]\n",
+   "new_string": "\tif name == TITLE_ID then\n\t\treturn set(\"TitleId\", str(value) or \"\") -- (titles build, 2026-10-12)\n\tend\n\tlocal slot = SLOT_WEAPON[name]\n"
+  }
+ ],
+ "LeaderboardScreen": [
+  {
+   "old_string": "local Ui = require(script.Parent.Parent.Ui)\n\ntype Store = Store.Store\n",
+   "new_string": "local Ui = require(script.Parent.Parent.Ui)\n\n-- (titles build, helper B2, 2026-10-12; reference/titles/build/CONTRACT.md §5) the rows' titles: a board from\n-- Client.Controllers.TitleController when it is there (nil: the plain names, as before)\nlocal function rowTitles(): any\n\tlocal controllers = script.Parent.Parent.Parent.Parent\n\tlocal module = if controllers ~= nil then controllers:FindFirstChild(\"TitleController\") else nil\n\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\treturn nil\n\tend\n\tlocal ok, board = pcall(function(): any\n\t\treturn (require :: any)(module):RowBoard()\n\tend)\n\treturn if ok then board else nil\nend\n\ntype Store = Store.Store\n"
+  },
+  {
+   "old_string": "\t_destroyed: boolean,\n}\n",
+   "new_string": "\t_destroyed: boolean,\n\t_titles: any, -- (titles build, 2026-10-12) TitleController's RowTitles board (nil: plain names)\n}\n"
+  },
+  {
+   "old_string": "\t\t_destroyed = false,\n\t} :: Fields, LeaderboardScreen)\n",
+   "new_string": "\t\t_destroyed = false,\n\t\t_titles = rowTitles(),\n\t} :: Fields, LeaderboardScreen)\n"
+  },
+  {
+   "old_string": "\t\t\tframe:SetAttribute(\"You\", row.You)\n",
+   "new_string": "\t\t\tframe:SetAttribute(\"You\", row.You)\n\t\t\tlocal titles = self._titles\n\t\t\tif titles ~= nil then\n\t\t\t\t-- (titles build, 2026-10-12) the row's title in its name cell (TitleController.RowTitles)\n\t\t\t\tlocal entry = store:Get(row.Id)\n\t\t\t\ttitles:Restyle(row.Id, frame, if entry ~= nil then entry.TitleId else nil, row.Name, ink)\n\t\t\tend\n"
+  },
+  {
+   "old_string": "\t\t\tself._rows[id] = nil\n\t\tend\n\tend\n",
+   "new_string": "\t\t\tself._rows[id] = nil\n\t\tend\n\tend\n\tif self._titles ~= nil then\n\t\tself._titles:Prune(usedRows) -- (titles build, 2026-10-12)\n\tend\n"
+  },
+  {
+   "old_string": "\tself._shown = shown\n",
+   "new_string": "\tself._shown = shown\n\tif self._titles ~= nil then\n\t\tself._titles:SetShown(shown) -- (titles build, 2026-10-12) the rows' titles animate only while the board shows\n\tend\n"
+  },
+  {
+   "old_string": "\tself._scrollPending = false\n\tfor _, frame in self._rows do\n",
+   "new_string": "\tself._scrollPending = false\n\tif self._titles ~= nil then\n\t\tself._titles:Clear() -- (titles build, 2026-10-12)\n\tend\n\tfor _, frame in self._rows do\n"
+  },
+  {
+   "old_string": "\t\tCanvasY = if list ~= nil then list.CanvasPosition.Y else 0,\n\t}\n",
+   "new_string": "\t\tCanvasY = if list ~= nil then list.CanvasPosition.Y else 0,\n\t\tTitles = if self._titles ~= nil then self._titles:Inspect() else nil, -- (titles build, 2026-10-12)\n\t}\n"
+  },
+  {
+   "old_string": "\tself:Reset()\n\tself._destroyed = true\n",
+   "new_string": "\tself:Reset()\n\tif self._titles ~= nil then\n\t\tself._titles:Destroy() -- (titles build, 2026-10-12)\n\t\tself._titles = nil\n\tend\n\tself._destroyed = true\n"
+  }
+ ],
+ "LobbyView": [
+  {
+   "old_string": "\tDestroy: (self: View) -> (),\n}\n",
+   "new_string": "\tDestroy: (self: View) -> (),\n\t-- (titles build, helper B2, 2026-10-12) the pedestal puppet for TitleController's lobby title\n\tGetAvatar: (self: View) -> { Puppet: any, Form: string, Ink: Color3? }?,\n}\n"
+  },
+  {
+   "old_string": "local T = LobbyView.Tuning\n",
+   "new_string": "local T = LobbyView.Tuning\n\n-- (titles build, helper B2, 2026-10-12; reference/titles/build/CONTRACT.md §5) the running view, for\n-- TitleController's pedestal title: LobbyView.current():GetAvatar()\nlocal currentView: View? = nil\nfunction LobbyView.current(): View?\n\treturn currentView\nend\n"
+  },
+  {
+   "old_string": "\t\tactive = true\n\t\tstartedAt = os.clock()\n",
+   "new_string": "\t\tactive = true\n\t\tcurrentView = self -- (titles build, 2026-10-12)\n\t\tstartedAt = os.clock()\n"
+  },
+  {
+   "old_string": "\t\tactive = false\n\t\tpointer = nil\n",
+   "new_string": "\t\tactive = false\n\t\tif currentView == self then\n\t\t\tcurrentView = nil -- (titles build, 2026-10-12)\n\t\tend\n\t\tpointer = nil\n"
+  },
+  {
+   "old_string": "\tfunction self.IsActive(_self: View): boolean\n",
+   "new_string": "\t-- (titles build, helper B2, 2026-10-12) the pedestal puppet while it shows (not hidden under a screen, not while\n\t-- the weapon showroom has the camera): the DisplayPuppet, its form (\"Squid\" in the loading pose) and the ink\n\tfunction self.GetAvatar(_self: View): { Puppet: any, Form: string, Ink: Color3? }?\n\t\tif not active or suspended or not avatarVisible or puppet == nil then\n\t\t\treturn nil\n\t\tend\n\t\treturn { Puppet = puppet, Form = if loading then \"Squid\" else \"Kid\", Ink = look.Color }\n\tend\n\n\tfunction self.IsActive(_self: View): boolean\n"
+  }
+ ]
+}

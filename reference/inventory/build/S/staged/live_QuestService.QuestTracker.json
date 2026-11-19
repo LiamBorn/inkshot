@@ -1,0 +1,54 @@
+[
+ {
+  "old_string": "\tleaver (Left) adds only Turf and Score (its work so far). Coins come from the round's payout the same way.\n\tOwner: weekly quests build, server helper, 2026-10-10.\n",
+  "new_string": "\tleaver (Left) adds only Turf and Score (its work so far). Coins come from the round's payout the same way.\n\t(InkShot Inventory build, helper S, 2026-10-13; reference/inventory/build/CONTRACT.md \"Consumables\", decision D2)\n\t  * A paid completion also gives slot i's consumable (ConsumableConfig.QuestRewards[i]: 1 XpBoost, 2 CoinBoost,\n\t    3 QuestReroll; deps.ItemRewards overrides) in the SAME write: profile.Consumables[id] + 1 (at most\n\t    ConsumableConfig.MaxOwned), only once the profile has Consumables (schema v10; before that nothing is given).\n\t    The Completion, deps.OnCompleted's 5th argument and notifyPayload's optional 6th carry it as Item (the\n\t    QuestComplete Notify's Data.Item; absent when nothing was given).\n\t  * Tracker:RerollWith(player, index, pay) -> (ok, why?)   the Quest Reroll consumable: a different quest of the\n\t    slot's tier in an UNFINISHED slot (not Paid, Progress < Target), progress 0, and pay(profile) (takes the\n\t    consumable; returns a refusal reason that cancels the reroll, or nil) in the same write. Its draw is salted\n\t    with the clock, so rerolling the same slot again in a week doesn't walk the same stream. Reasons: Disabled,\n\t    BadArgs, NoQuest, AlreadyDone, NoReplacement, pay's reason, or DataService's.\n\tOwner: weekly quests build, server helper, 2026-10-10.\n"
+ },
+ {
+  "old_string": "\nlocal ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)\n",
+  "new_string": "\nlocal ConsumableConfig = require(ReplicatedStorage.Shared.Config.ConsumableConfig)\nlocal ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)\n"
+ },
+ {
+  "old_string": "\tRotation: (() -> Rotation)?,\n\tOnCompleted: ((player: any, index: number, slot: Slot, week: number) -> ())?,\n\tConfig: any?,\n\tLog: any?,\n}\n\nexport type Completion = { Index: number, Slot: Slot, Week: number }\n\n",
+  "new_string": "\tRotation: (() -> Rotation)?,\n\t-- (Inventory build) the 5th argument: the consumable item id the completion gave (nil when none)\n\tOnCompleted: ((player: any, index: number, slot: Slot, week: number, item: string?) -> ())?,\n\tConfig: any?,\n\tLog: any?,\n\tItemRewards: { [number]: string }?, -- (Inventory build) default ConsumableConfig.QuestRewards\n}\n\nexport type Completion = { Index: number, Slot: Slot, Week: number, Item: string? }\n\n"
+ },
+ {
+  "old_string": "\t_rotation: () -> Rotation,\n\t_onCompleted: ((player: any, index: number, slot: Slot, week: number) -> ())?,\n\t_config: any,\n\t_log: any?,\n",
+  "new_string": "\t_rotation: () -> Rotation,\n\t_onCompleted: ((player: any, index: number, slot: Slot, week: number, item: string?) -> ())?,\n\t_config: any,\n\t_itemRewards: { [number]: string }, -- (Inventory build) slot index -> consumable item id\n\t_log: any?,\n"
+ },
+ {
+  "old_string": "-- The CONTRACT.md §4 message every client gets for a paid completion (Net.Server.FireAll(\"Notify\", ...)).\nfunction QuestTracker.notifyPayload(userId: number, combatantId: number?, index: number, slot: Slot, week: number): { [string]: any }\n\treturn {\n",
+  "new_string": "-- The CONTRACT.md §4 message every client gets for a paid completion (Net.Server.FireAll(\"Notify\", ...)).\n-- (Inventory build) item: the consumable the completion gave (Data.Item; left out when nil).\nfunction QuestTracker.notifyPayload(userId: number, combatantId: number?, index: number, slot: Slot, week: number, item: string?): { [string]: any }\n\tlocal data: { [string]: any } = {\n\t\tUserId = userId,\n\t\tCombatantId = combatantId,\n\t\tSlot = index,\n\t\tTier = slot.Tier,\n\t\tWeek = week,\n\t\tReward = { Kind = slot.Reward.Kind, Amount = slot.Reward.Amount },\n\t}\n\tif item ~= nil then\n\t\tdata.Item = item\n\tend\n\treturn {\n"
+ },
+ {
+  "old_string": "\t\tText = slot.Text,\n\t\tData = {\n\t\t\tUserId = userId,\n\t\t\tCombatantId = combatantId,\n\t\t\tSlot = index,\n\t\t\tTier = slot.Tier,\n\t\t\tWeek = week,\n\t\t\tReward = { Kind = slot.Reward.Kind, Amount = slot.Reward.Amount },\n\t\t},\n\t}\n",
+  "new_string": "\t\tText = slot.Text,\n\t\tData = data,\n\t}\n"
+ },
+ {
+  "old_string": "\t\t_config = deps.Config or QuestConfig,\n\t\t_log = deps.Log,\n",
+  "new_string": "\t\t_config = deps.Config or QuestConfig,\n\t\t_itemRewards = deps.ItemRewards or ConsumableConfig.QuestRewards,\n\t\t_log = deps.Log,\n"
+ },
+ {
+  "old_string": "\tend\n\ttable.insert(done, { Index = index, Slot = deepCopy(slot), Week = week })\nend\n",
+  "new_string": "\tend\n\t-- (Inventory build) the slot's consumable, once the profile has Consumables (schema v10)\n\tlocal itemId = self._itemRewards[index]\n\tlocal owned = profile.Consumables\n\tlocal given: string? = nil\n\tif type(itemId) == \"string\" and ConsumableConfig.IsItem(itemId) and type(owned) == \"table\" then\n\t\tlocal have = owned[itemId]\n\t\thave = if type(have) == \"number\" and have == have then math.max(math.floor(have), 0) else 0\n\t\tif have < ConsumableConfig.MaxOwned then\n\t\t\towned[itemId] = have + 1\n\t\t\tgiven = itemId\n\t\tend\n\tend\n\ttable.insert(done, { Index = index, Slot = deepCopy(slot), Week = week, Item = given })\nend\n"
+ },
+ {
+  "old_string": "\t\t\tfor _, completion in done do\n\t\t\t\tlocal fine, problem = pcall(announce, player, completion.Index, completion.Slot, completion.Week)\n\t\t\t\tif not fine then\n",
+  "new_string": "\t\t\tfor _, completion in done do\n\t\t\t\tlocal fine, problem = pcall(announce, player, completion.Index, completion.Slot, completion.Week, completion.Item)\n\t\t\t\tif not fine then\n"
+ },
+ {
+  "old_string": "function QuestTracker.Reroll(self: Tracker, player: any, index: number): (boolean, string?)\n\tif self._config.Enabled ~= true then\n",
+  "new_string": "function QuestTracker.Reroll(self: Tracker, player: any, index: number): (boolean, string?)\n\treturn self:_reroll(player, index, nil)\nend\n\n-- (Inventory build) The Quest Reroll consumable (see the header): unfinished slots only, pay(profile) in the same write.\nfunction QuestTracker.RerollWith(self: Tracker, player: any, index: number, pay: (profile: any) -> string?): (boolean, string?)\n\tif type(pay) ~= \"function\" then\n\t\treturn false, \"BadArgs\"\n\tend\n\treturn self:_reroll(player, index, pay)\nend\n\n-- Reroll (pay nil: any slot, the weekly stream) and RerollWith (pay: unfinished slots, a clock-salted stream).\nfunction QuestTracker._reroll(self: Tracker, player: any, index: number, pay: ((profile: any) -> string?)?): (boolean, string?)\n\tif self._config.Enabled ~= true then\n"
+ },
+ {
+  "old_string": "\t\tlocal quests = profile.Quests\n\t\tif quests.Slots[index] == nil then\n\t\t\tresult = \"NoQuest\"\n\t\t\treturn\n",
+  "new_string": "\t\tlocal quests = profile.Quests\n\t\tlocal current = quests.Slots[index]\n\t\tif current == nil then\n\t\t\tresult = \"NoQuest\"\n\t\t\treturn\n\t\tend\n\t\tif pay ~= nil and (current.Paid == true or current.Progress >= current.Target) then\n\t\t\tresult = \"AlreadyDone\"\n\t\t\treturn\n"
+ },
+ {
+  "old_string": "\t\tcontext.LastWeek = quests.LastWeek\n\t\tlocal fresh = QuestDraw.replace(quests.Slots, index, player.UserId, week, context, self._config)\n\t\tif fresh == nil then\n",
+  "new_string": "\t\tcontext.LastWeek = quests.LastWeek\n\t\tlocal config = self._config\n\t\tif pay ~= nil then\n\t\t\tconfig = table.clone(config)\n\t\t\tconfig.Salt = (tonumber(config.Salt) or 0) + math.floor(self._now()) % 1000000\n\t\tend\n\t\tlocal fresh = QuestDraw.replace(quests.Slots, index, player.UserId, week, context, config)\n\t\tif fresh == nil then\n"
+ },
+ {
+  "old_string": "\t\t\tresult = \"NoReplacement\"\n\t\t\treturn\n\t\tend\n\t\tquests.Slots[index] = fresh\n",
+  "new_string": "\t\t\tresult = \"NoReplacement\"\n\t\t\treturn\n\t\tend\n\t\tif pay ~= nil then\n\t\t\tlocal refusal = pay(profile)\n\t\t\tif refusal ~= nil then\n\t\t\t\tresult = refusal\n\t\t\t\treturn\n\t\t\tend\n\t\tend\n\t\tquests.Slots[index] = fresh\n"
+ }
+]

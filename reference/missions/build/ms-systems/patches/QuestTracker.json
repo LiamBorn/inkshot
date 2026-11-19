@@ -1,0 +1,22 @@
+[
+  {
+    "old": "\t  QuestTracker.notifyPayload(userId, combatantId?, index, slot, week) -> the CONTRACT.md §4 Notify payload\n",
+    "new": "\t  QuestTracker.notifyPayload(userId, combatantId?, index, slot, week) -> the CONTRACT.md §4 Notify payload\n\t(2026-11-04, Missions build, ms-systems; reference/missions/build/CONTRACT.md §6) deps.OnEvents? (player, events) -> ()\n\t  sees every batch Feed counts (live events, FlushDamage, RoundEnd, RoundCoins: all after the caller's round / player /\n\t  admin checks and MinRoundSeconds), before the weekly slots and whatever they need: QuestService fires it as\n\t  QuestService.Events and MissionsService counts the daily missions from it. Errors are logged, never break the count.\n"
+  },
+  {
+    "old": "\tOnCompleted: ((player: any, index: number, slot: Slot, week: number, item: string?) -> ())?,\n",
+    "new": "\tOnCompleted: ((player: any, index: number, slot: Slot, week: number, item: string?) -> ())?,\n\tOnEvents: ((player: any, events: { QuestEvent }) -> ())?, -- (2026-11-04, Missions build) every counted batch\n"
+  },
+  {
+    "old": "\t_onCompleted: ((player: any, index: number, slot: Slot, week: number, item: string?) -> ())?,\n",
+    "new": "\t_onCompleted: ((player: any, index: number, slot: Slot, week: number, item: string?) -> ())?,\n\t_onEvents: ((player: any, events: { QuestEvent }) -> ())?, -- (2026-11-04, Missions build)\n"
+  },
+  {
+    "old": "\t\t_onCompleted = deps.OnCompleted,\n",
+    "new": "\t\t_onCompleted = deps.OnCompleted,\n\t\t_onEvents = deps.OnEvents, -- (2026-11-04, Missions build)\n"
+  },
+  {
+    "old": "function QuestTracker.Feed(self: Tracker, player: any, events: { QuestEvent }): { Completion }\n\tif self._config.Enabled ~= true or type(events) ~= \"table\" or #events == 0 then\n",
+    "new": "function QuestTracker.Feed(self: Tracker, player: any, events: { QuestEvent }): { Completion }\n\t-- (2026-11-04, Missions build) the daily missions count the same batch, whatever the weekly slots need (deps.OnEvents)\n\tlocal onEvents = self._onEvents\n\tif onEvents ~= nil and type(events) == \"table\" and #events > 0 then\n\t\tlocal fine, problem = pcall(onEvents, player, events)\n\t\tif not fine then\n\t\t\tself:_warn(\"quest events handler failed: %s\", tostring(problem))\n\t\tend\n\tend\n\tif self._config.Enabled ~= true or type(events) ~= \"table\" or #events == 0 then\n"
+  }
+]

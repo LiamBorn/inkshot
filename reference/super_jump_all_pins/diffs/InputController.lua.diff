@@ -1,0 +1,30 @@
+--- before/InputController.lua	2026-10-11 20:44:40
++++ after/InputController.lua	2026-10-11 21:07:40
+@@ -7,7 +7,8 @@
+ 	Actions (CONTRACTS §7): Move, Look, Fire, Squid, Jump, SubWeapon, Special, Map,
+ 	SuperJump1..SuperJump4. Bindings: Config/InputConfig (INKWAVE: WASD/mouse, Shift squid, Space
+ 	jump, RMB/E sub (2026-10-07: G sub), F/Q special, Tab/M map, 1-4 super jump; pad LT squid, RT fire, A jump,
+-	Y/R3 special, View map, d-pad super jump).
++	Y/R3 special, View map, d-pad super jump). (2026-10-11) SuperJump1..SuperJump9 (keys 1-9, the d-pad's left / up /
++	right for 1-3) pick teammate pins and SuperJump0 (key 0, d-pad down) the base: the map pins every teammate.
+ 	Wave H (Chat 32, WAVE_H.md §4.8): Slot1..Slot3 (1 / 2 / 3 in Gameplay; the map keeps them for Super
+ 	Jump targets), SlotNext / SlotPrevious (RB / LB, mouse wheel down / up), Reload (R / ButtonX); touch
+ 	slot and reload buttons feed SetVirtualAction. Signals SlotPressed(index), SlotCyclePressed(delta),
+@@ -16,7 +17,7 @@
+ 	(InputConfig ToggleOn, InputProcessor latches). Signals ZoomPressed / ZoomReleased; :Unlatch(action) clears a
+ 	toggled zoom (WeaponController, when zooming became impossible). The quick grenade moved from RMB / E to G.
+ 	(2026-10-10, gun inspect) Inspect: V / D-pad down, a Press action enabled in Gameplay only (D-pad down is
+-	SuperJump4's while the map is held); the touch INSPECT button feeds SetVirtualAction("Inspect", true / false).
++	SuperJump0's while the map is held); the touch INSPECT button feeds SetVirtualAction("Inspect", true / false).
+ 	Signal InspectPressed (WeaponController's gun inspect).
+ 
+ 	Public API
+@@ -55,7 +56,7 @@
+ 	phase locks controls (MatchPhases.ControlsLocked: Loading, Intro, Ended, Results, Resetting),
+ 	Gameplay and Map behave as Disabled; Menu is unaffected.
+ 
+-	Roblox conflicts handled here: Backpack and PlayerList CoreGuis off (1-4 and Tab are ours), our
++	Roblox conflicts handled here: Backpack and PlayerList CoreGuis off (the number keys and Tab are ours), our
+ 	bindings sit above the default controls (ContextActionService priority) and sink conflicting
+ 	defaults while their action is active, gamepad Select does not auto-select GUI during play.
+ 	Shift lock is disabled by the place property StarterPlayer.EnableMouseLockOption = false. Move and

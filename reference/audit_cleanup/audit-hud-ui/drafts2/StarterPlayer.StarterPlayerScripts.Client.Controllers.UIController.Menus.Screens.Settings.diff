@@ -1,0 +1,28 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Screens.Settings
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Screens.Settings
+@@ -24,10 +24,10 @@
+ 
+ local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+ local MenuTypes = require(script.Parent.Parent.MenuTypes)
+ local SettingsClassic = require(script.Parent.SettingsClassic)
+-local SettingsDesigner = require(script.Parent.SettingsDesigner)
+-local SettingsInkShot = require(script.Parent.SettingsInkShot) -- (2026-10-15) the InkShot design
++-- (2026-11-12, audit client_ui_hud#50) SettingsDesigner / SettingsInkShot (rollback designs) are required in tryDesigner,
++-- only for a template of their design, like SettingsFinal
+ 
+ type App = MenuTypes.App
+ type Screen = MenuTypes.Screen
+ 
+@@ -84,9 +84,11 @@
+ 		if design == "Final" then
+ 			local final: any = (require :: any)(script.Parent.SettingsFinal)
+ 			return final.new(app, parent, gui, screens)
+ 		end
+-		local builder: any = if design == "InkShot" then SettingsInkShot.new else SettingsDesigner.new
++		local builder: any = if design == "InkShot"
++			then (require :: any)(script.Parent.SettingsInkShot).new
++			else (require :: any)(script.Parent.SettingsDesigner).new
+ 		return builder(app, parent, gui, screens)
+ 	end)
+ 	if not ok then
+ 		return nil, nil, tostring(built)

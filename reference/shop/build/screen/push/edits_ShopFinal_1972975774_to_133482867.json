@@ -1,0 +1,30 @@
+[
+ {
+  "old_string": "\tlocal d = if type(dt) == \"number\" and dt == dt and dt > 0 then math.min(dt, MAX_DT) else 0\n",
+  "new_string": "\tlocal d = if type(dt) == \"number\" and dt == dt and dt > 0 then math.min(dt, MAX_DT) else 0\n\tlocal since = self._t -- the clock of every hover / focus / device change made since the last Step (events come between frames)\n"
+ },
+ {
+  "old_string": "\tself:_render(t)\n",
+  "new_string": "\tself:_render(t, since)\n"
+ },
+ {
+  "old_string": "function Binder._render(self: any, t: number)\n",
+  "new_string": "-- `since`: the clock the state changes seen now were made at (from Step: the last Step's clock), so a hover, pad focus\n-- or device change starts its anim at the event, not a frame later (M2 / M12 take their whole 0.10-0.12 s from it)\nfunction Binder._render(self: any, t: number, since: number?)\n\tlocal t0 = if since ~= nil and since <= t then since else t\n"
+ },
+ {
+  "old_string": "\t\tanimTo(rec.Hover, if wantLift then 1 else 0, t, H.Price)\n\t\tif c ~= nil then\n\t\t\tanimTo(c.Lift, if wantLift then 1 else 0, t, if wantLift then H.Face else H.Leave)\n",
+  "new_string": "\t\tanimTo(rec.Hover, if wantLift then 1 else 0, t0, H.Price)\n\t\tif c ~= nil then\n\t\t\tanimTo(c.Lift, if wantLift then 1 else 0, t0, if wantLift then H.Face else H.Leave)\n"
+ },
+ {
+  "old_string": "\t\tanimTo(b.Hover, if live and b.Hot and not touch or (focusKey == \"Back\") then 1 else 0, t, H.Button)\n\t\tscale(mv.Back, 1 + (H.Button.Peak - 1) * animGet(b.Hover, t) - (1 - Pr.Down.To) * pressAmount(b.Press, t, Pr.Down, Pr.Up))\n\tend\n\tfor name, cn in self._counters do\n\t\tanimTo(cn.Hover, if live and cn.Hot and not touch or (focusKey == name) then 1 else 0, t, H.Button)\n",
+  "new_string": "\t\tanimTo(b.Hover, if live and b.Hot and not touch or (focusKey == \"Back\") then 1 else 0, t0, H.Button)\n\t\tscale(mv.Back, 1 + (H.Button.Peak - 1) * animGet(b.Hover, t) - (1 - Pr.Down.To) * pressAmount(b.Press, t, Pr.Down, Pr.Up))\n\tend\n\tfor name, cn in self._counters do\n\t\tanimTo(cn.Hover, if live and cn.Hot and not touch or (focusKey == name) then 1 else 0, t0, H.Button)\n"
+ },
+ {
+  "old_string": "\tself:_renderRing(t, boardEff, ringGate and live)\n",
+  "new_string": "\tself:_renderRing(t, boardEff, ringGate and live, t0)\n"
+ },
+ {
+  "old_string": "function Binder._renderRing(self: any, t: number, eff: number, allowed: boolean)\n\tlocal ring = gui(self._p.Ring)\n\tlocal target = self:_focusButton()\n\tlocal show = allowed and target ~= nil and self._device == \"Gamepad\" and self._phase ~= \"Closing\" and self._phase ~= \"Closed\"\n\tanimTo(self._ringA, if show then 1 else 0, t, T.Focus)\n\tlocal a = clamp01(animGet(self._ringA, t))\n\tif target ~= self._ringTarget then\n\t\tself._ringFrom = if a > 0.05 then self._ringBox else nil\n\t\tself._ringAt = t\n",
+  "new_string": "function Binder._renderRing(self: any, t: number, eff: number, allowed: boolean, since: number?)\n\tlocal t0 = since or t\n\tlocal ring = gui(self._p.Ring)\n\tlocal target = self:_focusButton()\n\tlocal show = allowed and target ~= nil and self._device == \"Gamepad\" and self._phase ~= \"Closing\" and self._phase ~= \"Closed\"\n\tanimTo(self._ringA, if show then 1 else 0, t0, T.Focus)\n\tlocal a = clamp01(animGet(self._ringA, t))\n\tif target ~= self._ringTarget then\n\t\tself._ringFrom = if a > 0.05 then self._ringBox else nil\n\t\tself._ringAt = t0\n"
+ }
+]

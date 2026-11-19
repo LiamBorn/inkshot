@@ -1,0 +1,308 @@
+--!strict
+--[[
+	SettingsLayout — how the SETTINGS screen presents Shared/Config/SettingsConfig: groups (tabs),
+	row labels and hints, and the pure slider / toggle / choice maths. Ranges and defaults are never
+	duplicated here: every row reads Min / Max / Default / Values from SettingsConfig, so the menu,
+	SettingsController and DataService always clamp identically.
+
+	Every SettingsConfig field appears in exactly one group (Tests/Menus/SettingsBinding.spec), except
+	Hidden ones (persisted state such as OnboardingDone, Chat 27B), which appear in none.
+	Optional rows (Optional = true) are listed only while their field exists in SettingsConfig, so
+	requested fields (e.g. ColorblindInks) show up without a menu change once they are added.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SettingsConfig = require(ReplicatedStorage.Shared.Config.SettingsConfig)
+
+export type RowKind = "Slider" | "Toggle" | "Choice"
+export type Format = "Multiplier" | "Percent" | "Degrees"
+
+export type Row = {
+	Key: string,
+	Label: string,
+	Hint: string,
+	Kind: RowKind,
+	Format: Format?,
+	Step: number?,
+	Min: number?,
+	Max: number?,
+	Default: any,
+	Values: { string }?,
+	ValueLabels: { [string]: string }?,
+	Devices: { string }?, -- rows that only matter on some devices say so in the hint
+}
+
+export type Group = {
+	Id: string,
+	Label: string,
+	Icon: string,
+	Rows: { Row },
+}
+
+type RowSpec = {
+	Key: string,
+	Label: string,
+	Hint: string,
+	Format: Format?,
+	ValueLabels: { [string]: string }?,
+	Devices: { string }?,
+	Optional: boolean?,
+}
+
+type GroupSpec = { Id: string, Label: string, Icon: string, Rows: { RowSpec } }
+
+local STEP: { [Format]: number } = {
+	Multiplier = 0.05,
+	Percent = 0.05,
+	Degrees = 1,
+}
+
+local GROUP_SPECS: { GroupSpec } = {
+	{
+		Id = "Controls",
+		Label = "CONTROLS",
+		Icon = "Gamepad",
+		Rows = {
+			{
+				Key = "MouseSensitivity",
+				Label = "Mouse sensitivity",
+				Hint = "How far the camera turns per mouse movement",
+				Format = "Multiplier",
+				Devices = { "KeyboardMouse" },
+			},
+			{
+				Key = "GamepadSensitivity",
+				Label = "Controller sensitivity",
+				Hint = "Right stick camera speed",
+				Format = "Multiplier",
+				Devices = { "Gamepad" },
+			},
+			{
+				Key = "TouchSensitivity",
+				Label = "Touch sensitivity",
+				Hint = "Camera speed when you drag on the right side",
+				Format = "Multiplier",
+				Devices = { "Touch" },
+			},
+			{
+				Key = "AimAssist",
+				Label = "Aim assist",
+				Hint = "Gentle slowdown on targets (controller and touch only)",
+				Devices = { "Gamepad", "Touch" },
+			},
+		},
+	},
+	{
+		Id = "Camera",
+		Label = "CAMERA",
+		Icon = "Camera",
+		Rows = {
+			{
+				-- (2026-10-10, user request) third / first person (CameraController/FirstPerson)
+				Key = "CameraView",
+				Label = "Camera view",
+				Hint = "Behind your character, or through its eyes",
+				ValueLabels = { Third = "3RD PERSON", First = "1ST PERSON" },
+			},
+			{ Key = "FieldOfView", Label = "Field of view", Hint = "Wider shows more of the stage", Format = "Degrees" },
+			{ Key = "InvertY", Label = "Invert camera Y", Hint = "Push up to look down" },
+		},
+	},
+	{
+		Id = "Audio",
+		Label = "AUDIO",
+		Icon = "Speaker",
+		Rows = {
+			{ Key = "MasterVolume", Label = "Master volume", Hint = "Every sound in the game", Format = "Percent" },
+			{ Key = "MusicVolume", Label = "Music volume", Hint = "Menu and match music", Format = "Percent" },
+			{ Key = "SfxVolume", Label = "Effects volume", Hint = "Shots, splats, swims and callouts", Format = "Percent" },
+			{ Key = "UiVolume", Label = "Interface volume", Hint = "Menu clicks, toggles and rewards", Format = "Percent" },
+		},
+	},
+	{
+		Id = "Graphics",
+		Label = "GRAPHICS",
+		Icon = "Monitor",
+		Rows = {
+			{
+				Key = "GraphicsQuality",
+				Label = "Graphics quality",
+				Hint = "Visual detail only: the match plays the same on every setting",
+				ValueLabels = { Auto = "AUTO", Low = "LOW", Medium = "MEDIUM", High = "HIGH" },
+			},
+			{ Key = "ShowFps", Label = "Show FPS", Hint = "Frame-rate counter in the corner" },
+		},
+	},
+	{
+		Id = "Accessibility",
+		Label = "ACCESSIBILITY",
+		Icon = "Eye",
+		Rows = {
+			{ Key = "ToggleSquid", Label = "Toggle squid form", Hint = "Tap to swap forms instead of holding" },
+			{ Key = "CameraShake", Label = "Camera shake", Hint = "Shake from blasts, landings and big hits", Format = "Percent" },
+			{
+				Key = "ColorblindInks",
+				Label = "Colour-blind inks",
+				Hint = "Your ink yellow, rivals blue: easy to tell apart (looks only)",
+				Optional = true,
+			},
+		},
+	},
+}
+
+local FIELDS: { [string]: SettingsConfig.FieldSpec } = SettingsConfig.Fields
+
+local function buildRow(spec: RowSpec, field: SettingsConfig.FieldSpec): Row
+	local kind: RowKind = if field.Kind == "number" then "Slider" elseif field.Kind == "boolean" then "Toggle" else "Choice"
+	local format: Format? = spec.Format
+	if kind == "Slider" and format == nil then
+		format = "Multiplier"
+	end
+	return table.freeze({
+		Key = spec.Key,
+		Label = spec.Label,
+		Hint = spec.Hint,
+		Kind = kind,
+		Format = if kind == "Slider" then format else nil,
+		Step = if kind == "Slider" and format ~= nil then STEP[format] else nil,
+		Min = field.Min,
+		Max = field.Max,
+		Default = field.Default,
+		Values = if field.Values ~= nil then table.clone(field.Values) else nil,
+		ValueLabels = spec.ValueLabels,
+		Devices = spec.Devices,
+	})
+end
+
+local function buildGroups(fields: { [string]: SettingsConfig.FieldSpec }): { Group }
+	local groups: { Group } = {}
+	for _, groupSpec in GROUP_SPECS do
+		local rows: { Row } = {}
+		for _, rowSpec in groupSpec.Rows do
+			-- Optional rows wait for their field; a required row whose field vanished from
+			-- SettingsConfig is skipped rather than breaking the menu (the spec reports it).
+			-- Hidden fields (persisted state such as OnboardingDone) are never rows.
+			local field = fields[rowSpec.Key]
+			if field ~= nil and field.Hidden ~= true then
+				table.insert(rows, buildRow(rowSpec, field))
+			end
+		end
+		table.insert(groups, table.freeze({ Id = groupSpec.Id, Label = groupSpec.Label, Icon = groupSpec.Icon, Rows = table.freeze(rows) }))
+	end
+	return groups
+end
+
+local SettingsLayout = {}
+
+SettingsLayout.Groups = table.freeze(buildGroups(FIELDS))
+
+-- Rebuilds the groups for another field table (specs use it to simulate added / removed fields).
+function SettingsLayout.buildFor(fields: { [string]: SettingsConfig.FieldSpec }): { Group }
+	return buildGroups(fields)
+end
+
+-- Every row key the layout knows -> "Required" | "Optional" (coverage checks).
+function SettingsLayout.knownKeys(): { [string]: string }
+	local keys: { [string]: string } = {}
+	for _, groupSpec in GROUP_SPECS do
+		for _, rowSpec in groupSpec.Rows do
+			keys[rowSpec.Key] = if rowSpec.Optional then "Optional" else "Required"
+		end
+	end
+	return keys
+end
+
+-- (Chat 27B) True for persisted fields that are not menu options (SettingsConfig Hidden = true).
+function SettingsLayout.isHidden(key: string, fields: { [string]: SettingsConfig.FieldSpec }?): boolean
+	local field = (fields or FIELDS)[key]
+	return field ~= nil and field.Hidden == true
+end
+
+function SettingsLayout.findRow(key: string, groups: { Group }?): Row?
+	for _, group in groups or SettingsLayout.Groups do
+		for _, row in group.Rows do
+			if row.Key == key then
+				return row
+			end
+		end
+	end
+	return nil
+end
+
+-- 0..1 position of `value` on the slider.
+function SettingsLayout.fraction(row: Row, value: number): number
+	local min, max = row.Min or 0, row.Max or 1
+	if max <= min or value ~= value then
+		return 0
+	end
+	return math.clamp((value - min) / (max - min), 0, 1)
+end
+
+-- Snaps to the row's step (anchored at Min) and clamps into range.
+function SettingsLayout.snap(row: Row, value: number): number
+	local min, max = row.Min or -math.huge, row.Max or math.huge
+	if value ~= value then
+		return row.Default :: number
+	end
+	local step = row.Step
+	local snapped = value
+	if step ~= nil and step > 0 then
+		local base = if min > -math.huge then min else 0
+		snapped = base + math.floor((value - base) / step + 0.5) * step
+		-- Remove float noise (0.30000000000000004 -> 0.3).
+		snapped = math.floor(snapped * 1e6 + 0.5) / 1e6
+	end
+	return math.clamp(snapped, min, max)
+end
+
+-- The value at slider position `fraction` (0..1), snapped.
+function SettingsLayout.valueAt(row: Row, fraction: number): number
+	local min, max = row.Min or 0, row.Max or 1
+	local t = math.clamp(if fraction == fraction then fraction else 0, 0, 1)
+	return SettingsLayout.snap(row, min + (max - min) * t)
+end
+
+-- One step left (-1) or right (+1).
+function SettingsLayout.nudge(row: Row, value: number, direction: number): number
+	local step = row.Step or 0.05
+	local sign = if direction < 0 then -1 else 1
+	return SettingsLayout.snap(row, value + sign * step)
+end
+
+-- Next / previous value of a Choice row (wraps around).
+function SettingsLayout.cycle(row: Row, value: string, direction: number): string
+	local values = row.Values or {}
+	if #values == 0 then
+		return value
+	end
+	local index = table.find(values, value) or 1
+	local nextIndex = ((index - 1 + (if direction < 0 then -1 else 1)) % #values) + 1
+	return values[nextIndex]
+end
+
+function SettingsLayout.format(row: Row, value: any): string
+	if row.Kind == "Toggle" then
+		return if value == true then "ON" else "OFF"
+	elseif row.Kind == "Choice" then
+		local labels = row.ValueLabels
+		local text = tostring(value)
+		return if labels ~= nil and labels[text] ~= nil then labels[text] else string.upper(text)
+	end
+	local number = if type(value) == "number" then value else 0
+	local format = row.Format
+	if format == "Percent" then
+		return string.format("%d%%", math.floor(number * 100 + 0.5))
+	elseif format == "Degrees" then
+		return string.format("%d°", math.floor(number + 0.5))
+	end
+	return string.format("%.2fx", number)
+end
+
+-- True when the row is mainly for another input device (shown, but marked as such).
+function SettingsLayout.isForOtherDevice(row: Row, device: string): boolean
+	local devices = row.Devices
+	return devices ~= nil and table.find(devices, device) == nil
+end
+
+return table.freeze(SettingsLayout)

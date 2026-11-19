@@ -1,0 +1,146 @@
+<title>LoadoutSelect v2 Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,600;6..12,700;6..12,800;6..12,900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column; the side-by-side video leads, the Figma states and the videos follow, then the plan in
+   ~70ch blocks. One deliberate dark look (single theme by choice), taken from the screen itself: the clip's black-glass
+   bars and the white stroke, tangerine team ink as the accent, the user's five card colours (one per rarity) as data. */
+:root {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --panel: #161b24;
+  --panel-2: #1f2633;
+  --line: rgba(214, 224, 245, 0.12);
+  --ink: #f3f6fb;
+  --muted: #a9b4c6;
+  --accent: #ff9a3d;
+  --stroke: #ffffff;
+  --display: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); margin: 0; }
+.page { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 80px; }
+a { color: var(--accent); }
+h1, h2, h3 { font-family: var(--display); font-weight: 900; letter-spacing: -0.005em; text-wrap: balance; }
+h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.05; margin: 6px 0 12px; }
+h2 { font-size: clamp(23px, 3vw, 30px); margin: 54px 0 12px; }
+h3 { font-size: 20px; margin: 28px 0 8px; }
+.eyebrow { font: 800 12.5px/1.4 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.lede { font-size: 19px; max-width: 66ch; color: #dfe6f2; margin: 0; }
+p, li { max-width: 70ch; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; background: rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+strong { color: #fff; }
+
+/* the side-by-side video */
+.hero { margin-top: 26px; display: grid; gap: 10px; }
+video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 12px; background: #000; }
+.hero video { box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgba(0, 0, 0, 0.45); }
+.cap { font-size: 15px; color: var(--muted); }
+.cap b { color: var(--ink); font-weight: 800; margin-right: 6px; }
+
+/* changed / kept */
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 30px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.box h3 { margin: 0 0 6px; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; }
+.box.changed h3 { color: var(--accent); }
+.box.kept h3 { color: #9fe8b0; }
+.box ul { margin: 0; padding-left: 18px; }
+.box li { margin: 4px 0; }
+
+/* Figma states */
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+figure { margin: 0; min-width: 0; }
+figure img { width: 100%; max-width: 100%; display: block; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+figcaption { font-size: 14.5px; color: var(--muted); margin-top: 8px; }
+figcaption b { color: var(--ink); font-weight: 800; }
+.where { font-size: 15px; color: var(--muted); }
+
+/* videos */
+.videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+.video { display: grid; gap: 8px; min-width: 0; }
+.video .cap span { display: block; }
+
+/* tiers: the user's card colours (2026-10-27), each chip a card's band with its white title and rarity outline */
+.tier { display: inline-block; padding: 0 7px; border-radius: 5px; font-weight: 900; color: #fff; line-height: 1.45;
+  text-shadow: 1px 0 0 var(--o), -1px 0 0 var(--o), 0 1px 0 var(--o), 0 -1px 0 var(--o),
+    1px 1px 0 var(--o), -1px -1px 0 var(--o), 1px -1px 0 var(--o), -1px 1px 0 var(--o); }
+.t1 { --o: #565656; background: linear-gradient(180deg, #dddddd, #a6a6a6 60%, #505050); }
+.t2 { --o: #0b7a22; background: linear-gradient(180deg, #55eca0, #2ee16d 60%, #02c914); }
+.t3 { --o: #0b5bb4; background: linear-gradient(180deg, #2c9bf2, #30aefa 60%, #2ecafc); }
+.t4 { --o: #8e1aa0; background: linear-gradient(180deg, #c159fe, #e560ff 60%, #fe61fe); }
+.t5 { --o: #b85a08; background: linear-gradient(180deg, #ff9437, #ffae3b 60%, #ffc634); }
+
+/* the plan (generated from PLAN.md) */
+.plan { margin-top: 18px; border-top: 1px solid var(--line); }
+.plan h2 { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.plan table { border-collapse: collapse; font-size: 14.5px; line-height: 1.45; min-width: 640px; }
+.plan .tw { overflow-x: auto; max-width: 100%; margin: 12px 0; }
+.plan th, .plan td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+.plan th { background: var(--panel-2); font-weight: 800; }
+.plan td { background: var(--panel); }
+.plan ul, .plan ol { padding-left: 22px; }
+.plan li { margin: 3px 0; }
+footer { margin-top: 56px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<main class="page">
+  <header>
+    <p class="eyebrow">InkShot · LoadoutSelect v2 · plan · your weapon cards added · not built · 2026-10-27</p>
+    <h1>Loadout Select, the clip's way</h1>
+    <p class="lede">The look and the motion of your RIVALS recording on InkShot's items: one row of four dark slots with the white stroke, your weapon cards under them in their rarity colours, and the clip's snappy pops instead of slime. Nothing goes into Studio until you say so.</p>
+  </header>
+
+  <section class="hero" aria-label="Your clip and the new screen side by side">
+    <video controls preload="metadata" playsinline poster="videos/poster_compare.jpg" src="videos/ls2_compare.mp4"></video>
+    <p class="cap"><b>Your clip vs the new screen</b>Same clock, half speed. Each beat is named under the two: the blur, the screen appearing at once, the stroke pop, hover x1.1, press x0.9, the instant swap, gone 0.3 s after the last pick (12.9 s).</p>
+  </section>
+
+  <div class="split">
+    <div class="box changed">
+      <h3>Changes</h3>
+      <ul>
+        <li>One row of 4 slots (Primary, Secondary, Utility, Ability), no heading</li>
+        <li>Your weapon cards as the list: the card colour is the rarity, and the card you're on wears your white Selected frame</li>
+        <li>Guns in the slots turned up-right, like your card art</li>
+        <li>Builder Sans text, the clip's font</li>
+        <li>Clip motion: appear at once, pops, hover / press, instant swaps</li>
+        <li>No slime, badges, hint line, Back pill or SOON slots</li>
+      </ul>
+    </div>
+    <div class="box kept">
+      <h3>Stays as you set it</h3>
+      <ul>
+        <li>Empty slots at join and prematch (10-23)</li>
+        <li>Only the lobby's SPAWN deploys (10-18)</li>
+        <li>No Random tile (10-17)</li>
+        <li>Every item shows its rarity, now as its card: <span class="tier t1">Common</span> <span class="tier t2">Uncommon</span> <span class="tier t3">Rare</span> <span class="tier t4">Epic</span> <span class="tier t5">Legendary</span></li>
+        <li>The same screen after every death; picks saved as you make them</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="figma">In Figma</h2>
+  <p class="where">Splatoon UI › InkShot, section <strong>“LoadoutSelectNew · plan 2026-10-27”</strong> at the right end of the page. It holds three states and the Slot component; the list is the weapon cards you placed there. Your own LoadoutSelect group is untouched. Golden, Pump Shotgun, Firework and Funny Guy aren't game weapons yet: in game, each weapon you own gets a card like these in its rarity colour (see Risks).</p>
+  <div class="figs">
+    <figure><img src="art/state1_join_1319-24.jpg" alt="Join state: Map: Tidewater Plaza bar, four empty dark slots with a white stroke on the first, and five weapon cards: Golden (grey), Golden (green), Pump Shotgun (blue, tilted in the white Selected frame), Firework (pink) and Funny Guy (gold)."><figcaption><b>1 · Join</b> Every slot empty, the stroke on Primary; your five cards as you placed them, Pump Shotgun selected.</figcaption></figure>
+    <figure><img src="art/state2_picking_1319-102.jpg" alt="Picking state: Pump Shotgun and Pistol in the first two slots, the stroke on the third, a grey Grenade card and a gold RPG card in the Selected frame, a toast reading Pick your utility first."><figcaption><b>2 · Picking</b> Pump Shotgun in, the Pistol filled itself, the stroke on Utility (RPG selected); the toast is what SPAWN gives while a slot is still empty.</figcaption></figure>
+    <figure><img src="art/state3_after_death_1319-157.jpg" alt="After a death: all four slots filled (Pump Shotgun, Pistol, RPG, Ink Tempest), the stroke on the first, the five cards with Pump Shotgun selected and Funny Guy shaded with a padlock and 3,500 coins."><figcaption><b>3 · After a death</b> Your loadout in the slots; the card you have wears the Selected frame; Funny Guy locked with its price.</figcaption></figure>
+  </div>
+
+  <h2 id="videos">Videos</h2>
+  <p>Rendered at 1920×1080 from a stepped preview of the Figma design, with your weapon cards, the game's gun renders and your DeathScreenFinal card.</p>
+  <div class="videos">
+    <div class="video"><video controls preload="metadata" playsinline poster="videos/poster_join.jpg" src="videos/ls2_join.mp4"></video><p class="cap"><b>Join</b><span>Empty slots and your cards, SPAWN too early, the locked Funny Guy, Pump Shotgun (the Pistol fills itself), RPG, key 2 picks Ink Tempest, gone 0.3 s later (10.6 s).</span></p></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="videos/poster_respawn.jpg" src="videos/ls2_respawn.mp4"></video><p class="cap"><b>After a death</b><span>Over your DeathScreenFinal card: your loadout in the slots, the Pump Shotgun card selected, click Utility, pick the Grenade card, the lock at 8.6 s (10.4 s).</span></p></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="videos/poster_motion.jpg" src="videos/ls2_motion.mp4"></video><p class="cap"><b>Every pop, half speed</b><span>The join slowed down, no captions (21.2 s).</span></p></div>
+  </div>
+
+  <div class="plan">
+<!--PLAN-->
+  </div>
+
+  <footer>Plan files: <code>reference/loadout_select_v2/</code> (PLAN.md, preview/, videos/, figma/, tools/). Figma: section 1319:2 on the InkShot page. Nothing in the WIP place was changed.</footer>
+</main>

@@ -1,0 +1,18 @@
+--- before/FXConfig.lua	2026-10-08 18:36:16
++++ new/FXConfig.lua	2026-10-08 18:36:31
+@@ -384,11 +384,12 @@
+ 	]]
+ 	Recipes = {
+ 		-- A confirmed (or predicted) paint splat hitting a surface. Counts grow with the splat radius.
++		-- (shot VFX, 2026-10-08) a shot's splash is ProjectileRenderer's now (the user's commSplats2 pack: splat,
++		-- teardrops, ink globs, the moment the round lands, ShotVfxConfig); the confirmed paint only adds a soft
++		-- puff (the reference video's mist) and its sound
+ 		PaintImpact = {
+ 			Lines = {
+-				{ Style = "Droplet", Count = 3, CountPerRadius = 1.4, Speed = { 7, 17 }, Spread = 55 },
+-				{ Style = "Splash", Count = 1, Speed = { 0.4, 0.8 }, Spread = 0, Offset = 0.3 },
+-				{ Style = "Ring", Count = 1, Speed = { 0.02, 0.02 }, Spread = 0, Offset = 0.08, MinQuality = 2 },
++				{ Style = "Mist", Count = 1, Speed = { 1, 2 }, Spread = 30, Offset = 0.4, MinQuality = 2 },
+ 			},
+ 		},
+ 		PaintImpactBig = {

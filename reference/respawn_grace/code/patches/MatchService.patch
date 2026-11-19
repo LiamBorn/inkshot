@@ -1,0 +1,24 @@
+--- before/MatchService.lua	2026-10-11 20:44:42
++++ after/MatchService.lua	2026-10-11 21:05:57
+@@ -20,8 +20,10 @@
+ 	  ParticipantLeft fires for quits and disconnects (ranked abandon penalties hook, Chat 22).
+ 	* RESPAWN NOW (the splatted screen's button): RequestRespawnNow (empty payload, rate limited by
+ 	  Remotes) lets a splatted player skip the rest of the respawn timer when RespawnNowRules allow it
+-	  (PlayerConfig.Respawn.RespawnNow); the spawn itself is RespawnService:SpawnNow. The handler lives
+-	  here, not in RespawnService, which keeps no network handlers (Tests/Damage/NoClientDamage).
++	  (PlayerConfig.Respawn.RespawnNow; (2026-10-11) from the moment the death screen's countdown ends,
++	  RespawnService:GetReadyTime, until the automatic respawn AutoGrace s later); the spawn itself is
++	  RespawnService:SpawnNow. The handler lives here, not in RespawnService, which keeps no network handlers
++	  (Tests/Damage/NoClientDamage).
+ 	* (Chat 31, wave H rotation) SetRosterPolicy (who joins on their own, who respawns at a reset,
+ 	  lobby map or not), AddParticipant (the deploy path into a running match), GetRoster / GetTeamScore,
+ 	  AbortMatch (a match abandoned at once: no results, no rewards). Results keep a row (Left = true)
+@@ -365,7 +367,7 @@
+ 		Held = RespawnService:IsHeld(combatantId),
+ 		Spawning = RespawnService:IsSpawning(combatantId),
+ 		RespawnAt = RespawnService:GetRespawnTime(combatantId),
+-		Delay = RespawnService:GetDelay(),
++		ReadyAt = RespawnService:GetReadyTime(combatantId), -- (2026-10-11) the countdown's 0
+ 		Now = Workspace:GetServerTimeNow(),
+ 	})
+ 	if ok then

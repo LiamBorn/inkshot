@@ -1,0 +1,34 @@
+[
+ {
+  "old_string": "\tStudio only: a DevBridge BindableFunction child: \"State\", \"Give\" { UserId?, CrateId, Count }, \"Open\" { UserId?,\n\tCrateId, Count }, \"Rig\" { UserId?, Tier, Count }, \"FakeShow\" { UserId?, CrateId, Count, Rarities?, NoFeed? }\n\t(a CrateShow with no data change). UserId defaults to the first player.\n\tOwner: skin crates build, helper B, 2026-10-12.\n",
+  "new_string": "\tStudio only: a DevBridge BindableFunction child: \"State\", \"Give\" { UserId?, CrateId, Count }, \"Open\" { UserId?,\n\tCrateId, Count, Lead? }, \"Rig\" { UserId?, Tier, Count }, \"FakeShow\" { UserId?, CrateId, Count, Rarities?, NoFeed? }\n\t(a CrateShow with no data change), (Inventory build) \"Request\" { UserId?, CrateId, Count } (a RequestOpenCrate:\n\tMenuLead + Notify CrateResult). UserId defaults to the first player.\n\t(InkShot Inventory build, helper S, 2026-10-13; reference/inventory/build/CONTRACT.md \"Crates\") players open their\n\tcrates from the Inventory: RequestOpenCrate { CrateId, Count } (RequestSchemas validator; burst 2, 0.67/s) ->\n\tCrateCore:HandleOpenRequest = :Open(player, crateId, count, { Lead = CrateConfig.MenuLead }) and Notify\n\t{ Kind = \"CrateResult\", Text, Data = { Ok, Reason?, CrateId, Count, SessionId?, StartAt?, End? } } to the opener\n\t(Reason Unknown | NotInLobby | BadCount | NotEnough | Busy | Error; StartAt / End in server time, End = the show's\n\tend). The handler is registered only while Networking/Remotes declares RequestOpenCrate (looked up at Init).\n\t:Open takes an optional 4th argument { Lead } and returns a 3rd value, the reason code, on a refusal.\n\tOwner: skin crates build, helper B, 2026-10-12.\n"
+ },
+ {
+  "old_string": "local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)\n\n",
+  "new_string": "local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)\nlocal Remotes = require(ReplicatedStorage.Shared.Networking.Remotes)\nlocal RequestSchemas = require(ReplicatedStorage.Shared.Networking.RequestSchemas)\nlocal Schema = require(ReplicatedStorage.Shared.Networking.Schema)\n\n"
+ },
+ {
+  "old_string": "local InventoryService = require(script.Parent.InventoryService)\n\n",
+  "new_string": "local InventoryService = require(script.Parent.InventoryService)\nlocal SecurityService = require(script.Parent.SecurityService)\n\n"
+ },
+ {
+  "old_string": "local DEPLOYED = Keys.PlayerAttributes.Deployed\nlocal PLATE = LobbyPlateConfig\n",
+  "new_string": "local DEPLOYED = Keys.PlayerAttributes.Deployed\n-- (Inventory build) the player's crate request, and its shape while RequestSchemas has no validator of its own for it\nlocal OPEN_REQUEST = \"RequestOpenCrate\"\nlocal OPEN_FALLBACK_VALIDATOR = Schema.table({\n\tCrateId = Schema.string({ minLength = 1, maxLength = 64 }),\n\tCount = Schema.number({ min = 1, max = CrateConfig.MaxOpen, integer = true }),\n})\nlocal PLATE = LobbyPlateConfig\n"
+ },
+ {
+  "old_string": "\t-- CharacterService: ClientReady (late join). DataService / InventoryService: the profile and the atomic grant.\n\tDependencies = { \"DataService\", \"InventoryService\", \"CharacterService\" },\n}\n",
+  "new_string": "\t-- CharacterService: ClientReady (late join). DataService / InventoryService: the profile and the atomic grant.\n\t-- SecurityService (Inventory build): an unknown crate id in a RequestOpenCrate is reported.\n\tDependencies = { \"DataService\", \"InventoryService\", \"CharacterService\", \"SecurityService\" },\n}\n"
+ },
+ {
+  "old_string": "\telseif command == \"Open\" then\n\t\tlocal ok, result = current:Open(player, opts.CrateId, opts.Count or 1)\n\t\treturn { Ok = ok, Data = if ok then result else nil, Reason = if ok then nil else result }\n\telseif command == \"Rig\" then\n",
+  "new_string": "\telseif command == \"Open\" then\n\t\tlocal ok, result, code = current:Open(player, opts.CrateId, opts.Count or 1, { Lead = opts.Lead })\n\t\treturn { Ok = ok, Data = if ok then result else nil, Reason = if ok then nil else result, Code = code }\n\telseif command == \"Request\" then\n\t\t-- (Inventory build) exactly what a RequestOpenCrate does (MenuLead, Notify CrateResult to the player)\n\t\treturn current:HandleOpenRequest(player, { CrateId = opts.CrateId, Count = opts.Count or 1 })\n\telseif command == \"Rig\" then\n"
+ },
+ {
+  "old_string": "\t\tLog = log,\n\t})\n\tif RunService:IsStudio() then\n",
+  "new_string": "\t\tLog = log,\n\t\tReport = function(player: any, category: string, severity: any, detail: string?)\n\t\t\tSecurityService:ReportViolation(player, category, severity, detail)\n\t\tend,\n\t})\n\t-- (Inventory build) OPEN ×N from the Inventory; the opening yields (the save), so never inside Net's dispatch\n\tlocal current = core :: CrateCore.CrateCore\n\tif (Remotes :: any)[OPEN_REQUEST] ~= nil then\n\t\tNet.Server.SetValidator(OPEN_REQUEST, (RequestSchemas.Validators :: any)[OPEN_REQUEST] or OPEN_FALLBACK_VALIDATOR)\n\t\ttable.insert(\n\t\t\tconnections,\n\t\t\tNet.Server.On(OPEN_REQUEST, function(player: Player, payload: any)\n\t\t\t\ttask.spawn(function()\n\t\t\t\t\tcurrent:HandleOpenRequest(player, payload)\n\t\t\t\tend)\n\t\t\tend)\n\t\t)\n\telse\n\t\tlog:Info(\"%s is not declared in Networking/Remotes yet: crates open only through admin commands\", OPEN_REQUEST)\n\tend\n\tif RunService:IsStudio() then\n"
+ },
+ {
+  "old_string": "\nfunction CrateService:Open(player: Player, crateId: string, count: number): (boolean, any)\n\tlocal current = core\n\tif current == nil then\n\t\treturn false, \"Crates aren't ready yet\"\n\tend\n\treturn current:Open(player, crateId, count)\nend\n",
+  "new_string": "\n-- (Inventory build) options.Lead: seconds from now to StartAt (default CrateConfig.Timing.StartDelay); a refusal also\n-- returns its reason code (CrateCore.Reasons).\nfunction CrateService:Open(player: Player, crateId: string, count: number, options: CrateCore.OpenOptions?): (boolean, any, string?)\n\tlocal current = core\n\tif current == nil then\n\t\treturn false, \"Crates aren't ready yet\", \"Error\"\n\tend\n\treturn current:Open(player, crateId, count, options)\nend\n"
+ }
+]

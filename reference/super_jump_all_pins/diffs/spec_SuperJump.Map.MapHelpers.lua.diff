@@ -1,0 +1,92 @@
+--- before/spec_SuperJump.Map.MapHelpers.lua	2026-10-11 20:44:41
++++ after/spec_SuperJump.Map.MapHelpers.lua	2026-10-11 21:07:40
+@@ -3,7 +3,8 @@
+ 	SuperJump/Map/MapHelpers — the tactical map's pure helpers (MapController private modules):
+ 	  * MapProjection: own base at the bottom (INKWAVE: Bravo viewers get a 180-degree flip), never a
+ 	    mirror image, round trips, facing arrows;
+-	  * TargetPins: teammates 1-3 by combatant id, BASE 4, never enemies; validity (INKWAVE: alive
++	  * TargetPins: (2026-10-11) every teammate by combatant id (pins 1, 2, 3 ...; keys 1-9), BASE 0, never enemies;
++	    validity (INKWAVE: alive
+ 	    and not mid-jump; you must be able to jump), respawn countdowns, "↑", plans while splatted;
+ 	  * MapCursor: open/close timing (0.42 / 0.34 s), eased fades, pin snapping within 72 px of the
+ 	    grab point 34 px above the pin, right-stick speed and dead zone, the preview arc lift.
+@@ -133,7 +134,7 @@
+ 			return TargetPins.build(snapshot)
+ 		end
+ 
+-		t.it("pins the first three teammates by combatant id, then BASE; never enemies or yourself", function()
++		t.it("pins every teammate by combatant id, then BASE (pin 0); never enemies or yourself", function()
+ 			local result = build({
+ 				record(9, 1, STATE.KidGround),
+ 				record(1, 1, STATE.KidGround),
+@@ -146,11 +147,15 @@
+ 			for _, pin in result.Pins do
+ 				table.insert(ids, pin.CombatantId or 0)
+ 			end
+-			t.expect(ids).toEqual({ 3, 7, 9, 0 })
++			-- (2026-10-11, user request) all four teammates (it was the first three), the base last as pin 0
++			t.expect(ids).toEqual({ 3, 7, 9, 12, 0 })
+ 			t.expect(result.Pins[1].Index).toBe(1)
+ 			t.expect(result.Pins[4].Index).toBe(4)
+-			t.expect(result.Pins[4].Kind).toBe("Spawn")
+-			t.expect(result.Pins[4].Label).toBe("BASE")
++			t.expect(result.Pins[4].Kind).toBe("Combatant")
++			t.expect(result.Pins[5].Index).toBe(TargetPins.BaseIndex)
++			t.expect(TargetPins.BaseIndex).toBe(0)
++			t.expect(result.Pins[5].Kind).toBe("Spawn")
++			t.expect(result.Pins[5].Label).toBe("BASE")
+ 			t.expect(result.CanJump).toBe(true)
+ 			for _, pin in result.Pins do
+ 				t.expect(pin.Valid).toBe(true)
+@@ -170,9 +175,41 @@
+ 			t.expect(result.Pins[2].Status).toBe("↑")
+ 			t.expect(result.Pins[2].Jumping).toBe(true)
+ 			t.expect(result.Pins[3].Status).toBe("X")
+-			t.expect(TargetPins.find(result, 4).Valid).toBe(true)
++			t.expect(TargetPins.find(result, 0).Valid).toBe(true)
+ 		end)
+ 
++		-- (2026-10-11, user request: "if there is multiple bots like 10 vs 10 u should see them all")
++		t.it("pins all nine teammates of a 10 v 10 team and more; keys 1-9 and 0 (the base), the rest by cursor", function()
++			local records = {}
++			for id = 1, 20 do
++				table.insert(records, record(id, if id % 2 == 1 then 1 else 2, STATE.KidGround))
++			end
++			local result = build(records)
++			t.expect(#result.Pins).toBe(10)
++			for index = 1, 9 do
++				local pin = TargetPins.find(result, index)
++				t.expect(pin.CombatantId).toBe(1 + index * 2) -- 3, 5, ... 19: the team's other nine, by id
++				t.expect(pin.Valid).toBe(true)
++				t.expect(TargetPins.actionOf(index)).toBe("SuperJump" .. index)
++			end
++			t.expect(TargetPins.find(result, 0).Kind).toBe("Spawn")
++			t.expect(TargetPins.actionOf(0)).toBe("SuperJump0")
++			for _, pin in result.Pins do
++				t.expect(pin.CombatantId == nil or pin.CombatantId % 2 == 1).toBe(true) -- never an enemy
++			end
++			-- a 13 v 13 team: pins 10-12 too, with no key (the cursor or a tap picks them)
++			for id = 21, 26 do
++				table.insert(records, record(id, if id % 2 == 1 then 1 else 2, STATE.KidGround))
++			end
++			result = build(records)
++			t.expect(#result.Pins).toBe(13)
++			t.expect(TargetPins.find(result, 12).CombatantId).toBe(25)
++			t.expect(TargetPins.find(result, 12).Valid).toBe(true)
++			t.expect(TargetPins.actionOf(10)).toBeNil()
++			t.expect(TargetPins.actionOf(-1)).toBeNil()
++			t.expect(TargetPins.KeyedTeammates).toBe(9)
++		end)
++
+ 		t.it("nothing is pickable when you cannot super jump (air, roll, locked controls, busy)", function()
+ 			local variants: { { [string]: any } } = { { ControlsLocked = true }, { Busy = true } }
+ 			for _, overrides in variants do
+@@ -194,7 +231,7 @@
+ 			t.expect(result.CanJump).toBe(false)
+ 			t.expect(TargetPins.find(result, 1).Valid).toBe(true)
+ 			t.expect(TargetPins.find(result, 2).Valid).toBe(false)
+-			t.expect(TargetPins.find(result, 4).Valid).toBe(false)
++			t.expect(TargetPins.find(result, 0).Valid).toBe(false) -- the base (2026-10-11: pin 0)
+ 		end)
+ 
+ 		t.it("free-for-all (team 0) has no teammate pins and no pad means no BASE pin", function()

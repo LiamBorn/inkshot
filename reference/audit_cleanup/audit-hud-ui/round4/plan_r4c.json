@@ -1,0 +1,51 @@
+{
+ "plan": [
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud",
+   "Base": 2382187764,
+   "After": 1988730972,
+   "Swaps": [
+    [
+     "local function remember(self: MatchHud, entry: string)\n\tlocal history = self._history\n\ttable.insert(history, entry)\n\tif #history > HISTORY_SIZE then\n\t\ttable.remove(history, 1)\n\tend\nend\n",
+     "local function remember(self: MatchHud, entry: string)\n\tlocal history = self._history\n\ttable.insert(history, entry)\n\tif #history > HISTORY_SIZE then\n\t\ttable.remove(history, 1)\n\tend\nend\n\n-- (2026-11-13, audit client_ui_hud#13) On a live HUD the coins of a splat and the killer's \"First Splat\" / streak banner\n-- come from the server's SplatPayout (sent to each earner right after the elimination; nothing for a splat that pays\n-- nothing), not from the client's estimate (KillRewards with the client's own streak, KillFeats' first splat seen).\n-- Previews (no server) keep the estimate; false = the estimate everywhere (rollback).\nMatchHud.ServerPayout = true\n-- s the killer's First Splat / streak lines wait for their SplatPayout; with none by then (a splat the server does not\n-- pay) the client's lines show, as before\nMatchHud.PayoutGrace = 0.5\n\nlocal function serverPays(self: MatchHud): boolean\n\treturn MatchHud.ServerPayout == true and self._sourceKind == \"Live\"\nend\n\n-- A SplatPayout's lines in the KillRewards shapes the feeds take: Splat / Headshot / Dominating = their lines' coins,\n-- Assist = an assister's total, Lines as sent (the splat line first).\nfunction MatchHud.payoutReward(payout: any): any\n\tlocal lines = if type(payout) == \"table\" and type(payout.Lines) == \"table\" then payout.Lines else {}\n\tlocal byKind: { [string]: number } = {}\n\tlocal sum = 0\n\tfor _, line in lines do\n\t\tlocal amount = if type(line) == \"table\" and type(line.Amount) == \"number\" then line.Amount else 0\n\t\tlocal kind = if type(line) == \"table\" and type(line.Kind) == \"string\" then line.Kind else \"\"\n\t\tbyKind[kind] = (byKind[kind] or 0) + amount\n\t\tsum += amount\n\tend\n\tlocal total = if type(payout) == \"table\" and type(payout.Total) == \"number\" then payout.Total else sum\n\treturn {\n\t\tSplat = byKind.Splat or 0,\n\t\tHeadshot = byKind.Headshot or 0,\n\t\tDominating = byKind.Dominating or 0,\n\t\tAssist = if type(payout) == \"table\" and payout.Role == \"Assist\" then total else 0,\n\t\tTotal = total,\n\t\tLines = lines,\n\t}\nend\n\n-- a feat line on the kill banner (no \"Splat Streak xN\" on the Final HUD: its announcement plate shows the streak)\nlocal function featBanner(self: MatchHud, text: string, kind: string, now: number)\n\tlocal callouts = self._screens.Callouts\n\tlocal gui = self._redesign.Gui\n\tlocal finalHud = gui ~= nil and (gui :: Instance):GetAttribute(\"Design\") == \"Final\"\n\tif callouts ~= nil and not (finalHud and kind == \"Streak\") then\n\t\tcallouts:Banner(text, kind, now)\n\tend\n\tremember(self, \"feat:\" .. text)\nend\n\n-- One splat's two halves meet here in either order (SplatPayout reaches the client BEFORE CombatantEliminated: the\n-- server sends it inside DamageService's Eliminated signal): key = VictimId @ ServerTime (the elimination's own).\nlocal function splatKey(victimId: any, serverTime: any): string\n\treturn tostring(victimId) .. \"@\" .. tostring(serverTime)\nend\n\n-- the killer's banners in the client's usual order (streak, then first): the server's KillerStreak / FirstSplat decide;\n-- a field it leaves out (or no payout at all) keeps the client's own line (`held`)\nlocal function splatBanners(self: MatchHud, payout: any?, held: { any }, now: number)\n\tlocal streak = if payout ~= nil then payout.KillerStreak else nil\n\tif type(streak) == \"number\" then\n\t\tif streak > 0 and streak % KillFeats.StreakStep == 0 then\n\t\t\tfeatBanner(self, \"Splat Streak x\" .. streak, \"Streak\", now)\n\t\tend\n\telse\n\t\tfor _, line in held do\n\t\t\tif line.Kind == \"Streak\" then\n\t\t\t\tfeatBanner(self, line.Text, line.Kind, now)\n\t\t\tend\n\t\tend\n\tend\n\tlocal first = if payout ~= nil then payout.FirstSplat else nil\n\tif type(first) == \"boolean\" then\n\t\tif first then\n\t\t\tfeatBanner(self, \"First Splat\", \"First\", now)\n\t\tend\n\telse\n\t\tfor _, line in held do\n\t\t\tif line.Kind == \"First\" then\n\t\t\t\tfeatBanner(self, line.Text, line.Kind, now)\n\t\t\tend\n\t\tend\n\tend\nend\n\n-- one half of the viewer's splat arrived: `payout` (SplatPayout) or `held` (the elimination's client First / streak\n-- lines); the second half shows the banners\nlocal function meetSplat(self: MatchHud, key: string, payout: any?, held: { any }?, now: number)\n\tlocal fields = self :: any\n\tlocal splats = fields._splats\n\tif splats == nil then\n\t\tsplats = {}\n\t\tfields._splats = splats\n\tend\n\tlocal entry = splats[key]\n\tif entry == nil then\n\t\tsplats[key] = { At = now, Payout = payout, Held = held }\n\t\treturn\n\tend\n\tsplats[key] = nil\n\tsplatBanners(self, payout or entry.Payout, held or entry.Held or {}, now)\nend\n\n-- a half whose other half did not come within PayoutGrace: the payout's banners, or (no payout: a splat the server does\n-- not pay) the client's own lines, as before\nlocal function flushSplats(self: MatchHud, now: number)\n\tlocal splats = (self :: any)._splats\n\tif splats == nil or next(splats) == nil then\n\t\treturn\n\tend\n\tfor key, entry in splats do\n\t\tif now - entry.At >= MatchHud.PayoutGrace then\n\t\t\tsplats[key] = nil\n\t\t\tsplatBanners(self, entry.Payout, entry.Held or {}, now)\n\t\tend\n\tend\nend\n"
+    ],
+    [
+     "\tself._now += dt\n\tlocal store = self._store\n\tnoteMatch(self, store.Match.MatchId)\n",
+     "\tself._now += dt\n\tlocal store = self._store\n\tnoteMatch(self, store.Match.MatchId)\n\tflushSplats(self, self._now) -- (2026-11-13, audit client_ui_hud#13) a splat half left alone\n"
+    ],
+    [
+     "\t\tlocal finalHud = self._redesign.Gui ~= nil and (self._redesign.Gui :: Instance):GetAttribute(\"Design\") == \"Final\"\n\t\tfor _, line in lines do\n\t\t\tif callouts ~= nil and not (finalHud and line.Kind == \"Streak\") then\n\t\t\t\tcallouts:Banner(line.Text, line.Kind, now)\n\t\t\tend\n\t\t\tremember(self, \"feat:\" .. line.Text)\n\t\tend\n",
+     "\t\tlocal finalHud = self._redesign.Gui ~= nil and (self._redesign.Gui :: Instance):GetAttribute(\"Design\") == \"Final\"\n\t\t-- (2026-11-13, audit client_ui_hud#13) on a live HUD the server's SplatPayout decides the first splat and the streak:\n\t\t-- the client's lines meet it (meetSplat)\n\t\tlocal paid = serverPays(self)\n\t\tlocal held: { any } = {}\n\t\tfor _, line in lines do\n\t\t\tif paid and (line.Kind == \"First\" or line.Kind == \"Streak\") then\n\t\t\t\ttable.insert(held, line)\n\t\t\t\tcontinue\n\t\t\tend\n\t\t\tif callouts ~= nil and not (finalHud and line.Kind == \"Streak\") then\n\t\t\t\tcallouts:Banner(line.Text, line.Kind, now)\n\t\t\tend\n\t\t\tremember(self, \"feat:\" .. line.Text)\n\t\tend\n\t\tif paid and localId ~= nil and event.KillerId == localId and event.VictimId ~= localId then\n\t\t\tmeetSplat(self, splatKey(event.VictimId, event.ServerTime), nil, held, now)\n\t\tend\n"
+    ],
+    [
+     "\t\tif localId ~= nil and event.KillerId == localId and event.VictimId ~= localId and (screens.CombatText ~= nil or hasCoinFeed) then",
+     "\t\tif paid then\n\t\t\t-- (2026-11-13, audit client_ui_hud#13) the coins come with the server's SplatPayout (below)\n\t\telseif localId ~= nil and event.KillerId == localId and event.VictimId ~= localId and (screens.CombatText ~= nil or hasCoinFeed) then"
+    ],
+    [
+     "\telseif name == \"MatchScoreUpdated\" then\n",
+     "\telseif name == \"SplatPayout\" then\n\t\t-- (2026-11-13, audit client_ui_hud#13) the server's payout of one splat to this player (Role \"Killer\", or \"Assist\"\n\t\t-- for each assister): the points feed, the coin feed and the killer's First Splat / streak banners, on a live HUD\n\t\tlocal payout = payload :: any\n\t\tif serverPays(self) and localId ~= nil and (payout.Role == \"Killer\" or payout.Role == \"Assist\") then\n\t\t\tlocal victimId = payout.VictimId :: number\n\t\t\tlocal reward = MatchHud.payoutReward(payout)\n\t\t\tlocal coinFeed = screens.GameplayNew :: any\n\t\t\tlocal hasCoinFeed = coinFeed ~= nil and type(coinFeed.OnReward) == \"function\"\n\t\t\tlocal ink = store:InkColor(victimId)\n\t\t\tif payout.Role == \"Killer\" then\n\t\t\t\t-- the banners when the elimination's half meets this one (either order)\n\t\t\t\tmeetSplat(self, splatKey(victimId, payout.ServerTime), payout, nil, now)\n\t\t\t\tif screens.CombatText ~= nil then\n\t\t\t\t\tscreens.CombatText:OnKill(victimId, store:Name(victimId), reward, now, ink)\n\t\t\t\tend\n\t\t\t\tif hasCoinFeed then\n\t\t\t\t\tcoinFeed:OnReward(reward.Lines, now)\n\t\t\t\tend\n\t\t\t\tremember(self, string.format(\"coins:+%d\", reward.Total))\n\t\t\telse\n\t\t\t\tif screens.CombatText ~= nil then\n\t\t\t\t\tscreens.CombatText:OnAssist(victimId, reward, now, ink)\n\t\t\t\tend\n\t\t\t\tif hasCoinFeed then\n\t\t\t\t\tcoinFeed:OnReward(reward.Lines, now)\n\t\t\t\tend\n\t\t\t\tremember(self, string.format(\"coins:+%d assist\", reward.Total))\n\t\t\tend\n\t\tend\n\telseif name == \"MatchScoreUpdated\" then\n"
+    ]
+   ]
+  },
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Bindings",
+   "Base": 3139822592,
+   "After": 3996713588,
+   "Swaps": [
+    [
+     "\t\"CombatantEliminated\",\n\t\"DamageTaken\",\n",
+     "\t\"CombatantEliminated\",\n\t\"SplatPayout\", -- (2026-11-13, audit client_ui_hud#13) the server's coins of a splat, to each earner\n\t\"DamageTaken\",\n"
+    ],
+    [
+     "\tRewardGranted = function(p)\n\t\treturn num(p.Xp) ~= nil\n\tend,\n",
+     "\tRewardGranted = function(p)\n\t\treturn num(p.Xp) ~= nil\n\tend,\n\tSplatPayout = function(p)\n\t\treturn num(p.VictimId) ~= nil and type(p.Lines) == \"table\" and (p.Role == \"Killer\" or p.Role == \"Assist\")\n\tend,\n"
+    ]
+   ]
+  }
+ ],
+ "spec": {
+  "Name": "SplatPayout.spec",
+  "Sum": 1917438059,
+  "Bytes": 7420
+ }
+}

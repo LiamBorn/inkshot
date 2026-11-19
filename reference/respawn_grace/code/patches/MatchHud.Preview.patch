@@ -1,0 +1,25 @@
+--- before/MatchHud.Preview.lua	2026-10-11 20:44:42
++++ after/MatchHud.Preview.lua	2026-10-11 21:05:57
+@@ -31,6 +31,7 @@
+ local Bindings = require(script.Parent.Bindings)
+ local Keys = require(game:GetService("ReplicatedStorage").Shared.Types.Keys)
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)
+ 
+ local ATTR = Keys.CombatantAttributes
+ 
+@@ -164,7 +165,13 @@
+ 				[ATTR.SpecialReady] = false,
+ 			})
+ 			if scene == "Death" then
+-				setAttributes(record, { [ATTR.Alive] = false, [ATTR.HP] = 0, [ATTR.RespawnAt] = now + 5 }) -- (Chat 40) 5 s
++				-- (Chat 40) 5 s; (2026-10-11, respawn grace) then RESPAWN NOW, the automatic respawn AutoGrace s later
++				setAttributes(record, {
++					[ATTR.Alive] = false,
++					[ATTR.HP] = 0,
++					[ATTR.RespawnReadyAt] = now + 5,
++					[ATTR.RespawnAt] = now + 5 + PlayerConfig.Respawn.RespawnNow.AutoGrace,
++				})
+ 			end
+ 			-- (Chat 38) the ink warning scenes; the viewer's UserId (their vote icon's team ink)
+ 			if localPlayer ~= nil then

@@ -1,0 +1,374 @@
+{
+ "key": "TESTER",
+ "area": "TESTER: tester readiness and operations (first-time experience, control hints, settings, feedback capture, analytics, version label, tester access, admin tools, data resets, hiding dev-only and paid content)",
+ "now": [
+  "Analytics exists but is memory-only. AnalyticsService:Track (ServerScriptService.Server.Services.AnalyticsService:92) keeps counts plus the last 200 events, and the only caller is the SecurityService telemetry hook (:197-199). Clients send FPS, ping and graphics quality every 30 s (DiagnosticsController:201-214; NetworkConfig:20). The server stores those per player (:162-190), but nothing ever calls GetClientDiagnostics. Nothing persists. There is no LogCustomEvent or LogFunnelStepEvent call anywhere (script_grep), so Roblox's engine AnalyticsService is unused.",
+  "There is no tutorial in the live flow. A first-time HOW TO PLAY onboarding exists (Menus.Model.Onboarding, Menus.Screens.HowToPlay; persisted flag SettingsConfig:47 OnboardingDone). It only runs in the old menus, and those run in settings-only mode while RotationConfig.Enabled = true (UIController.Menus:28-34, :825; RotationConfig:68). The only teaching a newcomer gets is the device-aware tips on the 10 s loading screen (LoadingController.deviceTips:71-92). In play, the hints are the HUD KeyBar (TAB / F / B / K), the ability key caps and the lobby SPAWN key cap.",
+  "Join flow, from code and the last Studio log: loading screen (V2, 10 s minimum) -> walkable lobby -> TEST BUNDLE card pops (once per join) -> SPAWN -> LoadoutSelect frame -> deploy into the running rotation round (TDM or CTF only: RotationConfig:69-78). In the console's last Studio join, the loading screen finished at 26.5 s ('Pictures timed out' at 25.5 s) and UiScreens bound 21 screens in 15.9 s.",
+  "Settings is the InkShot panel: General / Crosshair / Controls (key rebinding) / Credits. The version line 'v<PlaceVersion> (BETA)' appears in Settings (SettingsInkShot:1956), the match HUD (GameplayHUDNew:2163, with country and ping), the stage map and the Weapons screen. It is not on the lobby or the loading screen. The 'SHOW FPS' row has no consumer anywhere (script_grep 'ShowFps' only hits config, layouts, Types and Migrations).",
+  "There is no way to give feedback in game: nothing matches bug report / feedback, and there is no ScriptContext.Error or LogService hook in client code (script_grep). Client errors on testers' devices only reach the Creator Hub Error Report.",
+  "Access control: there is no tester gate in code (no GetRankInGroup / whitelist outside a spec). Admins are the 2 UserIds in AdminService.AdminConfig:34-37. Players.MaxPlayers is still 60 against RotationConfig.MaxPlayers 20 (read via execute_luau). The game is owned by group 342089293.",
+  "Admin tools are mature. The dashboard opens on ] or the lobby badge, and the \\ command bar holds 59 commands, including announce, bots, map / mode / time / skip / startround / endround, give, stats, resetdata (per player, online only, keeps Robux receipts), kick / ban, shutdown and logs (audit of admin actions only). The dashboard UI lives in ServerStorage.AdminUi and goes to admins only.",
+  "Data: the live store is 'InkwaveProfiles' and Studio uses 'InkwaveProfiles_Studio' (DataService.DataConfig:62-63). The global serial counter key sits in the same store (:109). A new profile has 0 coins (ProfileSchema:358) and owns only Ink AK, Ink Pistol and Ink Grenade. The other guns cost 1500-3500 coins (ItemCatalog:147-155).",
+  "Paid and placeholder content is visible. The TEST BUNDLE has ProductId 0 (BundleCatalog:51-66). Its card pops on every join (LobbyController:36-40, :1768-1815), and its price button shows as Unavailable (StoreButtons:153). The lobby chest button, Shop SKINS and NORMAL CHEST lead to the card. 'Soon' plates: Pass, Game modes, Gems (always 0), coin + (LobbyScreen.Hud:56-57), SMGS, NORMAL CHEST and Preview. They look live until clicked.",
+  "Drafts are replicated to every client. 46 Drafts ScreenGuis (17,041 of the 23,449 instances under StarterGui.UI, 73 %, counted via execute_luau) ride along when UiTemplateService moves the whole UI folder into ReplicatedStorage.UITemplates at boot (UiTemplateService:82-98). That includes Drafts.AdminDashboardScreen_Import."
+ ],
+ "findings": [
+  {
+   "id": "TESTER-1",
+   "kind": "add",
+   "title": "Decide and build how testers get in (access gate + server size)",
+   "detail": "Nothing in code limits who can join. Two options:\n- keep the experience Private and give testers a group role with play access;\n- open it (or use a private-server link) and add a tiny server gate. On PlayerAdded, allow when Player:GetRankInGroup(342089293) >= TesterRank, or the UserId is in a TesterConfig list, or the player is an admin. Otherwise Player:Kick with a friendly 'closed playtest' message.\n\nAlso set Game Settings Max Players to 20 to match RotationConfig.MaxPlayers. That fix was owed since 2026-10-12, and PickTeam lets extra humans in. Then test the gate on a published server with a non-tester alt account.",
+   "evidence": "script_grep GetRankInGroup / whitelist / tester: no gate (only Tests.Admin.Admins.spec). execute_luau: Players.MaxPlayers=60, CreatorType Group 342089293. ReplicatedStorage.Shared.Config.RotationConfig:87 MaxPlayers=20. memory live-audit-2026-10-12 'user still owes MaxPlayers 20'.",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "If the place is private, no tester can join. If it is public with no gate, strangers fill the closed test and skew every result."
+  },
+  {
+   "id": "TESTER-2",
+   "kind": "fix",
+   "title": "Turn off the Robux bundle card and store entry points for the tester build",
+   "detail": "Every join pops the TEST BUNDLE card: a '4x Value' chest with a Robux price button that can't be used (ProductId 0) and a roughly 90-day countdown. The lobby chest button, Shop SKINS / NORMAL CHEST and the Shop badge (always 1) lead to it too.\n\nAdd one switch, for example a BundleCatalog or StoreConfig attribute 'StoreVisible' = false, that:\n- skips the join popup (popDecision returns 'Skip');\n- hides LobbyBundleBtn;\n- routes SKINS / NORMAL CHEST back to the 'coming soon' notice;\n- zeroes the Shop badge.\n\nIf dev products are created before the test, do NOT sell placeholder Koi skins to testers in a build whose data may be wiped.",
+   "evidence": "ReplicatedStorage.Shared.Config.BundleCatalog:51-66 (TestBundle, ProductId 0, EndsAt StartsAt+100 days). LobbyController:36-40 and :1768-1815 (popup once per join and rejoin). LobbyController.Screens.MonetizationPackScreen.popDecision:136-150. ServerScriptService.Server.Services.StoreService.Store:347 (Purchasable needs ProductId ~= 0). LobbyController.StoreButtons:153 (Unavailable).",
+   "priority": "P0",
+   "effort": "S",
+   "why_testers": "The first thing a new tester sees after loading is a Robux offer they can't buy. That is misleading paid content, and it interrupts the first 30 seconds every time they join.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "Confirmed from the code: every tester sees the unbuyable \"TEST BUNDLE\" card once per join, and the lobby chest button, SKINS and NORMAL CHEST reopen it. Three details in the claim are wrong, and I'm lowering it from P0 to P1.\n\nWhat holds:\n- Nothing hides the bundle. It is on sale from 2026-10-08 to 2027-01-16, which is about 90 days from today.\n- The server reports it as on sale and not owned, so the join popup decides \"Show\".\n- No switch turns this off today. LOBBY_ENTRY is a hard-coded true, and soon() sends NORMAL CHEST and SKINS to the card whenever any bundle is on sale.\n\nWhat is wrong:\n1. The Shop badge is not \"always 1\". It only counts bundles that are still new, and the NEW window (StartsAt + NewDays 7) ended on 2026-10-15. So today the badge is 0 and the lobby chest's NEW! tag is hidden. Zeroing the badge is not needed now.\n2. The price button never shows a Robux price. With ProductId 0 the store sends no PriceRobux and Purchasable is false, so the button reads \"SOON\" or \"\u2014\". Pressing it only shows a notice. Nobody can be charged.\n3. The card does not block play. It waits for the entrance intro and never opens while deploying, in a round, or under results or the map vote. Esc, Backspace, B or the backdrop close it, and F or gamepad X close it and carry on with the deploy.\n\nWhy P1 rather than P0: it is a confusing \"TEST BUNDLE\", \"4x Value\" popup with a 90-day countdown at the start of every session, and testers will report it. But it can't charge anyone, can't softlock, and appears once per join.\n\nSimplest fix (S effort): add a switch such as a StoreVisible flag, or set BundleCatalog.Order to an empty list for the tester build. With no bundle in Order, pickBundle returns nil, which already causes all of this:\n- the popup decides \"Skip\";\n- the lobby chest button is hidden;\n- showroomEntry returns false, so NORMAL CHEST and SKINS fall back to \"- coming soon\";\n- the badge stays 0;\n- the server's CatalogFor sends an empty list.\n\nCheck BundleCatalog.spec and BundleCatalog.Order / TestBundle before changing it, since they may pin TestBundle. The claim's advice to not sell placeholder Koi skins while data may be wiped is sound, and is a decision for the owner.",
+    "corrected_evidence": "ReplicatedStorage.Shared.Config.BundleCatalog:48 (NewDays 7), :51-66 (TestBundle: ProductId 0, GiftProductId 0, StartsAt 1791417600 = 2026-10-08 UTC, EndsAt + 100 days = 2027-01-16), :69 (Order).\nStarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController:251 (joinPending = true each client session), :1218-1220 (pickBundle), :1237-1249 (Shop badge counts only on-sale, new, unowned bundles, so 0 since 2026-10-15), :1255 (lobby entry Visible = bundle ~= nil), :1769-1815 (popup context and stepShowroom decision), :152 (LOBBY_ENTRY = true), :1895-1953 (LobbyBundleBtn), :427-432 (soon() opens the card for Chests/Skins), :1625-1640 (showroomEntry), :2562-2566 (Weapons screen Bundle action).\nLobbyController.Screens.MonetizationPackScreen:136-150 (popDecision returns \"Show\" when a bundle is picked).\nServerScriptService.Server.Services.StoreService.Store:340-349 (OnSale from the time window, PriceRobux nil, Purchasable false while ProductId is 0).\nLobbyController.StoreButtons:146-157 (restState gives Unavailable, shown as \"SOON\" or \"\u2014\", not a price).\nLobbyController.Screens.WeaponShopScreen:152, :543 (NORMAL CHEST calls Soon \"Chests\").\nStarterGui.UI.MonetizationPackScreen exists (ScreenGui), checked read-only in Edit mode on 2026-10-18."
+   }
+  },
+  {
+   "id": "TESTER-3",
+   "kind": "add",
+   "title": "In-game Report Bug / Feedback with automatic context",
+   "detail": "Add a 'Report' button in three places: the lobby (beside the gear), the Settings panel and the HUD KeyBar (key such as F8, plus a pad and touch path). It opens a small form:\n- category chips: Bug / Feel / Balance / UI / Other;\n- a 1-5 rating;\n- text up to 500 characters;\n- an optional 'include what I was doing' toggle.\n\nThe client fills in the context automatically:\n- game.PlaceVersion, JobId, match id / mode / map / phase from ReplicatedStorage attributes;\n- device and pad style;\n- FPS (DiagnosticsController already measures it) and ping;\n- position and current weapon;\n- the last 5 client errors (TESTER-10).\n\nOn the server, a new FeedbackService validates it (Net schema, rate limit about 1 per 30 s) and writes to a separate DataStore 'InkwavePlaytestFeedback' keyed by time and user. A new c2s remote needs a RemoteFuzz TEMPLATES entry and must avoid result words in its name (the NoClientDamage rule). Filter the text with TextService before showing it in the dashboard. Show a 'Thanks!' toast with an ink pop.",
+   "evidence": "script_grep 'bug report' / 'Feedback' / 'LogService' / 'ScriptContext': no in-game capture (only comments and specs). DiagnosticsController:56-70 already gathers FPS and ping. Memory wip-place-codebase notes the NoClientDamage / RemoteFuzz rules for new c2s remotes.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Collecting feedback is the point of the playtest. Without an in-game path, reports arrive late, without build or match context, or not at all."
+  },
+  {
+   "id": "TESTER-4",
+   "kind": "add",
+   "title": "Gameplay telemetry: funnel + match / weapon / quit / FPS events that persist",
+   "detail": "Use Roblox's engine AnalyticsService (game:GetService('AnalyticsService'), which feeds the Creator Hub dashboards), wrapped behind the existing AnalyticsService:Track so server code has one call site.\n\nFunnel 'FirstSession':\n- Joined\n- LoadingDone\n- LobbyShown\n- FirstSpawnPressed\n- FirstDeploy\n- FirstSplat\n- FirstMatchCompleted\n\nCustom events:\n- MatchEnded: mode, map, duration, result, humans, bots, overtime;\n- per player at round end: kills, deaths, assists, turf, weapon used most, lives;\n- WeaponPicked at the Equip frame;\n- PlayerQuitMidRound: Lobby L, QUIT MATCH or PlayerRemoving while Playing, with seconds played;\n- client FPS / ping buckets by device, from the rows AnalyticsService already aggregates (_Ingest);\n- Security.LevelChanged / Security.Kick, already tracked in memory only.\n\nAlso log a one-line match summary to the server output so it shows in the live console.",
+   "evidence": "ServerScriptService.Server.Services.AnalyticsService:92-102 (in-memory ring of 200), :197-199 (its only Track caller is SecurityService telemetry). GetClientDiagnostics has no caller (script_grep). script_grep LogCustomEvent / GetService(\"AnalyticsService\"): none. DataService.MatchHistory keeps only each player's last N matches.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Without it the team can't see where newcomers drop off, which weapons get picked, how long rounds really run, who quits, or which devices run slowly."
+  },
+  {
+   "id": "TESTER-5",
+   "kind": "add",
+   "title": "First-play controls card (the existing onboarding is unreachable)",
+   "detail": "The HOW TO PLAY onboarding (6 device-aware tips, 'WELCOME TO INKWAVE!', LET'S GO, saved through the OnboardingDone flag) only exists in the old menus. Those run in settings-only mode, so no newcomer ever sees it.\n\nShow a light card on the first deploy, or over the LoadoutSelect frame. Reuse Onboarding.tips plus Glyphs for the key caps and the InkSplat entrance. Cover:\n- shoot / zoom (RMB) / reload R;\n- squid swim SHIFT;\n- jump;\n- slide C;\n- melee F;\n- abilities X / G;\n- Tab board, M map / Super Jump.\n\nPersist it through OnboardingDone. Add a 'HOW TO PLAY' row in Settings (General or Controls) to reopen it.\n\nAlso fix the tip wording: 'THROW A BOMB / hold to aim' should become Ink Grenade [G]. The current tips never mention slide, melee, zoom or reload.",
+   "evidence": "UIController.Menus:28-34 ('Nothing opens on join'), :825 (_settingsOnly = RotationConfig.Enabled). Menus.Model.Onboarding:40-83 (6 tips, 'THROW A BOMB'). Shared.Config.SettingsConfig:47 OnboardingDone. LoadingController:71-92 (the loading-screen tips are the only teaching). InputConfig:127-151, :330-353 (G grenade, X special, C slide, F melee).",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A tester who has never seen the game needs to learn swim, refill, grenade, abilities and Super Jump. Loading-screen tips that flash by for 10 s are not enough."
+  },
+  {
+   "id": "TESTER-6",
+   "kind": "add",
+   "title": "Objective card when joining a round (mode name + how to win)",
+   "detail": "Testers deploy into a TDM or CTF round that is already running, and nothing tells them the goal.\n\nShow a 3-4 s card at deploy and at each round intro, for example:\n- 'TEAM DEATHMATCH: first team to 100 splats';\n- 'CAPTURE THE FLAG: steal the enemy flag, bring it home. 10 caps'.\n\nBuild it from ModeCatalog.Description plus RotationConfig ScoreLimit, and repeat it on the Tab board header. Coordinate with the HUD area, which owns the call-out layer (HudCallouts).",
+   "evidence": "ReplicatedStorage.Shared.Modes.ModeCatalog:35-120 (Descriptions). They are read only by the unreachable old menus (Menus.Model.PlaylistModel:134, Menus.Screens.Play:291); MatchHud uses only display names (UIController.Catalog:244-247). RotationConfig:76-77 (ScoreLimit 100 / 10).",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Feedback about 'balance' or 'fun' is worthless if testers don't know what wins a round."
+  },
+  {
+   "id": "TESTER-7",
+   "kind": "fix",
+   "title": "'SHOW FPS' setting does nothing: add the FPS/ping counter",
+   "detail": "Settings offers 'SHOW FPS / Shows frames per second in the corner', but nothing reads the value.\n\nAdd a tiny top-corner label that follows SettingsController.Changed('ShowFps'): 'FPS 58 \u2022 42 ms'. Measure on a Heartbeat accumulator like DiagnosticsController; read ping from GetNetworkPing. Phones have no Shift+F5, so testers there can't report performance without it.",
+   "evidence": "script_grep 'ShowFps' / '.ShowFps' / 'FpsCounter' / '\"FPS': hits only in Shared.Config.SettingsConfig:45, Menus.Model.InkShotLayout:128, SettingsLayout:157, Types.Player:34, DataService.Migrations:120 and specs. There is no renderer.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A settings toggle that does nothing looks broken. Testers also need numbers to describe lag on phone and console.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "Confirmed: the SHOW FPS toggle is dead. It is defined (SettingsConfig:45), shown in the live InkShot settings (InkShotLayout:128) and saved, but nothing reads it. SettingsController only fires a generic Changed(key, value) (SettingsController:50-57), and a search for ShowFps finds no listener, and no key is built from string parts. No script draws an FPS number anywhere. DiagnosticsController (lines 201-214) already counts frames on Heartbeat, but only to send ReportClientDiagnostics every 30 s (NetworkConfig:20). AnalyticsService stores that per server, in memory only, and nothing calls GetClientDiagnostics, so the team cannot see tester FPS either. Correction: the ping half already exists. The live match HUD shows \"v<PlaceVersion> (BETA) \u2022 <country> \u2022 <ping>ms\", refreshed every second (GameplayHUDNew stepVersion:2145-2171), and the Settings screen shows the same line (SettingsInkShot._updateVersion:1932-1961). So the fix is mainly the FPS counter: S effort. Either append \"\u2022 NN fps\" to that version label when ShowFps is on (reuse the Heartbeat counting), or hide the toggle. Priority: P2, not P1. Ping is already on screen. A dead toggle annoys testers but does not block or ruin a session. It is cheap to do with any other HUD pass, and it would help phone testers report performance. Surfacing the existing server FPS data in the admin dashboard would cover performance collection better than relying on testers to report it.",
+    "corrected_priority": "P2",
+    "corrected_evidence": "ShowFps appears only in Shared.Config.SettingsConfig:45, Menus.Model.InkShotLayout:128, Menus.Model.SettingsLayout:157, Types.Player:34, DataService.Migrations:120-121 and specs. Nothing listens for it on SettingsController.Changed (SettingsController:47,55). There is no FPS display, and GetRealPhysicsFPS is not used anywhere. Frames are already counted in DiagnosticsController:205-213, but only for telemetry, and AnalyticsService:GetClientDiagnostics (line 124) has no callers. Ping is already shown: GameplayHUDNew:2155-2169 (\"v.. (BETA) \u2022 CC \u2022 NNms\", in match, every 1 s) and SettingsInkShot:1947-1961."
+   }
+  },
+  {
+   "id": "TESTER-8",
+   "kind": "add",
+   "title": "Let testers try every weapon (tester grant or free prices)",
+   "detail": "New profiles start with 0 coins and 3 items. Burst Rifle costs 1500, Shotgun 2000, Sniper 3000 and RPG 3500. Rewards are about 200-500 coins per round, and rotation rounds run up to 10 minutes. A 1-hour tester sees 3 of 7 weapons.\n\nOptions:\n- (a) a server TesterGrant on first load in the test build: all arsenal items, or 10,000 coins;\n- (b) Arsenal prices 0 during the test.\n\nThe admin 'give' command works, but only per player and by hand.",
+   "evidence": "ReplicatedStorage.Shared.Config.ItemCatalog:30-31 (reward estimate), :147-155 (ARSENAL prices, starters). ServerScriptService.Server.Services.DataService.ProfileSchema:358 (Currency = 0). RotationConfig:76-77 (Duration 600).",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Weapon balance and feel are core to a gameplay test, and the locked tiles are frustrating in a short session."
+  },
+  {
+   "id": "TESTER-9",
+   "kind": "fix",
+   "title": "Keep playtest data out of the launch save store",
+   "detail": "Live servers write to 'InkwaveProfiles', and the global serial counters live in the same store. Tester levels, coins, quests, crate serials and the OnboardingDone flag would carry into launch. resetdata only works per player, while they are online, and keeps receipts.\n\nFor the tester build, point DataConfig.StoreName at 'InkwaveProfiles_Playtest1'. Switch it back, or bump it, at launch, and decide whether testers keep anything (for example a Playtester title).",
+   "evidence": "ServerScriptService.Server.Services.DataService.DataConfig:62-63 (StoreName / StudioStoreName), :109 (GlobalKey in the same store). AdminService.Commands.resetdata:31-42, :154-204.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Avoids a messy wipe later, keeps test serials and progress from leaking into the real game, and lets every test round start testers fresh.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "The code facts hold up. I couldn't refute any of them. What I don't accept is the priority: this belongs on the launch checklist, not in the pre-tester P1 list.\n\nWhat I checked:\n- DataConfig:62 sets StoreName = \"InkwaveProfiles\". DataService:141 opens it on every live server. Only Studio uses InkwaveProfiles_Studio (DataConfig:63, DataService:156-168).\n- DataConfig:107-109 puts GlobalKey \"Global_ItemExists\" in the same store. That key holds the Exists and Serial counters, so crate and skin serials that testers use up would carry into launch.\n- I found no wipe, season or version switch anywhere. The only store-name references are DataConfig, DataService, RankedConfig and RankedService.\n- resetdata:154-166 only works on a player whose profile is loaded on this server, so the player must be online. Its KEEP table (resetdata:32-42) keeps Receipts, GiftTokens, RecentMatchIds, Settings, CreatedAt and Logins.\n- Because it keeps Settings, it also keeps Settings.OnboardingDone (SettingsConfig:47, Migrations:196). A reset player would never see the first-time tips again.\n- There is no bulk or offline wipe command and no Playtester title.\n\nThe claim misses one store. RankedService opens its own stores: RankedConfig:174 sets StoreName = \"InkwaveRanked\", which RankedService:1306 uses, and RankedService:510 opens an OrderedDataStore. Tester ranked ratings and leaderboards would carry over too, so renaming only DataConfig.StoreName is not enough.\n\nWhy P2 and not P1:\n- None of this touches a tester's session. New testers get fresh profiles either way.\n- The wipe can happen at launch just as well as now. A single rename of DataConfig.StoreName resets both the profiles and the serial counters, because they share the store. Renaming RankedConfig's StoreName handles ranked.\n- The only real risk is forgetting to do it at launch.\n- It may not matter at all: DataStores belong to one universe. If testers play in a separate test universe, nothing carries over. I can't tell from the code which universe the tester build will use.\n\nDoing it now is still cheap (S effort). Renaming to a Playtest1 store also keeps tester data separate and easy to read later, for example to give testers a Playtester title. The decision the owner needs to make before testers is whether testers keep anything at launch. If they will be rewarded, record who tested.",
+    "corrected_priority": "P2",
+    "corrected_evidence": "ServerScriptService.Server.Services.DataService.DataConfig:62 (StoreName = \"InkwaveProfiles\"), :63 (StudioStoreName), :107-109 (GlobalKey \"Global_ItemExists\" in the same store). ServerScriptService.Server.Services.DataService:141-147 (the live server opens StoreName), :156-168 (Studio opens StudioStoreName). ServerScriptService.Server.Services.AdminService.Commands.resetdata:32-42 (KEEP: Receipts, GiftTokens, RecentMatchIds, Settings, which holds OnboardingDone), :164-166 (fails unless the profile is loaded, so the player must be online). Missed by the claim: ReplicatedStorage.Shared.Config.RankedConfig:174 (StoreName = \"InkwaveRanked\") and ServerScriptService.Server.Services.RankedService:510 and :1306 (separate ranked store and OrderedDataStore). Both must be renamed for a clean launch. A single rename of DataConfig.StoreName resets profiles and serials together, so it can be done at launch."
+   }
+  },
+  {
+   "id": "TESTER-10",
+   "kind": "add",
+   "title": "Forward client errors to the server (and into bug reports)",
+   "detail": "Client errors on testers' machines are invisible to the team unless someone opens the Creator Hub Error Report with the owner's login.\n\nAdd a client ScriptContext.Error hook. It dedupes by message plus script, sends at most 5 a minute through an unreliable remote, and keeps the last 5 for TESTER-3. The server logs them with UserId, PlaceVersion and match id. Optionally count them in TESTER-4's analytics.",
+   "evidence": "script_grep 'ScriptContext' / 'LogService' in client code: only Shared.Utilities.Signal:60 (a comment) and QA test kits. The memory live-audit-2026-10-12 says the live error report needs the user's login.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers rarely describe errors well. Automatic capture turns 'it broke' into a stack trace tied to a build."
+  },
+  {
+   "id": "TESTER-11",
+   "kind": "polish",
+   "title": "Make anti-cheat kicks visible (and consider log-only for the closed test)",
+   "detail": "Kicks are enabled on live servers. Their telemetry ('Security.Kick', 'Security.LevelChanged') goes only into the in-memory AnalyticsService ring. The 2026-10-12 fixes cap lag classes, but Movement.Flight is Plausibility evidence. The current Studio console shows Movement.Flight reports for bots airborne 3-5 s on TidewaterPlaza, and players use jump pads too.\n\nFor the closed test:\n- persist every Kick / Ignore level change with UserId, category list, ping, map and PlaceVersion (TESTER-4);\n- consider Kick.Enabled = false (log-only) for the playtest window, so a false positive costs data, not a tester's session.",
+   "evidence": "ReplicatedStorage.Shared.Config.SecurityConfig:151 (Movement.Flight = Plausibility), :271 (EnforceInStudio false: never exercised in Studio), :294-299 (Kick.Enabled true). AnalyticsService:197-199. get_console_output: '[Security] Medium Movement.Flight x3 from server: combatant 5: airborne 3.2s'.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A tester kicked mid-match with a scary message is a lost session, and today nobody would know why."
+  },
+  {
+   "id": "TESTER-12",
+   "kind": "polish",
+   "title": "Join takes ~26 s in Studio; stop replicating 17k parked Drafts instances",
+   "detail": "UiTemplateService moves all of StarterGui.UI, Drafts included, into ReplicatedStorage at boot. That means 46 parked ScreenGuis and 17,041 instances (73 % of the UI) replicate to every client and are never used.\n\nAt boot, move UI.Drafts to ServerStorage. This is runtime only: the place file, the rollbacks and the Edit-mode specs keep reading StarterGui.UI.Drafts. Then re-measure the join with the LoadingScreen timing line.\n\nHow much this speeds up the join is a guess: measure before and after. It also stops shipping the AdminDashboardScreen_Import draft to every client.",
+   "evidence": "execute_luau: Drafts 17,041 / UI 23,449 descendants, 46 ScreenGuis. ServerScriptService.Server.Services.UiTemplateService:82-98 (moves the whole folder). get_console_output: '[UiScreens] bound 21 designer screen(s) from UITemplates in 15.9 s', 'LoadingScreen V2 ... 25.53 Pictures timed out ... 26.53 done'. The only runtime Drafts use is the Studio DevBridge 'Mount' (InventoryController:16, :1012).",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Every tester pays the join time, on phones most of all. A long first load is the worst first impression."
+  },
+  {
+   "id": "TESTER-13",
+   "kind": "polish",
+   "title": "Mark or hide 'coming soon' plates",
+   "detail": "Pass, Game modes, the Gems counter (always 0) with its +, the coin +, the Shop's SMGS tab and NORMAL CHEST, and the Weapons-screen Preview all look clickable until pressed. Then they wobble and say '... - coming soon'.\n\nFor testers, either:\n- add a 'SOON' sticker and dim them at 60 %;\n- or hide them behind one attribute.\n\nThis cuts 'button doesn't work' reports.",
+   "evidence": "LobbyController.Screens.LobbyScreen.Hud:56-57 (SoonButtons, SoonCurrency), :676-699. LobbyController:427-442 (soon()). LobbyController.Screens.WeaponShopScreen:543, :731. Screens.WeaponsScreenV2:944, :1027-1031.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Placeholder buttons generate noise reports and make the build feel unfinished."
+  },
+  {
+   "id": "TESTER-14",
+   "kind": "polish",
+   "title": "Remove 'Test Arena' / 'Testing Map' names from the tester rotation",
+   "detail": "The map vote and results show the dev map names. Either:\n- give them real display names;\n- or drop TestArena / TestingMap from RotationConfig.Maps for the test (TestingMap is the 10v10 bot stress map, and its spec is a known failure).",
+   "evidence": "StarterPlayer...UIController.Catalog:117-119 ('Test Arena', 'Testing Map'). ReplicatedStorage.Shared.Config.RotationConfig:70-72. Memory wip-place-codebase: TestingMap is the known suite failure.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Dev names make testers wonder whether a map is meant to be judged."
+  },
+  {
+   "id": "TESTER-15",
+   "kind": "add",
+   "title": "Playtest build watermark + version on lobby and loading screen",
+   "detail": "Add a small 'PLAYTEST \u2022 v937' label, from game.PlaceVersion, in a corner of the lobby screen and the loading screen. The version text already exists in Settings and the match HUD. This way screenshots and clips from testers always carry the build.",
+   "evidence": "Version text: Menus.Screens.SettingsInkShot:1956, MatchHud.Screens.GameplayHUDNew:2163, StageMapScreen:792, LobbyController.Screens.WeaponsScreenV2:1412. No lobby or loading-screen use (script_grep PlaceVersion).",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Ties every screenshot or bug clip to an exact build without asking."
+  },
+  {
+   "id": "TESTER-16",
+   "kind": "add",
+   "title": "Admin dashboard: playtest session page (feedback inbox, FPS/ping, health, bulk grant)",
+   "detail": "Add a 'Playtest' page to the dashboard:\n- the feedback inbox from TESTER-3, newest first, filtered text;\n- per-player FPS / avg ping / min FPS / device, from AnalyticsService:GetClientDiagnostics (no caller today);\n- server FPS and worst frame, from GetServerHealth;\n- buttons: 'grant tester kit to all' (TESTER-8), 'announce' and 'bots N'.",
+   "evidence": "AnalyticsService:124-137 (GetClientDiagnostics / GetServerHealth exist, unused). AdminService.Commands.logs:36-58 (audits admin actions only). Memory admin-dashboard-plan (Powers + Players / Match / Data / Moderation pages, no telemetry).",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Lets the host watch a live session (who is lagging, what was reported) without leaving the game."
+  },
+  {
+   "id": "TESTER-17",
+   "kind": "add",
+   "title": "One-tap post-match rating",
+   "detail": "Add a small 'How was that match?' strip with 5 ink faces, during the vote or results screen (the 20 s window already exists). It sends the score with the mode, map, result and your K/D to analytics (TESTER-4), plus an optional 'tell us more' button that opens TESTER-3.",
+   "evidence": "RotationConfig:79-85 (VoteDuration 10 + ResultsDuration 20.35: idle time on the results / vote screens). No rating exists (script_grep 'Feedback').",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "It gives a per-match fun score from every tester, including the ones who never write a report."
+  }
+ ],
+ "assets": [
+  {
+   "type": "UI",
+   "name": "First-play controls card (HOW TO PLAY)",
+   "trigger": "First deploy while OnboardingDone = false, and from a 'HOW TO PLAY' row in Settings",
+   "look_or_sound": "6-8 ink-splat tip cards (shoot / zoom / reload, squid swim, jump, slide, melee, abilities X / G, Tab board, M map / Super Jump). Each card shows the device's key cap (keyboard / Xbox / PlayStation / touch button name), pops in with the InkSplat kit, and ends on a big LET'S GO button",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "Menus.Screens.HowToPlay + Menus.Model.Onboarding exist but are unreachable in settings-only mode (UIController.Menus:28-34)"
+  },
+  {
+   "type": "UI",
+   "name": "Mode objective card",
+   "trigger": "On deploy into a running round and at each round intro",
+   "look_or_sound": "A 3-4 s banner under the top bar: mode name in the team ink plus one line on how to win and the score limit ('First team to 100 splats'), dripping away",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "ModeCatalog descriptions are used only by the old menus (PlaylistModel:134)"
+  },
+  {
+   "type": "UI",
+   "name": "Report Bug / Feedback panel + entry buttons",
+   "trigger": "Lobby button beside the gear, a Settings row, a HUD KeyBar key (e.g. F8) and pad / touch equivalents",
+   "look_or_sound": "InkShot-style dark panel: category chips, 1-5 ink-face rating, a text box, an 'include context' toggle and a SEND button. A 'Thanks!' toast after sending",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No feedback path exists (script_grep)"
+  },
+  {
+   "type": "UI",
+   "name": "FPS / ping counter",
+   "trigger": "Settings > SHOW FPS on",
+   "look_or_sound": "Small mono label in the top corner, 'FPS 58 \u2022 42 ms': green / yellow / red by threshold",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "SettingsConfig:45 ShowFps has no consumer"
+  },
+  {
+   "type": "UI",
+   "name": "Not-a-tester access message",
+   "trigger": "A player outside the tester group or list joins (TESTER-1 gate)",
+   "look_or_sound": "Kick message: 'INKWAVE is in a closed playtest. Join the group to sign up.'",
+   "today": "missing",
+   "priority": "P0",
+   "evidence": "No access gate in code"
+  },
+  {
+   "type": "UI",
+   "name": "Playtest watermark / version label",
+   "trigger": "Always, in the lobby and on the loading screen (already in the match HUD and Settings)",
+   "look_or_sound": "Tiny semi-transparent 'PLAYTEST \u2022 v937' in a corner",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "GameplayHUDNew:2163, SettingsInkShot:1956; missing in the lobby and loading screen"
+  },
+  {
+   "type": "UI",
+   "name": "'SOON' sticker for placeholder plates",
+   "trigger": "Pass, Game modes, Gems / coin +, SMGS tab, NORMAL CHEST and Preview, in the tester build",
+   "look_or_sound": "Plate dimmed to 60 % with a tilted yellow 'SOON' sticker",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "LobbyScreen.Hud:56-57: notice only on click"
+  },
+  {
+   "type": "UI",
+   "name": "Post-match rating strip",
+   "trigger": "Results / map vote screen after every round",
+   "look_or_sound": "Row of 5 ink faces ('How was that match?') that splat when tapped; 'tell us more' opens the feedback panel",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "None exists"
+  },
+  {
+   "type": "UI",
+   "name": "Tester welcome / what-to-test card",
+   "trigger": "First join of each playtest build",
+   "look_or_sound": "Short card: 'Thanks for testing! This round: try every gun, play on phone / pad, press [F8] to report.' Dismiss with OK",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "None exists"
+  },
+  {
+   "type": "UI",
+   "name": "Admin dashboard Playtest page",
+   "trigger": "Admins: ] key or the lobby admin badge",
+   "look_or_sound": "Feedback inbox list, a per-player FPS / ping / device table, a server health line, and buttons for bulk tester grant / announce / bots",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "AnalyticsService:124-137 data unused; dashboard pages = Powers / Players / Match / Data / Moderation"
+  },
+  {
+   "type": "UI",
+   "name": "Loading-screen device tips",
+   "trigger": "Every join (10 s minimum loading screen)",
+   "look_or_sound": "Tip bubble cycling device-aware control tips plus lobby keys",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "LoadingController.deviceTips:71-92 (wording needs the grenade / slide / melee update, TESTER-5)"
+  },
+  {
+   "type": "UI",
+   "name": "Settings panel with CONTROLS rebinding + version line",
+   "trigger": "K / pad Start / lobby gear / touch gear",
+   "look_or_sound": "InkShot RIVALS-style tabs General / Crosshair / Controls / Credits",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "Menus.Screens.SettingsInkShot; memory settings-inkshot-plan (on-screen playtest passed)"
+  },
+  {
+   "type": "UI",
+   "name": "Admin dashboard, \\ command bar and announce banner",
+   "trigger": "Admins only",
+   "look_or_sound": "Figma AdminPanel v2 dashboard; chat-style command bar; announce banner for every player",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AdminDashboardService, AdminController; 59 commands registered (console)"
+  },
+  {
+   "type": "SFX",
+   "name": "Feedback sent confirmation",
+   "trigger": "SEND pressed and the server accepted it",
+   "look_or_sound": "Short wet ink 'plop' plus a soft chime (reuse the UiFx Confirm cue)",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "UiFx Sounds.Confirm exists (MonetizationPackScreen:298); no feedback flow yet"
+  },
+  {
+   "type": "SFX",
+   "name": "Tutorial card open / next / done cues",
+   "trigger": "Controls card shown, advanced and dismissed",
+   "look_or_sound": "Reuse UiOpen / UiClose / Confirm cues",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "UiScreens.ScreenPolicy:82-83 (UiOpen / UiClose cue names)"
+  },
+  {
+   "type": "Animation",
+   "name": "Newcomer SPAWN attention pulse",
+   "trigger": "Lobby, first session, until the first SPAWN press",
+   "look_or_sound": "SPAWN plate pulses brighter with a bouncing 'Press F to play' arrow (key per device)",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "LobbyScreen.Hud:9-13 (SPAWN breathes, key cap, drips on hover)"
+  },
+  {
+   "type": "Model",
+   "name": "'Playtester' title cosmetic",
+   "trigger": "Granted to every tester (thank-you, kept after a data reset)",
+   "look_or_sound": "Overhead / lobby title in the Titles system, for example an ink-drip 'PLAYTESTER' plate",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "Titles system live (TitleService, 24 looks); no tester title"
+  }
+ ],
+ "questions": [
+  "How should testers get in? Options: a Private experience plus a group role; a public or private-server link with a group-rank gate (which rank in group 342089293?); or a UserId list. Roughly how many testers, and is Max Players 20 right?",
+  "Should testers have every weapon from the start, through a tester grant or free prices, or should the test also measure the coin economy and unlock pace?",
+  "For the test build, should the TEST BUNDLE card, showroom and Robux buttons be hidden completely, or will you create the dev products?",
+  "Should the playtest use a fresh save store that is wiped or switched at launch? Should testers keep anything afterwards, such as a 'Playtester' title?",
+  "Where should feedback go? Options: an in-game form stored in a DataStore and read in the admin dashboard, an external Discord or form linked on the experience page, or both. Who reads it?",
+  "During the closed test, should anti-cheat kicks be log-only so a false positive never ends a tester's session?",
+  "The rotation only runs Team Deathmatch and CTF, with 10-minute rounds (Turf War is not in it), on maps that include 'Test Arena' and 'Testing Map'. Is that the mix you want testers to judge?",
+  "Tutorial depth: is a one-time controls card plus an objective banner enough for this test, or do you want a short interactive practice area (ink, swim, refill, shoot dummies) before the first match?"
+ ]
+}

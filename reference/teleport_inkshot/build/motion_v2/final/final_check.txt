@@ -1,0 +1,34 @@
+== 1. lookRoom (16 border cursors, corners within 0.98 NDC; 5x5 floor chase <= 64 px at 1080p)
+   live maps (both teams): room, worst corner over the 64-cursor border at orbit 0 / +3 deg
+   TidewaterPlaza +1 1.78: T1.00 P1.00 0.934/0.952 | 2.17: T1.00 P1.00 0.940/0.959 | 1.33: T1.00 P1.00 0.928/0.944 | 2.33: T1.00 P1.00 0.942/0.962 | 1.60: T1.00 P1.00 0.932/0.949 | 1.00: T1.00 P0.75 0.920/0.934
+   TidewaterPlaza -1 1.78: T1.00 P1.00 0.934/0.952 | 2.17: T1.00 P1.00 0.940/0.959 | 1.33: T1.00 P1.00 0.928/0.944 | 2.33: T1.00 P1.00 0.942/0.962 | 1.60: T1.00 P1.00 0.932/0.949 | 1.00: T1.00 P0.75 0.920/0.934
+   TestArena      +1 1.78: T1.00 P1.00 0.924/0.946 | 2.17: T1.00 P1.00 0.930/0.953 | 1.33: T1.00 P1.00 0.918/0.938 | 2.33: T1.00 P1.00 0.932/0.956 | 1.60: T1.00 P1.00 0.921/0.943 | 1.00: T1.00 P1.00 0.913/0.932
+   TestArena      -1 1.78: T1.00 P1.00 0.924/0.946 | 2.17: T1.00 P1.00 0.930/0.953 | 1.33: T1.00 P1.00 0.918/0.938 | 2.33: T1.00 P1.00 0.932/0.956 | 1.60: T1.00 P1.00 0.921/0.943 | 1.00: T1.00 P1.00 0.913/0.932
+   TestingMap     +1 1.78: T1.00 P1.00 0.913/0.931 | 2.17: T1.00 P1.00 0.919/0.938 | 1.33: T1.00 P1.00 0.907/0.923 | 2.33: T1.00 P1.00 0.921/0.941 | 1.60: T1.00 P1.00 0.911/0.928 | 1.00: T1.00 P1.00 0.902/0.917
+   TestingMap     -1 1.78: T1.00 P1.00 0.913/0.931 | 2.17: T1.00 P1.00 0.919/0.938 | 1.33: T1.00 P1.00 0.907/0.923 | 2.33: T1.00 P1.00 0.921/0.941 | 1.60: T1.00 P1.00 0.911/0.928 | 1.00: T1.00 P1.00 0.902/0.917
+   spec matrix (3 stages x 4 downs x 6 aspects):
+     Tidewater turn min 0.520  pan min 0.000  worst corner over the 16 room cursors 0.9799
+     TestArena turn min 0.708  pan min 0.000  worst corner over the 16 room cursors 0.9800
+     Wide      turn min 0.424  pan min 0.000  worst corner over the 16 room cursors 0.9799
+     Tidewater/TestArena +-Z at 16:9 19.5:9 21:9 4:3: all turn=pan=1? True
+     overall min turn 0.424
+
+== 2. springs (final k256 c32 Smooth 0.04): goal = lookGoal(Tidewater 16:9, (1, 0.5)); part of the bank done
+   goal bank 14.79 deg, pitch 6.50 deg, yaw -0.0
+   t 0.0167: 60 fps 0.0073   |30-144| nan rad
+   t 0.1667: 30 fps 0.6070  60 fps 0.6070  144 fps 0.6045   |30-144| 6.58e-04 rad
+   t 0.3333: 30 fps 0.9380  60 fps 0.9380  144 fps 0.9380   |30-144| 1.38e-05 rad
+   t 0.5000: 30 fps 0.9920  60 fps 0.9920  144 fps 0.9922   |30-144| 4.14e-05 rad
+   max part over 2 s at 60 fps 1.000000; within 1 % at 0.483 s
+   5 s hitch (clamped 0.25 s): part 0.8365
+   back to the middle after 1 s: bank part 0.00001
+
+== 3. crane blend roll (Tidewater 16:9, Down +Z; gameplay camera on the stage looking along +X, 90 deg off)
+   unbanked (cursor centre): stage roll 0.00 deg
+     today   roll at e 0.30: -0.00 0.50:  0.00 0.70: -0.00 0.85: -0.00 0.95: -0.00   peak roll rate  853.3 deg/s
+     uplerp  roll at e 0.30:  5.40 0.50:  3.37 0.70:  1.78 0.85:  0.82 0.95:  0.09   peak roll rate  639.7 deg/s
+     carry   roll at e 0.30: -0.00 0.50:  0.00 0.70: -0.00 0.85: -0.00 0.95: -0.00   peak roll rate  853.3 deg/s
+   banked (cursor (1, 0)): stage roll 24.72 deg
+     today   roll at e 0.30:  0.00 0.50:  0.00 0.70: -0.00 0.85:  0.00 0.95: 16.50   peak roll rate  526.6 deg/s
+     uplerp  roll at e 0.30: 14.62 0.50: 18.61 0.70: 21.39 0.85: 23.13 0.95: 24.54   peak roll rate  239.3 deg/s
+     carry   roll at e 0.30:  7.42 0.50: 12.36 0.70: 17.30 0.85: 21.01 0.95: 24.31   peak roll rate  352.8 deg/s

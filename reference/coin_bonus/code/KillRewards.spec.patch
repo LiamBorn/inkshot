@@ -1,0 +1,29 @@
+--- KillRewards.spec.before.lua	2026-10-08 18:41:18
++++ new/KillRewards.spec.lua	2026-10-08 18:41:18
+@@ -67,6 +67,26 @@
+ 			t.expect(KillRewards.isAssist(event, nil)).toBe(false)
+ 		end)
+ 
++		t.it("(2026-10-08) advanceStreak: a splat ends the victim's streak, a credited splat adds one to the killer's", function()
++			local streaks: { [number]: number } = {}
++			t.expect(KillRewards.advanceStreak(streaks, { VictimId = 2, KillerId = 1 })).toBe(1)
++			t.expect(KillRewards.advanceStreak(streaks, { VictimId = 3, KillerId = 1 })).toBe(2)
++			local third = KillRewards.advanceStreak(streaks, { VictimId = 4, KillerId = 1 })
++			t.expect(third).toBe(dominating)
++			t.expect(KillRewards.forSplat(false, third, nil).Dominating).toBe(rates.PerDominating)
++			-- the killer is splatted: its streak starts over
++			t.expect(KillRewards.advanceStreak(streaks, { VictimId = 1, KillerId = 2 })).toBe(1)
++			t.expect(streaks[1]).toBe(0)
++			t.expect(KillRewards.advanceStreak(streaks, { VictimId = 5, KillerId = 1 })).toBe(1)
++			-- nobody credited (the sea, a self splat): the victim's streak still ends, nobody gains
++			t.expect(KillRewards.advanceStreak(streaks, { VictimId = 2 })).toBe(0)
++			t.expect(streaks[2]).toBe(0)
++			t.expect(KillRewards.advanceStreak(streaks, { VictimId = 1, KillerId = 1 })).toBe(0)
++			t.expect(streaks[1]).toBe(0)
++			t.expect(KillRewards.advanceStreak(streaks, nil)).toBe(0)
++			t.expect(KillRewards.advanceStreak(streaks, { KillerId = 1 })).toBe(0)
++		end)
++
+ 		t.it("the match payout pays the same coins per assist as the feed shows", function()
+ 			local winner = { Kind = "Team", TeamId = 1 }
+ 			local base = Rewards.compute({ CombatantId = 1, TeamId = 1, Kills = 0, Assists = 0 }, winner, nil)

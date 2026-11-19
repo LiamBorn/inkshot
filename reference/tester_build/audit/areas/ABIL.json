@@ -1,0 +1,598 @@
+{
+ "key": "ABIL",
+ "area": "ABIL: Abilities, specials and utility (X Special, G grenade, Z SOON, Quick Melee, Slide, Emotes, passives, cooldown rules)",
+ "now": [
+  "Ability row in the live HUD is X / G / Z (StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayHUDNew:1128-1177, 1970-2095). X is the loadout Special (Tidal Slam or Ink Tempest). G is the Ink Grenade, or the Ink RPG, which has no cooldown and makes G select slot 3. Z is \"Rain Cloud\", shown as SOON: pressing it only shakes the slot and plays UiError. Each slot has a liquid cooldown fill, a per-second count, its key letter, a tier-coloured name, and a red shake when a press is refused.",
+  "Special timing: SpecialConfig.Lock sets Seconds = 5 (lock after spawning) and UseSeconds = 10 (lock after a use) (ReplicatedStorage.Shared.Config.SpecialConfig:32-35). The gauge fills itself when the lock ends (ServerScriptService.Server.Services.SpecialService:667-678), for players and bots alike, so the Special is really just a 10 s cooldown. The input is X / pad Y / touch SPECIAL (InputConfig attribute HudNewInput = true). The server rejects early presses with \"Locked\".",
+  "Tidal Slam: leap, hang, then a slam that deals 360 inside 12.8 studs (a one-shot at 200 HP) and 110-185 out to 20.8 studs. The user takes x0.25 damage during the leap and is invulnerable for 0.3 s after landing (SpecialConfig:41-88). Ink Tempest: a thrown canister becomes a cloud of radius 13.6 that lasts 6.5 s and deals 68 DPS (SpecialConfig:94-139). VFX: slam shockwave, cloud and rain (SubSpecialController.SpecialVisuals). SFX: PowerUp / Slam / Thunder / Rain library samples (AudioConfig:204-207).",
+  "Grenade: costs 50 ink (half the tank) with a 10 s GrenadeCooldown (SubWeaponConfig:25, 71). Accepted throws write GrenadeLockedUntil, and early throws are rejected with \"Cooldown\" (BombService:587-590, 631-634). Hold G to aim with an arc preview and release to throw. It already has a model, ink band, trail, bounce splats, a danger ring that fills with the fuse, beeps and an explosion (BombVisuals).",
+  "Quick Melee on F / R3 / touch MELEE: 70 damage (3 hits kill), reach 2.6 studs from chest to hurtbox, 60 deg cone, 0.25 s wind-up, 0.9 s cooldown, no ink (MeleeConfig:45-50). The server judges hits in WeaponService.Melee. Local feedback is a smack plus the RollerFlick / InkHitBody / InkHitWall sounds (WeaponController:1116-1187). It shows as \"Quick Melee\" in the kill feed.",
+  "Slide on C / LB / touch SLIDE: 0.45 s burst at x1.6 run speed, 1.6 s cooldown, server speed grant (SlideConfig:43-51). Feedback is a speed-line burst and an ink kick at the feet. The slide pose shows only to the local player, there is no sound, and the HUDNew KeyBar has no hint for it (GameplayHUDNew:1201-1204 binds only Score / Melee / Emote / Menu; plan D14).",
+  "Emote wheel on B / hold d-pad down / touch EMOTE: 6 emotes (Wave, Cheer, Dance, Point, Laugh, Salute; EmoteConfig:46-53), checked by EmoteService and drawn as a runtime native ScreenGui. While the player carries a CTF flag, B drops the flag instead (InputController.FlagCarry). The poses are first-guess values and there are no sounds.",
+  "Passives: 21 weapon passives that unlock at 10 / 50 / 150 kills with a weapon, 2 equipped per weapon (ReplicatedStorage.Shared.Config.PassiveConfig:47-89). Their combat effects are live through Shared.Weapons.WeaponTuning and they are edited on the Weapons screen (LobbyController.Screens.WeaponsScreenV2:829). Nothing in the match shows which passives are active.",
+  "Rollback switches are all ON: the Enabled attribute on MeleeConfig, SlideConfig, EmoteService and EmoteController, plus HudNewInput / GameplayNewInput on InputConfig. The cooldown lengths are config values (Lock.UseSeconds, GrenadeCooldown)."
+ ],
+ "findings": [
+  {
+   "id": "ABIL-1",
+   "kind": "fix",
+   "title": "Do one live pass of every ability before testers (several have never run in a real round)",
+   "detail": "Run one 2-player Team Test plus one bot round, using real keys on PC and also on phone and gamepad. Things to check:\n- the G grenade press and its 10 s cooldown, liquid fill and refusal;\n- melee landing on a bot and on a player under real latency;\n- a second client seeing an emote and having it stop;\n- B dropping a carried flag;\n- pad B closing the emote wheel without throwing a grenade;\n- slide in a real round;\n- RemoteFuzz in play for RequestMelee / RequestSlide / RequestEmote.\nRecord the results and fix what breaks.",
+   "evidence": "The only live playtest of GameplayHUDNew says: \"A G key press never reached the game ... so the grenade cooldown was checked in the specs only\" (reference/gameplay_hud_new/build/lead/CHANGES.md, Live playtest).\n\nOther unchecked items:\n- \"Not seen live: the melee hitting a bot ...; a second player seeing the emote\" (reference/gameplay_new_live/CHANGES.md:172).\n- \"Live checks owed\" lists in reference/gameplay_new_live/melee/CHANGES.md:186-206, emote/CHANGES.md:107-124 and gameplay_hud_new/build/input/CHANGES.md (B drop, X on map).\n- The slide session says \"No playtest was run\".",
+   "priority": "P0",
+   "effort": "M",
+   "why_testers": "These are core buttons that every tester will press in the first minute, and their live paths have never been run. If one of them breaks it ruins the session, and the team learns about it from testers instead of ahead of time.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "Confirmed as a real gap, but it is a check still to be run, not a proven bug. Every quote holds. gameplay_hud_new/build/lead/CHANGES.md:131 says the G press never reached the game, so the grenade cooldown was only checked in specs. gameplay_new_live/CHANGES.md:172 says melee on a bot and a second player seeing the emote were never seen live. The \"Live checks owed\" lists are still open: melee/CHANGES.md:186-206, emote/CHANGES.md:107-124, slide/CHANGES.md:6 and :157 (\"No playtest was run\") and gameplay_hud_new/build/input/CHANGES.md:4 and :113. No later playtest closes them. The LoadoutSelect lead playtest (10-17/18) only picked the Grenade in the menu. Lobby_camera (10-18) and teleport_inkshot (10-16) never used melee, emote, slide or a thrown grenade. The deathscreen_inkshot live playtest was skipped by the user. All of these features are switched on in the live code: MeleeConfig attribute Enabled=true, SlideConfig Enabled=true, EmoteConfig loaded, and InputConfig.HudNewInput is not false (InputConfig:75). Testers will hit them on their first match. The code also shows one real interaction risk. Pad B is the grenade (InputConfig:131-136, SubWeapon Hold), and the open emote wheel takes ButtonB at a higher priority (3120 vs 3000) and closes on the press (EmoteController:451-466, EmoteConfig:121). If the wheel lets go of its keys on close, the release of the same B press may reach the grenade binding. That is my guess from reading the code; only a live run will show it. I rate it P1, not P0. No defect is shown, the specs pass, and the grenade worked live before the 10-16 HUD changes. Still, this is the cheapest way to find any session-ruining bug in grenade, melee, emote, slide or flag-drop, so it belongs in the must-do smoke pass before testers. Effort is M: one 2-player Team Test plus one bot round, on PC, phone and pad.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "Notes: reference/gameplay_hud_new/build/lead/CHANGES.md:131 (G press never reached the game; cooldown checked in specs only). reference/gameplay_new_live/CHANGES.md:172 (melee on a bot and a 2nd player seeing the emote not seen live). reference/gameplay_new_live/melee/CHANGES.md:186-206, emote/CHANGES.md:107-124 and slide/CHANGES.md:6,157 (no playtest run; RemoteFuzz skipped at :141). reference/gameplay_hud_new/build/input/CHANGES.md:4,113 (no playtest; B drop owed). Later playtests do not cover these: loadout_select/build/lead/CHANGES.md:56-145, lobby_camera/CHANGES.md:99-114, teleport_inkshot/build/CHANGES.md:75; deathscreen_inkshot/build/CHANGES.md:90,162 (live playtest skipped). Live code: ReplicatedStorage.Shared.Config.MeleeConfig and SlideConfig have attribute Enabled=true. InputConfig:75 (HUD_NEW is on unless HudNewInput=false). InputConfig:131-136 binds SubWeapon to G and pad ButtonB. EmoteController:451-466 takes ButtonB at EmoteConfig:121 Priority 3120 (above InputConfig ActionPriority 3000 at :451) and closes the wheel on the press. Whether the release of that B press then reaches the grenade binding is a guess and needs the live check."
+   }
+  },
+  {
+   "id": "ABIL-2",
+   "kind": "fix",
+   "title": "Ghost grenade: pressing G during the 10 s cooldown shows an arc, throws and the grenade vanishes",
+   "detail": "The client only checks ink. During the cooldown, holding G draws the full team-colour arc. Releasing it plays the throw pose and spawns a predicted grenade. The server refuses the throw (\"Cooldown\"), so the grenade flies for up to 1.2 s and then disappears with no explosion. The client also holds back 50 ink for 1.5 s (pendingSpend), so the next arc turns grey for no visible reason.\n\nThe same happens when throwing from the utility slot (slot 3 + Fire) and from the touch BOMB button.\n\nFix: in canAimBomb / throwBomb, read the record's GrenadeLockedUntil against GetServerTimeNow(). Show no arc, or a dim \"cooling\" arc, and treat a release as a refusal. The HUD already shakes the G slot.",
+   "evidence": "SubSpecialController:191-200 (canAimBomb) and :226-270 (throwBomb) only check InkCost, and :266 calls bombs:SpawnPredicted.\n\nBombService:587-590 rejects with \"Cooldown\".\n\nBombVisuals:91 has PREDICTION_TIMEOUT = 1.2.\n\nA grep for GrenadeLockedUntil on the client finds only MatchHud.Store and GameplayHUDNew, not SubSpecialController or MobileController.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers will reasonably report \"my grenade disappeared\" or \"the grenade doesn't explode\". That is misleading feedback on a core button.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "Confirmed in the code, with no guard anywhere on the client. canAimBomb (SubSpecialController:191-200) checks only that the button is held, that gameplay is allowed, that a sub is equipped, the Kid form and CanThrowBomb. updateAim (:373-402) draws the arc in team colour whenever availableInk >= InkCost. throwBomb (:226-270) checks only ink, then fires RequestThrowBomb, adds 50 to pendingSpend, calls bombs:SpawnPredicted and plays the \"Throw\" pose.\n\nThe server refuses the throw at BombService:587-590 (\"Cooldown\"). reject() (:276-280) only fires the server-side Signal ThrowRejected. That signal has no listeners (a grep finds only its declaration and the Fire call), and no message goes back to the client. So the predicted bomb lives until BombVisuals:506 removes it after PREDICTION_TIMEOUT 1.2 s (:91). Its simulated bounces can even draw local splats (catchUp, live=true).\n\nOn the client, GrenadeLockedUntil is read only by MatchHud.Store and GameplayHUDNew:2000, never by SubSpecialController or WeaponController. The utility-slot path (WeaponController:IsThrowableReady :2198-2202) checks only slot kind and switch readiness, and touch BOMB is the same SubWeapon action (MobileController header). The pendingSpend hold clears only after 1.5 s or an ink drop (:181-186), so with under 100 ink the next arc turns grey for no reason.\n\nTwo things make it worse than claimed. The throw sound (FXController:1459) and the HUD's OnGrenade both fire only on a BombEvent \"Thrown\", so the ghost throw is silent. And the G slot shakes and flashes red at the same moment the arc and throw play, so the player gets mixed signals.\n\nScope: this only happens while a match is live (cooldownEnforced, BombService:317-322), which is exactly when testers play. Testers will press G during the 10 s cooldown all the time, but nothing breaks or softlocks, so this is P1 (confusing core-ability feedback), not P0. Effort S. Fix as proposed: gate canAimBomb and throwBomb on GrenadeLockedUntil vs GetServerTimeNow(), and treat a release during the cooldown as a refusal (no SpawnPredicted, no pendingSpend, a ThrowCancel pose plus a deny sound). Optionally send the owner a refusal message so a predicted bomb is cleared right away when there is a clock race.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "StarterPlayer.StarterPlayerScripts.Client.Controllers.SubSpecialController:191-200 (canAimBomb: no cooldown check), :400 (arc colour depends only on ink), :226-270 (throwBomb: ink check only; pendingSpend += InkCost at :263; SpawnPredicted at :266; Throw pose at :268), :181-186 (pendingSpend held for PENDING_INK_TIMEOUT 1.5 s). ServerScriptService.Server.Services.BombService:587-590 (Cooldown reject), :276-280 (reject only fires the server Signal ThrowRejected, which nothing listens to; no client message), :317-322 (enforced only while the match is live). StarterPlayer.StarterPlayerScripts.Client.Controllers.SubSpecialController.BombVisuals:91 and :506 (predicted bomb dropped after 1.2 s). StarterPlayer.StarterPlayerScripts.Client.Controllers.WeaponController:2198-2202 (IsThrowableReady has no cooldown check, so slot 3 + Fire is affected). StarterPlayer.StarterPlayerScripts.Client.Controllers.FXController:1459 (throw SFX only on BombEvent, so the ghost throw is silent). GameplayHUDNew:2000 is the only client reader of GrenadeLockedUntil besides MatchHud.Store."
+   }
+  },
+  {
+   "id": "ABIL-3",
+   "kind": "polish",
+   "title": "Special pacing: a one-shot Tidal Slam every ~11 s for every player and bot",
+   "detail": "Because the gauge fills itself when the lock ends, painting doesn't matter and the Special is a flat 10 s cooldown. Tidal Slam:\n- kills outright inside 12.8 studs;\n- takes x0.25 damage during the leap;\n- is invulnerable for 0.3 s after landing.\n\nBots run the same rule. In 10v10 bot rounds, expect a slam or a storm somewhere roughly every second, and slam-spam deaths that testers can't counter.\n\nOptions:\n- (A) a longer cooldown, e.g. 30-45 s;\n- (B) the INKWAVE paint-charged gauge, keeping the lock as a minimum;\n- (C) keep 10 s but cut the slam's kill radius or remove the armour.\n\nWhichever is chosen, keep it to one or two config values so it can be tuned between test sessions.",
+   "evidence": "SpecialConfig:32-35 (Seconds 5, UseSeconds 10) and :63-73 (ArmorMultiplier 0.25, InvulnerableAfter 0.3, KillRadius 12.8, DamageMax 360).\n\nSpecialService:667-678 fills the gauge at lock end for every record.\n\nreference/special_unlock/CHANGES.md: \"8 of 9 bots became ready, and 8 used a special ... Expect specials far more often now\".",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Balance is the main thing testers will judge. An unavoidable AoE one-shot this often will dominate their feedback and hide everything else."
+  },
+  {
+   "id": "ABIL-4",
+   "kind": "add",
+   "title": "Slide makes no sound",
+   "detail": "Add a skid / wet-swoosh cue that plays when SlideChanged(true) fires, in FXController's inline slide handler, through AudioController so it lands on the Movement bus. A shorter variant could play when the slide ends.",
+   "evidence": "reference/gameplay_new_live/slide/CHANGES.md follow-ups: \"Slide sound. None yet.\"\n\nMovementController has 0 AudioController calls.\n\nAudioConfig.Cues (:160-288) has no slide cue.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "The test bar is that every action has clear audio feedback. A silent dash reads as a glitch or as lag."
+  },
+  {
+   "id": "ABIL-5",
+   "kind": "polish",
+   "title": "Slide can't be discovered and fails silently",
+   "detail": "Nothing on the HUD mentions C / LB, by the D14 choice. TrySlide also refuses with no feedback when the player:\n- is standing still (move input < 0.2);\n- is in the air;\n- is on enemy ink;\n- pressed it within the last 1.6 s.\n\nAdd a Slide cap to the KeyBar (or to a controls card / tips line), plus a small refusal cue: a dim cap flash and UiError, or a one-time \"Move + C to slide\" tip.",
+   "evidence": "GameplayHUDNew:1201-1204 binds only BoardBtn / MeleeBtn / EmoteBtn / MenuBtn, and the template's KeyBar has 4 buttons (Score TAB, Melee F, Emote B, Menu K).\n\nreference/gameplay_hud_new/build/lead/CHANGES.md D14: \"Reload / Slide / Inspect / Lobby keep working with no hint\".\n\nSlideConfig:47-51 sets the refusal rules, and MovementController:1137 records LastRefusal only for the DevBridge.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Testers either never find slide, or they press C while standing still and report it as broken."
+  },
+  {
+   "id": "ABIL-6",
+   "kind": "add",
+   "title": "No in-match explanation of what X and G do",
+   "detail": "The slots show only a name and an icon. One-line descriptions already exist for both specials and the grenade. Show them:\n- when each slot first becomes ready in a session (a tip under the ability row: \"X  Tidal Slam: leap into the air and slam down in a huge wave of ink\");\n- on hover or hold over a slot;\n- on the respawn / equip screen.\n\nAlso say that the Special is on a 10 s cooldown.",
+   "evidence": "Menus.Model.LoadoutModel:100-113 holds DESCRIPTIONS (TidalSlam, InkTempest, InkGrenade) but GameplayHUDNew doesn't use them. The ability slot only draws Names, Count and Key (GameplayHUDNew:2057-2084).",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A first-time tester has to understand what their big button does without reading a guide."
+  },
+  {
+   "id": "ABIL-7",
+   "kind": "polish",
+   "title": "No telegraph for the specials: no slam landing marker, no Tempest danger zone",
+   "detail": "Enemies get no warning of where a Tidal Slam will land: the Rise and Hang phases draw only the pose. The Ink Tempest's damage column (radius 13.6, 68 DPS) has no ground ring, only rain.\n\nAdd two things in the thrower's team ink:\n- a ground ring or reticle at the slam's projected landing spot during Rise / Hang, filling until impact;\n- a soft translucent circle under the storm cloud that drifts with it.\n\nThe grenade already does this with its DangerRing, which can be reused.",
+   "evidence": "SubSpecialController.SpecialVisuals header (:5-11) only mentions the Impact shockwave and the canister / cloud / rain. A scan for ring / marker / zone / Rise / Hang finds only the impact shockwave (:229-240).\n\nFXController:1476-1507 handles only Activate, Slam, Cloud / Storm and End.\n\nBombVisuals:225 shows the existing DangerRing pattern.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Deaths testers can't read feel unfair, and \"I died and didn't know why\" will be the top complaint."
+  },
+  {
+   "id": "ABIL-8",
+   "kind": "polish",
+   "title": "G slot looks ready even when there isn't enough ink to throw",
+   "detail": "The grenade needs 50 ink, but the G slot only shows the cooldown. With low ink, the arc turns grey while held, and on release the throw is cancelled with no sound or message.\n\nFix: dim the G icon and add an ink-drop / \"LOW INK\" badge whenever ink < InkCost. Play the LowInk cue (it already exists) on a refused release.",
+   "evidence": "GameplayHUDNew stepAbilities (:1990-2003) reads only GrenadeLockedUntil.\n\nSubWeaponConfig:71 has InkCost = 50.\n\nSubSpecialController:234-237 only bumps LowInkReleases and plays ThrowCancel.\n\nAudioConfig:232 already has a LowInk cue.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "\"G did nothing\" right after a fight is the most common grenade report, and the HUD says the grenade was ready."
+  },
+  {
+   "id": "ABIL-9",
+   "kind": "polish",
+   "title": "Z \"Rain Cloud SOON\" is a dead key and clashes with Ink Tempest's rain-cloud icon",
+   "detail": "Z only shakes and plays the error sound. Its name and icon are a rain cloud, and Ink Tempest (on X) is also drawn as a rain cloud, while Tidal Slam uses a generic splash icon.\n\nFor testers, either:\n- hide Z (plan D8 option C), or\n- keep the slot but rename it to a different planned ability and give it a distinct icon.\n\nGive Tidal Slam its own slam icon too.",
+   "evidence": "Template Abilities attributes: Icon_InkTempest = rbxassetid://91607049072825 (the user's rain-cloud icon), Icon_RainCloud = rbxassetid://86076751100347, Icon_TidalSlam = rbxassetid://77976707559129 (splash).\n\nGameplayHUDNew:121 has NAMES RainCloud = \"Rain Cloud\" and :923 sets Soon = key == \"Z\".\n\nreference/weapon_ideas/PLAN.md:123: \"Ink Tempest ... Thrown rain cloud\".\n\nreference/gameplay_hud_new/PLAN.md:370 D8 option C: \"Z hidden until Ability 2\".",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A slot that says SOON invites \"what is this?\" questions. Two cloud icons also make it unclear which button is the storm."
+  },
+  {
+   "id": "ABIL-10",
+   "kind": "polish",
+   "title": "Quick Melee feel: short reach, an untuned swing, borrowed sounds, no cooldown readout",
+   "detail": "Reach is 2.6 studs from the chest to the target's hurtbox surface, with a 0.25 s wind-up. Against bots running at 24 studs/s it is likely to whiff often; this is a guess and should be checked by watching ABIL-1. The swing angles were set by numbers and never checked by eye.\n\nThe sounds are reused library cues: the RollerFlick whoosh for the swing and InkHitBody for the hit. There is no swing streak VFX, and the Melee keycap in the HUDNew KeyBar has no 0.9 s cooldown sweep. GameplayNew had one, but MatchHud doesn't pass Cooldowns to GameplayHUDNew.\n\nTo do:\n- tune reach (e.g. 4 studs) and decide whether to add a small lunge;\n- tune the pose by eye;\n- add a white / ink swing arc;\n- give the swing and hit dedicated thud / smack cues;\n- wire Cooldowns into the KeyBar.",
+   "evidence": "MeleeConfig:45-50 (Range 2.6, WindUp 0.25, Cooldown 0.9) and :74-79 (Sounds Swing = RollerFlick).\n\nreference/gameplay_new_live/melee/CHANGES.md:205: \"the swing's angles were chosen by numbers, not by eye\".\n\nMatchHud:860-866 creates GameplayHUDNew without Cooldowns, while :873-879 passes Cooldowns to GameplayNew.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Melee is the first thing many testers try up close. If it whiffs and sounds generic, it feels broken."
+  },
+  {
+   "id": "ABIL-11",
+   "kind": "polish",
+   "title": "Emote wheel refuses silently and has no sound",
+   "detail": "If the player picks an emote while moving, in the air, or within 1 s of the last one, the option still rings white and the wheel closes, but nothing plays. Opening while squid or splatted does nothing either.\n\nThe wheel has no open / hover / pick sounds. The mouse wheel still cycles guns while the wheel is open.\n\nTo do:\n- on a refused pick, shake the option and show a \"Stand still to emote\" line;\n- add UiOpen / UiClick / UiConfirm cues (they already exist in AudioConfig);\n- sink the mouse wheel while the emote wheel is open.",
+   "evidence": "EmoteController:590-595 marks the pick as \"Picked\", then on refusal only bumps stats.Refused. EmoteController and EmoteWheel have 0 AudioController / PlaySound calls (source scan).\n\nreference/gameplay_new_live/emote/CHANGES.md Known limits: \"The mouse wheel still cycles guns while the wheel is open\".",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A tester presses B while running, picks Dance and nothing happens. That is a press with no result, exactly what the test bar rules out."
+  },
+  {
+   "id": "ABIL-12",
+   "kind": "polish",
+   "title": "X slot looks ready while the Special is running; pressing it does nothing",
+   "detail": "The use lock only starts when the special ends, so during a slam or right after a Tempest throw the X slot shows a white, ready icon. Pressing X then sends nothing (SpecialReady is false) and gives no refusal shake.\n\nFix: show an \"active\" state (pulsing ring or drained fill) while SpecialService reports Active, or while SpecialReady is false and nothing is locked.",
+   "evidence": "SpecialService:657 calls lockFrom(... \"Use\") only after finish.\n\nGameplayHUDNew:1161 shakes only when ability.Locked.\n\nSubSpecialController:312-314 returns silently when SpecialReady ~= true.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "A small one, but it is another case of a button that looks ready and does nothing."
+  },
+  {
+   "id": "ABIL-13",
+   "kind": "polish",
+   "title": "Touch SPECIAL / BOMB buttons don't show the same cooldowns as the HUD",
+   "detail": "The touch SPECIAL ring fills from the paint charge (SpecialCharge / SpecialReady), not from the lock, so painting can light it during the 10 s lock and the tap is then refused. The touch BOMB button shows no grenade cooldown at all.\n\nFix: drive both buttons from SpecialLockedUntil / GrenadeLockedUntil, matching the X / G slots.",
+   "evidence": "MobileController.TouchView:456 sets level = SpecialReady and 1 or SpecialCharge.\n\nTouchConfig:85: \"lit while the record's SpecialReady is true, filled by SpecialCharge\".\n\nMobileController never reads SpecialLockedUntil or GrenadeLockedUntil (script_grep).",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Phone testers get mixed signals between the ability row and their thumb buttons."
+  },
+  {
+   "id": "ABIL-14",
+   "kind": "add",
+   "title": "Other players never see the slide pose",
+   "detail": "Only the local puppet plays \"Slide\", so to everyone else a sliding player runs at 38 studs/s with striding legs.\n\nFix: publish a SlideAt record attribute, the same way melee uses MeleeAt, and play it in CharacterVisualController.",
+   "evidence": "reference/gameplay_new_live/slide/CHANGES.md: \"Third person only for now. Other players don't see the pose yet (no replication)\" and Follow-ups: \"Pose for other players\".",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "In 2-player tests, opponents sliding with running legs looks like lag or a speed hack."
+  },
+  {
+   "id": "ABIL-15",
+   "kind": "add",
+   "title": "No ready cue when the grenade cooldown ends",
+   "detail": "When the Special is ready it gets a sparkle, a glow and a chime. When the grenade's 10 s cooldown ends, the icon only stamps back in.\n\nAdd a soft ready tick on the UI bus, plus a short glint on the G slot.",
+   "evidence": "FXController:923-926 plays the SpecialReady recipe + sound.\n\nGameplayHUDNew:2013-2015 and :2083 only set ReadyAt and scale the icon.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "It lets players time their grenades without looking down at the HUD."
+  },
+  {
+   "id": "ABIL-16",
+   "kind": "polish",
+   "title": "Passives are invisible in the match, and four of them were never checked live",
+   "detail": "Passive mods change reloads, magazines, fuses and blast radii in combat, but nothing in the match says which passives are active. The grenade, RPG, Burst Rifle and Sniper passives were never verified live.\n\nThe owner should decide whether testers get passives at all (WeaponTuning Enabled). If they do:\n- add a small passive pip next to the held gun's name;\n- confirm the grenade's ShortFuse / BigSplash match between client and server.",
+   "evidence": "PassiveConfig:47-89 and EffectsEnabled = true at :49.\n\nWeaponsScreenV2:829 is the only place passives are edited.\n\nmemory weapons-redesign-plan: \"Still owed: live checks of the grenade, RPG, Burst Rifle and Sniper passives\".",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Unexplained stat differences between testers make balance feedback noisy."
+  },
+  {
+   "id": "ABIL-17",
+   "kind": "add",
+   "title": "Replace the placeholder special looks: Tempest canister and cloud, slam rise trail",
+   "detail": "Placeholders today:\n- the Tempest canister is a plain Ball part;\n- the cloud is Ball \"Puff\" parts in SmoothPlastic;\n- the Tidal Slam rise has only a pose: no ink jet trail and no rising whoosh beyond the Activate cue.\n\nReplace them with commSplats2 / pack meshes: a canister mesh with a team band, a soft cloud mesh with a dark underside, and an ink jet plus droplets during the rise.",
+   "evidence": "SpecialVisuals:243 creates the canister with newPart(Enum.PartType.Ball, \"TempestCanister\"), and :163-165 builds the puffs from Ball parts in SmoothPlastic.\n\nFXController:1476-1507 has no Rise or Hang branch.",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "These are the most visible moments in a match, and placeholder shapes make the game feel unfinished."
+  }
+ ],
+ "assets": [
+  {
+   "type": "VFX",
+   "name": "Special ready glow + sparkles",
+   "trigger": "SpecialReady turns true (the lock just ended)",
+   "look_or_sound": "The tank ink turns neon, the avatar glows, and rising specks plus a glint burst play in the team ink",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXController:923-926 (SpecialReady recipe), CharacterVisualController.Puppet:572, ShotVfxConfig:665-666"
+  },
+  {
+   "type": "VFX",
+   "name": "Tidal Slam rise ink jet",
+   "trigger": "SpecialEvent Rise / Hang",
+   "look_or_sound": "Team-ink jet and droplets trailing under the player as they leap, a swirl at the apex",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "FXController:1476-1507 has no Rise/Hang branch; SpecialVisuals header :5-11"
+  },
+  {
+   "type": "VFX",
+   "name": "Tidal Slam landing marker",
+   "trigger": "Rise to Slam (visible to everyone)",
+   "look_or_sound": "A ground ring at the projected landing spot, blast radius 20.8 with an inner kill ring of 12.8, filling until impact, in the slammer's ink",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "SpecialVisuals draws only the impact shockwave (:229-240)"
+  },
+  {
+   "type": "VFX",
+   "name": "Tidal Slam impact shockwave",
+   "trigger": "SpecialEvent Slam / Impact",
+   "look_or_sound": "A flat swirl ring as wide as the blast, a ring of ink globs, an Explosion recipe at x1.3, and camera shake",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "SpecialVisuals:229-240, FXController:1478-1482, SubSpecialController:490-495"
+  },
+  {
+   "type": "VFX",
+   "name": "Ink Tempest canister in flight",
+   "trigger": "SpecialEvent Throw",
+   "look_or_sound": "A small team-banded canister mesh spinning, with an ink trail and drips",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "SpecialVisuals:243 (Ball part) + ink trail via effects (:13-14)"
+  },
+  {
+   "type": "VFX",
+   "name": "Ink Tempest cloud + rain",
+   "trigger": "SpecialEvent Cloud until CloudEnd (6.5 s)",
+   "look_or_sound": "A team-tinted cumulus that grows and fades, teardrop rain, and small splats where the drops land",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "SpecialVisuals:163-181 (Ball puffs, RainDrops emitter)"
+  },
+  {
+   "type": "VFX",
+   "name": "Ink Tempest danger zone",
+   "trigger": "While the cloud is active",
+   "look_or_sound": "A soft translucent circle of radius 13.6 under the cloud in the owner's ink, drifting with it",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No ring/zone in SpecialVisuals (source scan)"
+  },
+  {
+   "type": "VFX",
+   "name": "Grenade aim arc + landing ring",
+   "trigger": "Holding G / slot-3 Fire",
+   "look_or_sound": "Bead arc and landing ring in team ink, grey when ink is below 50. It should also hide or dim during the cooldown.",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "SubSpecialController:399-401; no cooldown gate (:191-200)"
+  },
+  {
+   "type": "VFX",
+   "name": "Grenade flight, fuse and explosion",
+   "trigger": "BombEvent Thrown / Bounced / Exploded",
+   "look_or_sound": "Ivory grenade model with an ink band, ink trail, bounce splats, a danger ring filling with the fuse, a swell to x1.35, a big splat and shake",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "BombVisuals header :3-15, :225; SubSpecialController:445-452"
+  },
+  {
+   "type": "VFX",
+   "name": "Melee smack",
+   "trigger": "Melee strike (0.25 s after the press)",
+   "look_or_sound": "Body splat + 5 globs and an outline flash on the target; a wall splat; or a small spray on a miss",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "WeaponController:1116-1151"
+  },
+  {
+   "type": "VFX",
+   "name": "Melee swing streak",
+   "trigger": "Melee press",
+   "look_or_sound": "A quick white / team-ink arc swept across the screen in front of the gun",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "tryMelee plays only a pose + sound (WeaponController:1159-1187)"
+  },
+  {
+   "type": "VFX",
+   "name": "Slide burst + skid spray",
+   "trigger": "SlideChanged(true) and during the 0.45 s slide",
+   "look_or_sound": "Speed-line burst and an ink kick at the feet (exist); missing: a continuous low ink spray / skid trail behind the feet",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "SlideConfig:74-78 (Fx)"
+  },
+  {
+   "type": "VFX",
+   "name": "Emote flourishes",
+   "trigger": "Emote start (Cheer / Laugh / Dance)",
+   "look_or_sound": "Small team-ink confetti / bubble puffs over the head",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "EmoteConfig has poses only (:46-53)"
+  },
+  {
+   "type": "SFX",
+   "name": "Special activate / slam / storm",
+   "trigger": "SpecialEvent Activate, Slam, Cloud, End",
+   "look_or_sound": "Rising whoosh (PowerUp), deep impact (Slam), thunder + rain loop (library samples)",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:107-111, :204-207; FXController:1476-1507"
+  },
+  {
+   "type": "SFX",
+   "name": "Tidal Slam airborne whoosh",
+   "trigger": "Rise to Slam",
+   "look_or_sound": "A rising, then falling, wind whoosh so nearby enemies hear the slam coming",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "Only SpecialActivate plays (FXController:1476-1477)"
+  },
+  {
+   "type": "SFX",
+   "name": "Special ready chime",
+   "trigger": "SpecialReady turns true",
+   "look_or_sound": "Sparkle / magic chime on the UI bus",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AudioConfig:234, FXController:926"
+  },
+  {
+   "type": "SFX",
+   "name": "Grenade throw / beep / explode",
+   "trigger": "BombEvent",
+   "look_or_sound": "Whoosh throw, ticking beeps speeding up, wet explosion",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:201-203, FXController:1452-1465"
+  },
+  {
+   "type": "SFX",
+   "name": "Grenade ready tick",
+   "trigger": "GrenadeLockedUntil passes",
+   "look_or_sound": "Soft click / pop on the UI bus",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "GameplayHUDNew:2013-2015 (icon stamp only)"
+  },
+  {
+   "type": "SFX",
+   "name": "Refused ability press",
+   "trigger": "X / G during cooldown, Z (SOON)",
+   "look_or_sound": "Wobble-board UiError",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:2097-2103"
+  },
+  {
+   "type": "SFX",
+   "name": "Low-ink grenade refusal",
+   "trigger": "G released with ink below 50",
+   "look_or_sound": "LowInk boink",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "SubSpecialController:234-237 (no sound); AudioConfig:232 cue exists"
+  },
+  {
+   "type": "SFX",
+   "name": "Melee swing / hit body / hit wall",
+   "trigger": "Melee press / strike",
+   "look_or_sound": "Today: reused roller whoosh + squish / wet slap. Wanted: a dedicated gun-butt swish and a meaty ink thud.",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "MeleeConfig:74-79"
+  },
+  {
+   "type": "SFX",
+   "name": "Slide skid",
+   "trigger": "Slide start (and end)",
+   "look_or_sound": "Short wet skid / swoosh on the Movement bus",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "slide/CHANGES.md: \"Slide sound. None yet\""
+  },
+  {
+   "type": "SFX",
+   "name": "Emote wheel UI sounds",
+   "trigger": "Wheel open, hover, pick, refused pick",
+   "look_or_sound": "UiOpen whoosh, UiHover tick, UiConfirm on pick, UiError on refusal",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "EmoteController / EmoteWheel have 0 AudioController calls"
+  },
+  {
+   "type": "Animation",
+   "name": "Tidal Slam leap / slam poses",
+   "trigger": "SpecialEvent Rise / Slam",
+   "look_or_sound": "Crouch-leap, airborne tuck, and a downward slam pose",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "SubSpecialController:481-485"
+  },
+  {
+   "type": "Animation",
+   "name": "Throw wind-up / throw / cancel",
+   "trigger": "Grenade aim and release, Tempest throw",
+   "look_or_sound": "Arm back while aiming, throw snap, cancel",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "SubSpecialController:211-223, 268, 479-480"
+  },
+  {
+   "type": "Animation",
+   "name": "Quick Melee gun-butt swing",
+   "trigger": "Melee press (local), MeleeAt (remote)",
+   "look_or_sound": "Drawn back and up, snapped forward and down stock-first, 0.68 s, both camera views",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "Shared.Characters.MeleeMotion; melee/CHANGES.md:205 (angles not checked by eye)"
+  },
+  {
+   "type": "Animation",
+   "name": "Slide skid pose",
+   "trigger": "SlideChanged",
+   "look_or_sound": "Crouched skid leaning back, legs stop striding; must also show on other players",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "SlideConfig:83-87; slide/CHANGES.md (local only)"
+  },
+  {
+   "type": "Animation",
+   "name": "Six emote poses",
+   "trigger": "Emote attribute set",
+   "look_or_sound": "Wave, Cheer, Dance, Point, Laugh, Salute with ease in/out (a cancel snaps)",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "EmoteConfig:46-53; emote/CHANGES.md live check 4 (first-guess values)"
+  },
+  {
+   "type": "UI",
+   "name": "Ability slots X / G / Z",
+   "trigger": "Always in a match",
+   "look_or_sound": "Oversized icon, liquid cooldown fill with a wavy surface and bubbles, per-second count, key cap, tier name, refused shake",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:1128-1177, 1970-2095"
+  },
+  {
+   "type": "UI",
+   "name": "Z Ability 2 slot",
+   "trigger": "Always",
+   "look_or_sound": "Dim cloud icon with \"SOON\"",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:923, 2059"
+  },
+  {
+   "type": "UI",
+   "name": "G slot low-ink state",
+   "trigger": "Ink below 50",
+   "look_or_sound": "Dimmed icon plus an ink-drop / LOW INK badge",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:1990-2003 reads only the cooldown"
+  },
+  {
+   "type": "UI",
+   "name": "Ability tooltip / first-ready tip",
+   "trigger": "First time X / G is ready each session, or hover / hold",
+   "look_or_sound": "One line under the row: \"X  Tidal Slam - leap and slam down in a huge wave of ink (10 s cooldown)\"",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "LoadoutModel:100-113 has the texts, unused in the HUD"
+  },
+  {
+   "type": "UI",
+   "name": "Slide / Inspect key hints",
+   "trigger": "Always (keyboard + pad)",
+   "look_or_sound": "A 5th KeyBar cap \"Slide C / LB\" (and Inspect V), or a controls card",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:1201-1204; lead CHANGES D14"
+  },
+  {
+   "type": "UI",
+   "name": "Melee / Slide cooldown sweeps on key caps",
+   "trigger": "After a melee / slide",
+   "look_or_sound": "A radial or bottom-up sweep on the cap for 0.9 s / 1.6 s",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MatchHud:860-866 passes no Cooldowns to GameplayHUDNew"
+  },
+  {
+   "type": "UI",
+   "name": "Emote wheel",
+   "trigger": "B / hold d-pad down / touch EMOTE",
+   "look_or_sound": "Native black six-option wheel with key caps, pop in, white ring on pick. Needs a refusal message.",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "EmoteConfig.Wheel :82-122, EmoteController.EmoteWheel"
+  },
+  {
+   "type": "UI",
+   "name": "Touch SPECIAL / BOMB / MELEE / SLIDE / EMOTE buttons",
+   "trigger": "Touch devices in a match",
+   "look_or_sound": "Round thumb buttons in the right cluster; SPECIAL and BOMB should show the same cooldowns as the HUD",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "TouchConfig:53-130; MobileController.TouchView:456"
+  },
+  {
+   "type": "UI",
+   "name": "Ability icons",
+   "trigger": "Ability slots, loadout, kill feed",
+   "look_or_sound": "Distinct white sketch icons: slam fist / wave for Tidal Slam, storm for Tempest, a new icon for Ability 2",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "Abilities attrs Icon_TidalSlam = 77976707559129 (generic splash), Icon_InkTempest = 91607049072825, Icon_RainCloud = 86076751100347"
+  },
+  {
+   "type": "UI",
+   "name": "Kill-feed pictograms for specials / melee",
+   "trigger": "A splat by a special or melee",
+   "look_or_sound": "TidalSlam, InkTempest, Melee pictograms; \"Quick Melee\" name",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "UIController.Catalog:89, UI.Icons:105, FeedModel"
+  },
+  {
+   "type": "UI",
+   "name": "Active-passive pips",
+   "trigger": "In a match, next to the held gun's name",
+   "look_or_sound": "1-2 small passive glyphs (reload, grip, ammo...) that show the passive name on hover",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "PassiveConfig Icon field :34; not shown in GameplayHUDNew"
+  },
+  {
+   "type": "Model",
+   "name": "Ink Grenade",
+   "trigger": "Grenade in flight / in hand",
+   "look_or_sound": "Ivory arsenal grenade with a team ink band",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "SubWeaponConfig:120-125 (Visual.Model InkGrenade)"
+  },
+  {
+   "type": "Model",
+   "name": "Ink Tempest canister",
+   "trigger": "Tempest throw",
+   "look_or_sound": "A small ink canister / bulb with a team band",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "SpecialVisuals:243 (Ball part)"
+  },
+  {
+   "type": "Model",
+   "name": "Ink Tempest cloud",
+   "trigger": "Cloud phase",
+   "look_or_sound": "A soft stylised cloud mesh, dark underside in team ink",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "SpecialVisuals:163-165 (SmoothPlastic Ball puffs)"
+  },
+  {
+   "type": "Model",
+   "name": "Ability 2 (Z) item",
+   "trigger": "When Ability 2 ships",
+   "look_or_sound": "Depends on the chosen ability (e.g. Ink Dash: none; Patch Up: a heal canister)",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "reference/weapon_ideas/PLAN.md:129-145 (B1-B11 ideas)"
+  }
+ ],
+ "questions": [
+  "Special pacing for testers: keep the current flat 10 s cooldown (a one-shot Tidal Slam about every 11 s, bots included)? Or go back to a paint-charged gauge, or use a longer cooldown (e.g. 30-45 s)? Should bots use specials at the same rate as players?",
+  "Z slot in the tester build: keep \"Rain Cloud SOON\", hide it (plan D8 option C), or ship a real Ability 2 now (e.g. Ink Dash or Patch Up from weapon_ideas)? If it stays, can it be renamed, since Ink Tempest is already a rain cloud?",
+  "Plan D14 hid the Slide / Inspect / Reload hints. For testers, is it OK to add a Slide cap to the KeyBar, or a one-time controls card / tips line?",
+  "Should passives be ON for testers (WeaponTuning Enabled), or OFF so everyone plays with the same numbers during balance feedback?",
+  "Melee direction: keep the short gun-butt quick melee (2.6 studs, 3 hits)? Or give it RIVALS-style reach with a small lunge, or a 2-hit kill?",
+  "Should the Ink Tempest damage zone and the Tidal Slam landing spot be shown to enemies (counterplay), or stay hidden for surprise?"
+ ]
+}

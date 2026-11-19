@@ -1,0 +1,84 @@
+@@@OLD
+	  * the ink tank (TryConsumeInk / AddInk / MarkInkUse, refill by state from PlayerConfig.Ink,
+	    attribute updates quantised and throttled to NetworkConfig.InkAttributeInterval);
+@@@NEW
+	  * the ink tank (TryConsumeInk / AddInk / MarkInkUse, refill by state from PlayerConfig.Ink,
+	    attribute updates quantised and throttled to NetworkConfig.InkAttributeInterval);
+	    (2026-10-14, admin dashboard N1) Options.InfiniteInk(id) = true makes that tank infinite: spends succeed
+	    without taking ink, drains (negative AddInk) do nothing and Tick keeps it full;
+@@@END
+@@@OLD
+	Report: Reporter?,
+}
+@@@NEW
+	Report: Reporter?,
+	-- (2026-10-14, admin dashboard N1) true = this combatant's tank is infinite (CharacterService: the admin InfInk
+	-- power). nil = never (every spec store).
+	InfiniteInk: ((id: CombatantId) -> boolean)?,
+}
+@@@END
+@@@OLD
+	_validator: StateRequestValidator?,
+@@@NEW
+	_validator: StateRequestValidator?,
+	_infiniteInk: ((id: CombatantId) -> boolean)?, -- (2026-10-14, admin dashboard N1)
+@@@END
+@@@OLD
+		_validator = nil,
+@@@NEW
+		_validator = nil,
+		_infiniteInk = options.InfiniteInk,
+@@@END
+@@@OLD
+	local entry = self._entries[id]
+	if entry == nil or entry.Ink + INK_EPSILON < amount then
+		return false
+	end
+@@@NEW
+	local entry = self._entries[id]
+	-- (2026-10-14, admin dashboard N1) Infinite Ink: the spend succeeds and nothing is taken
+	local infinite = self._infiniteInk
+	if entry ~= nil and infinite ~= nil and infinite(id) then
+		return true
+	end
+	if entry == nil or entry.Ink + INK_EPSILON < amount then
+		return false
+	end
+@@@END
+@@@OLD
+	local entry = self._entries[id]
+	if entry ~= nil then
+		entry.Ink = math.clamp(entry.Ink + amount, 0, INK.Max)
+	end
+@@@NEW
+	local entry = self._entries[id]
+	if entry ~= nil then
+		-- (2026-10-14, admin dashboard N1) Infinite Ink: a drain (the magazines' top-up) takes nothing
+		local infinite = self._infiniteInk
+		if amount < 0 and infinite ~= nil and infinite(id) then
+			return
+		end
+		entry.Ink = math.clamp(entry.Ink + amount, 0, INK.Max)
+	end
+@@@END
+@@@OLD
+		if entry.Ink < INK.Max then
+			local rate = self:_refillRate(entry, now)
+			if rate > 0 then
+				entry.Ink = math.min(INK.Max, entry.Ink + rate * dt)
+			end
+		end
+@@@NEW
+		if entry.Ink < INK.Max then
+			-- (2026-10-14, admin dashboard N1) Infinite Ink: the tank is full again at once
+			local infinite = self._infiniteInk
+			if infinite ~= nil and infinite(entry.Combatant.Id) then
+				entry.Ink = INK.Max
+			else
+				local rate = self:_refillRate(entry, now)
+				if rate > 0 then
+					entry.Ink = math.min(INK.Max, entry.Ink + rate * dt)
+				end
+			end
+		end
+@@@END

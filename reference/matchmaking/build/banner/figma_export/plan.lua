@@ -1,0 +1,14 @@
+{
+{i=1,p=0,k="F",n="Banner",cx=959.8,cy=114.6,w=603.6,h=109.3},
+{i=2,p=1,k="F",n="OffsetShadow",cx=305.8,cy=59.2,w=595.6,h=100.3,bg={228,228,228,0.56}},
+{i=3,p=1,k="F",n="Panel",cx=298.3,cy=51.1,w=596.6,h=102.3,bg={3,9,25,0},clip=1},
+{i=4,p=3,k="L",n="Halftone",cx=298.3,cy=69.2,w=596.6,h=66.2,imgT=0.91,fill="16342a30:FILL",img="R1"},
+{i=5,p=3,k="L",n="Grain",cx=298.3,cy=51.1,w=596.6,h=102.3,imgT=0.92,fill="1d659dc6:SHEET",img="R2"},
+{i=6,p=3,k="F",n="TopEdge",cx=298.3,cy=1,w=596.6,h=2,bg={255,255,255,0.94}},
+{i=7,p=1,k="L",n="ModeIcon",img="R3",cx=65.5,cy=54,w=99,h=80},
+{i=8,p=1,k="T",n="Mode",cx=254.85,cy=37.4,w=250,h=42.7,ts=42.7,ax="L",t="1V1"},
+{i=9,p=1,k="T",n="Status",cx=262.85,cy=70.7,w=258,h=33.8,ts=33.8,ax="L",color={140,143,156,0},t="MATCHMAKING..."},
+{i=10,p=1,k="T",n="Timer",cx=460.55,cy=52.1,w=128,h=48.3,ts=48.3,ax="L",t="0:46"},
+{i=11,p=1,k="B",n="CancelBtn",cx=561,cy=51,w=50,h=50,grad={rot=90,keys={{0,245,59,48,0},{1,162,14,10,0}}},corner=5,clip=1},
+{i=12,p=11,k="T",n="Label",cx=25,cy=25,w=37.9,h=46.2,ts=46.2,t="X",tstroke={78,5,3,0.1,2},tshadow={0,2,0,0,0,0.55}}
+}

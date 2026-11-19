@@ -1,0 +1,54 @@
+{
+ "MissionsController": [
+  {
+   "old_string": "\t                                         Missions\" (QuestController.QuestEvents -> QuestToast; nothing is paid: D3)\n",
+   "new_string": "\t                                         Missions\" (QuestController.QuestEvents -> QuestToast; nothing is paid: D3);\n\t                                         (2026-11-05, the user: \"Hide it\") none while the Missions screen shows:\n\t                                         its CLAIM pop-up (M11) already says so (Inspect().Stats.BannersHidden)\n"
+  },
+  {
+   "old_string": "partial = { Fire, On, Now, Clock, Deployed, Banner } replaces the",
+   "new_string": "partial = { Fire, On, Now, Clock, Deployed, Banner, MissionsOpen } replaces the"
+  },
+  {
+   "old_string": "\tBanner: ((info: any) -> ())?, -- the Quest Completed banner for a finished daily\n",
+   "new_string": "\tBanner: ((info: any) -> ())?, -- the Quest Completed banner for a finished daily\n\tMissionsOpen: (() -> boolean)?, -- (2026-11-05) the Missions screen shows: no banner (its CLAIM pop-up says it)\n"
+  },
+  {
+   "old_string": "local function liveEnv(): Env\n",
+   "new_string": "-- (2026-11-05, the user: \"Hide it\") the Missions screen is showing (PassScreen enabled, its Missions frame visible, not\n-- the Shop's coming-soon): its CLAIM pop-up (M11) already says a daily is done, so no Quest Completed banner on top.\nlocal function liveMissionsOpen(): boolean\n\tlocal player = Players.LocalPlayer\n\tlocal playerGui = if player ~= nil then player:FindFirstChildOfClass(\"PlayerGui\") else nil\n\tlocal screen: any = if playerGui ~= nil then playerGui:FindFirstChild(\"PassScreen\") else nil\n\tif screen == nil or not screen:IsA(\"ScreenGui\") or screen.Enabled ~= true or screen:GetAttribute(\"Topic\") == \"Shop\" then\n\t\treturn false\n\tend\n\tlocal frame: any = screen:FindFirstChild(\"Missions\")\n\treturn frame ~= nil and frame:IsA(\"GuiObject\") and frame.Visible == true\nend\n\nlocal function liveEnv(): Env\n"
+  },
+  {
+   "old_string": "\t\tBanner = liveBanner,\n\t}\n",
+   "new_string": "\t\tBanner = liveBanner,\n\t\tMissionsOpen = liveMissionsOpen,\n\t}\n"
+  },
+  {
+   "old_string": "local stats = { Syncs = 0, Claims = 0, Resets = 0, Answers = 0, Banners = 0 }",
+   "new_string": "local stats = { Syncs = 0, Claims = 0, Resets = 0, Answers = 0, Banners = 0, BannersHidden = 0 }"
+  },
+  {
+   "old_string": "\tstats = { Syncs = 0, Claims = 0, Resets = 0, Answers = 0, Banners = 0 }",
+   "new_string": "\tstats = { Syncs = 0, Claims = 0, Resets = 0, Answers = 0, Banners = 0, BannersHidden = 0 }"
+  },
+  {
+   "old_string": "\t\tlocal banner = env.Banner\n\t\tif banner ~= nil then\n\t\t\tstats.Banners += 1\n",
+   "new_string": "\t\tlocal banner = env.Banner\n\t\tlocal open = env.MissionsOpen\n\t\tlocal okOpen, isOpen = false, false\n\t\tif open ~= nil then\n\t\t\tokOpen, isOpen = pcall(open)\n\t\tend\n\t\tif okOpen and isOpen == true then\n\t\t\tstats.BannersHidden += 1 -- (2026-11-05) the Missions screen shows: its CLAIM pop-up says it\n\t\telseif banner ~= nil then\n\t\t\tstats.Banners += 1\n"
+  }
+ ],
+ "MissionsController.spec": [
+  {
+   "old_string": "\tDeployed: boolean,\n\tConnections: { any },\n}",
+   "new_string": "\tDeployed: boolean,\n\tOpen: boolean, -- (2026-11-05) the Missions screen shows (MissionsOpen)\n\tConnections: { any },\n}"
+  },
+  {
+   "old_string": "Clock = 100, Deployed = false, Connections = {} }",
+   "new_string": "Clock = 100, Deployed = false, Open = false, Connections = {} }"
+  },
+  {
+   "old_string": "\t\t\ttable.insert(env.Banners, info)\n\t\tend,\n\t})\n",
+   "new_string": "\t\t\ttable.insert(env.Banners, info)\n\t\tend,\n\t\tMissionsOpen = function(): boolean\n\t\t\treturn env.Open\n\t\tend,\n\t})\n"
+  },
+  {
+   "old_string": "\tt.it(\"ClaimableCount = done and unclaimed daily + special rows + claimable tiers (the PASS badge)\", function()\n",
+   "new_string": "\tt.it(\"MissionComplete while the Missions screen shows: no banner (the CLAIM pop-up says it), Completed still fires\", function()\n\t\tlocal env = fake()\n\t\tlocal completed = {}\n\t\tlocal c = Controller.Completed:Connect(function(data: any)\n\t\t\ttable.insert(completed, data)\n\t\tend)\n\t\tenv.Open = true\n\t\tenv.Handlers.Notify({\n\t\t\tKind = \"MissionComplete\",\n\t\t\tText = \"Splat 15 enemies\",\n\t\t\tData = { Kind = \"Daily\", Slot = 1, Day = DAY, Title = \"SPLAT 15 ENEMIES\", Coins = 250, Gems = 10 },\n\t\t})\n\t\tt.expect(#completed).toBe(1)\n\t\tt.expect(#env.Banners).toBe(0)\n\t\tt.expect(Controller:Inspect().Stats.BannersHidden).toBe(1)\n\t\tenv.Open = false\n\t\tenv.Handlers.Notify({\n\t\t\tKind = \"MissionComplete\",\n\t\t\tText = \"Ink 1,000p of turf\",\n\t\t\tData = { Kind = \"Daily\", Slot = 2, Day = DAY, Title = \"INK 1,000P OF TURF\", Coins = 250, Gems = 10 },\n\t\t})\n\t\tt.expect(#completed).toBe(2)\n\t\tt.expect(#env.Banners).toBe(1)\n\t\tt.expect(env.Banners[1].Key).toBe(\"Mission:20761:2\")\n\t\tc:Disconnect()\n\t\tdone(env)\n\tend)\n\n\tt.it(\"ClaimableCount = done and unclaimed daily + special rows + claimable tiers (the PASS badge)\", function()\n"
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+--- received/HudOverlays.spec.lua	2026-10-08 21:23:08
++++ new/HudOverlays.spec.lua	2026-10-08 21:25:25
+@@ -83,24 +83,57 @@
+ 			t.expect(DamageArcModel.keyOf(7, Vector3.zero)).toBe("c7")
+ 		end)
+ 
+-		t.it("fades in, holds longer for stronger hits, fades out; a new hit refreshes it", function()
++		t.it("fades in, holds longer for stronger hits, stays on screen dimmed, fades out; a new hit refreshes it", function()
+ 			local model = DamageArcModel.new()
+ 			local weak = model:Add(1, Vector3.new(0, 0, -5), RED, 20, 0)
+ 			local strong = model:Add(2, Vector3.new(5, 0, 0), RED, 150, 0)
+ 			t.expect(DamageArcModel.alpha(weak, 0)).toBe(0)
+ 			t.expect(DamageArcModel.alpha(weak, DamageArcModel.FadeIn)).toBe(1)
+-			local weakEnd = DamageArcModel.holdOf(weak) + DamageArcModel.Fade
+-			local strongEnd = DamageArcModel.holdOf(strong) + DamageArcModel.Fade
+-			t.expect(strongEnd > weakEnd).toBe(true)
+-			t.expect(DamageArcModel.alpha(weak, DamageArcModel.holdOf(weak) + DamageArcModel.Fade / 2)).toBeCloseTo(0.5, 1e-6)
++			-- full strength for the hold (longer for stronger hits), then it settles to the linger strength
++			t.expect(DamageArcModel.holdOf(strong) > DamageArcModel.holdOf(weak)).toBe(true)
++			t.expect(DamageArcModel.alpha(weak, DamageArcModel.holdOf(weak))).toBe(1)
++			t.expect(DamageArcModel.alpha(strong, DamageArcModel.holdOf(weak) + 0.01)).toBe(1)
++			local settled = DamageArcModel.holdOf(weak) + DamageArcModel.Settle
++			t.expect(DamageArcModel.alpha(weak, settled)).toBeCloseTo(DamageArcModel.LingerAlpha, 1e-6)
++			t.expect(DamageArcModel.LingerAlpha >= 0.7).toBe(true) -- clearly on screen
++			-- (user request 2026-10-08) it stays on screen until Linger s after the latest hit, then fades out
++			t.expect(DamageArcModel.Linger >= 5).toBe(true)
++			t.expect(DamageArcModel.alpha(weak, DamageArcModel.Linger)).toBeCloseTo(DamageArcModel.LingerAlpha, 1e-6)
++			t.expect(DamageArcModel.alpha(weak, DamageArcModel.Linger + DamageArcModel.Fade / 2)).toBeCloseTo(DamageArcModel.LingerAlpha / 2, 1e-6)
++			model:Step(DamageArcModel.Linger - 0.01)
++			t.expect(#model:GetArcs()).toBe(2) -- both still on screen
++			model:Add(2, Vector3.new(5, 0, 0), RED, 10, 3) -- the strong one's attacker hits again
++			local weakEnd = DamageArcModel.Linger + DamageArcModel.Fade
+ 			model:Step(weakEnd + 0.01)
+-			t.expect(#model:GetArcs()).toBe(1) -- the weak one is gone, the strong one holds
+-			model:Add(2, Vector3.new(5, 0, 0), RED, 10, weakEnd + 0.02) -- refreshed
+-			t.expect(DamageArcModel.alpha(strong, weakEnd + 0.5)).toBe(1)
++			t.expect(#model:GetArcs()).toBe(1) -- the weak one is gone, the refreshed one stays
++			t.expect(DamageArcModel.alpha(strong, 3.2)).toBe(1) -- back to full strength after the new hit
+ 			model:Step(1000)
+ 			t.expect(#model:GetArcs()).toBe(0)
+ 		end)
+ 
++		t.it("follows its attacker for Track s after the latest hit; their splat (End) fades it out", function()
++			local model = DamageArcModel.new()
++			local arc = model:Add(3, Vector3.new(0, 0, -10), RED, 40, 0)
++			t.expect(DamageArcModel.tracking(arc, 1)).toBe(true)
++			t.expect(DamageArcModel.tracking(arc, DamageArcModel.Track + 0.01)).toBe(false)
++			local splash = model:Add(nil, Vector3.new(4, 0, 4), RED, 40, 0)
++			t.expect(DamageArcModel.tracking(splash, 0.5)).toBe(false) -- no attacker to follow
++			-- the attacker splatted at 2 s: their arc fades out over GoneFade (the splash's stays)
++			model:End(3, 2)
++			t.expect(DamageArcModel.tracking(arc, 2)).toBe(false)
++			t.expect(DamageArcModel.alpha(arc, 2)).toBeCloseTo(DamageArcModel.LingerAlpha, 1e-6)
++			t.expect(DamageArcModel.alpha(arc, 2 + DamageArcModel.GoneFade / 2)).toBeCloseTo(DamageArcModel.LingerAlpha / 2, 1e-6)
++			model:Step(2 + DamageArcModel.GoneFade + 0.01)
++			t.expect(#model:GetArcs()).toBe(1)
++			t.expect(model:GetArcs()[1]).toBe(splash)
++			-- a hit after End (a shot already on its way, or back from a respawn): it shows again
++			local back = model:Add(5, Vector3.new(0, 0, -10), RED, 40, 10)
++			model:End(5, 11)
++			model:Add(5, Vector3.new(0, 0, -10), RED, 40, 11.1)
++			t.expect(back.EndedAt).toBeNil()
++			t.expect(DamageArcModel.alpha(back, 11.2)).toBe(1)
++		end)
++
+ 		t.it("keeps at most Max arcs: the one closest to fading out makes room", function()
+ 			local model = DamageArcModel.new()
+ 			for id = 1, DamageArcModel.Max do

@@ -1,0 +1,26 @@
+[
+ {
+  "old_string": "-- template); the parked templates keep today's behaviour.\n",
+  "new_string": "-- template); the parked templates keep today's behaviour.\n-- (2026-10-21, FinalGameplayHUD; reference/final_gameplay_hud/build/specs/CHANGES.md) on a Design = \"Final\" template\n-- HudCallouts:TeamCallout shows nothing (the announcement plate shows the CTF flag lines; Hud/FinalAnnounce covers\n-- that), so the two team call-out cases run on the parked Drafts.GameplayHUDScreen_TrythisCards once Final is live.\n"
+ },
+ {
+  "old_string": "\treturn nil, \"no GameplayHUDNew template yet (GameplayHUDScreen, Drafts.GameplayHUDScreen_HUDNew, Drafts.GameplayHUDNewScreen_Import)\"\nend\n",
+  "new_string": "\treturn nil, \"no GameplayHUDNew template yet (GameplayHUDScreen, Drafts.GameplayHUDScreen_HUDNew, Drafts.GameplayHUDNewScreen_Import)\"\nend\n\n-- (2026-10-21, FinalGameplayHUD) The new HUD with team call-outs: hudNewTemplate's, unless that is the Final template\n-- (TeamCallout shows nothing there), then the parked Drafts.GameplayHUDScreen_TrythisCards.\nlocal function teamCalloutTemplate(): (ScreenGui?, string)\n\tlocal template, why = hudNewTemplate()\n\tif template == nil or template:GetAttribute(\"Design\") ~= \"Final\" then\n\t\treturn template, why\n\tend\n\tlocal folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)\n\tlocal drafts = if folder ~= nil then folder:FindFirstChild(\"Drafts\") else nil\n\tlocal parked = if drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_TrythisCards\") else nil\n\tif parked ~= nil and parked:IsA(\"ScreenGui\") and parked:GetAttribute(\"Design\") == \"Trythis\" then\n\t\treturn parked, \"Drafts.GameplayHUDScreen_TrythisCards\"\n\tend\n\treturn nil, \"the live HUD is the Final template (no team call-outs) and Drafts.GameplayHUDScreen_TrythisCards is missing\"\nend\n"
+ },
+ {
+  "old_string": "\tlocal newTemplate, newWhy = hudNewTemplate()\n\tlocal itNew: (string, () -> ()) -> () = if newTemplate ~= nil\n\t\tthen t.it\n\t\telse function(name: string, _body: () -> ())\n\t\t\tt.skip(name .. \" [skipped: \" .. newWhy .. \"]\", function() end)\n\t\tend\n",
+  "new_string": "\tlocal newTemplate, newWhy = hudNewTemplate()\n\tlocal itNew: (string, () -> ()) -> () = if newTemplate ~= nil\n\t\tthen t.it\n\t\telse function(name: string, _body: () -> ())\n\t\t\tt.skip(name .. \" [skipped: \" .. newWhy .. \"]\", function() end)\n\t\tend\n\t-- (2026-10-21) the team call-out cases: a template whose call-out takes team words (teamCalloutTemplate)\n\tlocal calloutTemplate, calloutWhy = teamCalloutTemplate()\n\tlocal itCallout: (string, () -> ()) -> () = if calloutTemplate ~= nil\n\t\tthen t.it\n\t\telse function(name: string, _body: () -> ())\n\t\t\tt.skip(name .. \" [skipped: \" .. calloutWhy .. \"]\", function() end)\n\t\tend\n"
+ },
+ {
+  "old_string": "\tlocal function newCopy(host: Instance): (ScreenGui, Instance)\n\t\tlocal gui = ScreenCloner.CloneScreen(newTemplate :: ScreenGui, host)\n",
+  "new_string": "\tlocal function newCopy(host: Instance, source: ScreenGui?): (ScreenGui, Instance)\n\t\tlocal gui = ScreenCloner.CloneScreen((source or newTemplate) :: ScreenGui, host) -- (2026-10-21) source: another template\n"
+ },
+ {
+  "old_string": "\t\titNew(\"TeamCallout: 'Magenta' stamps in its ink over a slime blob, 'Took Your Flag!' slides in 70 px; one centred line; 2.6 s, then it drips away\", function()\n\t\t\tlocal host = Instance.new(\"Folder\")\n\t\t\tlocal _, root = newCopy(host)\n",
+  "new_string": "\t\titCallout(\"TeamCallout: 'Magenta' stamps in its ink over a slime blob, 'Took Your Flag!' slides in 70 px; one centred line; 2.6 s, then it drips away\", function()\n\t\t\tlocal host = Instance.new(\"Folder\")\n\t\t\tlocal _, root = newCopy(host, calloutTemplate)\n"
+ },
+ {
+  "old_string": "\t\titNew(\"the other call-outs show in Rest alone, centred, without the blob: '1 Minute Left!', QUEST COMPLETE!\", function()\n\t\t\tlocal host = Instance.new(\"Folder\")\n\t\t\tlocal _, root = newCopy(host)\n",
+  "new_string": "\t\titCallout(\"the other call-outs show in Rest alone, centred, without the blob: '1 Minute Left!', QUEST COMPLETE!\", function()\n\t\t\tlocal host = Instance.new(\"Folder\")\n\t\t\tlocal _, root = newCopy(host, calloutTemplate)\n"
+ }
+]

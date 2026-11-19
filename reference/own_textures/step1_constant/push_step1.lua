@@ -1,0 +1,73 @@
+--!strict
+-- own-textures push (round 8, audit shared#41): ShotVfxConfig gets the OWN_TEXTURES switch (false = today's look). Edit, under .studio_lock.
+local function sum(s: string): number
+	local h = 0
+	for i = 1, #s do
+		h = (h * 31 + string.byte(s, i)) % 4294967296
+	end
+	return h
+end
+local function once(s: string, old: string, new: string): string
+	local i, j = string.find(s, old, 1, true)
+	assert(i ~= nil and j ~= nil, "anchor missing: " .. string.sub(old, 1, 60))
+	assert(string.find(s, old, j + 1, true) == nil, "anchor matches twice: " .. string.sub(old, 1, 60))
+	return string.sub(s, 1, i - 1) .. new .. string.sub(s, j + 1)
+end
+
+local SES = game:GetService("ScriptEditorService")
+local target = game:GetService("ReplicatedStorage").Shared.Config.ShotVfxConfig
+local FROM, TO = 4040209759, 4160305808
+local live = target.Source
+local h = sum(live)
+if h == TO then
+	return "push: already done (" .. h .. ")"
+end
+assert(h == FROM, "push: ShotVfxConfig is " .. h .. ", expected " .. FROM .. " (someone changed it: re-read first)")
+local out = live
+out = once(out, [=[
+local SPLAT_FLIPBOOK = "rbxassetid://92734552606620"
+local SWIRL_FLIPBOOK = "rbxassetid://125371106485273" -- 4x4 swirl ring "Meh32" (purpl3_dev)
+local SPECS_FLIPBOOK = "rbxassetid://13332328212" -- 4x4 spinning disc "3d coin" (PrimeVoxel)
+local SHARD_DROP = "rbxassetid://8271975883" -- teardrop "ShardDrop" (Yuruzuu)
+]=], [=[
+local SPLAT_FLIPBOOK = "rbxassetid://92734552606620"
+-- (round 8, 2026-11-14, audit shared #41) the swirl ring, the specks and the teardrops below were other creators'
+-- images. The game has its OWN replacements, original art drawn for it with the same frame layout, size, fade and
+-- grey (reference/own_textures). OWN_TEXTURES false = the other creators' images (the look until the user picks),
+-- true = the game's own.
+local OWN_TEXTURES = false
+local PACK_TEXTURES = {
+	Swirl = "rbxassetid://125371106485273", -- 4x4 swirl ring "Meh32" (purpl3_dev)
+	Specs = "rbxassetid://13332328212", -- 4x4 spinning disc "3d coin" (PrimeVoxel)
+	Drop = "rbxassetid://8271975883", -- teardrop "ShardDrop" (Yuruzuu)
+}
+local OWN_IMAGES = {
+	Swirl = "rbxassetid://95788227612519", -- 4x4 swirling ink ring that breaks up (own_textures/art/ink_swirl.png)
+	Specs = "rbxassetid://137879478941844", -- 4x4 spinning ink disc (ink_glint.png; the specks show frame 1)
+	Drop = "rbxassetid://105343743930105", -- teardrop (ink_drop.png)
+}
+local TEXTURES = if OWN_TEXTURES then OWN_IMAGES else PACK_TEXTURES
+local SWIRL_FLIPBOOK = TEXTURES.Swirl
+local SPECS_FLIPBOOK = TEXTURES.Specs
+local SHARD_DROP = TEXTURES.Drop
+]=])
+out = once(out, [=[
+	} :: { [string]: FallbackSpec },
+
+]=], [=[
+	} :: { [string]: FallbackSpec },
+
+	-- (round 8, audit shared #41) the images that draw the swirl ring, the specks and the teardrops (OWN_TEXTURES at
+	-- the top of this file): Pack = the other creators' images, Own = the game's own replacements.
+	OwnTextures = { Enabled = OWN_TEXTURES, Pack = PACK_TEXTURES, Own = OWN_IMAGES },
+
+]=])
+assert(sum(out) == TO, "push: result " .. sum(out) .. " ~= " .. TO)
+local fn, err = loadstring(out)
+assert(fn ~= nil, "push: does not compile: " .. tostring(err))
+SES:UpdateSourceAsync(target, function()
+	return out
+end)
+assert(sum(target.Source) == TO, "push: write did not land")
+
+return "push: ShotVfxConfig " .. FROM .. " -> " .. sum(target.Source) .. " (" .. #target.Source .. " B)"

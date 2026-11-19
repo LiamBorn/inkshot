@@ -1,0 +1,25 @@
+--- before/PlayerConfig.lua	2026-10-11 20:44:42
++++ after/PlayerConfig.lua	2026-10-11 21:05:57
+@@ -319,13 +319,17 @@
+ 		CharacterTimeout = 10, -- seconds to wait for a character SpawnCharacter delivers asynchronously
+ 		BarrierFloorOffset = 4, -- the enemy spawn barrier acts above (pad top - this) (INKWAVE pad.y - 1 m)
+ 		-- RESPAWN NOW on the splatted screen (UIController MatchHud SplattedScreen -> RequestRespawnNow ->
+-		-- MatchService RespawnNowRules): a splatted player may skip the rest of the respawn timer once MinDelay
+-		-- seconds have passed since the splat, unless less than MinRemaining seconds are left anyway. The
+-		-- button turns green exactly then (the client reads the same value). (Chat 40, user 2026-10-04: usable
+-		-- with 2-3 s left of the wave H modes' 5 s timer -> from 2.5 s after the splat.)
++		-- MatchService RespawnNowRules). (2026-10-11, user request: "it should auto respawn you when you didn't click
++		-- respawn after the timer reached 0 seconds ... after 5 seconds") The respawn delay (the mode's
++		-- RespawnRules.Delay, else Time) is the death screen's countdown: when it reaches 0 the button turns ready and
++		-- the server allows the request from exactly then (the record's RespawnReadyAt). A PLAYER who does not press it
++		-- is respawned automatically AutoGrace seconds later (RespawnAt = RespawnReadyAt + AutoGrace; RespawnService
++		-- Adapter.autoGrace); bots, and everyone while Enabled is false, respawn at the ready time. A request with at
++		-- most MinRemaining seconds left before the automatic respawn is refused (it happens anyway). (Chat 40's early
++		-- window, usable from MinDelay = 2.5 s into the 5 s timer, is gone: the countdown now ends when you may go.)
+ 		RespawnNow = {
+ 			Enabled = true,
+-			MinDelay = 2.5,
++			AutoGrace = 5,
+ 			MinRemaining = 0.3,
+ 		},
+ 		-- (Chat 46, user report 2026-10-04: a friend who had just joined fell into the sea right after deploying.)

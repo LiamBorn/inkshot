@@ -1,0 +1,45 @@
+@@@OLD
+	quantised, so clients rasterise the same record (no grid divergence). BaseFieldConfig.Paint.Enabled.
+@@@NEW
+	quantised, so clients rasterise the same record (no grid divergence). BaseFieldConfig.Paint.Enabled.
+	(2026-10-14, admin dashboard N9; reference/admin_dashboard/PLAN.md §5.2) Big Ink: before the base clip, a painter
+	(source.CombatantId) with the admin BigInk power paints twice the radius (a Stripe's width too), capped at
+	PaintConfig.MaxSplatRadius so the record still quantises. Without the power: one lookup, the same spec.
+@@@END
+@@@OLD
+local TurfGridService = require(script.Parent.TurfGridService)
+@@@NEW
+local TurfGridService = require(script.Parent.TurfGridService)
+local Powers = require(script.Parent.AdminService.Powers) -- (2026-10-14, admin dashboard N9) pure: requires only Players
+@@@END
+@@@OLD
+--[[
+	(2026-10-11, base forcefields) `spec` with the base zones of other teams out of its reach (BaseFields.clipSplat).
+@@@NEW
+--[[
+	(2026-10-14, admin dashboard N9) Big Ink: `spec` at BIG_INK_SCALE x its radius when the painter has the admin BigInk
+	power (a Stripe's Radius is its half width: the band widens; an explicit Length stays). Capped at
+	PaintConfig.MaxSplatRadius (the codec stores Radius x 32 in 16 bits). A copy: the caller's spec is never changed.
+]]
+local BIG_INK_SCALE = 2
+local function bigInk(source: PaintSource, spec: SplatSpec): SplatSpec
+	local combatantId = source.CombatantId
+	if combatantId == nil or not Powers.Has(combatantId, "BigInk") then
+		return spec
+	end
+	local scaled = table.clone(spec)
+	scaled.Radius = math.min(spec.Radius * BIG_INK_SCALE, PaintConfig.MaxSplatRadius)
+	return scaled
+end
+
+--[[
+	(2026-10-11, base forcefields) `spec` with the base zones of other teams out of its reach (BaseFields.clipSplat).
+@@@END
+@@@OLD
+	validate(source, spec)
+	-- (2026-10-11, base forcefields) another team's ink never reaches into a base
+@@@NEW
+	validate(source, spec)
+	spec = bigInk(source, spec) -- (2026-10-14, admin dashboard N9) Big Ink, before the base clip (the fields still win)
+	-- (2026-10-11, base forcefields) another team's ink never reaches into a base
+@@@END

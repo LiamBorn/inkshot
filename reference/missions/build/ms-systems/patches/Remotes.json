@@ -1,0 +1,6 @@
+[
+  {
+    "old": "\tRequestUseItem         = c2s(\"UseItemRequest\", \"ConsumableService\", 3, 1, \"Inventory USE: use one consumable (boost / quest reroll); answered on Notify UseItemResult.\"),\n",
+    "new": "\tRequestUseItem         = c2s(\"UseItemRequest\", \"ConsumableService\", 3, 1, \"Inventory USE: use one consumable (boost / quest reroll); answered on Notify UseItemResult.\"),\n\t-- (2026-11-04, Missions build, ms-systems; reference/missions/build/CONTRACT.md §4) MissionsService: CLAIM a done daily / special\n\t-- mission or a reached season-track tier (answered on Notify MissionClaimResult) and the daily RESET (answered on Notify\n\t-- MissionsResetResult); the server checks everything and pays in one profile write.\n\tRequestClaimMission    = c2s(\"ClaimMissionRequest\", \"MissionsService\", 8, 4, \"Missions CLAIM: Kind Daily | Special | Tier and its Slot; MissionsService checks it is done and unclaimed, then pays coins / gems / track XP / the tier's item in one profile write; answered on Notify MissionClaimResult.\"),\n\tRequestMissionsReset   = c2s(\"MissionsResetRequest\", \"MissionsService\", 2, 0.5, \"Missions RESET (after SURE?): redraws today's unfinished, unclaimed daily challenges once a UTC day; Day = the UTC day the client's view shows (another day is refused); answered on Notify MissionsResetResult.\"),\n"
+  }
+]

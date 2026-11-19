@@ -1,0 +1,55 @@
+--- before/Adapter.lua	2026-10-11 20:44:42
++++ after/Adapter.lua	2026-10-11 21:05:57
+@@ -15,6 +15,9 @@
+ 	* (Chat 46) PrepareSpawn: a player's spawn first gets the spawn area to its client (ClientArea: the map hold
+ 	  — skipped when the spawn replaces a living character — then RequestStreamAroundAsync, bounded); bots and an
+ 	  Adapter built without a ClientArea skip it.
++	* (2026-10-11, respawn grace) AutoGrace: a PLAYER's automatic respawn comes PlayerConfig.Respawn.RespawnNow.AutoGrace
++	  seconds after the ready time (the death screen's countdown; they may press RESPAWN NOW from then); bots get 0
++	  (Adapter.autoGrace).
+ 	Owner: Chat 08 (PrepareSpawn: Chat 46).
+ ]]
+ 
+@@ -85,6 +88,22 @@
+ 	return PlayerConfig.Respawn.SpawnProtection
+ end
+ 
++--[[
++	(2026-10-11, respawn grace) Seconds a combatant's automatic respawn waits after its ready time: a player gets
++	`config.AutoGrace` (PlayerConfig.Respawn.RespawnNow) while RESPAWN NOW is on, since they can press it from the
++	ready time; bots never (they don't press it); 0 for a missing or bad value.
++]]
++function Adapter.autoGrace(config: any, isPlayer: boolean): number
++	if not isPlayer or type(config) ~= "table" or config.Enabled ~= true then
++		return 0
++	end
++	local seconds = config.AutoGrace
++	if type(seconds) ~= "number" or seconds ~= seconds or seconds <= 0 or seconds == math.huge then
++		return 0
++	end
++	return seconds
++end
++
+ -- The CFrame CharacterService pivots the root to, for a spawn whose FEET point is `feet`.
+ function Adapter.rootCFrame(feet: CFrame): CFrame
+ 	return feet + Vector3.new(0, CharacterRig.GetFeetOffset(), 0)
+@@ -144,6 +163,11 @@
+ 				area:Prepare(player, feet.Position, replacing)
+ 			end
+ 		end,
++		-- (2026-10-11, respawn grace) players wait AutoGrace after the ready time (RESPAWN NOW), bots don't
++		AutoGrace = function(id: CombatantId): number
++			local combatant = characters:GetCombatant(id)
++			return Adapter.autoGrace(PlayerConfig.Respawn.RespawnNow, combatant ~= nil and combatant.Player ~= nil)
++		end,
+ 
+ 		Eliminated = requireSignal(services.DamageService, "DamageService", "Eliminated"),
+ 
+@@ -168,6 +192,7 @@
+ 	GetSpawnCFrame = true,
+ 	GetSpawnProtection = true,
+ 	PrepareSpawn = true,
++	AutoGrace = true, -- (2026-10-11)
+ 	Eliminated = true,
+ 	Logger = true,
+ })

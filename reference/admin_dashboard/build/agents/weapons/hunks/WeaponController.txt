@@ -1,0 +1,96 @@
+@@@OLD
+	Owner: Chat 07 (wave H slots / magazines: Chat 32).
+@@@NEW
+	Admin powers (2026-10-14, admin dashboard; reference/admin_dashboard/PLAN.md §5.2 N1 / N2 / N11; the pure child
+	AdminTuning reads the LocalPlayer attributes AdminInfInk / AdminFireRate): with AdminInfInk the predicted ink is full
+	and spends nothing, magazines stay loaded and no reload is predicted (ArsenalPredictor SetInfinite / KeepFull);
+	AdminFireRate rebuilds the weapon with its cadence / rate (AdminTuning.applyFireRate); every combatant record's
+	AdminBlast (WeaponService.AdminBlast, the Explosive power) plays the Ink RPG's fireball + "RocketBoom" there.
+	Owner: Chat 07 (wave H slots / magazines: Chat 32).
+@@@END
+@@@OLD
+local TriggerGate = require(script.TriggerGate)
+@@@NEW
+local TriggerGate = require(script.TriggerGate)
+local AdminTuning = require(script.AdminTuning) -- (2026-10-14, admin dashboard) AdminInfInk / AdminFireRate / AdminBlast
+@@@END
+@@@OLD
+local arsenal = ArsenalPredictor.new()
+@@@NEW
+local arsenal = ArsenalPredictor.new()
+-- (2026-10-14, admin dashboard N1) the AdminInfInk power: magazines stay loaded, no reload is predicted
+arsenal:SetInfinite(function(): boolean
+	return AdminTuning.infiniteInk(localPlayer)
+end)
+@@@END
+@@@OLD
+	GetInk = function(): number
+		return ink:Get(localPlayer:GetNetworkPing())
+	end,
+	SpendInk = function(amount: number)
+		ink:Spend(amount)
+	end,
+@@@NEW
+	GetInk = function(): number
+		-- (2026-10-14, admin dashboard N1) AdminInfInk: the tank reads full
+		return AdminTuning.ink(ink:Get(localPlayer:GetNetworkPing()), localPlayer)
+	end,
+	SpendInk = function(amount: number)
+		if AdminTuning.infiniteInk(localPlayer) then
+			return -- (2026-10-14, admin dashboard N1) AdminInfInk: the server takes nothing either
+		end
+		ink:Spend(amount)
+	end,
+@@@END
+@@@OLD
+	if id == weaponId and WeaponTuning.encode(passives) == weaponPassives then
+		return
+	end
+	weaponPassives = WeaponTuning.encode(passives)
+@@@NEW
+	-- (2026-10-14, admin dashboard N11) the admin fire rate rebuilds the weapon too (its key part is "" at 1x)
+	local fireRate = AdminTuning.fireRate(localPlayer)
+	local tuningKey = WeaponTuning.encode(passives) .. AdminTuning.key(fireRate)
+	if id == weaponId and tuningKey == weaponPassives then
+		return
+	end
+	weaponPassives = tuningKey
+@@@END
+@@@OLD
+		definition = WeaponTuning.resolve(id, passives)
+	end
+@@@NEW
+		definition = WeaponTuning.resolve(id, passives)
+	end
+	if definition ~= nil and fireRate ~= 1 then
+		definition = AdminTuning.applyFireRate(definition, fireRate) -- (2026-10-14, admin dashboard N11)
+	end
+@@@END
+@@@OLD
+local function stepArsenal()
+	local state = arsenal:Get()
+	if state == nil then
+		return
+	end
+@@@NEW
+local function stepArsenal()
+	local state = arsenal:Get()
+	if state == nil then
+		return
+	end
+	-- (2026-10-14, admin dashboard N1) AdminInfInk: the gun in hand stays loaded, no reload runs or waits
+	if arsenal:KeepFull() then
+		pendingAutoReload = nil
+	end
+@@@END
+@@@OLD
+	maid:Add(Net.Client.On("AimSnapshots", onAimSnapshots))
+@@@NEW
+	maid:Add(Net.Client.On("AimSnapshots", onAimSnapshots))
+	-- (2026-10-14, admin dashboard N2) the Explosive power's blasts (WeaponService.AdminBlast): the Ink RPG's fireball
+	maid:Add(AdminTuning.watchBlasts(function(record: Instance, position: Vector3)
+		local color = ownerColor(record:GetAttribute(ATTRIBUTES.PaintOwnerId))
+		pcall(ProjectileRenderer.PlayExplosion, ProjectileRenderer, position, color, AdminTuning.BlastFxRadius)
+		pcall(AudioController.Play, AudioController, "RocketBoom", position)
+	end))
+@@@END

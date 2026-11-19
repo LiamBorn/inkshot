@@ -1,0 +1,25 @@
+--- before/spec_InputCamera.InputProcessor.lua	2026-10-11 20:44:41
++++ after/spec_InputCamera.InputProcessor.lua	2026-10-11 21:07:40
+@@ -257,6 +257,13 @@
+ 				"SuperJump2",
+ 				"SuperJump3",
+ 				"SuperJump4",
++				-- (2026-10-11) the map pins every teammate: keys 5-9 too (keyboard only), and the base on 0 / d-pad down
++				"SuperJump5",
++				"SuperJump6",
++				"SuperJump7",
++				"SuperJump8",
++				"SuperJump9",
++				"SuperJump0",
+ 				-- wave H (Chat 32): weapon slots and reload
+ 				"Slot1",
+ 				"Slot2",
+@@ -365,7 +372,7 @@
+ 			t.expect(withoutDeviceEvents(events)).toEqual({ "+Slot1", "-Slot1" })
+ 			processor:SetContext("Map", 1)
+ 			pad(processor, Enum.KeyCode.DPadDown, true, 1)
+-			t.expect(withoutDeviceEvents(events)).toEqual({ "+Slot1", "-Slot1", "+SuperJump4" })
++			t.expect(withoutDeviceEvents(events)).toEqual({ "+Slot1", "-Slot1", "+SuperJump0" }) -- (2026-10-11) the base
+ 		end)
+ 
+ 		t.it("Menu releases held actions; returning re-presses Hold actions but never Press actions", function()

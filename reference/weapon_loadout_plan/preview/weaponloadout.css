@@ -1,0 +1,63 @@
+/* WEAPONS (Weapon Loadout) preview: the user's Figma frame "Teleporting" 2214:919 on the NewInkShot page, drawn the way
+   Roblox will draw it: the frame's art as exported pictures (art/*.png, cropped from frame-aligned Figma exports), the text
+   live in Luckiest Guy (Enum.Font.LuckiestGuy) and FredokaOne (what the importer makes of Fredoka). Every motion is a
+   K.val read by a render callback (kit.css turns CSS transitions off), so a recorded frame is a pure function of time. */
+@font-face { font-family: "LuckiestGuy"; src: url("../kit/fonts/LuckiestGuy-Regular.ttf"); }
+@font-face { font-family: "MontserratX"; font-weight: 800; src: url("../kit/fonts/Montserrat-Bold.ttf"); }
+
+.wl-screen { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.wl-abs { position: absolute; left: 0; top: 0; }
+.wl-grp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.wl-img { position: absolute; display: block; pointer-events: none; user-select: none; max-width: none; }
+.wl-fit { object-fit: contain; }
+.wl-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.wl-scrim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(6, 6, 26, .22); }
+.wl-txt { position: absolute; font-family: "LuckiestGuy"; white-space: nowrap; line-height: 1; color: #fff; }
+.wl-txt.c { text-align: center; }
+.wl-txt.r { text-align: right; }
+.wl-fred { font-family: "FredokaOne"; }
+.wl-clip { position: absolute; overflow: hidden; }
+.wl-panel { position: absolute; background: rgba(6, 6, 26, .47); }
+.wl-tex { position: absolute; pointer-events: none; background: url(art/tex/tex_corner_halftone_white.png) 0 0 / 100% 100% no-repeat; opacity: .09; }
+.wl-dash { position: absolute; background: rgba(138, 140, 166, .55); }
+.wl-tab { position: absolute; border-radius: 5px; }
+.wl-tile { position: absolute; background: linear-gradient(#fcfcfc, #c8c8cb); }
+.wl-strip { position: absolute; background: #fff; }
+.wl-card { position: absolute; }
+.wl-shine { position: absolute; left: 0; top: 0; right: 0; height: 2px; background: rgba(255, 255, 255, .22); }
+.wl-band { position: absolute; background: rgba(0, 0, 0, .12); }
+.wl-art { position: absolute; object-fit: contain; mix-blend-mode: multiply; opacity: .55; }
+.wl-tint { position: absolute; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.wl-ring { position: absolute; pointer-events: none; }
+.wl-hl { position: absolute; pointer-events: none; background: #fff; }
+/* the Map Voting voter splat (your corner splats), tinted through its mask */
+.wl-splat { position: absolute; pointer-events: none; background: #49f365;
+  -webkit-mask: url(art/tex/splat_vote.png) center / 100% 100% no-repeat; mask: url(art/tex/splat_vote.png) center / 100% 100% no-repeat; }
+/* the game's InkSplat art (white splats) tinted through a mask, and its droplets */
+.wl-ink { position: absolute; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.wl-drop { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+.wl-focus { position: absolute; border: 4px solid #fff; border-radius: 10px; pointer-events: none;
+  box-shadow: 0 0 20px rgba(255, 255, 255, .85), inset 0 0 10px rgba(255, 255, 255, .35); }
+.wl-glyph { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-family: "Builder Sans"; font-weight: 800; color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+.wl-glyph.sq { border-radius: 8px; }
+.wl-pill { position: absolute; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 999px;
+  font-family: "LuckiestGuy"; line-height: 1; white-space: nowrap; }
+.wl-toast { position: absolute; display: flex; align-items: center; justify-content: center; font-family: "LuckiestGuy"; line-height: 1;
+  white-space: nowrap; color: #fff; background: rgba(6, 6, 26, .86); border: 3px solid #fff; border-radius: 12px; }
+.wl-bubble { position: absolute; display: flex; align-items: center; justify-content: center; font-family: "LuckiestGuy"; line-height: 1;
+  white-space: nowrap; color: #05050c; background: #fff; border-radius: 10px; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+.wl-device { position: absolute; background: #0a0a0d; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 0 0 3px #2b2c33; }
+.wl-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #0b0d13 75%); }
+.wl-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 22px; letter-spacing: .08em; color: #8a93a8; text-transform: uppercase; }
+.wl-safe { position: absolute; border: 3px dashed rgba(255, 220, 90, .9); pointer-events: none; }
+.wl-coins { position: absolute; display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 14px 0 8px; border-radius: 10px;
+  background: rgba(14, 14, 18, .9); font-family: "LuckiestGuy"; font-size: 34px; color: #fff; line-height: 1; white-space: nowrap; }
+.wl-coin { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffe27a, #f4a614 62%, #b86d05);
+  box-shadow: inset 0 0 0 3px #ffd23f; }
+.wl-minus { position: absolute; font-family: "LuckiestGuy"; color: #ffd23f; white-space: nowrap; line-height: 1; pointer-events: none;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+
+/* demo chrome: captions above the info panel's title card, clear of the list and the stats */
+#caption { left: 560px; width: 800px; top: 186px; bottom: auto; max-width: none; text-align: center; background: rgba(8, 10, 16, .86); }
+#tag { left: 280px; top: 26px; bottom: auto; }

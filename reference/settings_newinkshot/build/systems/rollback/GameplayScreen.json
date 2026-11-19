@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "\tlocal edge = alpha * vignetteScale() -- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) its opacity x the setting\n\tfor _, look in self._enemyLooks do\n\t\tlocal value = 1 - (1 - look.Base) * edge\n\t\tlocal object = look.Object :: any\n\t\tif math.abs(object[look.Property] - value) > 1e-3 then\n\t\t\tobject[look.Property] = value\n\t\tend\n\tend\n\t-- (2026-10-16, GameplayHUDNew D26) it breathes",
+  "new_string": "\tfor _, look in self._enemyLooks do\n\t\tlocal value = 1 - (1 - look.Base) * alpha\n\t\tlocal object = look.Object :: any\n\t\tif math.abs(object[look.Property] - value) > 1e-3 then\n\t\t\tobject[look.Property] = value\n\t\tend\n\tend\n\t-- (2026-10-16, GameplayHUDNew D26) it breathes"
+ },
+ {
+  "old_string": "\tlocal edge = alpha * vignetteScale() -- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) its opacity x the setting\n\tfor _, look in self._enemyLooks do\n\t\tlocal value = 1 - (1 - look.Base) * edge\n\t\tlocal object = look.Object :: any\n\t\tif math.abs(object[look.Property] - value) > 1e-3 then\n\t\t\tobject[look.Property] = value\n\t\tend\n\tend\n\t-- it squeezes in from just outside the screen",
+  "new_string": "\tfor _, look in self._enemyLooks do\n\t\tlocal value = 1 - (1 - look.Base) * alpha\n\t\tlocal object = look.Object :: any\n\t\tif math.abs(object[look.Property] - value) > 1e-3 then\n\t\t\tobject[look.Property] = value\n\t\tend\n\tend\n\t-- it squeezes in from just outside the screen"
+ },
+ {
+  "old_string": "\t\t-- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) x the player's vignette scale (1 = today)\n\t\tlocal alpha = if alive then GameplayScreen.lowHealthAlpha(fraction, now, reduced) * vignetteScale() else 0\n",
+  "new_string": "\t\tlocal alpha = if alive then GameplayScreen.lowHealthAlpha(fraction, now, reduced) else 0\n"
+ },
+ {
+  "old_string": "local StripFeed = require(script.StripFeed) -- (2026-10-19, Trythis K1-K6) the strip kill feed (2026-10-29: on every KillFeed)\n-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:\n-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)\nlocal SettingsReaders: any = (function(): any\n\tlocal controllers = script:FindFirstAncestor(\"Controllers\")\n\tlocal holder = if controllers ~= nil then controllers:FindFirstChild(\"SettingsController\") else nil\n\tlocal module = if holder ~= nil then holder:FindFirstChild(\"Readers\") else nil\n\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\treturn nil\n\tend\n\tlocal ok, readers = pcall(require, module)\n\treturn if ok then readers else nil\nend)()\n-- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) the low-health edges' and the enemy-ink border's opacity x this:\n-- 1 = today, SettingsController.Readers.REDUCED_VIGNETTE_SCALE while the player's ReducedVignettes is on\nlocal function vignetteScale(): number\n\treturn if SettingsReaders ~= nil then SettingsReaders.vignetteScale() else 1\nend\n",
+  "new_string": "local StripFeed = require(script.StripFeed) -- (2026-10-19, Trythis K1-K6) the strip kill feed (2026-10-29: on every KillFeed)\n"
+ }
+]

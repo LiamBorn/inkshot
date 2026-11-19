@@ -1,0 +1,62 @@
+[
+ {
+  "old": "\t  binder:Throw(id) -> 0   :PunchCount(idOrKey)   :Refit()   :SetDevice(device?)   :SetViewport(size?)\n",
+  "new": "\t  binder:Throw(id) -> 0   :PunchCount(idOrKey)   :Refit()   :SetDevice(device?)   :SetViewport(size?)\n\t  (r6, 2026-11-18 phone + console playtest) the board fits the ScreenGui's AbsoluteSize, its DeviceSafeInsets safe\n\t  area (InventoryScreenTabs.screenSize); small buttons get 44 pt touch Hits; the pad's focus follows the grid.\n"
+ },
+ {
+  "old": "InventoryScreenTabs.Camera = table.freeze({ Fov = 30, Height = 2.95, Distance = 12.6, Margin = 1.15, MaxDistance = 20, Ease = 8, Reach = 9 })\n",
+  "new": "InventoryScreenTabs.Camera = table.freeze({ Fov = 30, Height = 2.95, Distance = 12.6, Margin = 1.15, MaxDistance = 20, Ease = 8, Reach = 9 })\nInventoryScreenTabs.TouchPt = 44 -- (2026-11-18) the smallest touch target on a phone / tablet, in screen pt\n"
+ },
+ {
+  "old": "\tself:_buildRefs()\n\tself:_wireAll()\n",
+  "new": "\tself:_buildRefs()\n\tself:_makeHits()\n\tself:_wireAll()\n"
+ },
+ {
+  "old": "\t\t\telseif command == \"Tab\" then\n\t\t\t\tself:SetTab(argument)\n\t\t\t\treturn true\n",
+  "new": "\t\t\telseif command == \"Tab\" then\n\t\t\t\tself:SetTab(argument)\n\t\t\t\treturn true\n\t\t\telseif command == \"Device\" then -- (2026-11-18) phone / console playtests in Studio\n\t\t\t\tself:SetDevice(argument)\n\t\t\t\treturn self:Inspect().Mode\n\t\t\telseif command == \"Viewport\" then\n\t\t\t\tself:SetViewport(argument)\n\t\t\t\treturn self:Inspect().Mode\n"
+ },
+ {
+  "old": "function Binder._wireAll(self: any)\n",
+  "new": "-- (2026-11-18 phone playtest) touch hit frames: the tabs have theirs in the template; the small buttons (the X,\n-- CONTENTS, INSPECT, the x N chips, the wallet's \"+\": 13-40 pt on a phone) get one here, before _wireAll (_wire\n-- connects a button's Hit). _layout shows them on touch layouts and sizes them to at least TouchPt on screen.\nfunction Binder._makeHits(self: any)\n\tlocal R = self.R\n\tself.hits = {}\n\tfor _, tb in R.tabs do\n\t\tlocal hit = tb:FindFirstChild(\"Hit\")\n\t\tif hit ~= nil and hit:IsA(\"GuiObject\") then\n\t\t\ttable.insert(self.hits, { btn = tb, hit = hit, w = hit.Size.X.Offset, h = hit.Size.Y.Offset })\n\t\tend\n\tend\n\tlocal small = {}\n\tlocal function add(b: Instance?)\n\t\tif b ~= nil and b:IsA(\"GuiButton\") then\n\t\t\ttable.insert(small, b)\n\t\tend\n\tend\n\tadd(R.close)\n\tadd(R.contents)\n\tadd(R.inspect)\n\tfor k = 1, 3 do\n\t\tadd(R.chips[k])\n\tend\n\tfor _, w in { R.coins, R.gems } do\n\t\tadd(w:FindFirstChild(\"PlusBtn\"))\n\tend\n\tfor _, btn in small do\n\t\tif btn:FindFirstChild(\"Hit\") == nil then\n\t\t\tlocal hit = Instance.new(\"TextButton\")\n\t\t\thit.Name = \"Hit\"\n\t\t\thit.Text = \"\"\n\t\t\thit.BackgroundTransparency = 1\n\t\t\thit.BorderSizePixel = 0\n\t\t\thit.AutoButtonColor = false\n\t\t\thit.Selectable = false\n\t\t\thit.AnchorPoint = Vector2.new(0.5, 0.5)\n\t\t\thit.Position = UDim2.fromScale(0.5, 0.5)\n\t\t\thit.Size = btn.Size\n\t\t\thit.ZIndex = 10\n\t\t\thit.Visible = false\n\t\t\tmark(hit)\n\t\t\thit.Parent = btn\n\t\t\ttable.insert(self.hits, { btn = btn, hit = hit, w = btn.Size.X.Offset, h = btn.Size.Y.Offset })\n\t\tend\n\tend\nend\n\n-- screen pt per local px of a board part: every UIScale from it up to the board (the board's Fit included)\nfunction Binder._screenK(self: any, obj: Instance): number\n\tlocal k = 1\n\tlocal x: Instance? = obj\n\tlocal stop = self.board.Parent\n\twhile x ~= nil and x ~= stop do\n\t\tfor _, c in x:GetChildren() do\n\t\t\tif c:IsA(\"UIScale\") then\n\t\t\t\tk *= c.Scale\n\t\t\tend\n\t\tend\n\t\tx = x.Parent\n\tend\n\treturn k\nend\n\nfunction Binder._wireAll(self: any)\n"
+ },
+ {
+  "old": "\tself.device = self.forcedDevice or device\n\tlocal cam = workspace.CurrentCamera\n\tself.viewport = self.forcedViewport or (if cam ~= nil then cam.ViewportSize else Vector2.new(1920, 1080))\nend\n",
+  "new": "\tself.device = self.forcedDevice or device\n\tself.viewport = self.forcedViewport or InventoryScreenTabs.screenSize(self.gui, workspace.CurrentCamera)\nend\n\n-- (2026-11-18 phone playtest) the board fits the ScreenGui's own area: with ScreenInsets DeviceSafeInsets that is the\n-- device safe area, so a phone's notch and home bar stay outside it. The camera's ViewportSize is the whole screen: an\n-- iPhone's 844 x 390 board lost 47 pt a side to the safe-area clip. The camera only until the gui has a size.\nfunction InventoryScreenTabs.screenSize(gui: any, cam: any): Vector2\n\tlocal s = if gui ~= nil then gui.AbsoluteSize else nil\n\tif typeof(s) == \"Vector2\" and s.X > 1 and s.Y > 1 then\n\t\treturn s\n\tend\n\treturn if cam ~= nil then cam.ViewportSize else Vector2.new(1920, 1080)\nend\n"
+ },
+ {
+  "old": "\t\t\tif g.place ~= nil then\n\t\t\t\tg.place.Scale = xf.S\n\t\t\tend\n\t\tend\n\tend\n\tlocal R = self.R\n",
+  "new": "\t\t\tif g.place ~= nil then\n\t\t\t\tg.place.Scale = xf.S\n\t\t\tend\n\t\tend\n\tend\n\t-- (2026-11-18 phone playtest) the Info group is also a motion node (it slides in): its base follows the layout, or\n\t-- every frame put it back at the PC spot and phones lost the item name, description and CONTENTS (off screen)\n\tif self.N ~= nil and self.N.info ~= nil and self.groups.Info ~= nil then\n\t\tself.N.info.base = self.groups.Info.frame.Position\n\tend\n\tlocal R = self.R\n"
+ },
+ {
+  "old": "\t-- 44 pt touch hit frames on the tabs (tablet / phone)\n\tfor _, tb in R.tabs do\n\t\tlocal hit = tb:FindFirstChild(\"Hit\")\n\t\tif hit ~= nil then\n\t\t\thit.Visible = geo.Touch\n\t\tend\n\tend\n",
+  "new": "\t-- touch hit frames (tablet / phone): the tabs' (template) and the small buttons' (_makeHits), each at least TouchPt\n\t-- on screen (2026-11-18 phone playtest: the safe-area board made the tabs' own 40 pt)\n\tfor _, h in self.hits or {} do\n\t\th.hit.Visible = geo.Touch\n\t\tif geo.Touch then\n\t\t\tlocal need = InventoryScreenTabs.TouchPt / math.max(self:_screenK(h.btn), 1e-3)\n\t\t\th.hit.Size = UDim2.fromOffset(math.max(h.w, need), math.max(h.h, need))\n\t\tend\n\tend\n"
+ },
+ {
+  "old": "\t\tlocal sel = self:_recOf(self.selKey)\n\t\tif sel ~= nil then\n\t\t\tsel.e:set(0.7)\n\t\t\tsel.e:to(1, T.Select.Grow, 0.06)\n\t\tend\n\tend)\nend\n",
+  "new": "\t\tlocal sel = self:_recOf(self.selKey)\n\t\tif sel ~= nil then\n\t\t\tsel.e:set(0.7)\n\t\t\tsel.e:to(1, T.Select.Grow, 0.06)\n\t\tend\n\t\t-- (2026-11-18 console playtest) LB / RB: the pad's focus moves to the new tab's selected card (it stayed on a\n\t\t-- removed card of the old tab: no ring, A did nothing)\n\t\tself:_padFocus()\n\tend)\nend\n"
+ },
+ {
+  "old": "\t\ttable.insert(self.connections, cam:GetPropertyChangedSignal(\"ViewportSize\"):Connect(function()\n\t\t\tself:Refit()\n\t\tend))\n\tend\nend\n",
+  "new": "\t\ttable.insert(self.connections, cam:GetPropertyChangedSignal(\"ViewportSize\"):Connect(function()\n\t\t\tself:Refit()\n\t\tend))\n\tend\n\t-- (2026-11-18) the board fits the gui's safe area (screenSize): refit when it changes\n\ttable.insert(self.connections, self.gui:GetPropertyChangedSignal(\"AbsoluteSize\"):Connect(function()\n\t\tself:Refit()\n\tend))\nend\n"
+ },
+ {
+  "old": "function Binder._ringStep(self: any)\n\tlocal ring = self.R.ring\n\tlocal r = self.N.ring\n\tif ring == nil then\n\t\treturn\n\tend\n\tlocal obj = GuiService.SelectedObject\n\tlocal on = self.shown and self.device == \"Gamepad\" and obj ~= nil and obj:IsDescendantOf(self.root)\n\tif on then\n",
+  "new": "-- the pad's focus: the selected card (else the open tab). PlayEntrance, a tab switch, a lost focus (2026-11-18)\nfunction Binder._padFocus(self: any)\n\tif not self.shown or self.device ~= \"Gamepad\" then\n\t\treturn\n\tend\n\tlocal rec = self:_recOf(self.selKey)\n\tlocal target = if rec ~= nil and rec.inst.Parent ~= nil then rec.inst else self.R.tabs[self.tab]\n\tif target == nil then\n\t\treturn\n\tend\n\tself.padFocus = target\n\tself.ownFocus = target\n\tpcall(function()\n\t\tGuiService.SelectedObject = target\n\tend)\nend\n\n-- what the ring frames for a focused object: a card's visible look (selected: SelLook, else RestLook), else the object\nfunction Binder._ringTarget(self: any, obj: GuiObject): GuiObject\n\tfor _, rec in self.cards do\n\t\tif rec.inst == obj then\n\t\t\tif rec.e.v >= 0.5 and rec.selFrame ~= nil then\n\t\t\t\treturn rec.selFrame\n\t\t\tend\n\t\t\treturn rec.rest or obj\n\t\tend\n\tend\n\treturn obj\nend\n\nfunction Binder._ringStep(self: any)\n\tlocal ring = self.R.ring\n\tlocal r = self.N.ring\n\tif ring == nil then\n\t\treturn\n\tend\n\tlocal obj = GuiService.SelectedObject\n\t-- (2026-11-18 console playtest) a rebuilt grid (a tab switch, a crate used up) destroys the focused card: the pad\n\t-- kept a removed card (no ring, A did nothing), so focus the selected card again\n\tlocal own = self.ownFocus\n\tif self.shown and self.device == \"Gamepad\" and own ~= nil and own.Parent == nil and (obj == nil or obj == own) then\n\t\tself:_padFocus()\n\t\tobj = GuiService.SelectedObject\n\tend\n\tlocal on = self.shown and self.device == \"Gamepad\" and obj ~= nil and obj:IsDescendantOf(self.root)\n\tif on then\n\t\tself.ownFocus = obj\n"
+ },
+ {
+  "old": "\t\tlocal p = (obj.AbsolutePosition - bAbs) / fit\n\t\tlocal s = obj.AbsoluteSize / fit\n",
+  "new": "\t\t-- (2026-11-18 console playtest) frame the card you see: the selected look is 1.27x and moved up-left (SEL_K,\n\t\t-- SEL_DX / DY), so a ring around the button's own box cut through the enlarged card\n\t\tlocal look = self:_ringTarget(obj)\n\t\tlocal p = (look.AbsolutePosition - bAbs) / fit\n\t\tlocal s = look.AbsoluteSize / fit\n"
+ },
+ {
+  "old": "\t-- the pad's first focus: the selected card\n\tif self.device == \"Gamepad\" then\n\t\tlocal rec = self:_recOf(self.selKey)\n\t\tif rec ~= nil then\n\t\t\tpcall(function()\n\t\t\t\tGuiService.SelectedObject = rec.inst\n\t\t\tend)\n\t\tend\n\tend\n",
+  "new": "\t-- the pad's first focus: the selected card\n\tself:_padFocus()\n"
+ },
+ {
+  "old": "\tself:_dropCards()\n\tfor f, vis in self.hidden do\n",
+  "new": "\tself:_dropCards()\n\tfor _, h in self.hits or {} do\n\t\tif h.hit:GetAttribute(RUNTIME) == true then\n\t\t\th.hit:Destroy()\n\t\tend\n\tend\n\tself.hits = {}\n\tfor f, vis in self.hidden do\n"
+ },
+ {
+  "old": "\t\tMode = if self.geo then self.geo.Mode else nil,\n\t\tDevice = self.device,\n",
+  "new": "\t\tMode = if self.geo then self.geo.Mode else nil,\n\t\tDevice = self.device,\n\t\tViewport = self.viewport,\n\t\tPadFocus = if self.padFocus ~= nil then self.padFocus.Name else nil,\n"
+ }
+]

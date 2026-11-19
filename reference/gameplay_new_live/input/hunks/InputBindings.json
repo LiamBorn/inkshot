@@ -1,0 +1,46 @@
+[
+ {
+  "old_string": "\t(2026-10-07) ActionInfo.ToggleOn: the devices whose presses toggle a Hold action (InputConfig; Zoom).\n\tOwner: Chat 02 (private helper of InputController).\n",
+  "new_string": "\t(2026-10-07) ActionInfo.ToggleOn: the devices whose presses toggle a Hold action (InputConfig; Zoom).\n\t(2026-10-14, GameplayNew) InputConfig KeyGroups: a key that drives its action only where another ContextRules key is\n\ton too (InputGate; 4 = the Special where the weapon slots are on), so the load check uses that key there (4 is\n\tSuper Jump pin 4's on the held map). LongPress actions (Emote) may share a pad button with one plain action that a\n\tcontext also enables (Inspect on d-pad down): InputProcessor tells a hold from a tap.\n\tOwner: Chat 02 (private helper of InputController).\n"
+ },
+ {
+  "old_string": "\tToggleOn: { Gamepad: boolean?, Touch: boolean? }?, -- (2026-10-07) pad / touch presses toggle it (Zoom)\n}\n",
+  "new_string": "\tToggleOn: { Gamepad: boolean?, Touch: boolean? }?, -- (2026-10-07) pad / touch presses toggle it (Zoom)\n\tLongPress: number?, -- (2026-10-14, GameplayNew) seconds its pad buttons must be held (Emote)\n}\n"
+ },
+ {
+  "old_string": "local triggerActions: { [string]: string } = {}\n\n",
+  "new_string": "local triggerActions: { [string]: string } = {}\n-- (2026-10-14, GameplayNew) per input map and input: the ContextRules key each claiming action uses there\nlocal claimGroups: { [any]: { [any]: { [string]: string } } } = {}\n-- (2026-10-14, GameplayNew) InputConfig KeyGroups: key -> action -> the extra ContextRules key that gates it\nlocal keyGates: { [Enum.KeyCode]: { [string]: string } } = {}\nlocal longPress: { [string]: number } = {}\n\n"
+ },
+ {
+  "old_string": "local function claim(map: { [any]: { string } }, input: any, action: string)\n",
+  "new_string": "-- (2026-10-14, GameplayNew) a pad button may drive a LongPress action and a plain one in one context (held vs tapped)\nlocal function sharesByHold(a: string, b: string): boolean\n\treturn (longPress[a] ~= nil) ~= (longPress[b] ~= nil)\nend\n\n-- `group`: the ContextRules key the action uses on this input (its own, or the key's KeyGroups gate); `pad`: a pad button\nlocal function claim(map: { [any]: { string } }, input: any, action: string, group: string?, pad: boolean?)\n"
+ },
+ {
+  "old_string": "\tend\n\tfor _, existing in list do\n",
+  "new_string": "\tend\n\tlocal byInput = claimGroups[map]\n\tif byInput == nil then\n\t\tbyInput = {}\n\t\tclaimGroups[map] = byInput\n\tend\n\tlocal here = byInput[input]\n\tif here == nil then\n\t\there = {}\n\t\tbyInput[input] = here\n\tend\n\tlocal mine = group or groups[action]\n\tfor _, existing in list do\n"
+ },
+ {
+  "old_string": "\t\tlocal both = overlapping(groups[existing], groups[action])\n\t\tif both ~= nil then\n\t\t\terror(string.format(\"InputConfig: %s is bound to both %s and %s (both enabled in %s)\", tostring(input), existing, action, both), 0)\n\t\tend\n\tend\n",
+  "new_string": "\t\tlocal both = overlapping(here[existing] or groups[existing], mine)\n\t\tif both ~= nil and not (pad == true and sharesByHold(existing, action)) then\n\t\t\terror(string.format(\"InputConfig: %s is bound to both %s and %s (both enabled in %s)\", tostring(input), existing, action, both), 0)\n\t\tend\n\tend\n\there[action] = mine\n"
+ },
+ {
+  "old_string": "\tgroups[spec.Name] = groupOf(spec)\nend\n",
+  "new_string": "\tgroups[spec.Name] = groupOf(spec)\n\tif spec.LongPress ~= nil then\n\t\tlongPress[spec.Name] = spec.LongPress\n\tend\nend\n"
+ },
+ {
+  "old_string": "\tfor _, key in spec.Keys do\n\t\tclaim(keyActions, key, name)\n",
+  "new_string": "\tlocal keyGroups = spec.KeyGroups -- (2026-10-14, GameplayNew)\n\tfor _, key in spec.Keys do\n\t\t-- (2026-10-14, GameplayNew) a gated key (KeyGroups) is checked against its gate's contexts\n\t\tlocal gate = if keyGroups ~= nil then keyGroups[key] else nil\n\t\tif gate ~= nil then\n\t\t\tif (InputConfig.Contexts.Gameplay :: any)[gate] == nil then\n\t\t\t\terror(string.format(\"InputConfig: %s's KeyGroups names an unknown ContextRules key %s\", name, tostring(gate)), 0)\n\t\t\tend\n\t\t\tlocal gates = keyGates[key]\n\t\t\tif gates == nil then\n\t\t\t\tgates = {}\n\t\t\t\tkeyGates[key] = gates\n\t\t\tend\n\t\t\tgates[name] = gate\n\t\tend\n\t\tclaim(keyActions, key, name, gate)\n"
+ },
+ {
+  "old_string": "\t\tclaim(buttonActions, button, name)\n",
+  "new_string": "\t\tclaim(buttonActions, button, name, nil, true)\n"
+ },
+ {
+  "old_string": "\t\tToggleOn = spec.ToggleOn,\n\t}\n",
+  "new_string": "\t\tToggleOn = spec.ToggleOn,\n\t\tLongPress = spec.LongPress, -- (2026-10-14, GameplayNew)\n\t}\n"
+ },
+ {
+  "old_string": "\nfunction InputBindings.GetMoveCasInputs(): { CasInput }\n",
+  "new_string": "\n-- (2026-10-14, GameplayNew) Whether ContextRules key `group` is on in `context` (an InputGate).\nfunction InputBindings.IsGroupEnabled(context: Context, group: string): boolean\n\tlocal rules: InputConfig.ContextRules? = InputConfig.Contexts[context]\n\treturn rules ~= nil and (rules :: any)[group] == true\nend\n\n-- (2026-10-14, GameplayNew) The extra ContextRules key that must be on for this input to drive `action` (InputConfig\n-- KeyGroups: key 4 drives the Special only where the weapon slots are on), or nil.\nfunction InputBindings.InputGate(inputType: Enum.UserInputType, keyCode: Enum.KeyCode, action: string): string?\n\tif inputType ~= Enum.UserInputType.Keyboard then\n\t\treturn nil\n\tend\n\tlocal gates = keyGates[keyCode]\n\treturn if gates ~= nil then gates[action] else nil\nend\n\nfunction InputBindings.GetMoveCasInputs(): { CasInput }\n"
+ }
+]

@@ -1,0 +1,359 @@
+{
+ "key": "INK",
+ "area": "INK: ink painting, turf coverage, own and enemy ink effects, paint rendering and its performance",
+ "now": [
+  "The server owns the paint. PaintService:Paint (ServerScriptService.Server.Services.PaintService:297-332) validates each splat, clips it out of enemy bases (clipForFields :273-287) and quantises it into a SplatRecord. It then rasterises the record into the shared TurfGrid (TurfGridService:175-181) and sends batches 20 times a second on a reliable channel, with a grid hash (Flush :353-380). Every reset or new map starts a new session: PaintReset plus a snapshot (onSessionChanged :190-196).",
+  "The grid uses 1-stud cells on the faces of Block and Wedge parts tagged PaintSurface. Floor, Slope and Wall faces are registered; Ceiling faces are skipped. A face scores turf when its normal Y > 0.7, and walls can be swum on by default. Dead and void cells and fully buried faces are dropped (ReplicatedStorage.Shared.Paint.SurfaceMapping.Build:742-897; Config.PaintConfig). At runtime TidewaterPlaza registers 275 surfaces / 140,660 cells (console log).",
+  "Each client keeps a replica of the grid (Client.Controllers.PaintController + Replica:262-335). It applies the same records with the same code, detects sequence gaps and hash mismatches and then re-requests a snapshot, retries the layout while the map streams in, and has a Studio DevBridge 'PaintState'. The last Studio session logged no hash mismatches.",
+  "Paint is drawn by PaintRenderer (Client.Rendering.PaintRenderer + RendererCore, SplatGenerator, SurfaceCanvas, AtlasLayout, GridRebuild, DecalFallback). It writes to EditableImage atlas pages of 1024\u00b2 (4 pages on High, 2 on Medium, 1 on Low; PaintVisualConfig:28-71), shown through one 'InkPaint' Texture per face. Splats are organic (rays, droplets, spatter, wall drips) with growth, wet-then-dry colour and a contact halo (High only). The local player's own ink is predicted, there is LOD and a backlog catch-up, plus a pooled-decal fallback and a colour-blind palette remap (InkPalette, setting ColorblindInks).",
+  "Quality: 'Auto' picks Medium on touch-only devices and High on everything else (PaintRenderer.deviceQuality:77-82). The live audit confirmed EditableImage works live (reference/live_audit_2026-10-12/FINDINGS.md:78).",
+  "Enemy ink: kid and squid speed is capped at 7.6 (run is 24), jumps are x0.72, and it deals 40 HP/s up to 80 HP per exposure but can never splat (Shared.Config.PlayerConfig:39-50). Feedback today is a sizzle audio loop (FeedbackMap.loopTargets:276, AudioConfig:222), the HUD EnemyInkBorder with HitInk goo (GameplayScreen:1140, 2957-2972) and StepEnemy footsteps.",
+  "Every confirmed record plays an impact burst plus a sound: SplatSmall, InkHitWall or SplatBig (FXController:811-862). Squid dive, emerge and swim-wake ink VFX exist, and ink VFX colours are calibrated to the paint (memory vfx-color, squid-vfx).",
+  "Bots route by ink: enemy ink costs extra and own ink is cheaper (Server.Bots.NavInk:129-143). They also use region stats (BotService:264).",
+  "Turf coverage is only judged by TurfWarMode, frozen at time's up (TurfWarMode:224-246). The rotation runs only TeamDeathmatch and CaptureTheFlag, 600 s each, on TidewaterPlaza, TestArena and TestingMap (10v10) (Shared.Config.RotationConfig:69-78). Turf % is therefore never shown to testers. Turf points still feed the special gauge (SpecialService:1108) and the awards.",
+  "Paint never fades. It is cleared only at round start (MatchMachine env.ResetPaint :1008/:2182) and by the admin commands clearink / fillink. Team palettes rotate every match (MatchConfig.RotateTeamPalettes = true, MatchMachine._paletteFor:3268-3274)."
+ ],
+ "findings": [
+  {
+   "id": "INK-1",
+   "kind": "fix",
+   "title": "TestingMap ink is about 4x lower resolution, and its walls lose all ink on Low",
+   "detail": "TestingMap (the 10v10 map in rotation) has about 1,770 paintable faces and about 800k cells. The map budget is at most 900 faces and 300k cells. I ran AtlasLayout.pack's packing rules over the map's parts; the same estimate for TidewaterPlaza matches its live log exactly (275 surfaces, 140,660 cells). The density is shrunk to 0.242: floor ink lands at 1.58 texels/stud on High, 1.09 on Medium (the phone default) and 0.85 on Low. Tidewater gets 5.06, 2.97 and 1.80. On Low, about 1,416 wall faces fall under MinDensity 0.75 and are 'unplaced', so they are never drawn, while the server still paints them and players can still swim them. Fix options: trim paint faces (PaintFaces=\"Top\" or NoPaint on faces nobody can reach, merge coplanar strips), give TestingMap its own page budget or more pages, or drop the map from the tester rotation.",
+   "evidence": "AtlasLayout.tryPack:249-252 (density < MinDensity -> unplaced, not drawn); PaintVisualConfig:28-71 (4/2/1 pages); reference/new_map/PLAN.md:104 (budget 900 faces / 300k cells); RotationConfig:72 (TestingMap MinTeamSize 10); read-only execute_luau packing simulation on ServerStorage.Maps",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "On the biggest, busiest map, ink looks like blurry blocks on phones, and on Low quality players swim up walls that show no ink. That reads as a bug and hides where you can move.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "The defect is real, but the claim overstates the numbers. I ran my own read-only copy of SurfaceMapping.Build plus RendererCore.buildLayout and AtlasLayout.pack. On TidewaterPlaza it gives exactly the claimed calibration figures (275 surfaces, 140,660 cells, floor 5.06 / 2.97 / 1.80 texels per stud), so I trust it.\n\nOn TestingMap it finds 963 surfaces (826 walls, 137 floors and slopes) and 668,871 cells. The claim said about 1,770 faces and about 800k cells. Even so, the map is over both budgets: 900 faces and 300k cells (MapConventions:100-101).\n\nInk detail on TestingMap:\n- High: 1.86 floor / 1.57 wall texels per stud.\n- Medium (the touch default): 1.19 / 1.05.\n- Low: 0.85 floor. Wall density comes out at 0.73, under MinDensity 0.75, so all 826 wall faces are left unplaced and never drawn.\n\nThat is about 2.5-2.7x lower linear resolution than Tidewater on High and Medium (6-7x fewer texels per square stud), not \"about 4x\". The Low wall loss is real, but players only get Low by choosing it in Settings; the default \"Auto\" gives High on desktop and Medium on touch-only devices. On Low, the server still paints those walls and they stay swimmable, but the ink is invisible.\n\nTestingMap is in the rotation (RotationConfig:72), so testers will see blurry ink there on every device. That is the reason for P1 rather than P0: it is a core-visual quality problem, nothing crashes. The fixes still stand:\n- Limit paint faces on wall and decor parts nobody reaches (PaintFaces=\"Top\" or NoPaint); cutting about 500 walls would roughly double the density.\n- Merge coplanar strips.\n- Give the map its own page budget.\n- Or take it out of the tester rotation.\n\nEffort: S-M.",
+    "corrected_evidence": "- **Unplaced faces are not drawn:**\n  - AtlasLayout.tryPack:249-252 puts a face with density < MinDensity in the unplaced list.\n  - RendererCore:509-511 warns \"not drawn\" for each unplaced face.\n  - RendererCore:935-936 skips splat stamps on faces with no Transform (when not in decal fallback).\n  - RendererCore:1790 skips them when the visuals are rebuilt from the grid.\n- **Budgets:** PaintVisualConfig:22-71 sets MinDensity 0.75, DensityShrink 0.92, and 4/2/1 pages with floor/wall densities of 6.5/5.5, 4.5/4 and 3.5/3 for High/Medium/Low. MapConventions:100-101 sets 900 faces and 300k cells.\n- **Default quality:** SettingsConfig:44 defaults to \"Auto\"; PaintRenderer:77-90 maps Auto to High on desktop and Medium on touch-only devices, so Low is only an explicit choice.\n- **Gameplay grid is separate:** SurfaceMapping.Build:797-888 registers every wall face, WallSwimmable by default.\n- **Rotation:** RotationConfig:72 includes TestingMap with MinTeamSize 10.\n- **My read-only simulation of ServerStorage.Maps:**\n  - TidewaterPlaza: 275 surfaces, 140,660 cells, floor 5.06 / 2.97 / 1.80 texels per stud (matches the live log).\n  - TestArena: 66 surfaces, scale 1.0 on High.\n  - TestingMap: 354 paint parts, 963 surfaces (826 walls), 668,871 cells.\n    - High: scale 0.286 (1.86 floor / 1.57 wall).\n    - Medium: scale 0.263 (1.19 / 1.05).\n    - Low: scale 0.242 (0.85 floor). All 826 wall faces are unplaced; no floor faces are lost."
+   }
+  },
+  {
+   "id": "INK-2",
+   "kind": "fix",
+   "title": "Ink can be covered by TestingMap's own textures and blends into its floor colours",
+   "detail": "SurfaceCanvas.CreateTexture never sets ZIndex, so InkPaint is ZIndex 1. TestingMap carries 1,893 nearly opaque Textures (rbxassetid://112929180509646, Transparency 0.1, ZIndex 1) on its paint surfaces, which leaves the draw order between the two undefined. The base colours are navy #003b5e (252 parts) and olive #a5ad10 (93 parts). The rotating palettes put Cobalt #2f5bff on navy and Lime #a6f01a / Lemon #f2e312 on olive, all low contrast. Fix: set InkPaint ZIndex above any map texture (one line), make paintable bases a light neutral (TeamConfig.NeutralColor #ced1d8), and check all 5 palettes on all 3 maps. Not verified in a playtest: which texture draws on top.",
+   "evidence": "SurfaceCanvas.CreateTexture:185-193 (no ZIndex); execute_luau: TestingMap 1929 Textures (1893 on PaintSurface parts), colours Plastic 003b5e x252, a5ad10 x93; TeamConfig.Palettes:66-72",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "If testers can't tell their ink from the floor or from enemy ink, they can't read the map, swim or avoid enemy ink.",
+   "verdict": {
+    "real": false,
+    "confidence": "medium",
+    "corrected_priority": "P2",
+    "note": "The code facts hold, but live captures refute the headline that the ink gets covered. What checks out: SurfaceCanvas.CreateTexture:185-193 never sets ZIndex, so InkPaint is ZIndex 1, parented to the same part and face as the map's own texture. TestingMap has 1,929 Textures, all rbxassetid://112929180509646 with Transparency 0.1, ZIndex 1 and Color3 white. They sit on 355 PaintSurface parts: navy #003b5e x252, olive #a5ad10 x93, #002e48 x10 and #0dbfbf x6. TidewaterPlaza and TestArena have none. The palettes rotate: MatchConfig:171 RotateTeamPalettes = true, and MatchMachine:3268-3274 picks the next palette by match.Index. What is wrong: the texture is not \"nearly opaque\". Transparency 0.1 is only the instance multiplier; the image is a white tile grid with see-through tile centres. Live TestingMap playtests (reference/crosshair_redesign/media/live_playtest_rifle.jpg and live_playtest_rifle_gauge.jpg) show Tangerine and Cobalt ink filling every tile, with only the thin white grid lines drawn over it. The draw order is effectively \"grid on top\", and the ink stays clearly readable. Raising InkPaint's ZIndex would only remove the grid look from painted floors, which is a taste call, not a bug. What remains plausible but unproven: same-hue contrast. Cobalt on the blue floor (lit floor reads mid-blue, cobalt paint renders about (49,112,243) per reference/vfx_color/CHANGES.md), and Lime or Lemon on the olive parts. No capture shows Cobalt on bare floor. The floor halo (RendererCore:1352, PaintVisualConfig.Halo) gives some edge contrast. Recolouring the floors is the owner's call, since it is the owner's own map. The stakes are also lower than implied: RotationConfig:72 runs TestingMap only in TeamDeathmatch and CaptureTheFlag, so turf coverage is not scored there; ink readability matters only for swimming and positioning. Worth a P2 item: \"screenshot all 5 palettes on TestingMap's navy and olive floors; recolour the floors or skip palettes that clash there\", not a P1 ZIndex fix.",
+    "corrected_evidence": "SurfaceCanvas.CreateTexture:185-193 (no ZIndex, so the default is 1). execute_luau in Edit: ServerStorage.Maps.TestingMap has 1,929 Textures (all 112929180509646, T 0.10, Z 1, Color3 ffffff, StudsPerTile 3x3) on 355 PaintSurface Geometry parts plus 6 JumpBoost pads; TidewaterPlaza and TestArena have 0. TeamConfig:66-72 palettes; MatchConfig:171 RotateTeamPalettes = true; MatchMachine:3268-3274 rotates palettes by match.Index; RotationConfig:72 runs TestingMap in TeamDeathmatch and CaptureTheFlag only. Live captures on TestingMap: reference/crosshair_redesign/media/live_playtest_rifle.jpg (Tangerine and Cobalt ink fully visible inside the tiles, white grid lines drawn over the ink) and live_playtest_rifle_gauge.jpg (grid image with see-through centres over navy and blue parts). Contrast concern (Cobalt on the blue floor, Lime or Lemon on olive) not captured; that part is a guess."
+   }
+  },
+  {
+   "id": "INK-3",
+   "kind": "fix",
+   "title": "Decal fallback hides most ink and never redraws existing paint",
+   "detail": "When EditableImages are refused (a tester place without Game Settings > Security > 'Allow Mesh / Image APIs', or a phone over its editable-memory budget), the renderer falls back to 320 pooled decal plates, recycled oldest first. Over a 600 s 10v10 round almost all ink then goes invisible while it still drives swimming, refill and enemy-ink slow. RebuildFromGrid returns early without a canvas, so a late joiner on the fallback sees no existing ink. If an upload fails mid-match, the renderer switches to the fallback without a rebuild and all visible paint is lost. Fix: (1) check the API setting on whatever place or universe the testers use; (2) on fallback, redraw from the grid with coarse per-face plates for the cells near the camera; (3) report the fallback (see INK-11).",
+   "evidence": "PaintVisualConfig.Fallback.PoolSize = 320 (:208-218); RendererCore.RebuildFromGrid:1782-1785 (returns when canvas == nil); RendererCore.Step:1712-1716 (canvas.Failed -> SetSurfaces, no rebuild); RendererCore.buildLayout:534-540",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A tester on a low-memory phone, or in a misconfigured test place, would play on a map that looks unpainted while ink still slows and hurts them. That feels broken, and nobody would know why.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "I tried to refute this and couldn't. Every code path in the claim is confirmed, but it only bites when EditableImages are refused, and they appear to work in the WIP universe today.\n\n**What the code does**\n- **Plate cap.** The fallback pool is 320 plates, reused oldest first (`DecalFallback:102-119`). Each splat uses up to 3 plates: a body plus 2 lobes (`DecalFallback:151-174`). So only about 107 recent splats are visible at once. Rounds last 600 s (`RotationConfig:76-77`), so almost all ink disappears while the gameplay grid still holds it.\n- **Fallback lag.** Intake is also capped at 24 plates per frame in fallback (`RendererCore:1670`), so ink drawing falls behind.\n- **No redraw.** `enterFallback` sets `_canvas` to nil (`RendererCore:454-463`). `RebuildFromGrid` calls `Reset`, which destroys the fallback folder, then returns at `:1783` when there is no canvas. Effects:\n  - A late joiner gets nothing back from the snapshot (`PaintRenderer:207-210`).\n  - In fallback mode, a quality change or a ColorblindInks toggle (`PaintRenderer:353-361, 385-388`) also wipes all fallback ink and redraws none of it. This is a new point the claim missed.\n- **Mid-match failure.** A failed `WritePixelsBuffer` sets `canvas.Failed` (`SurfaceCanvas:430-437`). `Step` then calls only `SetSurfaces` (`RendererCore:1712-1716`), which destroys the canvas and all its textures and enters fallback. All paint drawn so far is lost. A rebuild call would not help, because it would return early too.\n- **Sticky refusal.** `refusedReason` is module-global (`SurfaceCanvas:89-91, 435`), so after one failed upload the whole session stays on decals.\n- **No report.** The only sign of the fallback is a one-time log warning (`RendererCore:462`). `IsFallback` is exposed only through the Studio-only DevBridge (`PaintRenderer:297-302`).\n\n**What limits it**\n- **Phone budget.** `buildLayout` retries with fewer pages (`RendererCore:534-538`). The fallback only triggers when not even one page can be created, so the phone memory-budget case is less likely than the claim says.\n- **WIP universe.** The 2026-10-16 notes say TurfRaster reported Mode=EditableImage in a WIP playtest (memory `teleport-inkshot-plan.md:106`). Paint-match work also measured real EditableImage paint (`reference/vfx_color/CHANGES.md:8`). So PC testers on the WIP universe probably never hit this path. I could not read the Security setting itself.\n\n**Priority**\n- **Check the setting (P1, S):** confirm 'Allow Mesh / Image APIs' on the universe testers will use, and show or report the fallback. This becomes P0 if testers use a different place or universe without the setting, because invisible ink breaks the core mechanic.\n- **Redraw on fallback (P2, M):** draw coarse plates from the grid near the camera when in fallback.",
+    "corrected_evidence": "ReplicatedStorage.Shared.Config.PaintVisualConfig:208-218 (PoolSize 320, MaxStampsPerFrame 24, Lobes 2); Client.Rendering.PaintRenderer.DecalFallback:102-119 (oldest-first reuse once #plates >= PoolSize) and :151-174 (up to 3 plates per splat); Client.Rendering.PaintRenderer.RendererCore:454-463 (enterFallback sets _canvas = nil), :534-540 (fallback only when 0 pages created, else fewer pages), :1670 (fallback intake cap), :1712-1716 (canvas.Failed -> SetSurfaces only), :1757-1766 (Reset destroys fallback plates), :1778-1785 (RebuildFromGrid returns when canvas == nil); Client.Rendering.PaintRenderer:207-210 (SnapshotApplied -> RebuildFromGrid), :353-361 and :385-388 (quality / colour-blind -> SetQuality / RebuildFromGrid), :297-302 (IsFallback only via Studio DevBridge); Client.Rendering.PaintRenderer.SurfaceCanvas:89-118 (module-global refusedReason, one-texel write probe), :430-437 (failed upload sets Failed and sticky refusedReason); ReplicatedStorage.Shared.Config.RotationConfig:76-77 (Duration = 600). Mitigating evidence: memory teleport-inkshot-plan.md:106 (TurfRaster reported Mode = EditableImage in a WIP playtest 2026-10-16), reference/vfx_color/CHANGES.md:8."
+   }
+  },
+  {
+   "id": "INK-4",
+   "kind": "add",
+   "title": "No world VFX when someone stands in enemy ink",
+   "detail": "Standing in enemy ink only shows the local HUD border and plays a sizzle loop. Nothing in 3D shows at the feet, so you can't see that an enemy is stuck and burning in your ink, and the victim's own camera shows nothing on the character. Add an 'EnemyInkFeet' recipe: hissing bubbles and steam puffs plus small sticky splashes in the ENEMY ink colour around the feet. Play it local and remote while State is KidEnemyInk / SquidEnemyInk; FXController already receives remote State for footsteps. Add a one-shot 'stuck' cue on entry.",
+   "evidence": "FeedbackMap.loopTargets:276 (audio only); GameplayScreen.onEnemyInk:2957-2972 (HUD only); script_grep 'Sizzle' finds no particle recipe",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "The bar is clear visual feedback for every action. Enemy ink slowing and hurting you is a core rule that new players need to see, on themselves and on others."
+  },
+  {
+   "id": "INK-5",
+   "kind": "add",
+   "title": "Tell players which ink colour is theirs (palettes change every match)",
+   "detail": "RotateTeamPalettes = true gives every round a new pair of colours (Tangerine/Cobalt, Bubblegum/Mint, Lemon/Grape, Aqua/Cherry, Lime/Magenta). HudCallouts.inkName exists, but only the specs call it, so nothing tells a new player 'your ink is LIME'. Add a 'YOUR INK: <NAME>' banner with a colour swatch at Intro/Go and on deploy, and a small persistent swatch on the ink tank or crosshair. Or lock one palette for the test (see questions).",
+   "evidence": "MatchConfig:171 RotateTeamPalettes = true; MatchMachine._paletteFor:3268-3274; HudCallouts.inkName:436 (script_grep: no live caller)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A first-time player can't tell friendly ink (swim and refill) from enemy ink (slow and damage), and the colours change every round."
+  },
+  {
+   "id": "INK-6",
+   "kind": "add",
+   "title": "Stress-test paint at the tester configuration (10v10 TestingMap, 600 s, phone)",
+   "detail": "The renderer was tuned on TestArena with 16 combatants, where the queue backed up (the Lod comments). Nobody has measured a full 600 s round with 20 combatants on TestingMap's roughly 800k-cell grid on a phone at Medium. Run one with the PaintRenderer DevBridge (Stats, Latency, BeginMeasure/EndMeasure), PaintService:GetStats (ApplyMicros, BytesSent, SnapshotBytes) and the PaintController PaintState. Record FPS, PendingJobs, the record-to-canvas latency, the snapshot bytes for a late deploy, and server ms/frame. Set budgets and fix whatever breaks them.",
+   "evidence": "PaintVisualConfig.Lod:173-191 ('16 combatants ... let the queue back up'); RotationConfig:72-77 (10v10, Duration 600); no measurement in reference/ for TestingMap paint",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Paint is the heaviest client system. Frame drops or ink lagging seconds behind shots on phones would wreck the session and the feedback."
+  },
+  {
+   "id": "INK-7",
+   "kind": "fix",
+   "title": "TestingMap paint faces z-fight, and one cylinder can't be painted",
+   "detail": "MapValidator reports 23 geometry errors on TestingMap: overlapping parts whose tops or sides are coplanar, plus a Cylinder tagged PaintSurface. Both coplanar faces get their own InkPaint Texture, so the ink flickers. The cylinder is skipped ('unsupported PaintSurface shape'), so shots hitting it leave no ink. Fix the overlaps in the map builder and untag or replace the cylinder.",
+   "evidence": "reference/map_bots/CHANGES.md:58-60; SurfaceMapping.Build:773-780 (unsupported shape skipped); execute_luau: TestingMap shapes Part/Cylinder=1",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Flickering ink and a pillar that won't take paint look like rendering bugs and draw noisy bug reports."
+  },
+  {
+   "id": "INK-8",
+   "kind": "fix",
+   "title": "Late-deploy snapshot and map registration may stall on TestingMap",
+   "detail": "The snapshot is one run-length buffer sent on the reliable channel. On TestingMap's roughly 800k cells after minutes of 10v10 fighting, it could reach hundreds of KB (estimate, not measured). It goes to every human who deploys mid-round and after any hash-mismatch resync, and it delays that client's other reliable messages. Separately, every client registration of a map runs SurfaceMapping.Build on the main thread: 22.5 ms on the server for Tidewater's 140k cells, TestingMap has about 5.7x the cells, and phones are slower. Each registration also makes the renderer destroy and recreate its EditableImage pages. Measure both (part of INK-6). If they are large, split the snapshot into chunks and spread the registration over frames.",
+   "evidence": "PaintCodec.EncodeSnapshot:441-470; PaintService.snapshotPayload:183-188; console '[TurfGridService] registered 275 surfaces ... (22.5 ms)'; PaintRenderer.syncSurfaces:122-137 -> RendererCore.SetSurfaces:570-596",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Testers deploy into running rounds all the time. A freeze or a delay on deploy, or a hitch at each map load, feels like lag."
+  },
+  {
+   "id": "INK-9",
+   "kind": "polish",
+   "title": "Enemy-ink footsteps sound the same as own-ink footsteps",
+   "detail": "StepEnemy reuses the StepWet sample with pitch 0.85, so it is nearly the same sound as StepInk. Give enemy ink its own sticky squelch with a hiss, and make the step on entering enemy ink louder.",
+   "evidence": "ReplicatedStorage.Shared.Config.AudioConfig:220-221",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Audio should tell you which ink you're standing in, especially when your eyes are on a fight."
+  },
+  {
+   "id": "INK-10",
+   "kind": "polish",
+   "title": "Paint quality 'Auto' ignores the Roblox graphics level",
+   "detail": "On Auto, the paint picks High on any device with a keyboard and Medium on touch-only devices. The FX and shot VFX follow the player's Roblox graphics level. A low-end laptop therefore gets the heaviest paint tier (4 pages: 16 MB of images plus CPU mirrors), and a tablet with a keyboard gets High. Use FXController.Quality's tier for paint too.",
+   "evidence": "PaintRenderer.deviceQuality:77-90; FXConfig:122 (Auto follows the Roblox graphics level); FXController.Quality",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "It avoids frame drops on weak PCs and keeps paint detail consistent with the rest of the visuals."
+  },
+  {
+   "id": "INK-11",
+   "kind": "add",
+   "title": "Paint health in tester telemetry",
+   "detail": "The paint diagnostics (Fallback, ImagesRefused, density scale, PendingJobs, replica Ready, HashMismatches, SnapshotRequests) are only reachable through Studio DevBridges. Add them to DiagnosticsController's ReportClientDiagnostics, next to FPS and GraphicsQuality, so live tester sessions show which devices fell back, desynced or backed up.",
+   "evidence": "PaintRenderer.createDevBridge:272-341 and PaintController.createDevBridge:210-255 (Studio only); DiagnosticsController:6, 64-68 (Fps, Ping, GraphicsQuality only)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "When a tester says 'the ink didn't show' or 'I couldn't swim', the team can see why without reproducing it."
+  },
+  {
+   "id": "INK-12",
+   "kind": "polish",
+   "title": "Fresh ink has no wet gloss or glint",
+   "detail": "Ink is a flat-lit Texture. 'Wet' only multiplies the colour by 0.9 after 4.5 s. PLAN \u00a74.2 promised a short-lived glint on fresh ink, and nothing in the code does that. Add a cheap glint: a few sparkle particles or a short white flash at the centre of large fresh splats near the camera, plus a slightly brighter fresh tone on Medium.",
+   "evidence": "PaintVisualConfig.Wet:123-126; PLAN.md \u00a74.2 'Skipped or faked: wet gloss ... a short-lived glint'; script_grep 'Glint' shows no paint use",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Glossy fresh ink is what makes painting feel juicy, and it shows where the fight just happened."
+  },
+  {
+   "id": "INK-13",
+   "kind": "add",
+   "title": "First-time hint for enemy ink",
+   "detail": "The first time a player enters enemy ink in a session, show a short call-out: 'Enemy ink slows and hurts you. Jump out or swim back to your colour.' The HUD already has a call-out system and the EnemyInkBorder trigger.",
+   "evidence": "GameplayScreen.onEnemyInk:2957; PlayerConfig.EnemyInk:39-50 (slow + damage rules exist but are never explained)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers who have never played Splatoon won't know why they suddenly crawl and lose HP."
+  },
+  {
+   "id": "INK-14",
+   "kind": "add",
+   "title": "Optional ink decay for the 600 s TDM/CTF rounds",
+   "detail": "Paint persists for the whole 10-minute round, while Splatoon's Turf War lasts 3 minutes. By mid-round the map is saturated, and the losing side lives in enemy ink, constantly slowed and burned. Consider a slow decay of old cells back to neutral (server grid plus a renderer fade), or splats that fade after N seconds. This is also the IP plan's 'fading impact splats'. It needs an owner decision (see questions), plus grid and renderer work.",
+   "evidence": "RotationConfig:76-77 (Duration 600); no fade anywhere in PaintConfig / TurfGrid / RendererCore; memory ip-risk-review (recommended fading splats)",
+   "priority": "P2",
+   "effort": "L",
+   "why_testers": "Long rounds that snowball into 'the whole map is enemy ink' are a common frustration in feedback."
+  }
+ ],
+ "assets": [
+  {
+   "type": "VFX",
+   "name": "Ink paint on surfaces (splat textures)",
+   "trigger": "Every confirmed SplatRecord (shots, trails, rollers, bombs, specials, death bursts)",
+   "look_or_sound": "Organic team-colour blobs with rays, droplets, spatter, wall drips and growth; fresh ink dries to x0.9 colour after 4.5 s",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "Client.Rendering.PaintRenderer + RendererCore/SplatGenerator; PaintVisualConfig"
+  },
+  {
+   "type": "VFX",
+   "name": "Paint impact burst (PaintImpact / PaintImpactBig)",
+   "trigger": "A shot or bomb splat lands near the camera",
+   "look_or_sound": "Ink globs and droplets bursting off the surface in the painter's ink, colour-matched to the paint",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "FXController.impact:811-838; FXConfig.Recipes.PaintImpact:423"
+  },
+  {
+   "type": "SFX",
+   "name": "Splat impacts (SplatSmall / InkHitWall / SplatBig)",
+   "trigger": "Impact-sized records on floors, walls; big splats from bombs and bursts",
+   "look_or_sound": "Wet splat (splat.wav), wet slap on walls, a heavy cake-splat for big ones",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "AudioConfig:194-196; FeedbackMap.splat:52-70"
+  },
+  {
+   "type": "VFX",
+   "name": "Enemy-ink feet sizzle",
+   "trigger": "While a combatant's state is KidEnemyInk / SquidEnemyInk (local and remote)",
+   "look_or_sound": "Hissing bubbles and small steam puffs plus sticky splashes in the ENEMY ink colour at the feet, a faint ring ripple per step",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No particle recipe; only the audio loop (FeedbackMap:276)"
+  },
+  {
+   "type": "SFX",
+   "name": "Enemy-ink sizzle loop",
+   "trigger": "Local player standing or swimming in enemy ink",
+   "look_or_sound": "Fizzing hiss loop (PSE 'Whip Cream 1')",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AudioConfig:122, 222; FXController:1663"
+  },
+  {
+   "type": "SFX",
+   "name": "Enemy-ink footstep / entry squelch",
+   "trigger": "Each step on enemy ink; first contact with enemy ink",
+   "look_or_sound": "Sticky, tacky squelch with a short hiss, clearly different from the wet own-ink step",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "AudioConfig:221 StepEnemy = StepWet sample at pitch 0.85"
+  },
+  {
+   "type": "SFX",
+   "name": "Own-ink and dry footsteps",
+   "trigger": "Footsteps by ground relation",
+   "look_or_sound": "Wet slap on own ink, dry stomp on bare ground",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AudioConfig:219-220; FeedbackMap.footstepCue:115-122"
+  },
+  {
+   "type": "UI",
+   "name": "Enemy-ink screen border + hit goo",
+   "trigger": "Local player on enemy ink / taking ink damage",
+   "look_or_sound": "Gooey screen-edge border in the enemy's ink with oozing drips",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayScreen:1140-1143, 2957-2972; GameplayScreen.HitInk"
+  },
+  {
+   "type": "UI",
+   "name": "'Your ink' colour banner + swatch",
+   "trigger": "Round Intro/Go, deploy into a running round, palette change",
+   "look_or_sound": "'YOUR INK: LIME' splat banner in team ink with a small persistent swatch by the ink tank",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "HudCallouts.inkName:436 has no live caller; palettes rotate (MatchMachine:3268-3274)"
+  },
+  {
+   "type": "UI",
+   "name": "First-time enemy-ink hint call-out",
+   "trigger": "First entry into enemy ink in a session",
+   "look_or_sound": "Short call-out: 'Enemy ink slows and hurts \u2014 jump out or swim in your colour'",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Colour-blind inks setting",
+   "trigger": "Settings > Graphics",
+   "look_or_sound": "Remaps both teams to Sun (yellow) vs Sea (blue) everywhere ink is drawn",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "InkShotLayout:129; PaintRenderer InkPalette; TeamConfig.ColorblindPalette:74"
+  },
+  {
+   "type": "VFX",
+   "name": "Fresh-ink wet glint",
+   "trigger": "Large fresh splats near the camera, first ~1 s",
+   "look_or_sound": "A quick white specular sparkle or sheen sweep on the new ink, then it settles to the satin dry tone",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "PaintVisualConfig.Wet is colour-only; PLAN.md \u00a74.2"
+  },
+  {
+   "type": "VFX",
+   "name": "Floor ink contact halo",
+   "trigger": "Floor splats",
+   "look_or_sound": "Soft darker rim just outside the ink so it reads as a raised layer",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "PaintVisualConfig.Quality: Halo only on High"
+  },
+  {
+   "type": "VFX",
+   "name": "Wall drips",
+   "trigger": "Splats that really hit a wall",
+   "look_or_sound": "Meandering ink streams with a bulb at the head, creeping down over 1-3 s",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "PaintVisualConfig.Growth Drip*, Faces.DripReach; Drips on all tiers"
+  },
+  {
+   "type": "VFX",
+   "name": "Squid dive / emerge / swim wake in ink",
+   "trigger": "Form change, dive into own ink, swimming",
+   "look_or_sound": "Ink globs, pale swirl rings and bubbles; wake rings and globs while swimming; teardrops on walls",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "memory squid-vfx; FXController FormSplash/DiveSplash/SwimWake"
+  },
+  {
+   "type": "VFX",
+   "name": "Post-emerge body drips",
+   "trigger": "Shortly after popping out of ink",
+   "look_or_sound": "Ink droplets falling off the character in own colour",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "FXController:1677-1683 (InkDrip recipe)"
+  },
+  {
+   "type": "Model",
+   "name": "Neutral paintable map surfaces (TestingMap)",
+   "trigger": "Always (map base under the ink)",
+   "look_or_sound": "Light, low-saturation grey/off-white paintable floors and walls so every palette pops; grid texture under the ink, never over it",
+   "today": "partial",
+   "evidence": "TestingMap paint surfaces are navy #003b5e / olive #a5ad10 with 1,893 overlay Textures",
+   "priority": "P1"
+  },
+  {
+   "type": "UI",
+   "name": "Minimap ink layer",
+   "trigger": "Map / Super Jump view",
+   "look_or_sound": "Team ink drawn over the stage layout",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "Client.Controllers.MapController.TurfRaster"
+  },
+  {
+   "type": "Animation",
+   "name": "Stuck-in-enemy-ink trudge",
+   "trigger": "Kid walking on enemy ink",
+   "look_or_sound": "Heavier, high-knee trudge with feet lifting out of sticky ink",
+   "today": "missing",
+   "priority": "P2"
+  }
+ ],
+ "questions": [
+  "Should Turf War (the paint-scoring mode with the turf % judge) be in the tester rotation? Today only TeamDeathmatch and CaptureTheFlag run, so turf % is never shown and painting only matters for swimming, refills and the special gauge. The IP plan also recommends removing Turf War.",
+  "Keep TestingMap (10v10) in the tester rotation as it is? Its ink is about 4x blurrier than the other maps, and on Low quality its walls show no ink at all. The alternatives are a pass that trims its paintable faces first, or testing on TidewaterPlaza / TestArena only.",
+  "Lock one ink pair for the closed test (e.g. Tangerine vs Cobalt, or always the colour-blind-safe Sun vs Sea) instead of rotating palettes every match?",
+  "Paint persists for the whole 600 s round. Do you want ink to fade or decay over time in TDM/CTF? That would cut map saturation and match the IP plan's 'fading splats'.",
+  "Are the enemy-ink numbers final for testers: speed 7.6 (vs 24 run), 40 HP/s, up to 80 HP per exposure, jump x0.72? Or soften them for newcomers in 10-minute rounds?",
+  "For the closed test, keep the Splatoon-patented paint rules (colour underfoot changes movement, shots that both paint and damage, the victim splat burst)? Or start any of the IP-safe redesign decisions D1-D9 first?",
+  "Which place or universe will testers use? If it isn't the current WIP universe, 'Allow Mesh / Image APIs' must be enabled there, or every tester gets the decal fallback with mostly invisible ink."
+ ]
+}

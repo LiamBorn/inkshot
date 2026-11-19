@@ -1,0 +1,72 @@
+{
+ "AdminService": [
+  {
+   "old_string": "\tAdmin powers (admin dashboard 2026-10-14, commands helper; reference/admin_dashboard/build/CONTRACT.md \u00a72-\u00a73):\n\tStart starts AdminService.PowerEffects (God's modifier, the Speed / Jump movement exemptions, the Weapon\n\tre-equip, bots' cleanup), then AdminService.Powers (tracks each player's CombatantId). A missing or broken\n\tmodule warns [Admin] and never breaks the boot.\n\tSafety: nothing here yields in require, Init or Start, and requiring has no side effects (the\n",
+   "new_string": "\tAdmin powers (admin dashboard 2026-10-14, commands helper; reference/admin_dashboard/build/CONTRACT.md \u00a72-\u00a73):\n\tStart starts AdminService.Powers (tracks each player's CombatantId), then AdminService.PowerEffects (God's\n\tmodifier, the Speed / Jump movement exemptions, the Weapon re-equip, bots' cleanup, the last admin leaving),\n\teach in its own pcall (review fix 2026-10-14). A missing or broken module warns [Admin] and never breaks the boot.\n\tSafety: nothing here yields in require, Init or Start, and requiring has no side effects (the\n"
+  },
+  {
+   "old_string": "\n-- (admin dashboard 2026-10-14) PowerEffects listens first, then Powers.Start tracks every player's CombatantId.\nlocal function startPowers()\n",
+   "new_string": "\n-- (admin dashboard 2026-10-14) Powers.Start tracks every player's CombatantId, then PowerEffects listens.\n-- (review fix 2026-10-14) Each in its own pcall, Powers first: a broken PowerEffects never leaves the store unstarted.\nlocal function startPowers()\n"
+  },
+  {
+   "old_string": "\tlocal ok, problem = pcall(function()\n\t\tlocal effectsModule = script:FindFirstChild(\"PowerEffects\")\n\t\tif effectsModule ~= nil and effectsModule:IsA(\"ModuleScript\") then\n\t\t\tlocal PowerEffects = (require :: any)(effectsModule)\n\t\t\tPowerEffects.Start()\n\t\tend\n\t\tlocal Powers = (require :: any)(powersModule)\n",
+   "new_string": "\tlocal ok, problem = pcall(function()\n\t\tlocal Powers = (require :: any)(powersModule)\n"
+  },
+  {
+   "old_string": "\tif not ok then\n\t\twarn(\"[Admin] the admin powers did not start: \" .. tostring(problem))\n\tend\n",
+   "new_string": "\tif not ok then\n\t\twarn(\"[Admin] the admin power store did not start: \" .. tostring(problem))\n\tend\n\tlocal effectsModule = script:FindFirstChild(\"PowerEffects\")\n\tif effectsModule == nil or not effectsModule:IsA(\"ModuleScript\") then\n\t\treturn\n\tend\n\tlocal started, why = pcall(function()\n\t\tlocal PowerEffects = (require :: any)(effectsModule)\n\t\tPowerEffects.Start()\n\tend)\n\tif not started then\n\t\twarn(\"[Admin] the admin power effects did not start: \" .. tostring(why))\n\tend\n"
+  }
+ ],
+ "weapon": [
+  {
+   "old_string": "\t    re-equips it on every spawn until `unweapon` (the dashboard's \"My Loadout\") or another `weapon`.\n\t  * A lobby player (Deployed false, or no combatant) always gets `changed`: armed for the deploy\n\t    (\" \u00b7 starts when you deploy\"). Before 2026-10-14 a lobby player was skipped.\n\t  * Bots (since 2026-10-14): until their next spawn only; `changed` equips them for this life and says so.\n",
+   "new_string": "\t    re-equips it on every spawn until `unweapon` (the dashboard's \"My Loadout\") or another `weapon`.\n\t  * A lobby player (Deployed false, or no combatant) is armed for the deploy (\" \u00b7 starts when you deploy\").\n\t    Before 2026-10-14 a lobby player was skipped. (review fix 2026-10-14) `spawn` arms that one life only\n\t    (PowerEffects.armOneLife: \"for one life\"); only an explicit `changed` keeps it until changed.\n\t  * (review fix 2026-10-14) `spawn` on a player who holds a `changed` gun ends that power (their next spawn brings\n\t    their own loadout back); `changed` writes the power after the equip, so PowerEffects finds the gun held.\n\t  * Bots (since 2026-10-14): until their next spawn only; `changed` equips them for this life and says so.\n"
+  },
+  {
+   "old_string": "local Powers = require(script.Parent.Parent.Powers)\nlocal PowerCommand = require(script.Parent.Parent.PowerEffects.PowerCommand)\n",
+   "new_string": "local Powers = require(script.Parent.Parent.Powers)\nlocal PowerEffects = require(script.Parent.Parent.PowerEffects) -- (review fix 2026-10-14) one-life weapons\nlocal PowerCommand = require(script.Parent.Parent.PowerEffects.PowerCommand)\n"
+  },
+  {
+   "old_string": "\t\tlocal kept: { any } = {}\n\t\tlocal lobby: { any } = {}\n",
+   "new_string": "\t\tlocal kept: { any } = {}\n\t\tlocal nextLife: { any } = {} -- (review fix 2026-10-14) lobby players armed for one life\n\t\tlocal lobby: { any } = {}\n"
+  },
+  {
+   "old_string": "\t\t\tif target.Kind == \"Player\" and PowerCommand.inLobby(ctx, target) then\n\t\t\t\tPowers.SetForPlayer(target.Player, \"Weapon\", weaponId) -- armed: equipped at the deploy\n\t\t\t\ttable.insert(kept, target)\n\t\t\t\ttable.insert(lobby, target)\n\t\t\t\tcontinue\n",
+   "new_string": "\t\t\tif target.Kind == \"Player\" and PowerCommand.inLobby(ctx, target) then\n\t\t\t\t-- armed: equipped at the deploy. (review fix 2026-10-14, #4) \"changed\" keeps it; \"spawn\" (the default)\n\t\t\t\t-- is that one life only (PowerEffects clears it after the deploy's spawn)\n\t\t\t\tif keep then\n\t\t\t\t\tPowerEffects.clearOneLife(target.Player)\n\t\t\t\t\tPowers.SetForPlayer(target.Player, \"Weapon\", weaponId)\n\t\t\t\t\ttable.insert(kept, target)\n\t\t\t\t\ttable.insert(lobby, target)\n\t\t\t\telse\n\t\t\t\t\tPowerEffects.armOneLife(target.Player, weaponId)\n\t\t\t\t\ttable.insert(nextLife, target) -- every one of them is in the lobby\n\t\t\t\tend\n\t\t\t\tcontinue\n"
+  },
+  {
+   "old_string": "\t\t\tlocal keepThis = keep and target.Kind == \"Player\"\n\t\t\tif keepThis then\n",
+   "new_string": "\t\t\tlocal keepThis = keep and target.Kind == \"Player\"\n\t\t\tif target.Kind == \"Player\" then\n\t\t\t\t-- (review fix 2026-10-14, #11) a new choice replaces an earlier one: \"spawn\" ends a \"changed\" gun, so their\n\t\t\t\t-- next spawn brings their own loadout back\n\t\t\t\tPowerEffects.clearOneLife(target.Player)\n\t\t\t\tif not keepThis and Powers.ForPlayer(target.Player).Weapon ~= nil then\n\t\t\t\t\tPowers.SetForPlayer(target.Player, \"Weapon\", nil)\n\t\t\t\tend\n\t\t\tend\n\t\t\tlocal equipped = WeaponService:Equip(id, { WeaponId = weaponId, SubWeaponId = \"\", SpecialId = \"\" })\n\t\t\tif keepThis then\n"
+  },
+  {
+   "old_string": "\t\t\tif keepThis then\n\t\t\t\tPowers.SetForPlayer(target.Player, \"Weapon\", weaponId)\n",
+   "new_string": "\t\t\tif keepThis then\n\t\t\t\t-- (review fix 2026-10-14, #11) the power last: PowerEffects then finds the gun already held\n\t\t\t\tPowers.SetForPlayer(target.Player, \"Weapon\", weaponId)\n"
+  },
+  {
+   "old_string": "\t\t\tend\n\t\t\tif WeaponService:Equip(id, { WeaponId = weaponId, SubWeaponId = \"\", SpecialId = \"\" }) then\n\t\t\t\ttable.insert(if keepThis then kept else thisLife, target)\n",
+   "new_string": "\t\t\tend\n\t\t\tif equipped then\n\t\t\t\ttable.insert(if keepThis then kept else thisLife, target)\n"
+  },
+  {
+   "old_string": "\t\tend\n\t\tif #thisLife == 0 and #kept == 0 then\n\t\t\tif #problems == 1 then\n",
+   "new_string": "\t\tend\n\t\tif #thisLife == 0 and #kept == 0 and #nextLife == 0 then\n\t\t\tif #problems == 1 then\n"
+  },
+  {
+   "old_string": "\t\t\ttable.insert(parts, string.format(\"Gave %s the %s until their next spawn\", ctx.Describe(thisLife), name))\n\t\tend\n",
+   "new_string": "\t\t\ttable.insert(parts, string.format(\"Gave %s the %s until their next spawn\", ctx.Describe(thisLife), name))\n\t\tend\n\t\tif #nextLife > 0 then\n\t\t\ttable.insert(\n\t\t\t\tparts,\n\t\t\t\tstring.format(\"Gave %s the %s for one life\", ctx.Describe(nextLife), name) .. PowerCommand.lobbySuffix(ctx, nextLife, nextLife)\n\t\t\t)\n\t\tend\n"
+  }
+ ],
+ "PlayerCommands.spec": [
+  {
+   "old_string": "\n\t\tt.it(\"arms a lobby player until changed: equipped at the deploy, not now (admin dashboard 2026-10-14)\", function()\n\t\t\tlocal world = newWorld()\n",
+   "new_string": "\n\t\tt.it(\"arms a lobby player for one life: equipped at the deploy, not now (admin dashboard 2026-10-14; review fix)\", function()\n\t\t\tlocal world = newWorld()\n"
+  },
+  {
+   "old_string": "\t\t\tt.expect(result.Ok).toBe(true)\n\t\t\tt.expect(result.Text).toContain(\"until changed\")\n\t\t\tt.expect(result.Text).toContain(\"starts when they deploy\")\n",
+   "new_string": "\t\t\tt.expect(result.Ok).toBe(true)\n\t\t\tt.expect(result.Text).toContain(\"for one life\")\n\t\t\tt.expect(result.Text).toContain(\"starts when they deploy\")\n"
+  },
+  {
+   "old_string": "\t\t\t\tPowers.ForgetPlayer(lobby)\n\t\t\tend\n",
+   "new_string": "\t\t\t\tPowers.ForgetPlayer(lobby)\n\t\t\tend\n\t\t\tlocal effectsModule = if AdminServiceFolder ~= nil then AdminServiceFolder:FindFirstChild(\"PowerEffects\") else nil\n\t\t\tif effectsModule ~= nil then\n\t\t\t\t(require :: any)(effectsModule).clearOneLife(lobby)\n\t\t\tend\n"
+  }
+ ]
+}

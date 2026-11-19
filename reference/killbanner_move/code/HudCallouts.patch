@@ -1,0 +1,82 @@
+--- received/HudCallouts.lua	2026-10-07 08:25:21
++++ new/HudCallouts.lua	2026-10-07 08:25:21
+@@ -11,7 +11,11 @@
+ 	  Screen.Countdown       the match's last 10 seconds: 10 … 1 in the ring, each second popping in; green,
+ 	                         turning red from 3 (the ring tinted, the number recoloured)
+ 	  Screen.Callout         "1 Minute Left!" / "30 Seconds Left!" when the time left crosses 60 s / 30 s (or
+-	                         the server's OneMinuteLeft call-out): slides in from the right, holds, slides out
++	                         the server's OneMinuteLeft call-out): slides in from the right, holds, slides out.
++	                         (2026-10-06, user request) It shares the kill banner's slot under the leaderboard and
++	                         comes first: the banner line showing gives way at once (one that only just popped in
++	                         shows again afterwards), and no banner line starts until the call-out has gone; lines
++	                         waiting behind it don't go stale meanwhile
+ 	  Screen.SpecialPrompt   the small notifications: "Special Ability! Press F" when the special becomes ready
+ 	                         (the device's key; "Special Ability Ready!" on touch) and the HUD's short call-outs
+ 	                         (GO!, OVERTIME!, Toast / Banner texts), one at a time; the pill fits the words
+@@ -77,6 +81,7 @@
+ local BANNER_GAP = 0.08
+ local BANNER_STALE = 3 -- a line still waiting after this long is dropped
+ local BANNER_QUEUE = 4
++local BANNER_REPLAY = 0.6 -- a line cut by a time call-out this soon after its pop in shows again afterwards
+ local CALLOUT_IN = 0.38
+ local CALLOUT_OUT = 0.3
+ local CALLOUT_SLIDE = 0.45 -- of the call-out's own width
+@@ -112,6 +117,7 @@
+ 	_calloutLabel: GuiObject?,
+ 	_calloutHome: UDim2,
+ 	_calloutShowing: Showing?,
++	_calloutFreeAt: number, -- (2026-10-06) the banner's slot is the call-out's until then
+ 	_marksShown: { [number]: boolean },
+ 	_lastRemaining: number?,
+ 	_prompt: GuiObject?,
+@@ -202,6 +208,7 @@
+ 		_calloutLabel = Ui.gui(callout, "Label"),
+ 		_calloutHome = if callout ~= nil then callout.Position else UDim2.new(),
+ 		_calloutShowing = nil,
++		_calloutFreeAt = -math.huge,
+ 		_marksShown = {},
+ 		_lastRemaining = nil,
+ 		_prompt = prompt,
+@@ -286,10 +293,12 @@
+ 		self._bannerFreeAt = now + BANNER_GAP
+ 		showing = nil
+ 	end
+-	if showing == nil and now >= self._bannerFreeAt then
++	-- (2026-10-06) the time call-out holds the slot: nothing starts until it has gone, and the wait behind it
++	-- doesn't count toward a line going stale
++	if showing == nil and now >= self._bannerFreeAt and now >= self._calloutFreeAt then
+ 		while #self._bannerQueue > 0 do
+ 			local item = table.remove(self._bannerQueue, 1) :: Item
+-			if now - item.At <= BANNER_STALE then
++			if now - math.max(item.At, self._calloutFreeAt) <= BANNER_STALE then
+ 				showing = { Text = item.Text, Kind = item.Kind, Started = now, Ends = now + BANNER_IN + item.Hold, Priority = 0 }
+ 				self._bannerShowing = showing
+ 				Ui.setText(self._bannerTitle, item.Text)
+@@ -386,6 +395,19 @@
+ 	self._marksShown[seconds] = true
+ 	self._calloutShowing = { Text = text, Kind = "Time", Started = now, Ends = now + CALLOUT_IN + HudCallouts.CalloutHold, Priority = 0 }
+ 	Ui.setText(self._calloutLabel, text)
++	-- (2026-10-06, user request) the call-out is more important: it takes the banner's slot. The line showing
++	-- shrinks away now; one that only just popped in waits to show again after the call-out.
++	self._calloutFreeAt = now + CALLOUT_IN + HudCallouts.CalloutHold + CALLOUT_OUT
++	local line = self._bannerShowing
++	if line ~= nil and now < line.Ends then
++		if now - line.Started < BANNER_IN + BANNER_REPLAY then
++			table.insert(self._bannerQueue, 1, { Text = line.Text, Kind = line.Kind, Hold = HudCallouts.BannerHold, Priority = 0, At = now })
++			if #self._bannerQueue > BANNER_QUEUE then
++				table.remove(self._bannerQueue)
++			end
++		end
++		line.Ends = now
++	end
+ end
+ 
+ -- The "N left" call-out now (the server's OneMinuteLeft); once per mark and round.
+@@ -571,6 +593,7 @@
+ 	self._bannerFreeAt = -math.huge
+ 	self._countdownValue = nil
+ 	self._calloutShowing = nil
++	self._calloutFreeAt = -math.huge
+ 	table.clear(self._marksShown)
+ 	self._lastRemaining = nil
+ 	table.clear(self._promptQueue)

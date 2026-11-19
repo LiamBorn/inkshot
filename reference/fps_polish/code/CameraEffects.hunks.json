@@ -1,0 +1,30 @@
+[
+ {
+  "old_string": "\tOwner: Chat 02 (private helper of CameraController).\n]]",
+  "new_string": "\tOwner: Chat 02 (private helper of CameraController).\n\t(2026-11-11, first-person polish: \"Adding recoil to all the weapons\"; reference/fps_polish/CHANGES.md) addKick: a\n\tshot's kick given as the PEAK it reaches from rest (radians up, radians to the right), on the same critically\n\tdamped spring with the gun's own stiffness (Shared/Config/RecoilConfig per gun), plus a side (yaw) spring and a\n\tfield-of-view punch that dies away. stepRecoil still returns the pitch kick; the yaw is state.Yaw and the punch\n\tstate.Fov. addRecoil (INKWAVE units) is unchanged and still used by guns without a recoil profile.\n]]"
+ },
+ {
+  "old_string": "local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)\nlocal CameraMath = require(script.Parent.CameraMath)",
+  "new_string": "local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)\nlocal RecoilConfig = require(ReplicatedStorage.Shared.Config.RecoilConfig) -- (2026-11-11, first-person polish)\nlocal CameraMath = require(script.Parent.CameraMath)"
+ },
+ {
+  "old_string": "\tVelocity: number, -- radians/s\n}",
+  "new_string": "\tVelocity: number, -- radians/s\n\t-- (2026-11-11, first-person polish) the side kick (radians, + = the view turns right), the kick spring's stiffness\n\t-- (nil = CameraConfig.Recoil.Omega) and the field-of-view punch (vertical degrees)\n\tYaw: number,\n\tYawVelocity: number,\n\tOmega: number?,\n\tFov: number,\n}"
+ },
+ {
+  "old_string": "local SHAKE = CameraConfig.Shake\n",
+  "new_string": "local SHAKE = CameraConfig.Shake\nlocal KICK = (RecoilConfig :: any).Camera -- (2026-11-11, first-person polish)\nlocal E = math.exp(1)\n"
+ },
+ {
+  "old_string": "function CameraEffects.newRecoil(): RecoilState\n\treturn { Kick = 0, Velocity = 0 }\nend",
+  "new_string": "function CameraEffects.newRecoil(): RecoilState\n\treturn { Kick = 0, Velocity = 0, Yaw = 0, YawVelocity = 0, Omega = nil, Fov = 0 }\nend"
+ },
+ {
+  "old_string": "function CameraEffects.addRecoil(state: RecoilState, amount: number)\n\tstate.Velocity = math.min(state.Velocity + amount * math.rad(RECOIL.ImpulseGain), math.rad(RECOIL.MaxVelocity))\nend",
+  "new_string": "function CameraEffects.addRecoil(state: RecoilState, amount: number)\n\tstate.Omega = nil -- INKWAVE units ride the default spring\n\tstate.Velocity = math.min(state.Velocity + amount * math.rad(RECOIL.ImpulseGain), math.rad(RECOIL.MaxVelocity))\nend\n\n--[[\n\t(2026-11-11, first-person polish) A shot's kick by its peak: `pitch` radians up and `yaw` radians to the right are\n\twhat ONE kick reaches from rest (a critically damped spring kicked at v peaks at v / (omega e), 1 / omega s later);\n\t`omega` = the gun's spring (nil = CameraConfig.Recoil.Omega); `fov` = vertical degrees of punch. Rapid fire adds up\n\tbut cannot run away (RecoilConfig.Camera.MaxVelocity) and the rendered kick stays clamped.\n]]\nfunction CameraEffects.addKick(state: RecoilState, pitch: number, yaw: number?, omega: number?, fov: number?)\n\tlocal w = if omega ~= nil and omega > 0 then omega else RECOIL.Omega\n\tlocal limit = math.rad(KICK.MaxVelocity)\n\tstate.Omega = w\n\tstate.Velocity = math.clamp(state.Velocity + pitch * w * E, -limit, limit)\n\tif yaw ~= nil and yaw ~= 0 then\n\t\tstate.YawVelocity = math.clamp(state.YawVelocity + yaw * w * E, -limit, limit)\n\tend\n\tif fov ~= nil and fov > 0 then\n\t\tstate.Fov = math.min(state.Fov + fov, KICK.MaxFov)\n\tend\nend"
+ },
+ {
+  "old_string": "function CameraEffects.stepRecoil(state: RecoilState, dt: number): number\n\tstate.Kick, state.Velocity = Spring.step(state.Kick, state.Velocity, 0, RECOIL.Omega, dt)\n\treturn MathUtil.clamp(state.Kick, math.rad(RECOIL.MinKick), math.rad(RECOIL.MaxKick))",
+  "new_string": "function CameraEffects.stepRecoil(state: RecoilState, dt: number): number\n\tlocal omega = state.Omega or RECOIL.Omega\n\tstate.Kick, state.Velocity = Spring.step(state.Kick, state.Velocity, 0, omega, dt)\n\t-- (2026-11-11, first-person polish) the side kick and the field-of-view punch\n\tif state.Yaw ~= 0 or state.YawVelocity ~= 0 then\n\t\tlocal limit = math.rad(KICK.MaxYaw)\n\t\tlocal side, velocity = Spring.step(state.Yaw, state.YawVelocity, 0, omega, dt)\n\t\tif math.abs(side) < 1e-6 and math.abs(velocity) < 1e-5 then\n\t\t\tside, velocity = 0, 0\n\t\tend\n\t\tstate.Yaw, state.YawVelocity = MathUtil.clamp(side, -limit, limit), velocity\n\tend\n\tif state.Fov ~= 0 and dt > 0 then\n\t\tlocal punch = state.Fov * math.exp(-KICK.FovReturn * dt)\n\t\tstate.Fov = if punch < 0.005 then 0 else punch\n\tend\n\treturn MathUtil.clamp(state.Kick, math.rad(RECOIL.MinKick), math.rad(RECOIL.MaxKick))"
+ }
+]

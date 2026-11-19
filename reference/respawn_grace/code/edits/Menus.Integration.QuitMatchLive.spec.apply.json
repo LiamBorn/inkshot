@@ -1,0 +1,6 @@
+[
+{
+"old": "\t\tt.expect(RespawnService:GetRespawnTime(combatantId)).toBeNil()\n\t\ttask.wait(RespawnService:GetDelay() + 1) -- past the moment the old respawn was due\n\t\tt.expect(respawns).toBe(0)",
+"new": "\t\tt.expect(RespawnService:GetRespawnTime(combatantId)).toBeNil()\n\t\t-- past the moment the old respawn was due ((2026-10-11) a player's comes RespawnNow.AutoGrace s after the delay)\n\t\tlocal grace = (require(ReplicatedStorage.Shared.Config.PlayerConfig) :: any).Respawn.RespawnNow.AutoGrace :: number\n\t\ttask.wait(RespawnService:GetDelay() + grace + 1)\n\t\tt.expect(respawns).toBe(0)"
+}
+]

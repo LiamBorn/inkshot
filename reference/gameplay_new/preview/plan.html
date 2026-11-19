@@ -1,0 +1,169 @@
+  <section class="facts" aria-label="At a glance">
+    <div class="fact"><div class="k">The frame</div><div class="v">GameplayNew · node 753:492</div><div class="s">Splatoon UI › Gameplay HUD, 1920×1080</div></div>
+    <div class="fact"><div class="k">Buttons</div><div class="v">11 work by key, tap or click</div><div class="s">3 new: Emote, Slide, Quick Melee</div></div>
+    <div class="fact"><div class="k">Left as is</div><div class="v">Kill feed, crosshair, minimap, banners…</div><div class="s">2 of them move a little so nothing overlaps</div></div>
+    <div class="fact"><div class="k">Status</div><div class="v">Plan only</div><div class="s">Nothing built; Figma and the WIP place unchanged</div></div>
+  </section>
+
+  <h2 id="videos">Videos</h2>
+  <p>Four recordings of the preview above at 1920×1080. Captions say what each moment shows. The game's own parts that stay as they are (kill feed, crosshair, minimap, banners) are left out of the videos, so you only see your frame.</p>
+  <div class="videos">
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_intro.jpg" src="../videos/gameplay_new_intro.mp4"></video>
+      <div class="cap"><b>Match start</b><span>6.5 s · the HUD splats on part by part after the deploy wipe</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_fight.jpg" src="../videos/gameplay_new_fight.mp4"></video>
+      <div class="cap"><b>A fight</b><span>15.5 s · hits, splats, under 30 %, switch, reload, grenade, quick melee, the Special</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_buttons.jpg" src="../videos/gameplay_new_buttons.mp4"></video>
+      <div class="cap"><b>Every button</b><span>20.5 s · Alt frees the cursor, then each button is clicked once</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_clock.jpg" src="../videos/gameplay_new_clock.mp4"></video>
+      <div class="cap"><b>Last 30 seconds</b><span>25 s · ranks swap, you get splatted and come back, the last 10 s</span></div></div>
+  </div>
+
+  <h2 id="summary">The plan in short</h2>
+  <ul>
+    <li><strong>Your frame becomes the match HUD.</strong> It replaces the top bar and kill bar, the mode label, the health bar, the gun list, the key bar, the key column and the ability bar. The same code that runs the HUD today drives it, through a new <code>Layout = "GameplayNew"</code> path for just those parts.</li>
+    <li><strong>Everything else stays.</strong> The kill feed, crosshair and ink gauge, ink warnings, damage arrows, over-head health bars, kill banner, countdown ring, call-outs, special prompt, minimap card, "+points" feed, death screen, Equip frame, map, leaderboard, Settings and results are not touched. Only two move, so nothing overlaps: the kill feed goes 82 px down and the minimap card 74 px up.</li>
+    <li><strong>Motion:</strong> every part enters with the game's ¼-speed ink splat, on the same match-start and respawn cues the HUD uses today. Feedback plays at full speed.</li>
+    <li><strong>Buttons:</strong> Emote B, Settings K, Slide C, Inspect V, Score-Board TAB, Reload R, Quick Melee F, slots 1-4 and the kept Lobby L all work by key, by tap, and by click while Left Alt frees the cursor.</li>
+    <li><strong>Two changes to how things work today,</strong> both needed for your frame. F becomes Quick Melee, and the Special moves to slot 4 (4 or Q). The roster becomes 5 per team, as you drew it, instead of the top 10 across both teams.</li>
+  </ul>
+
+  <h2 id="figma">Your frame vs the preview</h2>
+  <figure>
+    <img src="art/fig/compare.jpg" alt="Left: Figma's render of GameplayNew. Right: the preview showing the same placeholder values on the same background.">
+    <figcaption>Left: your Figma frame. Right: the preview with the same placeholder values (0 - 0, 1:27, every card #1 and 31, 25 / 200). The small differences are FredokaOne (what Roblox draws) against Fredoka Bold.</figcaption>
+  </figure>
+
+  <h2 id="buttons">Every button, and what makes it work</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Button</th><th>Key · pad · touch</th><th>Today</th><th>Plan</th></tr></thead>
+    <tbody>
+      <tr><td>Emote</td><td>B · hold d-pad ↓ · EMOTE</td><td><span class="status new">missing</span></td><td>New 6-emote wheel. Pick with 1-6, a click or the stick. It plays in third person and stops when you move, shoot, swim or get hit.</td></tr>
+      <tr><td>Settings</td><td>K · Start · SETTINGS</td><td><span class="status live">live</span></td><td>The row becomes clickable and opens the live Settings screen.</td></tr>
+      <tr><td>Slide</td><td>C · LB · SLIDE</td><td><span class="status new">missing</span></td><td>New quick low dash. The key cap shows the 1.6 s cooldown.</td></tr>
+      <tr><td>Inspect</td><td>V · d-pad ↓ · INSPECT</td><td><span class="status live">live</span></td><td>Clickable, and the held slot shines when an inspect starts.</td></tr>
+      <tr><td>Score-Board</td><td>hold TAB · none · BOARD</td><td><span class="status live">live, keyboard only</span></td><td>A click toggles it. Touch gets a BOARD button. Gamepad stays without it, as today.</td></tr>
+      <tr><td>Reload</td><td>R · X · RELOAD</td><td><span class="status live">live, hint hidden</span></td><td>Shown and clickable. Team ink rises in the held slot while it reloads.</td></tr>
+      <tr><td>Quick Melee</td><td>F · R3 · MELEE</td><td><span class="status new">missing (F is the Special)</span></td><td>New short ink smack in front of you, with a 0.9 s cooldown on F.</td></tr>
+      <tr><td>Slots 1-3</td><td>1-3, wheel · d-pad ←↑→, RB · bottom-centre row</td><td><span class="status live">live</span></td><td>Clickable on PC too. The gun in hand rises and its name stamps.</td></tr>
+      <tr><td>Slot 4</td><td>4, Q · Y · SPECIAL</td><td><span class="status fix">moves from F</span></td><td>Uses the Special. The slot shows its charge, READY and the live 5 s lock.</td></tr>
+      <tr><td>Lobby (kept)</td><td>L · none · none</td><td><span class="status live">live</span></td><td>Unchanged. It moves under Inspect.</td></tr>
+      <tr><td>Grenade (not in your frame)</td><td>G · B · BOMB</td><td><span class="status live">live</span></td><td>Unchanged. Slot 3 now greys out while the tank can't pay 50 ink.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">On PC the mouse is locked to the centre while you play, so clicking needs a free cursor. Holding <strong>Left Alt</strong> frees it, pauses firing and lights up the button under the pointer. On touch every button is a tap, and gamepad uses the bindings above.</p>
+
+  <h2 id="motion">Motion and effects</h2>
+  <div class="cols">
+    <div class="card"><h3>Match start</h3>
+      <ul class="timeline">
+        <li><span class="t">0.00</span>Score pill stamps; digits, clock, time, TDM 5v5 and the goal follow</li>
+        <li><span class="t">0.18+</span>Roster cards splat on from the pill outward, 0.06 s apart; droplets fly home, then rank, HP bar and kills</li>
+        <li><span class="t">0.50</span>Headshot splats, plate wipes in, health pours 0 → 200</li>
+        <li><span class="t">0.52</span>Slots deal in from the right; the gun in hand rises and its name stamps</li>
+        <li><span class="t">0.60</span>Key bar wipes in; the key column slides in from the edge</li>
+      </ul>
+      <p class="small">¼-speed timeline seconds, about 2.2 s in all. The same cue as today's intro.</p></div>
+    <div class="card"><h3>In a fight</h3>
+      <ul>
+        <li><strong>Hit:</strong> the bar drops at once and the pale trail catches up after 0.35 s. The plate shakes and your headshot flashes red.</li>
+        <li><strong>Under 30 %:</strong> the live red colours, edges and pulse, plus a new CRITICAL HEALTH! stamp that pulses with them.</li>
+        <li><strong>Splats:</strong> the team digit punches with an ink ring, the killer's kills pop, the victim's card greys and an X stamps in. Cards slide when ranks change.</li>
+        <li><strong>Switch:</strong> the slot grows to 128 px, the gun swings in with a shine and the name stamps.</li>
+      </ul></div>
+    <div class="card"><h3>Keys and abilities</h3>
+      <ul>
+        <li><strong>Reload:</strong> ink rises inside the held slot, clipped to its shape.</li>
+        <li><strong>Special:</strong> the charge rises. READY turns the icon white with a shine every 2 s. Using it bursts ink, then shows the 5 s lock.</li>
+        <li><strong>Quick Melee and Slide:</strong> each has an effect, and its key cap fills back while it cools down.</li>
+        <li><strong>Caps</strong> sink while held, as they do today, and grow on hover while Alt is held.</li>
+      </ul></div>
+    <div class="card"><h3>Clock and respawn</h3>
+      <ul>
+        <li>Yellow under 1:00, red in the last 10 s (live). 1:00 and 0:30 punch, and each of the last 10 seconds punches.</li>
+        <li><strong>Your splat:</strong> your plate, slots and keys dry away while the live death screen shows. The roster stays.</li>
+        <li><strong>Respawn:</strong> they splat back on in about 1 s, on the live Reland cue.</li>
+      </ul></div>
+  </div>
+
+  <h2 id="layout">What stays, and the two parts that move</h2>
+  <figure>
+    <img src="art/fig/rest_ghosts_s.jpg" alt="The new HUD with dashed outlines where the live kill feed, minimap card, crosshair, points feed, banners and special prompt sit.">
+    <figcaption>Dashed outlines are live parts that keep their look: the kill feed (moved 82 px down, under the roster), the minimap card (moved 74 px up, above your plate), and the crosshair, "+points" feed, kill banner, countdown, call-outs and special prompt in their usual places.</figcaption>
+  </figure>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Live part</th><th>Today (1080p)</th><th>Would hit</th><th>Plan</th></tr></thead>
+    <tbody>
+      <tr><td>Kill feed</td><td class="num">1508-1888 × 96-200</td><td>pink cards</td><td>82 px down, to 178-394, clear of the key column</td></tr>
+      <tr><td>Minimap card</td><td class="num">22-278 × 665-1004</td><td>your headshot</td><td>74 px up, to 591-930</td></tr>
+      <tr><td>"FIRST TO 100!"</td><td class="num">301-623 × 49-79</td><td>green cards</td><td>a small line under "TDM 5v5"</td></tr>
+      <tr><td>Ability bar</td><td class="num">729-1191 × 918-1066</td><td>none</td><td>retired: the Special lives in slot 4, and its other two slots do nothing today</td></tr>
+      <tr><td>Kill banner, countdown, call-outs</td><td class="num">709-1211 × 285-452</td><td>none</td><td>unchanged</td></tr>
+      <tr><td>Quest banner</td><td class="num">630-1291 × 135-229</td><td>covers the top bar</td><td>covers the new top the same way</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="devices">Touch and gamepad</h2>
+  <div class="cols">
+    <figure><img src="art/fig/rest_touch_s.jpg" alt="Touch layout: slots 1 to 3 in a bottom-centre row, the live touch buttons, and four new ones outlined in yellow.">
+      <figcaption>Touch: slots 1-3 move to the bottom-centre row, as today. The key column and key bar hide. New buttons have yellow rings: MELEE and SLIDE on the right, EMOTE and BOARD under SETTINGS and INSPECT.</figcaption></figure>
+    <figure><img src="art/fig/rest_pad_s.jpg" alt="Gamepad layout: d-pad glyphs on the slots, Y on slot 4, LB on Slide, R3 on Quick Melee.">
+      <figcaption>Gamepad: d-pad ←↑→ on slots 1-3 and Y on slot 4. Emote is a hold of d-pad ↓ (a tap stays Inspect), Slide is LB and Quick Melee is R3. Lobby and Score-Board have no pad key, as today.</figcaption></figure>
+  </div>
+
+  <h2 id="fixes">Changes to draw in a copy of your frame first</h2>
+  <p>These go into a copy called "GameplayNew · Build", so your frame stays as it is.</p>
+  <ol class="steps">
+    <li><strong>Unique layer names</strong> for the game code. Six cards are all named "Group 461", and both health fills are named "Fill".</li>
+    <li><strong>Line up the cards</strong> at y 13. The pink ones drift down 0 / 0 / 3 / 6 / 9 px, and green card 1 sits 3 px high.</li>
+    <li><strong>Room for 3-digit scores.</strong> TDM runs to 100, so the digits step down 55 → 44 → 36 px and the pill keeps its size.</li>
+    <li><strong>Same key caps:</strong> Slide and Inspect are r6, Emote and Settings r10. All become r10.</li>
+    <li><strong>Draw in the two kept live parts:</strong> the goal line under "TDM 5v5", and the Lobby row under Inspect.</li>
+    <li><strong>White splat art</strong> so each side can be painted in its match ink. Today they are fixed lime and magenta.</li>
+    <li><strong>Outline the weapon name</strong> like the other labels, so it stays readable over light ink.</li>
+    <li><strong>A states board:</strong> slot 4 charging, READY and locked; slot 3 greyed out; a splatted card; under 30 %; held and cooling caps; touch and pad.</li>
+    <li><strong>Text room for FredokaOne,</strong> which runs a little wider than Fredoka Bold.</li>
+    <li><strong>Placeholders</strong> (the same pistol in every slot, the empty headshot, the sample numbers) are filled in by the game.</li>
+    <li><strong>The mock background</strong> and its grey frame are skipped on import.</li>
+    <li><strong>The pale health fill</strong> is the hit trail that holds 0.35 s.</li>
+  </ol>
+
+  <h2 id="decisions">Decisions for you</h2>
+  <p>★ is the recommendation, and it's what the preview and videos show.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Question</th><th>★ Recommended</th><th>Other options</th></tr></thead>
+    <tbody>
+      <tr><td class="num">D1</td><td>Roster</td><td>5 per team as drawn: the top 5 by kills, and you're always shown</td><td>The live top 10 across both teams</td></tr>
+      <tr><td class="num">D2</td><td>Card order</td><td>#1 next to the score pill</td><td>#1 at the far left and right</td></tr>
+      <tr><td class="num">D3</td><td>Number under each card</td><td>Kills, as today</td><td>Points</td></tr>
+      <tr><td class="num">D4</td><td>HP on enemy cards</td><td>Only what you could already see (the over-head bar's rules)</td><td>Always live (gives away hidden enemies) · hidden</td></tr>
+      <tr><td class="num">D5</td><td>Splatted card</td><td>Grey + X, the live look</td><td>Grey + respawn seconds</td></tr>
+      <tr><td class="num">D6</td><td>Slot 4 and F</td><td>Special in slot 4 (4 / Q / Y), F = Quick Melee, the ability bar retires</td><td>Keep F = Special and move melee · keep the ability bar, slot 4 empty</td></tr>
+      <tr><td class="num">D7</td><td>Quick Melee</td><td>70 damage (3 hits), 2.6 studs, 0.9 s cooldown, no ink</td><td>100 damage (2 hits) · 50</td></tr>
+      <tr><td class="num">D8</td><td>Slide</td><td>0.45 s burst at ×1.6 run speed, 1.6 s cooldown, on the ground and moving</td><td>A squid dash instead</td></tr>
+      <tr><td class="num">D9</td><td>Emote</td><td>A 6-emote wheel</td><td>One emote on B · hide the row for now</td></tr>
+      <tr><td class="num">D10</td><td>Health colours</td><td>Your lime above 80 %, then the live yellow → orange → red</td><td>The live colours all the way · lime always</td></tr>
+      <tr><td class="num">D11</td><td>Weapon name</td><td>The gun's name ("Ink AK")</td><td>Its class ("Assault Rifle")</td></tr>
+      <tr><td class="num">D12</td><td>Slot pictures</td><td>The gun renders from the Weapons and Equip screens</td><td>The live white sketches</td></tr>
+      <tr><td class="num">D13</td><td>Clicking on PC</td><td>Hold Left Alt to free the cursor</td><td>Keys only on PC</td></tr>
+      <tr><td class="num">D14</td><td>Gamepad</td><td>Emote = hold d-pad ↓, Slide = LB, Melee = R3</td><td>Leave them off the pad</td></tr>
+      <tr><td class="num">D15</td><td>Touch</td><td>Add MELEE, SLIDE, EMOTE and BOARD</td><td>MELEE and SLIDE only</td></tr>
+      <tr><td class="num">D16</td><td>Lobby [L]</td><td>Kept, under Inspect</td><td>Above Emote (hits the kill feed) · removed</td></tr>
+      <tr><td class="num">D17</td><td>"First to 100!"</td><td>A small line under "TDM 5v5"</td><td>Dropped</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="build">How it gets built (only when you say so)</h2>
+  <ol class="steps">
+    <li><strong>Figma:</strong> make the Build copy with the changes above and a states board.</li>
+    <li><strong>Import:</strong> bring the Build copy into the WIP place as a draft, with the splats as white art for team ink. Check it at 11 screen sizes.</li>
+    <li><strong>Template:</strong> make a new match HUD from today's, with the replaced parts swapped for yours. Move the kill feed and the minimap. Today's HUD is kept in Drafts, with a one-step rollback.</li>
+    <li><strong>Code:</strong> the HUD code gets a "GameplayNew" path for your parts only (top bar, player plate, gun slots, key bar, key column). The Special's state moves into slot 4, and every button gets a click handler.</li>
+    <li><strong>New actions:</strong> Emote, Slide and Quick Melee, each checked by the server and each behind its own on/off switch. Then the Alt cursor, the new touch buttons and the pad bindings.</li>
+    <li><strong>Tests:</strong> update the layout specs that pin today's HUD, and add specs for GameplayNew, Emote, Slide and Melee.</li>
+    <li><strong>Playtests:</strong> a match start, hits, your splat and respawn, and every button by key, Alt-click, touch and pad. Then a two-player check for emotes and melee.</li>
+  </ol>
+  <p class="note">Risks: the HUD code is 5,281 lines and other sessions work near it, so every push is checksum-guarded. Melee and slide change balance, so their numbers live in config. The "+points" feed belongs to another task and isn't touched.</p>
+
+  <footer>
+    <p>Plan file: <code>reference/gameplay_new/PLAN.md</code> · live HUD map: <code>reference/gameplay_new/code_map/MAP.md</code> · preview source: <code>reference/gameplay_new/preview/</code>.</p>
+  </footer>

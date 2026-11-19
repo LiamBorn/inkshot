@@ -1,0 +1,73 @@
+--- before/spec_CrossPlatform.Coverage.lua	2026-10-11 20:44:41
++++ after/spec_CrossPlatform.Coverage.lua	2026-10-11 21:07:40
+@@ -6,6 +6,9 @@
+ -- GuiService.AutoSelectGuiEnabled on only in Menu.
+ -- (2026-10-10, gun inspect) The touch layer's real HUD buttons (TouchConfig.HudButtonActions: INSPECT) count as
+ -- touch controls; the round buttons stay seven.
++-- (2026-10-11, the map pins every teammate) The Super Jump targets past the d-pad (SuperJump4..SuperJump9, teammate
++-- pins 4-9) are keyboard only: on a pad the map cursor (right stick + A) picks any pin; the d-pad keeps teammates 1-3
++-- and the base (SuperJump0).
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local StarterPlayer = game:GetService("StarterPlayer")
+@@ -19,7 +22,13 @@
+ local InputProcessor = require(InputFolder.InputProcessor)
+ 
+ local PAD = Enum.UserInputType.Gamepad1
++local KEYBOARD = Enum.UserInputType.Keyboard
+ 
++-- (2026-10-11) a Super Jump target with no pad input (picked with the map cursor there)
++local function keyboardOnlyTarget(spec: InputConfig.ActionBinding): boolean
++	return spec.SuperJumpIndex ~= nil and spec.Trigger == nil and #spec.Buttons == 0
++end
++
+ -- Gamepad inputs Roblox GUI selection uses in menus.
+ local NAVIGATION_BUTTONS = {
+ 	Enum.KeyCode.DPadUp,
+@@ -83,7 +92,7 @@
+ 				if #spec.Keys + #spec.MouseButtons == 0 and not wheel then
+ 					t.fail(spec.Name .. " has no keyboard/mouse binding")
+ 				end
+-				if spec.Trigger == nil and #spec.Buttons == 0 then
++				if spec.Trigger == nil and #spec.Buttons == 0 and not keyboardOnlyTarget(spec) then
+ 					t.fail(spec.Name .. " has no gamepad binding")
+ 				end
+ 			end
+@@ -121,9 +130,37 @@
+ 			t.expect(table.find(TouchConfig.HudButtonActions, TouchConfig.Inspect.Action)).never.toBeNil()
+ 		end)
+ 
++		t.it("keeps the d-pad on teammates 1-3 and the base; keyboard-only targets are teammates 4-9", function()
++			local byIndex: { [number]: InputConfig.ActionBinding } = {}
++			for _, spec in InputConfig.Actions do
++				local index = spec.SuperJumpIndex
++				if index ~= nil then
++					byIndex[index] = spec
++					if keyboardOnlyTarget(spec) and (index < 4 or index > 9) then
++						t.fail(spec.Name .. " needs a pad button (only teammates 4-9 are picked with the map cursor)")
++					end
++				end
++			end
++			local pads = { [1] = Enum.KeyCode.DPadLeft, [2] = Enum.KeyCode.DPadUp, [3] = Enum.KeyCode.DPadRight, [0] = Enum.KeyCode.DPadDown }
++			for index = 0, 9 do
++				local spec = byIndex[index]
++				t.expect(spec).never.toBeNil()
++				if spec ~= nil and pads[index] ~= nil then
++					t.expect(spec.Buttons).toEqual({ pads[index] })
++				end
++			end
++		end)
++
+ 		t.it("produces every button action from the gamepad in gameplay", function()
+ 			for _, spec in InputConfig.Actions do
+ 				local processor, events = newProcessor()
++				if keyboardOnlyTarget(spec) then
++					-- (2026-10-11) its number key on the held map (a pad picks it with the map cursor)
++					processor:HandleButton(KEYBOARD, Enum.KeyCode.M, true, 0)
++					processor:HandleButton(KEYBOARD, spec.Keys[1], true, 0)
++					t.expect(table.find(events, "+" .. spec.Name)).never.toBeNil()
++					continue
++				end
+ 				if spec.SuperJumpIndex ~= nil then
+ 					processor:HandleButton(PAD, Enum.KeyCode.ButtonSelect, true, 0) -- hold the map
+ 				end

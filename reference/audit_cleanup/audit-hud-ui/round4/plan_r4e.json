@@ -1,0 +1,77 @@
+{
+ "plan": [
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.RankedModel",
+   "Base": 1636726417,
+   "After": 1641992925,
+   "Swaps": [
+    [
+     "local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)\n",
+     "local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)\nlocal RankedConfig = require(ReplicatedStorage.Shared.Config.RankedConfig) -- (2026-11-13) Enabled: the user's \"Remove Ranked\"\n"
+    ],
+    [
+     "function RankedModel.hasPlaylists(source: RankedSource?): boolean\n\tif source == nil then\n\t\treturn false\n\tend\n",
+     "function RankedModel.hasPlaylists(source: RankedSource?): boolean\n\t-- (2026-11-13, the user: \"Remove Ranked\") RankedConfig.Enabled = false: no RANKED column\n\tif source == nil or (RankedConfig :: any).Enabled == false then\n\t\treturn false\n\tend\n"
+    ]
+   ]
+  },
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.PlaylistModel",
+   "Base": 970732858,
+   "After": 3061061593,
+   "Swaps": [
+    [
+     "local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)\n",
+     "local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)\nlocal RankedConfig = require(ReplicatedStorage.Shared.Config.RankedConfig) -- (2026-11-13) Enabled: the user's \"Remove Ranked\"\n"
+    ],
+    [
+     "\t\tif playlist.StudioOnly and not studio then\n\t\t\tcontinue\n\t\tend\n\t\tlocal availability: Availability",
+     "\t\tif playlist.StudioOnly and not studio then\n\t\t\tcontinue\n\t\tend\n\t\tif (playlist :: any).Ranked == true and (RankedConfig :: any).Enabled == false then\n\t\t\tcontinue -- (2026-11-13, the user: \"Remove Ranked\") no ranked PLAY card\n\t\tend\n\t\tlocal availability: Availability"
+    ],
+    [
+     "\tif playlist == nil or not playlist.Queueable or (playlist.StudioOnly and not studio) then\n\t\treturn nil\n\tend\n\treturn view(playlist, \"Unknown\")",
+     "\tif playlist == nil or not playlist.Queueable or (playlist.StudioOnly and not studio) then\n\t\treturn nil\n\tend\n\tif (playlist :: any).Ranked == true and (RankedConfig :: any).Enabled == false then\n\t\treturn nil -- (2026-11-13, the user: \"Remove Ranked\")\n\tend\n\treturn view(playlist, \"Unknown\")"
+    ]
+   ]
+  },
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Screens.Room",
+   "Base": 310201497,
+   "After": 77730858,
+   "Swaps": [
+    [
+     "local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)\n",
+     "local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)\nlocal RankedConfig = require(ReplicatedStorage.Shared.Config.RankedConfig) -- (2026-11-13) Enabled: the user's \"Remove Ranked\"\n"
+    ],
+    [
+     "\t\tText = \"Private rooms hold up to 8 players. Bots can fill the empty slots; rooms never count for ranked play.\",",
+     "\t\t-- (2026-11-13, the user: \"Remove Ranked\") no word about ranked while RankedConfig.Enabled = false\n\t\tText = if (RankedConfig :: any).Enabled == false\n\t\t\tthen \"Private rooms hold up to 8 players. Bots can fill the empty slots.\"\n\t\t\telse \"Private rooms hold up to 8 players. Bots can fill the empty slots; rooms never count for ranked play.\","
+    ]
+   ]
+  },
+  {
+   "Path": "ServerStorage.Tests.Menus.RankedPanel.spec",
+   "Base": 4293137038,
+   "After": 4224254616,
+   "Swaps": [
+    [
+     "local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)\n",
+     "local QueueConfig = require(ReplicatedStorage.Shared.Config.QueueConfig)\nlocal RankedConfig = require(ReplicatedStorage.Shared.Config.RankedConfig) -- (2026-11-13) Enabled: \"Remove Ranked\"\n"
+    ],
+    [
+     "local function rankedPlaylistId(): string\n\tlocal ids = {}\n\tfor id, playlist in QueueConfig.Playlists do\n\t\tif (playlist :: any).Ranked == true and playlist.Queueable and not playlist.StudioOnly then\n\t\t\ttable.insert(ids, id)\n\t\tend\n\tend\n\ttable.sort(ids)\n\treturn ids[1]\nend",
+     "local function rankedPlaylistId(): string\n\tlocal ids, anyIds = {}, {}\n\tfor id, playlist in QueueConfig.Playlists do\n\t\tif (playlist :: any).Ranked == true then\n\t\t\ttable.insert(anyIds, id) -- (2026-11-13) a ranked playlist even when \"Remove Ranked\" made it unqueueable\n\t\t\tif playlist.Queueable and not playlist.StudioOnly then\n\t\t\t\ttable.insert(ids, id)\n\t\t\tend\n\t\tend\n\tend\n\ttable.sort(ids)\n\ttable.sort(anyIds)\n\treturn ids[1] or anyIds[1]\nend"
+    ],
+    [
+     "\t\t\tscreen:Show()\n\t\t\tlocal column = find(screen.Root, \"RankedColumn\")\n\t\t\tt.expect(column).never.toBeNil()",
+     "\t\t\tscreen:Show()\n\t\t\t-- (2026-11-13, the user: \"Remove Ranked\") RankedConfig.Enabled = false: no RANKED column and no ranked card\n\t\t\tif (RankedConfig :: any).Enabled == false then\n\t\t\t\tt.expect(find(screen.Root, \"RankedColumn\")).toBeNil()\n\t\t\t\tt.expect(find(screen.Root, rankedPlaylistId())).toBeNil()\n\t\t\t\tscreen:Destroy()\n\t\t\t\tcanvas:Destroy()\n\t\t\t\treturn\n\t\t\tend\n\t\t\tlocal column = find(screen.Root, \"RankedColumn\")\n\t\t\tt.expect(column).never.toBeNil()"
+    ]
+   ]
+  }
+ ],
+ "spec": {
+  "Name": "RankedOff.spec",
+  "Sum": 1416485337,
+  "Bytes": 2023
+ }
+}

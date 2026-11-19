@@ -1,0 +1,200 @@
+[
+ {
+  "file": "game.ReplicatedStorage.Shared.Networking.Remotes",
+  "edits": [
+   {
+    "old_string": "\tRequestLeaveQueue      = c2s(\"ClientReady\", \"QueueService\", 3, 1, \"Leave the current queue (empty payload table).\"),\n",
+    "new_string": "\tRequestLeaveQueue      = c2s(\"ClientReady\", \"QueueService\", 3, 1, \"Leave the current queue (empty payload table).\"),\n\tMatchLoadedIn          = c2s(\"ClientReady\", \"MatchmakingService\", 2, 0.2, \"(2026-11-08) This player's arrival screen revealed the match server's world (empty payload table): the round's countdown starts once everyone here has.\"),\n"
+   }
+  ]
+ },
+ {
+  "file": "game.ReplicatedStorage.Shared.Types.Keys",
+  "edits": [
+   {
+    "old_string": "\t\tMatchRosterReady = \"MatchRosterReady\", -- number: of those, arrived with their profile loaded\n",
+    "new_string": "\t\tMatchRosterReady = \"MatchRosterReady\", -- number: of those, arrived with their profile loaded\n\t\tRoundCountdown = \"RoundCountdown\", -- (2026-11-08) string: \"Waiting\" (for everyone to load in), \"Running\" (the number counts to PhaseEndsAt), nil = no countdown\n"
+   }
+  ]
+ },
+ {
+  "file": "game.ReplicatedStorage.Shared.Config.QueueConfig",
+  "edits": [
+   {
+    "old_string": "\t\tPrematchHoldMax = 20, -- the stretched Loading never lasts longer than this\n",
+    "new_string": "\t\tPrematchHoldMax = 20, -- the stretched Loading never lasts longer than this\n\t\t-- (2026-11-08, user: \"when a player first loads into the round they have 10 seconds till the round starts\") once every\n\t\t-- player here has loaded in (their arrival screen revealed: MatchLoadedIn) the match counts RoundCountdown s on the\n\t\t-- loadout screen, then the round starts. RoundCountdownWait: a player not in after this many seconds no longer holds\n\t\t-- the others up. RoundCountdownLead: Intro comes this long after the count reaches 0 (EquipController.PrematchLead:\n\t\t-- the loadout locks at 0). RoundCountdown = 0: no countdown, PrematchHold as before (the rollback)\n\t\tRoundCountdown = 10,\n\t\tRoundCountdownWait = 20,\n\t\tRoundCountdownLead = 0.5,\n"
+   }
+  ]
+ },
+ {
+  "file": "game.ReplicatedStorage.Shared.Config.SecurityConfig",
+  "edits": [
+   {
+    "old_string": "\t\t\t\t\"MapReady\",\n",
+    "new_string": "\t\t\t\t\"MapReady\",\n\t\t\t\t\"MatchLoadedIn\", -- (2026-11-08) like MapReady: else an ignored player would hold the round's countdown up to its cap\n"
+   }
+  ]
+ },
+ {
+  "file": "game.ServerScriptService.Server.Services.MatchmakingService.MatchPort",
+  "edits": [
+   {
+    "old_string": "\tSetPhaseDurations: (self: MatchPort, overrides: { [string]: number }?) -> boolean,\n",
+    "new_string": "\tSetPhaseDurations: (self: MatchPort, overrides: { [string]: number }?) -> boolean,\n\t-- (2026-11-08, the round's countdown) MatchService:SkipPhase(after): the timed phase ends `after` s from now, never later\n\t-- than its own timer; false when missing or refused (no timed phase, inside a transition).\n\tSkipPhase: (self: MatchPort, after: number) -> boolean,\n"
+   },
+   {
+    "old_string": "\tfunction port.GetScores(_self: MatchPort): (number?, number?)\n",
+    "new_string": "\tfunction port.SkipPhase(_self: MatchPort, after: number): boolean\n\t\tif not hasMethod(\"SkipPhase\") then\n\t\t\treturn false\n\t\tend\n\t\tlocal ok, result = pcall(service.SkipPhase, service, after)\n\t\tif not ok then\n\t\t\tlogger:Warn(\"MatchService:SkipPhase failed: %s\", tostring(result))\n\t\t\treturn false\n\t\tend\n\t\treturn result == true\n\tend\n\n\tfunction port.GetScores(_self: MatchPort): (number?, number?)\n"
+   }
+  ]
+ },
+ {
+  "file": "game.ServerScriptService.Server.Services.MatchmakingService.MatchPlaceReceiver",
+  "edits": [
+   {
+    "old_string": "\tPrematchHoldMax: number?,\n",
+    "new_string": "\tPrematchHoldMax: number?,\n\t-- (2026-11-08, the round's countdown) seconds counted on the loadout screen once every player here has loaded in\n\t-- (HandleLoadedIn), then the round starts; nil / 0 = PrematchHold as before. RoundCountdownWait: the longest it waits\n\t-- for slow loaders; RoundCountdownLead: Intro this long after the count reaches 0\n\tRoundCountdown: number?,\n\tRoundCountdownWait: number?,\n\tRoundCountdownLead: number?,\n"
+   },
+   {
+    "old_string": "\tLoadingHold: number?, -- (matchmaking 2026-10-20) the stretched Loading this match got, if any\n",
+    "new_string": "\tLoadingHold: number?, -- (matchmaking 2026-10-20) the stretched Loading this match got, if any\n\tCountdown: string?, -- (2026-11-08) \"Waiting\" | \"Running\" while the round's countdown is on\n"
+   },
+   {
+    "old_string": "\tHandlePlayerRemoving: (self: MatchPlaceReceiver, player: Player) -> (),\n",
+    "new_string": "\tHandlePlayerRemoving: (self: MatchPlaceReceiver, player: Player) -> (),\n\tHandleLoadedIn: (self: MatchPlaceReceiver, player: Player) -> (), -- (2026-11-08) MatchLoadedIn\n"
+   },
+   {
+    "old_string": "local POLL_INTERVAL = 0.5\n",
+    "new_string": "local POLL_INTERVAL = 0.5\n-- (2026-11-08) SkipPhase refuses inside a phase transition: the round's countdown tries again this often, this many times\nlocal COUNTDOWN_RETRY, COUNTDOWN_RETRIES = 0.25, 12\n"
+   },
+   {
+    "old_string": "\t-- (PartyUI r2 2026-11-08, D9) the SocialKit.PartyTrips module: read lazily, specs inject a fake; nil = no trip records\n",
+    "new_string": "\t-- (2026-11-08, user: \"when a player first loads into the round they have 10 seconds till the round starts\") the round's\n\t-- countdown: Loading is held open at StartMatch; once everyone here has loaded in (or RoundCountdownWait passed) it is\n\t-- cut to RoundCountdown + Lead s and the clients see the number (ReplicatedStorage RoundCountdown \"Running\")\n\tlocal loadedIn: { [number]: boolean } = {}\n\tlocal countdown: string? = nil\n\n\tlocal function clearCountdown()\n\t\tif countdown ~= nil then\n\t\t\tcountdown = nil\n\t\t\tsetAttribute(ATTRS.RoundCountdown, nil)\n\t\tend\n\tend\n\n\tlocal function startCountdown(triesLeft: number?)\n\t\tif countdown ~= \"Waiting\" then\n\t\t\treturn\n\t\tend\n\t\tlocal seconds: number = options.RoundCountdown or 0\n\t\tif options.Port:SkipPhase(seconds + (options.RoundCountdownLead or 0)) then\n\t\t\tcountdown = \"Running\"\n\t\t\tsetAttribute(ATTRS.RoundCountdown, \"Running\")\n\t\t\tlog:Info(\"round countdown: %.1f s\", seconds)\n\t\t\treturn\n\t\tend\n\t\tlocal tries = if triesLeft ~= nil then triesLeft else COUNTDOWN_RETRIES\n\t\tif tries > 0 and options.Port:GetPhase() == \"Loading\" then\n\t\t\tdelay(COUNTDOWN_RETRY, function()\n\t\t\t\tstartCountdown(tries - 1)\n\t\t\tend)\n\t\telse\n\t\t\tclearCountdown()\n\t\tend\n\tend\n\n\t-- everyone still here has loaded in: the count starts\n\tlocal function checkCountdown()\n\t\tif countdown ~= \"Waiting\" then\n\t\t\treturn\n\t\tend\n\t\tlocal here = playing()\n\t\tif #here == 0 then\n\t\t\treturn\n\t\tend\n\t\tfor _, player in here do\n\t\t\tif not loadedIn[player.UserId] then\n\t\t\t\treturn\n\t\t\tend\n\t\tend\n\t\tstartCountdown()\n\tend\n\n\t-- (PartyUI r2 2026-11-08, D9) the SocialKit.PartyTrips module: read lazily, specs inject a fake; nil = no trip records\n"
+   },
+   {
+    "old_string": "\t\t-- (matchmaking 2026-10-20) the opening loadout frame: Intro no sooner than CreatedAt + PrematchHold\n\t\tlocal prematch = options.PrematchHold\n\t\tif prematch ~= nil then\n",
+    "new_string": "\t\t-- (2026-11-08) the round's countdown: Loading held open (the wait for slow loaders + the count); checkCountdown cuts it\n\t\tlocal counted = (options.RoundCountdown or 0) > 0\n\t\tif counted then\n\t\t\toverrides.Loading = (options.RoundCountdownWait or 0) + (options.RoundCountdown :: number) + (options.RoundCountdownLead or 0)\n\t\tend\n\t\t-- (matchmaking 2026-10-20) the opening loadout frame: Intro no sooner than CreatedAt + PrematchHold\n\t\tlocal prematch = options.PrematchHold\n\t\tif prematch ~= nil and not counted then\n"
+   },
+   {
+    "old_string": "\t\tlog:Info(\"match %s started: %d of %d human(s) here, %d seat(s)\", parsed.MatchId, present, #parsed.UserIds, seats)\n",
+    "new_string": "\t\tlog:Info(\"match %s started: %d of %d human(s) here, %d seat(s)\", parsed.MatchId, present, #parsed.UserIds, seats)\n\t\tif counted and loadingHold ~= nil then\n\t\t\tcountdown = \"Waiting\"\n\t\t\tsetAttribute(ATTRS.RoundCountdown, \"Waiting\")\n\t\t\tdelay(options.RoundCountdownWait or 0, function()\n\t\t\t\tstartCountdown()\n\t\t\tend)\n\t\t\tcheckCountdown()\n\t\tend\n"
+   },
+   {
+    "old_string": "\tfunction receiver.HandlePhaseChanged(self: MatchPlaceReceiver, newPhase: string, oldPhase: string?)\n\t\tif phase ~= \"Started\" then\n",
+    "new_string": "\tfunction receiver.HandlePhaseChanged(self: MatchPlaceReceiver, newPhase: string, oldPhase: string?)\n\t\tif newPhase ~= \"Loading\" then\n\t\t\tclearCountdown() -- (2026-11-08) the round is on, or the match was abandoned\n\t\tend\n\t\tif phase ~= \"Started\" then\n"
+   },
+   {
+    "old_string": "\tfunction receiver.HandlePlayerRemoving(_self: MatchPlaceReceiver, player: Player)\n",
+    "new_string": "\t-- (2026-11-08) this player's arrival screen revealed the world\n\tfunction receiver.HandleLoadedIn(_self: MatchPlaceReceiver, player: Player)\n\t\tif not loadedIn[player.UserId] then\n\t\t\tloadedIn[player.UserId] = true\n\t\t\tcheckCountdown()\n\t\tend\n\tend\n\n\tfunction receiver.HandlePlayerRemoving(_self: MatchPlaceReceiver, player: Player)\n"
+   },
+   {
+    "old_string": "\t\t\tleaving[player.UserId] = nil\n\t\t\t-- (PartyUI r2 2026-11-08, D9) a disconnect drops out of the party here (not one already sent back with it)\n",
+    "new_string": "\t\t\tleaving[player.UserId] = nil\n\t\t\tloadedIn[player.UserId] = true -- (2026-11-08) someone who left no longer holds the round's countdown up\n\t\t\tcheckCountdown()\n\t\t\t-- (PartyUI r2 2026-11-08, D9) a disconnect drops out of the party here (not one already sent back with it)\n"
+   },
+   {
+    "old_string": "\t\t\tLoadingHold = loadingHold,\n",
+    "new_string": "\t\t\tLoadingHold = loadingHold,\n\t\t\tCountdown = countdown,\n"
+   }
+  ]
+ },
+ {
+  "file": "game.ServerScriptService.Server.Services.MatchmakingService",
+  "edits": [
+   {
+    "old_string": "\t\tPrematchHoldMax = QueueConfig.Matchmaking.PrematchHoldMax,\n",
+    "new_string": "\t\tPrematchHoldMax = QueueConfig.Matchmaking.PrematchHoldMax,\n\t\t-- (2026-11-08) the round's countdown once everyone has loaded in\n\t\tRoundCountdown = QueueConfig.Matchmaking.RoundCountdown,\n\t\tRoundCountdownWait = QueueConfig.Matchmaking.RoundCountdownWait,\n\t\tRoundCountdownLead = QueueConfig.Matchmaking.RoundCountdownLead,\n"
+   },
+   {
+    "old_string": "\tKeys.MatchmakingAttributes.MatchRosterReady,\n",
+    "new_string": "\tKeys.MatchmakingAttributes.MatchRosterReady,\n\tKeys.MatchmakingAttributes.RoundCountdown, -- (2026-11-08)\n"
+   },
+   {
+    "old_string": "\tend, SocialSchemas.CustomLobbyAction))\n",
+    "new_string": "\tend, SocialSchemas.CustomLobbyAction))\n\n\t-- (2026-11-08) a player's arrival screen revealed the match server's world: the round's countdown waits for everyone\n\tmaid:Add(net:On(\"MatchLoadedIn\", function(player: Player, _payload: any)\n\t\tlocal current = activeReceiver\n\t\tif current ~= nil then\n\t\t\tcurrent:HandleLoadedIn(player)\n\t\tend\n\tend, SocialSchemas.LeaveQueue))\n"
+   }
+  ]
+ },
+ {
+  "file": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.MatchTripController",
+  "edits": [
+   {
+    "old_string": "\tnote(\"arrived; prematch \" .. tostring(opened))\n",
+    "new_string": "\t-- (2026-11-08) this player is in: the round's countdown starts once everyone here is\n\tlocal okFire, fireProblem = pcall(Net.Client.Fire, \"MatchLoadedIn\", {})\n\tif not okFire then\n\t\tlog:Warn(\"MatchLoadedIn: %s\", tostring(fireProblem))\n\tend\n\tnote(\"arrived; prematch \" .. tostring(opened))\n"
+   }
+  ]
+ },
+ {
+  "file": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.EquipController.EquipViewV5",
+  "edits": [
+   {
+    "old_string": "\t  * phones (under PhoneHeight px tall): per section (PhoneLayout), the slots bigger, the rest shifted right of them.\n",
+    "new_string": "\t  * the round's countdown on a match server's opening pick (user 2026-11-08; the controller's :Countdown, every frame): the\n\t    user's Figma ring and number (Countdown 965:1805), a pop on every second, red for the last three;\n\t  * phones (under PhoneHeight px tall): per section (PhoneLayout), the slots bigger, the rest shifted right of them.\n"
+   },
+   {
+    "old_string": "motion.SplatOut = 0.1\n",
+    "new_string": "motion.SplatOut = 0.1\nmotion.CountPop = 1.3 -- the round's countdown: the number pops from this on every second\nmotion.CountPopLast = 1.5 -- ... in the last seconds\nmotion.CountPopTime = 0.2\nmotion.CountRingPop = 1.08\n"
+   },
+   {
+    "old_string": "EquipViewV5.GlowDefault = Color3.fromHex(\"#BEA0FA\")\n",
+    "new_string": "EquipViewV5.GlowDefault = Color3.fromHex(\"#BEA0FA\")\n-- the round's countdown: the ring's colour (Figma 965:1807), the last seconds' colour, how many seconds that is, its words\nEquipViewV5.CountdownRing = Color3.fromHex(\"#D8FFCA\")\nEquipViewV5.CountdownLastColor = Color3.fromHex(\"#FF5A4F\")\nEquipViewV5.CountdownLast = 3\nEquipViewV5.CountdownWords = table.freeze({ Waiting = \"WAITING FOR PLAYERS\", Running = \"ROUND STARTS IN\" })\n"
+   },
+   {
+    "old_string": "\tToastScale = 1.25, ToastX = 1112, ToastY = 830,\n",
+    "new_string": "\tToastScale = 1.25, ToastX = 1112, ToastY = 830,\n\tCountdownScale = 1, CountdownX = 1112, CountdownY = 930,\n"
+   },
+   {
+    "old_string": "\t\t{ \"Templates\", \"Card\", \"Lock\", \"Price\", \"Amount\" },\n",
+    "new_string": "\t\t{ \"Templates\", \"Card\", \"Lock\", \"Price\", \"Amount\" }, { \"Countdown\", \"Ring\" }, { \"Countdown\", \"Number\", \"Text\" }, { \"Countdown\", \"Caption\" },\n"
+   },
+   {
+    "old_string": "\tself.ToastLabel = toast:FindFirstChild(\"Label\") :: TextLabel\n",
+    "new_string": "\tself.ToastLabel = toast:FindFirstChild(\"Label\") :: TextLabel\n\n\t-- the round's countdown\n\tlocal count = content:FindFirstChild(\"Countdown\") :: GuiObject\n\tself.CountFrame, self.CountBase = count, count.Position\n\tself.CountRing = count:FindFirstChild(\"Ring\") :: ImageLabel\n\tself.CountNumber = count:FindFirstChild(\"Number\") :: GuiObject\n\tself.CountCaption = count:FindFirstChild(\"Caption\") :: TextLabel\n\tself.CountRingSize, self.CountNumberSize = self.CountRing.Size, self.CountNumber.Size\n\tself.CountMode, self.CountLeft, self.CountShown, self.CountPopAt = nil, 0, nil, -math.huge\n\tcount.Visible = false\n"
+   },
+   {
+    "old_string": "\tself.ToastAt = -math.huge\n\tself.GlowSnap = true\n",
+    "new_string": "\tself.ToastAt = -math.huge\n\tself.GlowSnap = true\n\tself.CountMode, self.CountShown = nil, nil\n"
+   },
+   {
+    "old_string": "\tself.Toast.Visible = false\n\tfor _, handle in self.Handles do\n",
+    "new_string": "\tself.Toast.Visible = false\n\tself.CountMode, self.CountShown = nil, nil\n\tself.CountFrame.Visible = false\n\tfor _, handle in self.Handles do\n"
+   },
+   {
+    "old_string": "-- (V3 only) categories, quick loadouts and the Save button do not exist in this design\n",
+    "new_string": "-- the round's countdown (the controller, every frame while the opening pick is up): \"Waiting\" for everyone to load in,\n-- \"Running\" with the seconds left, nil = none\nfunction EquipViewV5.Countdown(self: any, mode: string?, left: number?)\n\tself.CountMode = mode\n\tself.CountLeft = left or 0\nend\n\n-- (V3 only) categories, quick loadouts and the Save button do not exist in this design\n"
+   },
+   {
+    "old_string": "\tsection(self.Toast, self.ToastPos, L.ToastScale, L.ToastX, L.ToastY)\n",
+    "new_string": "\tsection(self.Toast, self.ToastPos, L.ToastScale, L.ToastX, L.ToastY)\n\tsection(self.CountFrame, self.CountBase, L.CountdownScale, L.CountdownX, L.CountdownY)\n"
+   },
+   {
+    "old_string": "\tstepToast(self, now)\nend\n",
+    "new_string": "\t-- the round's countdown: the ring and the number, a pop on every second, red for the last three\n\tlocal countMode = self.CountMode\n\tlocal counting = countMode ~= nil\n\tif self.CountFrame.Visible ~= counting then\n\t\tself.CountFrame.Visible = counting\n\tend\n\tif counting then\n\t\tlocal running = countMode == \"Running\"\n\t\tlocal number: number? = if running then math.max(1, math.ceil(self.CountLeft)) else nil\n\t\tif number ~= self.CountShown then\n\t\t\tself.CountShown = number\n\t\t\tself.CountPopAt = now\n\t\t\tif number ~= nil then\n\t\t\t\tsetText(self.CountNumber, tostring(number))\n\t\t\tend\n\t\tend\n\t\tif self.CountNumber.Visible ~= running then\n\t\t\tself.CountNumber.Visible = running\n\t\tend\n\t\tsetText(self.CountCaption, (EquipViewV5.CountdownWords :: any)[countMode] or \"\")\n\t\tlocal last = number ~= nil and number <= EquipViewV5.CountdownLast\n\t\tself.CountNumber.Size = scaled(self.CountNumberSize, pop(now, self.CountPopAt, if last then M.CountPopLast else M.CountPop, M.CountPopTime))\n\t\tself.CountRing.Size = scaled(self.CountRingSize, pop(now, self.CountPopAt, M.CountRingPop, M.CountPopTime))\n\t\tself.CountRing.ImageColor3 = if last then EquipViewV5.CountdownLastColor else EquipViewV5.CountdownRing\n\t\tlocal digits = self.CountNumber:FindFirstChild(\"Text\") :: TextLabel\n\t\tdigits.TextColor3 = if last then EquipViewV5.CountdownLastColor else Color3.new(1, 1, 1)\n\tend\n\tstepToast(self, now)\nend\n"
+   },
+   {
+    "old_string": "\t\tSplats = self.SplatLeft.Visible and self.SplatRight.Visible,\n",
+    "new_string": "\t\tSplats = self.SplatLeft.Visible and self.SplatRight.Visible,\n\t\tCountdown = self.CountFrame.Visible,\n\t\tCountdownMode = self.CountMode,\n\t\tCountdownNumber = self.CountShown,\n\t\tCountdownCaption = textOf(self.CountCaption),\n"
+   }
+  ]
+ },
+ {
+  "file": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.EquipController",
+  "edits": [
+   {
+    "old_string": "\tAnd the world goes dark behind V5 while its blur is up (user 2026-11-08, stepDim): the screen's BackdropDim attribute, Figma's 0.8.\n",
+    "new_string": "\tAnd the world goes dark behind V5 while its blur is up (user 2026-11-08, stepDim): the screen's BackdropDim attribute, Figma's 0.8.\n\t(2026-11-08, the round's countdown: reference/round_countdown/CHANGES.md) the opening pick shows the server's count (view:Countdown).\n"
+   },
+   {
+    "old_string": "local MATCH: any = Keys.MatchAttributes or {}\n",
+    "new_string": "local MATCH: any = Keys.MatchAttributes or {}\nlocal MM: any = (Keys :: any).MatchmakingAttributes or {} -- (2026-11-08) the round's countdown\n"
+   },
+   {
+    "old_string": "function EquipController.deployDelay(attribute: any, view: any): number\n",
+    "new_string": "-- (2026-11-08, the round's countdown) pure (specs, Equip/EquipViewV5): what the opening pick shows: \"Waiting\" for everyone to\n-- load in; \"Running\" and the seconds until the pick locks (PrematchLead s before Loading ends); nil = no countdown\nfunction EquipController.roundCountdown(state: any, endsAt: any, serverNow: number): (string?, number?)\n\tif state == \"Waiting\" then\n\t\treturn \"Waiting\", nil\n\tend\n\tif state == \"Running\" and type(endsAt) == \"number\" then\n\t\treturn \"Running\", math.max(0, endsAt - EquipController.PrematchLead - serverNow)\n\tend\n\treturn nil, nil\nend\nfunction EquipController.deployDelay(attribute: any, view: any): number\n"
+   },
+   {
+    "old_string": "\t\t-- (2026-10-20, matchmaking) the opening pick locks just before Intro (everyone spawns then), when the phase moved\n",
+    "new_string": "\t\tif view ~= nil and view.Countdown ~= nil then\n\t\t\tlocal countMode, countLeft = EquipController.roundCountdown(ReplicatedStorage:GetAttribute(attr(MM.RoundCountdown, \"RoundCountdown\")),\n\t\t\t\tReplicatedStorage:GetAttribute(attr(MATCH.PhaseEndsAt, \"PhaseEndsAt\")), Workspace:GetServerTimeNow())\n\t\t\tview:Countdown(countMode, countLeft)\n\t\tend\n\t\t-- (2026-10-20, matchmaking) the opening pick locks just before Intro (everyone spawns then), when the phase moved\n"
+   }
+  ]
+ }
+]

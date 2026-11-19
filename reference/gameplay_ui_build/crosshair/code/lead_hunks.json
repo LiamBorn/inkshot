@@ -1,0 +1,29 @@
+{
+ "S1 Tests.Hud['CrosshairRig.spec'] hudCopy (at the swap: its arc checks keep testing the ink arc on a FinalV5 copy)": {
+  "file_path": "ServerStorage.Tests.Hud.CrosshairRig.spec (a dot in the name: exact single-match replace on .Source in execute_luau)",
+  "edits": [
+   {
+    "old_string": "\t\tcrosshair:SetAttribute(\"CrosshairStyle\", if classic then \"Classic\" else \"Rig\")\n",
+    "new_string": "\t\tcrosshair:SetAttribute(\"CrosshairStyle\", if classic then \"Classic\" else \"Rig\")\n\t\t-- (2026-11-18, FinalV5) the ink arc's checks on a FinalV5 copy too (Hud/FinalV5Crosshair checks the ammo bar)\n\t\tcrosshair:SetAttribute(\"ArcLook\", nil)\n"
+   }
+  ]
+ },
+ "S2 Tests.Hud['CrosshairNew.spec'] onTemplate (at the swap: the live-template case keeps checking the ink arc)": {
+  "file_path": "ServerStorage.Tests.Hud.CrosshairNew.spec (a dot in the name: exact single-match replace on .Source in execute_luau)",
+  "edits": [
+   {
+    "old_string": "\tlocal gui = ScreenCloner.CloneScreen(source :: any, host)\n\tlocal store = world()\n",
+    "new_string": "\tlocal gui = ScreenCloner.CloneScreen(source :: any, host)\n\t-- (2026-11-18, FinalV5) the ink arc's checks on a FinalV5 copy too (Hud/FinalV5Crosshair checks the ammo bar)\n\tlocal copiedScreen = gui:FindFirstChild(\"Screen\")\n\tlocal copiedCrosshair = if copiedScreen ~= nil then copiedScreen:FindFirstChild(\"Crosshair\") else nil\n\tif copiedCrosshair ~= nil then\n\t\tcopiedCrosshair:SetAttribute(\"ArcLook\", nil)\n\tend\n\tlocal store = world()\n"
+   }
+  ]
+ },
+ "C1 GameplayScreen (MatchHud.Screens.GameplayScreen, _stepCrosshair: the rig's Step input, rigCall at line 1193 on 2026-11-18 20:19; old string matched once in 107630 / 2820394701)": {
+  "file_path": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayScreen",
+  "edits": [
+   {
+    "old_string": "\t\t\tAmmo = if entry ~= nil then entry.Ammo else nil,\n\t\t\tReduced = UiFx.IsReducedMotion(),\n",
+    "new_string": "\t\t\tAmmo = if entry ~= nil then entry.Ammo else nil,\n\t\t\t-- (2026-11-18, FinalV5 C) the ammo bar (CrosshairRig): the magazine's size, the reload's end (server time), the\n\t\t\t-- server's clock; a FinalV4 box ignores them\n\t\t\tMagSize = if entry ~= nil then entry.MagSize else nil,\n\t\t\tReloadEndsAt = if entry ~= nil then entry.ReloadEndsAt else nil,\n\t\t\tServerNow = frame.ServerNow,\n\t\t\tReduced = UiFx.IsReducedMotion(),\n"
+   }
+  ]
+ }
+}

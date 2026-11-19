@@ -1,0 +1,6 @@
+[
+ {
+  "old": "\t\t\ttable.insert(connections, startedSignal:Connect(function()\n\t\t\t\tlocal ok, holding = pcall(loading.IsHolding)\n\t\t\t\tif ok and holding == true then\n\t\t\t\t\tLobbyController.Loading = loading\n\t\t\t\tend\n\t\t\tend))",
+  "new": "\t\t\ttable.insert(connections, startedSignal:Connect(function()\n\t\t\t\tlocal ok, holding = pcall(loading.IsHolding)\n\t\t\t\tif ok and holding == true then\n\t\t\t\t\tLobbyController.Loading = loading\n\t\t\t\t\t-- (2026-10-21, for the teleport session's Studio-trip Return: Quit / match over / failure) a lobby already\n\t\t\t\t\t-- presented when this screen starts (Deployed -> false lands before the Return screen covers) plays its\n\t\t\t\t\t-- exit unseen under the opaque screen and owes its entrance: the full opening (M1) at this reveal\n\t\t\t\t\tif shownScreen == Keys.UiScreens.LobbyScreen and lobbyBinder ~= nil then\n\t\t\t\t\t\tlocal binder: any = lobbyBinder\n\t\t\t\t\t\tpcall(function()\n\t\t\t\t\t\t\tbinder:PlayExit()\n\t\t\t\t\t\tend)\n\t\t\t\t\t\tLobbyController.IntroOwed = true\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend))"
+ }
+]

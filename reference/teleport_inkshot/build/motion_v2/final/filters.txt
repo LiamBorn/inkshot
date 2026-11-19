@@ -1,0 +1,18 @@
+filter: goal -> one-pole tau -> critically damped spring (k = w^2, c = 2w), 1/240 s sub-steps, 60 fps
+candidate                  rmsClip  delay | step0->0.8:   t50   t90   t99   vpk    apk     a1 | flick0->1 in 0.12s:   vpk    apk      jpk | fps30/144 diff
+LIVE k42 c12                  4.90  0.265 |       0.250 0.550 0.867  34.3    530    530 |                36.9    380     6836 | 0.200/0.108
+safety-first w10              3.87  0.190 |       0.167 0.400 0.683  50.5   1196   1196 |                53.7    729    13868 | 0.219/0.117
+feel-first-ish w9 t.045       4.80  0.250 |       0.233 0.500 0.817  41.3    438    206 |                44.2    418     6751 | 0.206/0.104
+w14 t.04                      3.76  0.180 |       0.167 0.333 0.550  60.6    877    527 |                64.0    771    13770 | 0.235/0.120
+w16 t.035                     3.40  0.160 |       0.150 0.300 0.483  69.3   1170    755 |                72.6    951    17391 | 0.242/0.124
+w16 t.04                      3.48  0.165 |       0.150 0.300 0.483  67.2   1077    675 |                70.5    902    16354 | 0.241/0.123
+w18 t.035                     3.17  0.145 |       0.133 0.267 0.433  75.5   1390    936 |                78.5   1075    21344 | 0.247/0.127
+clip-match w20 t.03           2.88  0.130 |       0.117 0.233 0.400  85.3   1749   1285 |                87.8   1240    27778 | 0.254/0.130
+
+dynamic chase (V2 look: bank 17.4, pitch 13, knee 0.7, pan 0.09): cursor glides 0.3 s onto each of 49 floor
+markers (7x7) and stops; worst px between marker and cursor after the stop, and time back within 5 px
+  w14 t.04               Tidewater 16:9  30.5px/0.20s | TestArena 16:9  28.8px/0.18s | Tidewater 4:3  32.0px/0.20s | TestArena 4:3  30.7px/0.20s
+  w16 t.035              Tidewater 16:9  26.8px/0.15s | TestArena 16:9  25.3px/0.15s | Tidewater 4:3  28.1px/0.17s | TestArena 4:3  27.0px/0.15s
+  w16 t.04               Tidewater 16:9  27.8px/0.17s | TestArena 16:9  26.2px/0.17s | Tidewater 4:3  29.1px/0.17s | TestArena 4:3  28.0px/0.17s
+  w18 t.035              Tidewater 16:9  24.4px/0.13s | TestArena 16:9  23.0px/0.13s | Tidewater 4:3  25.6px/0.13s | TestArena 4:3  24.6px/0.13s
+  clip-match w20 t.03    Tidewater 16:9  21.2px/0.10s | TestArena 16:9  20.0px/0.10s | Tidewater 4:3  22.2px/0.12s | TestArena 4:3  21.4px/0.10s

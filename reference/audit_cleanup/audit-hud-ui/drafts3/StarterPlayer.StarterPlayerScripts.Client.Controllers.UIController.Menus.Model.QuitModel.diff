@@ -1,0 +1,83 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.QuitModel
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.QuitModel
+@@ -102,8 +102,39 @@
+ QuitModel.Burst = if type(limit) == "table" and type(limit.Burst) == "number" then limit.Burst else 2
+ QuitModel.PerSecond = if type(limit) == "table" and type(limit.PerSecond) == "number" then limit.PerSecond else 0.2
+ QuitModel.RateMargin = 0.25
+ 
++-- (2026-11-13, audit client_ui_hud#36) The bucket's rules, ONE copy for the two buttons that send this request (this
++-- module's LOBBY button and the match HUD's / death screen's LOBBY row, MatchHud/Models/LobbyLeave): a holder is any
++-- table with Tokens / TokensAt (each button's state keeps its own, as before).
++export type Budget = { Tokens: number, TokensAt: number? }
++
++-- The rate budget at `now` (refilled since TokensAt, never above Burst).
++function QuitModel.budgetAt(budget: Budget, now: number): number
++	local at = budget.TokensAt
++	if at == nil then
++		return QuitModel.Burst
++	end
++	return math.min(QuitModel.Burst, budget.Tokens + math.max(0, now - at) * QuitModel.PerSecond)
++end
++
++-- Spends one request at `now` when the server would take it (RateMargin s of refill kept in hand for the trip); false:
++-- it would be dropped unanswered (the caller refuses it "RateLimited" instead).
++function QuitModel.trySpend(budget: Budget, now: number): boolean
++	local tokens = QuitModel.budgetAt(budget, now)
++	if tokens + 1e-9 < 1 + QuitModel.RateMargin * QuitModel.PerSecond then
++		return false
++	end
++	budget.Tokens = tokens - 1
++	budget.TokensAt = now
++	return true
++end
++
++-- A request that never left this client gives its place in the budget back.
++function QuitModel.refund(budget: Budget)
++	budget.Tokens = math.min(QuitModel.Burst, budget.Tokens + 1)
++end
++
+ -- Whether the player is in a match they can leave: a running match (its id and a quittable phase, as `request`) that
+ -- they are in. `deployed` is the rotation's Player attribute (Keys.PlayerAttributes.Deployed): false in the lobby of a
+ -- lobby server, whose round runs without them; true in the round and on a match server; nil where nothing writes it.
+ function QuitModel.canLeave(matchId: any, phase: string?, deployed: any): boolean
+@@ -113,22 +144,13 @@
+ function QuitModel.newLeave(): Leave
+ 	return { Stage = "Idle", Until = 0, Reason = nil, Sent = 0, Tokens = QuitModel.Burst, TokensAt = nil }
+ end
+ 
+--- The rate budget at `now` (refilled since TokensAt, never above Burst).
+-local function tokensAt(leave: Leave, now: number): number
+-	local at = leave.TokensAt
+-	if at == nil then
+-		return QuitModel.Burst
+-	end
+-	return math.min(QuitModel.Burst, leave.Tokens + math.max(0, now - at) * QuitModel.PerSecond)
+-end
+-
+ -- The request was refused (the server's reason, "Timeout", "RateLimited") or, `unsent`, never left this client (no
+ -- match any more, the facade busy, Net down): its place in the rate budget comes back.
+ function QuitModel.refuseLeave(leave: Leave, reason: string?, now: number, unsent: boolean?)
+ 	if unsent and leave.Stage == "Sending" then
+-		leave.Tokens = math.min(QuitModel.Burst, leave.Tokens + 1)
++		QuitModel.refund(leave) -- (2026-11-13, audit client_ui_hud#36) the shared bucket rules
+ 		leave.Sent -= 1
+ 	end
+ 	leave.Stage = "Refused"
+ 	leave.Reason = reason or "Failed"
+@@ -149,15 +171,12 @@
+ 		leave.Until = now + QuitModel.ArmTime
+ 		leave.Reason = nil
+ 		return "Arm"
+ 	end
+-	local tokens = tokensAt(leave, now)
+-	if tokens + 1e-9 < 1 + QuitModel.RateMargin * QuitModel.PerSecond then
++	if not QuitModel.trySpend(leave, now) then -- (2026-11-13, audit client_ui_hud#36) the shared bucket rules
+ 		QuitModel.refuseLeave(leave, "RateLimited", now)
+ 		return nil
+ 	end
+-	leave.Tokens = tokens - 1
+-	leave.TokensAt = now
+ 	leave.Stage = "Sending"
+ 	leave.Until = now + QuitModel.Timeout
+ 	leave.Reason = nil
+ 	leave.Sent += 1

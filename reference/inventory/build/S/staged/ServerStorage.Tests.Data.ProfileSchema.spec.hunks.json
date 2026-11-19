@@ -1,0 +1,22 @@
+[
+ {
+  "old_string": "-- Crates: skin crates build, helper A, 2026-10-12; schema v9 (Passives, Seen) and the view's Passives / Seen: weapons\n-- screen build, helper S, 2026-10-13).\n\n",
+  "new_string": "-- Crates: skin crates build, helper A, 2026-10-12; schema v9 (Passives, Seen) and the view's Passives / Seen: weapons\n-- screen build, helper S, 2026-10-13; schema v10 (Consumables, Boosts) and the view's Consumables / Boosts: InkShot\n-- Inventory build, helper S, 2026-10-13).\n\n"
+ },
+ {
+  "old_string": "\tt.describe(\"defaults\", function()\n\t\tt.it(\"creates a level 1 v9 profile with the starter copies, four starter loadouts and start items\", function()\n\t\t\tlocal profile = ProfileSchema.new(NOW)\n",
+  "new_string": "\tt.describe(\"defaults\", function()\n\t\tt.it(\"creates a level 1 v10 profile with the starter copies, four starter loadouts and start items\", function()\n\t\t\tlocal profile = ProfileSchema.new(NOW)\n"
+ },
+ {
+  "old_string": "\t\t\t-- v6: weekly quests (none drawn yet: QuestService draws on load); v7: titles (none worn, none owned);\n\t\t\t-- v8: skin crates (none owned, none opened); v9: weapons screen (no passive equipped, nothing seen)\n\t\t\tt.expect(profile.SchemaVersion).toBe(9)\n\t\t\tt.expect(profile.Passives).toEqual({})\n\t\t\tt.expect(profile.Seen).toEqual({})\n\t\t\tt.expect(profile.Quests).toEqual({ Week = 0, Slots = {}, LastWeek = {} })\n",
+  "new_string": "\t\t\t-- v6: weekly quests (none drawn yet: QuestService draws on load); v7: titles (none worn, none owned);\n\t\t\t-- v8: skin crates (none owned, none opened); v9: weapons screen (no passive equipped, nothing seen);\n\t\t\t-- v10: the Inventory (no consumables, no boost used)\n\t\t\tt.expect(profile.SchemaVersion).toBe(10)\n\t\t\tt.expect(profile.Passives).toEqual({})\n\t\t\tt.expect(profile.Seen).toEqual({})\n\t\t\tt.expect(profile.Consumables).toEqual({})\n\t\t\tt.expect(profile.Boosts).toEqual({})\n\t\t\tt.expect(profile.Quests).toEqual({ Week = 0, Slots = {}, LastWeek = {} })\n"
+ },
+ {
+  "old_string": "\t\t\t\tend,\n\t\t\t}\n",
+  "new_string": "\t\t\t\tend,\n\t\t\t\tfunction(p) -- (v10, Inventory) not a consumable id\n\t\t\t\t\tp.Consumables = { MysteryPotion = 1 }\n\t\t\t\tend,\n\t\t\t\tfunction(p) -- (v10) over MaxOwned\n\t\t\t\t\tp.Consumables = { XpBoost = 1000 }\n\t\t\t\tend,\n\t\t\t\tfunction(p) -- (v10) a fractional count\n\t\t\t\t\tp.Consumables = { XpBoost = 1.5 }\n\t\t\t\tend,\n\t\t\t\tfunction(p) -- (v10) Consumables missing\n\t\t\t\t\tp.Consumables = nil\n\t\t\t\tend,\n\t\t\t\tfunction(p) -- (v10) not a boost kind\n\t\t\t\t\tp.Boosts = { Speed = NOW }\n\t\t\t\tend,\n\t\t\t\tfunction(p) -- (v10) a fractional time\n\t\t\t\t\tp.Boosts = { Xp = NOW + 0.5 }\n\t\t\t\tend,\n\t\t\t\tfunction(p) -- (v10) Boosts missing\n\t\t\t\t\tp.Boosts = nil\n\t\t\t\tend,\n\t\t\t}\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(view.Seen).toEqual({})\n\t\tend)\n",
+  "new_string": "\t\t\tt.expect(view.Seen).toEqual({})\n\t\t\t-- (v10, Inventory) no consumables, no boost\n\t\t\tt.expect(view.Consumables).toEqual({})\n\t\t\tt.expect(view.Boosts).toEqual({})\n\t\tend)\n\n\t\tt.it(\"(v10) shows the consumables held and the boosts' end times as copies; reconcile cleans them\", function()\n\t\t\tlocal profile = ProfileSchema.new(NOW)\n\t\t\tprofile.Consumables = { XpBoost = 2, QuestReroll = 0 }\n\t\t\tprofile.Boosts = { Xp = NOW + 1800, Coins = NOW - 60 }\n\t\t\tt.expect((ProfileSchema.validate(profile))).toBe(true)\n\t\t\tlocal view = ProfileSchema.toView(profile)\n\t\t\tt.expect(view.Consumables).toEqual({ XpBoost = 2, QuestReroll = 0 })\n\t\t\tt.expect(view.Boosts).toEqual({ Xp = NOW + 1800, Coins = NOW - 60 })\n\t\t\tlocal held = view.Consumables :: any\n\t\t\theld.XpBoost = 99\n\t\t\tlocal boosts = view.Boosts :: any\n\t\t\tboosts.Xp = 0\n\t\t\tt.expect(profile.Consumables.XpBoost).toBe(2)\n\t\t\tt.expect(profile.Boosts.Xp).toBe(NOW + 1800)\n\t\t\t-- reconcile: unknown ids and kinds dropped, counts floored / clamped, unreadable times dropped\n\t\t\tprofile.Consumables = { XpBoost = 2.7, CoinBoost = -3, QuestReroll = 5000, Mystery = 1, [7] = 1 } :: any\n\t\t\tprofile.Boosts = { Xp = NOW + 10.9, Coins = \"soon\", Speed = NOW } :: any\n\t\t\tlocal data, repairs = ProfileSchema.reconcile(profile, NOW)\n\t\t\tt.expect(data.Consumables).toEqual({ XpBoost = 2, CoinBoost = 0, QuestReroll = 999 })\n\t\t\tt.expect(data.Boosts).toEqual({ Xp = NOW + 10 })\n\t\t\tt.expect(repairs).toEqual({ \"Consumables\", \"Boosts\" })\n\t\t\tt.expect((ProfileSchema.validate(data))).toBe(true)\n\t\tend)\n"
+ }
+]

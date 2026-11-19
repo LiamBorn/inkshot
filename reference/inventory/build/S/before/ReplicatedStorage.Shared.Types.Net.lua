@@ -1,0 +1,490 @@
+--!strict
+--[[
+	Types/Net — payload type for every message in Networking/Remotes.
+
+	Wire rules (Documentation/NETWORK.md): payloads are a single table; dictionaries use string keys
+	only; arrays are contiguous; no mixed tables; no Instances except where stated; buffers are
+	allowed (and preferred for dense data). Unreliable payloads must stay under 900 bytes.
+	Clients REQUEST, the server DECIDES: every ClientToServer payload is treated as hostile input.
+	Owner: Chat 00 (frozen contract).
+]]
+
+local Core = require(script.Parent.Core)
+local Combat = require(script.Parent.Combat)
+local Match = require(script.Parent.Match)
+local Player = require(script.Parent.Player)
+
+type CombatantId = Core.CombatantId
+type TeamId = Core.TeamId
+type ServerTime = Core.ServerTime
+
+------------------------------------------------------------------------------------------------
+-- Client -> Server
+------------------------------------------------------------------------------------------------
+
+export type ClientReady = { ClientVersion: string? }
+
+export type CharacterStateRequest = {
+	Seq: number,
+	State: number, -- CharacterState.Id (validated with CharacterState.IsValidId)
+	ClientTime: ServerTime,
+}
+
+export type AimUpdate = {
+	Yaw: number, -- radians
+	Pitch: number, -- radians
+}
+
+export type WeaponFireRequest = Combat.WeaponFireRequest
+export type WeaponActionRequest = Combat.WeaponActionRequest
+
+export type DodgeRollRequest = {
+	Seq: number,
+	Direction: Vector3, -- desired horizontal roll direction
+	ClientTime: ServerTime,
+}
+
+export type BombThrowRequest = {
+	Seq: number,
+	SubWeaponId: Combat.SubWeaponId,
+	Origin: Vector3,
+	Direction: Vector3,
+	ClientTime: ServerTime,
+}
+
+export type SpecialUseRequest = {
+	Seq: number,
+	SpecialId: Combat.SpecialId,
+	ClientTime: ServerTime,
+	AimDirection: Vector3?,
+	TargetPosition: Vector3?,
+}
+
+export type SpecialActionRequest = {
+	Seq: number,
+	SpecialId: Combat.SpecialId,
+	Action: string, -- special-specific ("Throw", "Release", ...)
+	ClientTime: ServerTime,
+	AimDirection: Vector3?,
+	TargetPosition: Vector3?,
+}
+
+export type SuperJumpRequest = {
+	TargetKind: "Spawn" | "Combatant",
+	TargetCombatantId: CombatantId?,
+}
+
+export type ObjectiveActionRequest = {
+	ObjectiveId: string,
+	Action: string,
+}
+
+export type SetLoadoutRequest = Combat.Loadout
+
+export type SaveSettingsRequest = Player.PlayerSettings
+
+export type JoinQueueRequest = { QueueId: string }
+
+export type PartyActionRequest = {
+	Action: "Create" | "Invite" | "Accept" | "Decline" | "Leave" | "Kick" | "Promote",
+	TargetUserId: number?,
+	PartyId: string?,
+}
+
+export type SetReadyRequest = { Ready: boolean }
+
+export type CustomLobbyActionRequest = {
+	Action: "Create" | "Join" | "Leave" | "Kick" | "UpdateSettings" | "AssignTeam" | "Start" | "Close",
+	Code: string?, -- lobby code for Join
+	Settings: Match.MatchSettings?,
+	TargetUserId: number?,
+	TeamId: TeamId?,
+}
+
+-- (Chat 27B) QUIT MATCH: the MatchId (the MatchId attribute) of the match being quit. MatchService
+-- answers every request with Notify { Kind = "LeftMatch", Data = { MatchId, Ok, Reason? } }.
+export type LeaveMatchRequest = { MatchId: string }
+
+-- (2026-10-12, live fix: slow devices) MapReady: this client has the new Workspace.ActiveMap, named by MapId (the MapId
+-- match attribute, else MatchConfig.Map.LobbyMapId). MatchService ignores a MapId that is not the active map's.
+export type MapReadyRequest = { MapId: string }
+
+export type ClientDiagnostics = {
+	Fps: number,
+	Ping: number, -- milliseconds
+	GraphicsQuality: Player.GraphicsQuality?,
+}
+
+export type DebugCommandRequest = {
+	Command: string,
+	Args: { any }?,
+}
+
+-- (wave H, Chat 30; Documentation/WAVE_H.md §4.2) Shapes are contracts; Shared/Networking/RequestSchemas
+-- holds a strict validator for each (ranges below). The owners decide everything else server-side.
+
+-- RotationService: lobby SPAWN. LoadoutIndex 1-4 (nil = the player's selected loadout).
+export type DeployRequest = { LoadoutIndex: number? }
+
+-- RotationService: one vote per player, changeable until the vote locks. MapId must be an offered option.
+export type MapVoteRequest = { MapId: string }
+
+-- WeaponService: Slot 1 = Primary, 2 = Secondary, 3 = Utility (WeaponSlot). Seq increases per stream.
+export type SwitchSlotRequest = { Seq: number, Slot: number, ClientTime: ServerTime }
+
+-- WeaponService: reload Slot's magazine from the ink tank (partial reloads allowed).
+export type ReloadRequest = { Seq: number, Slot: number, ClientTime: ServerTime }
+
+-- InventoryService: Index 1-4; item ids (ItemCatalog); Skins maps a slot name ("Primary" / "Secondary" /
+-- "Utility") to a skin id.
+export type SaveLoadoutRequest = {
+	Index: number,
+	Primary: string,
+	Secondary: string,
+	Utility: string,
+	Special: string,
+	Skins: { [string]: string }?,
+}
+
+-- InventoryService: equip loadout Index 1-4 (applies on the next spawn).
+export type SelectLoadoutRequest = { Index: number }
+
+-- InventoryService: buy ItemId (optionally one of its skins); the server prices and validates it.
+export type PurchaseItemRequest = { ItemId: string, SkinId: string? }
+
+-- (weapon showroom, 2026-10-08) StoreService: buy (Kind "Buy") or gift (Kind "Gift", to RecipientUserId; Studio test
+-- players have negative ids) the Robux bundle BundleId (Shared/Config/BundleCatalog). The server checks it and prompts
+-- the developer product itself; the answers come on Notify (StoreResult / StoreCatalog / GiftReceived, below).
+export type StorePurchaseRequest = { Kind: "Buy" | "Gift", BundleId: string, RecipientUserId: number? }
+
+-- (2026-10-13, weapons screen build, helper S) InventoryService: equip Passives (0..PassiveConfig.Slots of the weapon's
+-- PassiveConfig ids, unlocked by the profile's WeaponKills; empty = take them all off) on the owned weapon ItemId,
+-- answered on Notify PassiveResult { ItemId, Ok, Reason? }; and mark NEW-badge Keys as seen ("Skin:<SkinId>",
+-- "Passive:<ItemId>.<PassiveId>"; at most PassiveConfig.MaxSeenPerRequest, unknown keys ignored, no answer).
+export type SetPassivesRequest = { ItemId: string, Passives: { string } }
+export type MarkSeenRequest = { Keys: { string } }
+
+------------------------------------------------------------------------------------------------
+-- Server -> Client
+------------------------------------------------------------------------------------------------
+
+export type MatchStateChanged = {
+	MatchId: string,
+	Phase: Match.MatchPhase,
+	ModeId: string,
+	MapId: string,
+	PhaseEndsAt: ServerTime?,
+	MatchEndsAt: ServerTime?,
+	Overtime: boolean,
+	Data: { [string]: any }?,
+}
+
+export type ScoreEntry = { Id: number, Score: number } -- Id = TeamId or CombatantId
+
+export type MatchScoreUpdated = {
+	MatchId: string,
+	Hidden: boolean, -- true while the mode hides scores (Turf War)
+	Teams: { ScoreEntry },
+	Combatants: { ScoreEntry },
+}
+
+export type MatchResults = Match.MatchResults
+
+-- Encoded SplatRecords (binary layout owned by Shared/Paint/PaintCodec, Chat 04).
+export type PaintSplatBatch = {
+	Session: number, -- increments on every PaintReset; stale batches are ignored
+	FirstSequence: number,
+	Count: number,
+	Data: buffer,
+}
+
+export type PaintSnapshot = {
+	Session: number,
+	Sequence: number, -- the last SplatRecord sequence included
+	Data: buffer, -- encoded ownership of every registered surface (PaintCodec)
+}
+
+export type PaintReset = {
+	Session: number,
+	Reason: string,
+}
+
+export type CharacterStateCorrection = {
+	Seq: number, -- the rejected request's Seq (0 for server-initiated corrections)
+	State: number, -- authoritative CharacterState.Id
+	Reason: string,
+}
+
+export type AimSnapshots = {
+	Data: buffer, -- packed { CombatantId u16, Yaw i16, Pitch i16 } entries
+}
+
+export type ShotFired = {
+	ShooterId: CombatantId,
+	WeaponId: Combat.WeaponId,
+	Origin: Vector3,
+	Direction: Vector3,
+	Seed: number,
+	ServerTime: ServerTime,
+	Charge: number?,
+	Variant: string?,
+}
+
+-- Chat 25 (additive): several ShotFired payloads in one unreliable message; binary layout owned by
+-- Shared/Weapons/ShotCodec (decode with ShotCodec.Decode(payload.Data)).
+export type ShotsFired = {
+	Data: buffer,
+}
+
+export type BombEvent = {
+	Kind: "Thrown" | "Bounced" | "Exploded" | "Removed",
+	BombId: number,
+	OwnerId: CombatantId,
+	SubWeaponId: Combat.SubWeaponId,
+	Position: Vector3,
+	Velocity: Vector3?,
+	ServerTime: ServerTime,
+	FuseEndsAt: ServerTime?,
+}
+
+-- To the attacker: hit markers and kill confirmations.
+export type CombatFeedback = {
+	VictimId: CombatantId,
+	Amount: number,
+	Killed: boolean,
+	Blocked: boolean, -- hit an invulnerable target ("immune" tick)
+	Position: Vector3,
+	-- (wave H, Chat 30; filled by Chat 32) the hit zone of this hit and the damage dealt after the zone
+	-- multiplier, for the CombatTextScreen (nil for sources without zones: ink, splash, environment).
+	Zone: Combat.HitZone?,
+	Damage: number?,
+}
+
+-- To the victim: damage direction and intensity.
+export type DamageTaken = {
+	AttackerId: CombatantId?,
+	Amount: number,
+	SourcePosition: Vector3?,
+	SourceKind: Combat.DamageSourceKind,
+}
+
+export type CombatantEliminated = Combat.EliminationEvent
+
+export type SpecialEvent = {
+	CombatantId: CombatantId,
+	SpecialId: Combat.SpecialId,
+	Phase: string, -- special-specific ("Activate", "Rise", "Slam", "Cloud", "End", ...)
+	ServerTime: ServerTime,
+	Position: Vector3?,
+	Data: { [string]: any }?,
+}
+
+export type SuperJumpEvent = {
+	CombatantId: CombatantId,
+	Phase: "Charge" | "Launch" | "Land" | "Cancel",
+	From: Vector3?,
+	To: Vector3?,
+	StartTime: ServerTime,
+	LandTime: ServerTime?,
+	-- (Chat 28, additive) Charge / Launch: the teammate jumped to (nil = the spawn pad), so the
+	-- charge marker can follow a moving teammate; Cancel: why (SuperJumpModel.Reason), for the map.
+	TargetCombatantId: CombatantId?,
+	Reason: string?,
+}
+
+export type ObjectiveUpdated = {
+	ObjectiveId: string,
+	Kind: string,
+	State: { [string]: any },
+}
+
+export type Notify = {
+	Kind: string, -- UI message kind ("Callout", "Toast", "Banner", ...)
+	Text: string?,
+	Data: { [string]: any }?,
+}
+
+-- (weapon showroom, 2026-10-08) Notify Data of the Robux store (StoreService), by Notify Kind:
+-- "StoreCatalog": every bundle as this player sees it; sent on join (and again a few seconds later) and after grants.
+export type StoreBundleState = {
+	PriceRobux: number?, -- the product's price (GetProductInfo, cached); nil while the product id is 0 or unknown
+	OnSale: boolean, -- StartsAt <= now < EndsAt
+	Owned: boolean, -- the player owns every skin of the bundle
+	Purchasable: boolean, -- on sale, not owned, the product exists
+	Giftable: boolean, -- on sale, the gift product exists
+}
+export type StoreCatalog = { Bundles: { [string]: StoreBundleState } }
+-- "StoreResult": the answer to a RequestStorePurchase or to its receipt. Refusals: Ok = false with Reason Busy |
+-- NotLoaded | UnknownBundle | Unavailable | NotOnSale | AlreadyOwned | NoProduct | NoRecipient | SelfGift |
+-- UnknownRecipient | RecipientOwns | TryAgain | TooManyGifts | UpdateFailed | PromptFailed | Failed, and Cancelled
+-- when the prompt was closed. A granted purchase: Ok = true, Granted = the new copies' keys (a missing base weapon
+-- first), Serials = key -> serial (0 = numbered shortly), Reason = "GiftToken" when it was owned meanwhile and became
+-- a gift to send. A gift: Ok = true once delivered to RecipientUserId (in this server or their inbox), else Ok = false,
+-- Reason = "GiftKept" (Detail says why) and the buyer keeps the gift: their next Gift request for that bundle sends it
+-- without a new purchase.
+export type StoreResult = {
+	BundleId: string?,
+	Action: "Buy" | "Gift",
+	Ok: boolean,
+	Reason: string?,
+	Detail: string?,
+	Granted: { string }?,
+	Serials: { [string]: number }?,
+	RecipientUserId: number?,
+}
+-- "GiftReceived": FromName (a user name) gave this player BundleId; AsToken: they owned it already, so it became a
+-- gift for them to send on.
+export type GiftReceived = {
+	BundleId: string,
+	FromUserId: number,
+	FromName: string,
+	Granted: { string }?,
+	Serials: { [string]: number }?,
+	AsToken: boolean?,
+}
+
+export type PlayerDataSync = Player.ProfileView
+
+export type RewardLine = { Label: string, Amount: number }
+
+export type RewardGranted = {
+	Xp: number,
+	Currency: number,
+	Lines: { RewardLine },
+	LeveledUp: boolean,
+}
+
+export type QueueStatus = {
+	QueueId: string?,
+	State: "Idle" | "Searching" | "Found" | "Joining",
+	SearchStartedAt: ServerTime?,
+	EstimatedWait: number?,
+	Reason: string?, -- why a request was rejected or a search ended (e.g. "ModeUnavailable", "Timeout")
+}
+
+export type PartyMember = { UserId: number, DisplayName: string, Ready: boolean }
+
+export type PartyUpdated = {
+	PartyId: string?, -- nil = not in a party
+	LeaderUserId: number?,
+	Members: { PartyMember },
+	PendingInviteFrom: number?, -- most recent inviter (kept for compatibility)
+	PendingInvites: { number }?, -- every pending inviter's UserId
+}
+
+export type CustomLobbyUpdated = {
+	LobbyId: string?,
+	HostUserId: number?,
+	Settings: Match.MatchSettings?,
+	Members: { PartyMember },
+	Teams: { [string]: TeamId }?, -- tostring(UserId) -> TeamId
+}
+
+export type MatchFound = {
+	MatchId: string,
+	ModeId: string,
+	MapId: string,
+	Teleporting: boolean,
+}
+
+-- (Chat 22, additive) Ranked ---------------------------------------------------------------------
+
+-- A visible rank: Tier 0 = unranked (placements); Division is the displayed number (3 = III ... 1 = I).
+export type RankedRank = { Tier: number, Division: number, Points: number }
+
+-- One player's ranked outcome for one match (sent in RankedStatus.LastResult after the match).
+export type RankedMatchResult = {
+	MatchId: string,
+	QueueId: string,
+	ModeId: string,
+	Rated: boolean,
+	Reason: string?, -- why it was not rated ("Remake", "Error", "TooShort", "BotsPresent", "Excluded", ...)
+	Outcome: ("Win" | "Loss" | "Draw")?,
+	Abandoned: boolean,
+	Before: RankedRank,
+	After: RankedRank,
+	PointsDelta: number,
+	Promoted: boolean,
+	Demoted: boolean,
+	TierChanged: boolean,
+	Protected: boolean, -- a demotion was prevented by promotion protection
+	PlacementPlayed: number,
+	PlacementRequired: number,
+	JustPlaced: boolean, -- this match completed the placements (After is the placed rank)
+	LossForgiven: boolean,
+	PenaltySeconds: number?, -- ranked queue lockout applied by this match (abandons)
+	RatingDelta: number?, -- hidden rating change; Studio sandbox only (diagnostics)
+}
+
+-- The owner's ranked state (sent on join, after every ranked match / abandon, on eligibility changes).
+export type RankedStatus = {
+	Loaded: boolean,
+	SeasonId: number,
+	SeasonName: string,
+	SeasonState: "Active" | "Extended" | "Preseason",
+	SeasonEndsIn: number?, -- seconds (nil when extended)
+	Rank: RankedRank,
+	Placed: boolean,
+	Protection: number, -- rated matches of demotion protection left
+	PlacementPlayed: number,
+	PlacementRequired: number,
+	SeasonMatches: number,
+	SeasonWins: number,
+	SeasonLosses: number,
+	SeasonDraws: number,
+	PeakRank: RankedRank?,
+	PenaltySeconds: number, -- ranked queue lockout left (0 = none)
+	CanQueue: boolean,
+	BlockReason: string?, -- RankedConfig.Reasons value when CanQueue is false
+	InRankedMatch: boolean,
+	Sandbox: boolean, -- Studio sandbox store (nothing persists)
+	LastResult: RankedMatchResult?,
+}
+
+export type RankedLeaderboardEntry = {
+	Rank: number,
+	UserId: number,
+	DisplayName: string,
+	Tier: number,
+	Division: number,
+	Points: number,
+}
+
+export type RankedLeaderboard = {
+	SeasonId: number,
+	Entries: { RankedLeaderboardEntry },
+	Sandbox: boolean,
+}
+
+-- (wave H, Chat 30) Rotation (RotationService, Chat 31; Documentation/WAVE_H.md §3-§4.2) ---------------
+
+-- Round: the round runs (players deploy from the lobby); Results: the results screen; Voting: the map
+-- vote is open (Vote.EndsAt); Loading: the next map loads (Vote.WinnerMapId is the chosen map).
+export type RotationPhase = "Round" | "Results" | "Voting" | "Loading"
+
+-- Votes = how many ballots are on this map. (Chat 31, 2026-10-04, additive, integrator request) Voters = the
+-- UserIds of the human players whose ballot is on this map now, in vote order (a changed ballot moves to the end
+-- of its new map's list; bots never vote); the same list for every recipient. RotationService always sends it
+-- (empty when nobody voted for the map). (Chat 39) Required: every producer fills it (RotationMachine, the HUD
+-- previews); clients still treat a missing list as {} (VoteModel.voters) for untyped fakes.
+export type RotationVoteOption = { MapId: string, DisplayName: string, Votes: number, Voters: { number } }
+
+export type RotationVote = {
+	Options: { RotationVoteOption },
+	EndsAt: ServerTime,
+	MyVote: string?, -- per recipient: the MapId this player voted for
+	WinnerMapId: string?, -- set once the vote locked
+}
+
+export type RotationState = {
+	Phase: RotationPhase,
+	MapId: string,
+	ModeId: string,
+	RoundEndsAt: ServerTime?,
+	Vote: RotationVote?,
+	Deployed: boolean, -- per recipient: this player is a combatant in the running round
+}
+
+export type RotationStateChanged = RotationState
+
+return {}

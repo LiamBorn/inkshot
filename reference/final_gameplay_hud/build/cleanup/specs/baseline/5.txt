@@ -1,0 +1,89 @@
+TESTS PASSED: 88 passed, 0 failed, 1 skipped (3015 ms) [filter: Quests/]
+ok   Quests/QuestBurst > QuestBurst helpers > draws Amount / 10 pieces within MinPieces..MaxPieces: 250 -> 25, 500 -> 50, 1,000 -> 60
+ok   Quests/QuestBurst > QuestBurst helpers > splits the pieces into quick waves, none bigger than one splat drop may spawn
+ok   Quests/QuestBurst > the eruption > launches every piece from its own CoinDrop copies, rains them around the player and pours them back
+ok   Quests/QuestBurst > the eruption > ticks the owner's pickups at most TickRate a second, the pitch chain rising; nobody else's ticks
+ok   Quests/QuestBurst > the eruption > draws coins only as billboard sprites of the coin art: no particle emitters, no other texture
+ok   Quests/QuestBurst > the queue > waits for my respawn when I'm splatted, and for the round-end show to end
+ok   Quests/QuestBurst > the queue > in the lobby: waits for the main lobby screen, then erupts from the puppet with hovering coins
+ok   Quests/QuestBurst > the queue > plays a player's several one after another, smallest first, Gap apart; MaxConcurrent at once, mine first
+ok   Quests/QuestBurst > the queue > someone else's: skipped far away, while I'm in the lobby, or when their character doesn't show in time
+ok   Quests/QuestBurst > the Notify, the lobby counter and the HUD > Notify: mine holds its coins off the counter until they land; a repeat plays once; theirs never holds
+ok   Quests/QuestBurst > the Notify, the lobby counter and the HUD > the lobby's counter (ProfileAdapter) shows the coins minus those held, never dipping, at most HoldSeconds
+ok   Quests/QuestBurst > the Notify, the lobby counter and the HUD > the HUD call-out: QUEST COMPLETE!, the quest's text, '+500 Coins' counting up with the coins
+ok   Quests/QuestBurst > the Notify, the lobby counter and the HUD > a time call-out cuts in and the quest call-out comes back after it; several queue
+ok   Quests/QuestPanel > QuestPanel helpers > counts with thousands commas, 'Done!' when done; rewards by kind; the bar's fraction
+ok   Quests/QuestPanel > QuestPanel helpers > the countdown reads days-hours-minutes, then minutes-seconds under an hour, over 'Till reset'
+ok   Quests/QuestPanel > QuestPanel on the screen > binds Screen.Quests: 3 rows, the subtitle; no quests yet: rows hidden, the countdown still runs
+ok   Quests/QuestPanel > QuestPanel on the screen > fills each row: text, count with commas, reward and coin, the bar's width
+ok   Quests/QuestPanel > QuestPanel on the screen > shows a done quest: full lime bar, 'Done!', the check stamp, the band dimmed, the reward greyed
+ok   Quests/QuestPanel > QuestPanel on the screen > hides the rows it has no quest for; Enabled = false hides the whole panel
+ok   Quests/QuestPanel > QuestPanel on the screen > ticks the countdown once a second while it shows (server time), nothing while hidden
+ok   Quests/QuestPanel > QuestPanel on the screen > springs the bar to new progress and pulses the row once; the week turning flips the rows in
+ok   Quests/QuestPanel > QuestController > runs without the screen: no bind, no error; keeps the latest quests and inspects them
+ok   Quests/QuestPlaytestFixes > the subtitle > sits inside the panel, left-aligned, and Destroy restores the template's own placement
+ok   Quests/QuestPlaytestFixes > quest text size > caps every quest text at TextSizeRatio of its box (a share of two lines), restored by Destroy
+ok   Quests/QuestPlaytestFixes > the lobby counter hold > extend moves a running hold's end, so a queued eruption keeps its coins off the counter
+ok   Quests/QuestRules > QuestWeek > turns at Monday 00:00 UTC (week 2961 = 2026-10-05 .. 2026-10-12)
+ok   Quests/QuestRules > QuestWeek > moves with ResetOffsetHours
+ok   Quests/QuestRules > QuestWeek > writes the countdown as days/hours/minutes, then minutes/seconds
+ok   Quests/QuestRules > QuestCatalog > passes the catalog check (sources, weights, targets, rewards, text length, a full starter draw)
+ok   Quests/QuestRules > QuestCatalog > has the plan's pool: 27 templates, about 90 quests with the gun variants
+ok   Quests/QuestRules > QuestCatalog > pays Easy 250 / Medium 500 / Hard 1,000 coins (decision Q2)
+ok   Quests/QuestRules > QuestCatalog > uses the HUD's double-splat window
+ok   Quests/QuestRules > QuestDraw > gives one quest per tier, Easy / Medium / Hard, with different categories
+ok   Quests/QuestRules > QuestDraw > is the same draw for the same player and week, and differs between players and weeks
+ok   Quests/QuestRules > QuestDraw > only picks guns the player owns
+ok   Quests/QuestRules > QuestDraw > only draws mode and pad quests that the rotation can host
+ok   Quests/QuestRules > QuestDraw > never draws a disabled template (Swim)
+ok   Quests/QuestRules > QuestDraw > avoids last week's templates while others are eligible
+ok   Quests/QuestRules > QuestDraw > replaces one slot with a different quest of the same tier and a free category
+ok   Quests/QuestRules > QuestDraw > renders targets with thousands commas
+ok   Quests/QuestRules > QuestMatch > counts only its own source, with the template's filters
+ok   Quests/QuestRules > QuestMatch > adds amounts, floors them and ignores broken ones
+ok   Quests/QuestRules > QuestMatch > caps Week progress at the target
+ok   Quests/QuestRules > QuestMatch > keeps the best single round for Round scope
+ok   Quests/QuestService > weekly draw > draws one quest per tier for a new player's first load, the same draw as QuestDraw
+ok   Quests/QuestService > weekly draw > keeps the same week's quests and writes nothing
+ok   Quests/QuestService > weekly draw > draws a new week with last week's templates remembered (and avoided) and progress from zero
+ok   Quests/QuestService > weekly draw > redraws when the week turns while online: the next write (or the reset's Ensure) uses the new quests
+ok   Quests/QuestService > weekly draw > swaps an unpaid quest that became impossible for one of the same tier; a paid one stays
+ok   Quests/QuestService > weekly draw > draws a dropped tier again (a broken slot was dropped on load) and keeps the tier order
+ok   Quests/QuestService > weekly draw > pays a quest that is done but unpaid on the next load (never twice)
+ok   Quests/QuestService > weekly draw > draws, counts and pays nothing while QuestConfig.Enabled is false
+ok   Quests/QuestService > payout > pays a completion once, in the write that marks it paid, then saves and announces it
+ok   Quests/QuestService > payout > pays once when two finishing events come in one frame (two writes back to back, or one write)
+ok   Quests/QuestService > payout > pays both quests one splat finishes, in slot order
+ok   Quests/QuestService > payout > clamps the coins at CurrencyMax
+ok   Quests/QuestService > payout > counts with the template's filters: the weapon, head hits, grenades, distance
+ok   Quests/QuestService > payout > skips the write when no quest counts the event
+ok   Quests/QuestService > payout > keeps the best single round for Round-scoped quests
+ok   Quests/QuestService > payout > sums damage in memory and writes it as one event per flush (whole HP, the fraction waits)
+ok   Quests/QuestService > round end > needs MinRoundSeconds in the round
+ok   Quests/QuestService > round end > counts wins only in the quest's mode
+ok   Quests/QuestService > round end > counts only turf and score for a leaver (its work so far), never a played round or a win
+ok   Quests/QuestService > round end > counts top 5, MVP, positive rounds and the round's coins
+ok   Quests/QuestService > round end > reads a result row like the round-end show (QuestGate.roundInfo)
+ok   Quests/QuestService > who and which rounds count (QuestGate) > counts live phases of rewarded rounds only
+ok   Quests/QuestService > who and which rounds count (QuestGate) > counts results as the payout does (NoRewards, Custom and Test rounds and the Dummy mode never)
+ok   Quests/QuestService > who and which rounds count (QuestGate) > counts real players deployed in the round with a loaded profile, never bots
+ok   Quests/QuestService > splats (QuestFeats) > credits the killer's splat with its weapon, head hit and distance, and every assist
+ok   Quests/QuestService > splats (QuestFeats) > gives a double splat when the chain reaches two within ChainWindow, once per chain
+ok   Quests/QuestService > splats (QuestFeats) > goes Dominating at KillRewards' streak and gets revenge on the last enemy who splatted it
+ok   Quests/QuestService > splats (QuestFeats) > credits nothing for a victim that does not count (bots while CountBotVictims is off), streaks still move
+ok   Quests/QuestService > admin and dev calls > sets progress (clamped), completing and paying at the target, and refuses a paid quest
+ok   Quests/QuestService > admin and dev calls > rerolls one quest into another of its tier (progress 0) and redraws the week avoiding the current ones
+ok   Quests/QuestService > admin and dev calls > answers NotLoaded for a player without a profile
+ok   Quests/QuestService > admin and dev calls > QuestService exposes the CONTRACT §3 API
+ok   Quests/QuestService > admin and dev calls > starts every new profile with the shop's starter weapons owned (so the weapon quests can be drawn)
+ok   Quests/QuestToast > the timeline (pure) > holds 3-5 s: until the coins are in plus a beat
+ok   Quests/QuestToast > the timeline (pure) > pops up, stamps the check, flares the glow, then breathes and sweeps light across the whole frame
+ok   Quests/QuestToast > the timeline (pure) > leaves like the reference: closes on its check, zooms into the top right; the HUD parts land again
+ok   Quests/QuestToast > the timeline (pure) > the white light beam: in with the flare, breathing, gone once the pill has closed
+ok   Quests/QuestToast > the timeline (pure) > reduced motion: it appears, holds and goes
+ok   Quests/QuestToast > the timeline (pure) > writes the texts: thousands commas, the reward's kind, the quest
+ok   Quests/QuestToast > the live template > is registered in front of the HUD and has every part, all anchored at their centres
+ok   Quests/QuestToast > a banner on a copy (fake clock) > pops up, covers the score and kill bars, holds while the coins pour in, leaves and puts everything back
+ok   Quests/QuestToast > a banner on a copy (fake clock) > queues several Gap apart; the round-end show cuts one short; a lobby banner covers nothing
+ok   Quests/QuestToast > a banner on a copy (fake clock) > reduced motion: no pop or zoom; it covers the HUD at once and puts it back when it goes
+ok   Quests/QuestToast > the HUD's own call-out > stands down while the banner is bound, and comes back without it

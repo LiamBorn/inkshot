@@ -1,0 +1,354 @@
+<title>InkShot Gameplay UI Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column (max 1120 px) led by the videos; tables scroll inside their own boxes.
+   Palette = the HUD's own: panel ink, the health green, WON's teal, the empty-ammo pink, the kill-feed yellow. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --surface2: #e8ecf2; --line: #d3d9e2;
+  --fg: #12151c; --muted: #566072; --ink: #08080b;
+  --green: #0f9e63; --teal: #0c8fb0; --pink: #d42a63; --gold: #a87900;
+  --chip-live: #e3f6ec; --chip-new: #e4f3fb; --chip-sys: #fde9ef;
+  --display: "Luckiest Guy", "Arial Black", Impact, sans-serif;
+  --body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0d12; --surface: #141821; --surface2: #1b2130; --line: #283041;
+  --fg: #eef1f6; --muted: #9aa5b8; --ink: #05060a;
+  --green: #21f997; --teal: #45d2f6; --pink: #f43476; --gold: #ffde36;
+  --chip-live: #12301f; --chip-new: #0f2a36; --chip-sys: #36121f; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b0d12; --surface: #141821; --surface2: #1b2130; --line: #283041;
+  --fg: #eef1f6; --muted: #9aa5b8; --ink: #05060a;
+  --green: #21f997; --teal: #45d2f6; --pink: #f43476; --gold: #ffde36;
+  --chip-live: #12301f; --chip-new: #0f2a36; --chip-sys: #36121f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.55 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+h1, h2, h3 { text-wrap: balance; }
+h1 { font: 400 clamp(38px, 6vw, 64px)/1 var(--display); letter-spacing: .01em; margin: 6px 0 14px; }
+h1 .won { color: var(--teal); }
+h2 { font: 800 26px/1.2 var(--body); margin: 52px 0 12px; }
+h3 { font: 800 18px/1.3 var(--body); margin: 28px 0 8px; }
+p { max-width: 70ch; margin: 0 0 12px; }
+.eyebrow { font: 700 13px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 18px; max-width: 72ch; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; padding: 0; list-style: none; }
+.facts li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font: 600 14px/1.3 var(--body); }
+.facts b { font: 700 18px/1 var(--mono); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.note { background: var(--surface2); border-left: 4px solid var(--teal); border-radius: 8px; padding: 12px 14px; max-width: 80ch; margin: 12px 0; }
+video, .still img { width: 100%; max-width: 100%; display: block; border-radius: 10px; background: #000; aspect-ratio: 16 / 9; }
+.hero-video { margin: 22px 0 6px; }
+.cap { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+.card { min-width: 0; }
+.card h3 { margin: 10px 0 2px; font-size: 16px; }
+.card .len { font: 500 13px var(--mono); color: var(--muted); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+.still { margin: 0; min-width: 0; }
+.still img { aspect-ratio: auto; background: var(--surface2); }
+.still figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 10px 0 18px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--surface2); }
+tr:last-child td { border-bottom: 0; }
+td.m, .m { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.id { font: 700 13px var(--mono); white-space: nowrap; color: var(--teal); }
+.chip { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .04em; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.live { background: var(--chip-live); color: var(--green); }
+.new { background: var(--chip-new); color: var(--teal); }
+.sys { background: var(--chip-sys); color: var(--pink); }
+.star { color: var(--gold); font-weight: 800; }
+pre { background: var(--ink); color: #e9edf5; border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 500 13px/1.5 var(--mono); margin: 10px 0 18px; }
+.sheet img { width: 100%; max-width: 100%; border-radius: 8px; display: block; }
+ul.tight { margin: 6px 0 14px; padding-left: 20px; max-width: 80ch; }
+ul.tight li { margin: 3px 0; }
+a { color: var(--teal); }
+.toc { display: flex; flex-wrap: wrap; gap: 8px 14px; font: 700 14px var(--body); margin: 8px 0 0; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">INKSHOT · Gameplay UI · motion plan · 18 Nov 2026 · round 3: ammo in the crosshair, Luckiest Guy everywhere · all ★ chosen · plan only, nothing in the game changed</div>
+  <h1>Gameplay UI, <span class="won">like your video</span></h1>
+  <p class="lede">Your GameplayShowcase board as the match HUD, moving the way your video moves: numbers change on the frame they happen, the lost health flashes white and turns red, the gun card goes dark and refills from the bottom while it reloads, and a round win lands on one frame with a green glow, light streaks and a WON that slams down. Everything else on the board keeps the motion it has in the game today.</p>
+  <p class="lede"><b>New this round, at your request:</b> the ammo count on the bottom right is gone (the weapon name stays), the ammo now lives in the crosshair's bar (one tick per round), the damage numbers move like your video in Luckiest Guy, and every font in the HUD is Luckiest Guy. <a href="#round3">See what changed</a>.</p>
+  <p class="lede"><b>All ★ picks are chosen:</b> the first 23 (your guns on the cards, X / G / Z, Quick Melee, live coin amounts, the hidden ROUND LOST / DRAW / MATCH POINT and flash layers) and round 3's six (the always-on tick bar, the video's damage numbers, Luckiest Guy everywhere). Your board in Figma and every video show them.</p>
+  <ul class="facts">
+    <li><b>11</b>videos</li><li><b>5</b>rounds measured</li><li><b>20</b>motions</li><li><b>4</b>effects</li><li><b>5</b>device layouts</li><li><b>29</b>decisions, all chosen</li>
+  </ul>
+  <nav class="toc"><a href="#watch">Videos</a><a href="#round3">Round 3</a><a href="#board">Board → game</a><a href="#video">Your video</a><a href="#picks">Your picks</a><a href="#roblox">In Roblox</a><a href="#parts">Parts</a><a href="#tweens">Tweens</a><a href="#devices">Devices</a><a href="#decisions">Decisions</a><a href="#build">Build</a></nav>
+
+  <h2 id="watch">Watch it</h2>
+  <div class="hero-video">
+    <video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video>
+    <p class="cap"><b>Tour (21 s)</b> · a Duel round: the HUD is on as your SPAWN wipe opens, firing, getting hit and regenerating, empty and reload, a switch, the splat that wins the round, ROUND WON, then MATCH POINT, an ability, the F pill and the top-up.</p>
+  </div>
+  <div class="hero-video">
+    <video controls playsinline preload="metadata" poster="videos/compare.jpg" src="videos/compare.mp4"></video>
+    <p class="cap"><b>Side by side (11.6 s)</b> · your video on the left, this plan on the right, the same moments at the same time: hits, the rifle running dry and reloading, a switch while empty, ROUND WON, and the damage numbers zoomed in. The differences are your game's own rules: your AK reloads in 1.6 s, your health regenerates, and a switch cancels a reload.</p>
+  </div>
+  <div class="hero-video">
+    <video controls playsinline preload="metadata" poster="videos/damage.jpg" src="videos/damage.mp4"></video>
+    <p class="cap"><b>Damage numbers (10 s)</b> · round 3, up close: one running total in Luckiest Guy, pink for body hits and cream turning yellow for headshots, a white flash on every pop, then it settles smaller, stays 1.5 s and fades. A splat leaves it where the enemy fell.</p>
+  </div>
+  <div class="grid">
+    <div class="card"><video controls playsinline preload="metadata" poster="videos/compare_halfspeed.jpg" src="videos/compare_halfspeed.mp4"></video><h3>Side by side, half speed</h3><div class="len">23 s</div></div>
+    <div class="card"><video controls playsinline preload="metadata" poster="videos/damage_halfspeed.jpg" src="videos/damage_halfspeed.mp4"></video><h3>Damage numbers, half speed</h3><div class="len">20 s · the pop and white flash are easier to see</div></div>
+    <div class="card"><video controls playsinline preload="metadata" poster="videos/health.jpg" src="videos/health.mp4"></video><h3>Health bar</h3><div class="len">8.8 s · hits, regen, big hits, back to full</div></div>
+    <div class="card"><video controls playsinline preload="metadata" poster="videos/weapon.jpg" src="videos/weapon.mp4"></video><h3>Weapon panel + ammo bar</h3><div class="len">16.6 s · a tick per shot, top-up, empty, reload fill, switches, grenade, F</div></div>
+    <div class="card"><video controls playsinline preload="metadata" poster="videos/roundwon.jpg" src="videos/roundwon.mp4"></video><h3>Round end</h3><div class="len">12 s · ROUND WON, the wipe, MATCH POINT, ROUND LOST</div></div>
+    <div class="card"><video controls playsinline preload="metadata" poster="videos/roundwon_halfspeed.jpg" src="videos/roundwon_halfspeed.mp4"></video><h3>Round end, half speed</h3><div class="len">24 s</div></div>
+    <div class="card"><video controls playsinline preload="metadata" poster="videos/feeds.jpg" src="videos/feeds.mp4"></video><h3>Kill feed + XP feed</h3><div class="len">9 s · rows in Luckiest Guy slide in, step up, leave</div></div>
+    <div class="card"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video><h3>Scaling</h3><div class="len">14 s · PC, ultrawide, tablet, phone, console</div></div>
+  </div>
+
+  <h2 id="round3">Round 3: ammo in the crosshair, Luckiest Guy everywhere</h2>
+  <p class="cap">Added 18 Nov, at your request: "Remove the ammo on the bottom right, just leave the name · The ammo will be shown from the ammo bar within the crossair · Change the damage for shooting an enemy to be the same font as everything within the frame Lucky Guy (Have the animation and color be the same as within the video) · Check over all the fonts within the UI and change it to Lucky Guy".</p>
+  <figure class="still"><img src="stills/r3_figma_before_after.jpg" alt="Figma before and after round 3"><figcaption>Your Figma board, before and after: the count, ∞ and card badges hidden (the name stays), the crosshair bar as 30 ticks, the status row and the map pill in Luckiest Guy.</figcaption></figure>
+  <h3>1 · Bottom right: just the name</h3>
+  <p>The big count, its divider and the ∞ are gone, and so are the small ammo numbers on the cards. "ASSAULT RIFLE", the bracket, the three cards, their keys and the F pill stay exactly where they were. In Figma these layers are hidden, not deleted.</p>
+  <h3>2 · The ammo bar in the crosshair</h3>
+  <p>Your video draws this bar as one tick per round and refills it as a solid bar from the bottom while reloading. The plan does the same on your board's ring, with your guns' magazines: 30 ticks for the AK, 12 for the pistol, 5 for the sniper. A shot dims the top tick, the top-up lights them back up, empty flashes pink, a reload fills from the bottom over the reload time, and the grenade slot shows the ink tank as one solid ring. The bar stays on while you hold a gun, since it's the only ammo readout now.</p>
+  <figure class="still"><img src="stills/r3_bar_states.jpg" alt="The ammo bar's states"><figcaption>The bar: full, firing, empty, reloading, the pistol's 12 ticks, the grenade's ink ring.</figcaption></figure>
+  <h3>3 · Damage numbers like your video, in Luckiest Guy</h3>
+  <div class="tbl"><table>
+    <tr><th>Moment</th><th>Your video</th><th>The plan</th></tr>
+    <tr><td>What it shows</td><td>one running total per enemy, above-right of its head</td><td>the same, upright, no stack</td></tr>
+    <tr><td>Colour</td><td>body hits pink, headshots cream turning yellow, dark outline</td><td>pink <span class="m">#FFDCEB → #F25A8A</span>, cream <span class="m">#FFF8E0 → #F7E07A</span>, outline 3 px</td></tr>
+    <tr><td>A hit</td><td>changes at once and pops, white at the peak</td><td class="m">×1.25 in 0.03 s, back in 0.12 s · white 0.05 + 0.08 s</td></tr>
+    <tr><td>No new hit</td><td>shrinks to about ⅔, the colour deepens</td><td class="m">×0.65 in 0.25 s from +0.15 s · colour 0.35 s</td></tr>
+    <tr><td>Life</td><td>stays about 1.5 s after the last hit</td><td class="m">hold 1.5 s · fade 0.2 s</td></tr>
+    <tr><td>The splat</td><td>stays where the enemy fell, in its hit colour</td><td>the same (no red)</td></tr>
+  </table></div>
+  <figure class="still"><img src="stills/r3_dmg_video_vs_plan.jpg" alt="Damage numbers: video vs plan"><figcaption>Your video left, the plan right, at the same moments (2:31.6 – 2:32.3).</figcaption></figure>
+  <figure class="still"><img src="stills/r3_dmg_before_after.jpg" alt="Damage numbers before and after"><figcaption>Live today (FredokaOne, stacked) next to round 3's body and headshot numbers.</figcaption></figure>
+  <h3>4 · Every font is Luckiest Guy</h3>
+  <p>On your board 54 of 63 texts already were. These 9 weren't, and now are, each fitted to the size it had:</p>
+  <div class="tbl"><table>
+    <tr><th>Text</th><th>Was</th><th>Now</th></tr>
+    <tr><td>"M" and "MAP" (map pill)</td><td>Fredoka Bold</td><td>Luckiest Guy</td></tr>
+    <tr><td>Server Status: region, ping, FPS, version</td><td>Montserrat ExtraBold</td><td>Luckiest Guy (the row keeps its right edge)</td></tr>
+    <tr><td>"F" key</td><td>Montserrat Bold</td><td>Luckiest Guy</td></tr>
+    <tr><td>Card ammo badges</td><td>Montserrat Black</td><td>Luckiest Guy, and hidden (point 1)</td></tr>
+  </table></div>
+  <p>In the game the rule covers the parts that aren't on the board too: damage numbers, kill feed rows, top-10 names, the announcement band, RELOAD / NO INK, the countdown, the XP feed and the ability names all use Luckiest Guy.</p>
+  <p class="cap"><b>★ picks chosen (18 Nov):</b> D24–D29 are chosen. The board and the videos already showed them, so nothing needed redrawing.</p>
+  <p class="cap"><b>What this changes from your earlier picks</b> (each behind a switch): the stacked, tilted damage numbers of 11-07 become one running total; the white / yellow / red colours of 11-06 become the video's pink and cream-yellow, with no red on a splat; the team-ink arc that faded after 2 s becomes the white tick bar that stays on. The picks-round videos are kept.</p>
+
+  <h2 id="board">Your board now (the picks + round 3)</h2>
+  <div class="pair">
+    <figure class="still"><img src="stills/figma_picks.jpg" alt="The Figma board with the picks"><figcaption>Figma, GameplayShowcase now: your guns on the cards, only the name on the bottom right, the ammo on the crosshair bar, X / G / Z with Tidal Slam, Ink Grenade and Rain Cloud (SOON), +5 / +3 coins, every text in Luckiest Guy. (The F pill sits outside the group, so this render leaves it out.)</figcaption></figure>
+    <figure class="still"><img src="stills/board_in_game.jpg" alt="The preview of the same board"><figcaption>The preview of the same board, as the game will draw it (mean difference 5.8 / 255; the XP feed is the live ×1.25).</figcaption></figure>
+  </div>
+  <figure class="still"><img src="stills/figma_vs_preview.jpg" alt="Figma and preview side by side"><figcaption>Close-ups: Figma left, preview right.</figcaption></figure>
+  <h3>What the picks changed in Figma</h3>
+  <div class="tbl"><table>
+    <tr><th>Pick</th><th>On your board</th></tr>
+    <tr><td class="id">D12</td><td>the slot cards show your WEAPONS screen pictures (Ink AK, Ink Pistol, Ink Grenade)</td></tr>
+    <tr><td class="id">copy</td><td>the rifle card is in its loaded state with its glow, its badge 4 matches the count (the empty card stays, hidden)</td></tr>
+    <tr><td class="id">D9</td><td>the F pill reads "Quick Melee"</td></tr>
+    <tr><td class="id">D10</td><td>keys X / G / Z, names Tidal Slam / Ink Grenade / Rain Cloud, Z dimmed with SOON</td></tr>
+    <tr><td class="id">copy</td><td>XP lines "[+5 Coins] Kill", "[+3 Coins] Headshot"</td></tr>
+    <tr><td class="id">D14 · D15</td><td>hidden ROUND LOST (red), ROUND DRAW (grey), MATCH POINT beside ROUND WON</td></tr>
+    <tr><td class="id">D16 · D4</td><td>hidden Round Flash (glow, speed lines, streaks) under the HUD and Hit Flash (red edge) on top</td></tr>
+  </table></div>
+  <p class="cap">45 layers changed, 6 hidden layers added, nothing deleted; the board is still exactly 1920 × 1080.</p>
+  <div class="pair">
+    <figure class="still"><img src="stills/hit.jpg" alt="A hit"><figcaption>A hit: the number drops at once, the lost part is white, the screen edge flashes red; your damage number pops in Luckiest Guy.</figcaption></figure>
+    <figure class="still"><img src="stills/reload.jpg" alt="Empty and reloading"><figcaption>Empty and reloading: the crosshair bar fills solid from the bottom, the card goes dark and refills from the bottom.</figcaption></figure>
+    <figure class="still"><img src="stills/roundwon.jpg" alt="ROUND WON"><figcaption>ROUND WON: one frame of green glow, streaks and the slam.</figcaption></figure>
+    <figure class="still"><img src="stills/matchpoint.jpg" alt="MATCH POINT"><figcaption>MATCH POINT after the wipe, in the same two-line look.</figcaption></figure>
+  </div>
+  <div class="note">The board's placeholders become your game's things: the video's rifle, pistol and bat become your guns' live 3-D renders, slot 3 is your Utility (grenade or RPG), "Quick Utility" on F becomes Quick Melee (F already does it), and the "Assassin's Talon" cards keyed 1 / 2 / 3 become your X / G / Z abilities (1 / 2 / 3 are the gun keys).</div>
+
+  <h2 id="video">What your video does</h2>
+  <p>1918 × 1078 at 30 fps, 6:36 long; the gameplay is 1:48 – 4:18, a 1v1 tutorial duel of five rounds. Measured frame by frame (± 0.033 s).</p>
+  <div class="tbl"><table>
+    <tr><th>Moment</th><th>What happens</th><th>Measured</th></tr>
+    <tr><td>Round start <span class="m">1:48.27</span></td><td>The card screen cuts away and the HUD is simply there</td><td>no slide, no fade</td></tr>
+    <tr><td>Clock tick</td><td>The new number replaces the old on one frame</td><td>no roll, no punch</td></tr>
+    <tr><td>Firing <span class="m">2:03.4</span></td><td>The count and the card badge drop by one each shot</td><td>on the frame of the shot</td></tr>
+    <tr><td>Empty <span class="m">2:03.90</span></td><td>Count turns pink, the card goes dark, the gun greys</td><td>instant</td></tr>
+    <tr><td>Reload <span class="m">2:04.4 – 2:07.2</span></td><td>The dark card recedes from the bottom up</td><td class="m">≈ 2.8 s linear</td></tr>
+    <tr><td>Reload done</td><td>Count full; the gun flashes light, colour comes back</td><td class="m">≈ 0.5 s</td></tr>
+    <tr><td>Switch <span class="m">4:00.77</span></td><td>Name + count at once; cards resize; the empty rifle spins a reload badge</td><td class="m">≈ 0.1 s</td></tr>
+    <tr><td>Hit on health <span class="m">2:02.97</span></td><td>Number at once; the lost part white, then red</td><td class="m">white ≈ 0.4 s</td></tr>
+    <tr><td>Hit flash</td><td>Red vignette at the screen edges, over the HUD</td><td class="m">in 0.05 · gone ≈ 0.45 s</td></tr>
+    <tr><td>Overheal <span class="m">2:26 →</span></td><td>HP over 200 = a blue end strip; its hits flash cyan</td><td>as the red flash</td></tr>
+    <tr><td>Kill feed <span class="m">3:10.67</span></td><td>The pill slides in ≈ 40 px and fades in</td><td class="m">≈ 0.3 s</td></tr>
+    <tr><td><b>ROUND WON</b> <span class="m">2:41.93</span></td><td>One frame: green edge glow, streaks, WON ×2.5 → slams to size; the round slot flashes; the clock becomes "2.8 … 0.0"</td><td class="m">slam ≈ 0.13 s · glow gone ≈ 1.65 s · streaks ≈ 0.7 s</td></tr>
+    <tr><td>Between rounds</td><td>Pixel-square dissolve to navy and back</td><td class="m">≈ 1.3 s</td></tr>
+    <tr><td>MATCH POINT <span class="m">3:35.7</span></td><td>White words pop, a red band slides under, hold, fade</td><td class="m">hold ≈ 3 s · fade 0.3 s</td></tr>
+  </table></div>
+  <p><b>What it never does:</b> no panel slides or bounces, no idle loops, no punches on numbers, nothing at low health. Motion happens only when the state changes, and the big moments land on a single frame. That is this plan's pace rule.</p>
+  <div class="pair">
+    <figure class="still sheet"><img src="stills/ref_health.jpg" alt="Health bar frames"><figcaption>2:02.70 – 2:04.30 at 1/30 s: 172 → 160 → 148, the white part, then red.</figcaption></figure>
+    <figure class="still sheet"><img src="stills/ref_reload.jpg" alt="Reload frames"><figcaption>2:03.8 – 2:07.9 at 0.1 s: empty, the dark card receding from the bottom, the light flash at 2:07.2.</figcaption></figure>
+    <figure class="still sheet"><img src="stills/ref_won_top.jpg" alt="Round won top bar frames"><figcaption>2:41.40 – 2:42.60: the round slot flashes, the skull frame, the clock switches to tenths.</figcaption></figure>
+    <figure class="still sheet"><img src="stills/ref_switch.jpg" alt="Switch frames"><figcaption>4:00.70 – 4:01.13: HAND GUN at once, the cards resize, the reload badge spins.</figcaption></figure>
+  </div>
+
+  <h2 id="picks">Your earlier picks this plan keeps</h2>
+  <ul class="tight">
+    <li><b>11-18</b> the kill feed in Luckiest Guy; the board's health bar, weapon panel and ROUND WON.</li>
+    <li><b>11-09</b> FinalV4: Server Status, the Splat announcement band and its giggle, key-pill hover / press splat.</li>
+    <li><b>11-06</b> the XP feed ×1.25 (the board draws it at Figma size; the game keeps ×1.25).</li>
+    <li><b>11-06 / 11-07</b> the Pop damage numbers: <b>replaced in round 3 at your request</b> by the video's numbers in Luckiest Guy (the placement above the shoulder stays).</li>
+    <li><b>10-27</b> NewCrossHair and its hit reactions; its ink arc became the ammo bar in round 3.</li>
+    <li><b>10-21</b> the abilities keep the live liquid cooldown and nothing else; the Points splats keep their score motion and drips.</li>
+    <li><b>10-29</b> the top 10 (×1.15, the real top 10). It isn't on your board, so the videos don't draw it; it stays (D17).</li>
+    <li><b>10-09 / 10-13</b> your SPAWN splat wipe between rounds; <b>10-12</b> Reduce Motion ignored, so all of this plays in the Player.</li>
+  </ul>
+  <h3>Reversals, each behind a switch</h3>
+  <div class="tbl"><table>
+    <tr><th>Earlier</th><th>Becomes</th><th>Switch</th></tr>
+    <tr><td>10-07 big ammo count off</td><td>the board's "30 | ∞"</td><td class="m">AmmoCount</td></tr>
+    <tr><td>10-21 the clock's 22 px roll</td><td>the number changes at once (D2)</td><td class="m">Timer.ClockRoll</td></tr>
+    <tr><td>Live HP pill "185/200" + pale trail</td><td>the slanted bar, one number, red missing part (D3)</td><td class="m">Player.Look</td></tr>
+    <tr><td>Live tier-coloured gun cards</td><td>the board's light cards with the live 3-D gun (D22)</td><td class="m">GunSlots.CardLook</td></tr>
+    <tr><td>Live hit goo in the shooter's ink</td><td>the video's red edge flash (D4)</td><td class="m">EnemyInkBorder.HitGoo</td></tr>
+    <tr><td>Live kill-feed enter, 5 rows</td><td>the video's row slide, 4 rows (D7)</td><td class="m">KillFeed.Enter</td></tr>
+    <tr><td>Gold / red strips for your splats</td><td>dark strip, your name yellow (D19)</td><td class="m">KillFeed.YouStrips</td></tr>
+    <tr><td>Key pills K / TAB / G / V</td><td>hidden while this HUD is on (D18)</td><td class="m">KeyBar.Visible</td></tr>
+  </table></div>
+
+  <h2 id="roblox">How it looks in Roblox</h2>
+  <ul class="tight">
+    <li><b>Text stays text.</b> Luckiest Guy is built into Roblox, so every word on the board is a live label at its Figma size, and since round 3 every text in the HUD uses it. Outlines are UIStroke; shadows are a dark copy 2 px lower; WON's gradient is a UIGradient.</li>
+    <li><b>Pictures for shapes:</b> the slanted bar, the card frame and faces, the bracket, the kill strips, the F pill and the round-end glow, streaks and speed lines (from your Round Won board).</li>
+    <li><b>The slanted fill</b> is three copies of the fill picture (green, red, white), each cut by a UIGradient with a hard step, so the wedge keeps its shape at any HP.</li>
+    <li><b>The guns</b> on the cards are the live 3-D renders with the player's skin; the "reload done" flash is a white copy of the same render.</li>
+  </ul>
+<pre>UI.GameplayHUDScreen   (live ScreenGui, Version "Showcase", FinalV4 parked as the rollback)
+└ Screen
+  ├ Minimap · ServerStatus · TagCounter · Timer · PointsL/R · Top10         live
+  ├ Announce.RoundEnd      NEW  Small "ROUND|MATCH" + Big "WON|LOST|DRAW|POINT"
+  ├ Crosshair              live NewCrossHair + the ammo bar (a tick per round)
+  ├ XPFeed · Abilities     live (the board's card look, keys X / G / Z)
+  ├ KillFeed               restyled: the board's strips, Luckiest Guy, 4 rows
+  ├ Player.Slant           NEW  Outline · Fill · Missing · LastHit · Dots · Value
+  ├ GunSlots.Panel         NEW  WeaponName · Bracket · Slot1-3 · Keys (no ammo since round 3)
+  └ QuickPill              NEW  "F  Quick Melee" + cooldown shade
+└ Overlays: HitFlash (E1) · RoundFlash {Glow, SpeedLines, Streaks} (E3/E4) · LowHealthEdge (live)</pre>
+  <div class="tbl"><table>
+    <tr><th>On the board</th><th>In the game</th></tr>
+    <tr><td>"ASSAULT RIFLE"</td><td>the held gun's class: ASSAULT RIFLE, BURST RIFLE, SHOTGUN, SNIPER, PISTOL, LAUNCHER, GRENADE</td></tr>
+    <tr><td>The video's rifle / pistol / bat</td><td>your guns' live 3-D renders; slot 3 = your grenade or RPG</td></tr>
+    <tr><td>"4" next to an empty "0" card</td><td>moot since round 3: the count is gone; the crosshair bar shows the ammo</td></tr>
+    <tr><td>"F Quick Utility"</td><td>"F Quick Melee"</td></tr>
+    <tr><td>"Assassin's Talon" ×3, keys 1 / 2 / 3</td><td>X Tidal Slam / Ink Tempest · G Ink Grenade · Z Rain Cloud SOON</td></tr>
+    <tr><td>"POINTS 75", "TDM", "+75 Coins", status row</td><td>live score (round wins in Duels), live mode, live payouts (+5 Kill, +3 Headshot), live status</td></tr>
+  </table></div>
+
+  <h2 id="parts">The parts, one by one</h2>
+  <div class="tbl"><table>
+    <tr><th>Part</th><th>Live today</th><th>Status</th></tr>
+    <tr><td>Slanted HP bar + number</td><td>straight pill "Cur/Max"; HP / MaxHP 200</td><td><span class="chip new">small client work</span></td></tr>
+    <tr><td>Red missing part + white last hit</td><td>pale trail that drains</td><td><span class="chip new">small client work</span></td></tr>
+    <tr><td>Regen</td><td>1.3 s after the last hit, 44 HP/s</td><td><span class="chip live">live</span></td></tr>
+    <tr><td>Overheal strip</td><td>none: HP caps at 200</td><td><span class="chip sys">new system</span></td></tr>
+    <tr><td>Big count + "∞"</td><td>hidden today</td><td>removed (round 3)</td></tr>
+    <tr><td>Crosshair ammo bar, a tick per round</td><td>the ink arc (a fill in team ink)</td><td><span class="chip new">small client work</span></td></tr>
+    <tr><td>Weapon name</td><td>the item name ("Ink AK")</td><td><span class="chip new">small client work</span></td></tr>
+    <tr><td>Three slot cards, reload fill</td><td>live card row, Reloading / ReloadEndsAt</td><td><span class="chip live">live</span> restyle</td></tr>
+    <tr><td>Ammo badge on every card</td><td>slot key only</td><td>removed (round 3)</td></tr>
+    <tr><td>Damage numbers like the video</td><td>Pop look, FredokaOne</td><td><span class="chip new">small client work</span></td></tr>
+    <tr><td>Top-up</td><td>live rule, no HUD</td><td><span class="chip live">live</span></td></tr>
+    <tr><td>F pill</td><td>F = Quick Melee, no hint</td><td><span class="chip new">small client work</span></td></tr>
+    <tr><td>ROUND WON / LOST / DRAW, MATCH POINT</td><td>Duels: "ROUND OVER!" band row only</td><td><span class="chip new">Duels</span></td></tr>
+    <tr><td>Kill feed</td><td>StripFeed, 5 rows × 8 s</td><td><span class="chip live">live</span> restyle</td></tr>
+    <tr><td>Hit flash</td><td>hit goo, arrows, contrast pulse</td><td><span class="chip new">small client work</span></td></tr>
+    <tr><td>Clock, points, kill counter, map, status, top 10, XP feed, abilities, crosshair, damage numbers</td><td>live</td><td><span class="chip live">live</span> unchanged</td></tr>
+  </table></div>
+
+  <h2 id="tweens">Every tween</h2>
+  <p><b>Pace rule:</b> numbers change on the frame they happen; panels never slide or bounce; motion is kept for state changes: the white last-hit part (0.3 s), the hit flash (0.43 s), the switch (0.12 s), the reload fill (the gun's reload time), the round-end slam (0.14 s) and its glow (1.65 s).</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo</th></tr>
+    <tr><td class="id">M1</td><td>Clock tick</td><td>the number is replaced</td><td class="m">instant (roll = switch)</td></tr>
+    <tr><td class="id">M2–M3</td><td>Score, kill counter</td><td>live punches</td><td class="m">live</td></tr>
+    <tr><td class="id">M4</td><td>Hit on health</td><td>number + red edge at once; white last-hit part</td><td class="m">white hold 0.3 · fade 0.11 Quad In</td></tr>
+    <tr><td class="id">M5</td><td>Regen</td><td>green edge follows HP, red shrinks</td><td class="m">0.1 Linear per update · from 1.3 s</td></tr>
+    <tr><td class="id">M6</td><td>A shot</td><td>the bar's top lit tick dims</td><td class="m">instant</td></tr>
+    <tr><td class="id">M6b</td><td>Top-up</td><td>a tick lights up per round</td><td class="m">every reload ÷ mag (AK 0.053 s) from 0.5 s</td></tr>
+    <tr><td class="id">M7</td><td>Empty</td><td>ticks dim + pink flash, dark card, grey gun</td><td class="m">flash 0.45 Quad Out · reload 0.2 s later</td></tr>
+    <tr><td class="id">M8</td><td>Reload fill</td><td>the bar fills solid from the bottom; the dark card recedes bottom-up</td><td class="m">reload time Linear (AK 1.6 · Pistol 1.1)</td></tr>
+    <tr><td class="id">M9</td><td>Reload done</td><td>all ticks lit, the bar pops; light silhouette on the card</td><td class="m">bar 1.06 → 1 0.22 · ghost 0.12 + 0.5 Quad Out</td></tr>
+    <tr><td class="id">M10</td><td>Switch</td><td>name + count at once; cards 0.82 ↔ 1</td><td class="m">0.12 Quad Out (looks 0.08)</td></tr>
+    <tr><td class="id">M11</td><td>F Quick Melee</td><td>pill punch; cooldown shade drains</td><td class="m">1.1 → 1 0.22 Back Out · shade 0.9 Linear</td></tr>
+    <tr><td class="id">M12–M13</td><td>Crosshair hit, abilities</td><td>live</td><td class="m">live</td></tr>
+    <tr><td class="id">M14</td><td>The ammo bar</td><td>a tick per round, low pulses red, stays on; grenade = ink ring</td><td class="m">see round 3</td></tr>
+    <tr><td class="id">M15</td><td>Kill feed row</td><td>row X −40 → 0 + fade; older rows step up 35.7 px</td><td class="m">0.3 Cubic Out · step 0.2 · leave 0.3 after 8 s</td></tr>
+    <tr><td class="id">M16</td><td>ROUND WON</td><td>WON 2.4 → 1; ROUND fades in</td><td class="m">0.14 Quad In · ROUND 0.1 at +0.12</td></tr>
+    <tr><td class="id">M17</td><td>ROUND LOST / DRAW</td><td>same slam, red / grey, no flash</td><td class="m">as M16</td></tr>
+    <tr><td class="id">M18</td><td>Round end exit</td><td>leaves under the SPAWN wipe's cover</td><td class="m">instant under cover</td></tr>
+    <tr><td class="id">M19</td><td>MATCH POINT</td><td>MATCH + POINT 1.3 → 1, hold, fade</td><td class="m">0.15 Back Out · 2.6 · 0.3 Quad Out</td></tr>
+    <tr><td class="id">M20</td><td>Damage numbers</td><td>one running total in Luckiest Guy, pink / cream, white pop, settles, fades</td><td class="m">1.25 pop 0.03 + 0.12 · ×0.65 0.25 · hold 1.5 · fade 0.2</td></tr>
+    <tr><td class="id">E1</td><td>Hit flash</td><td>red vignette over the screen edges</td><td class="m">in 0.05 · hold 0.12 · out 0.26 Quad Out</td></tr>
+    <tr><td class="id">E2</td><td>Overheal hit (cyan)</td><td>only with overheal (D5)</td><td class="m">as E1</td></tr>
+    <tr><td class="id">E3</td><td>Round-end glow</td><td>green edge glow under the HUD</td><td class="m">hold 0.25 · fade 1.4 Linear</td></tr>
+    <tr><td class="id">E4</td><td>Speed lines + streaks</td><td>push out 1 → 1.06 and fade</td><td class="m">0.6 Quad Out / In · lines 0.8</td></tr>
+  </table></div>
+  <p><b>Left out on purpose:</b> the video's pixel dissolve (your SPAWN wipe stays), its pink hit spikes and running total (your Pop numbers and NewCrossHair stay), the ELIMINATED callout (not on your board), the clock's round countdown in tenths (D21), and any idle motion.</p>
+
+  <h2 id="devices">Console, PC and mobile</h2>
+  <p>Every part keeps its corner, scaled by min(W / 1920, H / 1080). Wider screens spread the corners; nothing grows.</p>
+  <div class="tbl"><table>
+    <tr><th>Device</th><th>What changes</th></tr>
+    <tr><td>PC 16:9</td><td>the board exactly</td></tr>
+    <tr><td>Ultrawide 21:9</td><td>corners move out to the screen corners; the middle stays clear</td></tr>
+    <tr><td>Tablet 4:3</td><td>everything ×0.75, corners kept; touch rules as the phone</td></tr>
+    <tr><td>Phone 844 × 390 pt</td><td>health bar top-left beside the map (clears the thumbstick, fixing the live overlap); kill feed under the kill counter; gun cards = the bottom-centre row (tap to switch) with the ability cards above; F = the live MELEE button</td></tr>
+    <tr><td>Console / TV</td><td>×0.92 inside a 4 % title-safe frame; pad glyphs: d-pad slots, X reload, Y special, B grenade, R3 melee</td></tr>
+  </table></div>
+  <figure class="still"><img src="stills/phone.jpg" alt="Phone layout"><figcaption>Phone (844 × 390 pt): the bar top-left, the feed under the kill counter, the cards along the bottom.</figcaption></figure>
+
+  <h2 id="decisions">Decisions: all <span class="star">★</span> chosen (18 Nov)</h2>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr>
+    <tr><td class="id">D1</td><td>Round start in Duels</td><td><span class="star">★</span> the HUD stays on between rounds; the entrance plays only at match start</td><td>replay it every round</td></tr>
+    <tr><td class="id">D2</td><td>Clock tick</td><td><span class="star">★</span> instant (the video)</td><td>keep the 0.2 s roll</td></tr>
+    <tr><td class="id">D3</td><td>Health bar</td><td><span class="star">★</span> the board's slanted bar, white last hit → red, regen fills it back</td><td>the live pill + pale trail</td></tr>
+    <tr><td class="id">D4</td><td>Hit feedback on screen</td><td><span class="star">★</span> the video's red edge flash; hit goo off; arrows + low-HP edges stay</td><td>keep the goo · both</td></tr>
+    <tr><td class="id">D5</td><td>Overheal strip</td><td><span class="star">★</span> leave out (HP caps at 200)</td><td>add overheal as a new system</td></tr>
+    <tr><td class="id">D6</td><td>"∞"</td><td>moot since round 3: removed with the count</td><td>—</td></tr>
+    <tr><td class="id">D7</td><td>Kill feed entry</td><td><span class="star">★</span> the video's row slide, 4 rows, 8 s</td><td>the live enter, 5 rows</td></tr>
+    <tr><td class="id">D8</td><td>Switch during a reload</td><td><span class="star">★</span> your rule: it cancels; the card stays dark; reloads back in hand</td><td>the video's holster reload + spinner (server change)</td></tr>
+    <tr><td class="id">D9</td><td>The F pill</td><td><span class="star">★</span> "F Quick Melee" with its 0.9 s refill</td><td>grenade on F · no pill</td></tr>
+    <tr><td class="id">D10</td><td>Ability cards</td><td><span class="star">★</span> live X / G / Z in the board's card look</td><td>as drawn (1 / 2 / 3 clash)</td></tr>
+    <tr><td class="id">D11</td><td>Weapon name</td><td><span class="star">★</span> class in capitals</td><td>item name</td></tr>
+    <tr><td class="id">D12</td><td>Card pictures</td><td><span class="star">★</span> live 3-D renders with skins</td><td>flat thumbnails</td></tr>
+    <tr><td class="id">D13</td><td>Badges on cards you're not holding</td><td>moot since round 3: the badges are removed</td><td>—</td></tr>
+    <tr><td class="id">D14</td><td>ROUND WON</td><td><span class="star">★</span> Duels: WON + flash, LOST red, DRAW grey; other modes keep TIME'S UP! / FINISH!</td><td>"VICTORY" at every match end</td></tr>
+    <tr><td class="id">D15</td><td>MATCH POINT</td><td><span class="star">★</span> Duels, your two-line look</td><td>the video's red band</td></tr>
+    <tr><td class="id">D16</td><td>Round-end glow layer</td><td><span class="star">★</span> under the HUD</td><td>over the edges like the video</td></tr>
+    <tr><td class="id">D17</td><td>Top 10 during ROUND WON</td><td><span class="star">★</span> fades out 0.15 s and back</td><td>hide it in Duels</td></tr>
+    <tr><td class="id">D18</td><td>Key pills K / TAB / G / V</td><td><span class="star">★</span> hidden while this HUD is on</td><td>keep them under the cards</td></tr>
+    <tr><td class="id">D19</td><td>Your splats in the feed</td><td><span class="star">★</span> as drawn: dark strip, yellow name</td><td>live gold / red strips</td></tr>
+    <tr><td class="id">D20</td><td>Damage numbers + hit marks</td><td><span class="star">★</span> NewCrossHair hit marks stay; the numbers follow the video since round 3</td><td>the video's pink spikes too</td></tr>
+    <tr><td class="id">D21</td><td>Clock countdown between rounds</td><td><span class="star">★</span> leave out</td><td>show it (needs the end time)</td></tr>
+    <tr><td class="id">D22</td><td>Gun card faces</td><td><span class="star">★</span> the board's light cards</td><td>the live tier colours</td></tr>
+    <tr><td class="id">D23</td><td>Low-HP edges (≤ 30 %)</td><td><span class="star">★</span> keep</td><td>drop</td></tr>
+    <tr><td class="id">D24</td><td>The ammo bar when you're not shooting</td><td><span class="star">★</span> always on while you hold a gun</td><td>fade 2 s after the last shot (live)</td></tr>
+    <tr><td class="id">D25</td><td>The ammo bar's look</td><td><span class="star">★</span> one tick per round (the video)</td><td>your solid ring as a fraction</td></tr>
+    <tr><td class="id">D26</td><td>Damage-number colours</td><td><span class="star">★</span> pink body, cream → yellow headshot (the video)</td><td>white / yellow (live)</td></tr>
+    <tr><td class="id">D27</td><td>The splat's number</td><td><span class="star">★</span> keeps its hit colour (the video)</td><td>red (your 11-06 rule)</td></tr>
+    <tr><td class="id">D28</td><td>Running total or stack</td><td><span class="star">★</span> one running total, upright</td><td>the 11-07 stack of 3, tilted</td></tr>
+    <tr><td class="id">D29</td><td>Where Luckiest Guy applies</td><td><span class="star">★</span> every text in the match HUD + the damage numbers</td><td>the board's texts only</td></tr>
+  </table></div>
+
+  <h2 id="build">Building it, when you say go</h2>
+  <ul class="tight">
+    <li>Import the board with the Figma importer (the Quick Utility pill sits outside the group: it comes along as an extra part).</li>
+    <li>A "Showcase" look behind the live HUD's binders, FinalV4 parked as the rollback; one motion module holding the table above as data, with the switches named on this page.</li>
+    <li>Small client work: ammo badges, class names, ROUND WON / LOST / DRAW + MATCH POINT from the Duel round events, the F pill, the hit flash. No new server systems for the ★ picks.</li>
+    <li>Go live with the usual swap + rollback, then a live Duel playtest (a win, a loss, match point, a cancelled reload) and the device checks.</li>
+  </ul>
+  <p class="cap">Files: <span class="m">reference/gameplay_ui_plan/</span> (PLAN.md, code_map/, preview/, videos/, page/). Ports 9231 / 9232.</p>
+</div>

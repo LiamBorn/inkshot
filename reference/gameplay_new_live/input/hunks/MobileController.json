@@ -1,0 +1,70 @@
+[
+ {
+  "old_string": "\t    a respawn), so it never shows at the column's old place while the HUD's map card returns.\n\t  * Layout (TouchLayout + Config/TouchConfig) follows the HUD's touch scale and the device safe\n",
+  "new_string": "\t    a respawn), so it never shows at the column's old place while the HUD's map card returns.\n\t  * (2026-10-14, GameplayNew HUD; reference/gameplay_new_live/input) MELEE and SLIDE (round buttons, right\n\t    cluster: presses of Melee / Slide, off while the map is open), EMOTE (a press of Emote, like INSPECT) and BOARD\n\t    (InputController:ToggleBoard: the leaderboard) below the HUD's live map card, shown like INSPECT. Only with\n\t    TouchConfig.HudExtras (InputConfig.GameplayNew).\n\t  * Layout (TouchLayout + Config/TouchConfig) follows the HUD's touch scale and the device safe\n"
+ },
+ {
+  "old_string": "\twent in). (2026-10-10, gun inspect) \"Inspect\" and \"Audit\" cover the INSPECT button too.\n",
+  "new_string": "\twent in). (2026-10-10, gun inspect) \"Inspect\" and \"Audit\" cover the INSPECT button too. (2026-10-14, GameplayNew)\n\t\"EmoteTap\" / \"BoardTap\" (what their taps do; whether it went in); \"Inspect\" and \"Audit\" cover EMOTE / BOARD.\n"
+ },
+ {
+  "old_string": "local inspectTaps = 0\n-- (Chat 28) reads the owner's PaintOwners value every frame: follows the colour-blind toggle live\n",
+  "new_string": "local inspectTaps = 0\nlocal extraTaps = { Emote = 0, Board = 0 } -- (2026-10-14, GameplayNew) EMOTE presses / BOARD toggles sent (inspector)\n-- (Chat 28) reads the owner's PaintOwners value every frame: follows the colour-blind toggle live\n"
+ },
+ {
+  "old_string": "\tInspectShown = false, -- (2026-10-10, gun inspect)\n}\n",
+  "new_string": "\tInspectShown = false, -- (2026-10-10, gun inspect)\n\tExtrasShown = false, -- (2026-10-14, GameplayNew)\n}\n"
+ },
+ {
+  "old_string": "\tpressed.Inspect = touchView.InspectButton.GuiState == Enum.GuiState.Press -- (2026-10-10, gun inspect)\n\t-- (2026-10-10, gun inspect) INSPECT shows with the full controls while the map is closed, once the layout was\n",
+  "new_string": "\tpressed.Inspect = touchView.InspectButton.GuiState == Enum.GuiState.Press -- (2026-10-10, gun inspect)\n\tlocal emoteButton, boardButton = touchView.EmoteButton, touchView.BoardButton -- (2026-10-14, GameplayNew)\n\tpressed.Emote = emoteButton ~= nil and emoteButton.GuiState == Enum.GuiState.Press\n\tpressed.Board = boardButton ~= nil and boardButton.GuiState == Enum.GuiState.Press\n\t-- (2026-10-10, gun inspect) INSPECT shows with the full controls while the map is closed, once the layout was\n"
+ },
+ {
+  "old_string": "\trenderState.InspectShown = inspectWanted and lastLayoutCheck > inspectAfter\n\t-- The Map context blocks fire and sub (InputConfig.Contexts.Map; a reload still runs there).\n",
+  "new_string": "\trenderState.InspectShown = inspectWanted and lastLayoutCheck > inspectAfter\n\trenderState.ExtrasShown = renderState.InspectShown -- (2026-10-14, GameplayNew) EMOTE / BOARD follow INSPECT\n\t-- The Map context blocks fire and sub (InputConfig.Contexts.Map; a reload still runs there).\n"
+ },
+ {
+  "old_string": "\tdisabled.Zoom = mapOpen -- (2026-10-07) the map blocks aiming down the sights too\n\trouter:GetStick(stickState)\n",
+  "new_string": "\tdisabled.Zoom = mapOpen -- (2026-10-07) the map blocks aiming down the sights too\n\tdisabled.Melee = mapOpen -- (2026-10-14, GameplayNew) and the quick melee and the slide\n\tdisabled.Slide = mapOpen\n\trouter:GetStick(stickState)\n"
+ },
+ {
+  "old_string": "\nlocal function build(playerGui: Instance)\n",
+  "new_string": "\n-- (2026-10-14, GameplayNew) A tap on EMOTE is a press of the Emote action (B / held d-pad down), like INSPECT's; a tap\n-- on BOARD toggles the leaderboard (InputController:ToggleBoard -> MatchHud). Returns whether it went in.\nlocal function extraTap(key: string): boolean\n\tif mode ~= \"Full\" or renderState.MapOpen then\n\t\treturn false\n\tend\n\tif key == \"Board\" then\n\t\tif not pcall(InputController.ToggleBoard, InputController) then\n\t\t\treturn false\n\t\tend\n\t\textraTaps.Board += 1\n\t\treturn true\n\tend\n\tlocal action = TouchConfig.Emote.Action\n\tif not pcall(InputController.SetVirtualAction, InputController, action, true) then\n\t\treturn false\n\tend\n\textraTaps.Emote += 1\n\ttask.delay(INSPECT_RELEASE, function()\n\t\tpcall(InputController.SetVirtualAction, InputController, action, false)\n\tend)\n\treturn true\nend\n\nlocal function build(playerGui: Instance)\n"
+ },
+ {
+  "old_string": "\tend)\n\tlocal touchView = TouchView.new(\n",
+  "new_string": "\tend)\n\t-- (2026-10-14, GameplayNew) EMOTE's text: the Emote action's touch name (Glyphs), else TouchView's default\n\tlocal extras: { Emote: string, Board: string }? = nil\n\tif TouchConfig.HudExtras then\n\t\tlocal namedEmote, emoteText = pcall(function(): string\n\t\t\treturn Glyphs.Text(TouchConfig.Emote.Action, \"Touch\")\n\t\tend)\n\t\textras = { Emote = if namedEmote and type(emoteText) == \"string\" then emoteText else \"\", Board = \"\" }\n\tend\n\tlocal touchView = TouchView.new(\n"
+ },
+ {
+  "old_string": "\t\tif namedInspect and type(inspectText) == \"string\" then inspectText else nil\n",
+  "new_string": "\t\tif namedInspect and type(inspectText) == \"string\" then inspectText else nil,\n\t\textras\n"
+ },
+ {
+  "old_string": "\tend))\n\tscreen.Parent = playerGui\n",
+  "new_string": "\tend))\n\t-- (2026-10-14, GameplayNew) EMOTE and BOARD: the touch ways to B / held d-pad down and to Tab\n\tlocal emoteButton, boardButton = touchView.EmoteButton, touchView.BoardButton\n\tif emoteButton ~= nil then\n\t\tmaid:Add(emoteButton.Activated:Connect(function()\n\t\t\textraTap(\"Emote\")\n\t\tend))\n\tend\n\tif boardButton ~= nil then\n\t\tmaid:Add(boardButton.Activated:Connect(function()\n\t\t\textraTap(\"Board\")\n\t\tend))\n\tend\n\tscreen.Parent = playerGui\n"
+ },
+ {
+  "old_string": "\t\treturn Vector2.new(current.Size.X * 0.72, current.Size.Y * 0.35)\n\tend\n\treturn nil\nend\n\nlocal function inspect(): { [string]: any }\n",
+  "new_string": "\t\treturn Vector2.new(current.Size.X * 0.72, current.Size.Y * 0.35)\n\tend\n\treturn nil\nend\n\n-- (2026-10-14, GameplayNew) the EMOTE / BOARD button (\"Emote\" / \"Board\") for the inspector (nil when there is none)\nlocal function extraInfo(key: string): { [string]: any }?\n\tlocal current = layout\n\tlocal touchView = view\n\tlocal button = if touchView == nil then nil elseif key == \"Emote\" then touchView.EmoteButton else touchView.BoardButton\n\tlocal rect = if current == nil then nil elseif key == \"Emote\" then current.EmoteButton else current.BoardButton\n\tif touchView == nil or button == nil or rect == nil then\n\t\treturn nil\n\tend\n\tlocal word = button:FindFirstChild(\"Label\")\n\treturn {\n\t\tX = rect.Min.X,\n\t\tY = rect.Min.Y,\n\t\tW = rect.Width,\n\t\tH = rect.Height,\n\t\tVisible = button.Visible and touchView.Root.Visible,\n\t\tText = if word ~= nil and word:IsA(\"TextLabel\") then word.Text else nil,\n\t}\nend\n\nlocal function inspect(): { [string]: any }\n"
+ },
+ {
+  "old_string": "\t\tInspectTaps = inspectTaps,\n\t\tStickIdle = if current ~= nil then vectorTable(current.StickIdle) else nil,\n",
+  "new_string": "\t\tInspectTaps = inspectTaps,\n\t\t-- (2026-10-14, GameplayNew) EMOTE / BOARD as drawn, and the presses / toggles their taps sent\n\t\tEmoteButton = extraInfo(\"Emote\"),\n\t\tBoardButton = extraInfo(\"Board\"),\n\t\tEmoteTaps = extraTaps.Emote,\n\t\tBoardTaps = extraTaps.Board,\n\t\tStickIdle = if current ~= nil then vectorTable(current.StickIdle) else nil,\n"
+ },
+ {
+  "old_string": "\tlocal inspectShown = view ~= nil and view.InspectButton.Visible and view.Root.Visible -- (2026-10-10, gun inspect)\n\tfor _, object in hudCanvas:GetDescendants() do\n",
+  "new_string": "\tlocal inspectShown = view ~= nil and view.InspectButton.Visible and view.Root.Visible -- (2026-10-10, gun inspect)\n\t-- (2026-10-14, GameplayNew) EMOTE / BOARD while they show\n\tlocal extrasShown: { { Name: string, Rect: Rect } } = {}\n\tlocal touchView = view\n\tif touchView ~= nil and touchView.Root.Visible then\n\t\tlocal emoteButton, emoteRect = touchView.EmoteButton, current.EmoteButton\n\t\tif emoteButton ~= nil and emoteButton.Visible and emoteRect ~= nil then\n\t\t\ttable.insert(extrasShown, { Name = \"EmoteButton\", Rect = emoteRect })\n\t\tend\n\t\tlocal boardButton, boardRect = touchView.BoardButton, current.BoardButton\n\t\tif boardButton ~= nil and boardButton.Visible and boardRect ~= nil then\n\t\t\ttable.insert(extrasShown, { Name = \"BoardButton\", Rect = boardRect })\n\t\tend\n\tend\n\tfor _, object in hudCanvas:GetDescendants() do\n"
+ },
+ {
+  "old_string": "\t\t\ttable.insert(overlaps, \"InspectButton x \" .. path) -- (2026-10-10, gun inspect)\n\t\tend\n\tend\n\tlocal label = current.ModeLabel\n",
+  "new_string": "\t\t\ttable.insert(overlaps, \"InspectButton x \" .. path) -- (2026-10-10, gun inspect)\n\t\tend\n\t\tfor _, extra in extrasShown do -- (2026-10-14, GameplayNew)\n\t\t\tif not inMinimap and TouchMath.rectsOverlap(extra.Rect, rect, gap) then\n\t\t\t\ttable.insert(overlaps, extra.Name .. \" x \" .. path)\n\t\t\tend\n\t\tend\n\tend\n\tlocal label = current.ModeLabel\n"
+ },
+ {
+  "old_string": "\t\tInspectShown = inspectShown, -- (2026-10-10, gun inspect) whether INSPECT was part of the check\n\t\tMapLabelGap = if label ~= nil then current.MapButton.Min.Y - label.Max.Y else nil,\n",
+  "new_string": "\t\tInspectShown = inspectShown, -- (2026-10-10, gun inspect) whether INSPECT was part of the check\n\t\tExtrasShown = #extrasShown, -- (2026-10-14, GameplayNew) how many of EMOTE / BOARD were\n\t\tMapLabelGap = if label ~= nil then current.MapButton.Min.Y - label.Max.Y else nil,\n"
+ },
+ {
+  "old_string": "\t\treturn inspectTap()\n\tend\n",
+  "new_string": "\t\treturn inspectTap()\n\telseif command == \"EmoteTap\" then\n\t\treturn extraTap(\"Emote\") -- (2026-10-14, GameplayNew) what a tap on EMOTE does\n\telseif command == \"BoardTap\" then\n\t\treturn extraTap(\"Board\") -- (2026-10-14, GameplayNew) what a tap on BOARD does\n\tend\n"
+ }
+]

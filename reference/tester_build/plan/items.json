@@ -1,0 +1,2798 @@
+{
+ "sections": [
+  [
+   "gate",
+   "Before the first invite (gate)"
+  ],
+  [
+   "teach",
+   "Teaching the game"
+  ],
+  [
+   "tools",
+   "Tester tools and data"
+  ],
+  [
+   "combat",
+   "Combat, weapons and abilities"
+  ],
+  [
+   "move",
+   "Movement and controls"
+  ],
+  [
+   "match",
+   "Match flow and modes"
+  ],
+  [
+   "ctf",
+   "Capture the Flag"
+  ],
+  [
+   "hud",
+   "HUD and screens"
+  ],
+  [
+   "vfx",
+   "VFX"
+  ],
+  [
+   "sfx",
+   "SFX and music"
+  ],
+  [
+   "models",
+   "Models"
+  ],
+  [
+   "anim",
+   "Animation"
+  ],
+  [
+   "maps",
+   "Maps"
+  ],
+  [
+   "bots",
+   "Bots"
+  ],
+  [
+   "perf",
+   "Netcode, performance and stability"
+  ],
+  [
+   "ip",
+   "IP and outside eyes"
+  ],
+  [
+   "later",
+   "After the first test"
+  ]
+ ],
+ "items": [
+  {
+   "id": "G1",
+   "sec": "gate",
+   "kind": "fix",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Server size 20 + tester access gate",
+   "what": "Set Players.MaxPlayers and PreferredPlayers from 60 to 20 (rounds hold 20; the 21st tester gets 'The round is full' and is stuck). Let only testers in: keep the experience private with a group Playtester role, plus a server check on join (group rank or UserId list) that shows a friendly 'not a tester yet' screen.",
+   "src": [
+    "MATCH-1",
+    "MAPS-1",
+    "NET-2",
+    "NOTES-1",
+    "TESTER-1"
+   ],
+   "vid": [
+    "fixes",
+    "flow"
+   ],
+   "dec": [
+    "D1",
+    "D2"
+   ]
+  },
+  {
+   "id": "G2",
+   "sec": "gate",
+   "kind": "check",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Roblox release checklist (Creator Hub settings)",
+   "what": "Six settings in Creator Hub on the experience testers use (G18): (1) the Maturity questionnaire is done; (2) Security > Allow Mesh / Image APIs ON, or the paint falls back to a backup look where most ink vanishes; (3) automatic translation OFF for an English test; (4) devices: Computer, Phone and Tablet ON, Console OFF until consoles are in scope (D26; a gamepad on PC needs no setting); (5) private servers and server fill set (G20); (6) voice chat decided (spatial voice is on today and reaches nearby enemies; \u2605 off, Discord for talk, D39). Also: a description and thumbnail that say 'closed playtest' with the Discord link; HttpEnabled checked (only server code uses it, no player data leaves); every new asset uploaded under the group, proven by an asset-load check on the published server before each session.",
+   "src": [
+    "CRITIC-13",
+    "INK-3",
+    "CRITIC-10",
+    "CRITIC-12"
+   ],
+   "vid": [],
+   "dec": [
+    "D26",
+    "D39"
+   ]
+  },
+  {
+   "id": "G3",
+   "sec": "gate",
+   "kind": "check",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Freeze and back up the tester build",
+   "what": "There is no git repo, and a Rojo / InkSync sync can overwrite Studio-only edits (~/default.project.json maps the WIP code roots to stub files and the Rojo plugin is installed). Before publishing: keep Rojo disconnected, publish and label a place version, take a full script mirror with checksums (the last one, from 10-13, is 150+ scripts behind), pause other sessions' pushes, and publish only from the frozen copy. Every hotfix gets a version note and a diff.",
+   "src": [
+    "NOTES-14"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "G4",
+   "sec": "gate",
+   "kind": "fix",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Hide paid and 'soon' content",
+   "what": "The TEST BUNDLE Robux card (your own entry point, 10-08) pops on every join but its product ids are 0. Hide it, the Robux buttons and the lobby chest for testers (one switch). For the test, also hide the HUD's Z 'Rain Cloud SOON' slot and LoadoutSelect's SOON abilities. This reverses GameplayHUDNew D8 (10-16) and LoadoutSelect D2 (10-17) on tester servers only, behind G17. The lobby's 'coming soon' plates stay as you designed them.",
+   "src": [
+    "TESTER-2",
+    "NOTES-2",
+    "NET-10",
+    "TESTER-13",
+    "NOTES-17",
+    "HUD-6",
+    "ABIL-9",
+    "HUD-13"
+   ],
+   "vid": [
+    "tools",
+    "fixes"
+   ],
+   "dec": [
+    "D15",
+    "D20"
+   ]
+  },
+  {
+   "id": "G5",
+   "sec": "gate",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Every tester can use every gun",
+   "what": "A fresh profile owns 3 of the 7 weapons (the rest cost 1500-3500 coins; a round pays about 200-500). Add a server-side tester grant that unlocks all guns and both specials for testers without writing permanent ownership.",
+   "src": [
+    "WEAPONS-2",
+    "HUD-10",
+    "TESTER-8"
+   ],
+   "vid": [],
+   "dec": [
+    "D9"
+   ]
+  },
+  {
+   "id": "G6",
+   "sec": "gate",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "M",
+   "title": "First-match teaching (minimum)",
+   "what": "No in-match prompt teaches squid, swim-to-refill, slide or Super Jump, and the old HOW TO PLAY never opens during normal play. The only teaching today is the 10 s loading-screen tips (some wrong, F13) and the PC-only Settings CONTROLS list. G6 is a heading, not separate work: the minimum is the controls card (U1), the mode splash with the goal (U2), 'your ink' (U3) and the first-match tips (U4).",
+   "src": [
+    "MOVE-1",
+    "HUD-3",
+    "TESTER-5",
+    "TESTER-6",
+    "NOTES-6",
+    "PARITY-9",
+    "MATCH-3"
+   ],
+   "vid": [
+    "teach",
+    "flow"
+   ],
+   "dec": [
+    "D16"
+   ]
+  },
+  {
+   "id": "G7",
+   "sec": "gate",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "M",
+   "title": "In-game Report button + session code",
+   "what": "A Report form (F8, Settings, lobby button; reachable on pad and touch): category chips, 1-5 rating, text with a 'don't type personal info' hint, and auto-attached context (build, server code, match id, device, FPS, ping, the repro trail U20). Stored in a DataStore keyed with the UserId (U21); the text goes through Roblox text filtering before the admin dashboard shows it. The thanks toast shows a short report id to quote in Discord. Client errors are forwarded to the server (rate-limited) and attached.",
+   "src": [
+    "TESTER-3",
+    "HUD-9",
+    "NOTES-7",
+    "TESTER-10"
+   ],
+   "vid": [
+    "tools",
+    "flow"
+   ],
+   "dec": [
+    "D17"
+   ]
+  },
+  {
+   "id": "G8",
+   "sec": "gate",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "M",
+   "title": "Telemetry that survives the session",
+   "what": "Today the game's own AnalyticsService keeps play data only in server memory, so it is lost when the server closes. Keep: (1) how far each new player gets (join \u2192 lobby \u2192 first spawn \u2192 first splat \u2192 first round end); (2) one record per round (mode, map, length, scores, humans, bots, quits, refused deploys); (3) per gun: shots, hits, splats, refused shots; (4) deaths by cause; (5) movement pull-backs; (6) FPS, ping, device, effects level, paint fallback; (7) anti-cheat events. Tag every combat record with attacker and victim kind (human / bot / staff) and input (mouse / pad / touch), so balance can be read humans-only and per device. Send to Creator Hub custom events plus a DataStore summary; mark rounds where an admin power was on.",
+   "src": [
+    "TESTER-4",
+    "MATCH-11",
+    "WEAPONS-8",
+    "NET-5",
+    "BOTS-7",
+    "INK-11",
+    "VFX-19",
+    "MOVE-9",
+    "CRITIC-14"
+   ],
+   "vid": [],
+   "dec": [
+    "D18"
+   ]
+  },
+  {
+   "id": "G9",
+   "sec": "gate",
+   "kind": "check",
+   "pri": "Gate",
+   "eff": "L",
+   "title": "Smoke tests A-F (live, on the published build)",
+   "what": "Many systems passed specs but were never played live. A: core loop on PC (join, deploy, LoadoutSelect, death card, respawn, leave). B: phone + gamepad on every screen that gates play. C: a published session with 2+ real accounts. D: every gun, ability, melee, slide and emote. E: the round-end show on every map. F: the 2026-10-12 netcode fixes, audio listen-through and the remaining owed checks. Checklists in \u00a713. Also: pad B closing the emote wheel must not throw a grenade; B drops a carried flag.",
+   "src": [
+    "NOTES-3",
+    "NOTES-4",
+    "NOTES-5",
+    "NOTES-9",
+    "NOTES-11",
+    "NOTES-22",
+    "WEAPONS-1",
+    "ABIL-1",
+    "HUD-8",
+    "NET-1",
+    "AUDIO-8",
+    "VFX-5",
+    "CHAR-7",
+    "MATCH-12",
+    "MAPS-9",
+    "MOVE-10",
+    "NOTES-10"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "G10",
+   "sec": "gate",
+   "kind": "check",
+   "pri": "Gate",
+   "eff": "M",
+   "title": "Performance gate: phone, 10v10 server, long session",
+   "what": "Never measured: a low-end phone through a full round, server CPU with 20 bots on a live server, a client playing 5-6 rounds back to back. Pass marks: phone \u2265 30 FPS at Medium/Low, server heartbeat \u2265 55, no memory climb across rounds.",
+   "src": [
+    "NET-6",
+    "NET-7",
+    "MAPS-8",
+    "INK-6",
+    "CRITIC-11",
+    "NOTES-12",
+    "BOTS-6"
+   ],
+   "vid": [],
+   "dec": [
+    "D2"
+   ]
+  },
+  {
+   "id": "G11",
+   "sec": "gate",
+   "kind": "fix",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Phone and gamepad can reach everything",
+   "what": "Pad players can't open the scoreboard or leave to the lobby; phone players can't leave either (L is keyboard only and the touch HUD hides the Lobby row); pad Start may open Settings and the Roblox menu together. Add SCOREBOARD and LEAVE MATCH rows to the Settings panel (Start opens it on pad, SETTINGS on touch). Don't use D-pad Up: it is gun slot 2 / Super Jump pin 2, and every pad button is taken. Check Start on real Xbox and PlayStation pads.",
+   "src": [
+    "MOVE-3",
+    "HUD-5",
+    "MATCH-7",
+    "NOTES-16",
+    "HUD-16"
+   ],
+   "vid": [
+    "tools",
+    "fixes"
+   ],
+   "dec": []
+  },
+  {
+   "id": "G12",
+   "sec": "gate",
+   "kind": "fix",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Anti-cheat in closed-test mode",
+   "what": "On live servers the anti-cheat kicks players it suspects. Its softer steps, Throttle and Ignore, quietly drop a player's actions: an ignored player can't shoot, deploy, respawn early or quit, and nothing says why. For trusted testers: kicks off (log only), keep the suspicion scores and logs, and show a small 'server is limiting your inputs' message whenever it steps in.",
+   "src": [
+    "NET-3",
+    "TESTER-11"
+   ],
+   "vid": [
+    "tools"
+   ],
+   "dec": [
+    "D19"
+   ]
+  },
+  {
+   "id": "G14",
+   "sec": "gate",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "M",
+   "title": "Playtest brief, tester script, run-sheet, kill switches",
+   "what": "Nothing says what the test should answer or how a session runs. Write: 4-6 test questions and how each is measured, a 'today's tasks' list (in game: U22), a staff run-sheet (before / during / after), a known-issues list per build, one sheet of live kill switches with how to flip each, a device matrix saying who brings what (low-end Android, iPhone, iPad, Mac trackpad, Xbox and PS pads on PC) with pass bars, and exit criteria for the next phase (e.g. zero softlocks over 3 sessions, phones \u2265 30 FPS, survey fun \u2265 3.5, median session \u2265 40 min).",
+   "src": [
+    "CRITIC-1",
+    "CRITIC-2",
+    "CRITIC-5"
+   ],
+   "vid": [
+    "tools"
+   ],
+   "dec": []
+  },
+  {
+   "id": "G15",
+   "sec": "gate",
+   "kind": "fix",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Handle Roblox 'Reset Character'",
+   "what": "The game never sets ResetButtonCallback and characters don't auto-load, so Roblox's Reset Character may leave a tester stuck. Grey it out (or make it a normal splat with a respawn). Check it first in Play mode.",
+   "src": [
+    "CRITIC-4"
+   ],
+   "vid": [
+    "fixes"
+   ],
+   "dec": [
+    "D31"
+   ]
+  },
+  {
+   "id": "G16",
+   "sec": "gate",
+   "kind": "fix",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Clean leftovers that ship with the place",
+   "what": "26 'electronicpingshort' Sounds are saved in SoundService with Playing = true and bypass the volume sliders: delete them and add a spec that SoundService holds no saved Sounds. KoiCrate, Ivory_Squid_Rigged, Ivory_Arsenal_Library and InkBackpack sit unanchored and collidable in Workspace inside Tidewater's bounds: move them to ServerStorage, but first repoint CharacterVisualConfig's Backpack.Source, because the worn backpack is cloned from Workspace.InkBackpack at boot (deleting it would remove every player's backpack).",
+   "src": [
+    "AUDIO-1",
+    "MAPS-16",
+    "VFX-18",
+    "CHAR-13"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "G17",
+   "sec": "gate",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "One switch for the test-only changes to your earlier picks",
+   "what": "Several \u2605 picks change things you chose: TestingMap 10v10 (10-09), TDM to 100 (10-04), friends on one team (10-05), bots that look like real players (10-03), the 10 s special (10-16), the Z and LoadoutSelect SOON slots (10-16 / 10-17), passives on (10-13), the country on the version line (10-16). Put each behind one TesterBuild attribute read at server start, so the test runs with them and your choices come back with one flip. List each on the kill-switch sheet (G14) with what it reverses and when you decided it.",
+   "src": [
+    "REVIEW-owner"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "G18",
+   "sec": "gate",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "A separate private 'INKWAVE Playtest' experience",
+   "what": "Testers play a copy, not WIP. Create a private 'INKWAVE Playtest' experience under the group and publish only the frozen G3 copy into it. WIP stays the dev place, so parallel sessions and your own live checks can keep publishing without reaching testers. DataStores, analytics and Version History are per experience, so tester data stays out of the experience that will go public. Give it what only WIP may use today (audio and image permissions, Mesh / Image APIs) and prove it with the G2 asset-load check.",
+   "src": [
+    "REVIEW-gaps",
+    "CRITIC-13"
+   ],
+   "vid": [],
+   "dec": [
+    "D38"
+   ]
+  },
+  {
+   "id": "G19",
+   "sec": "gate",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Tester onboarding pack (before they ever join)",
+   "what": "(1) Sign-up: Roblox username, devices, time zone, age 13+. (2) Access: join the group, staff assign the Playtester role (G1 turns away anyone without it). (3) A Discord with #announcements, #bugs, #feedback and the schedule in each time zone. (4) A welcome message: what INKWAVE is, how to join the session server (G20), what to bring, what we collect (reports and gameplay data, no personal data), the rules (no recording or streaming, D22; be kind; use Report and Roblox's own abuse report), what they keep (Playtester title, D21), how to leave the program. (5) Join 10 minutes early and check the PLAYTEST version line.",
+   "src": [
+    "REVIEW-gaps"
+   ],
+   "vid": [],
+   "dec": [
+    "D22",
+    "D39"
+   ]
+  },
+  {
+   "id": "G20",
+   "sec": "gate",
+   "kind": "check",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Everyone in one server, and back into it after a drop",
+   "what": "Check that a private-server link can be made and opened while the experience is private; if not, set server fill to maximum and have testers join the host. Staff take 3 of the 20 slots, so invite at most 17 testers per server. Kill a phone app mid-round and rejoin: the tester must land in the same server with team and loadout back (the profile lock must release). After a hotfix, check 'Migrate to latest update' keeps the group together. Decide whether the experience stays open between sessions; if it does, mark those rounds 'unsupervised' in telemetry.",
+   "src": [
+    "REVIEW-gaps"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "G21",
+   "sec": "gate",
+   "kind": "check",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "A rollback that can't lock testers out",
+   "what": "An older server kicks any player whose profile a newer build saved, so restoring an older version after a profile schema bump would kick every tester. During the test window: no schema bump in a hotfix; if one can't be avoided, ship it alone before a session and never roll back past it. Keep a build ledger (place version \u2192 frozen copy \u2192 schema version \u2192 known issues), write the rollback steps in the run-sheet (Version History \u2192 restore \u2192 migrate servers \u2192 announce) and rehearse them once in T4 with two accounts.",
+   "src": [
+    "REVIEW-gaps",
+    "NET-9"
+   ],
+   "vid": [],
+   "dec": [
+    "D37"
+   ]
+  },
+  {
+   "id": "U1",
+   "sec": "teach",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "M",
+   "title": "Controls card on first deploy",
+   "what": "A device-aware card (PC / gamepad / touch tabs, 6 rows: move, shoot, zoom, swim & refill, grenade, special) with LET'S GO, shown on the first deploy and re-openable from Settings. Reuse the unreachable HOW TO PLAY tips, rewritten for today's game.",
+   "src": [
+    "TESTER-5",
+    "HUD-3",
+    "PARITY-9",
+    "NOTES-6"
+   ],
+   "vid": [
+    "teach",
+    "flow"
+   ],
+   "dec": [
+    "D16"
+   ]
+  },
+  {
+   "id": "F2",
+   "sec": "teach",
+   "kind": "fix",
+   "pri": "P1",
+   "eff": "S",
+   "title": "CTF score cards say 'Captures'; the goal comes from the splash",
+   "what": "The HUD shows no mode or goal line by your GameplayHUDNew D16 choice (10-16: 'drop it'), so testers who deploy mid-round must be told another way: the U2 splash names the mode and goal on every deploy and round intro, and the map (M) names the mode. In CTF the two score cards (labelled 'Points') should say 'Captures'. An always-on 'TDM \u00b7 First to 50' line under the clock is D16's option B (D40): only if the first session shows testers still miss the goal, and hidden while the last-10-s countdown ring shows.",
+   "src": [
+    "HUD-1"
+   ],
+   "vid": [
+    "teach",
+    "fixes"
+   ],
+   "dec": [
+    "D40"
+   ]
+  },
+  {
+   "id": "U2",
+   "sec": "teach",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Mode splash on deploy and at each round intro",
+   "what": "Humans always deploy into a running round, so the Intro's READY / GO only reaches bots. A 2.5 s splash: 'TEAM DEATHMATCH \u2014 first team to 50 splats' / 'CAPTURE THE FLAG \u2014 steal their flag, bring it home'.",
+   "src": [
+    "TESTER-6",
+    "MATCH-3"
+   ],
+   "vid": [
+    "flow",
+    "teach"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U3",
+   "sec": "teach",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "'Your ink' banner",
+   "what": "Team colours change every match. Show 'YOUR INK: LIME' with a swatch at deploy, inside the U2 splash. No extra swatch on the HUD: the crosshair gauge (team ink since 10-12) and your Points splat (since 10-16) already carry it.",
+   "src": [
+    "INK-5",
+    "VFX-12"
+   ],
+   "vid": [
+    "teach",
+    "flow"
+   ],
+   "dec": [
+    "D27"
+   ]
+  },
+  {
+   "id": "U4",
+   "sec": "teach",
+   "kind": "add",
+   "pri": "Gate",
+   "eff": "S",
+   "title": "Contextual tips (first matches)",
+   "what": "Once per session each, small, beside the crosshair gauge (not top-centre: that slot is your countdown and call-outs, 10-07): refill ('Hold SHIFT in your ink to refill', the first time ink runs low without a swim, never again once the player has refilled by swimming, so it is not the LOW INK text you removed on 10-12), enemy ink, first special ready (what X does), first grenade, slide, Super Jump (M), CTF carrier rules. Device keycaps from KeyHints.",
+   "src": [
+    "HUD-7",
+    "INK-13",
+    "ABIL-6",
+    "MOVE-1"
+   ],
+   "vid": [
+    "teach",
+    "flow"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U5",
+   "sec": "teach",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "G slot greys out when ink is short",
+   "what": "The G slot looks ready with under 50 ink (the grenade's cost) and the throw is refused silently. Grey the G icon and drain its liquid while ink is short, with no text (your 10-11 rule: greys out when unaffordable, no notice; you removed the LOW INK text on 10-12), and play the existing low-ink cue on a refused throw (S10). The crosshair gauge stays the magazine (your 10-07 ask) and the round count stays off (10-07); refilling is taught by U4. A tank meter or shot dots would undo those choices: only if you ask.",
+   "src": [
+    "WEAPONS-7",
+    "ABIL-8",
+    "WEAPONS-18"
+   ],
+   "vid": [
+    "teach",
+    "abilities"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U6",
+   "sec": "teach",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Squid and Slide taught without new HUD caps",
+   "what": "The key bar shows Score, Melee, Emote and Menu only, by your GameplayHUDNew D14 choice (10-16: Slide, Inspect, Reload and Lobby work with no hint). Keep the bar as drawn. Squid (Shift / LT) and Slide (C / LB) are rows on the controls card (U1) and one-time tips (U4); a refused slide plays a soft deny tick. Squid / Slide caps on the HUD are D14's option B: only if you choose it after the first session.",
+   "src": [
+    "MOVE-1",
+    "ABIL-5"
+   ],
+   "vid": [
+    "teach"
+   ],
+   "dec": [
+    "D16"
+   ]
+  },
+  {
+   "id": "G13",
+   "sec": "tools",
+   "kind": "fix",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Separate save store for the test",
+   "what": "Live servers write 'InkwaveProfiles' (profiles plus the crate / skin serial counters) and 'InkwaveRanked' (ratings and a leaderboard). Tester coins, levels, quests, serials and ranks would carry into launch. Point both store names at playtest stores (one switch) and decide what testers keep (a Playtester title). With a separate playtest experience (G18) nothing carries over anyway; keep the switch as a guard.",
+   "src": [
+    "TESTER-9"
+   ],
+   "vid": [],
+   "dec": [
+    "D21"
+   ]
+  },
+  {
+   "id": "U13",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Build line with server code and FPS; 'Show FPS' works",
+   "what": "The version line becomes 'v938 \u00b7 PLAYTEST \u00b7 srv a1b2c3 \u00b7 match 0417 \u00b7 58 FPS \u00b7 42 ms'. It drops the country you kept in GameplayHUDNew D13 (10-16), on tester servers only, because testers' shared screenshots would show where each tester is. Wire the dead 'Show FPS' setting.",
+   "src": [
+    "NET-11",
+    "TESTER-7",
+    "HUD-9"
+   ],
+   "vid": [
+    "tools"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U16",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "One-tap match rating",
+   "what": "'How was that match?' with 5 ink faces on the results screen; the score goes to telemetry with mode, map, result and K/D; 'tell us more' opens the Report form.",
+   "src": [
+    "TESTER-17"
+   ],
+   "vid": [
+    "tools",
+    "flow"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U17",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Known issues & what's new card",
+   "what": "A lobby card (and Settings > About) per build: 3-5 known issues and what changed; the announce banner for hotfixes.",
+   "src": [
+    "CRITIC-2"
+   ],
+   "vid": [
+    "tools",
+    "flow"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U18",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "PLAYTEST watermark on loading and lobby",
+   "what": "A small 'PLAYTEST \u00b7 v938' label so every screenshot and clip carries the build.",
+   "src": [
+    "TESTER-15"
+   ],
+   "vid": [
+    "flow"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U19",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Admin dashboard: Playtest page",
+   "what": "Feedback inbox, per-player FPS / ping / device, server health, kill switches (Slide, Melee, specials, bots difficulty), 'grant all guns', bot count.",
+   "src": [
+    "TESTER-16",
+    "CRITIC-5",
+    "BOTS-3"
+   ],
+   "vid": [
+    "tools"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U20",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Repro trail on every report",
+   "what": "Each server keeps a trail of notable events for the current match: deploys, splats (killer, victim, weapon, distance), ability and Super Jump use, flag events, anti-cheat actions, admin commands and server script errors (needs a server error hook; none exists). When a Report is filed, save the last ~3 minutes of it with the report. Add a triage template (build \u00b7 report id \u00b7 device \u00b7 steps \u00b7 expected \u00b7 actual \u00b7 how often) and a 'rebuild it in Studio' line naming the admin commands (map / mode / give / team) that recreate the moment.",
+   "src": [
+    "REVIEW-gaps"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "U21",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Tester data: delete on request, wipe on schedule",
+   "what": "The test creates stores tied to Roblox users (playtest profiles, reports, telemetry, repro trails). Key every record with the UserId so one script can delete a player's data while they are offline, to answer Roblox's Right to Erasure requests in time. Put a retention line in the brief (e.g. wipe the playtest stores 90 days after the test, keeping only the Playtester title).",
+   "src": [
+    "REVIEW-gaps"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "U22",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "'Today's tasks' checklist in game",
+   "what": "The tester script exists only on paper. Show it as a 'Today's tasks' card in the lobby and in Settings (reachable on pad and phone), ticked by the server from G8's events: deployed, guns tried (n/7), both specials used, a CTF round, the flag carried, a Super Jump, left with Lobby, a report sent, a match rated. Reuse the quest counting and toast; pay no coins. Leave refilling out so test question 1 still measures the teaching. Send completion to telemetry, so 'no Sniper complaints' can be told from 'nobody fired the Sniper'.",
+   "src": [
+    "REVIEW-gaps"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "U23",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Session export and one-page readout",
+   "what": "One script, run in Studio on the playtest experience, dumps the session's reports, round records, funnel and repro trails as JSON into reference/tester_build/sessions/<date>/ and fills a one-page readout: the test questions with their numbers, funnel drop-offs, FPS by device, top reports by category, survey results, bugs triaged.",
+   "src": [
+    "REVIEW-gaps"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "U15",
+   "sec": "tools",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Connection notices",
+   "what": "'Connection unstable' toast when ping or loss spikes, and the anti-cheat 'limiting your inputs' notice (G12).",
+   "src": [
+    "NET-3"
+   ],
+   "vid": [
+    "tools"
+   ],
+   "dec": []
+  },
+  {
+   "id": "C1",
+   "sec": "combat",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Fix the weapon balance outliers",
+   "what": "Three guns are out of line. (1) Shotgun: always needs 2 shots to splat (128 body / 192 head per shot against 200 HP), so the free AK beats it even point-blank. (2) AK, Pistol and Burst Rifle: no damage drop-off with distance; a Burst Rifle head burst (3 \u00d7 70) splats in 0.14 s, realistically out to 60-100 studs (rounds fly straight to 77 studs, then drop; bots don't aim for heads). (3) RPG: a direct hit always splats and it fires again every ~2.2 s, which matters because G5 gives every tester the RPG. Tune these three before testers, leave the rest and measure against the role sheet (C7).",
+   "src": [
+    "WEAPONS-3",
+    "WEAPONS-4",
+    "WEAPONS-5"
+   ],
+   "vid": [],
+   "dec": [
+    "D12",
+    "D13"
+   ]
+  },
+  {
+   "id": "C2",
+   "sec": "combat",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Special pacing",
+   "what": "Every player and bot gets a one-shot Tidal Slam about every 11 s: the 10 s use lock is your GameplayHUDNew D9 pick (10-16). For the test, lengthen it to 30 s (\u2605, one config value, back after the session, G17) or keep your 10 s and take away the slam's instant kill. A paint-charged gauge is not offered: it would undo your 10-07 rule that specials unlock only by waiting out the countdown.",
+   "src": [
+    "ABIL-3"
+   ],
+   "vid": [],
+   "dec": [
+    "D10"
+   ]
+  },
+  {
+   "id": "C3",
+   "sec": "combat",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Quick melee: reach, swing, sound",
+   "what": "Reach 2.6 studs with a 0.25 s wind-up (your GameplayNew D7 pick, 10-14) probably misses moving targets: a guess until the melee-on-a-bot check in G9. The angles were never tuned by eye, the swing borrows the roller flick sound and there is no swing arc. Proposed: reach ~5 studs with a small lunge, an ink swing arc (V9), its own swing / hit sounds.",
+   "src": [
+    "MOVE-7",
+    "ABIL-10",
+    "VFX-11",
+    "NOTES-8"
+   ],
+   "vid": [
+    "abilities"
+   ],
+   "dec": [
+    "D14"
+   ]
+  },
+  {
+   "id": "C4",
+   "sec": "combat",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Finish the slide",
+   "what": "Silent, other players don't see the pose, refusals are silent, and nothing teaches it. Add a skid sound (S3), a replicated pose (AN3) and skid trail (V16), a soft deny tick on a refused slide, and teach it through U1 / U4. No C cap on the HUD (your GameplayHUDNew D14).",
+   "src": [
+    "MOVE-6",
+    "ABIL-4",
+    "ABIL-5",
+    "ABIL-14",
+    "CHAR-2",
+    "AUDIO-4"
+   ],
+   "vid": [
+    "abilities",
+    "anim"
+   ],
+   "dec": []
+  },
+  {
+   "id": "F1",
+   "sec": "combat",
+   "kind": "fix",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Ghost grenade during the cooldown",
+   "what": "Pressing G during the 10 s cooldown shows the arc, plays the throw and the grenade vanishes (the server refuses it). Refuse on the client too: shake the slot, show the seconds left, no throw.",
+   "src": [
+    "ABIL-2"
+   ],
+   "vid": [
+    "fixes"
+   ],
+   "dec": []
+  },
+  {
+   "id": "C5",
+   "sec": "combat",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Predicted hit tick at high ping (option)",
+   "what": "Ticks wait a full round trip. A light predicted tick on a predicted body impact, then the confirmed sound and number.",
+   "src": [
+    "WEAPONS-13"
+   ],
+   "vid": [],
+   "dec": [
+    "D36"
+   ]
+  },
+  {
+   "id": "C6",
+   "sec": "combat",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Ability slots tell the truth",
+   "what": "X looks ready while the special is running; touch SPECIAL / BOMB buttons don't show cooldowns; passives are invisible in the match.",
+   "src": [
+    "ABIL-12",
+    "ABIL-13",
+    "ABIL-16"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "C7",
+   "sec": "combat",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Weapon role sheet with target time-to-splat",
+   "what": "One row per gun: role (close / mid / long / utility), the range it should win at, the intended time-to-splat there, and today's number (200 HP, regen 44 HP/s after 1.3 s). Today: AK 0.5 s out to ~109 studs, Shotgun 2 shots (0.6 s) inside 13 studs, Burst head burst 0.14 s, Sniper 120 body / 210 head, RPG 150 direct. First answer the pace question (D13): is a 0.5 s AK splat with a 1.3 s regen the speed newcomers should meet? After each session, compare humans-only numbers by gun and distance (G8) with the targets.",
+   "src": [
+    "REVIEW-gaps"
+   ],
+   "vid": [],
+   "dec": [
+    "D13"
+   ]
+  },
+  {
+   "id": "F8",
+   "sec": "combat",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Lobby loadout shows the special as 5 s",
+   "what": "WeaponsModel / LoadoutModel read the 5 s spawn lock, not the 10 s use lock.",
+   "src": [
+    "NOTES-19"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "M1",
+   "sec": "move",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Phone: swim-jump with one thumb",
+   "what": "Holding SQUID and jumping need the same thumb, so swim jumps are lost. Toggle Squid ON by default on phones (or count a quick release + jump).",
+   "src": [
+    "MOVE-4"
+   ],
+   "vid": [],
+   "dec": [
+    "D29"
+   ]
+  },
+  {
+   "id": "M2",
+   "sec": "move",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "PC: a second squid key",
+   "what": "Shift can open Windows Sticky Keys mid-fight. Add Q as a second default squid key (free since the HUD input change).",
+   "src": [
+    "MOVE-5"
+   ],
+   "vid": [],
+   "dec": [
+    "D29"
+   ]
+  },
+  {
+   "id": "M3",
+   "sec": "move",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "'Screen effects' comfort toggle",
+   "what": "Reduce Motion is ignored game-wide (your 10-12 choice, after asking for the full death animation live). Add our own 'Screen effects' toggle, OFF by default so everyone gets the full motion you chose, that calms FOV pulses, speed lines, kill flash, splat wipes and screen goo for players who turn it on. Camera Shake stays its own slider.",
+   "src": [
+    "MOVE-8",
+    "CRITIC-8"
+   ],
+   "vid": [],
+   "dec": [
+    "D30"
+   ]
+  },
+  {
+   "id": "M4",
+   "sec": "move",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Controller rumble and phone haptics",
+   "what": "HapticService is never used. Light tick per shot (stronger for shotgun / sniper / RPG), hit taken scaled by damage, kill double-pulse, splatted. Setting row to turn it off.",
+   "src": [
+    "CRITIC-6"
+   ],
+   "vid": [],
+   "dec": [
+    "D35"
+   ]
+  },
+  {
+   "id": "M5",
+   "sec": "move",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Gamepad FPS preset",
+   "what": "On pad, LT is squid and zoom is an L3 click. Offer an 'FPS' preset (LT zoom, B / L3 squid).",
+   "src": [
+    "WEAPONS-15"
+   ],
+   "vid": [],
+   "dec": [
+    "D29"
+   ]
+  },
+  {
+   "id": "M6",
+   "sec": "move",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Close camera fades your own character; stale control labels",
+   "what": "Nothing fades the local character when the lens is pushed in; fix stale control text.",
+   "src": [
+    "MOVE-12",
+    "MOVE-13"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "K1",
+   "sec": "match",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Tester round length",
+   "what": "Rounds are 10 min (+ ~45 s between); three rounds take 35-45 min. Tester rounds: 5 min, TDM first to 50, CTF first to 3, 30 s sudden death. TDM 100 is your 10-04 pick (you cut 500 \u2192 250 \u2192 100 because rounds ran to the clock); 50 keeps that reasoning at half the time, on tester servers only (G17).",
+   "src": [
+    "MATCH-2"
+   ],
+   "vid": [],
+   "dec": [
+    "D5"
+   ]
+  },
+  {
+   "id": "K2",
+   "sec": "match",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Lobby 'now playing' card",
+   "what": "From the lobby you can't see what you would join. Card: mode, map, time left, score, humans + bots per team, and 'next round in N s' during results / vote / loading, with a 'round ready' ping. SPAWN itself stays pressable with no NEXT ROUND state (your 10-12 rule).",
+   "src": [
+    "MATCH-4"
+   ],
+   "vid": [
+    "flow"
+   ],
+   "dec": []
+  },
+  {
+   "id": "K3",
+   "sec": "match",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Stay in the action between rounds",
+   "what": "Everyone is sent to the lobby after each round, so the room trickles back. A SPAWN press during results, vote or loading already queues and deploys when the next round opens (live since 10-12; re-check after the 10-18 LoadoutSelect change). New: keep last round's players queued for the next round automatically (D6).",
+   "src": [
+    "MATCH-5"
+   ],
+   "vid": [
+    "flow"
+   ],
+   "dec": [
+    "D6"
+   ]
+  },
+  {
+   "id": "F3",
+   "sec": "match",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "A PvP team split for tester servers",
+   "what": "The friends-first team pick (your 10-05 request: friends who join together stay on one team) puts every tester who joined through the host on one side against bots. A per-server switch that splits humans evenly with bots filling, on for tester sessions only (G17); friends-first stays the default everywhere else.",
+   "src": [
+    "CRITIC-3"
+   ],
+   "vid": [
+    "fixes"
+   ],
+   "dec": [
+    "D7"
+   ]
+  },
+  {
+   "id": "K5",
+   "sec": "match",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "A personal result for everyone",
+   "what": "Players outside the top 5 never see their own rank, K/D/A or a plain YOU WIN / YOU LOSE. Add a 'You' line to the results.",
+   "src": [
+    "MATCH-17"
+   ],
+   "vid": [
+    "flow"
+   ],
+   "dec": []
+  },
+  {
+   "id": "F11",
+   "sec": "match",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Leaving mid-round forfeits all rewards",
+   "what": "A QUIT MATCH pays nothing, even after 9 minutes. Pay for time played (\u2605), or add a one-line 'leaving forfeits this round's rewards' note on the Lobby row. No confirm press: you made L one press on 10-11.",
+   "src": [
+    "MATCH-6"
+   ],
+   "vid": [],
+   "dec": [
+    "D6"
+   ]
+  },
+  {
+   "id": "K4",
+   "sec": "match",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "AFK handling",
+   "what": "No idle detection: an idle tester holds a slot and feeds splats. 'Still there?' after 60-90 s, then back to the lobby.",
+   "src": [
+    "MATCH-15"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "F5",
+   "sec": "match",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Spawn ring has 4 slots for teams of 5-10",
+   "what": "Combatants spawn on the same point. Raise RingSlots to 10 or add a second ring.",
+   "src": [
+    "MATCH-16"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "F6",
+   "sec": "match",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Lobby menus close when someone else's round ends",
+   "what": "Results close every lobby menu for every client; gate it on having been deployed.",
+   "src": [
+    "MATCH-18"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "F13",
+   "sec": "match",
+   "kind": "fix",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Tips and labels that are wrong today",
+   "what": "The loading-screen tips are wrong in three lists (Onboarding.TIPS, which the loading screen shows after ~6 s, the V2 defaults, and the V1 screen): 'Inking fills your special gauge' / 'your special charges as you ink' (it is a 5 s / 10 s lock now), 'the team with the most turf wins' (no Turf War) and 'THROW A BOMB'. TDM and CTF are labelled '4v4' (rounds are 5v5 or 10v10). Two loadout blurbs are wrong: the Pistol says 'Three hits' (it needs 7 body or 4 head hits) and the Burst Rifle says 'Land a full burst to splat' (only a full head burst splats).",
+   "src": [
+    "PARITY-6",
+    "MATCH-20",
+    "PARITY-10"
+   ],
+   "vid": [
+    "fixes"
+   ],
+   "dec": []
+  },
+  {
+   "id": "Q1",
+   "sec": "ctf",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "A real flag that rides on the carrier",
+   "what": "The flag is a server grey-box (pole + neon block) that follows the server copy of the carrier, so it probably lags and clips the backpack. A client-drawn flag model (waving banner in team ink) on the puppet, plus a stand and capture ring.",
+   "src": [
+    "MATCH-9",
+    "VFX-2",
+    "CHAR-5"
+   ],
+   "vid": [
+    "ctf",
+    "models"
+   ],
+   "dec": []
+  },
+  {
+   "id": "Q2",
+   "sec": "ctf",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Flag markers, off-screen arrows, status strip",
+   "what": "Nothing shows where the flags are or who has them. World markers (TAKE / HOME / DEFEND / ESCORT), edge arrows with distance, and a flag status strip by the score with the dropped-flag return timer.",
+   "src": [
+    "MATCH-8",
+    "HUD-2"
+   ],
+   "vid": [
+    "ctf"
+   ],
+   "dec": []
+  },
+  {
+   "id": "Q3",
+   "sec": "ctf",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Flag event VFX",
+   "what": "Pickup ink burst, carrier trail, dropped-flag beacon with a shrinking ring, capture explosion.",
+   "src": [
+    "VFX-2",
+    "MATCH-9"
+   ],
+   "vid": [
+    "ctf"
+   ],
+   "dec": []
+  },
+  {
+   "id": "Q4",
+   "sec": "ctf",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Explain the carrier rules",
+   "what": "Swimming, squid-jumping or Super Jumping drops the flag (and you can't retake it for 1.5 s): a carrier banner says so.",
+   "src": [
+    "MATCH-10"
+   ],
+   "vid": [
+    "ctf"
+   ],
+   "dec": []
+  },
+  {
+   "id": "Q5",
+   "sec": "ctf",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Good-news vs bad-news flag sounds",
+   "what": "Both teams hear the same 'Alert' and the same cymbal. Our pickup = bright chime; their pickup of our flag = alarm.",
+   "src": [
+    "AUDIO-6"
+   ],
+   "vid": [
+    "ctf",
+    "sfx_match"
+   ],
+   "dec": []
+  },
+  {
+   "id": "U7",
+   "sec": "hud",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Teammate markers (chevron)",
+   "what": "Visible teammates have no outline and no name; bodies are random outfits. A small team-ink chevron over visible teammates, fading with distance and hidden in squid form. No plain name: Titles D3 (10-12) keeps overhead names for players with a title, and a hurt teammate already shows their name on the bar (your 10-10 'only when hurt').",
+   "src": [
+    "HUD-15",
+    "CHAR-4"
+   ],
+   "vid": [],
+   "dec": [
+    "D28"
+   ]
+  },
+  {
+   "id": "U8",
+   "sec": "hud",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "BOT tags; no friends' faces on bots",
+   "what": "Bots have made-up usernames and wear real users' and testers' friends' avatars and headshots, with no marker: your 10-03 request that bots look like real players. On tester servers only (G17): a BOT chip on the roster, kill feed, TAB board and death card, and friends' avatars off, so feedback on difficulty isn't skewed and no tester sees a friend's face on a bot. Realistic names and random avatars stay.",
+   "src": [
+    "BOTS-1",
+    "CHAR-16"
+   ],
+   "vid": [
+    "tools"
+   ],
+   "dec": [
+    "D8"
+   ]
+  },
+  {
+   "id": "U9",
+   "sec": "hud",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Calmer respawn screen",
+   "what": "At 0.76 s after a splat the loadout picker opens over the death card, killer cam and countdown. Let the card land first; slide the picker in at ~2 s.",
+   "src": [
+    "HUD-12"
+   ],
+   "vid": [
+    "fixes"
+   ],
+   "dec": [
+    "D34"
+   ]
+  },
+  {
+   "id": "U10",
+   "sec": "hud",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "LoadoutSelect touch-ups",
+   "what": "Its join hint sits on the lobby's bottom bar and Back touches the coin counter; the SOON abilities reuse the real specials' icons.",
+   "src": [
+    "HUD-14",
+    "HUD-13"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "U11",
+   "sec": "hud",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "M",
+   "title": "Phone HUD top bar",
+   "what": "On phones the full desktop roster (12 cards), both Points splats, kill feed and coin feed stay at desktop size. A compact phone top bar.",
+   "src": [
+    "HUD-17"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "U12",
+   "sec": "hud",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Kill feed marks headshots",
+   "what": "EliminationEvent.Headshot exists but the feed never shows it.",
+   "src": [
+    "WEAPONS-14"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "U14",
+   "sec": "hud",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "M",
+   "title": "Map vote cards with a picture and the mode",
+   "what": "Vote slots show only the map name.",
+   "src": [
+    "MAPS-11"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "F7",
+   "sec": "hud",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "HUD binder does work every frame",
+   "what": "stepAbilities requires two configs every frame; a broken stage warns every frame.",
+   "src": [
+    "HUD-18"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "V1",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Telegraphs for the specials",
+   "what": "Tidal Slam: armor glow while rising, a danger ring where it will land, shake only on impact. Ink Tempest: a dashed rain zone on the ground before rain falls.",
+   "src": [
+    "VFX-1",
+    "ABIL-7",
+    "VFX-6"
+   ],
+   "vid": [
+    "abilities"
+   ],
+   "dec": [
+    "D11"
+   ]
+  },
+  {
+   "id": "V2",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Enemy ink at your feet",
+   "what": "Standing in enemy ink shows only your own HUD border. Steam, hissing bubbles and sticky strands at the feet, seen by everyone.",
+   "src": [
+    "INK-4",
+    "VFX-8"
+   ],
+   "vid": [
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V3",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Headshot pop",
+   "what": "A head hit plays the same HitSpark as a body hit. Gold star pop with white-cored sparks at the head.",
+   "src": [
+    "VFX-9",
+    "WEAPONS-14"
+   ],
+   "vid": [
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V4",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Multi-splat escalation",
+   "what": "Double / Triple splats look like single kills. The edge flash and punch grow with the chain, with a stinger (S4). Screen-only, no new slime on the HUD; you have been trimming added effects (GameplayHUDNew, 10-16), so this is shown in a clip to ask before building.",
+   "src": [
+    "VFX-14"
+   ],
+   "vid": [
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V5",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Jump pads that look like jump pads",
+   "what": "A pad launch is the normal jump. Idle shimmer, an upward geyser on launch, a faint landing arc.",
+   "src": [
+    "VFX-10",
+    "MAPS-10",
+    "NOTES-15",
+    "MOVE-11"
+   ],
+   "vid": [
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V6",
+   "sec": "vfx",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Readable base force fields",
+   "what": "All panels are the same white for both teams, and nothing reacts when a shot dies on one or an enemy bumps into it. Add a team tint, a hit ripple, and a bump zap with an 'Enemy base' toast (S19). Re-upload the stripe texture (120664693107851) under the group: it is another account's upload and refused anonymous access in the live audit, so live testers may see no stripes.",
+   "src": [
+    "MAPS-5",
+    "VFX-13"
+   ],
+   "vid": [
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V7",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Water splash for sea falls",
+   "what": "A fall into Tidewater's sea plays the normal goo burst; rounds into water play nothing.",
+   "src": [
+    "VFX-15"
+   ],
+   "vid": [
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V8",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Fresh-ink glint",
+   "what": "Ink is flat; PLAN \u00a74.2 promised a short glint on fresh splats.",
+   "src": [
+    "INK-12"
+   ],
+   "vid": [
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V10",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Hit-stop and near-miss whiz",
+   "what": "A 40-70 ms hold on melee and slam hits; a whiz streak and crack when a round passes close.",
+   "src": [
+    "CRITIC-7"
+   ],
+   "vid": [
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V11",
+   "sec": "vfx",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Keep the killer's view clear of point-blank goo",
+   "what": "CameraSafe is only on for the victim; shotgun and melee kills throw goo across the killer's view.",
+   "src": [
+    "VFX-16"
+   ],
+   "vid": [
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V12",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Team-tinted spawn pads",
+   "what": "Spawn pads are dark slabs; nothing says 'your base'.",
+   "src": [
+    "MAPS-14"
+   ],
+   "vid": [
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V9",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Melee swing arc",
+   "what": "The swing has no arc or streak (part of C3): a short ink-coloured ribbon, then the existing smack splat on a hit.",
+   "src": [
+    "VFX-11"
+   ],
+   "vid": [
+    "abilities"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V13",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Hurt drips on damaged characters",
+   "what": "A hurt enemy shows only its health bar; a few ink drips make damage readable at a glance.",
+   "src": [
+    "VFX-14"
+   ],
+   "vid": [
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V16",
+   "sec": "vfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Slide skid trail others can see",
+   "what": "Part of C4: a short ink skid trail on remote slides, not only your own speed lines.",
+   "src": [
+    "CHAR-2",
+    "ABIL-14"
+   ],
+   "vid": [
+    "abilities"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V17",
+   "sec": "vfx",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Backpack special-ready glow + low-ink blink",
+   "what": "The worn backpack never lights up when the special is ready (the glow is on the hidden code-built tank), and there is no low-ink blink.",
+   "src": [
+    "CHAR-9"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "F10",
+   "sec": "vfx",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Double shakes",
+   "what": "Grenade explosions shake twice (recipe + SubSpecialController); the slam boom, blur and shake fire at the start of the fall, mid-air.",
+   "src": [
+    "VFX-6",
+    "VFX-7"
+   ],
+   "vid": [
+    "abilities"
+   ],
+   "dec": []
+  },
+  {
+   "id": "V14",
+   "sec": "vfx",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Pre-warm VFX pools",
+   "what": "The first big burst creates ~290 parts and can hitch. Warm ShotVfx and Particles while the round loads.",
+   "src": [
+    "VFX-4"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "V15",
+   "sec": "vfx",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Phones default to Low VFX + FPS governor",
+   "what": "Automatic quality falls back to Medium on phones; no frame-time downgrade.",
+   "src": [
+    "VFX-3",
+    "INK-10"
+   ],
+   "vid": [],
+   "dec": [
+    "D33"
+   ]
+  },
+  {
+   "id": "S1",
+   "sec": "sfx",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Each gun sounds like itself",
+   "what": "AK and Burst share one pop, Pistol and Shotgun share another, the Sniper is a water hose. Per-gun shot and equip sounds.",
+   "src": [
+    "WEAPONS-6",
+    "AUDIO-2"
+   ],
+   "vid": [
+    "sfx_guns"
+   ],
+   "dec": [
+    "D23"
+   ]
+  },
+  {
+   "id": "S2",
+   "sec": "sfx",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Stronger hit, headshot and kill sounds + combo climb",
+   "what": "The hit tick is a ping-pong sample, the headshot the same at 1.55x, the kill a balloon pop; the planned +1.5-semitone climb was never built.",
+   "src": [
+    "AUDIO-3"
+   ],
+   "vid": [
+    "sfx_guns",
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S3",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Slide sound",
+   "what": "Silent today (part of C4).",
+   "src": [
+    "AUDIO-4"
+   ],
+   "vid": [
+    "sfx_match",
+    "abilities"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S4",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Kill-feat stingers",
+   "what": "Double / Triple Splat banners are silent; a triple sounds like three singles.",
+   "src": [
+    "AUDIO-5",
+    "HUD-11"
+   ],
+   "vid": [
+    "sfx_match",
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S5",
+   "sec": "sfx",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Flag sounds: ours vs theirs",
+   "what": "The sound side of Q5.",
+   "src": [
+    "AUDIO-6"
+   ],
+   "vid": [
+    "sfx_match",
+    "ctf"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S6",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Real music: lobby, battle, final minute, results",
+   "what": "The lobby is the battle track slowed; the 17.5 s end show runs on silence; the final-minute switch lands mid-phrase. Pick tracks; switch on the bar with a riser.",
+   "src": [
+    "AUDIO-7",
+    "AUDIO-18",
+    "MATCH-19",
+    "PARITY-18"
+   ],
+   "vid": [
+    "sfx_match"
+   ],
+   "dec": [
+    "D24"
+   ]
+  },
+  {
+   "id": "S7",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Quest-complete sting",
+   "what": "The Quest Completed toast plays no sound of its own.",
+   "src": [
+    "AUDIO-11"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "S8",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "'30 seconds left' has a sound",
+   "what": "Only the 1-minute call-out has audio.",
+   "src": [
+    "AUDIO-9"
+   ],
+   "vid": [
+    "sfx_match"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S9",
+   "sec": "sfx",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Grenade and rocket you can hear",
+   "what": "BombBeep is defined but never played, and rockets and grenades are silent in flight. Add a soft wet fuse tick that speeds up (you rejected a harsh beep before) and a positional flight hiss. A bounce sound already plays; restyle it only if it reads wrong.",
+   "src": [
+    "WEAPONS-11",
+    "AUDIO-10",
+    "AUDIO-13",
+    "WEAPONS-16"
+   ],
+   "vid": [
+    "sfx_guns",
+    "abilities"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S10",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Ready pings and refusal sounds",
+   "what": "The grenade cooldown ending is silent and there is no low-ink refusal sound; only the special has a ready cue.",
+   "src": [
+    "AUDIO-11",
+    "ABIL-15",
+    "HUD-11"
+   ],
+   "vid": [
+    "sfx_match",
+    "abilities"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S11",
+   "sec": "sfx",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Jump pad sound",
+   "what": "A pad launch plays the small jump pop.",
+   "src": [
+    "AUDIO-12"
+   ],
+   "vid": [
+    "sfx_match",
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S12",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "M",
+   "title": "Map ambience and light reverb",
+   "what": "Between fights the match is silent apart from music.",
+   "src": [
+    "AUDIO-14",
+    "MAPS-15"
+   ],
+   "vid": [
+    "sfx_match"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S13",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Low-health heartbeat + muffle",
+   "what": "Nothing tells you by ear you're nearly splatted.",
+   "src": [
+    "AUDIO-15"
+   ],
+   "vid": [
+    "sfx_match",
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S14",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Emote and emote-wheel sounds",
+   "what": "The emote wheel is silent, and a pick made while moving, in the air or within 1 s of the last emote closes the wheel and does nothing. On a refused pick, shake the option and show 'Stand still to emote'; add the existing UI open / click / confirm cues and per-emote sounds.",
+   "src": [
+    "AUDIO-16",
+    "ABIL-11",
+    "CHAR-14"
+   ],
+   "vid": [
+    "sfx_match"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S15",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "M",
+   "title": "Announcer voice (optional)",
+   "what": "Every call-out is a music hit or a tick.",
+   "src": [
+    "AUDIO-19"
+   ],
+   "vid": [
+    "sfx_match"
+   ],
+   "dec": [
+    "D25"
+   ]
+  },
+  {
+   "id": "S16",
+   "sec": "sfx",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Enemy-ink squelch",
+   "what": "Enemy-ink steps are own-ink steps at a lower pitch.",
+   "src": [
+    "INK-9"
+   ],
+   "vid": [
+    "sfx_match",
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S17",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Zoom, top-up and dry-fire sounds",
+   "what": "No zoom in/out or top-up sound.",
+   "src": [
+    "WEAPONS-16"
+   ],
+   "vid": [
+    "sfx_guns"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S18",
+   "sec": "sfx",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Reloads per gun class + remote reloads",
+   "what": "One pump + click for every gun; other players' reloads are silent.",
+   "src": [
+    "WEAPONS-6",
+    "CHAR-1"
+   ],
+   "vid": [
+    "sfx_guns"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S19",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Force-field bump / shot-blocked zap",
+   "what": "Nothing sounds when a shot dies on a base panel or an enemy bumps into it (with V6).",
+   "src": [
+    "MAPS-5"
+   ],
+   "vid": [
+    "world"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S20",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "S",
+   "title": "Crate show sounds (lobby)",
+   "what": "The crate drop / open / reveal is silent.",
+   "src": [
+    "AUDIO-20"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "S21",
+   "sec": "sfx",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Near-miss whiz",
+   "what": "The sound side of V10.",
+   "src": [
+    "CRITIC-7"
+   ],
+   "vid": [
+    "combat"
+   ],
+   "dec": []
+  },
+  {
+   "id": "S22",
+   "sec": "sfx",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "UI kit sounds",
+   "what": "Hover, click, confirm, back, error, panel open are library placeholders. Also check the lobby walker's default Roblox footsteps, which bypass the volume sliders.",
+   "src": [
+    "AUDIO-17"
+   ],
+   "vid": [
+    "sfx_match"
+   ],
+   "dec": []
+  },
+  {
+   "id": "MD1",
+   "sec": "models",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "CTF flag + stand",
+   "what": "See Q1.",
+   "src": [
+    "MATCH-9"
+   ],
+   "vid": [
+    "models",
+    "ctf"
+   ],
+   "dec": []
+  },
+  {
+   "id": "MD2",
+   "sec": "models",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Readable jump pad",
+   "what": "Today a cyan part with a Beam.",
+   "src": [
+    "MAPS-10"
+   ],
+   "vid": [
+    "models"
+   ],
+   "dec": []
+  },
+  {
+   "id": "MD3",
+   "sec": "models",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Team spawn pad",
+   "what": "Today dark slabs (invisible on TestingMap).",
+   "src": [
+    "MAPS-14"
+   ],
+   "vid": [
+    "models"
+   ],
+   "dec": []
+  },
+  {
+   "id": "MD4",
+   "sec": "models",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Base gate panel with team trim",
+   "what": "Today white ForceField parts.",
+   "src": [
+    "MAPS-5"
+   ],
+   "vid": [
+    "models"
+   ],
+   "dec": []
+  },
+  {
+   "id": "MD5",
+   "sec": "models",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Ink Tempest canister",
+   "what": "Placeholder today.",
+   "src": [
+    "ABIL-17"
+   ],
+   "vid": [
+    "models"
+   ],
+   "dec": []
+  },
+  {
+   "id": "MD6",
+   "sec": "models",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "S",
+   "title": "Practice dummy",
+   "what": "Only if a practice area is chosen (D16).",
+   "src": [
+    "TESTER"
+   ],
+   "vid": [
+    "models"
+   ],
+   "dec": [
+    "D16"
+   ]
+  },
+  {
+   "id": "MD7",
+   "sec": "models",
+   "kind": "check",
+   "pri": "Later",
+   "eff": "S",
+   "title": "Goo form (decision preview, not a plan item)",
+   "what": "An IP-safe alternative silhouette to the squid form, shown only to help decide D22 / I3.",
+   "src": [
+    "PARITY-3",
+    "CHAR-6"
+   ],
+   "vid": [
+    "models"
+   ],
+   "dec": [
+    "D22"
+   ]
+  },
+  {
+   "id": "MD8",
+   "sec": "models",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "M",
+   "title": "Grip.Support on every gun + per-gun holds",
+   "what": "No gun has a support attachment; the RPG is carried like the AK. Plus a clipping pass (inspect behind the tank, barrels through walls, long hair and capes).",
+   "src": [
+    "CHAR-11",
+    "CHAR-12"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "AN1",
+   "sec": "anim",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Third-person reload (local + remote)",
+   "what": "Other players' characters show no reload pose; reloads happen every few seconds and nobody else can see them. Also covers the sound of other players reloading (S18).",
+   "src": [
+    "CHAR-1",
+    "WEAPONS-10"
+   ],
+   "vid": [
+    "anim"
+   ],
+   "dec": []
+  },
+  {
+   "id": "AN2",
+   "sec": "anim",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Weapon draw on switch",
+   "what": "The model swaps with no motion; the Showroom already has a 0.6 s Draw.",
+   "src": [
+    "CHAR-10"
+   ],
+   "vid": [
+    "anim"
+   ],
+   "dec": []
+  },
+  {
+   "id": "AN3",
+   "sec": "anim",
+   "kind": "fix",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Others see your slide",
+   "what": "Part of C4.",
+   "src": [
+    "CHAR-2"
+   ],
+   "vid": [
+    "anim"
+   ],
+   "dec": []
+  },
+  {
+   "id": "AN4",
+   "sec": "anim",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Flag-carry pose",
+   "what": "Partial today.",
+   "src": [
+    "CHAR-5"
+   ],
+   "vid": [
+    "anim"
+   ],
+   "dec": []
+  },
+  {
+   "id": "AN5",
+   "sec": "anim",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Directional hit flinch",
+   "what": "Every hit knocks the body straight back.",
+   "src": [
+    "CHAR-8"
+   ],
+   "vid": [
+    "anim"
+   ],
+   "dec": []
+  },
+  {
+   "id": "AN6",
+   "sec": "anim",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Idle fidgets",
+   "what": "Idle is only breathing; INKWAVE had 7 fidgets.",
+   "src": [
+    "CHAR-17"
+   ],
+   "vid": [
+    "anim"
+   ],
+   "dec": []
+  },
+  {
+   "id": "AN7",
+   "sec": "anim",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Melee swing pose by eye",
+   "what": "Part of C3.",
+   "src": [
+    "NOTES-8"
+   ],
+   "vid": [
+    "anim"
+   ],
+   "dec": []
+  },
+  {
+   "id": "MP1",
+   "sec": "maps",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Tester map pool and names",
+   "what": "Test Arena (grey test room) and 'Testing Map' are in every vote. Tidewater + Testing Map; Test Arena out of the vote. Testing Map's display name is yours to pick.",
+   "src": [
+    "MAPS-4",
+    "TESTER-14",
+    "PARITY-11"
+   ],
+   "vid": [],
+   "dec": [
+    "D4"
+   ]
+  },
+  {
+   "id": "MP2",
+   "sec": "maps",
+   "kind": "fix",
+   "pri": "P1",
+   "eff": "M",
+   "title": "TestingMap: code-side ink fixes first, geometry list for you",
+   "what": "TestingMap is your own build: its 23 validator errors are your authoring, and you left its scenery alone on 10-11. Code-side first, no geometry touched: its own paint budget or NoPaint on unreachable faces (963 faces / ~670k cells against a 900 / 300k budget, so ink is ~2.5x blurrier than on Tidewater and every wall is blank on Low), WallSwimmable = false on the perimeter walls and the raised pads' launch at ~30 (the wall cap is reachable), and no low-contrast palettes there (unverified: screenshot all 5). The geometry list (6 duplicate parts, 24 overlaps, a cylinder that takes no ink) is for you to make or approve; flicker is unlikely.",
+   "src": [
+    "MAPS-2",
+    "MAPS-3",
+    "MAPS-6",
+    "MAPS-7",
+    "INK-1",
+    "INK-7",
+    "NOTES-18",
+    "INK-2"
+   ],
+   "vid": [],
+   "dec": [
+    "D2",
+    "D4"
+   ]
+  },
+  {
+   "id": "MP3",
+   "sec": "maps",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Validate maps at load",
+   "what": "MapValidator never runs on LoadMap.",
+   "src": [
+    "MAPS-17"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "MP4",
+   "sec": "maps",
+   "kind": "add",
+   "pri": "P2",
+   "eff": "M",
+   "title": "Per-map lighting and sky",
+   "what": "TimeOfDay is parsed but never applied.",
+   "src": [
+    "MAPS-12"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "MP5",
+   "sec": "maps",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "L",
+   "title": "Tidewater art pass",
+   "what": "Blender meshes exist (re-export at 4 studs/m).",
+   "src": [
+    "MAPS-13"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "B1",
+   "sec": "bots",
+   "kind": "polish",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Bot difficulty for newcomers + live switch",
+   "what": "Rotation bots are always 'Fresh' with a near-instant first shot and 360\u00b0 awareness. Start Chill, add a reaction floor and rear-awareness handicap, and a live admin switch.",
+   "src": [
+    "BOTS-2",
+    "BOTS-3"
+   ],
+   "vid": [],
+   "dec": [
+    "D8"
+   ]
+  },
+  {
+   "id": "B2",
+   "sec": "bots",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Last-resort unstick",
+   "what": "108 stuck hops in 90 s on TestingMap.",
+   "src": [
+    "BOTS-5"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "B3",
+   "sec": "bots",
+   "kind": "polish",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Bot loadouts, painting and muzzle",
+   "what": "Uniform pick of 4 primaries; constant floor painting in TDM/CTF; ~27 % of bot shots miss the barrel-tip muzzle VFX.",
+   "src": [
+    "BOTS-12",
+    "BOTS-9",
+    "BOTS-10",
+    "WEAPONS-17"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "F9",
+   "sec": "bots",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Small bot fixes",
+   "what": "Admin `bots` caps at 8 but TestingMap is 10; a live bot vanishes when a human deploys; bots respawn faster than humans.",
+   "src": [
+    "BOTS-13",
+    "BOTS-8",
+    "BOTS-14"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "F4",
+   "sec": "perf",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Stop sending 17,041 unused draft UI pieces to every player",
+   "what": "At server start the UI folder, including about 48 parked Draft screens (17,041 of 23,449 UI pieces, 73 %), is copied into ReplicatedStorage, so every player downloads it. They are never bound or preloaded, so they are not why the Studio join took ~26 s (a live desktop join bound the UI in 1.7 s); the cost is extra download and phone memory, not measured. Fix: move Drafts to ServerStorage before the copy, and repoint the Studio preview tools that read them.",
+   "src": [
+    "HUD-4",
+    "NET-8",
+    "TESTER-12",
+    "NOTES-13",
+    "PARITY-7"
+   ],
+   "vid": [
+    "fixes"
+   ],
+   "dec": []
+  },
+  {
+   "id": "N1",
+   "sec": "perf",
+   "kind": "check",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Lag pass on hit registration",
+   "what": "First (S), on a live server: compare Roblox's GetNetworkPing with a measured round trip, since every shot allowance assumes ping / 2 is one-way. Then (M) a 150-250 ms lag session watching refusals of shots fired off jump pads and falls (the origin carry is where the scale matters; timing checks are clamped, so sniper charges and pistol taps are barely affected), plus a strafing target at 250 and 400 ms for far-away testers.",
+   "src": [
+    "WEAPONS-12",
+    "NET-14"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "N2",
+   "sec": "perf",
+   "kind": "add",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Hotfix plan",
+   "what": "After each publish, run 'Migrate to latest update': old servers keep old code, so testers re-report bugs already fixed. If a publish bumps the profile schema, an old server also kicks players whose profile a newer server saved: no schema bumps during the test (G21).",
+   "src": [
+    "NET-9"
+   ],
+   "vid": [],
+   "dec": [
+    "D37"
+   ]
+  },
+  {
+   "id": "N3",
+   "sec": "perf",
+   "kind": "fix",
+   "pri": "P1",
+   "eff": "S",
+   "title": "Avatar / puppet pools sized for 5v5",
+   "what": "The avatar cache, warm set and puppet pool hold 12; TestingMap's 10v10 needs 22 (2 \u00d7 10 + 2), so about 8 avatar clones are built at round start, a ~120-250 ms hitch in Studio and worse on phones. Raise WarmSize and MaxPooled to 22 (only needed if TestingMap goes back to 10v10, D2).",
+   "src": [
+    "CHAR-3"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "N4",
+   "sec": "perf",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "M",
+   "title": "Paint snapshot + nav build",
+   "what": "Late-join snapshot may be hundreds of KB on TestingMap; the nav graph build freezes the server ~395 ms per map load.",
+   "src": [
+    "INK-8",
+    "NET-13"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "N5",
+   "sec": "perf",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Log noise",
+   "what": "rbxassetid://203785492 fails 3x per match; bot Movement.Flight reports flood the log.",
+   "src": [
+    "NET-12",
+    "NOTES-20",
+    "BOTS-4",
+    "MOVE-2",
+    "NET-4"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "F12",
+   "sec": "perf",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Client top-up prediction at high ping",
+   "what": "The client doesn't predict the auto top-up, so the gun can run dry early at 200-300 ms.",
+   "src": [
+    "WEAPONS-9"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "I1",
+   "sec": "ip",
+   "kind": "fix",
+   "pri": "P1",
+   "eff": "M",
+   "title": "Outside eyes: credits and permissions",
+   "what": "Before people outside the team see it: credits for third-party assets (Credits names no asset or sound creators), written permission for the two re-uploaded commSplats2 textures or our own replacements, the Ivory Arsenal licence on file, and the one 'inkling' line in the FFA text. For the 3 pack textures with no fallback, ask or make our own; don't re-upload more. The words pass (splat / Splatted / Super Jump / turf) is your open IP plan D5: it rewrites text you drew in Figma and those words are not Nintendo marks (10-12 research), so it waits for D5 and a public test.",
+   "src": [
+    "PARITY-5",
+    "PARITY-12",
+    "VFX-17",
+    "NOTES-21",
+    "PARITY-16"
+   ],
+   "vid": [],
+   "dec": [
+    "D22"
+   ]
+  },
+  {
+   "id": "I2",
+   "sec": "ip",
+   "kind": "fix",
+   "pri": "P2",
+   "eff": "S",
+   "title": "Patent-close rules (after your IP answers)",
+   "what": "Small config changes: the victim paint burst on splats, turf medals in TDM/CTF results, the slide blocked by enemy ink. The respawn teammate pick is not small for you: it turns off Super Jump planning on respawn, which you rebuilt on 10-11 (pins 1-9) and 10-16 (the InkShot map). It is IP plan D6, still open, so it waits for your answer.",
+   "src": [
+    "PARITY-1",
+    "PARITY-2",
+    "PARITY-4",
+    "PARITY-8"
+   ],
+   "vid": [],
+   "dec": [
+    "D22"
+   ]
+  },
+  {
+   "id": "I3",
+   "sec": "ip",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "L",
+   "title": "The big IP decisions: squid form, paint-by-shot, map camera",
+   "what": "Squid look, ink tank and hold-Shift form are the highest-risk items, then permanent paint from every shot and the overhead diorama map. Decide before a public test (IP plan D1-D9); the models video shows a 'goo form' option.",
+   "src": [
+    "PARITY-3",
+    "CHAR-6",
+    "PARITY-13",
+    "PARITY-14"
+   ],
+   "vid": [
+    "models"
+   ],
+   "dec": [
+    "D22"
+   ]
+  },
+  {
+   "id": "L1",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "L",
+   "title": "More modes",
+   "what": "Turf War (IP decision), FFA / Gun Game / Duel need a free-for-all deploy path.",
+   "src": [
+    "MATCH-13",
+    "MATCH-14",
+    "PARITY-15",
+    "PARITY-20",
+    "BOTS-15",
+    "CHAR-15"
+   ],
+   "vid": [],
+   "dec": [
+    "D3"
+   ]
+  },
+  {
+   "id": "L2",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "L",
+   "title": "A second real stage",
+   "what": "Port Kelpline Terminal or Halyard Marina.",
+   "src": [
+    "PARITY-11"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "L3",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "L",
+   "title": "Boss Battle (Hullbreaker)",
+   "what": "Never ported.",
+   "src": [
+    "PARITY-17"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "L4",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "M",
+   "title": "Team communication",
+   "what": "No team chat channel and no quick signals.",
+   "src": [
+    "CRITIC-9"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "L5",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "L",
+   "title": "Ink decay in long rounds",
+   "what": "Paint never fades in 10-minute rounds.",
+   "src": [
+    "INK-14"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "L6",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "M",
+   "title": "Weapon classes and ability 2-3",
+   "what": "Revive Splatling / Dualies as new guns; a real Z ability.",
+   "src": [
+    "PARITY-19"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "L7",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "M",
+   "title": "Practice area",
+   "what": "Ink, swim, refill, dummies before the first match.",
+   "src": [
+    "TESTER"
+   ],
+   "vid": [
+    "models"
+   ],
+   "dec": [
+    "D16"
+   ]
+  },
+  {
+   "id": "L8",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "M",
+   "title": "Bots use jump pads",
+   "what": "NavGrid has no pad edges.",
+   "src": [
+    "MAPS-18",
+    "BOTS-11"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "L9",
+   "sec": "later",
+   "kind": "polish",
+   "pri": "Later",
+   "eff": "M",
+   "title": "HUD scale, sound pips, more accessibility",
+   "what": "Beyond colour-blind inks.",
+   "src": [
+    "CRITIC-8"
+   ],
+   "vid": [],
+   "dec": []
+  },
+  {
+   "id": "L10",
+   "sec": "later",
+   "kind": "add",
+   "pri": "Later",
+   "eff": "M",
+   "title": "First person for everyone",
+   "what": "First person is Studio-only by your 10-11 choice (live games are third person). Opening it to everyone would reverse that and needs arms, recoil and a draw on the view gun: only if you ask.",
+   "src": [
+    "CHAR-18"
+   ],
+   "vid": [],
+   "dec": []
+  }
+ ]
+}

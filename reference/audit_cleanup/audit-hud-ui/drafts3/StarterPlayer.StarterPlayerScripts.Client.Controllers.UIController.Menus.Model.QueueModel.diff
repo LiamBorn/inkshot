@@ -1,0 +1,26 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.QueueModel
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.QueueModel
+@@ -12,8 +12,9 @@
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ 
+ local NetTypes = require(ReplicatedStorage.Shared.Types.Net)
++local Format = require(ReplicatedStorage.Shared.Utilities.Format) -- (2026-11-13, Modular) the shared m:ss clock
+ 
+ export type Phase = "Idle" | "Requesting" | "Cancelling" | "Searching" | "Found" | "Joining"
+ 
+ export type Outcome = {
+@@ -57,12 +58,9 @@
+ 		LastReason = nil,
+ 	}
+ end
+ 
+-function QueueModel.clock(seconds: number): string
+-	local total = math.max(0, math.floor(seconds))
+-	return string.format("%d:%02d", total // 60, total % 60)
+-end
++QueueModel.clock = Format.clock -- (2026-11-13, Modular) one copy, Shared.Utilities.Format (it was this function, byte for byte)
+ 
+ -- The client sent RequestJoinQueue for `queueId`.
+ function QueueModel.onRequest(queue: Queue, queueId: string, now: number)
+ 	queue.Phase = "Requesting"

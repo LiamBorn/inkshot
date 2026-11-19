@@ -1,0 +1,578 @@
+{
+ "key": "VFX",
+ "area": "VFX: shots, impacts, splats, muzzle, squid dive/swim, Super Jump, death goo, coins, specials, grenades, hit flashes, outlines, screen effects",
+ "now": [
+  "Shot look is complete for every gun in rotation (InkAK, BurstRifle, Shotgun, Sniper, RPG, Pistol). It is built from the commSplats2 pack in Client.Rendering.ProjectileRenderer.ShotVfx (2446 lines), tuned in Shared.Config.ShotVfxConfig (1169 lines): round trail + ink head + drips, surface splat + globs, body burst, a muzzle shot that rides the visible barrel (ShotVfxConfig:792-833 has measured Tips for all 6 WeaponModels guns), sniper ribbon + charge orb, and rocket / grenade / canister ink carriers. Every ink colour goes through ShotVfx.paintTint (ShotVfxConfig:1161-1165), so VFX match the ground paint for all inks; the colour-blind remap reaches the VFX too, because InkPalette overrides the PaintOwners values on the client (InkPalette:5-19).",
+  "FXController (2520 lines) turns game events into recipes. All 25 FXConfig.Recipes use the new ink look (FXConfig:418-642): the death goo burst in the killer's ink with 1/3 the victim's own (FXController:705-805), squid form / dive / emerge / swim and wall wakes / emerge drips (1051-1279), respawn pop, special-ready sparkle + glow trickle, hit sparks, grey immune sparks, dry-fire sputter, jump/land splashes in ink, the coin drop (FXController.CoinDrop) and the quest coin eruption (QuestBurst).",
+  "Screen effects: FXController.ScreenFx (kill-confirm edge flash in your ink, hurt contrast pulse, GO pop, respawn pop, submerged ink tint, explosion blur) and FXController.SpeedLines (swim / slide streaks). The live HUD template (GameplayHUDScreen, Layout=GameplayHUDNew) also has Overlays.LowHealthEdge, Screen.EnemyInkBorder (+ GameplayScreen.HitInk goo) and Screen.IncomingShot.Indicator.",
+  "Utilities and specials: SubSpecialController.BombVisuals draws the grenade model, arc preview, danger ring, fuse beeps and bounce splats. SpecialVisuals draws the Tidal Slam swirl shockwave + glob ring at 'Impact' (SpecialVisuals:225-241) and the Ink Tempest canister, cloud and teardrop rain (242-264). MapController.JumpMarkers draws the Super Jump marker column, flight trail and landing splash through ShotVfx Field/PlaySet.",
+  "Characters: CharacterVisualController.TeamOutline draws enemies red only when in view, allies green only when hidden, and a red fill flash on your hits. It has a colour-blind palette and a 27-Highlight budget (CharacterVisualConfig:89-100). There is also a spawn-protection flash (PuppetAnimator.SetSpawnProtected), a death swell-and-pop (CharacterVisualConfig.Death) and an ink tank on the back that shows the fill level.",
+  "Quality tiers: FXConfig.Quality (Low / Medium / High: counts, distances, effects per frame, banks) and ShotVfxConfig.Quality (impacts per frame, glob/drip/goo budgets, death-goo MaxLive 60/140/260). 'Auto' only follows Roblox SavedQualityLevel and otherwise falls back to Medium (Quality.lua:24-42, FXConfig:124). Graphics Quality is a setting in the live InkShot settings (InkShotLayout:125). DiagnosticsController reports FPS + ping + the setting to AnalyticsService.",
+  "Verification so far: specs (ShotVfx, Quality, CoinDrop, FxUnits, TrailNearFade) plus bot-round playtests of shots, squid, deaths, coins, Super Jump and the muzzle. Never seen live (per reference/vfx_audit, squid_vfx, death_vfx, muzzle_vfx CHANGES): Ink RPG fireball, Tidal Slam, Ink Tempest, wall dives, Low/Medium tiers, death-goo frame time. Bots' muzzle shots fall back to the splash on ~27 % of shots.",
+  "Nothing in the VFX area can crash or softlock a session: every recipe / ink line is pcall-wrapped (FXController:484-518, 1865-1877) and purely cosmetic. No P0 found."
+ ],
+ "findings": [
+  {
+   "id": "VFX-1",
+   "kind": "add",
+   "title": "Tidal Slam has no wind-up / armor / landing telegraph",
+   "detail": "Activation only plays the SpecialActivate sound (FXController:1476-1477). Rise and Slam only switch puppet poses (SubSpecialController:481-485), and SpecialVisuals reacts to 'Impact' alone. The slammer is Armored x0.25 and deals 360 damage inside 12.8 studs, yet enemies see nothing that warns them before the shockwave. Add, in the pack look: (1) a launch splash + ripple at the feet on 'Rise'; (2) an ink glow / gathering specks on the body while it hangs, plus an armor shimmer (Highlight fill pulse) for the whole special; (3) speed streaks on 'Slam' (the fall); (4) a danger ring on the ground under the slammer during hang and fall, sized to KillRadius / Radius. Reuse ShotVfx sets (JumpRipple, Glint, TrailDrops) and the grenade's DangerRing, so no new art is needed.",
+   "evidence": "FXController:1467-1508 (Activate = sound only); SubSpecialController:479-485; SpecialVisuals:221-266 (only Impact/Throw/Cloud/CloudEnd); SpecialConfig:63-73 (ArmorMultiplier 0.25, DamageMax 360, KillRadius 12.8); INKWAVE reference/inkwave/src/fx/fx.js:1950-1989 had slamLaunch/slamCharge/slamFall; fxHooks.js:447-448",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers get one-shot by a slam they never saw coming and report it as unfair or as a bug. A readable telegraph turns that into a moment they can counter."
+  },
+  {
+   "id": "VFX-2",
+   "kind": "add",
+   "title": "CTF flag is a server placeholder with no pickup/drop/capture VFX",
+   "detail": "The flag is FlagVisual's anchored pole + Neon banner + disc, created on the server and moved by ObjectiveService.followCarriers to the carrier's SERVER root CFrame (ObjectiveService:223-238). The visible body is the client puppet, so the carried flag probably trails or stutters behind it; this is a guess and was not seen live. FXController has no objective hook at all (onNotify handles only QuestComplete and the GO call-out), so Taken / Dropped / Returned / Captured get the HUD line and a UI sting but nothing in the world. Add: a client-rendered flag that rides the puppet's back attachment; an ink pillar beacon over the flag / carrier, seen through walls, in the flag team's ink (ShotVfx Field like the Super Jump marker); a pickup burst, a drop splash, a return 'whoosh' at home and a big capture burst + swirl ripple at the base. CTF is in the rotation on all three maps.",
+   "evidence": "ServerScriptService.Server.Services.ObjectiveService.FlagVisual:3-7, 43-81 ('placeholder look', 'Clients can render a nicer flag later'); ObjectiveService:223-238; FXController:1580-1596 (no Flag* handling); RotationConfig:70-72 (TeamDeathmatch + CaptureTheFlag on every map); console this session: 'flag Flag1 captured by combatant 2'",
+   "priority": "P1",
+   "effort": "L",
+   "why_testers": "Half the rotation is CTF. Testers have to find the flag, see who carries it and feel a capture land, and today that relies on HUD text and a cymbal."
+  },
+  {
+   "id": "VFX-3",
+   "kind": "polish",
+   "title": "Phones run Medium VFX by default; no device rule or FPS governor",
+   "detail": "Quality.resolve picks a tier from the GraphicsQuality setting or Roblox SavedQualityLevel, and when it is Automatic (the usual phone case) it falls back to AutoQuality.Default = 'Medium'. There is no touch/device rule (PaintRenderer has one, FX does not) and no frame-time downgrade. Medium keeps the death-goo trails (Goo MaxLive 140, 3 full bursts), 6 banks, 10 full impacts a frame, drips and glow trickles. The 10v10 TestingMap with bots is the worst case. Plan: (a) for touch-only devices on Auto, use Low (or a 'MediumLite'); (b) add a governor that drops one tier when the average FPS stays under ~40 for 5 s and restores it after a minute above 55; (c) measure on a real mid-range phone in a 10v10 bot round before testers arrive.",
+   "evidence": "FXController.Quality:24-42; FXConfig:124 (AutoQuality Default Medium), FXConfig:126-175; ShotVfxConfig:1109-1146; PaintRenderer:77-82 (device rule FX lacks); reference/death_vfx/CHANGES.md and memory death-vfx-plan ('Not verified live: frame time'); RotationConfig:72 (TestingMap MinTeamSize 10)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Phone testers are part of the bar. Frame drops in a busy fight read as 'the game lags' and hide every other kind of feedback."
+  },
+  {
+   "id": "VFX-4",
+   "kind": "polish",
+   "title": "VFX pools aren't pre-warmed: first death / big impact may hitch",
+   "detail": "ShotVfx creates its pooled parts, banks and emitters lazily. The death-goo build recorded that 'the first burst of a fresh ShotVfx creates ~290 parts, which stalled Edit mode once'. Puppets, avatars and audio samples are pre-warmed, but ShotVfx and FXController.Particles are not (no Warm/Prewarm in either). On a phone, the first kill of the match (goo burst + coins + kill flash) is when a hitch would happen. Fix: during Loading / Intro, build the goo bit pool, glob and drip pools, and both team inks' banks at the common buckets, spread over several frames.",
+   "evidence": "reference/death_vfx/CHANGES.md 'Preview lessons' (~290 parts on the first burst); script_grep '[Ww]arm' finds pre-warm only in CharacterVisualController/AvatarKid/AudioController, none in ShotVfx or FXController.Particles",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A stutter on the very first splat lands on the most important feedback moment and makes the game feel unoptimised."
+  },
+  {
+   "id": "VFX-5",
+   "kind": "polish",
+   "title": "Run a recorded VFX checklist playtest (PC + phone) before testers",
+   "detail": "Several effects have only passed specs or Edit previews: the Ink RPG fireball, Tidal Slam shockwave, Ink Tempest cloud/rain, wall dives, far squid-glob thinning, the Low/Medium tiers, death-goo frame time and wall/air deaths. Bots fall back to the old muzzle splash on ~27 % of shots, cause unknown. Do one scripted bot-round pass with DevBridge 'Play' + Stats per recipe, on High and on Low. Capture each moment as a short clip for the plan, and diagnose the bot muzzle fallback while doing it.",
+   "evidence": "reference/vfx_audit/CHANGES.md ('Not seen in this playtest: an Ink RPG fireball\u2026 Tidal Slam or Ink Tempest'); reference/squid_vfx/CHANGES.md 'Not verified live'; memory death-vfx-plan 'Not verified live'; memory muzzle-shot 'bots fall back ~27 %, undiagnosed'",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers will hit every one of these in their first few matches, and anything broken or ugly will be the first feedback they give."
+  },
+  {
+   "id": "VFX-6",
+   "kind": "fix",
+   "title": "Slam boom/shake/blur fire at the fall's start, mid-air",
+   "detail": "FXController plays the Explosion recipe (mist, blur 0.8, shake 0.6) + SpecialSlam sound + shake(1) on the 'Slam' phase. TidalSlam fires 'Slam' when the fall BEGINS, at the slammer's feet up in the air (TidalSlam:12, :152). The ground hit is 'Impact', which SubSpecialController shakes again and where SpecialVisuals draws the shockwave. Result: the boom and blur come early, ~12 studs up, and the shake is applied twice. Move FXController's 'Slam' branch to 'Impact' (or drop its shake) so the sound, blur and swirl land together.",
+   "evidence": "FXController:1478-1483; ServerScriptService.Server.Services.SpecialService.TidalSlam:12 ('\"Slam\" (the fall begins), \"Impact\"'), :152; SubSpecialController:490-494; SpecialVisuals:225",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "The slam's payoff feels off-beat: the boom comes before the ink hits the ground."
+  },
+  {
+   "id": "VFX-7",
+   "kind": "fix",
+   "title": "Grenade explosions shake the camera twice",
+   "detail": "On BombEvent 'Exploded', FXController plays the Explosion recipe, which carries Shake = 0.6. SubSpecialController also calls CameraController:AddShake(definition.Camera.Shake = 0.6) for the blast BombVisuals returns. CameraEffects.addShake adds trauma, so a nearby grenade gets about twice the tuned shake. Keep one source, e.g. pass NoShake from FXController.",
+   "evidence": "FXController:1462-1463 + FXConfig:577-585 (Explosion Shake 0.6); SubSpecialController:445-452; BombVisuals:402-415 (returns the blast on Exploded); CameraController.CameraEffects:59-68 (additive Pending)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Too much shake on every grenade (players throw them often: InkCost 50, 10 s cooldown) is tiring and makes aiming feel bad."
+  },
+  {
+   "id": "VFX-8",
+   "kind": "add",
+   "title": "Enemy-ink step and footsteps have no world VFX",
+   "detail": "Standing in enemy ink gives the sizzle loop, a StepEnemy footstep sound, the EnemyInkBorder UI and the puppet's struggle pose. In the world nothing shows. FXController.footstep only plays audio. INKWAVE drew sticky strands + sizzle bubbles under a kid in enemy ink, ink drops + ripples on own ink and dust puffs on dry ground. Add a cheap 'sizzle' set (rising bubbles + small strands in the enemy ink, ~9/s, local + near remotes) and ink footstep drops on High. Both reuse the pack emitters.",
+   "evidence": "FXController:1686-1720 (footstep = play(cue) only); FeedbackMap:270-288 (sizzle loop); reference/inkwave/src/fx/fx.js:1489-1525 and 2159-2172; fxHooks.js:380-385",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "New players don't know why they suddenly slowed down and lost health. Seeing your feet sizzle in the enemy's colour teaches the core ink rule."
+  },
+  {
+   "id": "VFX-9",
+   "kind": "add",
+   "title": "Headshot hits look the same as body hits",
+   "detail": "CombatFeedback carries Zone = 'Head'. AudioCues plays a pitched ding and CombatTextScreen colours the number gold, but FXController.onCombatFeedback plays the same HitSpark for every zone. Add a 'Crit' set (brighter, white-cored sparks + a small star pop at the head) when payload.Zone == 'Head'.",
+   "evidence": "FXController:1285-1308 (no Zone branch); AudioController.AudioCues:94-97; UIController.MatchHud.Screens.CombatTextScreen:652",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Seeing a headshot in the world rewards accuracy and teaches that heads take more damage."
+  },
+  {
+   "id": "VFX-10",
+   "kind": "add",
+   "title": "Jump pads launch with no effect of their own",
+   "detail": "A pad launch fires the ordinary MovementController.Jumped(false), so the player gets the normal jump pop and no VFX. Add a launch burst (an upward ink-coloured or white geyser + swirl ripple on the pad), a short whoosh, and a soft idle shimmer on pads so testers can tell they are interactive. TestingMap with pads is in the rotation.",
+   "evidence": "MovementController:627-647 (ApplyImpulse then Jumped:Fire(false)); RotationConfig:72; memory jump-pads",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers won't find or understand the pads without a visual cue, and a launch with no feedback feels like a physics glitch."
+  },
+  {
+   "id": "VFX-11",
+   "kind": "polish",
+   "title": "Quick Melee: no swing arc and a placeholder whoosh",
+   "detail": "The hit smack exists (pack ink splat + globs, MeleeConfig.Vfx). The swing has no arc/streak, though, and its sound is the Roller flick placeholder (Sounds.Swing = 'RollerFlick'). Add a short ink-coloured arc ribbon (reuse the Beam ribbon / MuzzleShot streak look) and a dedicated swing sound.",
+   "evidence": "ReplicatedStorage.Shared.Config.MeleeConfig:66-79",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "A missed melee shows nothing, so testers can't tell whether F did anything."
+  },
+  {
+   "id": "VFX-12",
+   "kind": "polish",
+   "title": "Fixed red/green outlines clash with some team inks",
+   "detail": "Enemies are always outlined (255,36,36) with a red hit fill, and hidden allies green, whatever the match palette. In AquaCherry (#ff4150) and BubblegumMint (#18d48c) one team's own ink is red or green, so 'red = enemy' contradicts a red own team, and a green ally outline matches the Mint team. Options: outline in the enemy's ink colour, use palette-aware outline colours, or drop the two clashing palettes for the test.",
+   "evidence": "CharacterVisualConfig:89 (EnemyColor), TeamOutline:46-51; TeamConfig:66-72 (palettes)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Friend-or-foe has to read instantly. A mismatch causes friendly hesitation and 'I thought they were on my team' feedback."
+  },
+  {
+   "id": "VFX-13",
+   "kind": "polish",
+   "title": "Base forcefields: no team colour, no feedback when shots stop",
+   "detail": "Every visual round stops at a base panel (WorldQuery), but the panels are the map-authored white ForceField material with stripes for both teams, and nothing reacts where a shot dies on them. Tint each panel in its team's ink and play a small ripple / ImmuneSpark where rounds hit a panel. The look is a guess from BaseFieldConfig.Build (TestingMap's authored look); check on each map.",
+   "evidence": "ReplicatedStorage.Shared.Config.BaseFieldConfig:70-72 (Shots stop), 112-122 (white ForceField build look)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers shooting into a base see their ink disappear with no reason and report it as a hit-registration bug."
+  },
+  {
+   "id": "VFX-14",
+   "kind": "add",
+   "title": "Multi-kill and match win only show in the HUD",
+   "detail": "Every local kill gets the same KillFlash + FOV punch (FXController:768-774), whether it is a Double, Triple or Quad Splat (KillFeats is HUD-only). The match end has the MVP show and a sting but no world moment. Options: let the edge flash and punch grow with the chain; play a team-ink burst/confetti over the winning team at TimesUp. The owner has been trimming slime from the HUD, so ask first.",
+   "evidence": "FXController:754-777; UIController.MatchHud.Models.KillFeats:7, 27; memory match-end-plan",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Peak moments drive 'that was fun' feedback; today they look the same as an ordinary kill."
+  },
+  {
+   "id": "VFX-15",
+   "kind": "add",
+   "title": "No water splash for sea deaths or rounds falling into water",
+   "detail": "TidewaterPlaza has open sea, and a fall into it counts as a death ('The sea' in the feed). That death plays the normal goo burst at the event position, and rounds that drop into the water play nothing. INKWAVE had waterSplash for sea splats and waterPlop for rounds. Add a white water column + ring for sea deaths and a small plop for rounds.",
+   "evidence": "script_grep 'WaterSplash' = none; reference/inkwave/src/fx/fxHooks.js:186, 510; GameplayScreen:24 ('The sea')",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Falling off the map with an ink burst in mid-air looks wrong and confuses the cause of death."
+  },
+  {
+   "id": "VFX-16",
+   "kind": "polish",
+   "title": "Killer's camera not kept clear of point-blank death goo",
+   "detail": "CameraSafe (keep goo off the lens) is only on for the VICTIM (FXController:707, 717). The goo strings reach ~10 studs (death-vfx D3), so shotgun or melee kills at 1-3 studs can throw goo across the killer's view just when they need to see the next enemy. Turn on CameraSafe (or thin the strands) whenever the burst is within ~6 studs of the camera. This is a guess and needs checking in a playtest.",
+   "evidence": "FXController:705-718; memory death-vfx-plan (D3 ~10 studs, D5 camera-safe for own death only); MeleeConfig:46 (Range 2.6)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Losing sight right after a kill makes the next fight feel unfair."
+  },
+  {
+   "id": "VFX-17",
+   "kind": "fix",
+   "title": "Three pack textures by other creators have no fallback",
+   "detail": "The swirl ring (125371106485273, purpl3_dev), the specks (13332328212, PrimeVoxel) and the teardrops (8271975883, Yuruzuu) are used by nearly every effect, but Fallbacks only covers the splat flipbook and the glowspark. Two pack images from other creators already failed in the group game ('no permission'). Re-upload these three originals to the game's account, as was done for the other two.",
+   "evidence": "ShotVfxConfig:95-102 (texture ids + authors), 674-688 (Fallbacks for 2 only); memory shot-vfx (two pack textures failed with 'no permission')",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "If Roblox permissions change, swirls, specks and teardrops vanish from every impact at once with no error."
+  },
+  {
+   "id": "VFX-18",
+   "kind": "fix",
+   "title": "Stray unanchored import models sit in Workspace",
+   "detail": "Edit-mode Workspace holds KoiCrate (3 parts), Ivory_Squid_Rigged (315 descendants), Ivory_Arsenal_Library (14 parts) and InkBackpack (4 parts), all unanchored and visible, plus a default SpawnLocation, at roughly x 130-270, z 830-870. That is inside TidewaterPlaza's 2048-stud bounds (centre 0,13,0), so they replicate and fall in every server, as the VFX pack did before it was moved. Move them to ServerStorage. Not strictly VFX, but found in this audit.",
+   "evidence": "execute_luau inspection of Workspace children (unanchored=3/3/14/4) and ServerStorage.Maps.TidewaterPlaza bounding box; memory shot-vfx (pack 'unanchored parts fell in every playtest')",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Random falling guns or crates seen from the map edge look broken and waste physics on phones."
+  },
+  {
+   "id": "VFX-19",
+   "kind": "add",
+   "title": "Diagnostics can't tie tester FPS to device or VFX tier",
+   "detail": "ReportClientDiagnostics sends Fps, Ping and the GraphicsQuality SETTING (usually 'Auto'). It does not send the resolved FX tier, the device class (touch / gamepad / desktop) or the VFX load (ShotVfx Goo / Blobs / Banks). Add those fields so the team can see from tester data whether phones need a lower tier.",
+   "evidence": "StarterPlayer.StarterPlayerScripts.Client.Controllers.DiagnosticsController:56-70; AnalyticsService:19, 59",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers won't say 'low FPS on the death goo'. The telemetry needs to say it for them."
+  }
+ ],
+ "assets": [
+  {
+   "type": "VFX",
+   "name": "Ink shot trail + head + drips",
+   "trigger": "Every ink round (local predicted and remote ShotFired)",
+   "look_or_sound": "Glossy ink blob with the pack's tapered TrailUno ribbon in paint-matched team ink, shedding small falling ink-mesh drips; near end hidden in first person",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ProjectileRenderer.ShotVfx:5-11; ShotVfxConfig.Trail:692-718"
+  },
+  {
+   "type": "VFX",
+   "name": "Surface impact splat",
+   "trigger": "Round hits floor/wall/ceiling",
+   "look_or_sound": "Flat splat flipbook on the surface + camera-facing splat + teardrops + 2-4 ink globs; wall/floor sound split",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ShotVfxConfig.Sets.Surface:649; FeedbackMap.splat:52-70"
+  },
+  {
+   "type": "VFX",
+   "name": "Body hit burst / confirmed hit sparks",
+   "trigger": "Any hit near camera (HitSplash) / my confirmed hit (HitSpark)",
+   "look_or_sound": "Swirl ring + small splat + glowing sparks + teardrops thrown back toward the shooter; enemy outline flashes solid red",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "FXConfig:441-455; FXController:871-910, 1285-1308; TeamOutline"
+  },
+  {
+   "type": "VFX",
+   "name": "Headshot crit spark",
+   "trigger": "CombatFeedback Zone == 'Head'",
+   "look_or_sound": "Brighter white-cored spark star + tiny ink crown at the head, slightly bigger than the body spark",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "FXController:1285-1308 ignores Zone"
+  },
+  {
+   "type": "VFX",
+   "name": "Immune / blocked spark",
+   "trigger": "Hit on spawn-protected / invulnerable / base-sheltered target",
+   "look_or_sound": "Grey sparks, no ink, shield-impact tick",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXConfig:457-463"
+  },
+  {
+   "type": "VFX",
+   "name": "Muzzle shot on barrel",
+   "trigger": "Every gun shot",
+   "look_or_sound": "Quick splat flash + teardrop spikes + swirl ring at the visible barrel tip, short streak along the shot, occasional drip",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ShotVfxConfig.MuzzleShot:792-833 (all 6 guns measured)"
+  },
+  {
+   "type": "VFX",
+   "name": "Sniper charge orb + laser sight + beam ribbon",
+   "trigger": "InkSniper charging / firing",
+   "look_or_sound": "Ink orb growing at the muzzle, ink laser line seen by enemies, fading dripping ribbon on fire",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ShotVfx Orb/Beam; ProjectileRenderer:SetLaser"
+  },
+  {
+   "type": "VFX",
+   "name": "Ink RPG rocket + fireball",
+   "trigger": "InkRPG shot / explosion",
+   "look_or_sound": "Ivory rocket with ink nose, flame/smoke trail; fireball of Roblox fire/smoke/sparks + white flash + pack ink burst",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "ProjectileRenderer:24-28, 227-239 (built-in fire textures); never seen live (vfx_audit)"
+  },
+  {
+   "type": "VFX",
+   "name": "Grenade throw/bounce/danger ring/explosion",
+   "trigger": "G throw, bounce, fuse, Exploded",
+   "look_or_sound": "Ivory grenade with ink band, ink carrier trail, bounce splats, filling danger ring + beeps, big pack splat + swirl + specks + mist + blur",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "BombVisuals; SubWeaponConfig:110-126; FXConfig:577-585"
+  },
+  {
+   "type": "VFX",
+   "name": "Tidal Slam launch / hang glow / fall streaks / danger ring",
+   "trigger": "SpecialEvent Activate/Rise/Hang/Slam",
+   "look_or_sound": "Launch splash + ripple; glowing ink gathering around the body and an armor shimmer while hanging; speed streaks while falling; ground danger ring at KillRadius/Radius",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "FXController:1476-1477 (sound only); SpecialVisuals:225"
+  },
+  {
+   "type": "VFX",
+   "name": "Tidal Slam shockwave",
+   "trigger": "SpecialEvent Impact",
+   "look_or_sound": "Flat pack swirl ring as wide as the blast + ring of ink globs + big impact splat",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "SpecialVisuals:225-241; SubSpecialController:490-494"
+  },
+  {
+   "type": "VFX",
+   "name": "Ink Tempest canister, cloud and rain",
+   "trigger": "SpecialEvent Throw/Cloud/CloudEnd",
+   "look_or_sound": "Ink-trailing canister, team-tinted puff cloud drifting, pack teardrop rain with small splats underneath, thunder + rain loop",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "SpecialVisuals:242-264 (cloud = ink-tinted Part puffs); never seen live (vfx_audit)"
+  },
+  {
+   "type": "VFX",
+   "name": "Squid form / dive / emerge splashes + wakes",
+   "trigger": "Form change, dive, emerge, ledge pop, swimming",
+   "look_or_sound": "Crown of 22 ink globs, pale swirl rings, bubble rings; wake rings/globs on floor ink, teardrops on walls; drips after emerging",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "FXConfig:487-560; FXController:1051-1279"
+  },
+  {
+   "type": "UI",
+   "name": "Swim speed lines + submerged tint",
+   "trigger": "Swimming fast in own ink / slide start",
+   "look_or_sound": "Ink-white streaks gathering at screen edges, slight ink tint + saturation",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXController.SpeedLines; ScreenFx SetSwim"
+  },
+  {
+   "type": "VFX",
+   "name": "Enemy-ink sizzle at feet",
+   "trigger": "Standing/moving in enemy ink (KidEnemyInk / SquidEnemyInk)",
+   "look_or_sound": "Small rising bubbles + sticky strands in the enemy's ink around the feet (~9/s), alongside the existing sizzle loop and border",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "FXController footstep audio only; INKWAVE fx.js:2159"
+  },
+  {
+   "type": "VFX",
+   "name": "Ink / dry footstep splashes",
+   "trigger": "Foot contact (puppet Footstep event)",
+   "look_or_sound": "Own ink: 2-4 tiny drops + ripple; dry: faint dust puff (High only)",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "FXController:1686-1720"
+  },
+  {
+   "type": "VFX",
+   "name": "Jump / land splashes",
+   "trigger": "Jump or land on ink",
+   "look_or_sound": "Teardrops + swirl ripple in the ink colour under the feet",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXConfig:561-573"
+  },
+  {
+   "type": "VFX",
+   "name": "Death goo burst + swell",
+   "trigger": "CombatantEliminated / puppet Burst",
+   "look_or_sound": "Body swells 0.1 s then pops: burst swirl + splat at the chest, ~12 goo strings with trailed heads in the killer's ink (1/3 victim ink), ripple on the floor/wall, mist; SplatBig",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "FXConfig:470-482; FXController:705-805"
+  },
+  {
+   "type": "VFX",
+   "name": "Water splash / plop",
+   "trigger": "Death by falling into the sea; rounds dropping into water",
+   "look_or_sound": "White water column + ring for a body, small plop for rounds",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "no handler; INKWAVE fxHooks.js:186, 510"
+  },
+  {
+   "type": "VFX",
+   "name": "Coin drop, ground splat, pickup",
+   "trigger": "My splat / assist (coins), Headshot/Dominating bonus fountain",
+   "look_or_sound": "Gold coin art bursting in arcs with trails, gold ground splats, fly-in pickup sparkles, rising-pitch coin sound",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXController.CoinDrop; FXConfig:620-641, 773-906"
+  },
+  {
+   "type": "VFX",
+   "name": "Respawn pop + screen respawn flash",
+   "trigger": "AnimationEvent Spawned after a death",
+   "look_or_sound": "Big swirl ripple, upward splash, shiny specks on the pad; brief brightness pop; Respawn chime; SplatWipe reveal (UI)",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXConfig:507-515; FXController:1121-1141; ScreenFx RespawnPop"
+  },
+  {
+   "type": "VFX",
+   "name": "Spawn-protection flash",
+   "trigger": "SpawnProtected attribute (1.6 s)",
+   "look_or_sound": "Puppet flashes at 6 Hz while protected",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "PuppetAnimator:749-753; CharacterVisualController:530-531"
+  },
+  {
+   "type": "VFX",
+   "name": "Special ready sparkle + glow trickle",
+   "trigger": "SpecialReady false->true; while ready",
+   "look_or_sound": "Specks + ripple on ready, one rising speck per trickle in the player's ink, chime",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXConfig:517-531; FXController:912-928, 1758-1768"
+  },
+  {
+   "type": "VFX",
+   "name": "Super Jump charge / marker / flight / landing",
+   "trigger": "SuperJumpEvent Charge/Launch/Land",
+   "look_or_sound": "Launch splash up + ripple, dotted teardrop arc + goo trail, ink-column landing marker with rising specks, big landing splat + glob ring",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "MapController.JumpMarkers; ShotVfxConfig.SuperJump/Fields:886-1103"
+  },
+  {
+   "type": "VFX",
+   "name": "Slide kick-up",
+   "trigger": "Slide start (C)",
+   "look_or_sound": "Ink kicked up at the feet + speed-line burst",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "FXController header:24-26 (SlideConfig.Fx)"
+  },
+  {
+   "type": "VFX",
+   "name": "Quick Melee smack + swing arc",
+   "trigger": "F melee swing / hit",
+   "look_or_sound": "Hit: small body splat + 5 globs (exists); swing: short ink arc ribbon across the gun's path (missing)",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "MeleeConfig:66-73"
+  },
+  {
+   "type": "SFX",
+   "name": "Quick Melee swing whoosh",
+   "trigger": "Melee swing start",
+   "look_or_sound": "Short gun-butt whoosh, lower and heavier than the roller flick",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "MeleeConfig:74-79 (Swing = 'RollerFlick')"
+  },
+  {
+   "type": "VFX",
+   "name": "Dry-fire sputter",
+   "trigger": "Trigger pulled with no ink",
+   "look_or_sound": "Grey teardrop sputter at the barrel + dry click",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXConfig:594-601; FXController:1557-1578"
+  },
+  {
+   "type": "Model",
+   "name": "CTF flag (pole + banner + base)",
+   "trigger": "CTF rounds: standing at home, carried, dropped",
+   "look_or_sound": "Client-rendered ink flag riding the carrier's back attachment, waving banner in the flag team's ink, glowing home pad",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "ObjectiveService.FlagVisual:3-7 (server placeholder parts)"
+  },
+  {
+   "type": "VFX",
+   "name": "Flag beacon + pickup/drop/return/capture bursts",
+   "trigger": "ObjectiveUpdated / Notify Banner FlagTaken/Dropped/Returned/Captured",
+   "look_or_sound": "Ink pillar over the flag/carrier seen through walls; pickup splash ring; drop splat; home return swirl; big capture burst + ripple at the base",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "FXController:1580-1596 (no flag hooks)"
+  },
+  {
+   "type": "VFX",
+   "name": "Base forcefield team tint + hit ripple",
+   "trigger": "Base panels always; a shot stopped by a panel",
+   "look_or_sound": "Panels tinted in their team's ink with the moving stripes; small ripple / grey spark where a round dies on them",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "BaseFieldConfig:112-122 (white ForceField)"
+  },
+  {
+   "type": "VFX",
+   "name": "Jump pad launch burst + idle shimmer",
+   "trigger": "Launch from a JumpBoost pad; pads idle",
+   "look_or_sound": "Upward geyser + swirl ripple on launch, soft rising specks above idle pads",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MovementController:627-647"
+  },
+  {
+   "type": "SFX",
+   "name": "Jump pad launch whoosh",
+   "trigger": "Jump pad launch",
+   "look_or_sound": "Rising airy whoosh + spring thump (reuse the Launch sample pitched up)",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MovementController:646 (only the normal Jumped event)"
+  },
+  {
+   "type": "UI",
+   "name": "Kill-confirm edge flash + FOV punch",
+   "trigger": "My splat",
+   "look_or_sound": "Screen edges flash in my ink for ~0.5 s, quick FOV kick, kill pop sound",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ScreenFx.KillFlash; FXController:768-774"
+  },
+  {
+   "type": "UI",
+   "name": "Multi-kill escalation",
+   "trigger": "Double/Triple/Quad Splat chain",
+   "look_or_sound": "Edge flash grows thicker / longer with the chain, slightly bigger punch (HUD banner already exists)",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "KillFeats HUD only; FXController:768-774 identical per kill"
+  },
+  {
+   "type": "UI",
+   "name": "Hurt pulse, incoming-shot indicator, hit goo border, low-health edge",
+   "trigger": "DamageTaken / low HP",
+   "look_or_sound": "Contrast pulse + shake on heavy hits, directional indicator, enemy-ink goo at the screen edge, pulsing low-health edge below 30 %",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "ScreenFx.HurtPulse; GameplayHUDScreen.Screen.IncomingShot / EnemyInkBorder / Overlays.LowHealthEdge"
+  },
+  {
+   "type": "VFX",
+   "name": "Hurt drips on damaged characters",
+   "trigger": "Any combatant below ~90 % HP",
+   "look_or_sound": "Occasional drops of the attacker's ink running off the body, faster as HP drops",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "no HurtDrip in code; INKWAVE fxHooks.js:386-396"
+  },
+  {
+   "type": "VFX",
+   "name": "Team outlines",
+   "trigger": "Live round",
+   "look_or_sound": "Red outline on enemies in view, green outline on hidden teammates, colour-blind palette option",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "CharacterVisualController.TeamOutline:1-26"
+  },
+  {
+   "type": "VFX",
+   "name": "Match win ink celebration",
+   "trigger": "TimesUp / Results for the winning team",
+   "look_or_sound": "Burst of the winning team's ink confetti / splats over their base or across the screen before the MVP show",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "FXController:1598-1620 (only coin collection at Ended)"
+  },
+  {
+   "type": "UI",
+   "name": "GO pop",
+   "trigger": "Notify Callout Go",
+   "look_or_sound": "Saturation pop + FOV punch with the horn",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXController:1591-1595"
+  }
+ ],
+ "questions": [
+  "Tidal Slam telegraph: should enemies get a loud warning (danger ring on the ground + armor glow on the slammer for the whole special), or only a subtle glow? It decides how fair the 360-damage slam feels.",
+  "Team outlines are fixed red (enemy) / green (hidden ally) on every palette. Keep that, switch to the enemy's ink colour, or drop the AquaCherry and BubblegumMint palettes for the test?",
+  "Should phones (touch-only, 'Auto' graphics) default to the Low VFX tier, and can an automatic FPS-based downgrade change the VFX tier mid-match?",
+  "CTF flag: do you want to design the flag model and beacon (Figma/Blender), or should we build an ink-look flag + pillar from the existing VFX pack? Should a carried flag be visible through walls to everyone?",
+  "Headshots, multi-kills and the match win: add world/screen VFX for them, or keep them HUD-only? You have been trimming added slime from the HUD.",
+  "Reduce Motion is ignored game-wide. Should testers get a 'screen effects' toggle (shake / flashes / speed lines) for comfort, separate from the Camera Shake slider?",
+  "Can the stray imported models in Workspace (KoiCrate, Ivory_Squid_Rigged, Ivory_Arsenal_Library, InkBackpack, SpawnLocation) be moved to ServerStorage or deleted?",
+  "Will testers ever play in first person? It is Studio-only today, and that decides whether muzzle globs and point-blank death goo near the camera need extra tuning."
+ ]
+}

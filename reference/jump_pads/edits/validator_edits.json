@@ -1,0 +1,38 @@
+[
+ {
+  "old_string": "\tOwner: Chat 03 (ink and wall-swim rules, latency fix: Chat 06).\n]]",
+  "new_string": "\tLaunches (jump pads 2026-10-09): GrantLaunch(id, rise, speed, seconds, now) sanctions a launch the\n\tservice saw start on a jump pad (Shared/Movement/JumpPads). Until it lands back at the pad's height\n\t(+ slack) the rise limit and the vertical teleport budget use the take-off speed `rise` when larger,\n\t`speed` (the pad's horizontal push) is added to the speed envelope, and Flight is not judged. The other\n\tchecks still run. Reset ends it. IsLaunching(id, now).\n\tOwner: Chat 03 (ink and wall-swim rules, latency fix: Chat 06).\n]]"
+ },
+ {
+  "old_string": "\tExempt: { [string]: boolean }, -- (admin panel 2026-10-08) exemption reasons (SetExempt); empty = checked\n}",
+  "new_string": "\tExempt: { [string]: boolean }, -- (admin panel 2026-10-08) exemption reasons (SetExempt); empty = checked\n\tLaunchUntil: number, -- (jump pads 2026-10-09) a sanctioned launch (GrantLaunch) is in the air until then\n\tLaunchRise: number, -- ... its take-off speed (studs/s up)\n\tLaunchSpeed: number, -- ... its horizontal push (studs/s), added to the speed envelope\n}"
+ },
+ {
+  "old_string": "\t\t\tExempt = {},\n\t\t}\n\t\tself._tracks[id] = track",
+  "new_string": "\t\t\tExempt = {},\n\t\t\tLaunchUntil = -math.huge,\n\t\t\tLaunchRise = 0,\n\t\t\tLaunchSpeed = 0,\n\t\t}\n\t\tself._tracks[id] = track"
+ },
+ {
+  "old_string": "\ttrack.Correction = nil -- a new life / a server teleport starts from a server-chosen position\n",
+  "new_string": "\ttrack.Correction = nil -- a new life / a server teleport starts from a server-chosen position\n\ttrack.LaunchUntil = -math.huge -- (jump pads) a new life / a server teleport is not in a launch\n"
+ },
+ {
+  "old_string": "--[[\n\t(Admin panel 2026-10-08, CONTRACT \u00a76) Turns one exemption reason on or off.",
+  "new_string": "--[[\n\t(Jump pads 2026-10-09) Sanctions a launch the service saw start on a jump pad: until `now + seconds`\n\tthe rise limit and the vertical teleport budget use `rise` (the take-off speed, studs/s) when larger,\n\t`speed` (the pad's horizontal push) is added to the speed envelope, and the flight check is off (the\n\tarc stays far above the ground for longer than HoverTime). A launch granted while another one is in\n\tthe air keeps the larger values. Invalid numbers are ignored.\n]]\nfunction MovementValidator.GrantLaunch(self: Validator, id: CombatantId, rise: number, speed: number, seconds: number, now: number)\n\tif not (rise >= 0 and rise < math.huge and speed >= 0 and speed < math.huge and seconds > 0 and seconds < math.huge) then\n\t\treturn\n\tend\n\tlocal track = self:_track(id, now)\n\tlocal active = now < track.LaunchUntil\n\ttrack.LaunchRise = if active then math.max(track.LaunchRise, rise) else rise\n\ttrack.LaunchSpeed = if active then math.max(track.LaunchSpeed, speed) else speed\n\ttrack.LaunchUntil = math.max(track.LaunchUntil, now + seconds)\n\ttrack.AirSince = nil\nend\n\n-- (Jump pads 2026-10-09) Whether a sanctioned launch (GrantLaunch) is still in the air.\nfunction MovementValidator.IsLaunching(self: Validator, id: CombatantId, now: number): boolean\n\tlocal track = self._tracks[id]\n\treturn track ~= nil and now < track.LaunchUntil\nend\n\n-- (Jump pads 2026-10-09) The upward speed the checks allow right now: MaxRiseSpeed, or a launch's take-off.\nlocal function riseCap(track: Track, now: number): number\n\tif now < track.LaunchUntil then\n\t\treturn math.max(V.MaxRiseSpeed, track.LaunchRise)\n\tend\n\treturn V.MaxRiseSpeed\nend\n\n--[[\n\t(Admin panel 2026-10-08, CONTRACT \u00a76) Turns one exemption reason on or off."
+ },
+ {
+  "old_string": "\tif CharacterState.GetInfo(track.State).Speed == \"Air\" and now <= track.AirCarryUntil then\n\t\tallowed = math.max(allowed, track.AirCarry)\n\tend\n\treturn allowed",
+  "new_string": "\tif CharacterState.GetInfo(track.State).Speed == \"Air\" and now <= track.AirCarryUntil then\n\t\tallowed = math.max(allowed, track.AirCarry)\n\tend\n\t-- (Jump pads 2026-10-09) a launch's horizontal push comes on top of the run momentum.\n\tif now < track.LaunchUntil then\n\t\tallowed += track.LaunchSpeed\n\tend\n\treturn allowed"
+ },
+ {
+  "old_string": "\tlocal upBudget = V.MaxRiseSpeed * V.SpeedTolerance * elapsed + V.TeleportSlack",
+  "new_string": "\tlocal upBudget = riseCap(track, now) * V.SpeedTolerance * elapsed + V.TeleportSlack -- (jump pads) launches"
+ },
+ {
+  "old_string": "\t\t\tif rise > V.MaxRiseSpeed * V.SpeedTolerance + V.SpeedSlack and now >= track.NextSpeedReport then",
+  "new_string": "\t\t\tif rise > riseCap(track, now) * V.SpeedTolerance + V.SpeedSlack and now >= track.NextSpeedReport then"
+ },
+ {
+  "old_string": "\telseif not sample.Grounded and sample.Height > V.HoverMinHeight and profile ~= \"WallSwim\" then",
+  "new_string": "\telseif not sample.Grounded and sample.Height > V.HoverMinHeight and profile ~= \"WallSwim\" and now >= track.LaunchUntil then\n\t\t-- (jump pads 2026-10-09: a sanctioned launch is not judged; its hover clock starts after it)"
+ }
+]

@@ -1,0 +1,73 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Models.LobbyLeave
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Models.LobbyLeave
+@@ -19,12 +19,8 @@
+ 		model:Step(now)                                 -- every frame: timeouts
+ 		model:Reset()                                   -- the row went away (HUD hidden, a new match); keeps the budget
+ 		LobbyLeave.label(model) -> (text, tone)         -- tone "Idle" | "Busy" | "Refused"
+ ]]
+-
+-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-
+-local Remotes = require(ReplicatedStorage.Shared.Networking.Remotes)
+ 
+ local QuitModel = require(script.Parent.Parent.Parent.Menus.Model.QuitModel)
+ 
+ export type Stage = "Idle" | "Sending" | "Left" | "Refused"
+@@ -48,32 +44,23 @@
+ 
+ LobbyLeave.RefusedHold = 2 -- seconds a refusal stays on the row
+ LobbyLeave.Timeout = QuitModel.Timeout
+ 
+--- (2026-10-11) A copy of the server's token bucket for RequestLeaveMatch (Net's RateLimiter per player: Burst requests,
+--- refilling PerSecond): the row spends from it so it never sends a request the server would drop unanswered.
+--- Margin: seconds of refill kept in hand for the trip to the server (a later request may arrive sooner).
+-local definition = (Remotes :: any).RequestLeaveMatch
+-local limit = if definition ~= nil then definition.RateLimit else nil
+-LobbyLeave.Burst = if limit ~= nil then limit.Burst :: number else 2
+-LobbyLeave.PerSecond = if limit ~= nil then limit.PerSecond :: number else 0.2
+-LobbyLeave.Margin = 0.25
++-- (2026-10-11) The row spends from a copy of the server's token bucket for RequestLeaveMatch (Net's RateLimiter per
++-- player: Burst requests, refilling PerSecond), so it never sends a request the server would drop unanswered; Margin:
++-- seconds of refill kept in hand for the trip. (2026-11-13, audit client_ui_hud#36) ONE copy of that budget's numbers
++-- and rules: QuitModel's (read from the Remotes declaration; budgetAt / trySpend / refund), as the Settings LOBBY
++-- button uses them. These are its numbers.
++LobbyLeave.Burst = QuitModel.Burst
++LobbyLeave.PerSecond = QuitModel.PerSecond
++LobbyLeave.Margin = QuitModel.RateMargin
+ 
+ local IDLE_TEXT = "Lobby"
+ 
+ local function refuse(self: Model, reason: string, now: number)
+ 	self.Stage = "Refused"
+ 	self.Reason = reason
+ 	self.Until = now + LobbyLeave.RefusedHold
+-end
+-
+--- The rate budget at `now` (refilled since TokensAt, never above Burst).
+-local function tokensAt(self: Model, now: number): number
+-	local at = self.TokensAt
+-	if at == nil then
+-		return LobbyLeave.Burst
+-	end
+-	return math.min(LobbyLeave.Burst, self.Tokens + math.max(0, now - at) * LobbyLeave.PerSecond)
+ end
+ 
+ -- (2026-10-11, user request: one press leaves) Sends at once: no confirm step.
+ local function press(self: Model, now: number, matchId: any, phase: string?): { MatchId: string }?
+@@ -85,15 +72,12 @@
+ 	if request == nil then
+ 		refuse(self, "NoMatch", now)
+ 		return nil
+ 	end
+-	local tokens = tokensAt(self, now)
+-	if tokens + 1e-9 < 1 + LobbyLeave.Margin * LobbyLeave.PerSecond then
++	if not QuitModel.trySpend(self, now) then -- (2026-11-13, audit client_ui_hud#36) QuitModel's bucket rules
+ 		refuse(self, "RateLimited", now) -- the server would drop it unanswered
+ 		return nil
+ 	end
+-	self.Tokens = tokens - 1
+-	self.TokensAt = now
+ 	self.Stage = "Sending"
+ 	self.Until = now + LobbyLeave.Timeout
+ 	self.MatchId = request.MatchId
+ 	self.Reason = nil

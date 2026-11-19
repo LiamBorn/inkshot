@@ -1,0 +1,12 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Kit
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Kit
+@@ -671,8 +671,9 @@
+ 		Refresh = function(self: Button)
+ 			paint(self)
+ 		end,
+ 		Destroy = function(self: Button)
++			Kit.bindActivate(self.Root, nil) -- (2026-11-12, audit client_ui_hud#38) Kit.activate's entry holds this root: drop it
+ 			self.Root:Destroy()
+ 		end,
+ 		_hover = false,
+ 		_selected = false,

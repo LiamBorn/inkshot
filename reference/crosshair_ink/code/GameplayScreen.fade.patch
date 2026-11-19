@@ -1,0 +1,93 @@
+--- code/new/GameplayScreen.lua	2026-10-07 22:22:10
++++ code/v2/GameplayScreen.lua	2026-10-07 22:33:50
+@@ -220,6 +220,7 @@
+ 		_tankLast: number?, -- the last level read (ammo, or ink without a magazine)
+ 		_tankSlot: number?,
+ 		_tankShow: number, -- 0 hidden .. 1 shown
++		_tankLooks: { { Object: Instance, Property: string, Base: number } }, -- (2026-10-07) faded together
+ 		_ammo: GuiObject?,
+ 		_reloadBar: Frame?,
+ 		_reloadFill: Frame?,
+@@ -266,6 +267,8 @@
+ GameplayScreen.ScoreBump = 1.1
+ GameplayScreen.ScoreBumpTime = 0.19
+ GameplayScreen.__index = GameplayScreen
++local TANK_FADE_IN = 0.18 -- (2026-10-07) seconds
++local TANK_FADE_OUT = 0.45
+ GameplayScreen.TankIdle = 2 -- (2026-10-07, user request) seconds after the last shot or reload the gauge stays up
+ 
+ export type GameplayScreen = typeof(setmetatable({} :: Fields, GameplayScreen))
+@@ -612,6 +615,7 @@
+ 		_tankLast = nil,
+ 		_tankSlot = nil,
+ 		_tankShow = 0,
++		_tankLooks = {},
+ 		_ammo = nil,
+ 		_reloadBar = nil,
+ 		_reloadFill = nil,
+@@ -752,6 +756,17 @@
+ 		if tank ~= nil and tank:IsA("GuiObject") then
+ 			self._tank = tank
+ 			tank.Visible = false -- (2026-10-07) shown while the gun is used
++			-- (2026-10-07, user request) it fades in and out: every transparency of the gauge, from its designed value
++			for _, part in { tank :: Instance, table.unpack(tank:GetDescendants()) } do
++				if part:IsA("GuiObject") then
++					table.insert(self._tankLooks, { Object = part, Property = "BackgroundTransparency", Base = part.BackgroundTransparency })
++					if part:IsA("ImageLabel") or part:IsA("ImageButton") then
++						table.insert(self._tankLooks, { Object = part, Property = "ImageTransparency", Base = (part :: any).ImageTransparency })
++					end
++				elseif part:IsA("UIStroke") then
++					table.insert(self._tankLooks, { Object = part, Property = "Transparency", Base = part.Transparency })
++				end
++			end
+ 		end
+ 	end
+ 	local crosshair = Ui.gui(root, "Crosshair")
+@@ -1318,31 +1333,37 @@
+ -- Crosshair, loadout, health
+ ------------------------------------------------------------------------------------------------
+ 
+--- (2026-10-07, user request) The gauge pops in when the gun is used and shrinks away TANK_IDLE seconds after the
+--- last shot or reload (UIScale + Visible: the screen transitions own the transparencies).
++-- (2026-10-07, user request) The gauge fades in when the gun is used and fades out TANK_IDLE seconds after the last
++-- shot or reload. The transparencies are written whenever they differ from the fade's, so a screen transition that
++-- restores the ones it recorded can't leave the gauge stuck half-faded.
+ function GameplayScreen._stepTank(self: GameplayScreen, frame: FrameInfo)
+ 	local tank = self._tank
+ 	if tank == nil then
+ 		return
+ 	end
+ 	local want = if frame.Now - self._tankUsedAt < GameplayScreen.TankIdle then 1 else 0
+-	local speed = if want > self._tankShow then 1 / 0.12 else 1 / 0.25
+ 	local show = self._tankShow
+ 	if show < want then
+-		show = math.min(want, show + frame.Dt * speed)
++		show = math.min(want, show + frame.Dt / TANK_FADE_IN)
+ 	elseif show > want then
+-		show = math.max(want, show - frame.Dt * speed)
++		show = math.max(want, show - frame.Dt / TANK_FADE_OUT)
+ 	end
+ 	self._tankShow = show
+-	local visible = show > 0.01
++	local visible = show > 0.001
+ 	if tank.Visible ~= visible then
+ 		tank.Visible = visible
+ 	end
+-	local scale = Ui.scaleOf(tank, "TankShow")
+-	local value = if want == 1 then 0.6 + 0.4 * show else show
+-	if math.abs(scale.Scale - value) > 1e-4 then
+-		scale.Scale = math.max(value, 0.001)
++	if not visible then
++		return
+ 	end
++	local alpha = show * show * (3 - 2 * show) -- smoothstep
++	for _, look in self._tankLooks do
++		local value = 1 - (1 - look.Base) * alpha
++		local object = look.Object :: any
++		if math.abs(object[look.Property] - value) > 1e-3 then
++			object[look.Property] = value
++		end
++	end
+ end
+ 
+ function GameplayScreen._stepCrosshair(self: GameplayScreen, frame: FrameInfo, entry: Combatant?)

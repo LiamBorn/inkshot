@@ -1,0 +1,58 @@
+[
+ {
+  "old_string": "\t      hidden, a tap on a card picks it\n",
+  "new_string": "\t      hidden, a tap on a card picks it\n\n\t(2026-11-07, user: \"change the current Weapon Frames, Names of the Weapons ... to match the new design\"; record\n\treference/weapons_frame_settings/build/CHANGES.md) GunSlots attribute CardLook = \"Frames\" draws the Figma \"Weapons Frame\n\t& Settings\" cards (1785:38): each face is Back (the tier's darker ring) + MainShadow + Main (the tier's colour) + Shade\n\t(dark to the bottom) + Texture (halftone), white pictures painted per tier (Cards.Frames.Tiers); the held face adds the\n\twhite Outline. Every motion above is unchanged (same parts: Square.Face / Held, Sheen, Flash, BandFill, Render, Title,\n\tBadge). Only the paint, the badge (the Figma's black plate inside the top-right corner, sized with the card; Badge.Plate\n\tflashes red from its own colour) and BandFill's place (a strip near the held card's bottom: there is no band) differ.\n\tNo CardLook (or \"Classic\"): the 2026-10-19 look, as before; the rollback template has none.\n"
+ },
+ {
+  "old_string": "local SHEEN_TIERS = { Epic = true, Legendary = true }\n-- the title and the badge in each face (design px of that face: cx, cy, w, h)",
+  "new_string": "local SHEEN_TIERS = { Epic = true, Legendary = true }\n-- (2026-11-07) the \"Frames\" look (Figma 1785:38): each tier's Back (RaritiesBackground) and Main (RaritiesMain) colours, as\n-- drawn; the badge's box in each face (centre x, centre y, width, height, in that face's size: 110 square, 120 held)\nCards.Frames = {\n\tTiers = {\n\t\tCommon = { Back = \"#4d4d4d\", Main = \"#e9e9e9\" },\n\t\tUncommon = { Back = \"#44be5a\", Main = \"#01f511\" },\n\t\tRare = { Back = \"#4467be\", Main = \"#0192f5\" },\n\t\tEpic = { Back = \"#7844be\", Main = \"#bc01f5\" },\n\t\tLegendary = { Back = \"#c58c3c\", Main = \"#f58f01\" },\n\t},\n\tBadgeSquare = { 97.5 / 110, 12.7 / 110, 19 / 110, 19.4 / 110 },\n\tBadgeHeld = { 106.4 / 120, 14.4 / 120, 21.4 / 120, 22.5 / 120 },\n}\n-- the look a GunSlots asks for: \"Frames\", else \"Classic\"\nfunction Cards.lookOf(root: Instance?): string\n\treturn if root ~= nil and root:GetAttribute(\"CardLook\") == \"Frames\" then \"Frames\" else \"Classic\"\nend\n-- the title and the badge in each face (design px of that face: cx, cy, w, h)"
+ },
+ {
+  "old_string": "\tGloss: ImageLabel?,\n\tSize: number,",
+  "new_string": "\tGloss: ImageLabel?,\n\tGlossRest: Color3, -- (2026-11-07) the badge picture's own colour, flashed toward red on a refusal\n\tLook: string, -- (2026-11-07) \"Classic\" / \"Frames\"\n\tSize: number,"
+ },
+ {
+  "old_string": "\t_root: GuiObject,\n\t_home: UDim2,",
+  "new_string": "\t_root: GuiObject,\n\t_look: string, -- (2026-11-07) \"Classic\" / \"Frames\"\n\t_home: UDim2,"
+ },
+ {
+  "old_string": "\nlocal function bindCard(button: GuiButton, index: number): Card?\n\tlocal square = button:FindFirstChild(\"Square\") :: GuiObject?",
+  "new_string": "\nlocal function bindCard(button: GuiButton, index: number, look: string): Card?\n\tlocal square = button:FindFirstChild(\"Square\") :: GuiObject?"
+ },
+ {
+  "old_string": "\tlocal bandFill = find(held, \"BandFill\") :: ImageLabel?\n\tlocal card: Card = {",
+  "new_string": "\tlocal bandFill = find(held, \"BandFill\") :: ImageLabel?\n\t-- (2026-11-07) the Frames badge picture is Badge.Plate (black); the classic one Badge.Gloss (white)\n\tlocal gloss = (find(badge, \"Gloss\") or find(badge, \"Plate\")) :: ImageLabel?\n\tlocal paint: { [string]: Instance? } = if look == \"Frames\"\n\t\tthen {\n\t\t\tSqBack = find(face, \"Back\"),\n\t\t\tSqMain = find(face, \"Main\"),\n\t\t\tHeldBack = find(held, \"Back\"),\n\t\t\tHeldMain = find(held, \"Main\"),\n\t\t}\n\t\telse {\n\t\t\tSqLight = grad(face),\n\t\t\tSqBottom = grad(find(face, \"Bottom\")),\n\t\t\tSqPattern = grad(find(face, \"Pattern\")),\n\t\t\tSqBand = find(face, \"Band\"),\n\t\t\tHeldLight = grad(find(held, \"Fill\")),\n\t\t\tHeldBottom = grad(find(held, \"Bottom\")),\n\t\t\tHeldPattern = grad(find(held, \"Pattern\")),\n\t\t\tHeldBand = find(held, \"Band\"),\n\t\t}\n\tlocal card: Card = {"
+ },
+ {
+  "old_string": "\t\tHeldFade = fadeList(held, { Sheen = true, Flash = true, BandFill = true }),\n\t\tPaint = {\n\t\t\tSqLight = grad(face),\n\t\t\tSqBottom = grad(find(face, \"Bottom\")),\n\t\t\tSqPattern = grad(find(face, \"Pattern\")),\n\t\t\tSqBand = find(face, \"Band\"),\n\t\t\tHeldLight = grad(find(held, \"Fill\")),\n\t\t\tHeldBottom = grad(find(held, \"Bottom\")),\n\t\t\tHeldPattern = grad(find(held, \"Pattern\")),\n\t\t\tHeldBand = find(held, \"Band\"),\n\t\t},\n\t\tSqSheen = sqSheen,",
+  "new_string": "\t\tHeldFade = fadeList(held, { Sheen = true, Flash = true, BandFill = true }),\n\t\tPaint = paint,\n\t\tSqSheen = sqSheen,"
+ },
+ {
+  "old_string": "\t\tKey = find(badge, \"Key\") :: TextLabel?,\n\t\tGloss = find(badge, \"Gloss\") :: ImageLabel?,\n\t\tSize = Cards.Idle,",
+  "new_string": "\t\tKey = find(badge, \"Key\") :: TextLabel?,\n\t\tGloss = gloss,\n\t\tGlossRest = if gloss ~= nil then gloss.ImageColor3 else WHITE,\n\t\tLook = look,\n\t\tSize = Cards.Idle,"
+ },
+ {
+  "old_string": "\tlocal cards: { Card } = {}\n\tfor index = 1, 3 do",
+  "new_string": "\tlocal cards: { Card } = {}\n\tlocal look = Cards.lookOf(root)\n\tfor index = 1, 3 do"
+ },
+ {
+  "old_string": "\t\tend\n\t\tlocal card = bindCard(button, index)\n\t\tif card == nil then",
+  "new_string": "\t\tend\n\t\tlocal card = bindCard(button, index, look)\n\t\tif card == nil then"
+ },
+ {
+  "old_string": "\t\t_root = root,\n\t\t_home = root.Position,",
+  "new_string": "\t\t_root = root,\n\t\t_look = look,\n\t\t_home = root.Position,"
+ },
+ {
+  "old_string": "\tcard.Tier = tier\n\tlocal p = Cards.paint(tier)\n\tlocal P = card.Paint\n\tfor _, key in { \"SqLight\", \"HeldLight\" } do",
+  "new_string": "\tcard.Tier = tier\n\tlocal P = card.Paint\n\tif card.Look == \"Frames\" then\n\t\t-- (2026-11-07) the white Back / Main pictures of both faces in the tier's colours; the (hidden) title outline in Back's\n\t\tlocal F = Cards.Frames.Tiers[tier] or Cards.Frames.Tiers.Common\n\t\tlocal back, main = Color3.fromHex(F.Back), Color3.fromHex(F.Main)\n\t\tfor key, color in { SqBack = back, HeldBack = back, SqMain = main, HeldMain = main } :: { [string]: Color3 } do\n\t\t\tlocal image = P[key]\n\t\t\tif image ~= nil and image:IsA(\"ImageLabel\") then\n\t\t\t\timage.ImageColor3 = color\n\t\t\tend\n\t\tend\n\t\tfor _, label in card.TitleLabels do\n\t\t\tif label.Name == \"Shadow\" then\n\t\t\t\tlabel.TextColor3 = back\n\t\t\tend\n\t\t\tlocal stroke = label:FindFirstChildOfClass(\"UIStroke\")\n\t\t\tif stroke ~= nil then\n\t\t\t\tstroke.Color = back\n\t\t\tend\n\t\tend\n\t\treturn\n\tend\n\tlocal p = Cards.paint(tier)\n\tfor _, key in { \"SqLight\", \"HeldLight\" } do"
+ },
+ {
+  "old_string": "\t\t\tsetScale(card.BadgePose, bs)\n\t\t\tlocal bx = lerp(SQ_BADGE[1] / 100, HELD_BADGE[1] / 125, a)\n\t\t\tlocal by = lerp(SQ_BADGE[2] / 100, HELD_BADGE[2] / 125, a) + sink / w\n\t\t\tsetPos(badge, bx, by)\n\t\t\tsetSize(badge, BADGE_PX / w, BADGE_PX * math.max(bflip, 0.02) / w)\n\t\t\tif card.Gloss ~= nil then\n\t\t\t\tlocal k = if rf > 0 and rf < Cards.FlashLength then 0.8 * (1 - rf / Cards.FlashLength) else 0\n\t\t\t\tlocal c = WHITE:Lerp(RED, k)\n\t\t\t\tif card.Gloss.ImageColor3 ~= c then",
+  "new_string": "\t\t\tsetScale(card.BadgePose, bs)\n\t\t\tif card.Look == \"Frames\" then\n\t\t\t\t-- (2026-11-07) inside the face's top-right corner, its size a share of the card's (Figma 19 of 110 / 21.4 of 120)\n\t\t\t\tlocal sq, hd = Cards.Frames.BadgeSquare, Cards.Frames.BadgeHeld\n\t\t\t\tsetPos(badge, lerp(sq[1], hd[1], a), lerp(sq[2], hd[2], a) + sink / w)\n\t\t\t\tsetSize(badge, lerp(sq[3], hd[3], a), lerp(sq[4], hd[4], a) * math.max(bflip, 0.02))\n\t\t\telse\n\t\t\t\tlocal bx = lerp(SQ_BADGE[1] / 100, HELD_BADGE[1] / 125, a)\n\t\t\t\tlocal by = lerp(SQ_BADGE[2] / 100, HELD_BADGE[2] / 125, a) + sink / w\n\t\t\t\tsetPos(badge, bx, by)\n\t\t\t\tsetSize(badge, BADGE_PX / w, BADGE_PX * math.max(bflip, 0.02) / w)\n\t\t\tend\n\t\t\tif card.Gloss ~= nil then\n\t\t\t\tlocal k = if rf > 0 and rf < Cards.FlashLength then 0.8 * (1 - rf / Cards.FlashLength) else 0\n\t\t\t\tlocal c = card.GlossRest:Lerp(RED, k)\n\t\t\t\tif card.Gloss.ImageColor3 ~= c then"
+ },
+ {
+  "old_string": "\t\tStyle = \"Cards\",\n\t\tHeld = held,",
+  "new_string": "\t\tStyle = \"Cards\",\n\t\tLook = self._look, -- (2026-11-07)\n\t\tHeld = held,"
+ }
+]

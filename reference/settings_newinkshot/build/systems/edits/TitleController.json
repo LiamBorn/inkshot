@@ -1,0 +1,22 @@
+[
+ {
+  "old_string": "\tNothing yields in require, Init or Start; requiring has no side effects.\n]]",
+  "new_string": "\t(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's SHOW NAMETAGS off: no titles\n\tover other players' heads (OverheadTitles and LobbyTitle's Unnamed; SettingsController.Readers), within a refresh.\n\tNothing yields in require, Init or Start; requiring has no side effects.\n]]"
+ },
+ {
+  "old_string": "local TitleMount = require(script.TitleMount)\n",
+  "new_string": "local TitleMount = require(script.TitleMount)\n-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:\n-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)\nlocal SettingsReaders: any = (function(): any\n\tlocal controllers = script:FindFirstAncestor(\"Controllers\")\n\tlocal holder = if controllers ~= nil then controllers:FindFirstChild(\"SettingsController\") else nil\n\tlocal module = if holder ~= nil then holder:FindFirstChild(\"Readers\") else nil\n\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\treturn nil\n\tend\n\tlocal ok, readers = pcall(require, module)\n\treturn if ok then readers else nil\nend)()\n"
+ },
+ {
+  "old_string": "\toverhead = OverheadTitles.new({\n",
+  "new_string": "\t-- (2026-11-18, NewInkShot Settings: SHOW NAMETAGS) the player turned names over heads off\n\tlocal function unnamed(): boolean\n\t\treturn SettingsReaders ~= nil and SettingsReaders.flag(\"ShowNametags\", true) == false\n\tend\n\toverhead = OverheadTitles.new({\n"
+ },
+ {
+  "old_string": "\t\tSuppressed = function(): boolean\n\t\t\treturn lobbyView() ~= nil\n\t\tend,\n",
+  "new_string": "\t\tSuppressed = function(): boolean\n\t\t\treturn lobbyView() ~= nil\n\t\tend,\n\t\tUnnamed = unnamed, -- (2026-11-18) SHOW NAMETAGS\n"
+ },
+ {
+  "old_string": "\t\tQuality = qualityLevel,\n\t})\n\tconnection = RunService.RenderStepped",
+  "new_string": "\t\tQuality = qualityLevel,\n\t\tUnnamed = unnamed, -- (2026-11-18) SHOW NAMETAGS: other walkers' titles\n\t})\n\tconnection = RunService.RenderStepped"
+ }
+]

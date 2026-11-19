@@ -1,0 +1,150 @@
+TESTS PASSED: 149 passed, 0 failed, 0 skipped (7385 ms) [filter: Settings]
+ok   Data/KeyBindsStorage > the remote > is a client request owned by DataService, limited like RequestSaveSettings, with a harmless name
+ok   Data/Migrations > v11 -> v12 (InkShot Settings: key rebinding) > adds an empty KeyBinds (nothing rebound) and keeps everything else
+ok   Data/Migrations > v11 -> v12 (InkShot Settings: key rebinding) > only adds what is missing (additive like v9 -> v10): a stored table is kept, anything else becomes empty
+ok   Data/Migrations > v11 -> v12 (InkShot Settings: key rebinding) > migrates a stored v11 profile on load into a valid v12 profile, without repairs
+ok   Data/Migrations > v11 -> v12 (InkShot Settings: key rebinding) > loads the golden v12 profile untouched: Reload on T, Squid without its spare, Score-Board on Caps Lock, no Lobby key
+ok   Data/Migrations > v11 -> v12 (InkShot Settings: key rebinding) > reconcile keeps the usable rows: repeats, reserved and unknown keys and rows dropped, rows equal to the defaults left out
+ok   Data/Migrations > v11 -> v12 (InkShot Settings: key rebinding) > validates KeyBinds strictly
+ok   Data/NetValidators > RequestSaveSettings schema > accepts full and partial settings, including out-of-range numbers (clamped later)
+ok   Data/NetValidators > RequestSaveSettings schema > rejects wrong types, non-finite numbers, unknown enums and unknown keys
+ok   Data/Settings > defaults > match the INKWAVE defaults and hold-to-swim
+ok   Data/Settings > sanitize > clamps numbers into their ranges
+ok   Data/Settings > sanitize > keeps current values for missing fields and ignores unknown keys
+ok   Data/Settings > sanitize > accepts a full valid payload unchanged
+ok   Data/Settings > sanitize > rejects wrong types, non-finite numbers and unknown enum values
+ok   Data/Settings > sanitize > never modifies the current settings table
+ok   Data/Settings > reconcile > repairs stored settings field by field
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > SettingsConfig has the 8 Crosshair fields; their defaults are today's crosshair (Dot 3, Bar 3, Length 8, white, stroke on at 0.2)
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > lookFrom: nil, {} and every default given are today's look (factors 1, LOOK.White, the 0.2 navy stroke)
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > lookFrom scales by value / default, clamps into the ranges and ignores junk
+ok   Hud/CrosshairSettings > CrosshairRig at the default settings draws today's crosshair > every class draws NewCrossHair at the design's spots and sizes in white; the charge ticks keep the default back layer (D23: the faint soft edge)
+ok   Hud/CrosshairSettings > CrosshairRig at the default settings draws today's crosshair > draws exactly the same parts with no settings, with every default applied, and with a source at its defaults
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Dot scales NewCrossHair's dot for every class (x value / 3); 0 hides it and leaves the rest
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Bar Thickness scales the sniper's and the rocket's charge ticks (x value / 3); 0 hides them; the ring, dot and lines stay
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Bar Length scales NewCrossHair's four lines for every class (x value / 8, about their spots); 0 hides them and leaves the ring and dot
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Red / Green / Blue colour NewCrossHair for every class; the hostile red still mixes in; the charge ticks fill in it over their dark back
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Stroke off hides the charge ticks' back layers (the sniper's and the rocket's); Stroke Transparency sets theirs
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > draws every class through its states at the extremes (all 0, all max) without errors
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > reads a source at once, follows its Changed for Crosshair keys only, and lets go on Destroy
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > binds no SettingsController in Edit mode (the defaults); Settings = false binds nothing
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > the switch: UseSettings = false on the Crosshair box keeps today's look; the place's module switch is on
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > draws NewCrossHair idle and centred in a detached frame (Rifle by default, no bloom / tilt / gauge / land)
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > Apply changes only the keys given; a source's Changed redraws by itself; Apply() re-reads the source
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > SetStyle on NewCrossHair moves the lines to each class's rest at once (no ease, no swing-in); unknown names fall back on the Rifle
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > Pop starts at x1.25 (tweening back to 1); Destroy twice is safe
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > sizes the crosshair at match size: the 200 px design box = 200 / 269.76 of the frame's height, without its UIScales
+ok   InputCamera/AimSettings > settings > has the three fields with the contract's ranges and today's defaults
+ok   InputCamera/AimSettings > settings > keeps the rollback switch on the module (AimSettingsEnabled)
+ok   InputCamera/AimSettings > maths > gives today's zoom at the defaults
+ok   InputCamera/AimSettings > maths > scales each gun's zoom kick (0 = no narrowing) and never its boom
+ok   InputCamera/AimSettings > maths > multiplies the FOV-matched look speed by the sensitivity
+ok   InputCamera/AimSettings > maths > reads clamped settings and falls back to the defaults on bad values
+ok   InputCamera/AimSettings > maths > ignores all three while the switch is off
+ok   InputCamera/AimSettings > client weapon (camera only) > scales the AK's zoom kick, not its boom or its accuracy
+ok   InputCamera/AimSettings > client weapon (camera only) > leaves a charging sniper's charge zoom alone at Aiming FOV Scale 0
+ok   InputCamera/AimSettings > Toggle Aim (InputProcessor) > off (the default): the right mouse button holds, as today
+ok   InputCamera/AimSettings > Toggle Aim (InputProcessor) > on: a right click latches Zoom and the next click releases it
+ok   InputCamera/AimSettings > Toggle Aim (InputProcessor) > on: the pad and touch still toggle, and a click toggles the same latch
+ok   InputCamera/AimSettings > Toggle Aim (InputProcessor) > on: Unlatch (a splat, a respawn, squid form), a menu, the map and ReleaseAll end a clicked zoom
+ok   InputCamera/AimSettings > Toggle Aim (InputProcessor) > switching it ends a clicked zoom; a button held from before ends as the hold it began as
+ok   InputCamera/AimSettings > Toggle Aim (InputProcessor) > on: every other mouse button and key still holds (Fire, Squid)
+ok   InputCamera/AimSettings > wiring > WeaponController scales the zoom kick and the look speed through AimSettings
+ok   InputCamera/AimSettings > wiring > InputController applies Toggle Aim live and on the switch
+ok   InputCamera/KeyBinds > key names > reserves Roblox's keys, K (Settings), the admin keys and movement
+ok   InputCamera/Settings > SettingsSchema > covers exactly the PlayerSettings contract
+ok   InputCamera/Settings > SettingsSchema > takes every default and range from the shared SettingsConfig
+ok   InputCamera/Settings > SettingsSchema > defaults to the INKWAVE settings
+ok   InputCamera/Settings > SettingsSchema > clamps numbers into their ranges
+ok   InputCamera/Settings > SettingsSchema > rejects unknown keys, read-only keys, wrong types, NaN, infinity and unknown options
+ok   InputCamera/Settings > SettingsController > Set clamps and fires Changed once with the stored value
+ok   InputCamera/Settings > SettingsController > Set and GetValue validate their inputs
+ok   InputCamera/Settings > SettingsController > Get returns a copy
+ok   InputCamera/Settings > SettingsController > ApplyProfileSettings applies valid fields, keeps the rest and fires per change
+ok   Inventory/InventoryController > InventoryController > after a walked show, doesn't come back over a pop-up on the lobby (the Equip frame, Settings)
+ok   Match/DummyMode > ends at the score limit taken from ctx.Settings
+ok   Match/MatchFollowups > MatchSettings.TeamSize roster cap > takes TeamSize x TeamCount combatants, humans first, one side each
+ok   Match/MatchFollowups > MatchSettings.TeamSize roster cap > keeps MaxPlayers without a TeamSize and ignores TeamSize in free-for-all
+ok   Match/MatchFollowups > MatchSettings.TeamSize roster cap > refuses a mid-match joiner once the teams are full
+ok   Match/MatchFollowups > MatchSettings.TeamSize roster cap > never lets TeamAssignments overfill a team
+ok   Match/MatchFollowups > MatchSettings.TeamSize roster cap > moves the extras when the team balancer overfills a side
+ok   Match/MatchFollowups > MatchSettings.TeamSize roster cap > balances a mid-match joiner against the roster only: a benched quitter does not count
+ok   Match/MatchFollowups > specials switch (MatchService:AreSpecialsEnabled) > follows MatchSettings.SpecialsEnabled over the mode's AllowSpecials; true outside a match
+ok   Match/ModeRegistry > ResolveSettings > fills every field from the definition and MatchConfig.Defaults
+ok   Match/ModeRegistry > ResolveSettings > applies overrides from the match settings
+ok   Match/ModeRegistry > ResolveSettings > takes the definition's weapon allow-list when the settings have none
+ok   Match/ModeRegistry > ResolveSettings > rejects invalid settings with clear messages
+ok   Match/ModeRegistry > ResolveSettings > accepts exactly BotConfig.DifficultyOrder as BotDifficulty; Match/QueueConfig share the list
+ok   Match/NoRewards > MatchSettings.NoRewards > resolves to a boolean (default false) and rejects other types
+ok   Match/NoRewards > MatchSettings.NoRewards > reaches the running match's settings
+ok   Menus/MenusSmoke > screens > settings has one row button per SettingsConfig field and edits the source
+ok   Menus/SettingsBinding > SettingsLayout > lists every SettingsConfig field exactly once (hidden state fields never)
+ok   Menus/SettingsBinding > SettingsLayout > only shows rows whose field exists (optional rows wait for their field)
+ok   Menus/SettingsBinding > SettingsLayout > groups controls, camera, audio, graphics and accessibility
+ok   Menus/SettingsBinding > SettingsLayout > takes kinds, ranges and defaults from SettingsConfig
+ok   Menus/SettingsBinding > SettingsLayout > does slider maths: fraction, snap, value at, nudge
+ok   Menus/SettingsBinding > SettingsLayout > formats values for display
+ok   Menus/SettingsBinding > SettingsLayout > cycles choices both ways with wrap-around
+ok   Menus/SettingsBinding > SettingsLayout > marks rows meant for another device
+ok   Menus/SettingsBinding > SettingsBinding > starts from the source's values
+ok   Menus/SettingsBinding > SettingsBinding > sends snapped, clamped values through source:Set
+ok   Menus/SettingsBinding > SettingsBinding > refuses wrong types and unknown keys without calling the source
+ok   Menus/SettingsBinding > SettingsBinding > toggles, cycles and nudges
+ok   Menus/SettingsBinding > SettingsBinding > follows source changes made elsewhere (e.g. PlayerDataSync)
+ok   Menus/SettingsBinding > SettingsBinding > resets a group to the SettingsConfig defaults
+ok   Menus/SettingsBinding > SettingsBinding > stops following the source after Destroy
+ok   Menus/SettingsDesigner > SettingsScreen template > is a registered designer screen with tabs per settings group, row slots, RESET and a close button
+ok   Menus/SettingsDesigner > SettingsDesigner > builds one row per settings option, all anchored at their centre
+ok   Menus/SettingsDesigner > SettingsDesigner > shows the Camera view row as 3RD PERSON / 1ST PERSON pills that switch the setting
+ok   Menus/SettingsDesigner > SettingsDesigner > edits sliders and toggles through the binding and paints them
+ok   Menus/SettingsDesigner > SettingsDesigner > switches tabs with the selected look, links the focus and resets the shown tab
+ok   Menus/SettingsDesigner > SettingsDesigner > marks rows for another device and binds a clone only once
+ok   Menus/SettingsDesigner > Settings facade > uses the classic screen where the designer screen is not bound (no local player here)
+ok   Menus/SettingsInkShot > template > binds the InkShot design and marks it bound
+ok   Menus/SettingsInkShot > template > keeps every part, runtime ones included, anchored at 0.5, 0.5
+ok   Menus/SettingsInkShot > template > refuses a template that misses a part (the facade falls back)
+ok   Menus/SettingsInkShot > GENERAL rows > lists the settings in the plan's order on keyboard + mouse in Studio
+ok   Menus/SettingsInkShot > GENERAL rows > hides Third Person Camera outside Studio (first person is Studio-only)
+ok   Menus/SettingsInkShot > GENERAL rows > on a controller: aim assist shows, toggle aim hides, Camera Sensitivity edits the controller speed
+ok   Menus/SettingsInkShot > GENERAL rows > re-flows when the device changes
+ok   Menus/SettingsInkShot > controls > sliders set the value from their track (ends = min / max)
+ok   Menus/SettingsInkShot > controls > keeps the knob inside the track at both ends
+ok   Menus/SettingsInkShot > controls > OFF / ON pick the value (Third Person Camera ON = third person)
+ok   Menus/SettingsInkShot > controls > Quality pills pick the graphics setting
+ok   Menus/SettingsInkShot > controls > left / right adjust the focused row
+ok   Menus/SettingsInkShot > resets > RESET puts the row in the info panel back to its default
+ok   Menus/SettingsInkShot > resets > RESET ALL asks SURE? first, then resets the tab and toasts once
+ok   Menus/SettingsInkShot > tabs > CROSSHAIR lists size, colour and stroke rows
+ok   Menus/SettingsInkShot > tabs > CONTROLS lists a key row per action, grouped
+ok   Menus/SettingsInkShot > tabs > CREDITS lists the team and the INKWAVE licence notice
+ok   Menus/SettingsInkShot > tabs > Q / E (HandleTab) wrap around the four tabs
+ok   Menus/SettingsInkShot > motion > opening drops the list down row by row
+ok   Menus/SettingsInkShot > motion > closing folds the list up and calls nothing but Back on the X
+ok   Menus/SettingsInkShot > no dead buttons > every button in the screen has a job
+ok   Menus/SettingsVisibility > SettingsLayout row visibility > lists Aim assist on a gamepad and on touch only, never for mouse and keyboard
+ok   Menus/SettingsVisibility > SettingsLayout row visibility > lists Camera view in Studio only (CameraConfig.FirstPerson.StudioOnly)
+ok   Menus/SettingsVisibility > SettingsLayout row visibility > keeps every other row on every device, in and out of Studio
+ok   Menus/SettingsVisibility > SettingsBinding.ResetGroup > resets only the rows the screen shows: a hidden row keeps its value
+ok   Menus/SettingsVisibility > SettingsDesigner (the live Figma panel) > hides Aim assist for mouse and keyboard and closes the gap; it comes back on a gamepad while open
+ok   Menus/SettingsVisibility > SettingsDesigner (the live Figma panel) > hides Camera view outside Studio: Field of view takes the first slot, focus and RESET follow
+ok   Menus/SettingsVisibility > SettingsDesigner (the live Figma panel) > hides a tab with no rows for the device and Q / E skip it
+ok   Menus/SettingsVisibility > SettingsClassic (the fallback panel) > hides the same rows and follows a device change
+ok   Modes/TurfWar/TurfWarDefinition > definition > registers in a ModeRegistry; MatchSettings may override the 180 s duration
+ok   Social/CustomLobbyCore > start > starts the match through MatchService:StartMatch with the lobby's MatchSettings
+ok   Social/MatchFormer > maps and settings > builds the MatchSettings for MatchService:StartMatch
+ok   Social/SettingsRules > defaults > start from QueueConfig.Custom.Defaults
+ok   Social/SettingsRules > defaults > fall back to an available mode and map
+ok   Social/SettingsRules > apply > applies a fully valid patch
+ok   Social/SettingsRules > apply > clamps and rounds the duration to 60..600 s
+ok   Social/SettingsRules > apply > clamps the score limit; zero or less means the mode default
+ok   Social/SettingsRules > apply > validates the mode and keeps a map that supports it
+ok   Social/SettingsRules > apply > rejects unknown maps and keeps the previous one
+ok   Social/SettingsRules > apply > requires real booleans and known enums
+ok   Social/SettingsRules > apply > validates weapon restrictions
+ok   Social/SettingsRules > apply > never takes team assignments or ranked from a client
+ok   Social/SettingsRules > apply > rejects non-table and oversized patches, flags unknown fields
+ok   Social/SettingsRules > copy, equality and storage > copies deeply and compares by value
+ok   Social/SettingsRules > copy, equality and storage > round-trips through a MemoryStore-safe form
+ok   Social/SettingsRules > copy, equality and storage > refuses malformed stored settings and drops bad team entries
+ok   Social/SettingsRules > copy, equality and storage > keeps TeamSize and NoRewards through the stored form and drops bad values
+ok   Social/SocialKit > schemas > RequestCustomLobbyAction with full MatchSettings

@@ -1,0 +1,210 @@
+--- GameplayScreen.before.lua	2026-10-08 08:45:53
++++ GameplayScreen.lua	2026-10-08 08:45:53
+@@ -9,9 +9,11 @@
+ 	                   the mode text under the mode name (upper case, yellow)
+ 	  Top.TopBar       the viewer's team left / the other right, the plates in the match palette's inks
+ 	                   (grey or white art coloured with UiFx.Gradient; the colour-blind remap rewrites those
+-	                   inks on this client), score pops (the whole box, 2026-10-05), the leader's glow; Timer m:ss (yellow in the last
++	                   inks on this client), score pops (the whole box, 2026-10-05), the leader's glow, a slow jelly
++	                   wiggle (2026-10-08) and a wiggle kick with each point; Timer m:ss (yellow in the last
+ 	                   minute, red pulses in the last ten seconds) from RotationState.RoundEndsAt / MatchEndsAt
+-	  Top.Roster       the TOP-10 KILL BAR (KillBarModel): the ten slot frames are cards that move to their
++	  Top.Roster       the TOP-10 KILL BAR (KillBarModel; 2026-10-08: the cards wiggle slowly, and a card pops and
++	                   kicks its wiggle when its player scores, like a team's score box): the ten slot frames are cards that move to their
+ 	                   rank's slot (smooth reorder), avatar headshot (AvatarUserId, else the record UserId,
+ 	                   else initials), badge in the team ink, kills below, the viewer's number yellow, a cross
+ 	                   while splatted; slot 10 shows the viewer with the real rank when outside the top 10
+@@ -138,6 +140,10 @@
+ 	Scale: UIScale,
+ 	Id: number?,
+ 	Key: string, -- what the card shows (redraw when it changes)
++	BaseRotation: number, -- (2026-10-08) the authored tilt the wiggle swings around
++	ShownId: number?, -- the participant and kills the card last showed (a kill more = a pop)
++	ShownKills: number?,
++	KickAt: number, -- when its last point kicked the wiggle
+ }
+ 
+ type FeedRow = {
+@@ -183,6 +189,8 @@
+ 	TeamId: number,
+ 	Color: Color3?,
+ 	Value: number?,
++	BaseRotation: number, -- (2026-10-08) the authored tilt the wiggle swings around
++	KickAt: number, -- when the team's last point kicked the wiggle
+ }
+ 
+ type Fields = {
+@@ -290,6 +298,18 @@
+ -- (2026-10-05) the score box pop when a team scores: peak scale and total seconds (up and back)
+ GameplayScreen.ScoreBump = 1.1
+ GameplayScreen.ScoreBumpTime = 0.19
++-- (2026-10-08, user request) a player's kill-bar card pops the same way when they score (a little more: it's small)
++GameplayScreen.CardBump = 1.2
++GameplayScreen.CardBumpTime = 0.22
++-- (2026-10-08, user request: "more tween wiggle") the score boxes and the cards sway slowly (degrees, Hz, each one
++-- out of step with its neighbours); a point kicks a springy wiggle that dies away
++GameplayScreen.WiggleIdle = 2 -- score boxes
++GameplayScreen.WiggleCardIdle = 2.5
++GameplayScreen.WiggleIdleHz = 0.55
++GameplayScreen.WiggleKick = 10
++GameplayScreen.WiggleKickHz = 4.5
++GameplayScreen.WiggleKickDecay = 0.18 -- s
++GameplayScreen.WiggleKickTime = 0.9 -- s (by then it's under a tenth of a degree)
+ GameplayScreen.__index = GameplayScreen
+ local ENEMY_BORDER_IN = 0.22 -- (2026-10-07) seconds
+ local ENEMY_BORDER_OUT = 0.5
+@@ -341,6 +361,18 @@
+ 	end
+ 	copy.Parent = parent or source.Parent
+ 	return copy
++end
++
++-- (2026-10-08) The wiggle in degrees at `now`: a slow sway of `idle` degrees (default WiggleIdle) shifted by
++-- `phase`, plus the springy kick of a point `kickAge` seconds ago (none once WiggleKickTime has passed).
++function GameplayScreen.wiggleAngle(now: number, phase: number, kickAge: number, idle: number?): number
++	local angle = (idle or GameplayScreen.WiggleIdle) * math.sin(now * GameplayScreen.WiggleIdleHz * 2 * math.pi + phase)
++	if kickAge >= 0 and kickAge < GameplayScreen.WiggleKickTime then
++		angle += GameplayScreen.WiggleKick
++			* math.exp(-kickAge / GameplayScreen.WiggleKickDecay)
++			* math.sin(kickAge * GameplayScreen.WiggleKickHz * 2 * math.pi)
++	end
++	return angle
+ end
+ 
+ local function sideOf(box: Instance?): Side
+@@ -361,6 +393,8 @@
+ 		TeamId = 0,
+ 		Color = nil,
+ 		Value = nil,
++		BaseRotation = if box ~= nil and box:IsA("GuiObject") then box.Rotation else 0,
++		KickAt = -math.huge,
+ 	}
+ end
+ 
+@@ -520,6 +554,10 @@
+ 		Scale = Ui.scaleOf(frame, "HudCard"),
+ 		Id = nil,
+ 		Key = "",
++		BaseRotation = frame.Rotation,
++		ShownId = nil,
++		ShownKills = nil,
++		KickAt = -math.huge,
+ 	}
+ end
+ 
+@@ -1034,7 +1072,7 @@
+ 	Ui.setText(self._goal, if goal == nil then "" elseif self._goalUpper then string.upper(goal) else goal)
+ end
+ 
+-local function stepSide(side: Side, teamId: number, store: Store, leading: boolean, tint: boolean)
++local function stepSide(side: Side, teamId: number, store: Store, leading: boolean, tint: boolean, now: number)
+ 	if side.Box == nil then
+ 		return
+ 	end
+@@ -1061,6 +1099,7 @@
+ 			-- (2026-10-05) a point: the team's whole score box (splat, droplets, number) pops, ×1.10 and straight
+ 			-- back in ≈0.19 s like the user's reference video (the number used to pop on its own)
+ 			Ui.bump(side.Box :: GuiObject, GameplayScreen.ScoreBump, GameplayScreen.ScoreBumpTime)
++			side.KickAt = now -- (2026-10-08) and wiggles
+ 		end
+ 	end
+ 	if side.Glow ~= nil then
+@@ -1071,15 +1110,15 @@
+ 	end
+ end
+ 
+-function GameplayScreen._stepScores(self: GameplayScreen)
++function GameplayScreen._stepScores(self: GameplayScreen, now: number)
+ 	local store = self._store
+ 	local mine = store:LocalTeam()
+ 	local leftId = if mine == 2 then 2 else 1
+ 	local rightId = if leftId == 1 then 2 else 1
+ 	local leftScore = store.Match.TeamScores[leftId] or 0
+ 	local rightScore = store.Match.TeamScores[rightId] or 0
+-	stepSide(self._left, leftId, store, leftScore > rightScore, self._teamColors)
+-	stepSide(self._right, rightId, store, rightScore > leftScore, self._teamColors)
++	stepSide(self._left, leftId, store, leftScore > rightScore, self._teamColors, now)
++	stepSide(self._right, rightId, store, rightScore > leftScore, self._teamColors, now)
+ end
+ 
+ -- Seconds left in the round (nil = no clock).
+@@ -1147,11 +1186,19 @@
+ 	return entries
+ end
+ 
+-local function drawCard(card: Card, slot: KillBarModel.Slot, store: Store, tint: boolean)
++local function drawCard(card: Card, slot: KillBarModel.Slot, store: Store, tint: boolean, now: number)
+ 	local entry = store:Get(slot.Entry.Id)
+ 	if entry == nil then
+ 		return
+ 	end
++	-- (2026-10-08, user request) the player scored: their card pops like a team's score box, and wiggles
++	local shownKills = card.ShownKills
++	if card.ShownId == entry.Id and shownKills ~= nil and entry.Kills > shownKills then
++		Ui.bump(card.Frame, GameplayScreen.CardBump, GameplayScreen.CardBumpTime, "HudCard")
++		card.KickAt = now
++	end
++	card.ShownId = entry.Id
++	card.ShownKills = entry.Kills
+ 	local avatar = if entry.AvatarUserId > 0 then entry.AvatarUserId elseif entry.UserId > 0 then entry.UserId else 0
+ 	local color = store:TeamColor(entry.TeamId)
+ 	local key = table.concat({
+@@ -1217,7 +1264,7 @@
+ 				end
+ 			end
+ 			if card ~= nil then
+-				drawCard(card, slot, store, self._teamColors)
++				drawCard(card, slot, store, self._teamColors, frame.Now)
+ 			end
+ 		end
+ 		return
+@@ -1268,7 +1315,7 @@
+ 			end
+ 		end
+ 		if card ~= nil then
+-			drawCard(card, slot, store, self._teamColors)
++			drawCard(card, slot, store, self._teamColors, frame.Now)
+ 		end
+ 	end
+ 	for _, card in free do
+@@ -1277,6 +1324,28 @@
+ 	end
+ end
+ 
++-- (2026-10-08, user request: "more tween wiggle") the score boxes and the shown cards sway around their authored
++-- tilt, each out of step with its neighbours; a point's kick swings wide and dies away. Still with reduced motion.
++function GameplayScreen._stepWiggle(self: GameplayScreen, frame: FrameInfo)
++	local reduced = UiFx.IsReducedMotion()
++	local now = frame.Now
++	for index, side in { self._left, self._right } do
++		local box = side.Box
++		if box ~= nil then
++			local angle = if reduced then 0 else GameplayScreen.wiggleAngle(now, (index - 1) * 2.1, now - side.KickAt)
++			box.Rotation = side.BaseRotation + angle
++		end
++	end
++	for index, card in self._cards do
++		if card.Frame.Visible then
++			local angle = if reduced
++				then 0
++				else GameplayScreen.wiggleAngle(now, index * 0.9, now - card.KickAt, GameplayScreen.WiggleCardIdle)
++			card.Frame.Rotation = card.BaseRotation + angle
++		end
++	end
++end
++
+ ------------------------------------------------------------------------------------------------
+ -- Kill feed
+ ------------------------------------------------------------------------------------------------
+@@ -2157,9 +2226,10 @@
+ 	local entry = store:Local()
+ 	self:_stepDevice(frame.Device)
+ 	self:_stepMode()
+-	self:_stepScores()
++	self:_stepScores(frame.Now)
+ 	self:_stepTimer(frame)
+ 	self:_stepBar(frame)
++	self:_stepWiggle(frame)
+ 	if #self._feed:Step(frame.Now) > 0 then
+ 		self:_layoutFeed(true)
+ 	end

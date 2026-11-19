@@ -1,0 +1,12 @@
+{
+  "port": 8899,
+  "root": "..",
+  "recording": "mv-match: arcade vote + next match here",
+  "steps": [
+    {"write": "after/MatchVote.lua", "parent": "game.ServerScriptService.Server.Services.MatchmakingService", "name": "MatchVote", "class": "ModuleScript", "expect": "new"},
+    {"write": "after/OpenMatches.lua", "parent": "game.ServerScriptService.Server.Services.MatchmakingService", "name": "OpenMatches", "expect": "before/OpenMatches.lua"},
+    {"write": "after/QueueConfig.lua", "parent": "game.ReplicatedStorage.Shared.Config", "name": "QueueConfig", "expect": "before/QueueConfig.lua"},
+    {"write": "after/MatchPlaceReceiver.lua", "parent": "game.ServerScriptService.Server.Services.MatchmakingService", "name": "MatchPlaceReceiver", "expect": "before/MatchPlaceReceiver.lua"},
+    {"write": "after/MatchTripController.lua", "parent": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers", "name": "MatchTripController", "expect": "before/MatchTripController.lua"}
+  ]
+}

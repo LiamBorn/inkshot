@@ -1,0 +1,57 @@
+--- HudPolish.spec.before.lua	2026-10-08 17:02:38
++++ HudPolish.spec.lua	2026-10-08 17:05:22
+@@ -647,7 +647,7 @@
+ 			-- (2026-10-06) the crosshair's visible parts: its 200 px box has empty margins the kill banner may use
+ 			local hud = {
+ 				"Crosshair.Reticle", "Crosshair.InkTank", "Loadout", "HealthBar", "KillFeed", "ModeLabel",
+-				"Top.TopBar", "Top.Roster", "Top.GoalLabel", "Controls", "Actions.ReloadKey", "Actions.MapKey",
++				"Top.TopBar", "Top.Roster", "Top.GoalLabel", "Controls", "WeaponPanel", "KeyBar",
+ 			}
+ 			for _, name in shown do
+ 				local a = rectOf(name)
+@@ -711,20 +711,38 @@
+ 			t.expect((screen:FindFirstChild("Callout") :: GuiObject).ZIndex > (screen:FindFirstChild("KillBanner") :: GuiObject).ZIndex).toBe(true)
+ 			-- (user request) no "Map M" hint at the bottom right; the card's TAB / MAP bar at 0.7 of Figma's 187 x 50
+ 			t.expect((screen:FindFirstChild("Actions") :: Instance):FindFirstChild("MapKey")).toBeNil()
+-			-- (user requests) Reload sits in the bottom-right corner, and the Settings, 1, 2, 3 and Reload key caps
+-			-- share one right edge (one column of keys on the right)
+-			local reload = rectOf("Actions.ReloadKey") :: Rect
+-			t.expect(reload.Width).toBeCloseTo(151, 0.5)
++			-- (2026-10-08, user request, GameplayPolishing2.0) the bottom-right corner: the gun-in-hand plate (Figma's
++			-- 320 x 102 at (1564, 722)) and under it the Grenade / Leaderboard bar, its right end on the plate's; the
++			-- old hint row (Reload) is hidden (InkWarning still copies its key cap); the slot column's caps keep
++			-- Settings' right edge (the column shows on touch only, as a row)
++			local plate = rectOf("WeaponPanel") :: Rect
++			t.expect(plate.Width).toBeCloseTo(320, 0.5)
++			t.expect(plate.Height).toBeCloseTo(102, 0.5)
++			t.expect(plate.Min.X).toBeCloseTo(1564, 0.5)
++			local keyBar = rectOf("KeyBar") :: Rect
++			t.expect(keyBar.Max.X).toBeCloseTo(plate.Max.X, 1.5)
++			t.expect(keyBar.Height).toBeCloseTo(50, 0.5)
++			t.expect(keyBar.Min.Y > plate.Max.Y).toBe(true)
++			t.expect(keyBar.Max.Y < 1080).toBe(true)
++			t.expect((screen:FindFirstChild("Actions") :: GuiObject).Visible).toBe(false)
++			t.expect(rectOf("Actions.ReloadKey.Keycap") ~= nil).toBe(true)
+ 			local column = (rectOf("Controls.SettingsKey.Keycap") :: Rect).Max.X
+-			for _, path in { "Loadout.Item1Btn.Keycap", "Loadout.Item2Btn.Keycap", "Loadout.Item3Btn.Keycap", "Actions.ReloadKey.Keycap" } do
++			for _, path in { "Loadout.Item1Btn.Keycap", "Loadout.Item2Btn.Keycap", "Loadout.Item3Btn.Keycap" } do
+ 				t.expect((rectOf(path) :: Rect).Max.X).toBeCloseTo(column, 0.5)
+ 			end
+-			t.expect(reload.Max.X > 1880).toBe(true) -- still the bottom-right corner
++			-- a full feed (5 pills, the Kill1 -> Kill2 step apart) stays clear of the Settings hint and of the plate
++			local first = rectOf("KillFeed.Kill1") :: Rect
++			local second = rectOf("KillFeed.Kill2") :: Rect
++			local fifth = first.Max.Y + 4 * (second.Min.Y - first.Min.Y)
++			t.expect(first.Width).toBeCloseTo(380, 0.5)
++			t.expect(first.Height).toBeCloseTo(48, 0.5)
++			t.expect(fifth < (rectOf("Controls.SettingsKey") :: Rect).Min.Y).toBe(true)
++			t.expect(fifth < plate.Min.Y).toBe(true)
+ 			local bar = rectOf("Minimap.Pill") :: Rect
+ 			t.expect(bar.Width).toBeCloseTo(187 * 0.7, 0.5)
+ 			t.expect(bar.Height).toBeCloseTo(50 * 0.7, 0.5)
+ 			-- every GuiObject of the new parts is centre-anchored (the user's 0.5, 0.5 rule)
+-			for _, name in { "KillBanner", "Countdown", "Callout", "SpecialPrompt", "Minimap", "EnemyHealthbar", "IncomingShot" } do
++			for _, name in { "KillBanner", "Countdown", "Callout", "SpecialPrompt", "Minimap", "EnemyHealthbar", "IncomingShot", "KillFeed", "WeaponPanel", "KeyBar" } do
+ 				local part = screen:FindFirstChild(name) :: Instance
+ 				for _, d in part:GetDescendants() do
+ 					if d:IsA("GuiObject") then

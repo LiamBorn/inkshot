@@ -1,0 +1,91 @@
+--- original/MovementValidationService.lua	2026-10-09 08:33:10
++++ new/MovementValidationService.lua	2026-10-09 08:34:47
+@@ -44,6 +44,10 @@
+ 	combatant from the movement checks while any reason holds it (admin fly: no Speed / Rise / Teleport /
+ 	Flight reports, no pull-back); when the last reason ends, the history resets at the body's current
+ 	position and SecurityConfig HandBackGrace applies. IsExempt(id).
++	Jump pads 2026-10-09: before each player sample is judged, the feet motion since the previous sample is
++	tested against the active map's jump pads (Shared/Movement/JumpPads): passing over a pad top, or
++	entering its launch column from outside, sanctions the client's launch (MovementValidator.GrantLaunch:
++	the take-off rise, no Flight report until it is back at the pad's height). IsLaunching(id).
+ 	Owner: Chat 03 (ink sampling, squid rules, latency fix: Chat 06; forms, grates: Chat 06B).
+ ]]
+ 
+@@ -59,6 +63,7 @@
+ local CharacterRig = require(ReplicatedStorage.Shared.Movement.CharacterRig)
+ local Grates = require(ReplicatedStorage.Shared.Movement.Grates)
+ local GroundProbe = require(ReplicatedStorage.Shared.Movement.GroundProbe)
++local JumpPads = require(ReplicatedStorage.Shared.Movement.JumpPads)
+ local MovementEnvironment = require(ReplicatedStorage.Shared.Movement.MovementEnvironment)
+ local MovementTypes = require(ReplicatedStorage.Shared.Movement.MovementTypes)
+ local CharacterService = require(script.Parent.CharacterService)
+@@ -101,6 +106,7 @@
+ local probe = GroundProbe.newHit()
+ local railHit: MovementTypes.RailHit = { Position = Vector3.zero, Normal = Vector3.yAxis, Instance = nil, Offset = Vector3.zero }
+ local samples: { [CombatantId]: MovementValidator.Sample } = {}
++local padFeet: { [CombatantId]: Vector3 } = {} -- (jump pads) a player's feet at its previous sample
+ local feetOffset = CharacterRig.GetFeetOffset()
+ local accumulator = 0
+ 
+@@ -248,9 +254,30 @@
+ 	root.CFrame = root.CFrame.Rotation + target
+ end
+ 
++--[[
++	Jump pads (2026-10-09): MovementController launches its character when the feet stand on a pad. The
++	feet motion since this player's previous sample passing over a pad top, or entering the pad's launch
++	column from outside (a replication gap skipped the take-off), sanctions that launch before the checks
++	see the rise. Bots are server-simulated (never launched, never judged).
++]]
++local function notePads(id: CombatantId, root: BasePart, time: number)
++	local feet = feetOf(root)
++	local from = padFeet[id] or feet
++	padFeet[id] = feet
++	for _, pad in JumpPads.Active(time) do
++		if JumpPads.Touches(pad, from, feet) or JumpPads.Enters(pad, from, feet) then
++			validator:GrantLaunch(id, pad.Rise, pad.Forward, pad.Flight + JumpPads.Config.Validation.WindowSlack, time)
++			return
++		end
++	end
++end
++
+ -- One validation step for a combatant with a root (the tick, and CheckNow).
+ local function observe(combatant: Core.Combatant, root: BasePart, time: number)
+ 	local id = combatant.Id
++	if combatant.Player ~= nil then
++		notePads(id, root, time)
++	end
+ 	local sample = sampleFor(id, time)
+ 	local state = CharacterService:GetState(id)
+ 	sampleRoot(id, root, sample, time, formOf(state))
+@@ -291,6 +318,7 @@
+ 		-- Players: grace until the server first sees the character grounded (a joining client can
+ 		-- stall the replicated character in the air after it landed). Bots are server-simulated.
+ 		validator:Reset(combatant.Id, if root then root.Position else nil, now(), V.SpawnGrace, combatant.Player ~= nil)
++		padFeet[combatant.Id] = nil -- (jump pads) a new life starts its pad history at the spawn
+ 		validator:SetServerDriven(combatant.Id, combatant.Player == nil, now()) -- Chat 24B: bots
+ 		-- (Chat 28, QA) a client still booting (no ClientReady yet) does not simulate the spawn drop:
+ 		-- the spawn grace waits for it (at most ClientBootGraceCap), no false "no fall" flight report
+@@ -304,10 +332,12 @@
+ 	CharacterService.CharacterRemoving:Connect(function(combatant: Core.Combatant, _model: Model)
+ 		validator:Reset(combatant.Id, nil, now(), nil)
+ 		samples[combatant.Id] = nil
++		padFeet[combatant.Id] = nil
+ 	end)
+ 	CharacterService.CombatantRemoving:Connect(function(combatant: Core.Combatant)
+ 		validator:Untrack(combatant.Id)
+ 		samples[combatant.Id] = nil
++		padFeet[combatant.Id] = nil
+ 	end)
+ 	CharacterService:SetStateRequestValidator(function(id: CombatantId, requested: StateId): (boolean, string?)
+ 		return MovementValidationService:ValidateStateRequest(id, requested)
+@@ -492,4 +522,9 @@
+ 	return validator ~= nil and validator:IsExempt(id)
+ end
+ 
++-- Jump pads 2026-10-09: whether a sanctioned jump pad launch (MovementValidator.GrantLaunch) is in the air.
++function MovementValidationService:IsLaunching(id: CombatantId): boolean
++	return validator ~= nil and validator:IsLaunching(id, now())
++end
++
+ return MovementValidationService

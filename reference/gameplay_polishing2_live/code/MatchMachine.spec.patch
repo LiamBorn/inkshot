@@ -1,0 +1,46 @@
+--- MatchMachine.spec.before.lua	2026-10-07 17:04:29
++++ MatchMachine.spec.lua	2026-10-07 17:04:29
+@@ -125,6 +125,43 @@
+ 			t.expect(h.Machine:GetMatchSettings()).toBeNil()
+ 		end)
+ 
++		t.it("(2026-10-07, Gameplay Polishing) counts head-hit splats and Dominating streaks into the results rows", function()
++			local c1, c2, c3, c4 = combatant(1), combatant(2), combatant(3, "Bot"), combatant(4, "Bot")
++			local h = MatchFakes.harness({ Combatants = { c1, c2, c3, c4 } })
++			h:Run(0.1)
++			h.Machine:StartMatch({ ModeId = "Dummy", MapId = "TestMap" })
++			h:Run(1.05)
++			h:Run(4.25)
++			t.expect(h:Phase()).toBe("Playing")
++			local function splat(victimId: number, killerId: number, headshot: boolean?)
++				h.Fake.Signals.Eliminated:Fire({
++					VictimId = victimId,
++					KillerId = killerId,
++					AssistIds = {},
++					SourceKind = "Weapon",
++					Position = Vector3.zero,
++					ServerTime = h.Fake.Time,
++					Headshot = headshot,
++				})
++				h:Run(0.1)
++			end
++			splat(1, 2) -- 2 starts a streak
++			splat(2, 1, true) -- a head-hit finish ends 2's streak
++			splat(4, 1)
++			splat(2, 1) -- 1's third splat in a row: Dominating (and the score limit)
++			t.expect(h:Phase()).toBe("Ended")
++			t.expect(h:RunUntil(phaseIs(h, "Results"), 3)).toBe(true)
++			local byId: { [number]: any } = {}
++			for _, entry in h.Ended[1].Combatants do
++				byId[entry.CombatantId] = entry
++			end
++			t.expect(byId[1].Headshots).toBe(1)
++			t.expect(byId[1].Dominations).toBe(1)
++			t.expect(byId[2].Headshots).toBe(0)
++			t.expect(byId[2].Dominations).toBe(0)
++			t.expect(byId[3].Headshots).toBe(0)
++		end)
++
+ 		t.it("runs to time: FinalPhase at Duration - FinalPhaseDuration, Ended at Duration, most splats wins", function()
+ 			local h = MatchFakes.harness({ Combatants = { combatant(1), combatant(2) } })
+ 			h.Machine:StartMatch({ ModeId = "Dummy", MapId = "TestMap" })

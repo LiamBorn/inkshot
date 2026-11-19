@@ -1,0 +1,22 @@
+[
+ {
+  "old_string": "--[[\n\t(2026-11-18, NewInkShot Settings: CONTROLLER DEADZONE; reference/settings_newinkshot/build/systems) The right stick's\n\tinner dead zone for `settings`: its ControllerDeadzone (SettingsConfig 0-0.5; the default 0.11 = InputConfig's\n\tLookDeadZone, today's), kept 0.05 under the outer edge; nil or not a number = InputConfig's LookDeadZone. The move stick\n\tand the menus' sticks keep their own dead zones. Pure.\n]]\nfunction Processor.lookDeadZone(settings: ProcessorSettings?): number\n\tlocal value = if settings ~= nil then settings.ControllerDeadzone else nil\n\tif type(value) ~= \"number\" or value ~= value then\n\t\treturn GAMEPAD.LookDeadZone\n\tend\n\treturn math.clamp(value, 0, GAMEPAD.LookOuterDeadZone - 0.05)\nend\n\n-- Per frame: integrates the right stick (dead zone, response curve, low-pass, edge boost) into look.\nfunction Processor.Update(self: InputProcessor, dt: number)\n\tif not (dt > 0) or not isFiniteNumber(dt) then\n\t\treturn\n\tend\n\t-- (2026-11-18) the dead zone: the player's CONTROLLER DEADZONE (Processor.lookDeadZone)\n\tlocal stick, magnitude = InputMath.radialDeadZone(self._rightStick, Processor.lookDeadZone(self._settings), GAMEPAD.LookOuterDeadZone)",
+  "new_string": "-- Per frame: integrates the right stick (dead zone, response curve, low-pass, edge boost) into look.\nfunction Processor.Update(self: InputProcessor, dt: number)\n\tif not (dt > 0) or not isFiniteNumber(dt) then\n\t\treturn\n\tend\n\tlocal stick, magnitude = InputMath.radialDeadZone(self._rightStick, GAMEPAD.LookDeadZone, GAMEPAD.LookOuterDeadZone)"
+ },
+ {
+  "old_string": "\t-- (2026-11-18, NewInkShot Settings: SCROLL WHEEL EQUIP) the player's switch: off = the wheel never cycles the slots\n\tif not isFiniteNumber(delta) or delta == 0 or not InputConfig.Mouse.WheelCyclesSlots or self._settings.ScrollWheelEquip == false then\n\t\treturn nil\n\tend",
+  "new_string": "\tif not isFiniteNumber(delta) or delta == 0 or not InputConfig.Mouse.WheelCyclesSlots then\n\t\treturn nil\n\tend"
+ },
+ {
+  "old_string": "\t\tToggleSquid = settings.ToggleSquid,\n\t\tToggleAim = toggleAim,\n\t\tControllerDeadzone = settings.ControllerDeadzone, -- (2026-11-18, NewInkShot Settings) read by Update\n\t\tScrollWheelEquip = settings.ScrollWheelEquip, -- (2026-11-18) read by HandleWheel\n\t}",
+  "new_string": "\t\tToggleSquid = settings.ToggleSquid,\n\t\tToggleAim = toggleAim,\n\t}"
+ },
+ {
+  "old_string": "\tToggleAim: boolean?, -- (2026-10-15, InkShot Settings) mouse / keyboard presses toggle Zoom (nil = they hold it)\n\tControllerDeadzone: number?, -- (2026-11-18, NewInkShot Settings) the look stick's inner dead zone (nil = LookDeadZone)\n\tScrollWheelEquip: boolean?, -- (2026-11-18) false = the mouse wheel never cycles the slots (nil = it does)\n}",
+  "new_string": "\tToggleAim: boolean?, -- (2026-10-15, InkShot Settings) mouse / keyboard presses toggle Zoom (nil = they hold it)\n}"
+ },
+ {
+  "old_string": "\t* (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems/CHANGES.md) settings.ControllerDeadzone\n\t  (optional; nil = InputConfig's LookDeadZone) is the right stick's inner dead zone (Processor.lookDeadZone), and\n\t  settings.ScrollWheelEquip = false stops HandleWheel: the mouse wheel no longer cycles the slots (nil / true: it does).\n\tOwner: Chat 02 (private helper of InputController).\n]]",
+  "new_string": "\tOwner: Chat 02 (private helper of InputController).\n]]"
+ }
+]

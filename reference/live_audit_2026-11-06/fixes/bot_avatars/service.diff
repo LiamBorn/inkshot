@@ -1,0 +1,145 @@
+--- before/AvatarService.lua	2026-11-06 22:28:47
++++ after/AvatarService.lua	2026-11-06 22:38:09
+@@ -49,6 +49,11 @@
+ 	            :GetFriendStats(): FriendStats?            :SetFriendShare(share: number?)  (tests; nil = config)
+ 	  (Chat 44) :StageBotLooks(count)                      -- keep `count` bot looks prebuilt (RotationService)
+ 	            :GetStagedLooks(): StagedStats             -- diagnostics of the prebuilt looks
++	(2026-11-06) :GetVettingStats(): AssetVetting.Stats?  -- broken items kept off bot looks (nil = switched off)
++	(2026-11-06, live audit) Bots never wear items whose assets fail to load for everyone (AssetVetting,
++	AvatarConfig.AssetVetting). The pools drop broken catalog items in their background loop; the build
++	jobs drop accessories whose mesh / texture is broken. Neither runs on a bot's spawn path. Players' own
++	avatars are untouched.
+ ]]
+ 
+ local Players = game:GetService("Players")
+@@ -63,6 +68,7 @@
+ local Types = require(ReplicatedStorage.Shared.Types.Core)
+ 
+ local CharacterService = require(script.Parent.CharacterService)
++local AssetVetting = require(script.AssetVetting) -- (2026-11-06, live audit) broken items off bot looks
+ local AvatarPool = require(script.AvatarPool)
+ local BuildLanes = require(script.BuildLanes)
+ local FriendSource = require(script.FriendSource)
+@@ -153,10 +159,12 @@
+ local descriptions: { [number]: HumanoidDescription } = {}
+ local RANDOM = AvatarConfig.RandomAvatars
+ local FRIENDS = AvatarConfig.Friends
++local VETTING = AvatarConfig.AssetVetting
+ local randomPool: AvatarPool.Pool? = nil -- created in Init, started in Start
+ local friendPool: AvatarPool.Pool? = nil
+ local friendSource: FriendSource.Source? = nil
+ local wardrobe: Wardrobe.Wardrobe? = nil
++local vetter: AssetVetting.Vetter? = nil -- (2026-11-06) created in Init while AvatarConfig.AssetVetting.Enabled
+ local swaps: { [number]: Swap } = {}
+ local swapBuilding = false
+ local connections: { RBXScriptConnection } = {}
+@@ -229,11 +237,38 @@
+ 	return ids
+ end
+ 
++-- (2026-11-06, live audit) A bot template loses the accessories whose mesh / texture fails to load for
++-- everyone (AssetVetting). It runs in the build job, never on a bot's spawn path, and yields only for
++-- uncached legacy content ids (at most AvatarConfig.AssetVetting.Timeout).
++local function vetTemplate(template: Model, job: Job)
++	local checker = vetter
++	if checker == nil then
++		return
++	end
++	local ok, result = pcall(function(): number
++		return checker:VetTemplate(template)
++	end)
++	if not ok then
++		log:Warn("asset vetting of combatant %d's look failed: %s", job.Id, tostring(result))
++		return
++	end
++	local dropped = result :: number
++	if dropped > 0 then
++		local count = template:GetAttribute(TEMPLATE_ATTR.AccessoryCount)
++		local before = template:GetAttribute(TEMPLATE_ATTR.DroppedAccessories)
++		template:SetAttribute(TEMPLATE_ATTR.AccessoryCount, math.max(0, (if type(count) == "number" then count else dropped) - dropped))
++		template:SetAttribute(TEMPLATE_ATTR.DroppedAccessories, (if type(before) == "number" then before else 0) + dropped)
++	end
++end
++
+ -- (yields) A bot's template from a picked real avatar; the look is freed again when the build fails.
+ local function buildFrom(pick: Wardrobe.Pick, info: Info, job: Job): Model?
+ 	info.Source = pick.Source
+ 	local template = buildWithAttempts(pick.Description, info, job)
+ 	pick.Description:Destroy()
++	if template ~= nil and not job.Cancelled then
++		vetTemplate(template, job) -- (2026-11-06) broken accessories off the look
++	end
+ 	local closet = wardrobe
+ 	if template == nil then
+ 		if closet ~= nil then
+@@ -560,6 +595,9 @@
+ 			pick.Description:Destroy()
+ 			holding = nil
+ 			if built ~= nil then
++				vetTemplate(built, job) -- (2026-11-06) broken accessories off the prebuilt look
++			end
++			if built ~= nil then
+ 				template, chosen = built, pick
+ 				return true
+ 			end
+@@ -918,6 +956,31 @@
+ 		CacheSeconds = FRIENDS.CacheSeconds,
+ 	})
+ 	friendSource = source
++	-- (2026-11-06, live audit) One AssetVetting (cache + lookup budget) for both pools and every bot build.
++	if VETTING.Enabled then
++		vetter = AssetVetting.new({
++			DenyIds = VETTING.DenyIds,
++			MaxPerMinute = VETTING.MaxPerMinute,
++			MaxPerLook = VETTING.MaxPerLook,
++			Timeout = VETTING.Timeout,
++			LegacyOnly = VETTING.LegacyContentOnly,
++			CheckItems = VETTING.CheckItems,
++			CheckContent = VETTING.CheckContent,
++		})
++	end
++	-- (yields, the pools' background loops) broken catalog items leave a fetched look
++	local function vetDescription(description: HumanoidDescription)
++		local checker = vetter
++		if checker == nil then
++			return
++		end
++		local ok, problem = pcall(function()
++			checker:VetDescription(description)
++		end)
++		if not ok then
++			log:Warn("asset vetting of a pooled look failed: %s", tostring(problem))
++		end
++	end
+ 	randomPool = AvatarPool.new({
+ 		MinUserId = RANDOM.MinUserId,
+ 		MaxUserId = RANDOM.MaxUserId,
+@@ -926,6 +989,7 @@
+ 		OfflineAfter = RANDOM.OfflineAfter,
+ 		OfflineInterval = RANDOM.OfflineInterval,
+ 		Registry = registry,
++		Vet = vetDescription, -- (2026-11-06) broken items leave pooled looks
+ 		Accept = function(userId: number): boolean
+ 			return not source:IsPresent(userId) -- never the avatar of a player in the server
+ 		end,
+@@ -938,6 +1002,7 @@
+ 		OfflineAfter = FRIENDS.OfflineAfter,
+ 		OfflineInterval = FRIENDS.OfflineInterval,
+ 		Registry = registry,
++		Vet = vetDescription, -- (2026-11-06) broken items leave pooled looks
+ 		NextId = function(): number?
+ 			return source:NextCandidate()
+ 		end,
+@@ -1034,6 +1099,12 @@
+ end
+ 
+ -- Diagnostics of the random real-avatar pool (bots).
++-- (2026-11-06, live audit) What AssetVetting kept off bot looks since boot (nil while switched off).
++function AvatarService:GetVettingStats(): AssetVetting.Stats?
++	local checker = vetter
++	return if checker ~= nil then checker:GetStats() else nil
++end
++
+ function AvatarService:GetRandomPoolStats(): AvatarPool.Stats?
+ 	local pool = randomPool
+ 	return if pool then pool:GetStats() else nil

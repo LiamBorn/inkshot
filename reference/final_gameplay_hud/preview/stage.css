@@ -1,0 +1,198 @@
+/* FinalGameplayHUD motion preview: the stage (1920 x 1080 design px). Values are the Figma frame's
+   (Splatoon UI > InkShot > FinalGameplayHUD 1059:1884 + the page-level Points splats 1189:497 / 1189:519). */
+@font-face { font-family: "FredokaLocal"; src: url("fonts/FredokaOne-Regular.ttf") format("truetype"); font-display: block; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #3f8fd6 url("art/bg.jpg") center / cover no-repeat; }
+#view { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+/* the phone mock-up (D29): a dark stage, the phone's body, and the screen = the view at 2338 x 1080 HUD px with the game behind */
+#stage.phone { background: #17131f; }
+#stage.phone #view { width: 2338px; overflow: hidden; border-radius: 64px; background: #3f8fd6 url("art/bg.jpg") center / cover no-repeat; }
+.phonebody { position: absolute; left: 44px; top: 108px; width: 1832px; height: 864px; border-radius: 66px; background: linear-gradient(#2b2638, #0d0b14);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), inset 0 0 0 3px rgba(255, 255, 255, 0.08); }
+.pw { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#stage.phone .wrow > div:first-child, #stage.phone .wcard > div:nth-child(4) { display: none; } /* the gun name and slot keys hide on touch, as today */
+.touch { position: absolute; pointer-events: none; }
+.touch .tb { position: absolute; border-radius: 50%; background: rgba(10, 7, 18, 0.42); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.75); color: #fff;
+  display: grid; place-items: center; -webkit-text-stroke: 3px rgba(10, 7, 18, 0.6); paint-order: stroke fill; line-height: 1; }
+.touch .tb.lit { box-shadow: inset 0 0 0 5px #ffde36, 0 0 24px rgba(255, 222, 54, 0.6); }
+.touch .tstick { position: absolute; border-radius: 50%; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.28); background: rgba(10, 7, 18, 0.12); }
+.touch .tstick i { position: absolute; left: 29%; top: 29%; width: 42%; height: 42%; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+.touch .tsq { position: absolute; width: 112px; height: 112px; border-radius: 22px; background: rgba(10, 7, 18, 0.55); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.6);
+  color: #fff; display: grid; place-items: center; font-size: 19px; }
+.abs { position: absolute; }
+.f { font-family: "FredokaLocal", "Fredoka", system-ui, sans-serif; font-weight: 400; }
+.ot { white-space: nowrap; paint-order: stroke fill; line-height: 1; color: #fff; }
+svg.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+
+/* dark slanted panels (Timer / Tag Counter / Currency / M MAP): #08080B at 94 %, 1 px black edge, a 10 % top gloss */
+.panel path.body { fill: rgba(8, 8, 11, 0.94); stroke: #000; stroke-width: 1; }
+
+/* text looks (Fredoka Bold in the frame; FredokaOne in Roblox) */
+.tw { color: #fff; -webkit-text-stroke: 0; }
+.st3 { -webkit-text-stroke: 6px #0a0712; text-shadow: 0 3px 0 rgba(10, 7, 18, 0.55); }
+.st2 { -webkit-text-stroke: 4.4px #0a0712; text-shadow: 0 2px 0 rgba(10, 7, 18, 0.55); }
+
+/* the clock */
+.clock { position: absolute; left: 860px; top: 18px; width: 200px; height: 70px; overflow: hidden; }
+.clock span { position: absolute; left: 0; width: 200px; text-align: center; top: 7px; font-size: 53.6px; }
+.mode { position: absolute; top: 89px; height: 34px; }
+.mode span { position: absolute; top: 2px; font-size: 25.4px; white-space: nowrap; }
+
+/* Points splats */
+.pts { position: absolute; width: 218px; height: 152px; }
+.pts img { position: absolute; left: 0; top: 0; width: 218px; height: 152px; }
+.pts .lab, .pts .num { position: absolute; text-align: center; white-space: nowrap; color: #fff; -webkit-text-stroke: 6px #0a0712; paint-order: stroke fill;
+  text-shadow: 0 2.6px 0 rgba(10, 7, 18, 0.7); line-height: 1; }
+.pts .flash { position: absolute; left: 0; top: 0; width: 218px; height: 152px; opacity: 0; }
+
+/* roster cards */
+.rc { position: absolute; }
+.rc img.splat { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.rc .av { position: absolute; border-radius: 50%; overflow: hidden; background: linear-gradient(#0b0816, #191430); box-shadow: 0 0 0 2.5px #0a0812; }
+.rc .av img { position: absolute; left: -6%; top: -2%; width: 112%; height: 112%; }
+.rc .av .hit { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.rc .x { position: absolute; text-align: center; color: #fff; -webkit-text-stroke: 6px #0a0712; paint-order: stroke fill; opacity: 0; line-height: 1; }
+.rc .score, .rc .rank { position: absolute; white-space: nowrap; line-height: 1; paint-order: stroke fill; text-shadow: 0 2px 0 rgba(10, 7, 18, 0.65); }
+.rc .score { -webkit-text-stroke: 5.2px #0a0a12; transform-origin: 70% 60%; }
+.rc .rank { color: #fff; -webkit-text-stroke: 4.4px #0a0a12; transform-origin: 30% 60%; }
+.rc .you { position: absolute; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 12px solid #ffde36;
+  filter: drop-shadow(0 0 0.5px #0a0712) drop-shadow(0 1.5px 0 rgba(10, 7, 18, 0.8)); }
+.rc .ring { position: absolute; border-radius: 50%; box-sizing: border-box; border: 4px solid; opacity: 0; }
+
+/* tag counter */
+.tagc .num { position: absolute; left: 1729px; width: 100px; text-align: center; top: 54px; font-size: 39.7px; color: #fff; -webkit-text-stroke: 3px #0a0a12;
+  paint-order: stroke fill; text-shadow: 0 2px 3px rgba(0, 0, 0, 0.35); line-height: 1; }
+.tagc .strk { position: absolute; left: 1700px; width: 157px; text-align: center; top: 95px; font-size: 22.9px; color: #ffde36; -webkit-text-stroke: 4.4px #0a0a12;
+  paint-order: stroke fill; text-shadow: 0 2px 2px rgba(0, 0, 0, 0.35); line-height: 1; }
+
+/* announcement lane */
+.ann { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+/* the event line on the Announcement plate: Figma "Reason" (1213:882), Fredoka Bold 24.4 px white capitals, 0.54 px spacing,
+   a 2 px outside outline #0A0A12 (a 4 px stroke under the fill) and a hard shadow 1.5 px down at 90 % */
+.ann .ant { position: absolute; color: #fff; font-family: "FredokaLocal", "Fredoka", system-ui, sans-serif; letter-spacing: 0.54px;
+  -webkit-text-stroke: 4px #0a0a12; paint-order: stroke fill; filter: drop-shadow(0 1.5px 0 rgba(10, 10, 18, 0.9));
+  white-space: nowrap; line-height: 30px; height: 30px; }
+/* the ability-ready pop-up on the coin line's goo plate: the icon in a dark circle (like the coin), the words in the coin
+   line's reason look, a small key cap */
+.ann .abic { position: absolute; width: 45px; height: 45px; border-radius: 50%; background: #08080b; overflow: hidden; box-shadow: 0 0 0 2px rgba(10, 7, 18, 0.9); }
+.ann .abic img { position: absolute; left: 3px; top: 3px; width: 39px; height: 39px; object-fit: contain; }
+.ann .abt { position: absolute; font-size: 26px; color: #fff; -webkit-text-stroke: 4.4px #0a0a12; paint-order: stroke fill; text-shadow: 0 2px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap; line-height: 1; }
+/* a word in its rarity's name gradient (the ability banner): the line's dark outline underneath, the gradient fill on top */
+.ann .gx { position: relative; display: inline-block; }
+.ann .gx > span:first-child { color: #0a0a12; }
+.ann .gx .gf { position: absolute; left: 0; top: 0; -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 0; text-shadow: none; white-space: nowrap; }
+.ann .abkey { position: absolute; width: 34px; height: 34px; border-radius: 7px; background: linear-gradient(#fff, #dedaf0); box-shadow: inset 0 0 0 2.5px #0a0712, 0 3px 0 #5d567e; }
+.ann .abkey span { position: absolute; left: 0; width: 100%; top: 6px; text-align: center; font-size: 22px; color: #1c1733; line-height: 1; }
+
+/* coin feed */
+.cf { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.cf .grp { position: absolute; left: 0; top: 0; }
+.cf .rw { position: absolute; white-space: nowrap; height: 40px; }
+.cf .rw img.c { position: absolute; }
+.cf .rw .amt { position: absolute; color: #ffde36; -webkit-text-stroke: 6px #0a0a12; paint-order: stroke fill; text-shadow: 0 3px 3px rgba(0, 0, 0, 0.35); line-height: 1; }
+.cf .rw .rsn { position: absolute; color: #fff; -webkit-text-stroke: 4px #0a0a12; paint-order: stroke fill; text-shadow: 0 2px 2px rgba(0, 0, 0, 0.35); line-height: 1; }
+.cf img.plate { position: absolute; }
+.cf .smear { position: absolute; height: 16px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.9)); filter: blur(3px); opacity: 0; }
+
+/* currency pill */
+.cur .amt { position: absolute; left: 1690px; width: 156px; text-align: center; top: 521px; font-size: 34.3px; color: #fff; line-height: 1; white-space: nowrap; }
+.cur img.c { position: absolute; left: 1627px; top: 517px; width: 45px; height: 45px; }
+
+/* ability cards (the live row, kept) */
+.abl { position: absolute; }
+.abl img.art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.abl .body { position: absolute; border-radius: 9px; overflow: hidden; }
+.abl .ink { position: absolute; left: 0; bottom: 0; width: 100%; }
+.abl .dim { position: absolute; inset: 0; background: rgba(8, 8, 14, 0.55); opacity: 0; }
+.abl .num { position: absolute; left: 0; width: 100%; text-align: center; font-size: 58px; color: #fff; -webkit-text-stroke: 8px #0a0712; paint-order: stroke fill;
+  text-shadow: 0 3px 0 rgba(10, 7, 18, 0.7); line-height: 1; opacity: 0; }
+.abl .flash { position: absolute; inset: 0; opacity: 0; }
+.abl .sheen { position: absolute; top: -20%; height: 140%; width: 60px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.65), rgba(255,255,255,0)); transform: skewX(-18deg); opacity: 0; }
+.abl .edge { position: absolute; border-radius: 10px; box-sizing: border-box; border: 2.5px solid rgba(255, 255, 255, 0.16); }
+.abl .glow { position: absolute; border-radius: 12px; opacity: 0; }
+.abl .badge { position: absolute; width: 34px; height: 34px; }
+.abl .badge span { position: absolute; left: 0; width: 100%; top: 2px; text-align: center; font-size: 30px; color: #fff; -webkit-text-stroke: 6px #0a0712; paint-order: stroke fill; line-height: 1; }
+.soon { position: absolute; padding: 8px 16px; border-radius: 16px; background: #fff; color: #1c1733; font-size: 22px; white-space: nowrap; box-shadow: 0 3px 0 #5d567e, inset 0 0 0 2.5px #0a0712; opacity: 0; }
+
+/* kill feed (Figma Kill Feed 1189:471: slanted dark strips with a top gloss) */
+.krow { position: absolute; height: 30.72px; }
+.krow svg.strip { position: absolute; left: 0; top: 0; height: 30.72px; overflow: visible; }
+.krow .kn { position: absolute; top: 2px; font-size: 21px; line-height: 27px; white-space: nowrap; paint-order: stroke fill; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); }
+.krow svg.arr { position: absolute; top: 11.5px; width: 13.2px; height: 7.7px; overflow: visible; }
+.krow .shine { position: absolute; top: 0; height: 30.72px; width: 70px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.45), rgba(255,255,255,0)); opacity: 0; }
+
+/* the minimap (moved to the top left as drawn) */
+.mm { position: absolute; left: 0; top: 0; }
+.mm .outline { position: absolute; left: 29px; top: 53px; width: 232px; height: 232px; border-radius: 50%; background: #0a0712; box-shadow: 0 4px 0 rgba(10, 7, 18, 0.35); }
+.mm img.map { position: absolute; left: 33px; top: 57px; width: 225px; height: 225px; border-radius: 50%; }
+.mm .mtext { position: absolute; top: 263px; font-size: 34.3px; color: #fff; line-height: 1; }
+
+/* the live HP bar (unchanged) */
+.hpbar { position: absolute; left: 16.5px; top: 973.5px; width: 395px; height: 45px; border-radius: 22.5px; background: #000; box-shadow: 0 0 0 2.5px #000; }
+.hpbar .trail, .hpbar .fill { position: absolute; left: 0; top: 0; height: 45px; border-radius: 22.5px; }
+.hpbar .trail { background: rgba(244, 255, 208, 0.5); }
+.hpbar .fill { background: linear-gradient(#dafa19, #6af105); box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, 0.4); }
+.hpbar span { position: absolute; left: 10.5px; top: 8px; font-size: 25px; -webkit-text-stroke: 5px rgba(0, 0, 0, 0.55); }
+.version { position: absolute; left: 796px; top: 1050px; width: 328px; text-align: center; font-size: 19px; color: rgba(255, 255, 255, 0.55); white-space: nowrap; }
+
+/* key hints (live; Figma Key Hints 1075:2297) */
+.klab { position: absolute; height: 30px; line-height: 30px; text-align: center; font-size: 25px; color: #eeeeee; white-space: nowrap;
+  -webkit-text-stroke: 2px rgba(0, 0, 0, 0.28); paint-order: stroke fill; text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.42); transform-origin: 50% 50%; }
+.kcap { position: absolute; width: 47px; height: 31px; border-radius: 5px; overflow: hidden; transform-origin: 50% 100%;
+  background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04)); box-shadow: inset 0 0 0 1.2px rgba(255, 255, 255, 0.25); }
+.kcap::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 50%); }
+.kcap .kt { position: absolute; left: 0; width: 100%; top: 0; line-height: 31px; text-align: center; font-size: 20px; color: rgba(255, 255, 255, 0.8); z-index: 0; }
+.kcap .klight { position: absolute; inset: 0; background: linear-gradient(#cccccc, #c9c9c9); box-shadow: inset 0 0 0 1.2px rgba(0, 0, 0, 0.25); z-index: 1; }
+.kcap .klight .kt { color: #5a5a5a; }
+
+/* captions (videos only) */
+.cap { position: absolute; left: 50%; top: 900px; transform: translateX(-50%); padding: 14px 28px; border-radius: 22px; background: rgba(10, 7, 18, 0.82); color: #fff;
+  font: 600 27px/1.25 "Nunito", system-ui, sans-serif; white-space: nowrap; opacity: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.12); z-index: 50; }
+.cap b { color: #ffd84a; font-weight: 800; }
+.tag { position: absolute; left: 32px; top: 28px; padding: 8px 16px; border-radius: 14px; background: rgba(10, 7, 18, 0.72); color: #fff; font: 800 22px/1 "Nunito", system-ui, sans-serif;
+  letter-spacing: 0.02em; z-index: 50; }
+
+/* ability slots, kept exactly as live (the 2026-10-16 GameplayHUDNew design: 110 px, grown x1.25 in the template).
+   Ported from reference/gameplay_hud_new/preview/stage.css. */
+.aslot { position: absolute; width: 110px; height: 110px; }
+.aslot .clip { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; } /* the liquid stays inside the slot; the icon does not */
+.aslot .base { position: absolute; inset: 0; border-radius: 5px; background: linear-gradient(rgba(52, 53, 58, 0.8), rgba(14, 14, 16, 0.88));
+  box-shadow: inset 0 0 0 3px rgba(102, 102, 102, 0.18), inset 0 -3px 0 rgba(102, 102, 102, 0.55); }
+.aslot .icon { position: absolute; left: -8px; top: -34px; width: 126px; height: 116px; object-fit: contain; transform-origin: 50% 75%;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 4px rgba(0, 0, 0, 0.35)); }
+.aslot .cd { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 5px 5px; background: linear-gradient(#121214, #050506); }
+.aslot .cd svg { position: absolute; left: 0; top: -9px; width: 110px; height: 10px; overflow: visible; }
+.aslot .cd i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+.aslot .num { position: absolute; left: 0; top: 34px; width: 110px; text-align: center; font-size: 35px; line-height: 42px; color: #fff;
+  -webkit-text-stroke: 6px #0a0712; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6)); }
+.aslot .num.no { color: #ff5a5a; }
+.aslot .key { position: absolute; right: 7px; top: 2px; font-size: 21px; line-height: 24px; color: #fff; -webkit-text-stroke: 5px #0a0712;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6)); transform-origin: 50% 50%; }
+.aslot .aname { position: absolute; left: 0; top: 81px; width: 110px; text-align: center; font-size: 12px; line-height: 15px; white-space: nowrap;
+  background-image: var(--g); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.aslot .shine { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; opacity: 0; }
+.aslot .shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 34%; left: var(--sx, -40%);
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)); transform: skewX(-14deg); }
+
+/* 2026-10-27 edit: the live top-10 look (10-23): no dark well under the headshot; your card's breathing gold glow (YouGlow) */
+.rc.nowell .av { background: none; box-shadow: none; }
+.rc .yg { position: absolute; left: -16%; top: -16%; width: 132%; height: 132%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 222, 54, 0.62) 0%, rgba(255, 222, 54, 0.34) 46%, rgba(255, 222, 54, 0.08) 64%, rgba(255, 222, 54, 0) 71%); }
+
+/* 2026-10-27 edit: the XP Feed (Figma XP Feed 1244:2): off-white icons with a hard 0/2 shadow; Fredoka 21.5 px words, white ->
+   #F1E2D8 top to bottom, a 1 px outline at 28 % (2 px stroke under the fill) and a hard 0/1.8 shadow at 42 % */
+.xp { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.xpl { position: absolute; height: 34px; white-space: nowrap; transform-origin: 50% 50%; }
+.xpl .xpblot { position: absolute; overflow: visible; }
+.xpl .xpic { position: absolute; left: 0; top: 0; width: 34px; height: 34px; display: grid; place-items: center; color: #f4ecea;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35)); transform-origin: 50% 50%; }
+.xpl .xpic svg { overflow: visible; display: block; }
+.xpt { position: absolute; top: 4px; height: 26px; font-size: 21.5px; line-height: 26px; }
+.xpt > span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.xpt b { display: inline-block; font-weight: inherit; transform-origin: 50% 62%; }
+.xpt .sh { color: #f1e2d8; -webkit-text-stroke: 2px rgba(0, 0, 0, 0.28); paint-order: stroke fill; filter: drop-shadow(0 1.8px 0 rgba(0, 0, 0, 0.42)); }
+.xpt .fg .p, .xpt .fg b { color: transparent; background: linear-gradient(#ffffff, #f1e2d8); -webkit-background-clip: text; background-clip: text; }
+.xpt .fg b { background-image: var(--num); }
+.xpt .gl { color: transparent; background: linear-gradient(100deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 58%) 100% 0 / 320% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text; opacity: 0; }

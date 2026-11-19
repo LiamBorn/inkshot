@@ -1,0 +1,428 @@
+{
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.Screens.WeaponsScreenFinal": [
+  {
+   "old_string": "\t\t\tSide = { Buy = sideShown.Buy, Skins = sideShown.Skins, Passives = sideShown.Passives, Favorite = sideShown.Favorite },\n\t\t\tFavoriteOn = favLit == true,\n",
+   "new_string": "\t\t\tSide = { Buy = sideShown.Buy, Skins = sideShown.Skins, Passives = sideShown.Passives },\n"
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) a FAVORITE the server didn't confirm: the profile wins again\n\t\tfor id, o in favOverlay do\n\t\t\tif o.Until <= m.T then\n\t\t\t\tfavOverlay[id] = nil\n\t\t\t\trefreshFavorite(false)\n\t\t\tend\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t\tFavorite = not sideShown.Favorite,\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tend\n\n\t-- (2026-11-08) FiringRangeUI's EDIT comes back here on that gun's skins\n\tfunction self.ShowSkins(_self: any, itemId: string)\n\t\tself:Select(itemId)\n\t\tlayoutSide(true)\n\t\tpressers.Skins()\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) FAVORITE's splat: the side buttons pop in after the intro, and layoutSide puts it back with them\n\t\tif favSplat ~= nil then\n\t\t\tink:Hide(favSplat)\n\t\tend\n\t\tfavLit = nil\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tend\n\t\t-- (2026-11-08) FAVORITE: white while it's on, like the open tab\n\t\tif N.Favorite ~= nil then\n\t\t\tlocal favOn = N.Favorite.On.V\n\t\t\tlocal favButton: any = P.Favorite\n\t\t\tfavButton.ImageColor3 = C.Tab:Lerp(C.White, favOn)\n\t\t\tif P.FavoriteLabel ~= nil then\n\t\t\t\tP.FavoriteLabel.TextColor3 = C.White:Lerp(C.Black, favOn)\n\t\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tP.Back.NextSelectionRight = sideButtons[1] or P.Test\n",
+   "new_string": "\t\tP.Back.NextSelectionRight = P.Test\n"
+  },
+  {
+   "old_string": "\t\t\tb.NextSelectionLeft = sideButtons[k - 1] or selectedFrame\n\t\t\tb.NextSelectionRight = sideButtons[k + 1] or P.Test\n\t\t\tb.NextSelectionUp = selectedFrame\n\t\t\tb.NextSelectionDown = P.Back\n",
+   "new_string": "\t\t\tb.NextSelectionLeft = P.Test\n\t\t\tb.NextSelectionUp = sideButtons[k - 1]\n\t\t\tb.NextSelectionDown = sideButtons[k + 1] or P.Back\n\t\t\tb.NextSelectionRight = nil\n"
+  },
+  {
+   "old_string": "\t\tP.Test.NextSelectionLeft = sideButtons[#sideButtons] or selectedFrame\n\t\tP.Test.NextSelectionRight = nil\n",
+   "new_string": "\t\tP.Test.NextSelectionLeft = selectedFrame\n\t\tP.Test.NextSelectionRight = sideButtons[1]\n"
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) the bottom row left to right: FAVORITE / PASSIVES, EDIT (the coin pill above it), then PREVIEW\n\t\tfor _, pair in { { \"Favorite\", P.Favorite }, { \"Passives\", P.Passives }, { \"Skins\", P.Skins }, { \"Buy\", P.Buy } } do\n\t\t\tif sideShown[pair[1]] and pair[2] ~= nil then\n",
+   "new_string": "\t\tfor _, pair in { { \"Skins\", P.Skins }, { \"Passives\", P.Passives }, { \"Buy\", P.Buy } } do\n\t\t\tif sideShown[pair[1]] then\n"
+  },
+  {
+   "old_string": "\tif P.Favorite ~= nil then\n\t\twire(P.Favorite, pressers.Favorite, \"UiClick\", hoverNode(N.Favorite))\n\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tend\n\tpressers.Favorite = function()\n\t\tif not sideShown.Favorite or N.Favorite == nil then\n\t\t\treturn\n\t\tend\n\t\tlocal item = itemShown()\n\t\tif item == nil or item.Soon then\n\t\t\treturn\n\t\tend\n\t\tlocal on = not favoriteOn(item.Id)\n\t\tfavOverlay[item.Id] = { On = on, Until = m.T + 3 }\n\t\ttap(N.Favorite)\n\t\trefreshFavorite(false)\n\t\tif actions.Favorite ~= nil then\n\t\t\tsafe(actions.Favorite, item.Id, on)\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) EDIT: the gun's skins; a gun with passives but no skins goes straight to its passives\n\t\tlocal item = itemShown()\n\t\tif viewName ~= \"Skins\" and item ~= nil and #Model.skins(item.Id, data(), ctx) == 0 then\n\t\t\tpressButton(N.Skins, skinsSplat)\n\t\t\tself:_passives(not passivesOpen)\n\t\t\treturn\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\trefreshFavorite(now)\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) the pop-up stays while its gun has passives (EDIT opens it for a gun with no skins)\n\t\tif passivesOpen and (item == nil or #Model.passives(item.Id, data(), ctx) == 0) then\n",
+   "new_string": "\t\tif not want.Passives and passivesOpen then\n"
+  },
+  {
+   "old_string": "\t\t\tif n == nil then\n\t\t\t\tcontinue\n\t\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tlocal order = { { \"Favorite\", N.Favorite }, { \"Skins\", N.Skins }, { \"Passives\", N.Passives }, { \"Buy\", N.Buy } }\n",
+   "new_string": "\t\tlocal order = { { \"Skins\", N.Skins }, { \"Passives\", N.Passives }, { \"Buy\", N.Buy } }\n"
+  },
+  {
+   "old_string": "\t\tsetText(P.SkinsLabel, if viewName == \"Skins\" then \"ALL GUNS\" else \"EDIT\")\n",
+   "new_string": "\t\tsetText(P.SkinsLabel, if viewName == \"Skins\" then \"ALL GUNS\" else \"SKINS\")\n"
+  },
+  {
+   "old_string": "\t\t\twant = { Buy = false, Skins = false, Passives = false, Favorite = false }\n",
+   "new_string": "\t\t\twant = { Buy = false, Skins = false, Passives = false }\n"
+  },
+  {
+   "old_string": "\t\tlocal want = { Buy = false, Skins = false, Passives = false, Favorite = false }\n",
+   "new_string": "\t\tlocal want = { Buy = false, Skins = false, Passives = false }\n"
+  },
+  {
+   "old_string": "\t-- M6: the side buttons that apply now pop in (+0.16 + 0.035 j, 0.28 Back Out), the others shrink out\n\tlocal function layoutSide(now: boolean)\n",
+   "new_string": "\t-- M6: the side buttons that apply now pop in (+0.16 + 0.035 j, 0.28 Back Out), the others shrink out\n\tlocal sideShown = { Buy = false, Skins = false, Passives = false }\n\tlocal function layoutSide(now: boolean)\n"
+  },
+  {
+   "old_string": "\t-- (2026-11-08) FAVORITE: saved per gun (actions.Favorite -> RequestSetFavorite); white + its splat while on\n\tlocal sideShown = { Buy = false, Skins = false, Passives = false, Favorite = false }\n\tlocal favSplat: ImageLabel? = nil\n\tdo\n\t\tlocal template = P.FavoriteSplat\n\t\tif template ~= nil and template:IsA(\"ImageLabel\") then\n\t\t\tlocal copy = cloneOf(template, \"WFFavoriteSplat\")\n\t\t\tfor _, child in copy:GetChildren() do\n\t\t\t\tif child:IsA(\"GuiObject\") then\n\t\t\t\t\tchild:Destroy()\n\t\t\t\tend\n\t\t\tend\n\t\t\tcopy.Visible = false\n\t\t\tcopy.ZIndex = math.max(0, (P.Favorite :: GuiObject).ZIndex - 1)\n\t\t\tcopy.Parent = P.Side\n\t\t\tfavSplat = copy\n\t\t\tlocal was = template.Visible\n\t\t\ttemplate.Visible = false\n\t\t\tfadeSkip[template] = true\n\t\t\ttable.insert(restore, function()\n\t\t\t\ttemplate.Visible = was\n\t\t\tend)\n\t\tend\n\tend\n\tlocal favLit: boolean? = nil\n\tlocal function favoriteOn(id: string): boolean\n\t\tlocal o = favOverlay[id]\n\t\tif o ~= nil then\n\t\t\tif o.Until > m.T then\n\t\t\t\treturn o.On\n\t\t\tend\n\t\t\tfavOverlay[id] = nil\n\t\tend\n\t\treturn Model.isFavorite(id, data())\n\tend\n\tlocal function refreshFavorite(now: boolean)\n\t\tlocal n = N.Favorite\n\t\tif n == nil then\n\t\t\treturn\n\t\tend\n\t\tlocal item = itemShown()\n\t\tlocal on = sideShown.Favorite and item ~= nil and not item.Soon and favoriteOn(item.Id)\n\t\tif on == favLit and not now then\n\t\t\treturn\n\t\tend\n\t\tlocal instant = now or favLit == nil\n\t\tfavLit = on\n\t\tif instant then\n\t\t\tn.On:set(if on then 1 else 0)\n\t\telse\n\t\t\tn.On:to(if on then 1 else 0, 0.16, \"outQuad\")\n\t\tend\n\t\tlocal splat = favSplat\n\t\tif splat ~= nil then\n\t\t\tlocal x, y, w, h = designBox(P.FavoriteSplat)\n\t\t\tplaceIn(splat, P.Side, x, y, w, h)\n\t\t\tsplat.Rotation = (P.FavoriteSplat :: GuiObject).Rotation\n\t\t\tink:Track(splat, splat.Size, splat.Rotation)\n\t\t\tif on then\n\t\t\t\tif instant then\n\t\t\t\t\tink:Show(splat)\n\t\t\t\telse\n\t\t\t\t\tink:Land(splat, C.White, 0)\n\t\t\t\tend\n\t\t\telseif instant then\n\t\t\t\tink:Hide(splat)\n\t\t\telse\n\t\t\t\tink:Dry(splat, Motion.Ink.Dry)\n\t\t\tend\n\t\tend\n\tend\n\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t\t-- (2026-11-08) the Selected look has the rest card's size now: M5's grow is a quick pop of the card\n\t\t\tc.S:set(1)\n\t\t\tc.S:to(1.06, T.Select.Grow.Time * 0.5, \"outQuad\")\n\t\t\tc.S:to(1, T.Select.Grow.Time, \"outBack\", T.Select.Grow.Time * 0.5)\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t\telseif name == \"LockShade\" then\n\t\t\t\ta *= math.clamp(c.LockV.V, 0, 1) * restIn\n\t\t\telseif name == \"LockShadeSel\" then\n\t\t\t\ta *= math.clamp(c.LockV.V, 0, 1) * selIn\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t\t\ta *= restIn * texOn\n",
+   "new_string": "\t\t\t\ta *= math.clamp(s, 0, 1) * texOn\n"
+  },
+  {
+   "old_string": "\t\t\tif name == \"Edge\" or name == \"SelPlate\" or name == \"SelFace\" or name == \"SelShade\" then\n\t\t\t\ta *= selIn\n\t\t\telseif name == \"SelTexture\" then\n\t\t\t\ta *= selIn * texOn\n\t\t\telseif name == \"Plate\" or name == \"Face\" or name == \"Shade\" then\n\t\t\t\ta *= restIn\n",
+   "new_string": "\t\t\tif name == \"Edge\" then\n\t\t\t\ta *= math.clamp(s, 0, 1)\n"
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) the Selected look's own pictures come in over the rest card, which then goes (never see-through)\n\t\tlocal selIn = math.clamp(s / 0.6, 0, 1)\n\t\tlocal restIn = 1 - math.clamp((s - 0.6) / 0.4, 0, 1)\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tfor _, name in { \"Edge\", \"Plate\", \"Face\", \"Shade\", \"Texture\", \"SelPlate\", \"SelFace\", \"SelShade\", \"SelTexture\" } do\n",
+   "new_string": "\t\tfor _, name in { \"Edge\", \"Plate\", \"Face\", \"Shade\", \"Texture\" } do\n"
+  },
+  {
+   "old_string": "\t\tif p.LockName ~= nil then\n\t\t\tif locked then\n\t\t\t\tsetText(p.LockName, if isSkin then priceText else Model.shortName(e.Name or e.Id))\n\t\t\tend\n\t\t\t-- at least the layout's touch size (>= 14 pt), the card's own box on PC\n\t\t\tlocal minCard = if type(plan) == \"table\" and type(plan.MinCardText) == \"number\" then plan.MinCardText * 1.1 else 0\n\t\t\tp.LockName.Size = UDim2.fromScale(159 / 175, math.max(24, minCard) / 175)\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tif p.Tag ~= nil then\n\t\t\tp.Tag.Visible = isSkin or e.Soon == true -- (2026-11-08) guns carry no tag in the reworked frame\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tend\n\t\tif p.SelPlate ~= nil then\n\t\t\tp.SelPlate.ImageColor3 = plate\n\t\tend\n\t\tif p.SelFace ~= nil then\n\t\t\tp.SelFace.ImageColor3 = face\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tend\n\t\tif p.LockShadeSel ~= nil and p.LockShade ~= nil then\n\t\t\tfaders.LockShade = Motion.fader(p.LockShade)\n\t\t\tfaders.LockShadeSel = Motion.fader(p.LockShadeSel)\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t\t\t\treturn inst ~= p[name] and ((name == \"Lock\" and (inst == p.LockIcon or (p.LockShadeSel ~= nil and (inst == p.LockShade or inst == p.LockShadeSel)))) or inst.Name == \"UiFxHitArea\")\n",
+   "new_string": "\t\t\t\t\treturn inst ~= p[name] and ((name == \"Lock\" and inst == p.LockIcon) or inst.Name == \"UiFxHitArea\")\n"
+  },
+  {
+   "old_string": "\t\tfor _, name in { \"Plate\", \"Face\", \"Shade\", \"Shadow\", \"Edge\", \"Texture\", \"Render\", \"Tag\", \"NameTag\", \"Lock\", \"Sheen\", \"SelPlate\", \"SelFace\", \"SelShade\", \"SelTexture\" } do\n",
+   "new_string": "\t\tfor _, name in { \"Plate\", \"Face\", \"Shade\", \"Shadow\", \"Edge\", \"Texture\", \"Render\", \"Tag\", \"NameTag\", \"Lock\", \"Sheen\" } do\n"
+  },
+  {
+   "old_string": "\t\t\tparts.LockShade, parts.LockShadeSel = first(lock, \"Shade\"), first(lock, \"ShadeSel\") -- (2026-11-08) the dark shade, in each look's shape\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t\tif parts.LockPrice == nil and parts.LockName == nil then\n",
+   "new_string": "\t\t\tif parts.LockPrice == nil then\n"
+  },
+  {
+   "old_string": "\t\t\tparts.LockName = first(lock, \"LockName\") -- (2026-11-08) the reworked card: the item's name under the lock\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) Sel* = the Selected look's own tilted pictures (the reworked frame), over the rest card's\n\t\tlocal z = { Edge = 1, Plate = 2, SelPlate = 2, Shadow = 2, Face = 3, SelFace = 3, Shade = 4, SelShade = 4, Texture = 5, SelTexture = 5, Render = 6, Sheen = 7, Lock = 8, Tag = 9, NameTag = 10 }\n\t\tfor _, name in { \"Plate\", \"Edge\", \"SelPlate\", \"Shadow\", \"Face\", \"SelFace\", \"Shade\", \"SelShade\", \"Texture\", \"SelTexture\", \"Render\", \"Lock\", \"Tag\", \"NameTag\" } do\n",
+   "new_string": "\t\tlocal z = { Edge = 1, Plate = 2, Shadow = 2, Face = 3, Shade = 4, Texture = 5, Render = 6, Sheen = 7, Lock = 8, Tag = 9, NameTag = 10 }\n\t\tfor _, name in { \"Plate\", \"Edge\", \"Shadow\", \"Face\", \"Shade\", \"Texture\", \"Render\", \"Lock\", \"Tag\", \"NameTag\" } do\n"
+  },
+  {
+   "old_string": "\tlocal buySplat = pressSplatFor(P.Buy, C.Tab)\n",
+   "new_string": "\tlocal buySplat = pressSplatFor(P.Buy, C.Green)\n"
+  },
+  {
+   "old_string": "\tN.Favorite = if P.Favorite ~= nil then node(P.Favorite, { Grow = 0.05, Visibility = true }) else nil\n\tif N.Favorite ~= nil then\n\t\tN.Favorite.On = m:val(0) -- white while it's on (the design's two looks)\n\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tlocal PART_NAMES = { \"Edge\", \"Plate\", \"Face\", \"Shade\", \"Texture\", \"Render\", \"Tag\", \"NameTag\", \"SelPlate\", \"SelFace\", \"SelShade\", \"SelTexture\" }\n",
+   "new_string": "\tlocal PART_NAMES = { \"Edge\", \"Plate\", \"Face\", \"Shade\", \"Texture\", \"Render\", \"Tag\", \"NameTag\" }\n"
+  },
+  {
+   "old_string": "\t\t\tcopy.ZIndex = math.max(0, math.min((P.Test :: GuiObject).ZIndex, (P.Side :: GuiObject).ZIndex) - 1) -- behind the whole bottom row\n",
+   "new_string": "\t\t\tcopy.ZIndex = math.max(0, (P.Test :: GuiObject).ZIndex - 1)\n"
+  },
+  {
+   "old_string": "\tlocal favOverlay: { [string]: { On: boolean, Until: number } } = {} -- (2026-11-08) FAVORITE, until the profile agrees\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tr.Favorite = first(r.Side, \"FavoriteBtn\") -- (2026-11-08) the reworked frame's FAVORITE; its splat shows while it's on\n\tr.FavoriteLabel = if r.Favorite ~= nil then labelOf(r.Favorite) else nil\n\tr.FavoriteSplat = if r.Favorite ~= nil then first(r.Favorite, \"Splat\") else nil\n",
+   "new_string": ""
+  }
+ ],
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.WeaponsFinalModel": [
+  {
+   "old_string": "end\n\n-- (2026-11-08) a locked card's line: \"Ink Sniper\" -> \"SNIPER\"\nfunction Model.shortName(name: string?): string\n\treturn (string.gsub(string.upper(name or \"\"), \"^INK%s+\", \"\"))\nend\n\n-- (2026-11-08) FAVORITE: LobbyData.Favorites = { [itemId] = true } (ProfileAdapter)\nfunction Model.isFavorite(id: string, data: any): boolean\n\tlocal favorites = if type(data) == \"table\" then data.Favorites else nil\n\treturn type(favorites) == \"table\" and favorites[id] == true\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tSkins = owned and weapon and (#Model.skins(id, d, ctx) > 0 or #Model.passives(id, d, ctx) > 0),\n\t\tPassives = false,\n\t\tFavorite = owned and weapon,\n",
+   "new_string": "\t\tSkins = owned and weapon and #Model.skins(id, d, ctx) > 0,\n\t\tPassives = owned and weapon and #Model.passives(id, d, ctx) > 0,\n"
+  },
+  {
+   "old_string": "\tend\n\tlocal owned = safe(WeaponsModel.owns, false, id, d, ctx) == true\n",
+   "new_string": "\tend\n\tlocal d = norm(data)\n\tlocal owned = safe(WeaponsModel.owns, false, id, d, ctx) == true\n"
+  },
+  {
+   "old_string": "\t\treturn { Buy = false, Skins = false, Passives = false, Favorite = false }\n",
+   "new_string": "\t\treturn { Buy = false, Skins = false, Passives = false }\n"
+  },
+  {
+   "old_string": "\t\treturn { Buy = false, Skins = true, Passives = #Model.passives(id, d, ctx) > 0, Favorite = false }\n",
+   "new_string": "\t\treturn { Buy = false, Skins = true, Passives = false } -- SKINS reads ALL GUNS there\n"
+  },
+  {
+   "old_string": "-- (2026-11-08, the reworked frame) the bottom row: FAVORITE | EDIT (SKINS' button, also for a gun with only passives) | PREVIEW,\n-- the coin pill (BUY) on a locked item; in the skins view EDIT reads ALL GUNS and PASSIVES takes FAVORITE's place\nfunction Model.side(id: string, data: any, ctx: any, view: string?): { Buy: boolean, Skins: boolean, Passives: boolean, Favorite: boolean }\n\tlocal d = norm(data)\n",
+   "new_string": "function Model.side(id: string, data: any, ctx: any, view: string?): { Buy: boolean, Skins: boolean, Passives: boolean }\n"
+  }
+ ],
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.WeaponsMotion": [
+  {
+   "old_string": "\t\tPlate = { 0, 0, 175, 175 },\n\t\tFace = { 5, 5, 165, 166 },\n\t\tArt = { 12.5, 22, 150, 100 },\n\t\tTag = { 10, 10, 92, 29 },\n",
+   "new_string": "\t\tPlate = { -11, 0, 200, 217 },\n\t\tFace = { -8, 2.6, 194.1, 211.8 },\n\t\tArt = { -8, 17, 194, 183 },\n\t\tTag = { 3, 11, 105, 32 },\n"
+  },
+  {
+   "old_string": "\t\tPlate = { 0, 0, 175, 175 },\n\t\tFace = { 5, 5, 165, 165 },\n\t\tArt = { 12.5, 22, 150, 100 },\n\t\tTag = { 10, 10, 92, 29 },\n",
+   "new_string": "\t\tPlate = { 0, 0, 175, 198 },\n\t\tFace = { 2.6, 2.4, 169.8, 193.3 },\n\t\tArt = { 2, 19, 170, 160 },\n\t\tTag = { 12.3, 10, 91.9, 29.2 },\n"
+  },
+  {
+   "old_string": "\t-- (2026-11-08) the reworked frame's cards: 175 x 175; the Selected look = the same box, its own tilted pictures + a white edge\n\tSize = Vector2.new(175, 175),\n",
+   "new_string": "\tSize = Vector2.new(175, 198),\n"
+  }
+ ],
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.WeaponsFinalLayout": [
+  {
+   "old_string": "\t-- (2026-11-08) the locked cards' names stay >= 14 pt on touch (the binder does the same on its own cards)\n\tlocal nameHeight = math.max(24, plan.MinCardText * 1.1)\n\tfor i = 1, 4 do\n\t\tlocal label = child(child(p.Cards[i], \"Lock\"), \"LockName\")\n\t\tif label ~= nil then\n\t\t\tlocal01(label, R(8, 125 - nameHeight / 2, 159, nameHeight), 175, 175)\n\t\tend\n\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tsideButton(p.Favorite, X.FavoriteBtn)\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tadd(child(child(p.Cards[i], \"Lock\"), \"LockName\"))\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tadd(p.Favorite)\n\tadd(child(p.Favorite, \"Label\"))\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tp.Skins, p.Passives, p.Buy, p.Message, p.Favorite =\n\t\tchild(p.Side, \"SkinsBtn\"), child(p.Side, \"PassivesBtn\"), child(p.Side, \"BuyBtn\"), child(p.Side, \"Message\"), child(p.Side, \"FavoriteBtn\")\n",
+   "new_string": "\tp.Skins, p.Passives, p.Buy, p.Message =\n\t\tchild(p.Side, \"SkinsBtn\"), child(p.Side, \"PassivesBtn\"), child(p.Side, \"BuyBtn\"), child(p.Side, \"Message\")\n"
+  },
+  {
+   "old_string": "\t\tCenter = Vector2.new(br.X + O[2][4] * k, br.Y + ch + O[2][5] * k),\n",
+   "new_string": "\t\tCenter = Vector2.new(br.X + cw + O[2][4] * k, br.Y + ch + O[2][5] * k),\n"
+  },
+  {
+   "old_string": "\tlocal br = Layout.spot(grid, per * math.floor((count - 1) / per) + 2) -- (2026-11-08) your BR splat: under the last row's 2nd column\n",
+   "new_string": "\tlocal br = Layout.spot(grid, count)\n"
+  },
+  {
+   "old_string": "\t\tSelected = { Offset = Vector2.new(0, 0), Size = Vector2.new(175 * k, 175 * k) },\n",
+   "new_string": "\t\tSelected = { Offset = Vector2.new(-11 * k, 0), Size = Vector2.new(200 * k, 217 * k) },\n"
+  },
+  {
+   "old_string": "\t\tFavoriteBtn = R(10, 0, sideW, sideH),\n\t\tSkinsBtn = R(20 + sideW, 0, sideW, sideH),\n\t\tPassivesBtn = R(10, 0, sideW, sideH),\n",
+   "new_string": "\t\tSkinsBtn = R(10, 0, sideW, sideH),\n\t\tPassivesBtn = R(20 + sideW, 0, sideW, sideH),\n"
+  },
+  {
+   "old_string": "\t\tTestBtn = R(W - 14 - 210, testY, 210, testH),\n",
+   "new_string": "\t\tTestBtn = R(cx - 105, testY, 210, testH),\n"
+  },
+  {
+   "old_string": "\tlocal side = R(cx - 105 - 10, testY + 4, total + 20, sideH + 6 + 26)\n",
+   "new_string": "\tlocal side = R(W - 14 - total - 10, testY + 4, total + 20, sideH + 6 + 26)\n"
+  },
+  {
+   "old_string": "\t-- (2026-11-08) the row as on PC: FAVORITE | EDIT under the gun (the coin pill across both on a locked item), PREVIEW at the right\n\t-- edge; \"Not enough coins\" under them\n",
+   "new_string": "\t-- the side buttons in a row right of TEST (SKINS | PASSIVES, or BUY across both), \"Not enough coins\" under them\n"
+  },
+  {
+   "old_string": "\tlocal reach = slot3x + cw -- (2026-11-08) no name tag past the card any more\n",
+   "new_string": "\tlocal reach = slot3x + Layout.TagReach * k\n"
+  },
+  {
+   "old_string": "\t\tspots[i] = Vector2.new(x0 + c * (cw + gx), y0 + r * rowStep + 4)\n",
+   "new_string": "\t\tspots[i] = Vector2.new(x0 + c * (cw + gx) + 11 * k, y0 + r * rowStep + 4)\n"
+  },
+  {
+   "old_string": "\tlocal cw, ch = 175 * k, 175 * k\n",
+   "new_string": "\tlocal cw, ch = 175 * k, 198 * k\n"
+  },
+  {
+   "old_string": "\t\tFavoriteBtn = R(0, 0, 225, 80),\n\t\tSkinsBtn = R(235, 0, 225, 80), -- EDIT\n\t\tPassivesBtn = R(0, 0, 225, 80), -- in FAVORITE's place in the skins view\n\t\tBuyBtn = R(235, -105, 225, 80), -- the coin pill, above EDIT\n\t\tMessage = R(215, -137, 265, 26),\n",
+   "new_string": "\t\tSkinsBtn = R(0, 0, 172, 42),\n\t\tPassivesBtn = R(0, 50, 172, 42),\n\t\tBuyBtn = R(0, 0, 172, 92),\n\t\tMessage = R(-20, 98, 212, 26),\n"
+  },
+  {
+   "old_string": "\t\tCard = Vector2.new(175, 175),\n\t\tSelected = { Offset = Vector2.new(0, 0), Size = Vector2.new(175, 175) },\n",
+   "new_string": "\t\tCard = Vector2.new(175, 198),\n\t\tSelected = { Offset = Vector2.new(-11, 0), Size = Vector2.new(200, 217) },\n"
+  },
+  {
+   "old_string": "local TOUCH_BEHIND = { { 70, 70, 12, -4, 5 }, { 92, 87, 10, -22, 30 }, { 80, 80, -18, 10, 14 } }\n",
+   "new_string": "local TOUCH_BEHIND = { { 70, 70, 12, -4, 5 }, { 92, 87, 10, 2, -3 }, { 80, 80, -18, 10, -12 } }\n"
+  },
+  {
+   "old_string": "\t\tY = { 1282, 952, 40 },\n\t\tX = { 828, 954, 34 },\n",
+   "new_string": "\t\tY = { 1136, 825.8, 40 },\n\t\tX = { 1158, 822, 34 },\n"
+  },
+  {
+   "old_string": "\tbehind = { { 110, 110, 12, 15, 11 }, { 159, 150, 10, -22, 38 }, { 130, 130, -18, 16, 22 } },\n",
+   "new_string": "\tbehind = { { 110, 110, 12, 15, 8 }, { 159, 150, 10, 3, -4 }, { 130, 130, -18, 16, -20 } },\n"
+  },
+  {
+   "old_string": "\ttoast = { 620, 796, 680, 58 }, -- (2026-11-08) above the pill: the new bottom row took the old spot\n",
+   "new_string": "\ttoast = { 660, 970, 760, 64 },\n"
+  },
+  {
+   "old_string": "\tname = { 736, 74, 448, 91 }, -- (2026-11-08) the centre column is centred on the board now\n\tkills = { 835, 166, 250, 50 },\n\tart = { 710, 330, 500, 472 },\n\ttest = { 1083, 970, 225, 80 }, -- PREVIEW\n\ttestSplat = { 1045.3, 1010, 150, 5.2 }, -- behind the row: EDIT covers the part over it\n\tside = { 613, 970, 460, 80 }, -- FAVORITE | EDIT; the coin pill sits 105 px above EDIT, outside this box\n",
+   "new_string": "\tname = { 817, 58, 448, 91 },\n\tkills = { 916, 150, 250, 50 },\n\tart = { 791, 327, 500, 472 },\n\ttest = { 908, 843.8, 254, 81 },\n\ttestSplat = { 870.3, 885.2, 194, 5.2 },\n\tside = { 1178, 838, 172, 92 }, -- SKINS / PASSIVES (172 x 42, 8 apart) or BUY (172 x 92)\n"
+  },
+  {
+   "old_string": "\trowStep = 203,\n\tview = { 40, 268, 687, 690 }, -- the preview's gridClip (40, 268, 640, 690), widened to x 727 for the corner splats\n",
+   "new_string": "\trowStep = 220,\n\tview = { 40, 268, 687, 690 }, -- the preview's gridClip (40, 268, 640, 690), widened to x 727 for the Selected name tag\n"
+  },
+  {
+   "old_string": "\t\t{ 72, 287 }, { 272, 287 }, { 478, 287 },\n\t\t{ 72, 490 }, { 272, 490 }, { 478, 490 },\n\t\t{ 72, 693 }, { 272, 693 }, { 478, 693 },\n",
+   "new_string": "\t\t{ 72, 287 }, { 272, 287 }, { 478, 290 },\n\t\t{ 72, 509 }, { 273, 508 }, { 477, 508 },\n\t\t{ 72, 727 }, { 274, 727 }, { 477, 727 },\n"
+  },
+  {
+   "old_string": "\t-- (2026-11-08) your reworked grid: 175 x 175 cards at x 72 / 272 / 478, rows 203 apart from y 287\n",
+   "new_string": ""
+  }
+ ],
+ "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.Showroom.Range.Hud": [
+  {
+   "old_string": "\t\t\tExit = part(PATH.Exit) ~= nil,\n\t\t\tDesign = if firing ~= nil then \"Firing\" else \"Board\",\n\t\t\tFavorite = favoriteOn,\n\t\t\tFavoriteShown = (function()\n\t\t\t\tlocal b = part(PATH.Favorite)\n\t\t\t\treturn b ~= nil and b.Visible\n\t\t\tend)(),\n\t\t\tEditShown = (function()\n\t\t\t\tlocal b = part(PATH.Edit)\n\t\t\t\treturn b ~= nil and b.Visible\n\t\t\tend)(),\n",
+   "new_string": "\t\t\tExit = part(\"Board.Exit\") ~= nil,\n"
+  },
+  {
+   "old_string": "\tfunction self.Inspect(_self: Hud): { [string]: any }\n\t\tlocal buy = part(PATH.Buy)\n\t\tlocal status = part(\"Board.Status\")\n",
+   "new_string": "\tfunction self.Inspect(_self: Hud): { [string]: any }\n\t\tlocal buy = part(\"Board.Buy\")\n\t\tlocal status = part(\"Board.Status\")\n"
+  },
+  {
+   "old_string": "\t\t\tsetText(PATH.Notice, \"\")\n",
+   "new_string": "\t\t\tsetText(\"Board.Notice\", \"\")\n"
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) FAVORITE: white + its splat while on (the splat fades with the HUD)\n\t\tif firing ~= nil then\n\t\t\tlocal target = if favoriteOn then 1 else 0\n\t\t\tfavoriteA += (target - favoriteA) * (1 - math.exp(-math.max(0, dt) / 0.06))\n\t\t\tif math.abs(target - favoriteA) < 0.01 then\n\t\t\t\tfavoriteA = target\n\t\t\tend\n\t\t\tlocal shape = part(PATH.Favorite .. \".Shape\")\n\t\t\tif shape ~= nil and shape:IsA(\"ImageLabel\") then\n\t\t\t\tshape.ImageColor3 = Hud.Dark:Lerp(Color3.new(1, 1, 1), favoriteA)\n\t\t\tend\n\t\t\tlocal label = part(PATH.Favorite .. \".Label\")\n\t\t\tif label ~= nil and label:IsA(\"TextLabel\") then\n\t\t\t\tlabel.TextColor3 = Color3.new(1, 1, 1):Lerp(Color3.new(0, 0, 0), favoriteA)\n\t\t\tend\n\t\t\tlocal splatImage = part(PATH.Favorite .. \".Splat\")\n\t\t\tif splatImage ~= nil and splatImage:IsA(\"ImageLabel\") then\n\t\t\t\tsplatImage.ImageTransparency = 1 - favoriteA * alpha\n\t\t\tend\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tapplyLayout(state.Device)\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tend\n\t\t-- (2026-11-08) FiringRangeUI's FAVORITE and EDIT\n\t\tfor _, pair in { { PATH.Favorite, \"Favorite\" }, { PATH.Edit, \"Edit\" } } do\n\t\t\tlocal button = part(pair[1])\n\t\t\tif button ~= nil and button:IsA(\"GuiButton\") then\n\t\t\t\ttable.insert(connections, button.Activated:Connect(function()\n\t\t\t\t\tlocal h = handlers\n\t\t\t\t\tlocal fn = if h ~= nil then (h :: any)[pair[2]] else nil\n\t\t\t\t\tif fn ~= nil and shown then\n\t\t\t\t\t\tfn()\n\t\t\t\t\tend\n\t\t\t\tend))\n\t\t\tend\n\t\tend\n\t\tfor _, key in { \"Coins\", \"Gems\" } do\n\t\t\tlocal plus = part(\"Firing.\" .. key .. \".PlusBtn\")\n\t\t\tif plus ~= nil and plus:IsA(\"GuiButton\") then\n\t\t\t\ttable.insert(connections, plus.Activated:Connect(function()\n\t\t\t\t\tlocal h = handlers\n\t\t\t\t\tif h ~= nil and h.Plus ~= nil and shown then\n\t\t\t\t\t\th.Plus(key)\n\t\t\t\t\tend\n\t\t\t\tend))\n\t\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tend\n\t\tlocal buy = part(PATH.Buy)\n\t\tif buy ~= nil and buy:IsA(\"GuiButton\") then\n",
+   "new_string": "\t\tend\n\t\tlocal buy = part(\"Board.Buy\")\n\t\tif buy ~= nil and buy:IsA(\"GuiButton\") then\n"
+  },
+  {
+   "old_string": "\t\tlocal exit = part(PATH.Exit)\n",
+   "new_string": "\t\tlocal exit = part(\"Board.Exit\")\n"
+  },
+  {
+   "old_string": "\t\tlocal chip = part(if firing ~= nil then \"Firing.Info.Pill\" else \"Board.Chip\")\n",
+   "new_string": "\t\tlocal chip = part(\"Board.Chip\")\n"
+  },
+  {
+   "old_string": "\t\tthis:Notice(text)\n\t\tlocal buy = part(PATH.Buy)\n\t\tif buy ~= nil and buy:IsA(\"GuiObject\") then\n",
+   "new_string": "\t\tthis:Notice(text)\n\t\tlocal buy = part(\"Board.Buy\")\n\t\tif buy ~= nil and buy:IsA(\"GuiObject\") then\n"
+  },
+  {
+   "old_string": "\t\tsetText(PATH.Notice, text or \"\")\n",
+   "new_string": "\t\tsetText(\"Board.Notice\", text or \"\")\n"
+  },
+  {
+   "old_string": "\t\tlocal button = part((PATH :: any)[name] or (\"Board.\" .. name))\n\t\tif name ~= \"Favorite\" then\n\t\t\tsplat(button) -- FAVORITE wears its own splat while on\n\t\tend\n",
+   "new_string": "\t\tlocal button = part(\"Board.\" .. name)\n\t\tsplat(button)\n"
+  },
+  {
+   "old_string": "\tfunction self.SetFavorite(_self: Hud, on: boolean)\n\t\tfavoriteOn = on\n\tend\n\n\tfunction self.SetCurrency(_self: Hud, coins: number?, gems: number?)\n\t\tlocal function set(path: string, value: number?)\n\t\t\tlocal label = part(path)\n\t\t\tif label ~= nil and label:IsA(\"TextLabel\") and type(value) == \"number\" then\n\t\t\t\tlabel.Text = Hud.formatCoins(value)\n\t\t\tend\n\t\tend\n\t\tset(\"Firing.Coins.Amount\", coins)\n\t\tset(\"Firing.Gems.Amount\", gems)\n\tend\n\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\trefreshButtons()\n\t\tlocal buy = part(PATH.Buy)\n",
+   "new_string": "\t\tlocal buy = part(\"Board.Buy\")\n"
+  },
+  {
+   "old_string": "\t\tif firing ~= nil then\n\t\t\t-- the template as authored again (the next Show lays it out afresh)\n\t\t\tfor section, record in authored do\n\t\t\t\tsection.Position, section.Size = record.Position, record.Size\n\t\t\tend\n\t\t\ttable.clear(authored);\n\t\t\t(firing :: Frame).Size = UDim2.fromScale(1, 1)\n\t\t\tlastViewport, lastDevice = nil, nil\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tself:SetOwned(info.Owned, info.Price)\n\t\tsetText(PATH.Notice, \"\")\n\t\ttable.clear(counters)\n",
+   "new_string": "\t\tself:SetOwned(info.Owned, info.Price)\n\t\tsetText(\"Board.Notice\", \"\")\n\t\ttable.clear(counters)\n"
+  },
+  {
+   "old_string": "\t\tif firing ~= nil then\n\t\t\tlocal board = part(\"Board\")\n\t\t\tif board ~= nil then\n\t\t\t\tboard.Visible = false -- (kept for rollback) the frame below takes over\n\t\t\tend\n\t\t\t(firing :: GuiObject).Visible = true\n\t\t\tfillInfo(info)\n\t\t\tfavoriteAllowed = info.CanFavorite == true\n\t\t\teditAllowed = info.CanEdit == true\n\t\t\tfavoriteOn = info.Favorite == true\n\t\t\tfavoriteA = if favoriteOn then 1 else 0\n\t\t\tself:SetCurrency(info.Coins, info.Gems)\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t-- (2026-11-08) FiringRangeUI: the weapon's name, rarity pill (its colour, wider for longer words), kind and description\n\tlocal function fillInfo(info: Info)\n\t\tsetText(\"Firing.Info.ItemName\", string.upper(info.ItemName))\n\t\tsetText(\"Firing.Info.ItemType\", info.TypeLabel or \"WEAPON\")\n\t\tsetText(\"Firing.Info.Pill.Rarity\", info.TierLabel)\n\t\tlocal description = part(\"Firing.Info.Description\")\n\t\tif description ~= nil and description:IsA(\"TextLabel\") then\n\t\t\tdescription.Text = info.Description or \"\"\n\t\t\tdescription.Visible = (info.Description or \"\") ~= \"\"\n\t\tend\n\t\tlocal pill = part(\"Firing.Info.Pill\")\n\t\tif pill ~= nil and pill:IsA(\"Frame\") then\n\t\t\tlocal c = info.Color\n\t\t\tlocal gradient = pill:FindFirstChildOfClass(\"UIGradient\")\n\t\t\tif gradient ~= nil then\n\t\t\t\tgradient.Color = ColorSequence.new(Color3.new(c.R * 0.78, c.G * 0.78, c.B * 0.78), Color3.new(c.R * 0.67, c.G * 0.67, c.B * 0.67))\n\t\t\tend\n\t\t\tlocal width = 153 + math.max(0, #info.TierLabel - 6) * 19\n\t\t\tlocal IW, IH = 470, 148\n\t\t\tlocal centre = 219.5\n\t\t\tpill.Position = UDim2.fromScale(centre / IW, (55.5 + 15.5) / IH)\n\t\t\tpill.Size = UDim2.fromScale(width / IW, 31 / IH)\n\t\t\tlocal icon, rarity = pill:FindFirstChild(\"Icon\"), pill:FindFirstChild(\"Rarity\")\n\t\t\tif icon ~= nil and rarity ~= nil then\n\t\t\t\t(icon :: GuiObject).Position = UDim2.fromScale((17.5 + 9) / width, 16.5 / 31);\n\t\t\t\t(icon :: GuiObject).Size = UDim2.fromScale(18 / width, 18 / 31);\n\t\t\t\t(rarity :: GuiObject).Position = UDim2.fromScale((36.7 + (width - 51) / 2) / width, 15.4 / 31);\n\t\t\t\t(rarity :: GuiObject).Size = UDim2.fromScale((width - 51) / width, 24 / 31)\n\t\t\tend\n\t\t\tlocal kind = part(\"Firing.Info.ItemType\")\n\t\t\tif kind ~= nil then\n\t\t\t\t(kind :: GuiObject).Position = UDim2.fromScale((centre + width / 2 + 15.8 + 40.5) / IW, (60.2 + 11.5) / IH)\n\t\t\tend\n\t\tend\n\tend\n\n\tlocal function refreshButtons()\n\t\tfor _, pair in { { PATH.Favorite, favoriteAllowed }, { PATH.Edit, editAllowed } } do\n\t\t\tlocal button = part(pair[1])\n\t\t\tif button ~= nil then\n\t\t\t\tbutton.Visible = pair[2] and owned\n\t\t\tend\n\t\tend\n\tend\n\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t\tlocal holder = part(PATH.Keys)\n\t\tlocal template = part(PATH.Keys .. \".KeyTemplate\")\n",
+   "new_string": "\t\tlocal holder = part(\"Board.Keys\")\n\t\tlocal template = part(\"Board.Keys.KeyTemplate\")\n"
+  },
+  {
+   "old_string": "\t\tlocal scopeFrame = part(\"Scope\")\n\t\tlocal template = part(PATH.Keys .. \".KeyTemplate\")\n\t\tlocal charge = part(\"Crosshair.Charge\")\n",
+   "new_string": "\t\tlocal scopeFrame = part(\"Scope\")\n\t\tlocal template = part(\"Board.Keys.KeyTemplate\")\n\t\tlocal charge = part(\"Crosshair.Charge\")\n"
+  },
+  {
+   "old_string": "\t\t-- (2026-11-08) FiringRangeUI: the key bar and the notice line keep their px sizes, the description its max text size\n\t\tfor _, path in { \"Firing.Keys.Scale\", \"Firing.NoticeHost.Scale\" } do\n\t\t\tlocal s = part(path)\n\t\t\tif s ~= nil then\n\t\t\t\ts.Scale = k\n\t\t\tend\n\t\tend\n\t\tlocal infoFrame = part(\"Firing.Info\")\n\t\tlocal maxText = part(\"Firing.Info.Description.Max\")\n\t\tif infoFrame ~= nil and maxText ~= nil then\n\t\t\tmaxText.MaxTextSize = math.max(14, math.floor(17 * (infoFrame :: GuiObject).AbsoluteSize.Y / 148 + 0.5))\n\t\tend\n\tend\n\n\t-- (2026-11-08) FiringRangeUI: PC / wide screens are the template's own Scale; a pad shrinks the frame to the title-safe area; touch moves the sections\n\tlocal function applyLayout(device: string)\n\t\tif firing == nil or root == nil then\n\t\t\treturn\n\t\tend\n\t\tlocal size = (root :: GuiObject).AbsoluteSize\n\t\tif size.X < 1 or size.Y < 1 or (lastViewport == size and lastDevice == device) then\n\t\t\treturn\n\t\tend\n\t\tlastViewport, lastDevice = size, device\n\t\tlocal frame = firing :: Frame\n\t\tframe.Size = if device == \"Gamepad\" then UDim2.fromScale(Hud.ConsoleScale, Hud.ConsoleScale) else UDim2.fromScale(1, 1)\n\t\tlocal boxes = if device == \"Touch\" then Hud.touchLayout(size) else nil\n\t\tlocal unit = math.min(size.Y / 507, size.X / 901)\n\t\tfor _, name in Hud.Sections do\n\t\t\tlocal section = frame:FindFirstChild(name)\n\t\t\tif section ~= nil and section:IsA(\"GuiObject\") then\n\t\t\t\tlocal record = authored[section]\n\t\t\t\tif record == nil then\n\t\t\t\t\trecord = { Position = section.Position, Size = section.Size }\n\t\t\t\t\tauthored[section] = record\n\t\t\t\tend\n\t\t\t\tlocal b = if boxes ~= nil then boxes[name] else nil\n\t\t\t\tif b ~= nil then\n\t\t\t\t\tlocal W, H = size.X / unit, size.Y / unit\n\t\t\t\t\tsection.Position = UDim2.fromScale((b.x + b.w / 2) / W, (b.y + b.h / 2) / H)\n\t\t\t\t\tsection.Size = UDim2.fromScale(b.w / W, b.h / H)\n\t\t\t\telse\n\t\t\t\t\tsection.Position, section.Size = record.Position, record.Size\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\t\tlocal keys = part(\"Firing.Keys\")\n\t\tif keys ~= nil then\n\t\t\tkeys.Visible = device ~= \"Touch\"\n\t\tend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t-- (2026-11-08) FiringRangeUI: the `Firing` frame when the template has one (reference/final_weapons/build_v2), else the 11-04 Board\n\tlocal firing = if root ~= nil then root:FindFirstChild(\"Firing\") else nil\n\tlocal PATH = if firing ~= nil\n\t\tthen { Exit = \"Firing.BackBtn\", Buy = \"Firing.BuyBtn\", Notice = \"Firing.NoticeHost.Notice\", Keys = \"Firing.Keys\", Favorite = \"Firing.FavoriteBtn\", Edit = \"Firing.EditBtn\" }\n\t\telse { Exit = \"Board.Exit\", Buy = \"Board.Buy\", Notice = \"Board.Notice\", Keys = \"Board.Keys\", Favorite = \"Board.Favorite\", Edit = \"Board.Edit\" }\n\tlocal favoriteOn = false\n\tlocal favoriteA = 0\n\tlocal favoriteAllowed = false\n\tlocal editAllowed = false\n\tlocal authored: { [GuiObject]: { Position: UDim2, Size: UDim2 } } = {}\n\tlocal lastViewport: Vector2? = nil\n\tlocal lastDevice: string? = nil\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "Hud.ConsoleScale = 0.92 -- (2026-11-08, FiringRangeUI) on a pad: title-safe, as the Weapons screen\nHud.Dark = Color3.fromHex(\"171513\") -- the frame's button colour\nHud.Sections = table.freeze({ \"BackBtn\", \"FavoriteBtn\", \"EditBtn\", \"BuyBtn\", \"Coins\", \"Gems\", \"Info\" })\n\n-- (2026-11-08) FiringRangeUI on touch, in canvas px (507 tall, as the Weapons screen's phone canvas): BACK bottom-left, FAVORITE / EDIT\n-- next to it (the coin pill in their place on a locked gun), the coins and gems top-right, the weapon's info in the free band\n-- between Roblox's top-left buttons and the coins. Every button at least 44 pt tall; the aspect locks are kept.\nfunction Hud.touchLayout(viewport: Vector2): { [string]: { x: number, y: number, w: number, h: number } }\n\tlocal unit = math.min(viewport.Y / 507, viewport.X / 901)\n\tif not (unit > 0) then\n\t\tunit = 1\n\tend\n\tlocal W, H = viewport.X / unit, viewport.Y / unit\n\tlocal height = math.max(58, 44 / unit)\n\tlocal backBox = { x = 14, y = H - 12 - height, w = height * (265.3 / 83.5), h = height }\n\tlocal buttonW = height * (144 / 55)\n\tlocal favorite = { x = backBox.x + backBox.w + 12, y = backBox.y, w = buttonW, h = height }\n\tlocal edit = { x = favorite.x + buttonW + 10, y = backBox.y, w = buttonW, h = height }\n\tlocal buyBox = { x = favorite.x, y = backBox.y, w = buttonW, h = height }\n\tlocal cs = 36 / 43\n\tlocal middle = 26\n\tlocal gems = { x = W - 10 - 224 * cs, y = middle - (9.1 + 43.1 / 2) * cs, w = 224 * cs, h = 61 * cs }\n\tlocal coins = { x = gems.x - 12 - 218 * cs, y = middle - (3.3 + 42.9 / 2) * cs, w = 218 * cs, h = 49.5 * cs }\n\t-- the rarity word stays >= 14 pt: the block is at least this wide (24 of its 470 px are that word's height)\n\tlocal left = 240\n\tlocal room = coins.x - 8 - left\n\tlocal minW = (14 / 24) * 470 / unit\n\tlocal info: { x: number, y: number, w: number, h: number }\n\tif room >= minW then\n\t\tlocal infoW = math.clamp(room, minW, math.max(minW, 360))\n\t\tinfo = { x = left + (room - infoW) / 2, y = 6, w = infoW, h = infoW / (470 / 148) }\n\telse\n\t\t-- a narrow phone: under Roblox's top-left buttons at the left (the touch buttons sit on the right)\n\t\tinfo = { x = 10, y = 46 / unit, w = minW, h = minW / (470 / 148) }\n\tend\n\treturn { BackBtn = backBox, FavoriteBtn = favorite, EditBtn = edit, BuyBtn = buyBox, Coins = coins, Gems = gems, Info = info }\nend\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tSetFavorite: (self: Hud, on: boolean) -> (),\n\tSetCurrency: (self: Hud, coins: number?, gems: number?) -> (),\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\tFavorite: (() -> ())?, -- (2026-11-08) FiringRangeUI\n\tEdit: (() -> ())?,\n\tPlus: ((key: string) -> ())?, -- the coins' / gems' + button\n",
+   "new_string": ""
+  },
+  {
+   "old_string": "\t-- (2026-11-08) FiringRangeUI\n\tDescription: string?, -- the line under the rarity pill\n\tTypeLabel: string?, -- \"WEAPON\" | \"UTILITY\" | \"ABILITY\"\n\tCanFavorite: boolean?, -- FAVORITE applies (an owned gun / utility)\n\tCanEdit: boolean?, -- EDIT applies\n\tFavorite: boolean?,\n\tCoins: number?,\n\tGems: number?,\n",
+   "new_string": ""
+  }
+ ]
+}

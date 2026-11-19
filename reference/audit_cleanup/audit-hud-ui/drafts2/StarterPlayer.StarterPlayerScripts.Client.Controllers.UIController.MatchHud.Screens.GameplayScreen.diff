@@ -1,0 +1,113 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayScreen
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.GameplayScreen
+@@ -267,8 +267,10 @@
+ 		-- (2026-10-19, Trythis) the strip feed (nil without a KillFeed, when it can't be built or after 5 errors) and its errors,
+ 		-- when a refused trigger last reached the rig (:OnRefused), when each feed event last made a row (:OnFeedEvent)
+ 		_strip: any,
+ 		_stripErrors: number,
++		_rigErrors: number, -- (2026-11-12, audit client_ui_hud#42) the rig's / HitInk's errors: dropped after 5, as the strip feed
++		_hitErrors: number,
+ 		_refusedAt: number,
+ 		_feedEvents: { [string]: number },
+ }
+ 
+@@ -478,8 +480,10 @@
+ 		_motion = if gui:GetAttribute("MotionStyle") == "Goo" and not redesign then "Goo" else "Splat",
+ 		_hitInk = nil,
+ 		_strip = nil, -- (2026-10-19, Trythis) built with the feed rows below
+ 		_stripErrors = 0,
++		_rigErrors = 0, -- (2026-11-12, audit client_ui_hud#42)
++		_hitErrors = 0,
+ 		_refusedAt = -math.huge,
+ 		_feedEvents = {},
+ 	}
+ 	local self = setmetatable(fields, GameplayScreen)
+@@ -901,8 +905,19 @@
+ 	end
+ 	local ok, result = pcall(rig[method], rig, ...)
+ 	if ok then
+ 		return result
++	end
++	-- (2026-11-12, audit client_ui_hud#42) a debug Inspect never drops the rig, and a failing call drops it only on the
++	-- 5th error (as _stripCall): one transient error must not swap the crosshair for the rest of the session
++	if method == "Inspect" then
++		warn("[GameplayScreen] CrosshairRig:Inspect failed: " .. tostring(result))
++		return nil
++	end
++	self._rigErrors += 1
++	if self._rigErrors < 5 then
++		warn(string.format("[GameplayScreen] CrosshairRig:%s failed (%d): %s", method, self._rigErrors, tostring(result)))
++		return nil
+ 	end
+ 	warn(string.format("[GameplayScreen] CrosshairRig:%s failed, back to the classic crosshair: %s", method, tostring(result)))
+ 	self._rig = nil
+ 	pcall(function()
+@@ -1239,14 +1254,18 @@
+ 		GameplayScreen._stepTank(self, frame)
+ 		local shown = if self._inkShown < 0 then fraction else self._inkShown + (fraction - self._inkShown) * math.clamp(frame.Dt * 12, 0, 1)
+ 		if math.abs(shown - self._inkShown) > 1e-4 then
+ 			self._inkShown = shown
+-			local height = self._inkFillHeight
+-			fill.Size = UDim2.new(fill.Size.X.Scale, fill.Size.X.Offset, shown, height.Offset)
+-			-- (Group 356) it stands on the tank's bottom whatever its AnchorPoint (centre-anchored there)
+-			local anchorY = fill.AnchorPoint.Y
+-			if anchorY < 1 then
+-				fill.Position = UDim2.new(fill.Position.X.Scale, fill.Position.X.Offset, 1 - shown * (1 - anchorY), 0)
++			-- (2026-11-12, audit client_ui_hud#4) not on a rig screen: the vertical tank stays hidden there (the eased share
++			-- still feeds the rig's gauge below); the classic tank (no rig) draws its fill as before
++			if self._rig == nil then
++				local height = self._inkFillHeight
++				fill.Size = UDim2.new(fill.Size.X.Scale, fill.Size.X.Offset, shown, height.Offset)
++				-- (Group 356) it stands on the tank's bottom whatever its AnchorPoint (centre-anchored there)
++				local anchorY = fill.AnchorPoint.Y
++				if anchorY < 1 then
++					fill.Position = UDim2.new(fill.Position.X.Scale, fill.Position.X.Offset, 1 - shown * (1 - anchorY), 0)
++				end
+ 			end
+ 		end
+ 		local inkColor = store:InkColor(entry.Id)
+ 		local low = if magazine then not entry.Reloading and AmmoModel.isLow(entry.Ammo, entry.MagSize) else fraction <= INK_LOW
+@@ -1254,9 +1273,9 @@
+ 			-- (2026-10-12, crosshair redesign) the eased share, the low pulse; (user request) filled with the team's ink
+ 			rigCall(self, "SetGauge", self._inkShown, low, inkColor)
+ 		end
+ 		local tint = if low then inkColor:Lerp(RED, 0.5 + 0.5 * math.sin(frame.Now * 9)) else inkColor
+-		if fill.BackgroundColor3 ~= tint then
++		if self._rig == nil and fill.BackgroundColor3 ~= tint then -- (2026-11-12, audit client_ui_hud#4) hidden on a rig screen
+ 			fill.BackgroundColor3 = tint
+ 		end
+ 	end
+ 	-- Ammo "28 | 90" (and when a reload started: the gauge's rise).
+@@ -2060,8 +2079,18 @@
+ 	local ok, result = pcall((hitInk :: any)[method], hitInk, ...)
+ 	if ok then
+ 		return result
+ 	end
++	-- (2026-11-12, audit client_ui_hud#42) as the rig: never dropped by a debug Inspect, else only on the 5th error
++	if method == "Inspect" then
++		warn("[GameplayScreen] HitInk:Inspect failed: " .. tostring(result))
++		return nil
++	end
++	self._hitErrors += 1
++	if self._hitErrors < 5 then
++		warn(string.format("[GameplayScreen] HitInk:%s failed (%d): %s", method, self._hitErrors, tostring(result)))
++		return nil
++	end
+ 	warn(string.format("[GameplayScreen] HitInk:%s failed, the enemy-ink border goes on without it: %s", method, tostring(result)))
+ 	self._hitInk = nil
+ 	pcall(function()
+ 		(hitInk :: any):Destroy()
+@@ -2254,8 +2283,13 @@
+ 		StripFeed = stripView, -- (2026-10-19, Trythis) the strip rows (design px and on the screen), the font (nil: no strip feed)
+ 	}
+ end
+ 
++-- (2026-11-12, audit client_ui_hud#56) The keys in force changed (KeyBinds.Changed, MatchHud): the device-dependent
++-- parts (the key caps) are written again on the next Step, as a device change does
++function GameplayScreen.RefreshKeys(self: GameplayScreen)
++	self._device = nil
++end
+ function GameplayScreen.Destroy(self: GameplayScreen)
+ 	-- (2026-10-06) the minimap belongs to MapController: never destroyed with the screen
+ 	local content = self._minimapContent
+ 	if content ~= nil and self._minimap ~= nil and content:IsDescendantOf(self._minimap :: GuiObject) then

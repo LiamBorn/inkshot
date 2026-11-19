@@ -1,0 +1,149 @@
+--- ../received/EnemyBars.lua	2026-10-11 10:39:40
++++ EnemyBars.lua	2026-10-11 10:42:32
+@@ -31,6 +31,11 @@
+ 	bar shows while they are below full health (HP / MaxHP under TeamFullAt) and shrinks away once they heal up; the
+ 	same rules as an enemy's otherwise (alive, on screen, within MaxDistance, not swimming hidden in ink, a wall hides
+ 	it), never aimed at. At most TeamMax, the most hurt first. A hit drains, ghosts and flashes like an enemy's.
++	(2026-10-11, user request: the teammates' bars "look the same as the players health bar on the bottom left", with
++	"the tween effect when the health goes down the color will change") A teammate's fill takes the player's health
++	colours instead of the team's ink: the HUD HealthBar.Fill's grey shading over GameplayScreen.healthColor (green ->
++	lime -> yellow -> orange -> red) of the shown fill, so the colour sweeps along the ramp while the bar drains; the
++	same low-health glow at 30 % and below, and the hit line's glow in the bar's colour. Enemies keep the salmon.
+ 
+ 		EnemyBars.new(options) -> EnemyBars
+ 		  options = { Store, Template: GuiObject?, Parent: Instance?, Attachment: ((id, name) -> Attachment?)? }
+@@ -42,6 +47,7 @@
+ local Workspace = game:GetService("Workspace")
+ 
+ local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
++local GameplayScreen = require(script.Parent.GameplayScreen) -- (2026-10-11) the player's health colours
+ local Store = require(script.Parent.Parent.Store)
+ 
+ type Store = Store.Store
+@@ -79,10 +85,10 @@
+ 	GhostHoldUntil: number,
+ 	Factor: number,
+ 	Adornee: Attachment?,
+-	-- (2026-10-10) a teammate's bar is painted in the team's ink
++	-- (2026-10-10) a teammate's bar is painted at runtime ((2026-10-11) in the player's health colours)
+ 	FillGradient: UIGradient?, -- the fill's shading (the authored salmon on an enemy's bar)
+ 	Glow: GuiObject?, -- the hit line's glow (Flash.Glow)
+-	Tint: Color3?, -- the ink it is painted in (nil: as authored)
++	Tint: Color3?, -- the fill's colour now (nil: as authored)
+ }
+ 
+ local EnemyBars = {}
+@@ -109,6 +115,15 @@
+ local MIN_STROKE = 0.75
+ local FLASH_TIME = 0.45 -- (2026-10-07) seconds the hit line takes to fade
+ local GHOST_COLOR = Color3.fromRGB(236, 233, 228) -- (2026-10-07) the lost part (the video's near-white)
++local WHITE = Color3.new(1, 1, 1)
++-- (2026-10-11) a teammate's fill: the HUD HealthBar.Fill's shading (white -> light grey -> grey, top to bottom), which
++-- tints the fill's colour like on the player's bar
++local HEALTH_SHADE = ColorSequence.new({
++	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
++	ColorSequenceKeypoint.new(0.45, Color3.fromRGB(235, 235, 235)),
++	ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 180, 180)),
++})
++local HEALTH_LOW = 0.3 -- (2026-10-11) the player's bar glows at this fraction and below (GameplayScreen._stepHealth)
+ 
+ type Fields = {
+ 	_options: Options,
+@@ -266,6 +281,9 @@
+ 	end
+ 	gui.Parent = folder
+ 	local fillGradient = if fill ~= nil then (fill :: GuiObject):FindFirstChildOfClass("UIGradient") else nil
++	if kind == "Team" and fillGradient ~= nil then
++		fillGradient.Color = HEALTH_SHADE -- (2026-10-11) the player's bar's shading; colourTeam sets the colour
++	end
+ 	local glow = if flash ~= nil then (flash :: GuiObject):FindFirstChild("Glow") else nil
+ 	return {
+ 		Gui = gui,
+@@ -292,27 +310,32 @@
+ 	}
+ end
+ 
+--- (2026-10-10) Paints a teammate's bar in the team's ink: the fill's shading (light top, the ink, a darker bottom, like
+--- the authored salmon's) and the hit line's glow.
+-local function paint(bar: Bar, ink: Color3)
+-	if bar.Tint == ink then
++--[[
++	(2026-10-11) A teammate's bar in the player's health colours (GameplayScreen._stepHealth's look): the colour of the
++	SHOWN fill, so it sweeps green -> red while the bar drains; at HEALTH_LOW and below the same gentle glow toward
++	white; the hit line's glow is the colour toward white. (Was the team's ink, 2026-10-10.)
++]]
++local function colourTeam(bar: Bar, now: number)
++	local fill = bar.Fill
++	if fill == nil then
+ 		return
+ 	end
+-	bar.Tint = ink
+-	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+-	local gradient = bar.FillGradient
+-	if gradient ~= nil then
+-		gradient.Color = ColorSequence.new({
+-			ColorSequenceKeypoint.new(0, ink:Lerp(white, 0.18)),
+-			ColorSequenceKeypoint.new(0.45, ink),
+-			ColorSequenceKeypoint.new(1, ink:Lerp(black, 0.32)),
+-		})
+-	elseif bar.Fill ~= nil then
+-		(bar.Fill :: GuiObject).BackgroundColor3 = ink
++	local base = GameplayScreen.healthColor(bar.Fraction)
++	local colour = base
++	if bar.Fraction <= HEALTH_LOW then
++		local pulse = GameplayScreen.HealthPulse
++		colour = base:Lerp(WHITE, pulse + pulse * math.sin(now * 8))
+ 	end
++	bar.Tint = colour
++	if fill.BackgroundColor3 ~= colour then
++		fill.BackgroundColor3 = colour
++	end
+ 	local glow = bar.Glow
+ 	if glow ~= nil then
+-		glow.BackgroundColor3 = ink:Lerp(white, 0.45)
++		local tint = base:Lerp(WHITE, 0.45)
++		if glow.BackgroundColor3 ~= tint then
++			glow.BackgroundColor3 = tint
++		end
+ 	end
+ end
+ 
+@@ -514,7 +537,7 @@
+ 		end
+ 	end
+ 	stepBars(self, self._bars, wanted, EnemyBars.Max, "Enemy", now, dt)
+-	-- (2026-10-10) the teammates' bars: the most hurt first, in the team's ink
++	-- (2026-10-10) the teammates' bars: the most hurt first ((2026-10-11) in the player's health colours)
+ 	table.sort(teamCandidates, function(a: Candidate, b: Candidate): boolean
+ 		if a.Rank ~= b.Rank then
+ 			return a.Rank < b.Rank
+@@ -527,19 +550,8 @@
+ 			break
+ 		end
+ 		teamWanted[candidate.Id] = candidate
+-	end
+-	local ink = if localTeam ~= 0 then store:TeamColor(localTeam) else nil
+-	for _, bar in self._teamBars do
+-		if ink ~= nil then
+-			paint(bar, ink)
+-		end
+ 	end
+ 	stepBars(self, self._teamBars, teamWanted, EnemyBars.TeamMax, "Team", now, dt)
+-	for _, bar in self._teamBars do
+-		if ink ~= nil then
+-			paint(bar, ink) -- a bar made this frame
+-		end
+-	end
+ end
+ 
+ --[[
+@@ -633,6 +645,9 @@
+ 			bar.Scale.Scale = grow
+ 			placeFill(bar.Fill, bar.Fraction)
+ 			placeFill(bar.Ghost, bar.GhostFraction)
++			if kind == "Team" then
++				colourTeam(bar, now) -- (2026-10-11)
++			end
+ 			placeFlash(bar, now)
+ 			scaleLooks(bar, self._designHeight)
+ 		end

@@ -1,0 +1,95 @@
+--- code/new/HudPolish.spec.lua	2026-10-06 17:08:06
++++ code/new2/HudPolish.spec.lua	2026-10-06 19:53:11
+@@ -23,6 +23,8 @@
+ local KillFeats = require(MatchHudFolder.Models.KillFeats)
+ local Store = require(MatchHudFolder.Store)
+ local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
++local MinimapView = require(Controllers.MapController.MinimapView)
++local MapProjection = require(Controllers.MapController.MapProjection)
+ 
+ local ATTR = Keys.CombatantAttributes
+ local MAGENTA = Color3.fromHex("#e02cd8")
+@@ -309,7 +311,7 @@
+ 			local camera = Instance.new("Camera")
+ 			camera.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1))
+ 			overlay:OnDamage(4, Vector3.new(20, 0, 0), MAGENTA, 60, 0) -- right
+-			overlay:OnDamage(6, Vector3.new(0, 0, 20), MAGENTA, 30, 0) -- behind
++			overlay:OnDamage(6, Vector3.new(0, 0, 20), Color3.fromRGB(245, 140, 30), 30, 0) -- behind, another ink
+ 			overlay:Step({ Now = 0.2, Dt = 1 / 60, Camera = camera, Origin = Vector3.zero, Locate = nil })
+ 			local seen = overlay:Inspect()
+ 			t.expect(seen.Count).toBe(2)
+@@ -325,6 +327,12 @@
+ 			t.expect(right ~= nil).toBe(true)
+ 			local arrow = right :: ImageLabel
+ 			t.expect(arrow.Image).toBe(indicator.Image)
++			-- the attacking team's ink on the white art; the highlights stay white and fade with it
++			t.expect(arrow.ImageColor3).toBe(MAGENTA)
++			local shine = arrow:FindFirstChild("Shine") :: ImageLabel
++			t.expect(shine ~= nil).toBe(true)
++			t.expect(shine.ImageColor3).toBe(Color3.new(1, 1, 1))
++			t.expect(shine.ImageTransparency).toBeCloseTo(arrow.ImageTransparency, 1e-6)
+ 			t.expect(math.abs(arrow.Position.X.Scale - (0.5 + DamageArcs.Geometry.Radius)) < 0.01).toBe(true)
+ 			t.expect(math.abs(arrow.Position.Y.Scale - 0.5) < 0.01).toBe(true)
+ 			t.expect(arrow.ImageTransparency < 0.5).toBe(true)
+@@ -374,7 +382,9 @@
+ 			local content = Instance.new("Frame")
+ 			content.Name = "InkMinimap"
+ 			screen:MountMinimap(content)
+-			t.expect(content.Parent).toBe(root.Minimap.MapScreen)
++			t.expect(content.Parent).toBe(root.Minimap.MapScreen.MapClip) -- the screen's rounded clip
++			t.expect(content.Size).toBe(UDim2.fromScale(1, 1)) -- the whole phone screen
++			t.expect(content:GetAttribute("Fill")).toBe(true)
+ 			t.expect(screen:Inspect().MinimapMounted).toBe(true)
+ 			t.expect(screen:GetMinimapFrame()).toBe(root.Minimap)
+ 			screen:Destroy()
+@@ -446,6 +456,11 @@
+ 					t.expect(if (nearest - centre).Magnitude <= radius then "Countdown x " .. other else "clear").toBe("clear")
+ 				end
+ 			end
++			-- (user request) no "Map M" hint at the bottom right; the card's TAB / MAP bar at 0.7 of Figma's 187 x 50
++			t.expect((screen:FindFirstChild("Actions") :: Instance):FindFirstChild("MapKey")).toBeNil()
++			local bar = rectOf("Minimap.Pill") :: Rect
++			t.expect(bar.Width).toBeCloseTo(187 * 0.7, 0.5)
++			t.expect(bar.Height).toBeCloseTo(50 * 0.7, 0.5)
+ 			-- every GuiObject of the new parts is centre-anchored (the user's 0.5, 0.5 rule)
+ 			for _, name in { "KillBanner", "Countdown", "Callout", "SpecialPrompt", "Minimap", "EnemyHealthbar", "IncomingShot" } do
+ 				local part = screen:FindFirstChild(name) :: Instance
+@@ -454,7 +469,38 @@
+ 						t.expect(d.AnchorPoint).toBe(Vector2.new(0.5, 0.5))
+ 					end
+ 				end
++			end
++		end)
++	end)
++
++	t.describe("MinimapView on the map card", function()
++		t.it("letterboxes the map at its aspect, or stretches the whole map over the slot with Fill", function()
++			local view = MinimapView.new()
++			local projection = MapProjection.new({ MinX = -100, MaxX = 100, MinZ = -176, MaxZ = 176 }, Vector3.zAxis, 1)
++			local function update()
++				view:Update({
++					Projection = projection,
++					SelfWorld = Vector3.zero,
++					SelfFacing = Vector3.new(0, 0, -1),
++					TeamColor = MAGENTA,
++					Dots = {},
++					Pads = {},
++					Marks = {},
++					ServerNow = 0,
++				})
+ 			end
++			local fit = view.Root:FindFirstChild("Fit") :: Frame
++			update()
++			local aspect = fit:FindFirstChildOfClass("UIAspectRatioConstraint")
++			t.expect(aspect ~= nil).toBe(true)
++			t.expect((aspect :: UIAspectRatioConstraint).AspectRatio).toBeCloseTo(200 / 352, 1e-3)
++			view.Root:SetAttribute("Fill", true)
++			update()
++			t.expect(fit:FindFirstChildOfClass("UIAspectRatioConstraint")).toBeNil()
++			view.Root:SetAttribute("Fill", false)
++			update()
++			t.expect(fit:FindFirstChildOfClass("UIAspectRatioConstraint") ~= nil).toBe(true)
++			view:Destroy()
+ 		end)
+ 	end)
+ 

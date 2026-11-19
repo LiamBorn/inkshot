@@ -1,0 +1,18 @@
+[
+ {
+  "old_string": "\tRequestMissionsReset = { Owner = \"MissionsService\", Payload = \"MissionsResetRequest\" },\n}\n",
+  "new_string": "\tRequestMissionsReset = { Owner = \"MissionsService\", Payload = \"MissionsResetRequest\" },\n\t-- (2026-11-11, FinalInventory pages build, inv2-data) the Inventory's EQUIP on a title (TitleService)\n\tRequestEquipTitle = { Owner = \"TitleService\", Payload = \"EquipTitleRequest\" },\n}\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(#names).toBe(17) -- (weapons screen build) + RequestSetPassives, RequestMarkSeen; (Inventory build) + RequestOpenCrate, RequestUseItem; (Equip frame v2) + RequestEquipLoadout; (2026-10-30, Lobby Minimal W3) + RequestWearSkin; (2026-11-04, Missions build) + RequestClaimMission, RequestMissionsReset; (2026-11-08, FinalWeapons FAVORITE) + RequestSetFavorite\n",
+  "new_string": "\t\t\tt.expect(#names).toBe(18) -- (weapons screen build) + RequestSetPassives, RequestMarkSeen; (Inventory build) + RequestOpenCrate, RequestUseItem; (Equip frame v2) + RequestEquipLoadout; (2026-10-30, Lobby Minimal W3) + RequestWearSkin; (2026-11-04, Missions build) + RequestClaimMission, RequestMissionsReset; (2026-11-08, FinalWeapons FAVORITE) + RequestSetFavorite; (2026-11-11, FinalInventory pages build) + RequestEquipTitle\n"
+ },
+ {
+  "old_string": "\t\t\taccepts(\"RequestMissionsReset\", { Day = 20761 })\n\t\t\taccepts(\"RequestMissionsReset\", { Day = 0 })\n\t\tend)\n\n",
+  "new_string": "\t\t\taccepts(\"RequestMissionsReset\", { Day = 20761 })\n\t\t\taccepts(\"RequestMissionsReset\", { Day = 0 })\n\t\t\t-- (2026-11-11, FinalInventory pages build) a title id or \"\" (take the worn one off); TitleService checks the rest\n\t\t\taccepts(\"RequestEquipTitle\", { TitleId = \"GoldVolt\" })\n\t\t\taccepts(\"RequestEquipTitle\", { TitleId = \"\" })\n\t\t\taccepts(\"RequestEquipTitle\", { TitleId = \"QaNoSuchTitle\" })\n\t\tend)\n\n"
+ },
+ {
+  "old_string": "\t\t\trejects(\"RequestMissionsReset\", { Day = \"20761\" })\n\t\t\trejects(\"RequestMissionsReset\", { Day = 20761, Slots = { 1 } })\n\t\tend)\n\tend)\n",
+  "new_string": "\t\t\trejects(\"RequestMissionsReset\", { Day = \"20761\" })\n\t\t\trejects(\"RequestMissionsReset\", { Day = 20761, Slots = { 1 } })\n\t\t\t-- (2026-11-11, FinalInventory pages build)\n\t\t\trejects(\"RequestEquipTitle\", {})\n\t\t\trejects(\"RequestEquipTitle\", { TitleId = 7 })\n\t\t\trejects(\"RequestEquipTitle\", { TitleId = string.rep(\"A\", 65) })\n\t\t\trejects(\"RequestEquipTitle\", { TitleId = \"\\255\\254\" })\n\t\t\trejects(\"RequestEquipTitle\", { TitleId = \"GoldVolt\", Slot = 1 })\n\t\tend)\n\tend)\n"
+ }
+]

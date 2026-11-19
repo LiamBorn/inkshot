@@ -1,0 +1,88 @@
+--- CombatTextScreen.before.lua	2026-10-08 18:12:18
++++ new/CombatTextScreen.lua	2026-10-08 18:13:09
+@@ -14,10 +14,12 @@
+ 	                  KillRow "+5p  Eliminated <name>" on the slime splash, BonusRow1-2 "+3p Headshot" / "+5p
+ 	                  Dominating!" when earned. The splash wipes in from the left, the line slams in, the bonus rows
+ 	                  drop in one after another, then the top number counts up to the total; it holds and fades
+-	                  (reference video 2). A new splat starts it over.
++	                  (reference video 2). A new splat starts it over. (2026-10-08) An assist by the viewer shows
++	                  "+3p  Assisting" on the KillRow (KillRewards.forAssist), no bonus rows, same animation.
+ 	The authored parts are templates; numbers are pooled copies under DamageNumbers (placed in pixels).
+ 	  CombatTextScreen.new(gui)   :SetLocate(fn?)   :OnHit(victimId?, damage, zone?, world?, blocked, killed, now)
+-	  :OnKill(victimId, victimName, reward, now)   :Step(frame)   :Reset()   :Inspect()
++	  :OnKill(victimId, victimName, reward, now)   :OnAssist(victimId, reward, now)   :Step(frame)   :Reset()
++	  :Inspect()
+ ]]
+ 
+ local TextService = game:GetService("TextService")
+@@ -101,6 +103,7 @@
+ 	_now: number,
+ 	_hits: number,
+ 	_kills: number,
++	_assists: number,
+ }
+ 
+ local CombatTextScreen = {}
+@@ -216,6 +219,7 @@
+ 		_now = 0,
+ 		_hits = 0,
+ 		_kills = 0,
++		_assists = 0,
+ 	} :: Fields, CombatTextScreen)
+ 
+ 	local feedRoot = Ui.gui(root, "PointsFeed")
+@@ -524,6 +528,46 @@
+ 	feed.Root.Visible = true
+ end
+ 
++--[[
++	(2026-10-08, user request: coins for "Assisting") The viewer assisted the splat of `victimId`: the feed shows
++	what the assist earns (KillRewards.forAssist) as "+3p  Assisting" on the KillRow, without bonus rows, with the
++	splat's animation. A splat or another assist after it starts the feed over; a second report of the same assist
++	within 0.6 s is ignored.
++]]
++function CombatTextScreen.OnAssist(self: CombatTextScreen, victimId: number, reward: KillRewards.AssistReward, now: number)
++	local feed = self._feed
++	self._now = now
++	if feed == nil then
++		return
++	end
++	if feed.Active and feed.VictimId == victimId and now - feed.StartedAt < 0.6 then
++		return
++	end
++	self._assists += 1
++	feed.Active = true
++	feed.StartedAt = now
++	feed.VictimId = victimId
++	feed.Name = ""
++	feed.From = reward.Total
++	feed.Total = reward.Total
++	feed.Shown = nil
++	local kill = feed.Kill
++	if kill ~= nil then
++		Ui.setText(kill.Points, pointsText(reward.Total))
++		local grow = fitLabel(kill, KillRewards.Labels.Assist)
++		local home = feed.ArtHome
++		if home ~= nil then
++			feed.ArtWidth = home.Size.X.Scale + math.max(0, grow) * feed.LineWidth
++		end
++		fade(kill.Faders, 1)
++	end
++	for _, row in feed.Bonus do
++		row.Row.Visible = false
++	end
++	feed.BonusCount = 0
++	feed.Root.Visible = true
++end
++
+ local function stepFeed(self: CombatTextScreen, feed: Feed, now: number)
+ 	if not feed.Active then
+ 		return
+@@ -637,6 +681,7 @@
+ 	return {
+ 		Hits = self._hits,
+ 		Kills = self._kills,
++		Assists = self._assists,
+ 		ActiveNumbers = active,
+ 		Numbers = numbers,
+ 		FeedShown = feed ~= nil and feed.Root.Visible,

@@ -1,0 +1,911 @@
+--!strict
+--[[
+	CameraController — the scriptable third-person camera (INKWAVE cameraRig.js rebuilt for Roblox):
+	follow springs with velocity feed-forward, boom and pivot height per form, a soft 15-ray
+	collision probe plus safety tests (the camera never clips through walls), Hor+ FOV from the
+	FieldOfView setting (Roblox FieldOfView is vertical), look input with sensitivity/invert from
+	InputController, visual recoil, trauma shake, FOV kicks, boom modifiers, death cam / overview /
+	scripted modes with eased pose blends, the aim ray and aim point with bullet magnetism, and
+	gamepad aim assist (friction + tracking, never snapping).
+
+	Public API (CONTRACTS §7)
+		:GetCamera(): Camera
+		:GetYawPitch(): (number, number)   aim in radians: yaw about +Y (positive = turn left), pitch
+		                                    positive = up; forward = CFrame.fromOrientation(pitch, yaw, 0).LookVector,
+		                                    ground forward = (-sin yaw, 0, -cos yaw), right = (cos yaw, 0, -sin yaw)
+		:GetAimRay(): Ray                  from the rendered camera (recoil and shake included); unit
+		                                    direction; origin moved along the view to be level with the
+		                                    player (feet + 5.2), so nothing between camera and player blocks it
+		:GetAimPoint(maxDistance, ignore?): (Vector3, RaycastResult?)
+		                                    world hit or the maxDistance point; if a hostile body is under
+		                                    the crosshair first, the point moves onto it (magnetism) and the
+		                                    RaycastResult is nil. Characters are always ignored.
+		:SetSubject(rootPart?)             nil = auto-follow LocalPlayer.Character.HumanoidRootPart
+		:SetMode("Follow" | "Spectate" | "Overview" | "Scripted", instant?)   Scripted = another system writes the
+		                                    camera; instant (additive, Chat 40) = a cut without the pose blend
+		:SetSpectateTarget(position?, focus?)   death cam: the splat spot, the killer's root part (nil = orbit the
+		                                    spot); a new target blends, only SetMode("Spectate") restarts the cam
+		                                    (Chat 40: hold on the spot, then follow the killer from behind and
+		                                    above looking where they look, collision like the gameplay camera)
+		:SetFormProfile("Kid" | "Squid" | "Submerged")               Submerged = swimming or wall swimming
+		:SetBoomModifier(key, delta?)      studs added to the boom (nil clears), e.g. charge -2.4 * charge
+		:SetFovKick(key, degrees?)         INKWAVE kick units (vertical = x0.8); positive widens (smoothed
+		                                    lambda 5), negative zooms (lambda 8), nil clears
+		:AddRecoil(amount)                 INKWAVE units: blaster 0.012, roller flick 0.007, charger 0.005 + 0.013 * charge
+		:AddShake(amount, position?)       trauma 0..1, falloff with distance from the camera when positioned
+	Additive
+		:SetSubjectFeetOffset(offset?)     studs from the root centre down to the feet (nil = auto, see Subject)
+		:SetFlightMode(active, landing?, duration?)   super-jump flight: firmer springs, +4.8 boom, +6 FOV,
+		                                    swings toward `landing` and looks down during the descent
+		:SetAimAssistRange(studs?)         the equipped weapon's effective range (nil = 48)
+		:SetAimTargetProvider(provider?)   override the target list (default: replicated combatant records)
+		:GetCrosshairTarget(): number?     CombatantId under the crosshair this frame (HUD reticle)
+		:GetMode(): Mode                   (Chat 40) the current mode (the death cam only takes / gives back Follow)
+		:GetDebugState(): { [string]: any }
+	Studio only: CameraController.DevBridge (BindableFunction) :Invoke(unitName, method, ...) calls a
+	public method of the live Camera/Input/Settings controllers from execute_luau (see installDevBridge).
+
+	Automatic (callers do not push these): swim-speed boom and FOV while Submerged, take-off FOV
+	kick, landing dip, grounded/fall detection (own ground probe), respawn snap and facing.
+	Owner: Chat 02.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local AimSolver = require(script.AimSolver)
+local AimTargets = require(script.AimTargets)
+local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
+local CameraEffects = require(script.CameraEffects)
+local CameraMath = require(script.CameraMath)
+local FollowRig = require(script.FollowRig)
+local InputController = require(script.Parent.InputController)
+local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+local Log = require(ReplicatedStorage.Shared.Utilities.Log)
+local Maid = require(ReplicatedStorage.Shared.Utilities.Maid)
+local MathUtil = require(ReplicatedStorage.Shared.Utilities.MathUtil)
+local CharacterRig = require(ReplicatedStorage.Shared.Movement.CharacterRig)
+local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+local ModeRigs = require(script.ModeRigs)
+local SettingsController = require(script.Parent.SettingsController)
+local Subject = require(script.Subject)
+
+type Mode = "Follow" | "Spectate" | "Overview" | "Scripted"
+type FormProfile = FollowRig.FormProfile
+type AimTarget = AimSolver.AimTarget
+type TargetProvider = () -> { AimTarget }
+
+type Blend = {
+	From: CFrame,
+	FromFov: number,
+	Time: number,
+	Duration: number,
+}
+
+type Flight = {
+	Active: boolean,
+	From: Vector3,
+	To: Vector3?,
+	Duration: number,
+	Time: number,
+	Settle: number,
+}
+
+local RENDER_STEP_NAME = "InkwaveCamera"
+local ROOT_PART_NAME = "HumanoidRootPart"
+local MODES: { [string]: boolean } = { Follow = true, Spectate = true, Overview = true, Scripted = true }
+local PROFILES: { [string]: boolean } = { Kid = true, Squid = true, Submerged = true }
+
+local ASSIST = CameraConfig.AimAssist
+local AIM = CameraConfig.Aim
+local BLEND = CameraConfig.Blend
+local COLLISION = CameraConfig.Collision
+local FLIGHT = CameraConfig.Flight
+local FOLLOW = CameraConfig.Follow
+local FOV = CameraConfig.Fov
+local PITCH = CameraConfig.Pitch
+
+local CameraController = {
+	Name = "CameraController",
+	Dependencies = { "InputController", "SettingsController" } :: { string },
+}
+
+local mode: Mode = "Follow"
+local profile: FormProfile = "Kid"
+local explicitSubject: BasePart? = nil
+local currentSubject: BasePart? = nil
+local feetOffsetOverride: number? = nil
+local hadSubject = false
+local yaw = 0
+local pitch = math.rad(PITCH.Initial)
+local lastFeet: Vector3? = nil
+local lastGrounded = true
+local followRig = FollowRig.new()
+local lastFollow: FollowRig.FollowOutput? = nil
+local boomModifiers: { [string]: number } = {}
+local fovKicks: { [string]: number } = {}
+local fovKick = 0
+local zoom = 0
+local recoil = CameraEffects.newRecoil()
+local shake = CameraEffects.newShake()
+local blend: Blend? = nil
+local spectatePosition: Vector3? = nil
+local spectateFocus: BasePart? = nil
+local spectateState: ModeRigs.SpectateState? = nil
+local overviewState: ModeRigs.OverviewState? = nil
+local overviewCenter = Vector3.zero
+local flight: Flight = { Active = false, From = Vector3.zero, To = nil, Duration = 0, Time = 0, Settle = math.huge }
+local aimAssistRange = ASSIST.DefaultWeaponRange
+local targetProvider: TargetProvider? = nil
+local providerFailed = false
+local assistMemory = AimSolver.newMemory()
+local targets: { AimTarget } = {}
+local targetsFrame = -1
+local frameIndex = 0
+local renderedCFrame = CFrame.identity
+local renderedFov = 70
+local crosshairTarget: number? = nil
+local cameraParams = RaycastParams.new()
+local aimParams = RaycastParams.new()
+local excluded: { Instance } = {}
+local exclusionTimer = 0
+local exclusionDirty = true
+
+local followInput: FollowRig.FollowInput = {
+	Feet = Vector3.zero,
+	Anchor = Vector3.zero,
+	Velocity = Vector3.zero,
+	Grounded = true,
+	Profile = "Kid",
+	Flight = false,
+	Yaw = 0,
+	Pitch = 0,
+	RecoilKick = 0,
+	BoomDelta = 0,
+}
+
+local log = Log.new("CameraController")
+-- The controller lives for the whole client session; the maid owns what it binds and creates.
+local maid = Maid.new()
+
+-- Chat 06B: the camera probe and the aim ray pass through grates and rails (INKWAVE skips grates),
+-- through the query-only GratePass collision group once the server has registered it.
+local GRATE_PASS = Keys.CollisionGroups.GratePass
+local gratePassApplied = false
+
+local function applyGratePass(params: RaycastParams): boolean
+	if CharacterRig.IsGroupRegistered(GRATE_PASS) then
+		params.CollisionGroup = GRATE_PASS
+		return true
+	end
+	return false
+end
+
+local function configureParams(params: RaycastParams)
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	-- Only solid geometry stops the camera and the crosshair (not triggers, FX or decorations).
+	params.RespectCanCollide = true
+	applyGratePass(params)
+end
+
+local function wrapAngle(angle: number): number
+	return (angle + math.pi) % (2 * math.pi) - math.pi
+end
+
+-- Characters (players' and bots') never collide with the camera or the crosshair ray.
+local function refreshExclusions(dt: number)
+	exclusionTimer -= dt
+	if exclusionTimer > 0 and not exclusionDirty then
+		return
+	end
+	exclusionTimer = COLLISION.ExclusionRefreshInterval
+	exclusionDirty = false
+	if not gratePassApplied then
+		gratePassApplied = applyGratePass(cameraParams) and applyGratePass(aimParams)
+	end
+	local list: { Instance } = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character ~= nil then
+			table.insert(list, character)
+		end
+	end
+	local bots = Workspace:FindFirstChild(Keys.Instances.BotCharacters)
+	if bots ~= nil then
+		table.insert(list, bots)
+	end
+	local subjectModel = if currentSubject ~= nil then currentSubject.Parent else nil
+	if subjectModel ~= nil and subjectModel ~= Workspace and table.find(list, subjectModel) == nil then
+		table.insert(list, subjectModel)
+	end
+	excluded = list
+	cameraParams.FilterDescendantsInstances = list
+	aimParams.FilterDescendantsInstances = list
+end
+
+local function cast(origin: Vector3, direction: Vector3): (number?, Vector3?)
+	local result = Workspace:Raycast(origin, direction, cameraParams)
+	if result ~= nil then
+		return result.Distance, result.Normal
+	end
+	return nil, nil
+end
+
+local function lineOfSight(from: Vector3, to: Vector3): boolean
+	return Workspace:Raycast(from, to - from, aimParams) == nil
+end
+
+local function sumBoomModifiers(): number
+	local total = 0
+	for _, delta in boomModifiers do
+		total += delta
+	end
+	return total
+end
+
+-- External kicks: positive ones widen (kick channel), negative ones zoom (zoom channel).
+local function externalKicks(): (number, number)
+	local widen, narrow = 0, 0
+	for _, degrees in fovKicks do
+		if degrees > 0 then
+			widen += degrees
+		else
+			narrow -= degrees
+		end
+	end
+	return widen, narrow
+end
+
+local function autoSubject(): BasePart?
+	local player = Players.LocalPlayer
+	local character = if player ~= nil then player.Character else nil
+	if character == nil then
+		return nil
+	end
+	local root = character:FindFirstChild(ROOT_PART_NAME)
+	if root ~= nil and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function onNewSubject(root: BasePart)
+	local look = root.CFrame.LookVector
+	yaw = CameraMath.yawPitchFromDirection(Vector3.new(look.X, 0, look.Z))
+	pitch = math.rad(if hadSubject then PITCH.Respawn else PITCH.Initial)
+	hadSubject = true
+	followRig:Reset()
+	AimSolver.updateMemory(assistMemory, nil, 0)
+end
+
+local function resolveSubject(): BasePart?
+	local root: BasePart? = explicitSubject
+	if root ~= nil and not root:IsDescendantOf(Workspace) then
+		root = nil
+	end
+	if root == nil then
+		root = autoSubject()
+	end
+	if root ~= nil and not root:IsDescendantOf(Workspace) then
+		root = nil
+	end
+	if root ~= currentSubject then
+		currentSubject = root
+		exclusionDirty = true
+		lastFeet = nil
+		if root ~= nil then
+			onNewSubject(root)
+		end
+	end
+	return root
+end
+
+-- The camera's own ground probe: a short spherecast under the subject (works for any controller).
+local function probeGrounded(root: BasePart, feet: Vector3): boolean
+	local center = root.Position
+	local height = center.Y - feet.Y
+	if height <= 0 then
+		return false
+	end
+	local radius = math.min(FOLLOW.GroundProbeRadius, height * 0.8)
+	local distance = height - radius + FOLLOW.GroundProbeTolerance
+	return Workspace:Spherecast(center, radius, Vector3.new(0, -distance, 0), cameraParams) ~= nil
+end
+
+local function subjectVelocity(root: BasePart, feet: Vector3, dt: number): Vector3
+	if not root.Anchored then
+		return root.AssemblyLinearVelocity
+	end
+	-- Kinematic motion (scripted flights) has no assembly velocity: use the frame difference.
+	local previous = lastFeet
+	if previous ~= nil and dt > 0 then
+		return (feet - previous) / dt
+	end
+	return Vector3.zero
+end
+
+local function assistStrength(): number
+	if SettingsController:GetValue("AimAssist") ~= true then
+		return 0
+	end
+	local device = InputController:GetDevice()
+	if device == "Gamepad" then
+		return ASSIST.GamepadStrength
+	elseif device == "Touch" then
+		return ASSIST.TouchStrength
+	end
+	return ASSIST.KeyboardMouseStrength
+end
+
+-- This frame's target list (built at most once per frame).
+local function getTargets(): { AimTarget }
+	if targetsFrame == frameIndex then
+		return targets
+	end
+	targetsFrame = frameIndex
+	local provider = targetProvider
+	if provider == nil then
+		return AimTargets.collect(targets)
+	end
+	table.clear(targets)
+	local ok, result = pcall(provider)
+	if ok and type(result) == "table" then
+		for _, target in result do
+			table.insert(targets, target)
+		end
+	elseif not providerFailed then
+		providerFailed = true
+		log:Warn("aim target provider failed: %s", tostring(result))
+	end
+	return targets
+end
+
+local function stepFlight(dt: number)
+	if flight.Active then
+		flight.Time += dt
+		local landing = flight.To
+		if landing ~= nil then
+			local dx, dz = landing.X - flight.From.X, landing.Z - flight.From.Z
+			if dx * dx + dz * dz > FLIGHT.MinTurnDistance * FLIGHT.MinTurnDistance then
+				yaw = MathUtil.dampAngle(yaw, math.atan2(-dx, -dz), FLIGHT.YawRate, dt)
+			end
+		end
+		if flight.Duration > 0 then
+			local progress = MathUtil.clamp(flight.Time / flight.Duration, 0, 1)
+			local ramp = MathUtil.clamp((progress - FLIGHT.PitchRampStart) / FLIGHT.PitchRampLength, 0, 1)
+			local target = MathUtil.lerp(math.rad(FLIGHT.PitchStart), math.rad(FLIGHT.PitchEnd), ramp)
+			pitch = MathUtil.damp(pitch, target, FLIGHT.PitchRate, dt)
+		end
+	elseif flight.Settle < FLIGHT.LandSettleTime then
+		flight.Settle += dt
+		if pitch < math.rad(FLIGHT.LandPitchThreshold) then
+			pitch = MathUtil.damp(pitch, math.rad(FLIGHT.LandPitch), FLIGHT.LandPitchRate, dt)
+		end
+	end
+end
+
+local function applyLook(dt: number, feet: Vector3, lookDelta: Vector2)
+	-- Aim assist is chosen from last frame's rendered camera (as INKWAVE does).
+	local strength = assistStrength()
+	local effect: AimSolver.AssistEffect? = nil
+	if strength > 0 then
+		local pick = AimSolver.pickAssistTarget(
+			renderedCFrame.Position,
+			renderedCFrame.LookVector,
+			feet,
+			getTargets(),
+			aimAssistRange,
+			lineOfSight
+		)
+		effect = AimSolver.updateMemory(assistMemory, pick, strength)
+	else
+		AimSolver.updateMemory(assistMemory, nil, 0)
+	end
+	local delta = lookDelta * AimSolver.friction(effect)
+	yaw += delta.X
+	pitch += delta.Y
+	local engaged = delta.Magnitude > 1e-6
+		or InputController:GetMoveVector().Magnitude > ASSIST.EngageMoveThreshold
+		or InputController:IsDown("Fire")
+	local trackYaw, trackPitch = AimSolver.tracking(effect, engaged)
+	yaw += trackYaw
+	pitch += trackPitch
+	stepFlight(dt)
+	yaw = wrapAngle(yaw)
+	pitch = MathUtil.clamp(pitch, math.rad(PITCH.Min), math.rad(PITCH.Max))
+end
+
+local function stepFollow(dt: number, root: BasePart, lookDelta: Vector2, recoilKick: number): (CFrame, Vector3)
+	local feet = Subject.feetPosition(root, feetOffsetOverride)
+	local velocity = subjectVelocity(root, feet, dt)
+	lastGrounded = probeGrounded(root, feet)
+	applyLook(dt, feet, lookDelta)
+
+	followInput.Feet = feet
+	followInput.Anchor = root.Position
+	followInput.Velocity = velocity
+	followInput.Grounded = lastGrounded
+	followInput.Profile = profile
+	followInput.Flight = flight.Active
+	followInput.Yaw = yaw
+	followInput.Pitch = pitch
+	followInput.RecoilKick = recoilKick
+	followInput.BoomDelta = sumBoomModifiers()
+	local output = followRig:Step(dt, followInput, cast)
+	lastFollow = output
+	lastFeet = feet
+
+	local widen, narrow = externalKicks()
+	fovKick = MathUtil.damp(fovKick, output.AutoKick + widen, FOV.KickSmoothing, dt)
+	zoom = MathUtil.damp(zoom, narrow, FOV.ZoomSmoothing, dt)
+	return output.CFrame, output.Pivot
+end
+
+-- (Chat 40) The death cam: the splat spot first, then the killer (spectateFocus) followed from behind and
+-- above, or an orbit of the spot without one (ModeRigs).
+local function stepSpectate(dt: number): (CFrame, Vector3)
+	local spot = spectatePosition
+	local part = spectateFocus
+	local focus: ModeRigs.SpectateFocus? = nil
+	if part ~= nil and part:IsDescendantOf(Workspace) then
+		focus = {
+			Feet = Subject.feetPosition(part, nil),
+			Center = part.Position,
+			Look = part.CFrame.LookVector,
+		}
+	end
+	if spot == nil and focus ~= nil then
+		spot = focus.Center
+	end
+	fovKick = MathUtil.damp(fovKick, FOV.SpectateKick, FOV.SpectateKickSmoothing, dt)
+	zoom = MathUtil.damp(zoom, 0, FOV.SpectateZoomSmoothing, dt)
+	if spot == nil then
+		return renderedCFrame, renderedCFrame.Position -- nothing to watch: hold
+	end
+	local state = spectateState
+	if state == nil then
+		state = ModeRigs.newSpectate(renderedCFrame, spot)
+		spectateState = state
+	end
+	local target = state :: ModeRigs.SpectateState
+	local cframe = ModeRigs.stepSpectate(target, dt, spot, focus, cast, renderedCFrame)
+	return cframe, target.Focus
+end
+
+local function findOverviewCenter(): Vector3
+	local map = Workspace:FindFirstChild(Keys.Instances.ActiveMap)
+	if map == nil then
+		return Vector3.zero
+	end
+	for _, bounds in CollectionService:GetTagged(Keys.Tags.MapBounds) do
+		if bounds:IsA("BasePart") and bounds:IsDescendantOf(map) then
+			return bounds.Position - Vector3.yAxis * (bounds.Size.Y / 2)
+		end
+	end
+	if map:IsA("Model") then
+		return map:GetPivot().Position
+	end
+	return Vector3.zero
+end
+
+local function stepOverview(dt: number): (CFrame, Vector3)
+	local state = overviewState
+	if state == nil then
+		state = ModeRigs.newOverview(renderedCFrame.Position)
+		overviewState = state
+	end
+	fovKick = MathUtil.damp(fovKick, FOV.OverviewKick, FOV.OverviewKickSmoothing, dt)
+	zoom = 0
+	return ModeRigs.stepOverview(state :: ModeRigs.OverviewState, dt, overviewCenter, renderedCFrame), overviewCenter
+end
+
+local function updateCrosshair()
+	crosshairTarget = nil
+	if mode ~= "Follow" or currentSubject == nil then
+		return
+	end
+	local candidates = getTargets()
+	if #candidates == 0 then
+		return
+	end
+	local forward = renderedCFrame.LookVector
+	local start = AimSolver.aimStart(renderedCFrame.Position, forward, lastFeet)
+	local result = Workspace:Raycast(start, forward * AIM.RayLength, aimParams)
+	local distance = if result ~= nil then result.Distance else AIM.RayLength
+	local target = AimSolver.findCrosshairTarget(start, forward, distance, candidates)
+	crosshairTarget = if target ~= nil then target.Id else nil
+end
+
+local function onRenderStep(frameDt: number)
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return
+	end
+	local dt = math.clamp(frameDt, 0, FOLLOW.MaxFrameDt)
+	frameIndex += 1
+	if camera.CameraType ~= Enum.CameraType.Scriptable then
+		camera.CameraType = Enum.CameraType.Scriptable
+	end
+	refreshExclusions(dt)
+	local root = resolveSubject()
+	local lookDelta = InputController:ConsumeLookDelta()
+	local recoilKick = CameraEffects.stepRecoil(recoil, dt)
+	CameraEffects.stepShake(shake, dt)
+
+	if mode == "Scripted" then
+		-- Another system owns the pose; keep tracking it so aim and blends start from it.
+		fovKick, zoom = 0, 0
+		renderedCFrame = camera.CFrame
+		renderedFov = camera.FieldOfView
+		crosshairTarget = nil
+		return
+	end
+
+	local cframe: CFrame
+	local focusPoint: Vector3
+	if mode == "Follow" then
+		if root ~= nil then
+			cframe, focusPoint = stepFollow(dt, root, lookDelta, recoilKick)
+		else
+			cframe, focusPoint = renderedCFrame, renderedCFrame.Position -- no character yet: hold
+		end
+	elseif mode == "Spectate" then
+		cframe, focusPoint = stepSpectate(dt)
+	else
+		cframe, focusPoint = stepOverview(dt)
+	end
+
+	local horizontalFov = SettingsController:GetValue("FieldOfView") :: number
+	local fov = CameraMath.horizontalToVerticalFov(horizontalFov, FOV.ReferenceAspect)
+		+ (fovKick - zoom) * FOV.KickToVertical
+	local activeBlend = blend
+	if activeBlend ~= nil then
+		activeBlend.Time += dt
+		local k = CameraMath.easeInOutCubic(MathUtil.clamp(activeBlend.Time / activeBlend.Duration, 0, 1))
+		cframe = activeBlend.From:Lerp(cframe, k)
+		fov = MathUtil.lerp(activeBlend.FromFov, fov, k)
+		if k >= 1 then
+			blend = nil
+		end
+		-- A straight blend between two clear poses can still cut through a wall: keep the blended
+		-- lens in front of any geometry as seen from this mode's focus point.
+		local offset = cframe.Position - focusPoint
+		local distance = offset.Magnitude
+		if distance > 1e-3 then
+			local hit = cast(focusPoint, offset)
+			if hit ~= nil then
+				local safe = focusPoint + offset * (math.max(0, hit - COLLISION.SafetyMargin) / distance)
+				cframe = cframe.Rotation + safe
+			end
+		end
+	end
+	local shakeScale = SettingsController:GetValue("CameraShake") :: number
+	cframe = CameraEffects.applyShake(cframe, shake.Time, CameraEffects.shakeIntensity(shake, shakeScale))
+	fov = MathUtil.clamp(fov, FOV.MinVertical, FOV.MaxVertical)
+
+	camera.CFrame = cframe
+	camera.Focus = CFrame.new(focusPoint)
+	if math.abs(camera.FieldOfView - fov) > 0.01 then
+		camera.FieldOfView = fov
+	end
+	renderedCFrame = cframe
+	renderedFov = fov
+	updateCrosshair()
+end
+
+local function checkKey(key: any, method: string)
+	if type(key) ~= "string" or key == "" then
+		error(string.format("CameraController:%s: key must be a non-empty string (got %s)", method, tostring(key)), 3)
+	end
+end
+
+local function checkFinite(value: any, method: string, label: string)
+	if not MathUtil.isFinite(value) then
+		error(string.format("CameraController:%s: %s must be a finite number (got %s)", method, label, tostring(value)), 3)
+	end
+end
+
+--[[
+	Studio-only client test hook (never created in live games), the client counterpart of the
+	server's ServerScriptService.Server.DevBridge: a BindableFunction named Keys.Instances.DevBridge
+	under this ModuleScript (PlayerScripts.Client.Controllers.CameraController.DevBridge).
+		:Invoke("Ping")                                   -> "pong"
+		:Invoke(unitName, method, ...)                    calls a public (Capitalised) method of the LIVE
+		                                                  CameraController, InputController or SettingsController
+	Studio's execute_luau runs with its own module cache, so `require` there returns fresh, un-started
+	copies; client playtest checks go through this bridge instead.
+]]
+local function installDevBridge()
+	if not RunService:IsStudio() then
+		return
+	end
+	local units: { [string]: any } = {
+		CameraController = CameraController,
+		InputController = InputController,
+		SettingsController = SettingsController,
+	}
+	local bridge = Instance.new("BindableFunction")
+	bridge.Name = Keys.Instances.DevBridge
+	bridge.OnInvoke = function(unitName: any, method: any, ...: any): ...any
+		if unitName == "Ping" then
+			return "pong"
+		end
+		local unit = if type(unitName) == "string" then units[unitName] else nil
+		if unit == nil or type(method) ~= "string" or string.match(method, "^%u") == nil then
+			error(string.format("DevBridge: unknown target %s.%s", tostring(unitName), tostring(method)), 0)
+		end
+		local fn = unit[method]
+		if type(fn) ~= "function" then
+			error(string.format("DevBridge: %s.%s is not a method", unitName, method), 0)
+		end
+		return fn(unit, ...)
+	end
+	bridge.Parent = script
+	maid:Add(bridge)
+end
+
+function CameraController:Init()
+	configureParams(cameraParams)
+	configureParams(aimParams)
+end
+
+function CameraController:Start()
+	local camera = Workspace.CurrentCamera
+	if camera ~= nil then
+		camera.CameraType = Enum.CameraType.Scriptable
+		renderedCFrame = camera.CFrame
+		renderedFov = camera.FieldOfView
+	end
+	RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 1, PerfProbe.Wrap("CameraController", onRenderStep))
+	maid:Add(function()
+		RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
+	end)
+	installDevBridge()
+end
+
+function CameraController:GetCamera(): Camera
+	return Workspace.CurrentCamera :: Camera
+end
+
+function CameraController:GetYawPitch(): (number, number)
+	return yaw, pitch
+end
+
+function CameraController:GetAimRay(): Ray
+	local forward = renderedCFrame.LookVector
+	return Ray.new(AimSolver.aimStart(renderedCFrame.Position, forward, lastFeet), forward)
+end
+
+function CameraController:GetAimPoint(maxDistance: number, ignore: { Instance }?): (Vector3, RaycastResult?)
+	checkFinite(maxDistance, "GetAimPoint", "maxDistance")
+	if maxDistance <= 0 then
+		error("CameraController:GetAimPoint: maxDistance must be > 0", 2)
+	end
+	local params = aimParams
+	if ignore ~= nil then
+		if type(ignore) ~= "table" then
+			error(string.format("CameraController:GetAimPoint: ignore must be an array of Instances (got %s)", typeof(ignore)), 2)
+		end
+		params = RaycastParams.new()
+		configureParams(params)
+		local list = table.clone(excluded)
+		for _, instance in ignore do
+			if typeof(instance) ~= "Instance" then
+				error("CameraController:GetAimPoint: ignore must contain only Instances", 2)
+			end
+			table.insert(list, instance)
+		end
+		params.FilterDescendantsInstances = list
+	end
+	local forward = renderedCFrame.LookVector
+	local start = AimSolver.aimStart(renderedCFrame.Position, forward, lastFeet)
+	local result = Workspace:Raycast(start, forward * maxDistance, params)
+	local distance = if result ~= nil then result.Distance else maxDistance
+	local target, along = AimSolver.findCrosshairTarget(start, forward, distance, getTargets())
+	if target ~= nil then
+		return AimSolver.magnetize(start, forward, along, target), nil
+	end
+	return start + forward * distance, result
+end
+
+function CameraController:SetSubject(rootPart: BasePart?)
+	if rootPart ~= nil and (typeof(rootPart) ~= "Instance" or not rootPart:IsA("BasePart")) then
+		error(string.format("CameraController:SetSubject: expected a BasePart or nil (got %s)", typeof(rootPart)), 2)
+	end
+	explicitSubject = rootPart
+end
+
+function CameraController:SetSubjectFeetOffset(offset: number?)
+	if offset ~= nil then
+		checkFinite(offset, "SetSubjectFeetOffset", "offset")
+	end
+	feetOffsetOverride = offset
+end
+
+function CameraController:GetMode(): Mode
+	return mode
+end
+
+-- `instant` (additive, Chat 40): no pose blend (a cut, e.g. under the respawn splatter's cover).
+function CameraController:SetMode(newMode: Mode, instant: boolean?)
+	if type(newMode) ~= "string" or not MODES[newMode] then
+		error(string.format("CameraController:SetMode: unknown mode %s", tostring(newMode)), 2)
+	end
+	if instant ~= nil and type(instant) ~= "boolean" then
+		error(string.format("CameraController:SetMode: instant must be a boolean or nil (got %s)", typeof(instant)), 2)
+	end
+	if newMode == mode then
+		return
+	end
+	local previous = mode
+	mode = newMode
+	local duration = 0
+	if newMode == "Spectate" then
+		duration = BLEND.ToSpectate
+		spectateState = nil
+	elseif newMode == "Overview" then
+		duration = BLEND.ToOverview
+		overviewState = nil
+		overviewCenter = findOverviewCenter()
+	elseif newMode == "Follow" then
+		duration = if previous == "Spectate"
+			then BLEND.SpectateToFollow
+			elseif previous == "Scripted" then BLEND.ScriptedToFollow
+			else BLEND.OtherToFollow
+		followRig:Reset()
+		if instant == true then
+			fovKick, zoom = 0, 0 -- a cut: no FOV drift after it either
+		end
+	end
+	if previous == "Spectate" then
+		spectateState = nil
+	end
+	if duration > 0 and instant ~= true then
+		local camera = Workspace.CurrentCamera
+		blend = {
+			From = if camera ~= nil then camera.CFrame else renderedCFrame,
+			FromFov = if camera ~= nil then camera.FieldOfView else renderedFov,
+			Time = 0,
+			Duration = duration,
+		}
+	else
+		blend = nil
+	end
+end
+
+function CameraController:SetSpectateTarget(position: Vector3?, focus: BasePart?)
+	if position ~= nil and not MathUtil.isFiniteVector3(position) then
+		error(string.format("CameraController:SetSpectateTarget: position must be a finite Vector3 or nil (got %s)", tostring(position)), 2)
+	end
+	if focus ~= nil and (typeof(focus) ~= "Instance" or not focus:IsA("BasePart")) then
+		error(string.format("CameraController:SetSpectateTarget: focus must be a BasePart or nil (got %s)", typeof(focus)), 2)
+	end
+	-- (Chat 40) a new target never restarts the death cam: the rig blends to it (SetMode restarts it)
+	spectatePosition = position
+	spectateFocus = focus
+end
+
+function CameraController:SetFormProfile(newProfile: FormProfile)
+	if type(newProfile) ~= "string" or not PROFILES[newProfile] then
+		error(string.format("CameraController:SetFormProfile: unknown profile %s", tostring(newProfile)), 2)
+	end
+	profile = newProfile
+end
+
+function CameraController:SetBoomModifier(key: string, delta: number?)
+	checkKey(key, "SetBoomModifier")
+	if delta == nil then
+		boomModifiers[key] = nil
+		return
+	end
+	checkFinite(delta, "SetBoomModifier", "delta")
+	boomModifiers[key] = delta
+end
+
+function CameraController:SetFovKick(key: string, degrees: number?)
+	checkKey(key, "SetFovKick")
+	if degrees == nil then
+		fovKicks[key] = nil
+		return
+	end
+	checkFinite(degrees, "SetFovKick", "degrees")
+	fovKicks[key] = degrees
+end
+
+function CameraController:AddRecoil(amount: number)
+	checkFinite(amount, "AddRecoil", "amount")
+	CameraEffects.addRecoil(recoil, amount)
+end
+
+function CameraController:AddShake(amount: number, position: Vector3?)
+	checkFinite(amount, "AddShake", "amount")
+	if position ~= nil and not MathUtil.isFiniteVector3(position) then
+		error(string.format("CameraController:AddShake: position must be a finite Vector3 or nil (got %s)", tostring(position)), 2)
+	end
+	local distance = if position ~= nil then (position - renderedCFrame.Position).Magnitude else nil
+	CameraEffects.addShake(shake, amount, distance)
+end
+
+function CameraController:SetFlightMode(active: boolean, landing: Vector3?, duration: number?)
+	if type(active) ~= "boolean" then
+		error(string.format("CameraController:SetFlightMode: active must be a boolean (got %s)", typeof(active)), 2)
+	end
+	if landing ~= nil and not MathUtil.isFiniteVector3(landing) then
+		error("CameraController:SetFlightMode: landing must be a finite Vector3 or nil", 2)
+	end
+	if duration ~= nil then
+		checkFinite(duration, "SetFlightMode", "duration")
+	end
+	if active then
+		flight.Active = true
+		flight.From = lastFeet or renderedCFrame.Position
+		flight.To = landing
+		flight.Duration = math.max(0, duration or 0)
+		flight.Time = 0
+	elseif flight.Active then
+		flight.Active = false
+		flight.Settle = 0
+	end
+end
+
+function CameraController:SetAimAssistRange(range: number?)
+	if range ~= nil then
+		checkFinite(range, "SetAimAssistRange", "range")
+	end
+	aimAssistRange = if range ~= nil then math.max(0, range) else ASSIST.DefaultWeaponRange
+end
+
+function CameraController:SetAimTargetProvider(provider: TargetProvider?)
+	if provider ~= nil and type(provider) ~= "function" then
+		error(string.format("CameraController:SetAimTargetProvider: provider must be a function or nil (got %s)", typeof(provider)), 2)
+	end
+	targetProvider = provider
+	providerFailed = false
+	targetsFrame = -1
+end
+
+function CameraController:GetCrosshairTarget(): number?
+	return crosshairTarget
+end
+
+function CameraController:GetDebugState(): { [string]: any }
+	local follow = lastFollow
+	local camera = Workspace.CurrentCamera
+	return {
+		Mode = mode,
+		Profile = profile,
+		Subject = if currentSubject ~= nil then currentSubject:GetFullName() else nil,
+		Yaw = yaw,
+		Pitch = pitch,
+		Grounded = lastGrounded,
+		Boom = if follow ~= nil then follow.Boom else nil,
+		WantBoom = if follow ~= nil then follow.WantBoom else nil,
+		Hard = if follow ~= nil then follow.Hard else nil,
+		Soft = if follow ~= nil then follow.Soft else nil,
+		Floor = if follow ~= nil then follow.Floor else nil,
+		Pivot = if follow ~= nil then follow.Pivot else nil,
+		Lens = if follow ~= nil then follow.Lens else nil,
+		CameraPosition = if camera ~= nil then camera.CFrame.Position else nil,
+		FieldOfView = if camera ~= nil then camera.FieldOfView else nil,
+		FovKick = fovKick,
+		Zoom = zoom,
+		Trauma = shake.Trauma,
+		Blending = blend ~= nil,
+		CrosshairTarget = crosshairTarget,
+		-- (Chat 40) the death cam
+		Spectate = if spectateState ~= nil
+			then {
+				Kind = spectateState.Kind,
+				Time = spectateState.Time,
+				Focus = if spectateFocus ~= nil then spectateFocus:GetFullName() else nil,
+				Spot = spectatePosition,
+			}
+			else nil,
+	}
+end
+
+return CameraController

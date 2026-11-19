@@ -1,0 +1,273 @@
+  <section class="section" id="look">
+    <div class="wide">
+      <h2>Your frame, and the preview built from it</h2>
+      <div class="figs">
+        <figure><img src="art/fig/figma_frame.jpg" alt="The GameplayHUDNew Figma frame: 6 lime and 6 pink roster splats, the clock, Points cards, the call-out, MAP card, HP bar, three ability slots and three gun slots"><figcaption>GameplayHUDNew in Figma, as you drew it.</figcaption></figure>
+        <figure><img src="art/fig/preview_figma_values.jpg" alt="The preview rebuilt from the frame with the same values: Points 75 and 70, cooldowns 7 and 10, the held slot 3 with the gold Legendary name"><figcaption>The preview with your frame's own values. It uses the game's guns and avatars. The ring crosshair is replaced by the live one.</figcaption></figure>
+      </div>
+      <p class="note">I read “Settings look” and “Equipping Frame” in your message as this frame, carried over from earlier requests. To export the art I used a temporary Figma page and deleted it right after; your file is otherwise untouched.</p>
+    </div>
+  </section>
+
+  <section class="section" id="ask1a">
+    <div class="col">
+      <div class="eyebrow">Ask 1a</div>
+      <h2>The held gun is bigger, and its name wears its rarity</h2>
+      <ul class="plain">
+        <li><b>Size.</b> The held slot is 110 and the others are 100, exactly as in your Figma. The change is a smooth 0.2 s tween with no overshoot. The slots stay anchored to the bottom edge.</li>
+        <li><b>No jumping.</b> The row keeps its right edge and 18 px gaps. With slot 3 held, this gives exactly your Figma positions:</li>
+      </ul>
+      <div class="formula">x3 = 1894 − w3      x2 = x3 − 18 − w2      x1 = x2 − 18 − w1      → 1548 / 1666 / 1784 with slot 3 held</div>
+      <ul class="plain">
+        <li><b>No selection effect.</b> No goo, rim, squash or pop. Every gun stays full colour, as drawn.</li>
+        <li><b>Oversized guns.</b> Like the RIVALS reference, each gun picture is bigger than its slot, tilted up, poking out over the top. It reaches only slightly to the left, so the gun name stays clear. The slot numbers sit in front of every gun, with a dark outline (added on 16 Oct at your request).</li>
+        <li><b>Name.</b> The gun's name in its tier's three-stop gradient, with the blurred bar under it. On a switch it cross-fades in 0.15 s.</li>
+      </ul>
+      <p class="note">Changed on 16 Oct at your request: the held slot is just bigger, like your Figma. The goo, rim, squash, gun swing, faded idle guns and the dripping name are gone.</p>
+      <p>Your five hidden Rarities frames, as the name will show them:</p>
+      <div class="tiers" aria-label="Rarity colours">
+        <div class="tier" style="--g: linear-gradient(90deg, #ffffff, #9c9c9c, #e0e0e0)"><b>Common</b><i></i><span>AK, Pistol, Grenade</span></div>
+        <div class="tier" style="--g: linear-gradient(90deg, #70ff91, #00bc2c, #70ff91)"><b>Uncommon</b><i></i><span>Burst Rifle</span></div>
+        <div class="tier" style="--g: linear-gradient(90deg, #6efff3, #0095ff, #6efff3)"><b>Rare</b><i></i><span>Shotgun, Tidal Slam</span></div>
+        <div class="tier" style="--g: linear-gradient(90deg, #ff00ee, #9900ff, #ff00ee)"><b>Epic</b><i></i><span>Sniper, Ink Tempest</span></div>
+        <div class="tier" style="--g: linear-gradient(90deg, #ffea00, #ff8000, #ffea00)"><b>Legendary</b><i></i><span>RPG</span></div>
+      </div>
+      <p class="muted">Guns have no rarity in the game yet. The colour comes from each gun's price tier, the same one the Loadout screen colours by (D1). Option B uses the equipped skin's rarity when a skin is on.</p>
+    </div>
+  </section>
+
+  <section class="section" id="ask1b">
+    <div class="col">
+      <div class="eyebrow">Ask 1b</div>
+      <h2>Abilities: a 10 s cooldown, every use</h2>
+      <p>The game has one real ability today, your loadout's Special. The grenade lives on G, and Abilities 2–3 are still “soon”. So the three slots map like this (D8):</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Slot</th><th>Ability</th><th>Pad / touch</th><th>What changes</th></tr></thead>
+        <tbody>
+          <tr><td class="k"><span class="kbd">X</span></td><td>Your Special: Tidal Slam or Ink Tempest</td><td>Y / SPECIAL</td><td>Moves off gun slot 4 (keys 4 / Q), so the gun row is 3 slots as drawn</td></tr>
+          <tr><td class="k"><span class="kbd">G</span></td><td>Ink Grenade quick throw (hold to aim, release)</td><td>B / BOMB</td><td>Same key as today; now also a 10 s cooldown</td></tr>
+          <tr><td class="k"><span class="kbd">Z</span></td><td>Ability 2 (“Rain Cloud”)</td><td>none yet</td><td>Locked as SOON until it exists; then it unlocks with a pop and follows the same rule</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="plain">
+        <li><b>The server keeps the time.</b>
+          <ul class="plain">
+            <li>The Special's lock after each use goes from 5 s to 10 s. The 5 s spawn lock stays (D9).</li>
+            <li>The grenade gets a 10 s cooldown per throw, and its 50 ink cost stays (D10).</li>
+            <li>The HUD counts down from those server times, so the number survives lag. A press that's too early is refused by the server, not just the HUD.</li>
+            <li>No new remote is needed.</li>
+          </ul>
+        </li>
+        <li><b>On use.</b> A small press, then dark liquid floods the slot in 0.18 s and shows 10. No splash, rings or droplets.</li>
+        <li><b>While cooling.</b> The liquid level follows the time left, with a sloshing surface and rising bubbles, kept inside the slot. The number stamps every second. The key letter and the name dim.</li>
+        <li><b>Too early, or SOON.</b> The slot shakes for 0.32 s and the number flashes red. Nothing fires.</li>
+        <li><b>Ready.</b> The last of the liquid drains and the icon comes back with a light shine.</li>
+        <li><b>Oversized icons.</b> A ready ability's icon is bigger than its slot and pokes out over the top, like the reference. The key letter, the countdown number and SOON are drawn in front of the icon with a dark outline. Only the cooldown liquid stays inside the slot.</li>
+      </ul>
+      <p class="note">Changed on 16 Oct at your request: the slime splash on use, and the ring and droplets on ready, are gone. The liquid cooldown stays as it was.</p>
+      <figure style="margin:0" class="stack"><img src="art/fig/ref_switch.jpg" alt="Frames from the reference recording: ability numbers 2, 3, 7, 39 counting down and the held gun slot growing as the weapon switches to Assassin's Talon" style="border-radius:10px;border:1px solid var(--line)"><figcaption class="muted" style="font-size:0.85rem">Your recording, 2.4–3.4 s: the ability numbers count down once per second, and on the switch to Assassin's Talon the new slot grows and the name changes at once.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="section" id="ask2">
+    <div class="col">
+      <div class="eyebrow">Ask 2</div>
+      <h2>Every button works</h2>
+      <p>In a match the cursor is locked, so clicks work while <span class="kbd">Left Alt</span> is held (the live rule). Every button also has its key, and a pad and touch input where one exists.</p>
+    </div>
+    <div class="wide">
+      <div class="tbl"><table>
+        <thead><tr><th>Button in the frame</th><th>Key</th><th>Pad / touch</th><th>Does</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Gun slots 1 / 2 / 3</td><td><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span>, wheel, click</td><td>d-pad ← ↑ →, RB / tap</td><td>Switch guns</td><td><span class="status">live</span></td></tr>
+          <tr><td>Ability X</td><td><span class="kbd">X</span>, click</td><td>Y / SPECIAL</td><td>Your Special, 10 s cooldown</td><td><span class="status new">key moves from 4 / Q</span></td></tr>
+          <tr><td>Ability G</td><td><span class="kbd">G</span> hold + release, click</td><td>B / BOMB</td><td>Grenade throw, 10 s cooldown</td><td><span class="status new">cooldown is new</span></td></tr>
+          <tr><td>Ability Z</td><td><span class="kbd">Z</span>, click</td><td>none yet</td><td>Ability 2 once it ships; a SOON shake until then</td><td><span class="status">placeholder</span></td></tr>
+          <tr><td>Score</td><td><span class="kbd">TAB</span> hold; a click toggles</td><td>none / BOARD</td><td>The live Leaderboard + Quests</td><td><span class="status">live</span></td></tr>
+          <tr><td>Melee</td><td><span class="kbd">F</span>, click</td><td>R3 / MELEE</td><td>The live Quick Melee</td><td><span class="status">live</span></td></tr>
+          <tr><td>Drop → Emote</td><td><span class="kbd">B</span>, click</td><td>hold d-pad ↓ / EMOTE</td><td>The emote wheel. While you carry the flag, the hint reads Drop and B drops it (D6)</td><td><span class="status new">drop is new</span></td></tr>
+          <tr><td>Menu</td><td><span class="kbd">K</span>, click</td><td>Start</td><td>The live InkShot Settings panel. The cap reads K because M is the map (D7)</td><td><span class="status new">relabel</span></td></tr>
+          <tr><td>MAP card</td><td><span class="kbd">M</span> hold, click</td><td>View / tap</td><td>The live Stage map</td><td><span class="status">live</span></td></tr>
+          <tr><td class="muted">No hint in the frame</td><td><span class="kbd">R</span> <span class="kbd">C</span> <span class="kbd">V</span> <span class="kbd">L</span> <span class="kbd">Shift</span> RMB</td><td>as today</td><td>Reload, slide, inspect, lobby, squid, zoom keep working (D14)</td><td><span class="status">live</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="section" id="motion">
+    <div class="col">
+      <h2>Motion and slime</h2>
+      <p>Entrances use the game's quarter-speed ink look, and feedback runs at full speed. Slime appears where something lands: roster splats, the Points splats (on load-in and every score) and the call-out. The ability cooldown is a liquid that fills and drains. Gun selection and ability use have no splash, and the clock digits, HP numbers, version line and plain key presses stay clean.</p>
+    </div>
+    <div class="wide">
+      <div class="tbl"><table>
+        <thead><tr><th>#</th><th>Moment</th><th>Motion</th></tr></thead>
+        <tbody>
+          <tr><td class="k">M1</td><td>Match start / respawn</td><td>Bar and pill stamp; roster splats out from the clock (0.07 s apart, droplets); Points cards slap in from the sides; Leading! splats; MAP card rises; HP pours to 200; ability slots stamp; gun slots deal in from the right with the held one already bigger; the name fades in; hints and version slide in. About 3.3 s.</td></tr>
+          <tr><td class="k">M2–M4</td><td>Gun switch, name swap, new loadout</td><td>The held slot just grows to 110 and the old one goes back to 100, with no other effect. The name cross-fades in its rarity colour. On respawn the pictures change.</td></tr>
+          <tr><td class="k">M5–M8</td><td>Ability use, cooling, too early, ready</td><td>Small press, liquid flood, draining liquid with a sloshing surface and bubbles, per-second stamp, refusal shake, the icon back when ready. No splash.</td></tr>
+          <tr><td class="k">M9</td><td>Key hints</td><td>Cap sinks on press; the Emote / Drop swap punches with droplets; hovered hints lift.</td></tr>
+          <tr><td class="k">M10</td><td>Roster</td><td>Kills punch; a splatted card greys, an X stamps on and it droops; respawn splats it back; an enemy HP bar shows only within 4 s of a hit, with a pale trail.</td></tr>
+          <tr><td class="k">M11</td><td>Points + Leading!</td><td>The ink splat, on load-in and on every score. The splat squashes, its four droplets are thrown out from the middle and land back on their spots, and more droplets in the team's ink spray out. The number punches with a wobble. On a lead change the old badge dries away and the new one splats on at the leader's end.</td></tr>
+          <tr><td class="k">M12</td><td>Clock + countdown</td><td>Clock yellow under 1:00, red in the last 10 s with a punch each second. When the countdown starts, the ring turns the same red as the clock. The number stamps each second, and the ring bursts at 0.</td></tr>
+          <tr><td class="k">M13</td><td>Call-out</td><td>The team word stamps in its ink with a translucent slime blob; the rest slides in; it holds 2.6 s, then drips away.</td></tr>
+          <tr><td class="k">M14</td><td>Incoming-damage indicator</td><td>Your pink arc, replacing the white arrow: points at the shooter, pops in with a light wobble, fades (the live 6 s linger stays).</td></tr>
+          <tr><td class="k">M15</td><td>Coins feed</td><td>Each line stamps in at the bottom, older lines spring up, each drips away after 3 s.</td></tr>
+          <tr><td class="k">M16</td><td>HP bar</td><td>The fill drops at once, the pale trail follows after 0.35 s, the bar shakes; heals pour in; under 30 % the live warning colours, pulse and red edges.</td></tr>
+          <tr><td class="k">M17</td><td>MAP card</td><td>A jelly squash on M; the live minimap draws in the glass screen.</td></tr>
+          <tr><td class="k">M20</td><td>Incoming-damage border</td><td>In enemy ink, the gooey border slides in from the edges and breathes, and drops fall off its drips. It fades out when you leave. On a shot, goo splashes in on that edge with droplets, and drops run down or fall off it.</td></tr>
+          <tr><td class="k">M19</td><td>Kill feed</td><td>Rows slide in from the right and older ones slide down. Your gold and red rows pop in. Rows fade after 8 s, or when pushed past 5.</td></tr>
+          <tr><td class="k">M18</td><td>Crosshair (from your reference video)</td><td>One crosshair per weapon, with bloom, kick, charge and re-arm. In squid mode the crosshair and the ink bar snap 20° toward your movement and ease back on pop-out. Ink bubbles rise off the bar while it refills. Your hits tint it white, yellow or red.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="section" id="rest">
+    <div class="col">
+      <h2>The rest of the frame, wired to the game</h2>
+      <ul class="plain">
+        <li><b>Roster.</b> 6 per team, the top 6 by kills, and you are always shown with your real rank (for example #8 in a 10v10). “#n” is the place on that team, with #1 next to the clock. On 5v5 maps the outer card stays empty. The wells show avatars.</li>
+        <li><b>Points and Leading!</b> Your new splat-shaped Points cards show the team scores, with your team on the left. They splat on when the HUD loads in and splat again every time that team scores. The Leading! badge sits at the leader's end of the roster, in their colours, and hides on a tie.</li>
+        <li><b>Countdown.</b> The live last-10-second ring takes your ring and big number, centred between the Points cards. While it counts down, the ring is the same red as the clock (changed on 16 Oct at your request).</li>
+        <li><b>Call-out.</b> Built from the flag event's teams and the palette's ink names, for example “Magenta Took Your Flag!”, with the team word in its ink. Other notices keep the small pill, moved under the call-out line.</li>
+        <li><b>Incoming-damage indicator.</b> The game's current white arrow is replaced by your IncomingShotIndicator: the pink jelly arc with its outline, shading and tip gloss, exactly as drawn (D21). It sits above the crosshair for a shot from the front, as in your frame, turns to point at the shooter, and keeps the live 6-second linger (changed on 16 Oct at your request).</li>
+        <li><b>Coins feed.</b> Your XP Feed spot with the live amounts. The old “+5p” side feed turns off on this layout. Damage numbers stay.
+          <ul class="plain">
+            <li>[+5 Coins] Kill</li>
+            <li>[+3 Coins] Headshot</li>
+            <li>[+3 Coins] Assist</li>
+            <li>[+5 Coins] Dominating</li>
+          </ul>
+        </li>
+        <li><b>Version line.</b> The Settings panel's line (place version, country, ping). Roblox gives a country code, not a server region, so “United States” shows as “US”.</li>
+        <li><b>Crosshair, from your reference video.</b> It looks like the RIVALS clip: pure white parts with only a faint soft edge, a tiny dot, and the video's sizes. The game's navy outline goes (D23). It is the same clip the game's crosshair was measured from on 12 Oct (changed on 16 Oct at your request).
+          <ul class="plain">
+            <li><b>A crosshair per weapon.</b> Ink AK and Burst Rifle: the video's 4-dash cross, blooming as you fire. Pistol: a compact cross that kicks per click. Shotgun: a ring with 4 ticks. Sniper: the video's ( ) brackets, closing in as the charge ring fills. RPG: a blast ring that dims while unloaded and re-arms with a spin.</li>
+            <li><b>Squid mode.</b> The crosshair and the ink bar turn 20° toward the way you're going: right is clockwise, left is counter-clockwise. They snap across when you change direction and ease back upright when you pop out. The centre never moves, so your aim stays true.</li>
+            <li><b>Recharge bubbles (new).</b> While the ink bar refills, after you stop firing or while you swim, ink bubbles rise off the bar and out of the drop and pop. They stop when it's full.</li>
+            <li><b>Hit colours.</b> The whole crosshair and its hit ticks flash <b>white</b> for a regular hit, <b>yellow</b> for a headshot or critical, <b>red</b> for the splat. A stronger colour is never cut short by a weaker hit. Critical means 60+ damage, the game's existing “heavy hit” (D22).</li>
+          </ul>
+        </li>
+        <li><b>Incoming-damage border.</b> Ink goo around the screen's edges, in the enemy's ink, using your Figma “Ink Border” (the game's enemy-ink border art). Added on 16 Oct at your request.
+          <ul class="plain">
+            <li><b>Standing in enemy ink:</b> the gooey border slides in from every edge and stays while you're in it, breathing, its drips oozing. When you step out it fades as it slides back. This is what the game does today.</li>
+            <li><b>Getting shot (new):</b> the same goo splashes in on the edge the shot came from, matching the damage arc's direction, with ink droplets flying in. Bigger hits splash harder (D26).</li>
+            <li>Shot while in enemy ink: the border squeezes in and the hit side splashes on top. Under 30 % HP the red low-health edges still pulse.</li>
+            <li><b>Dropping ink:</b> while you're in enemy ink, drops stretch off the border's drips and fall. When you're shot, drops run down or fall off the goo on that side, more for bigger hits (added on 16 Oct at your request).</li>
+          </ul>
+        </li>
+        <li><b>Kill feed.</b> The game's kill feed is included, moved under the pink roster because the 6 + 6 roster now reaches x 1712. It keeps its pills: killer, white gun sketch, victim, newest on top, up to 5. Colours (D25, added on 16 Oct at your request):
+          <ul class="plain">
+            <li>Everyone else's splats, teammates included: the normal dark pill, with names in their team inks.</li>
+            <li><b>Your</b> splat: a gold pill.</li>
+            <li><b>You</b> get splatted: a red pill.</li>
+          </ul>
+        </li>
+        <li><b>Gone with this design.</b> The player plate (avatar, name, CRITICAL HEALTH!) and the “TDM 5v5 · First to 100!” line.</li>
+        <li><b>Touch and pad.</b> On touch, the gun row moves to the bottom centre with the ability row above it as tap buttons; the SPECIAL and BOMB buttons stay. On a pad, the caps show glyphs (X → Y, G → B), and Score hides because it has no pad button.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="decisions">
+    <div class="col">
+      <h2>Decisions</h2>
+      <p><span class="star">★</span> marks my recommendation; the videos show every ★ pick and your decisions. Say “go with the recommendations” to take them all, or name the ones to change.</p>
+    </div>
+    <div class="wide">
+      <div class="tbl"><table>
+        <thead><tr><th>#</th><th>Question</th><th>Recommended</th><th>Other options</th></tr></thead>
+        <tbody>
+          <tr><td class="k">D1</td><td>Where a gun's rarity comes from</td><td class="rec"><span class="star">★</span> The gun's price tier (Loadout colours)</td><td>B: the equipped skin's rarity when a skin is on · C: add a rarity to every gun</td></tr>
+          <tr><td class="k">D2</td><td>Legendary colour</td><td class="rec"><span class="star">★</span> Your gold, as on the Loadout screen</td><td>B: the skins' coral red</td></tr>
+          <tr><td class="k">D3</td><td>Name text</td><td class="rec"><span class="star">★</span> The gun name (“Ink Shotgun”)</td><td>B: gun + skin (“Ink AK · Koi”) · C: the skin name when one is on</td></tr>
+          <tr><td class="k">D4</td><td>Held slot</td><td class="rec">Decided: just bigger, 110 vs 100, no effects</td><td>Your call, 16 Oct</td></tr>
+          <tr><td class="k">D5</td><td>Guns not held</td><td class="rec">Decided: full colour, as drawn</td><td>Your call, 16 Oct</td></tr>
+          <tr><td class="k">D6</td><td>“Drop B”</td><td class="rec"><span class="star">★</span> Reads Emote; Drop while carrying the flag</td><td>B: always Drop, emote moves to another key · C: always Emote</td></tr>
+          <tr><td class="k">D7</td><td>“Menu M”</td><td class="rec"><span class="star">★</span> Opens Settings, cap reads K</td><td>B: Menu on M, the map moves to another key</td></tr>
+          <tr><td class="k">D8</td><td>X / G / Z</td><td class="rec"><span class="star">★</span> Special / Grenade / Ability 2 (SOON for now)</td><td>B: Abilities 1–3, grenade throw moves to T · C: as ★ but Z hidden for now</td></tr>
+          <tr><td class="k">D9</td><td>Special cooldown</td><td class="rec"><span class="star">★</span> 10 s after each use; 5 s spawn lock kept</td><td>B: 10 s after spawns too · C: counted from the press</td></tr>
+          <tr><td class="k">D10</td><td>Grenade cooldown</td><td class="rec"><span class="star">★</span> 10 s per throw, ink cost kept</td><td>B: 10 s, no ink cost · C: no cooldown</td></tr>
+          <tr><td class="k">D11</td><td>Roster</td><td class="rec"><span class="star">★</span> Top 6 per team, you always shown</td><td>B: top 12 across both teams</td></tr>
+          <tr><td class="k">D12</td><td>Coins feed</td><td class="rec"><span class="star">★</span> Your XP Feed with live amounts; old feed off here</td><td>B: both feeds · C: old feed only</td></tr>
+          <tr><td class="k">D13</td><td>Version line</td><td class="rec"><span class="star">★</span> Live version, country and ping</td><td>B: hide it</td></tr>
+          <tr><td class="k">D14</td><td>Keys with no hint in the frame</td><td class="rec"><span class="star">★</span> Keep working, no hint</td><td>B: a small second hint row bottom-left</td></tr>
+          <tr><td class="k">D15</td><td>Kill feed</td><td class="rec"><span class="star">★</span> Keep, moved under the pink roster</td><td>B: remove</td></tr>
+          <tr><td class="k">D16</td><td>“TDM 5v5 · First to 100!”</td><td class="rec"><span class="star">★</span> Drop it</td><td>B: a small line under the clock</td></tr>
+          <tr><td class="k">D17</td><td>Leading!</td><td class="rec"><span class="star">★</span> At the leader's end, hidden on a tie</td><td>B: always on your side, “Behind!” when losing</td></tr>
+          <tr><td class="k">D18</td><td>Touch</td><td class="rec"><span class="star">★</span> Ability row as tap buttons; SPECIAL / BOMB stay</td><td>B: ability row shows cooldowns only</td></tr>
+          <tr><td class="k">D19</td><td>Crosshair</td><td class="rec">Decided: the live crosshair, with your hit colours</td><td>Your call, 16 Oct</td></tr>
+          <tr><td class="k">D20</td><td>Call-out text</td><td class="rec"><span class="star">★</span> “&lt;Ink&gt; Took Your Flag!” in that team's ink</td><td>B: the fixed “FLAG TAKEN!” in the big style</td></tr>
+          <tr><td class="k">D21</td><td>Damage indicator colour</td><td class="rec"><span class="star">★</span> Your pink arc exactly as drawn, for every shooter</td><td>B: tinted to the shooter's team ink</td></tr>
+          <tr><td class="k">D22</td><td>What counts as “critical” (yellow)</td><td class="rec"><span class="star">★</span> A headshot, or any hit of 60+ damage</td><td>B: headshots only</td></tr>
+          <tr><td class="k">D23</td><td>Crosshair edge</td><td class="rec"><span class="star">★</span> The video's look: pure white, a faint soft edge</td><td>B: keep the game's navy outline (reads better on white floors)</td></tr>
+          <tr><td class="k">D26</td><td>Goo when you're shot</td><td class="rec"><span class="star">★</span> On the edge the shot came from, sized by the damage</td><td>B: the whole border flashes on any hit · C: no goo on hits (enemy ink only, as today)</td></tr>
+          <tr><td class="k">D25</td><td>Kill feed colours</td><td class="rec"><span class="star">★</span> Normal dark pill for everyone else, gold for your splats, red when you're splatted</td><td>B: the game's yellow outline only · C: your splats in your team's ink</td></tr>
+          <tr><td class="k">D24</td><td>Bubble and bar colour</td><td class="rec"><span class="star">★</span> Your team's ink</td><td>B: white, like the video's bar</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="section" id="build">
+    <div class="col">
+      <h2>How it gets built, once you approve</h2>
+      <ol class="steps">
+        <li><b>Re-check the game live.</b> Studio wasn't connected today, so the code facts come from Oct 13–15 copies. Every fact is re-read in Studio first, with checksums.</li>
+        <li><b>Figma Build copy.</b> A “GameplayHUDNew · Build” copy beside your frame, with the changes listed below. Your frame stays as it is.</li>
+        <li><b>Import</b> into the WIP place's Drafts with the Figma import skill: anchor 0.5, scaled for phone, tablet, console and PC.</li>
+        <li><b>Server, in its own session.</b> The Special lock after use goes to 10 s; the grenade gets a 10 s cooldown; B sends the existing flag-drop request while you carry the flag.</li>
+        <li><b>Input, in its own session.</b> The Special moves to X (pad Y unchanged). The Menu hint reads K. Z stays unbound until Ability 2 exists.</li>
+        <li><b>HUD go-live</b> with the go-live skill. The screen keeps its name, so the 21-screen count holds, and a new binder draws this layout. The old HUD is parked for rollback.</li>
+        <li><b>Specs</b> for the new HUD, plus the six existing specs that pin the current one (slot 4, 14 keycaps, 18 key rows, touch parts, quest banner parts).</li>
+        <li><b>Swap and live playtests</b> (a bot round and a CTF round), then a change record and a one-step rollback.</li>
+      </ol>
+      <p class="muted">Steps 2, 4 and 5 touch different files, so they can run as parallel sessions.</p>
+      <h3>Changes in the Build copy</h3>
+    </div>
+    <div class="wide">
+      <div class="tbl"><table>
+        <thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td class="k">C1</td><td>Rename the three ability groups (all called WeaponSlot1) to AbilityX / G / Z, with Base, Icon, Cooldown, Count, Key and a name label</td><td>Unique names for the import; the ready state needs an icon</td></tr>
+          <tr><td class="k">C2</td><td>One gun slot drawn once and used three times (Base, Rim, empty Render, Number) at 100×100</td><td>The game sets 110 on the held one and fills the gun picture</td></tr>
+          <tr><td class="k">C3–C4</td><td>Keep the five Rarities stacks as hidden states (gun name and ability names)</td><td>The importer carries hidden layers as states; the blurred bar becomes a picture per tier</td></tr>
+          <tr><td class="k">C5</td><td>B hint with Emote / Drop text states; Menu cap letter K</td><td>D6, D7</td></tr>
+          <tr><td class="k">C6</td><td>Move Leading! into the HUD group, with a pink twin</td><td>It sits outside the group today</td></tr>
+          <tr><td class="k">C7–C8</td><td>Ring + number as the last-10-s countdown; your IncomingShotIndicator imported as drawn</td><td>The live countdown wears the ring; your pink arc replaces the game's white damage arrow</td></tr>
+          <tr><td class="k">C9–C11</td><td>Call-out as Team + Rest labels; one coins-feed line drawn once; HP bar as Track / Trail / Fill</td><td>Separate fills; lines come and go; the fill and trail move apart</td></tr>
+          <tr><td class="k">C12–C13</td><td>The MAP card's glass screen becomes the minimap; 12 roster cards from one card</td><td>Live minimap; the same card builder as today</td></tr>
+          <tr><td class="k">C14–C15</td><td>Leave out the background, ring crosshair and placeholder names; live version text</td><td>The game supplies them</td></tr>
+          <tr><td class="k">C16</td><td>The new Points splats: the body as one picture, the four droplets as their own layers, “Points” and the score as text tilted ±7°</td><td>The droplets move for the ink splat</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="section" id="facts">
+    <div class="col">
+      <h2>What this plan rests on</h2>
+      <ul class="plain">
+        <li><b>Your frame</b> (node 965:1066): the parts listed above. The gun row is 100 / 100 / 110 with the held slot at 110. Three ability slots show cooldown overlays (7, 10, 4). Five hidden rarity stacks hold the gun name, with Legendary visible.</li>
+        <li><b>Your recording</b> (RIVALS, 4.6 s):
+          <ul class="plain">
+            <li>The held slot is clearly bigger and grows in about 0.1 s on a switch.</li>
+            <li>Ability numbers tick down once per second.</li>
+            <li>“Reload” leaves the key row when you hold the melee claw.</li>
+          </ul>
+        </li>
+        <li><b>The live game:</b>
+          <ul class="plain">
+            <li>Gun slots are Primary / Secondary (Pistol) / Utility (Grenade or RPG), and the Special sits on slot 4.</li>
+            <li>The only ability cooldown is the Special's 5 s lock.</li>
+            <li>Guns have no rarity; only skins do, plus the Loadout screen's price tiers.</li>
+            <li>X and Z are unbound, and every pad button is taken.</li>
+            <li>Coins pay 5 per splat and +3 for a headshot.</li>
+          </ul>
+        </li>
+        <li><b>Risks.</b> A 10 s Special and a 10 s grenade change how fights feel; each is one config value (D9, D10). Ability 2 doesn't exist yet, so the Z slot stays SOON until it does.</li>
+      </ul>
+      <p class="muted" style="font-size:0.88rem">Files are in <code>reference/gameplay_hud_new/</code>: <code>PLAN.md</code>, <code>code_map/MAP.md</code>, <code>preview/</code>, <code>videos/</code> and <code>tools/</code>.</p>
+    </div>
+  </section>

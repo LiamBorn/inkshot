@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "\treturn true, nil\nend\n\nlocal RequestSchemas = {}\n\nRequestSchemas.LoadoutCount = LOADOUT_COUNT\n",
+  "new_string": "\treturn true, nil\nend\n\n--[[\n\t(2026-11-11, FinalInventory pages build, inv2-data; reference/final_inventory_v2/build/CONTRACT.md §4.6)\n\tRequestEquipTitle: { TitleId } with TitleId \"\" (take the worn title off) or a string no longer than the longest\n\tShared/Config/TitleConfig id (TITLE_ID_LENGTH); TitleService checks it is a title the player owns, and Developer.\n]]\nlocal TITLE_ID_LENGTH = (function(): number\n\tlocal TitleConfig = require(script.Parent.Parent.Config.TitleConfig)\n\tlocal longest = 1\n\tfor _, entry in TitleConfig.List do\n\t\tlongest = math.max(longest, #entry.Id)\n\tend\n\treturn longest\nend)()\n\nlocal RequestSchemas = {}\n\nRequestSchemas.LoadoutCount = LOADOUT_COUNT\n"
+ },
+ {
+  "old_string": "\tRequestMissionsReset = Schema.table({ Day = Schema.number({ min = 0, max = 2 ^ 31, integer = true }) }),\n} :: { [string]: Validator })\n",
+  "new_string": "\tRequestMissionsReset = Schema.table({ Day = Schema.number({ min = 0, max = 2 ^ 31, integer = true }) }),\n\t-- (2026-11-11, FinalInventory pages build, inv2-data) the Inventory's EQUIP on a title: a title id or \"\" (take it off)\n\tRequestEquipTitle = Schema.table({ TitleId = Schema.string({ minLength = 0, maxLength = TITLE_ID_LENGTH }) }),\n} :: { [string]: Validator })\n"
+ }
+]

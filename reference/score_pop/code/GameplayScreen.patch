@@ -1,0 +1,36 @@
+--- GameplayScreen (before)
++++ GameplayScreen (score pop)
+@@ -9,7 +9,7 @@
+ 	                   the mode text under the mode name (upper case, yellow)
+ 	  Top.TopBar       the viewer's team left / the other right, the plates in the match palette's inks
+ 	                   (grey or white art coloured with UiFx.Gradient; the colour-blind remap rewrites those
+-	                   inks on this client), score pops, the leader's glow; Timer m:ss (yellow in the last
++	                   inks on this client), score pops (the whole box, 2026-10-05), the leader's glow; Timer m:ss (yellow in the last
+ 	                   minute, red pulses in the last ten seconds) from RotationState.RoundEndsAt / MatchEndsAt
+ 	  Top.Roster       the TOP-10 KILL BAR (KillBarModel): the ten slot frames are cards that move to their
+ 	                   rank's slot (smooth reorder), avatar headshot (AvatarUserId, else the record UserId,
+@@ -214,6 +214,10 @@
+ }
+ 
+ local GameplayScreen = {}
++
++-- (2026-10-05) the score box pop when a team scores: peak scale and total seconds (up and back)
++GameplayScreen.ScoreBump = 1.1
++GameplayScreen.ScoreBumpTime = 0.19
+ GameplayScreen.__index = GameplayScreen
+ 
+ export type GameplayScreen = typeof(setmetatable({} :: Fields, GameplayScreen))
+@@ -846,9 +850,10 @@
+ 		local first = side.Value == nil
+ 		side.Value = score
+ 		Ui.setText(side.Score, Format.thousands(score))
+-		if not first and side.Score ~= nil then
+-			-- (no UiFx drip set here: the score boxes' drips are static art, not button drips)
+-			Ui.pop(side.Score :: GuiObject, 1.3)
++		if not first then
++			-- (2026-10-05) a point: the team's whole score box (splat, droplets, number) pops, ×1.10 and straight
++			-- back in ≈0.19 s like the user's reference video (the number used to pop on its own)
++			Ui.bump(side.Box :: GuiObject, GameplayScreen.ScoreBump, GameplayScreen.ScoreBumpTime)
+ 		end
+ 	end
+ 	if side.Glow ~= nil then

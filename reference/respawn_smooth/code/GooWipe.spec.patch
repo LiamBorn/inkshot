@@ -1,0 +1,117 @@
+--- received/GooWipe.spec.lua	2026-10-08 22:30:46
++++ new/GooWipe.spec.lua	2026-10-08 22:31:50
+@@ -3,6 +3,8 @@
+ -- glow dot while covered, the reveal that speeds up until the hole is past the corners), the driver on a detached
+ -- copy of the live InkSplatterScreen (the player's ink, the splats hidden then restored) and RespawnFlow's
+ -- CoverLead option (the instant cover starts just before the timer's respawn).
++-- (2026-10-08, user request: "Make the respawn transition tween smoother too") The ink closes in from the edges
++-- (closeDiameter) before it counts as covered, the dot swells from rest, and the hole opens from rest ever faster.
+ 
+ local StarterGui = game:GetService("StarterGui")
+ local StarterPlayer = game:GetService("StarterPlayer")
+@@ -30,17 +32,37 @@
+ 			t.expect(GooWipe.coverDiameter(5)).toBeCloseTo(GooWipe.WaitDiameter, 1e-9)
+ 		end)
+ 
+-		t.it("opens steadily, then faster, and ends with the hole past the screen's corners", function()
++		t.it("(2026-10-08) closes in from past the corners onto the dot, easing to a stop; the dot swells from rest", function()
++			local from = GooWipe.clearDiameter(1920, 1080)
++			t.expect(GooWipe.closeDiameter(0, from)).toBeCloseTo(from, 1e-9)
++			t.expect(GooWipe.closeDiameter(GooWipe.Close, from)).toBeCloseTo(GooWipe.StartDiameter, 1e-9)
++			t.expect(GooWipe.Close >= 0.15 and GooWipe.Close <= 0.4).toBe(true)
++			local previous, previousStep = from, math.huge
++			for i = 1, 20 do
++				local value = GooWipe.closeDiameter(GooWipe.Close * i / 20, from)
++				t.expect(value < previous + 1e-12).toBe(true)
++				t.expect(previous - value <= previousStep + 1e-9).toBe(true) -- it slows down onto the dot
++				previousStep = previous - value
++				previous = value
++			end
++			t.expect(previousStep < 0.002).toBe(true) -- (no jolt at the dot)
++			-- the swell starts from rest where the close stopped
++			t.expect(GooWipe.coverDiameter(0.01) - GooWipe.StartDiameter < 0.0002).toBe(true)
++			-- the timer's cover starts the close earlier, so the cover is complete as before
++			t.expect(GooWipe.CoverLead).toBeCloseTo(0.2 + GooWipe.Close, 1e-9)
++		end)
++
++		t.it("opens from rest, ever faster, and ends with the hole past the screen's corners", function()
+ 			local to = GooWipe.clearDiameter(1920, 1080)
+ 			t.expect(GooWipe.revealDiameter(0, 0.06, to)).toBeCloseTo(0.06, 1e-9)
+ 			t.expect(GooWipe.revealDiameter(1, 0.06, to)).toBeCloseTo(to, 1e-9)
++			-- (2026-10-08) no jump to full speed: the first twentieth barely moves
++			t.expect(GooWipe.revealDiameter(0.05, 0.06, to) - 0.06 < 0.005).toBe(true)
+ 			local previous, previousStep = 0.06, 0
+ 			for i = 1, 20 do
+ 				local value = GooWipe.revealDiameter(i / 20, 0.06, to)
+ 				t.expect(value > previous).toBe(true)
+-				if i > 10 then
+-					t.expect(value - previous >= previousStep - 1e-9).toBe(true) -- it speeds up
+-				end
++				t.expect(value - previous >= previousStep - 1e-9).toBe(true) -- it speeds up all the way
+ 				previousStep = value - previous
+ 				previous = value
+ 			end
+@@ -58,7 +80,7 @@
+ 	end)
+ 
+ 	t.describe("GooWipe on the InkSplatterScreen", function()
+-		t.it("covers in the player's ink at once, hides the splats, opens after the release and restores the screen", function()
++		t.it("closes in the player's ink, hides the splats, opens after the release and restores the screen", function()
+ 			local authored = template()
+ 			t.expect(authored).never.toBeNil()
+ 			t.expect(GooWipe.Supports(authored)).toBe(true)
+@@ -74,8 +96,22 @@
+ 			t.expect(wipe.Visible).toBe(false)
+ 			t.expect(wipe.AnchorPoint).toBe(Vector2.new(0.5, 0.5))
+ 			local handle = GooWipe.Play({ Color = LIME, Screen = gui, Manual = true, Sound = false, Hold = 0.12 })
++			-- (2026-10-08) the ink closes in first: covered only once it has
++			t.expect(handle:IsCovered()).toBe(false)
++			t.expect(handle:GetPhase()).toBe("Closing")
++			t.expect(handle:GetDiameter() > 1).toBe(true) -- open past the corners
++			handle:StepAt(GooWipe.Close / 2)
++			t.expect(handle:IsCovered()).toBe(false)
++			t.expect(handle:GetDiameter() > GooWipe.StartDiameter and handle:GetDiameter() < 1).toBe(true)
++			local covered = 0
++			handle.Covered:Connect(function()
++				covered += 1
++			end)
++			handle:StepAt(GooWipe.Close)
+ 			t.expect(handle:IsCovered()).toBe(true)
++			t.expect(covered).toBe(1)
+ 			t.expect(handle:GetPhase()).toBe("Covered")
++			t.expect(handle:GetDiameter()).toBeCloseTo(GooWipe.StartDiameter, 1e-9)
+ 			t.expect(gui.Enabled).toBe(true)
+ 			t.expect(wipe.Visible).toBe(true)
+ 			t.expect(splat.Visible).toBe(false)
+@@ -84,16 +120,17 @@
+ 			local glowColor = (wipe:FindFirstChild("Glow") :: ImageLabel).ImageColor3
+ 			t.expect(glowColor.R > 0.8 and glowColor.G > 0.8 and glowColor.B > 0.8).toBe(true) -- near white
+ 			-- waiting for the respawn: still covered, the dot a little bigger
+-			handle:StepAt(0.3)
++			local wait = GooWipe.Close + 0.3
++			handle:StepAt(wait)
+ 			t.expect(handle:IsDone()).toBe(false)
+ 			t.expect(handle:GetDiameter()).toBeCloseTo(GooWipe.coverDiameter(0.3), 1e-9)
+ 			-- released: the hole opens, then the wipe is done and the screen is as authored
+-			handle:Release(0.3)
++			handle:Release(wait)
+ 			t.expect(handle:GetPhase()).toBe("Clearing")
+ 			local before = handle:GetDiameter()
+-			handle:StepAt(0.3 + GooWipe.Reveal / 2)
++			handle:StepAt(wait + GooWipe.Reveal / 2)
+ 			t.expect(handle:GetDiameter()).toBeGreaterThan(before)
+-			handle:StepAt(0.3 + GooWipe.Reveal + 0.01)
++			handle:StepAt(wait + GooWipe.Reveal + 0.01)
+ 			t.expect(handle:IsDone()).toBe(true)
+ 			t.expect(wipe.Visible).toBe(false)
+ 			t.expect(splat.Visible).toBe(true)
+@@ -110,7 +147,8 @@
+ 			local gui = ScreenCloner.CloneScreen(authored, host, 70)
+ 			local handle = GooWipe.Play({ Color = LIME, Screen = gui, Manual = true, Sound = false, Hold = 0.12 })
+ 			handle:Release(0)
+-			handle:StepAt(0.05)
++			handle:StepAt(GooWipe.Close + 0.05)
++			t.expect(handle:IsCovered()).toBe(true) -- (2026-10-08) the close runs, then Hold counts
+ 			t.expect(handle:GetDiameter()).toBeCloseTo(GooWipe.coverDiameter(0.05), 1e-9) -- still the dot
+ 			handle:Cancel()
+ 			t.expect(handle:IsDone()).toBe(true)

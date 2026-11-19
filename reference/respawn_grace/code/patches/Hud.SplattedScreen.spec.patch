@@ -1,0 +1,266 @@
+--- before/Hud.SplattedScreen.spec.lua	2026-10-11 20:44:42
++++ after/Hud.SplattedScreen.spec.lua	2026-10-11 21:05:57
+@@ -15,6 +15,10 @@
+ -- screen and blows off, the border slams in from the edges, droplets stick to the glass, the drips drip for real
+ -- (dripCycle: the drop lets go and falls), and the card lands part by part with no idle motion. The template's
+ -- MotionStyle = "Goo" brings back the goo (tested on a copy).
++-- (2026-10-11, user request: "it should auto respawn you when you didn't click respawn after the timer reached 0
++-- seconds ... after 5 seconds") The countdown counts to the READY time (DeathInfo.ReadyAt): at 0 RESPAWN NOW turns
++-- green (Chat 40's 2.5 s early window is gone), and a player who doesn't press it is respawned at RespawnAt,
++-- PlayerConfig.Respawn.RespawnNow.AutoGrace s later, while "Auto respawn in n" counts that down under the label.
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local StarterGui = game:GetService("StarterGui")
+@@ -40,6 +44,7 @@
+ local WHITE = Color3.new(1, 1, 1)
+ local DIED = 1000 -- ServerTime of the splat
+ local ROTATION_DELAY = 5 -- (Chat 40) the wave H rotation modes' respawn timer
++local GRACE = RULES.AutoGrace -- (2026-10-11) the automatic respawn comes this long after the countdown's 0
+ 
+ local function template(): ScreenGui?
+ 	local folder = StarterGui:FindFirstChild("UI")
+@@ -121,7 +126,8 @@
+ 		KillerName = "Juno",
+ 		WeaponId = "InkSniper",
+ 		Color = MAGENTA,
+-		RespawnAt = DIED + ROTATION_DELAY,
++		RespawnAt = DIED + ROTATION_DELAY + GRACE, -- (2026-10-11) the automatic respawn
++		ReadyAt = DIED + ROTATION_DELAY, -- the countdown's 0: RESPAWN NOW
+ 		DiedAt = DIED,
+ 		KillerUserId = 156,
+ 	}
+@@ -182,15 +188,47 @@
+ 			t.expect(DeathScreen.respawnLabelText("Waiting", true)).toBe("Respawning...")
+ 		end)
+ 
+-		t.it("(Chat 40) RESPAWN NOW is usable from MinDelay = 2.5 s, i.e. with 2-3 s left of the 5 s timer", function()
+-			t.expect(RULES.MinDelay).toBe(2.5)
++		t.it("(2026-10-11) RESPAWN NOW turns ready when the 5 s countdown ends; the automatic respawn is 5 s later", function()
++			t.expect((RULES :: any).MinDelay).toBeNil()
++			t.expect(GRACE).toBe(5)
+ 			local splat = info()
+-			t.expect(DeathScreen.respawnNowState(splat, DIED + 2.49)).toBe("Waiting")
+-			t.expect(DeathScreen.respawnNowState(splat, DIED + 2.5)).toBe("Ready")
+-			local left = (splat.RespawnAt :: number) - (DIED + RULES.MinDelay)
+-			t.expect(left >= 2 and left <= 3).toBe(true)
++			t.expect(DeathScreen.respawnNowState(splat, DIED + 2.5)).toBe("Waiting") -- the old early window
++			t.expect(DeathScreen.respawnNowState(splat, DIED + ROTATION_DELAY - 0.01)).toBe("Waiting")
++			t.expect(DeathScreen.respawnNowState(splat, DIED + ROTATION_DELAY)).toBe("Ready")
++			t.expect(DeathScreen.respawnNowState(splat, DIED + ROTATION_DELAY + GRACE - 0.5)).toBe("Ready")
++			t.expect((splat.RespawnAt :: number) - (splat.ReadyAt :: number)).toBe(GRACE)
+ 		end)
+ 
++		t.it("(2026-10-11) the ready time: ReadyAt, else RespawnAt (no grace); never after the automatic respawn", function()
++			local splat = info()
++			t.expect(DeathScreen.readyTime(splat)).toBe(DIED + ROTATION_DELAY)
++			splat.ReadyAt = nil
++			t.expect(DeathScreen.readyTime(splat)).toBe(DIED + ROTATION_DELAY + GRACE)
++			splat.ReadyAt = 0 / 0
++			t.expect(DeathScreen.readyTime(splat)).toBe(DIED + ROTATION_DELAY + GRACE)
++			splat.ReadyAt = DIED + 99
++			t.expect(DeathScreen.readyTime(splat)).toBe(DIED + ROTATION_DELAY + GRACE)
++			splat.RespawnAt = nil
++			t.expect(DeathScreen.readyTime(splat)).toBeNil()
++			t.expect(DeathScreen.readyTime(nil)).toBeNil()
++		end)
++
++		t.it("(2026-10-11) words the auto respawn line: only while ready, counting down to the automatic respawn", function()
++			local splat = info()
++			local ready = DIED + ROTATION_DELAY
++			t.expect(DeathScreen.autoRespawnText(splat, ready - 0.1, "Waiting", false)).toBe("")
++			t.expect(DeathScreen.autoRespawnText(splat, ready, "Ready", false)).toBe("Auto respawn in 5")
++			t.expect(DeathScreen.autoRespawnText(splat, ready + 0.01, "Ready", false)).toBe("Auto respawn in 5")
++			t.expect(DeathScreen.autoRespawnText(splat, ready + 2.3, "Ready", false)).toBe("Auto respawn in 3")
++			t.expect(DeathScreen.autoRespawnText(splat, ready + GRACE - 0.5, "Ready", false)).toBe("Auto respawn in 1")
++			t.expect(DeathScreen.autoRespawnText(splat, ready + 1, "Ready", true)).toBe("") -- asked for / under way
++			t.expect(DeathScreen.autoRespawnText(splat, ready + 1, "Hidden", false)).toBe("")
++			local noGrace = info()
++			noGrace.ReadyAt = nil -- a bot's timing, or an older server: no line
++			t.expect(DeathScreen.autoRespawnText(noGrace, ready + 1, "Ready", false)).toBe("")
++			t.expect(DeathScreen.autoRespawnText(nil, ready, "Ready", false)).toBe("")
++		end)
++
+ 		t.it("(2026-10-07) the Deathscreen goo: covered, pops open, overshoots, settles, then creeps in until the respawn", function()
+ 			local total = ROTATION_DELAY
+ 			t.expect(DeathScreen.gooScale(0, total)).toBe(0)
+@@ -294,16 +332,22 @@
+ 			t.expect(DeathScreen.dripLength(60, 0.3, 50, 100, 2.5)).toBe(2.5)
+ 		end)
+ 
+-		t.it("arms RESPAWN NOW after MinDelay and drops it when the timer is about to end", function()
++		t.it("(2026-10-11) arms RESPAWN NOW at the countdown's 0 and drops it when the automatic respawn is about to come", function()
+ 			local splat = info()
+ 			t.expect(DeathScreen.respawnNowState(nil, DIED)).toBe("Hidden")
+-			t.expect(DeathScreen.respawnNowState(splat, DIED + RULES.MinDelay - 0.1)).toBe("Waiting")
+-			t.expect(DeathScreen.respawnNowState(splat, DIED + RULES.MinDelay + 0.1)).toBe("Ready")
+-			t.expect(DeathScreen.respawnNowState(splat, DIED + ROTATION_DELAY - RULES.MinRemaining / 2)).toBe("Hidden")
++			t.expect(DeathScreen.respawnNowState(splat, DIED + ROTATION_DELAY - 0.1)).toBe("Waiting")
++			t.expect(DeathScreen.respawnNowState(splat, DIED + ROTATION_DELAY + 0.1)).toBe("Ready")
++			t.expect(DeathScreen.respawnNowState(splat, DIED + ROTATION_DELAY + GRACE - RULES.MinRemaining / 2)).toBe("Hidden")
+ 			local noTimer = info()
+ 			noTimer.RespawnAt = nil
+ 			t.expect(DeathScreen.respawnNowState(noTimer, DIED + 3)).toBe("Hidden")
+-			t.expect(DeathScreen.respawnNowState(splat, DIED + 3, { Enabled = false, MinDelay = 0, MinRemaining = 0 })).toBe("Hidden")
++			t.expect(DeathScreen.respawnNowState(splat, DIED + 3, { Enabled = false, MinRemaining = 0 })).toBe("Hidden")
++			-- no grace (ReadyAt = RespawnAt): never usable, the timer respawns at the countdown's 0
++			local noGrace = info()
++			noGrace.ReadyAt = nil
++			noGrace.RespawnAt = DIED + ROTATION_DELAY
++			t.expect(DeathScreen.respawnNowState(noGrace, DIED + 3)).toBe("Waiting")
++			t.expect(DeathScreen.respawnNowState(noGrace, DIED + ROTATION_DELAY - 0.1)).toBe("Hidden")
+ 		end)
+ 
+ 		t.it("names the killer, their weapon and its pictogram", function()
+@@ -606,7 +650,8 @@
+ 			local again = info()
+ 			again.Color = BLUE
+ 			again.DiedAt = DIED + 7
+-			again.RespawnAt = DIED + 7 + ROTATION_DELAY
++			again.ReadyAt = DIED + 7 + ROTATION_DELAY
++			again.RespawnAt = DIED + 7 + ROTATION_DELAY + GRACE
+ 			screen:Show(again, 7)
+ 			at(screen, 7.05, 7.05)
+ 			t.expect(screen:IsShowing()).toBe(true)
+@@ -620,10 +665,10 @@
+ 	end)
+ 
+ 	t.describe("SplattedScreen RESPAWN NOW", function()
+-		t.it("dims Respawn until MinDelay, then shows a green Respawn Now and sends one request per press", function()
++		t.it("(2026-10-11) dims Respawn while the countdown runs, then a green Respawn Now; one request per press", function()
+ 			local screen, host, requests = rig()
+ 			screen:Show(info(), 0)
+-			local early = RULES.MinDelay - 0.5
++			local early = ROTATION_DELAY - 0.5
+ 			at(screen, early)
+ 			local waiting = screen:Inspect()
+ 			t.expect(waiting.RespawnNow).toBe("Waiting")
+@@ -638,7 +683,8 @@
+ 			t.expect(label.Text).toBe("Respawn")
+ 			t.expect(label.TextColor3).toBe(WHITE)
+ 			t.expect(button.Active).toBe(false)
+-			local ready = RULES.MinDelay + 0.05
++			t.expect(waiting.AutoText).toBe("") -- (2026-10-11) no auto line while counting
++			local ready = ROTATION_DELAY + 0.05
+ 			at(screen, ready)
+ 			local armed = screen:Inspect()
+ 			t.expect(armed.RespawnNow).toBe("Ready")
+@@ -647,6 +693,8 @@
+ 			t.expect(label.Text).toBe("Respawn Now")
+ 			t.expect(label.TextColor3).toBe(DeathScreen.buttonFace("Ready")) -- green (nothing pressed yet: no flash)
+ 			t.expect(button.Active).toBe(true)
++			t.expect(armed.Count).toBe("GO") -- the countdown has reached 0 just as the button turned green
++			t.expect(armed.AutoText).toBe("Auto respawn in 5")
+ 			t.expect(screen:TryRespawnNow(ready)).toBe(true)
+ 			t.expect(#requests).toBe(1)
+ 			t.expect(screen:TryRespawnNow(ready + 0.2)).toBe(false) -- still waiting for the server
+@@ -654,6 +702,7 @@
+ 			at(screen, ready + 0.3)
+ 			t.expect(label.Text).toBe("Respawning...")
+ 			t.expect(button.Active).toBe(false)
++			t.expect(screen:Inspect().AutoText).toBe("") -- asked for: the auto line goes
+ 			-- an unanswered request re-arms (2 s later, still before the timer's last MinRemaining)
+ 			at(screen, ready + 2.05)
+ 			t.expect(screen:Inspect().Pending).toBe(false)
+@@ -665,7 +714,7 @@
+ 		t.it("(Chat 40) takes no press while the respawn transition is under way", function()
+ 			local screen, host, requests, log = rig()
+ 			screen:Show(info(), 0)
+-			local ready = RULES.MinDelay + 0.3
++			local ready = ROTATION_DELAY + 0.3
+ 			at(screen, ready)
+ 			log.CanRespawn = false -- the timer's splatter started (MatchHud RespawnFlow)
+ 			at(screen, ready + 0.05)
+@@ -674,8 +723,9 @@
+ 			t.expect(screen:TryRespawnNow(ready + 0.05)).toBe(false)
+ 			t.expect(#requests).toBe(0)
+ 			-- the timer's last moments under the incoming splats: the label keeps saying so
+-			at(screen, ROTATION_DELAY - 0.1)
++			at(screen, ROTATION_DELAY + GRACE - 0.1)
+ 			t.expect(screen:Inspect().ButtonText).toBe("Respawning...")
++			t.expect(screen:Inspect().AutoText).toBe("")
+ 			cleanup(screen, host)
+ 		end)
+ 
+@@ -690,13 +740,55 @@
+ 			t.expect((node(host, "SplattedScreen.Screen.SplatCard.RespawnLabel") :: TextLabel).Text).toBe("Respawn")
+ 			t.expect((node(host, "SplattedScreen.Screen.SplatCard.Countdown.RespawnButton") :: GuiButton).Active).toBe(false)
+ 			screen:Show(info(), 3)
+-			at(screen, 3 + RULES.MinDelay + 0.2, RULES.MinDelay + 0.2)
++			at(screen, 3 + ROTATION_DELAY + 0.2, ROTATION_DELAY + 0.2)
+ 			t.expect(screen:Inspect().RespawnNow).toBe("Ready")
+ 			t.expect(screen:TryRespawnNow(nil)).toBe(false)
+ 			t.expect(#requests).toBe(0)
+ 			cleanup(screen, host)
+ 		end)
+ 
++		t.it("(2026-10-11) shows Auto respawn in n under the label during the grace, in the card, hidden otherwise", function()
++			local screen, host, requests, log = rig()
++			local card = node(host, "SplattedScreen.Screen.SplatCard") :: GuiObject
++			local line = node(card, "AutoRespawn") :: TextLabel
++			local label = node(card, "RespawnLabel") :: TextLabel
++			t.expect(line).never.toBeNil()
++			t.expect(line:IsA("TextLabel")).toBe(true)
++			t.expect(line.FontFace.Family).toBe(label.FontFace.Family)
++			t.expect(line.Position.X.Scale).toBeCloseTo(label.Position.X.Scale, 1e-6)
++			t.expect(line.Position.Y.Scale > label.Position.Y.Scale + label.Size.Y.Scale / 2).toBe(true) -- under it
++			t.expect(line.Size.Y.Scale < label.Size.Y.Scale).toBe(true) -- smaller
++			screen:Show(info(), 0)
++			at(screen, 2)
++			t.expect(line.Visible).toBe(false)
++			at(screen, ROTATION_DELAY + 0.05)
++			t.expect(line.Visible).toBe(true)
++			t.expect(line.Text).toBe("Auto respawn in 5")
++			at(screen, ROTATION_DELAY + 2.4)
++			t.expect(line.Text).toBe("Auto respawn in 3")
++			t.expect(screen:Inspect().AutoText).toBe("Auto respawn in 3")
++			t.expect(line.TextTransparency).toBeCloseTo(0, 1e-6) -- faded in
++			-- the timer's cover starts (MatchHud RespawnFlow): the line goes, the label says Respawning...
++			log.CanRespawn = false
++			at(screen, ROTATION_DELAY + GRACE - 1.2)
++			t.expect(line.Visible).toBe(false)
++			t.expect(screen:Inspect().ButtonText).toBe("Respawning...")
++			t.expect(#requests).toBe(0)
++			-- a new splat starts without it
++			screen:Hide(true)
++			log.CanRespawn = true
++			local again = info()
++			again.DiedAt = DIED + 20
++			again.ReadyAt = DIED + 20 + ROTATION_DELAY
++			again.RespawnAt = DIED + 20 + ROTATION_DELAY + GRACE
++			screen:Show(again, 20)
++			t.expect(line.Visible).toBe(false)
++			at(screen, 21, 21)
++			t.expect(line.Visible).toBe(false)
++			t.expect(screen:Inspect().AutoText).toBe("")
++			cleanup(screen, host)
++		end)
++
+ 		t.it("frees the cursor only while the button is up", function()
+ 			local screen, host = rig()
+ 			t.expect(screen:WantsCursor()).toBe(false)
+@@ -717,11 +809,11 @@
+ 			local cap = node(host, "SplattedScreen.Screen.SplatCard.Countdown.RespawnKey") :: GuiObject
+ 			t.expect(cap).never.toBeNil()
+ 			t.expect(cap.Visible).toBe(false) -- not usable yet
+-			at(screen, RULES.MinDelay + 0.1)
++			at(screen, ROTATION_DELAY + 0.1)
+ 			t.expect(cap.Visible).toBe(true)
+ 			t.expect((cap:FindFirstChild("Key", true) :: TextLabel).Text).toBe(pad)
+ 			screen:SetRespawnKey("")
+-			at(screen, RULES.MinDelay + 0.2)
++			at(screen, ROTATION_DELAY + 0.2)
+ 			t.expect(cap.Visible).toBe(false) -- touch: no key, tap the countdown
+ 			screen:SetHintKey("")
+ 			t.expect((node(host, "SplattedScreen.Screen.SuperJumpHint.Pill.Outline.HoldLabel") :: TextLabel).Text).toBe("Tap")
+@@ -886,9 +978,10 @@
+ 			t.expect(screen:Inspect().Drip :: number).toBeGreaterThan(0)
+ 			t.expect(screen:Inspect().ButtonText).toBe("RESPAWN IN " .. math.ceil(ROTATION_DELAY - 1))
+ 			t.expect((node(host, "SplattedScreen.Screen.SplatBanner.Badge.Count.Text") :: TextLabel).Text).toBe(tostring(math.ceil(ROTATION_DELAY - 1)))
+-			local ready = RULES.MinDelay + 0.05
++			local ready = ROTATION_DELAY + 0.05
+ 			at(screen, ready)
+ 			t.expect(screen:Inspect().ButtonText).toBe("RESPAWN NOW")
++			t.expect(screen:Inspect().AutoText).toBeNil() -- (2026-10-11) Group 310 has no auto line
+ 			t.expect(screen:TryRespawnNow(ready)).toBe(true)
+ 			t.expect(#requests).toBe(1)
+ 			cleanup(screen, host)

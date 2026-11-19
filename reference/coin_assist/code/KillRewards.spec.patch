@@ -1,0 +1,48 @@
+--- KillRewards.spec.before.lua	2026-10-08 18:12:18
++++ new/KillRewards.spec.lua	2026-10-08 18:12:44
+@@ -6,6 +6,7 @@
+ 
+ local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
+ local KillRewards = require(ReplicatedStorage.Shared.Modes.KillRewards)
++local Rewards = require(game:GetService("ServerScriptService").Server.Services.ProgressionService.Rewards)
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+ 
+ return function(t: TestKit.Context)
+@@ -40,7 +41,37 @@
+ 				PerSplat = rates.PerSplat,
+ 				PerHeadshot = rates.PerHeadshot,
+ 				PerDominating = rates.PerDominating,
++				PerAssist = rates.PerAssist,
+ 			})
+ 		end)
++
++		-- (2026-10-08, user request: coins for "Assisting")
++		t.it("pays PerAssist for an assist, with an Assisting line", function()
++			t.expect(rates.PerAssist).toBeGreaterThan(0)
++			local reward = KillRewards.forAssist(nil)
++			t.expect(reward.Assist).toBe(rates.PerAssist)
++			t.expect(reward.Total).toBe(rates.PerAssist)
++			t.expect(reward.Lines).toEqual({ { Kind = "Assist", Label = "Assisting", Amount = rates.PerAssist } })
++		end)
++
++		t.it("an assist is a listed helper that is neither the killer nor the victim", function()
++			local event = { VictimId = 2, KillerId = 1, AssistIds = { 3, 4 } }
++			t.expect(KillRewards.isAssist(event, 3)).toBe(true)
++			t.expect(KillRewards.isAssist(event, 4)).toBe(true)
++			t.expect(KillRewards.isAssist(event, 1)).toBe(false)
++			t.expect(KillRewards.isAssist(event, 2)).toBe(false)
++			t.expect(KillRewards.isAssist(event, 5)).toBe(false)
++			t.expect(KillRewards.isAssist({ VictimId = 2, KillerId = 3, AssistIds = { 3 } }, 3)).toBe(false)
++			t.expect(KillRewards.isAssist({ VictimId = 2 }, 3)).toBe(false)
++			t.expect(KillRewards.isAssist(nil, 3)).toBe(false)
++			t.expect(KillRewards.isAssist(event, nil)).toBe(false)
++		end)
++
++		t.it("the match payout pays the same coins per assist as the feed shows", function()
++			local winner = { Kind = "Team", TeamId = 1 }
++			local base = Rewards.compute({ CombatantId = 1, TeamId = 1, Kills = 0, Assists = 0 }, winner, nil)
++			local helped = Rewards.compute({ CombatantId = 1, TeamId = 1, Kills = 0, Assists = 2 }, winner, nil)
++			t.expect(helped.Currency - base.Currency).toBe(2 * KillRewards.forAssist(nil).Total)
++		end)
+ 	end)
+ end

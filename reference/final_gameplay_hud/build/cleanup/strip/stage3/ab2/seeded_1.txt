@@ -1,0 +1,20 @@
+TESTS PASSED: 19 passed, 0 failed, 0 skipped (3386 ms) [filter: Hud/CrosshairSettings]
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > SettingsConfig has the 8 Crosshair fields; their defaults are today's crosshair (Dot 3, Bar 3, Length 8, white, stroke on at 0.2)
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > lookFrom: nil, {} and every default given are today's look (factors 1, LOOK.White, the 0.2 navy stroke)
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > lookFrom scales by value / default, clamps into the ranges and ignores junk
+ok   Hud/CrosshairSettings > CrosshairRig at the default settings draws today's crosshair > every class draws NewCrossHair at the design's spots and sizes in white; the charge ticks keep the default back layer (D23: the faint soft edge)
+ok   Hud/CrosshairSettings > CrosshairRig at the default settings draws today's crosshair > draws exactly the same parts with no settings, with every default applied, and with a source at its defaults
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Dot scales NewCrossHair's dot for every class (x value / 3); 0 hides it and leaves the rest
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Bar Thickness scales the sniper's and the rocket's charge ticks (x value / 3); 0 hides them; the ring, dot and lines stay
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Bar Length scales NewCrossHair's four lines for every class (x value / 8, about their spots); 0 hides them and leaves the ring and dot
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Red / Green / Blue colour NewCrossHair for every class; the hostile red still mixes in; the charge ticks fill in it over their dark back
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Stroke off hides the charge ticks' back layers (the sniper's and the rocket's); Stroke Transparency sets theirs
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > draws every class through its states at the extremes (all 0, all max) without errors
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > reads a source at once, follows its Changed for Crosshair keys only, and lets go on Destroy
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > binds no SettingsController in Edit mode (the defaults); Settings = false binds nothing
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > the switch: UseSettings = false on the Crosshair box keeps today's look; the place's module switch is on
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > draws NewCrossHair idle and centred in a detached frame (Rifle by default, no bloom / tilt / gauge / land)
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > Apply changes only the keys given; a source's Changed redraws by itself; Apply() re-reads the source
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > SetStyle on NewCrossHair moves the lines to each class's rest at once (no ease, no swing-in); unknown names fall back on the Rifle
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > Pop starts at x1.25 (tweening back to 1); Destroy twice is safe
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > sizes the crosshair at match size: the 200 px design box = 200 / 269.76 of the frame's height, without its UIScales

@@ -1,0 +1,583 @@
+<title>InkShot Line-up Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (decisions first), wide tables scroll inside their own boxes. Ink-cyan accent from the
+   game's new gun family, lime for the recommended picks, the game's five rarity colours for tiers. */
+:root {
+  --bg: #f3f6f7;
+  --surface: #ffffff;
+  --ink: #12191c;
+  --muted: #56666d;
+  --line: #d6e0e3;
+  --accent: #0b8fa3;
+  --accent-soft: #dcf2f5;
+  --pick: #1c8c4c;
+  --pick-soft: #e1f4e8;
+  --warn: #a8530f;
+  --warn-soft: #fbeadb;
+  --h1: #e6f5f8; --h2: #c9ebf0; --h3: #a6dee7; --h4: #7fcfdc; --h5: #57bfd0;
+  --t-common: #7d878c; --t-uncommon: #2f9e4f; --t-rare: #2b74d1; --t-epic: #8c46d4; --t-legendary: #c48a00;
+  --f-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1214; --surface: #141b1e; --ink: #e5edf0; --muted: #94a5ac; --line: #25323a;
+    --accent: #45cfe2; --accent-soft: #0f2c32; --pick: #52d48d; --pick-soft: #12301f; --warn: #f0a35c; --warn-soft: #3a2513;
+    --h1: #10282d; --h2: #123840; --h3: #155059; --h4: #186a76; --h5: #1c8494;
+    --t-common: #a3adb2; --t-uncommon: #5ccf7a; --t-rare: #6aa7ff; --t-epic: #c08cff; --t-legendary: #f1c24a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1214; --surface: #141b1e; --ink: #e5edf0; --muted: #94a5ac; --line: #25323a;
+  --accent: #45cfe2; --accent-soft: #0f2c32; --pick: #52d48d; --pick-soft: #12301f; --warn: #f0a35c; --warn-soft: #3a2513;
+  --h1: #10282d; --h2: #123840; --h3: #155059; --h4: #186a76; --h5: #1c8494;
+  --t-common: #a3adb2; --t-uncommon: #5ccf7a; --t-rare: #6aa7ff; --t-epic: #c08cff; --t-legendary: #f1c24a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.01em; }
+h2 { font-size: 24px; }
+h3 { font-size: 17px; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.88em; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+section { display: grid; gap: 16px; }
+.lede { display: grid; gap: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.chip b { color: var(--ink); font-weight: 600; }
+.chip.warn { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+.note { font-size: 13.5px; color: var(--muted); }
+
+/* decisions */
+.dec-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
+.dec-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+button.act { font: 600 13.5px var(--f-body); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); cursor: pointer; }
+button.ghost { background: transparent; color: var(--accent); }
+#copied { font-size: 13px; color: var(--pick); min-height: 1em; }
+.dec-group { display: grid; gap: 10px; }
+.dec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 470px), 1fr)); gap: 12px; }
+.dec { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.dec .top { display: flex; gap: 10px; align-items: baseline; }
+.dec .id { font-family: var(--f-mono); font-weight: 600; font-size: 13px; color: var(--accent); flex: none; }
+.dec .why { font-size: 13.5px; color: var(--muted); }
+.opts { display: grid; gap: 6px; }
+.opt { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; width: 100%; text-align: left; font: 14px/1.45 var(--f-body); color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+.opt .k { font-family: var(--f-mono); font-weight: 600; font-size: 12.5px; color: var(--muted); padding-top: 1px; }
+.opt .star { color: var(--pick); font-weight: 600; }
+.opt[aria-pressed="true"] { border-color: var(--pick); background: var(--pick-soft); }
+.opt[aria-pressed="true"] .k { color: var(--pick); }
+.rev { font-size: 12.5px; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 4px 8px; justify-self: start; }
+
+/* tables */
+.tbox { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.tag.new { color: var(--accent); }
+.tag.keep { color: var(--muted); }
+.tag.swap { color: var(--t-rare); }
+.tag.block { color: var(--warn); }
+.tier { font-weight: 600; white-space: nowrap; }
+.tier.c { color: var(--t-common); } .tier.u { color: var(--t-uncommon); } .tier.r { color: var(--t-rare); } .tier.e { color: var(--t-epic); } .tier.l { color: var(--t-legendary); }
+
+/* time-to-splat heat table */
+.heat td.num { min-width: 48px; }
+.heat .l1 { background: var(--h1); } .heat .l2 { background: var(--h2); } .heat .l3 { background: var(--h3); }
+.heat .l4 { background: var(--h4); } .heat .l5 { background: var(--h5); }
+.heat .win { outline: 2px solid var(--pick); outline-offset: -2px; font-weight: 600; }
+.heat tr.newgun th[scope="row"] { color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.legend span.sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--line); }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.two > * { min-width: 0; }
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+ul.plain li { max-width: 72ch; }
+footer { font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) { .opt { transition: background-color .15s, border-color .15s; } }
+</style>
+
+<div class="wrap">
+
+  <header class="lede">
+    <div class="eyebrow">InkShot · code audit follow-up · plan only</div>
+    <h1>Target weapons and abilities</h1>
+    <p>How the target line-up from the code audit fits into today's game: five primaries, three secondaries, four
+      utilities and eight abilities. Each item is mapped onto the code that exists, with proposed stats, the model
+      it uses, keys, server checks and tests. Nothing has been built or changed in Studio, and nothing is
+      published. The team picks first.</p>
+    <div class="chips">
+      <span class="chip"><b>6</b> new weapons</span>
+      <span class="chip"><b>8</b> new abilities</span>
+      <span class="chip"><b>4</b> art swaps</span>
+      <span class="chip"><b>17</b> decisions, ★ = recommended</span>
+      <span class="chip warn">Read-only: no lock, no playtest, no publish</span>
+    </div>
+    <p class="note">The full plan is <code>reference/weapons_lineup/PLAN.md</code>, with every table, the code map
+      and the build order. The numbers come from the live configs and from the balance model behind the Balance
+      Editor, which has no saved sheet, so today's balance file is the baseline.</p>
+  </header>
+
+  <section aria-labelledby="dec-title">
+    <div class="dec-head">
+      <div>
+        <div class="eyebrow">What the team needs to answer</div>
+        <h2 id="dec-title">Decisions</h2>
+      </div>
+      <div class="dec-tools">
+        <button class="act ghost" id="reset" type="button">Reset to ★</button>
+        <button class="act" id="copy" type="button">Copy my picks</button>
+        <span id="copied" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+    <p class="note">Every card starts on its ★ pick. Click an option to change it, then copy the picks back into
+      the chat. Your picks are remembered in this browser only.</p>
+
+    <div class="dec-group">
+      <h3>The five the audit says the team owes</h3>
+      <div class="dec-grid">
+        <article class="dec" data-id="D1" data-star="A">
+          <div class="top"><span class="id">D1</span><h3>Ink Burst Rifle</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> Stay, as a sixth primary.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Retire it like the old guns. Owners keep their copies; its 7 crate skins can't be worn.</span></button>
+            <button class="opt" type="button" data-k="C"><span class="k">C</span><span>Fold it into the AK as a burst mode (new code, one gun fewer in the shop).</span></button>
+          </div>
+          <p class="why">Nothing else covers 60–100 studs, and it is already balanced (36 damage since 11-04). Seven skins
+            and 1,500-coin purchases depend on it.</p>
+        </article>
+        <article class="dec" data-id="D2" data-star="A">
+          <div class="top"><span class="id">D2</span><h3>The melee hit (F)</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> Stay as it is: a move, not a slot. 70 damage, 2.6 studs, 0.9 s cooldown.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Retire it.</span></button>
+            <button class="opt" type="button" data-k="C"><span class="k">C</span><span>Make it a slot weapon (a knife slot). A new system, so a plan of its own.</span></button>
+          </div>
+          <p class="why">It is your 10-14 pick (Quick Melee on F). Retiring it would reverse that.</p>
+        </article>
+        <article class="dec" data-id="D3" data-star="C">
+          <div class="top"><span class="id">D3</span><h3>Tidal Slam</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span>Keep it as a ninth ability on X.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Retire it, with no reuse.</span></button>
+            <button class="opt" type="button" data-k="C"><span class="k">C</span><span><span class="star">★</span> Change it: its tested leap code becomes Updraft, and the slam leaves loadouts behind a switch. Saved loadouts that hold it move to the starter ability.</span></button>
+          </div>
+          <p class="why">It is the only ability that kills, so it would beat every utility ability for picks. It is also
+            close to a Splatoon special, and the IP plan advises distance.</p>
+          <span class="rev">Takes it out of loadouts: switch in ItemCatalog HIDDEN</span>
+        </article>
+        <article class="dec" data-id="D4" data-star="B">
+          <div class="top"><span class="id">D4</span><h3>Ink Tempest</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span>Keep it as a tenth ability on X.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span><span class="star">★</span> Retire it from loadouts behind the same switch. The code stays, so a later healing zone can reuse it.</span></button>
+          </div>
+          <p class="why">It is a damage zone among utility abilities, and it is close to Splatoon's Ink Storm.</p>
+          <span class="rev">Takes it out of loadouts: same switch</span>
+        </article>
+        <article class="dec" data-id="D5" data-star="B">
+          <div class="top"><span class="id">D5</span><h3>Rain Cloud (SOON)</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span>Build it as a ninth ability.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span><span class="star">★</span> Retire the placeholder: the "Rain Cloud" and "Splash" SOON cards, the HUD's Z card, and the sample Update List card "RAIN CLOUD".</span></button>
+          </div>
+          <p class="why">It has no config, only placeholder art. The eight abilities fill the list, and a third rain cloud
+            would sit next to Ink Tempest.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="dec-group">
+      <h3>Build decisions</h3>
+      <div class="dec-grid">
+        <article class="dec" data-id="D6" data-star="A">
+          <div class="top"><span class="id">D6</span><h3>Abilities per loadout</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> One, on X. It uses the existing Special field and HUD card: no save-data change, no new key.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Two, on X and Z. Needs a save-data change, and a gamepad has no free button for Z.</span></button>
+          </div>
+          <span class="rev">The Z card ("Ability 2, SOON", 10-16) hides</span>
+        </article>
+        <article class="dec" data-id="D7" data-star="A">
+          <div class="top"><span class="id">D7</span><h3>How abilities unlock</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> By player level, like specials today: Dash and Speed Boost at 1, Instant Reload 2, Healing Splash 4, Updraft 6, Energy Shield 8, Grapple 10, Scanner Pulse 12.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Bought with coins on the Weapons screen.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D8" data-star="A">
+          <div class="top"><span class="id">D8</span><h3>Starter ability</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> Dash.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Speed Boost.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D9" data-star="A">
+          <div class="top"><span class="id">D9</span><h3>How the Minigun fires</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> Hold fire: it spins up for 0.45 s, then fires while held. Right mouse keeps it spinning. A new spin-up rule that the server checks.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Revive the retired Splatling: charge, then a fixed stream on release. Already built, but it is Splatoon's mechanic and doesn't feel like a minigun.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D10" data-star="A">
+          <div class="top"><span class="id">D10</span><h3>Grenade Launcher</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> A gun in slot 3, like the RPG: a 3-shell drum of bouncing shells, then an 8 s cooldown.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>A grenade thrown with G that flies farther.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D11" data-star="A">
+          <div class="top"><span class="id">D11</span><h3>Sticky Bomb</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> Thrown with G. It sticks to surfaces; press G again to burst it (armed after 0.5 s); it bursts by itself after 8 s.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>It also sticks to players.</span></button>
+            <button class="opt" type="button" data-k="C"><span class="k">C</span><span>A timed fuse only, no remote burst.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D12" data-star="A">
+          <div class="top"><span class="id">D12</span><h3>New model size</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> Scale the six Studio models back to their built size (÷1.74), which matches today's gun lengths.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Keep them 1.74× and retune every hold, inspect, first-person and HUD pose.</span></button>
+          </div>
+          <span class="rev">Undoes the 11-12 import scale</span>
+        </article>
+        <article class="dec" data-id="D13" data-star="A">
+          <div class="top"><span class="id">D13</span><h3>AK, Burst Rifle and Grenade art</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> Keep the Ivory models until new-style ones are built. Placeholder blocks only where there is no model (Revolver, Shorty, Sticky Bomb).</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Placeholder blocks now, as the audit page says. Ugly in every match, and 20 skins' looks break.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D14" data-star="A">
+          <div class="top"><span class="id">D14</span><h3>Skins when a gun gets its new model</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> A skin not yet re-made keeps its gun on the Ivory model. Re-make skins in batches, the paid Koi Pistol first.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Swap a gun only after all of its skins are re-made (30 skins).</span></button>
+            <button class="opt" type="button" data-k="C"><span class="k">C</span><span>Swap now; old skins show the default look until re-made.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D15" data-star="A">
+          <div class="top"><span class="id">D15</span><h3>Prices</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> SMG 1,200 · Shorty 1,500 · Revolver 1,800 · Sticky Bomb 2,000 · Grenade Launcher 3,000 · Minigun 4,000 coins.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Everything free for the first playtest weeks.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D16" data-star="A">
+          <div class="top"><span class="id">D16</span><h3>Bots</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> Bots also use the SMG and Minigun, plus five abilities by simple rules (Dash, Speed Boost, Healing Splash, Energy Shield, Instant Reload).</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Keep today's bot kit.</span></button>
+          </div>
+        </article>
+        <article class="dec" data-id="D17" data-star="A">
+          <div class="top"><span class="id">D17</span><h3>Names</h3></div>
+          <div class="opts">
+            <button class="opt" type="button" data-k="A"><span class="k">A</span><span><span class="star">★</span> "Ink …" for guns, plain names for abilities. Ink AK and Ink RPG keep their names and ids.</span></button>
+            <button class="opt" type="button" data-k="B"><span class="k">B</span><span>Rename them "Ink Assault Rifle" and "Ink Rocket Launcher" (display names only).</span></button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="lineup-title">
+    <div>
+      <div class="eyebrow">Today vs the target</div>
+      <h2 id="lineup-title">The line-up</h2>
+    </div>
+    <div class="tbox">
+      <table>
+        <thead><tr><th>Slot</th><th>Target</th><th>Today</th><th>Model</th><th>Work</th></tr></thead>
+        <tbody>
+          <tr><td>Primary</td><td>Assault Rifle</td><td>Ink AK (starter)</td><td>Ivory model; no new-style model yet</td><td><span class="tag keep">keep</span></td></tr>
+          <tr><td>Primary</td><td>SMG</td><td>–</td><td>New-style model in Studio</td><td><span class="tag new">new gun</span></td></tr>
+          <tr><td>Primary</td><td>Shotgun</td><td>Ink Shotgun</td><td>New-style model in Studio</td><td><span class="tag swap">art swap</span></td></tr>
+          <tr><td>Primary</td><td>Sniper</td><td>Ink Sniper</td><td>New-style model in Studio</td><td><span class="tag swap">art swap</span></td></tr>
+          <tr><td>Primary</td><td>Minigun</td><td>–</td><td>New-style model in Studio</td><td><span class="tag new">new gun</span> + spin-up rule</td></tr>
+          <tr><td>Secondary</td><td>Pistol</td><td>Ink Pistol (starter)</td><td>New-style model in Studio</td><td><span class="tag swap">art swap</span></td></tr>
+          <tr><td>Secondary</td><td>Revolver</td><td>–</td><td>none</td><td><span class="tag new">new gun</span> <span class="tag block">block</span></td></tr>
+          <tr><td>Secondary</td><td>Shorty</td><td>–</td><td>none</td><td><span class="tag new">new gun</span> <span class="tag block">block</span></td></tr>
+          <tr><td>Utility</td><td>Rocket Launcher</td><td>Ink RPG</td><td>New-style model in Studio</td><td><span class="tag swap">art swap</span></td></tr>
+          <tr><td>Utility</td><td>Grenade Launcher</td><td>–</td><td>Built in Blender, not imported</td><td><span class="tag new">new gun</span> + bounce rule</td></tr>
+          <tr><td>Utility</td><td>Grenade</td><td>Ink Grenade (starter)</td><td>Ivory model; no new-style model yet</td><td><span class="tag keep">keep</span></td></tr>
+          <tr><td>Utility</td><td>Sticky Bomb</td><td>–</td><td>none</td><td><span class="tag new">new throwable</span> <span class="tag block">block</span></td></tr>
+          <tr><td>Ability</td><td>8 abilities</td><td>2 specials (Tidal Slam, Ink Tempest)</td><td>–</td><td><span class="tag new">8 new</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="two">
+      <div class="dec">
+        <h3>Corrections to the audit page</h3>
+        <ul class="plain">
+          <li>The <b>Grenade Launcher model exists</b> (built in Blender on 11-10, 9,582 triangles). It needs an import, not a block.</li>
+          <li>The six models in Studio are <b>1.74 times their built size</b>. Each built length matches today's guns (Pistol 1.90, Shotgun 2.50, Sniper 3.40, Launcher 3.29 studs).</li>
+          <li>The "Unlock: Level" column is the old rule. Guns are bought with coins; specials unlock by level.</li>
+          <li>The ability slots already exist: the HUD's X card, plus two SOON placeholders, "Rain Cloud" and "Splash".</li>
+        </ul>
+      </div>
+      <div class="dec">
+        <h3>How each piece plugs in</h3>
+        <ul class="plain">
+          <li><b>Guns:</b> a WeaponConfig entry on today's Shooter options (burst, pellets, semi-auto, falloff), the shop and rarity tables in ItemCatalog, BalanceConfig knobs, and about 20 small look and feel tables. A new guard test fails if one is missing.</li>
+          <li><b>Abilities:</b> each one is a Special with its own kind. The loadout field, the X key, the HUD countdown and the server's use checks already work. What's new: eight server behaviours, the client side and the icons.</li>
+          <li><b>Models:</b> placed in <code>WeaponModels</code> under the weapon id, with Grip and Muzzle points. The points come from each Blender export's manifest, so they are exact.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ttk-title">
+    <div>
+      <div class="eyebrow">Balance model, aim error 0.75°, zoomed, chest aim</div>
+      <h2 id="ttk-title">Time to splat by distance</h2>
+    </div>
+    <p>These are median seconds to splat a 200 HP player, from the same model the Balance Editor uses. The four new
+      guns are added with the stats below. A green outline marks the fastest primary at each distance: SMG up close,
+      Shotgun at 20–25, AK at 30–50, Burst Rifle at 60–100, Sniper at 120.</p>
+    <div class="tbox">
+      <table class="heat" id="heat">
+        <thead><tr><th scope="col">Gun</th>
+          <th class="num">5</th><th class="num">10</th><th class="num">15</th><th class="num">20</th><th class="num">25</th><th class="num">30</th><th class="num">40</th><th class="num">50</th><th class="num">60</th><th class="num">70</th><th class="num">80</th><th class="num">100</th><th class="num">120</th></tr></thead>
+        <tbody>
+          <tr data-row="AK"><th scope="row">AK</th><td class="num">0.50</td><td class="num">0.50</td><td class="num">0.50</td><td class="num">0.50</td><td class="num">0.50</td><td class="num win">0.50</td><td class="num win">0.50</td><td class="num win">0.50</td><td class="num">0.60</td><td class="num">0.60</td><td class="num">0.80</td><td class="num">1.60</td><td class="num">–</td></tr>
+          <tr><th scope="row">Burst Rifle</th><td class="num">0.58</td><td class="num">0.58</td><td class="num">0.58</td><td class="num">0.58</td><td class="num">0.58</td><td class="num">0.58</td><td class="num">0.58</td><td class="num">0.58</td><td class="num win">0.58</td><td class="num win">0.58</td><td class="num win">0.58</td><td class="num win">0.95</td><td class="num">1.83</td></tr>
+          <tr><th scope="row">Shotgun</th><td class="num">0.45</td><td class="num">0.45</td><td class="num">0.45</td><td class="num win">0.45</td><td class="num win">0.45</td><td class="num">0.90</td><td class="num">1.80</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+          <tr class="newgun"><th scope="row">SMG (new)</th><td class="num win">0.40</td><td class="num win">0.40</td><td class="num win">0.40</td><td class="num">0.47</td><td class="num">0.47</td><td class="num">0.54</td><td class="num">0.74</td><td class="num">0.94</td><td class="num">1.14</td><td class="num">1.61</td><td class="num">4.65</td><td class="num">–</td><td class="num">–</td></tr>
+          <tr class="newgun"><th scope="row">Minigun, spun (new)</th><td class="num">0.55</td><td class="num">0.55</td><td class="num">0.55</td><td class="num">0.55</td><td class="num">0.55</td><td class="num">0.55</td><td class="num">0.55</td><td class="num">0.55</td><td class="num">0.61</td><td class="num">0.72</td><td class="num">0.88</td><td class="num">2.14</td><td class="num">–</td></tr>
+          <tr><th scope="row">Sniper</th><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num">1.65</td><td class="num win">1.65</td></tr>
+          <tr><th scope="row">Pistol</th><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.75</td><td class="num">0.90</td><td class="num">4.45</td><td class="num">–</td></tr>
+          <tr class="newgun"><th scope="row">Revolver (new)</th><td class="num">0.84</td><td class="num">0.84</td><td class="num">0.84</td><td class="num">0.84</td><td class="num">0.84</td><td class="num">0.84</td><td class="num">0.84</td><td class="num">0.84</td><td class="num">0.84</td><td class="num">0.84</td><td class="num">1.26</td><td class="num">1.26</td><td class="num">2.10</td></tr>
+          <tr class="newgun"><th scope="row">Shorty (new)</th><td class="num">0.45</td><td class="num">2.35</td><td class="num">2.80</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--h5)"></span>under 0.5 s</span>
+      <span><span class="sw" style="background:var(--h4)"></span>0.5–0.6 s</span>
+      <span><span class="sw" style="background:var(--h3)"></span>0.6–0.9 s</span>
+      <span><span class="sw" style="background:var(--h2)"></span>0.9–1.7 s</span>
+      <span><span class="sw" style="background:var(--h1)"></span>slower</span>
+      <span>– no splat within 6 s</span>
+    </div>
+    <p class="note">The minigun is shown already spinning; from a cold start, add 0.45 s. Its job is the 100-round
+      belt (9.5 splats per belt, where the AK's 30-round magazine gives 5.1), not raw speed. The model leaves out
+      movement, strafing, latency and aim assist, so playtests must confirm these numbers.</p>
+  </section>
+
+  <section aria-labelledby="guns-title">
+    <div>
+      <div class="eyebrow">Proposed stats, each one a Balance Editor knob</div>
+      <h2 id="guns-title">New weapons</h2>
+    </div>
+    <div class="tbox">
+      <table>
+        <thead><tr><th>Weapon</th><th>Slot</th><th>How it fires</th><th class="num">Damage</th><th class="num">Rate</th><th class="num">Magazine</th><th class="num">Range</th><th>Price · tier</th><th>Model</th></tr></thead>
+        <tbody>
+          <tr><td><b>Ink SMG</b></td><td>Primary</td><td>full auto; damage falls to ×0.6 from 18 to 44 studs; fast walk while firing</td><td class="num">29 body / 51 head</td><td class="num">0.067 s</td><td class="num">32 · 1.5 s</td><td class="num">44</td><td>1,200 · <span class="tier u">Uncommon</span></td><td>new-style SMG</td></tr>
+          <tr><td><b>Ink Minigun</b></td><td>Primary</td><td>0.45 s spin-up, then fires while held; slow walk (11)</td><td class="num">19 / 33</td><td class="num">0.055 s</td><td class="num">100 · 3.4 s</td><td class="num">60</td><td>4,000 · <span class="tier l">Legendary</span></td><td>new-style Minigun</td></tr>
+          <tr><td><b>Ink Revolver</b></td><td>Secondary</td><td>one shot per click; very accurate when paced</td><td class="num">70 / 123</td><td class="num">0.42 s</td><td class="num">6 · 2.0 s</td><td class="num">72</td><td>1,800 · <span class="tier u">Uncommon</span></td><td>placeholder block</td></tr>
+          <tr><td><b>Ink Shorty</b></td><td>Secondary</td><td>6 pellets a shell, two shells; damage falls to ×0.3 from 7 to 20 studs</td><td class="num">18 × 6</td><td class="num">0.45 s</td><td class="num">2 · 1.7 s</td><td class="num">20</td><td>1,500 · <span class="tier u">Uncommon</span></td><td>placeholder block</td></tr>
+          <tr><td><b>Ink Grenade Launcher</b></td><td>Utility (slot 3)</td><td>bouncing shells that burst 0.6 s after landing, or at once on a hit; 8 s cooldown after the drum</td><td class="num">75→20 blast, +45 direct</td><td class="num">0.55 s</td><td class="num">3 · 2.4 s</td><td class="num">8 r</td><td>3,000 · <span class="tier e">Epic</span></td><td>Blender model, import</td></tr>
+          <tr><td><b>Ink Sticky Bomb</b></td><td>Utility (G)</td><td>sticks to surfaces; G again bursts it after 0.5 s; bursts by itself at 8 s; 50 ink, 10 s cooldown</td><td class="num">150→35 blast</td><td class="num">–</td><td class="num">1 out</td><td class="num">10 r</td><td>2,000 · <span class="tier r">Rare</span></td><td>placeholder puck</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Unchanged: Ink AK, Burst Rifle, Shotgun, Sniper, Pistol, RPG and Grenade keep today's balance
+      numbers. Each new gun also gets three passives, unlocked at 10, 50 and 150 splats. Examples: Quick Mag and
+      Extended Mag for the SMG, Fast Spin and Belt Feed for the Minigun.</p>
+  </section>
+
+  <section aria-labelledby="ab-title">
+    <div>
+      <div class="eyebrow">One ability per loadout on X · 5 s lock after every spawn</div>
+      <h2 id="ab-title">Abilities</h2>
+    </div>
+    <div class="tbox">
+      <table>
+        <thead><tr><th>Ability</th><th>Type</th><th>What it does</th><th class="num">Cooldown</th><th class="num">Unlock</th><th>Server side</th><th>First simple effect</th></tr></thead>
+        <tbody>
+          <tr><td><b>Dash</b></td><td>Movement</td><td>16 studs in 0.2 s along your move input; one in the air</td><td class="num">6 s</td><td class="num">Lv 1</td><td>slide-style speed grant</td><td>slide speed lines + ink kick</td></tr>
+          <tr><td><b>Updraft</b></td><td>Movement</td><td>launch about 24 studs up, short hang at the top</td><td class="num">10 s</td><td class="num">Lv 6</td><td>jump-pad launch grant; Tidal Slam's leap code</td><td>jump-pad splash</td></tr>
+          <tr><td><b>Grapple</b></td><td>Movement</td><td>hook a surface up to 60 studs away and reel in; jump lets go</td><td class="num">12 s</td><td class="num">Lv 10</td><td>the server picks the hook point (range, sight, inside the map)</td><td>a straight rope</td></tr>
+          <tr><td><b>Speed Boost</b></td><td>Movement</td><td>+30 % run and swim speed for 4 s</td><td class="num">14 s</td><td class="num">Lv 1</td><td>a new speed grant that multiplies</td><td>speed lines + ink trail</td></tr>
+          <tr><td><b>Healing Splash</b></td><td>Support</td><td>+70 HP to you and teammates in sight within 10 studs</td><td class="num">18 s</td><td class="num">Lv 4</td><td>the existing heal call, teammates only</td><td>ink ring + HP bar pulse</td></tr>
+          <tr><td><b>Energy Shield</b></td><td>Defense</td><td>damage taken ×0.35 for 2.5 s; you can still shoot</td><td class="num">16 s</td><td class="num">Lv 8</td><td>the armour modifier the Slam uses</td><td>the FFA spawn bubble</td></tr>
+          <tr><td><b>Instant Reload</b></td><td>Combat</td><td>the gun in hand refills at once; still costs the reload's ink</td><td class="num">12 s</td><td class="num">Lv 2</td><td>the server's magazine finishes the reload</td><td>the HUD card's reload pop</td></tr>
+          <tr><td><b>Scanner Pulse</b></td><td>Tactical</td><td>enemies within 40 studs outlined for your team for 3 s, and on the minimap</td><td class="num">20 s</td><td class="num">Lv 12</td><td>the server picks who is revealed</td><td>an expanding ring</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="keys-title">
+    <div>
+      <div class="eyebrow">Only the Sticky Bomb burst and the ABILITY word are new</div>
+      <h2 id="keys-title">Keys and slots</h2>
+    </div>
+    <div class="tbox">
+      <table>
+        <thead><tr><th>Action</th><th>PC</th><th>Gamepad</th><th>Touch</th></tr></thead>
+        <tbody>
+          <tr><td>Primary / Secondary / slot-3 gun</td><td>1 / 2 / 3, wheel</td><td>D-pad ← ↑ →, RB</td><td>slot cards</td></tr>
+          <tr><td>Fire · Zoom (keeps the Minigun spinning)</td><td>LMB · RMB</td><td>RT · L3</td><td>FIRE · ZOOM</td></tr>
+          <tr><td>Throw utility / pick slot-3 gun / burst a Sticky Bomb</td><td>G</td><td>B</td><td>BOMB</td></tr>
+          <tr><td>Ability</td><td>X</td><td>Y</td><td>ABILITY (was SPECIAL)</td></tr>
+          <tr><td>Quick melee · Slide · Reload</td><td>F · C · R</td><td>R3 · LB · X</td><td>MELEE · SLIDE · RELOAD</td></tr>
+          <tr><td>Z</td><td colspan="3">unbound: the "Ability 2, SOON" card hides</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">A loadout stays Primary, Secondary, Utility and Ability. The fourth field is still stored as
+      "Special", so every saved loadout stays valid. New profiles start with Ink AK, Ink Pistol, Ink Grenade and
+      Dash.</p>
+  </section>
+
+  <section aria-labelledby="build-title">
+    <div>
+      <div class="eyebrow">When the team says build · shared Studio, lock queue, never publish</div>
+      <h2 id="build-title">Build order</h2>
+    </div>
+    <div class="tbox">
+      <table>
+        <thead><tr><th>Phase</th><th>What</th><th>Size</th><th>Undo</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">P0</td><td>Answers; the guard test; models imported and scaled into a staging folder; the loose models leave Workspace</td><td>S</td><td>nothing live</td></tr>
+          <tr><td class="mono">P1</td><td>SMG, Revolver, Shorty on today's gun options</td><td>M</td><td>hide the id</td></tr>
+          <tr><td class="mono">P2</td><td>Minigun and its spin-up rule</td><td>M</td><td>hide the id</td></tr>
+          <tr><td class="mono">P3</td><td>Grenade Launcher (bounce, drum cooldown) and Sticky Bomb (stick, burst on G)</td><td>L</td><td>hide the id</td></tr>
+          <tr><td class="mono">P4</td><td>Ability layer + Dash, Speed Boost, Instant Reload, Energy Shield; bot rules</td><td>L</td><td>hide each ability</td></tr>
+          <tr><td class="mono">P5</td><td>Healing Splash, Scanner Pulse</td><td>M</td><td>hide each ability</td></tr>
+          <tr><td class="mono">P6</td><td>Updraft (Tidal Slam's leap), Grapple</td><td>L</td><td>hide each ability</td></tr>
+          <tr><td class="mono">P7</td><td>Retire Tidal Slam, Ink Tempest and the SOON placeholders (per D3–D5)</td><td>S</td><td>un-hide</td></tr>
+          <tr><td class="mono">P8</td><td>Pistol, Shotgun, Sniper and RPG to new models, with the skin fallback; skins re-made in batches</td><td>M each</td><td>Ivory model kept</td></tr>
+          <tr><td class="mono">P9</td><td>Final balance run and playtests: a duel with each new gun, ability countdowns, a 10v10 bot round, phone, pad and touch</td><td>M</td><td>balance switch</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="owner-title">
+    <div>
+      <div class="eyebrow">Checked against earlier picks</div>
+      <h2 id="owner-title">What stays, what changes</h2>
+    </div>
+    <div class="two">
+      <div class="dec">
+        <h3>Kept</h3>
+        <ul class="plain">
+          <li>The 5 s lock after every spawn (10-07); each ability has its own cooldown, as each special does (11-04).</li>
+          <li>Unlimited grenades paid with ink, 50 ink, 10 s cooldown (10-10, 10-16).</li>
+          <li>Right mouse zoom and G for the grenade (10-07); F melee and C slide (10-14); X for the ability (10-16).</li>
+          <li>Straight shots, the refill rule (10-12), two passives per gun (10-13), one balance file (11-04).</li>
+          <li>The removed ability-ready banner stays off (10-22).</li>
+        </ul>
+      </div>
+      <div class="dec">
+        <h3>Changed if the ★ picks are taken</h3>
+        <ul class="plain">
+          <li>Tidal Slam and Ink Tempest leave loadouts, behind a switch (D3, D4).</li>
+          <li>The SOON "Rain Cloud" and "Splash" placeholders and the HUD's Z card go (D5, D6).</li>
+          <li>The new models' 1.74× import scale is undone (D12).</li>
+          <li>The AK and the Grenade keep their Ivory models, where the audit page says blocks (D13).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Plan written 14 Nov 2026 (UTC) from a read-only look at the WIP place. Studio was shared with the audit chats,
+      and nothing was changed or published.</div>
+    <div>Files: <code>reference/weapons_lineup/PLAN.md</code> (full plan) · <code>reference/weapons_lineup/model/</code>
+      (balance model run).</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var KEY = "inkshot-lineup-picks-v1";
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".dec[data-id]"));
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+
+  function pickOf(card) { return saved[card.dataset.id] || card.dataset.star; }
+  function paint(card) {
+    var pick = pickOf(card);
+    card.querySelectorAll(".opt").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.k === pick ? "true" : "false"); });
+  }
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* this browser keeps nothing */ } }
+
+  cards.forEach(function (card) {
+    paint(card);
+    card.querySelectorAll(".opt").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.dataset.k === card.dataset.star) { delete saved[card.dataset.id]; } else { saved[card.dataset.id] = b.dataset.k; }
+        store();
+        paint(card);
+      });
+    });
+  });
+
+  var status = document.getElementById("copied");
+  document.getElementById("reset").addEventListener("click", function () {
+    saved = {};
+    store();
+    cards.forEach(paint);
+    status.textContent = "Back to the ★ picks.";
+  });
+
+  function picksText() {
+    var parts = cards.map(function (c) {
+      var p = pickOf(c);
+      return c.dataset.id + " " + p + (p === c.dataset.star ? " ★" : "");
+    });
+    return "Weapons line-up picks (reference/weapons_lineup/PLAN.md): " + parts.join(", ");
+  }
+  document.getElementById("copy").addEventListener("click", function () {
+    var text = picksText();
+    function fallback() {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed"; area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(area);
+      status.textContent = ok ? "Copied. Paste it into the chat." : text;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { status.textContent = "Copied. Paste it into the chat."; }, fallback);
+    } else { fallback(); }
+  });
+
+  // heat shading: faster = stronger tint
+  document.querySelectorAll("#heat tbody td.num").forEach(function (td) {
+    var v = parseFloat(td.textContent);
+    if (isNaN(v)) return;
+    td.classList.add(v < 0.5 ? "l5" : v < 0.6 ? "l4" : v < 0.9 ? "l3" : v < 1.7 ? "l2" : "l1");
+  });
+})();
+</script>

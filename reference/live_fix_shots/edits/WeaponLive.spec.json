@@ -1,0 +1,4 @@
+[
+{"old": "\t\t\t-- spam: 40 requests at once claiming a tight history -> at most the burst allowance\n", "new": "\t\t\t-- spam: 40 requests at once claiming a tight history -> held to the fire rate on the client's clock and the\n\t\t\t-- clock window. (2026-10-12, live fix: shots) after the waits above the arrival budget also holds the gap (a\n\t\t\t-- hiccup's queued shots pass), so the bound is the spacing, not BurstShots + 1\n"},
+{"old": "\t\t\tt.expect(acceptedSpam).toBeLessThanOrEqual(VALIDATION.BurstShots + 1)\n", "new": "\t\t\tt.expect(acceptedSpam).toBeLessThanOrEqual(math.floor((0.9 + VALIDATION.MaxFutureSkew) / (SPRITZER.FireInterval - VALIDATION.IntervalTolerance)) + 1)\n"}
+]

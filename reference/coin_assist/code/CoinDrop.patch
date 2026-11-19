@@ -1,0 +1,250 @@
+--- CoinDrop.before.lua	2026-10-08 18:12:19
++++ new/CoinDrop.lua	2026-10-08 18:14:22
+@@ -5,16 +5,20 @@
+ 
+ 	  * burst: a gold flare pops at the victim's chest and the coins fountain out of it, one after the
+ 	    other, at even angles around the body, spinning, each drawing a short gold trail,
+-	  * landing: they bounce once or twice on the map, then hover over the ground, bobbing and spinning,
++	  * landing: they bounce once or twice on the map, then hover over the ground, bobbing and spinning;
++	    (2026-10-08, user request: "coins that splat on the ground") each coin's first landing leaves a gold
++	    splat on the ground (a decal that pops in, holds and fades; OnLand lets FXController add droplets)
++	    and every impact squashes the coin flat for a moment,
+ 	  * magnet: once the killer comes within MagnetRadius (after PickupDelay, so the arc plays first)
+ 	    each coin hops and homes into the killer's body, accelerating, with a wider trail; it is
+ 	    collected on reaching the body (OnCollect: the pickup sparkle and a coin tick rising in pitch),
+ 	  * coins nobody fetched within Linger seconds fly to the killer anyway (within AutoCollectRange);
+ 	    with the killer dead or too far they fade out where they are.
+ 
+-	Visual only: the coins stand for the ProgressionConfig.Currency.PerSplat coins the server already
+-	pays at the end of the match (Rewards.compute: splats x PerSplat). Collecting them changes nothing,
+-	missing them loses nothing. Client-only parts (no collision, no queries, no touches) under the
++	Visual only: the coins stand for the coins the server already pays at the end of the match for the
++	splat (KillRewards: PerSplat + a head-hit bonus) or, since 2026-10-08, for an assist (PerAssist);
++	FXController picks the count (CoinsPerPiece). Collecting them changes nothing, missing them loses
++	nothing. Client-only parts (no collision, no queries, no touches) under the
+ 	given parent. Driven by FXController (Spawn / Step / CollectAll / Clear); the pure helpers and the
+ 	coin life cycle are unit-tested by Tests/AudioFX/CoinDrop.spec on detached instances.
+ 	Config: Shared/Config/FXConfig.CoinDrop.
+@@ -39,6 +43,8 @@
+ 	Parent: Instance,
+ 	Ground: GroundCast?,
+ 	OnCollect: ((position: Vector3, chain: number) -> ())?,
++	-- (2026-10-08) a coin's first landing: where its gold splat goes down
++	OnLand: ((position: Vector3, normal: Vector3) -> ())?,
+ 	Random: Random?,
+ }
+ 
+@@ -50,6 +56,7 @@
+ 	Homing: number,
+ 	Fading: number,
+ 	Bursts: number,
++	Splats: number, -- (2026-10-08) gold ground splats on show
+ 	Spawned: number,
+ 	Collected: number,
+ 	Faded: number,
+@@ -80,8 +87,18 @@
+ 	Speed: number, -- homing speed
+ 	Forced: boolean, -- fly in (or fade) at the next step
+ 	Fade: number, -- 0..1 while fading
++	Splatted: boolean, -- (2026-10-08) its first landing left its ground splat
++	Squash: number, -- seconds since its last impact (squash while < Squash.Time)
+ }
+ 
++-- (2026-10-08) A gold splat on the ground where a coin first landed.
++type Splat = {
++	Part: Part,
++	Decal: Decal,
++	Age: number,
++	Size: number, -- studs across at full size
++}
++
+ type FlashSpec = {
+ 	Size: number, -- studs at full size
+ 	Start: number, -- fraction of Size at the pop
+@@ -116,9 +133,11 @@
+ 	_parent: Instance,
+ 	_ground: GroundCast?,
+ 	_onCollect: ((position: Vector3, chain: number) -> ())?,
++	_onLand: ((position: Vector3, normal: Vector3) -> ())?,
+ 	_rng: Random,
+ 	_coins: { Coin },
+ 	_bursts: { Burst },
++	_splats: { Splat },
+ 	_spawned: number,
+ 	_collected: number,
+ 	_faded: number,
+@@ -166,6 +185,18 @@
+ 	end
+ 	local desired = offset.Unit * speed
+ 	return desired + (velocity - desired) * math.exp(-turn * dt)
++end
++
++-- (2026-10-08) The coin's squash `age` seconds after an impact: (width, height) multipliers, flat and wide at
++-- the impact, back to (1, 1) after Squash.Time.
++function CoinDrop.squash(age: number): (number, number)
++	local cfg = CFG.Squash
++	if not (age >= 0) or age >= cfg.Time then
++		return 1, 1
++	end
++	local u = 1 - age / cfg.Time
++	local q = u * u
++	return 1 + cfg.Wide * q, 1 - cfg.Flat * q
+ end
+ 
+ -- Pitch of the pickup tick for the `chain`-th coin collected in a row (rises, capped).
+@@ -301,6 +332,8 @@
+ 		Speed = 0,
+ 		Forced = false,
+ 		Fade = 0,
++		Splatted = false,
++		Squash = math.huge,
+ 	}
+ 	setTrailWidth(coin, trailCfg.Width)
+ 	return coin
+@@ -315,6 +348,58 @@
+ 	return { Part = part, Gui = gui, Flare = flare, Glow = glow, Age = 0, Spec = spec }
+ end
+ 
++-- (2026-10-08) A gold splat decal flat on the surface at `position` (facing `normal`), turned at random.
++local function newSplat(self: CoinDrop, position: Vector3, normal: Vector3): Splat
++	local cfg = CFG.Splat
++	local up = if normal.Magnitude > 1e-4 then normal.Unit else Vector3.yAxis
++	local reference = if math.abs(up.Y) < 0.95 then Vector3.yAxis else Vector3.xAxis
++	local right = up:Cross(reference).Unit
++	local spin = CFrame.fromAxisAngle(Vector3.yAxis, self._rng:NextNumber() * TAU)
++	local part = newPart("CoinSplat", position, self._parent)
++	part.Size = Vector3.new(0.05, cfg.Thickness, 0.05)
++	part.CFrame = CFrame.fromMatrix(position + up * cfg.Lift, right, up) * spin
++	local decal = Instance.new("Decal")
++	decal.Texture = cfg.Image
++	decal.Face = Enum.NormalId.Top
++	decal.Parent = part
++	local splat: Splat = {
++		Part = part,
++		Decal = decal,
++		Age = 0,
++		Size = lerp(cfg.Size[1], cfg.Size[2], self._rng:NextNumber()),
++	}
++	-- the oldest splats go first beyond the cap
++	table.insert(self._splats, splat)
++	while #self._splats > cfg.MaxLive do
++		local oldest = table.remove(self._splats, 1)
++		if oldest then
++			oldest.Part:Destroy()
++		end
++	end
++	return splat
++end
++
++-- (2026-10-08) A coin hits the floor: it squashes; its first landing splats gold on the ground.
++local function impact(self: CoinDrop, coin: Coin, hit: Vector3, normal: Vector3)
++	coin.Squash = 0
++	if coin.Splatted then
++		return
++	end
++	coin.Splatted = true
++	newSplat(self, hit, normal)
++	local callback = self._onLand
++	if callback then
++		task.spawn(callback, hit, normal)
++	end
++end
++
++-- Ease-out with a small overshoot (the splat's pop).
++local function easeOutBack(t: number): number
++	local c1 = 1.7
++	local u = t - 1
++	return 1 + (c1 + 1) * u * u * u + c1 * u * u
++end
++
+ ------------------------------------------------------------------------------------------------
+ -- Life cycle
+ ------------------------------------------------------------------------------------------------
+@@ -324,9 +409,11 @@
+ 	self._parent = options.Parent
+ 	self._ground = options.Ground
+ 	self._onCollect = options.OnCollect
++	self._onLand = options.OnLand
+ 	self._rng = options.Random or Random.new()
+ 	self._coins = {}
+ 	self._bursts = {}
++	self._splats = {}
+ 	self._spawned = 0
+ 	self._collected = 0
+ 	self._faded = 0
+@@ -426,6 +513,9 @@
+ 		local hit, normal = ground(from, reach)
+ 		if hit and normal then
+ 			if normal.Y >= FLOOR_NORMAL_Y then
++				if velocity.Y < 0 then
++					impact(self, coin, hit, normal)
++				end
+ 				local bounce = -velocity.Y * CFG.Bounce
+ 				if velocity.Y < 0 and (bounce < CFG.MinBounce or coin.Bounces >= CFG.MaxBounces) then
+ 					coin.Position = Vector3.new(hit.X, hit.Y + CFG.Radius, hit.Z)
+@@ -472,7 +562,9 @@
+ 	local width, back = CoinDrop.spinWidth(coin.Spin)
+ 	local k = CFG.Size / CFG.GlowSize
+ 	local scale = 1 - coin.Fade
+-	coin.Art.Size = UDim2.fromScale(k * width * scale, k * scale)
++	local wide, flat = CoinDrop.squash(coin.Squash)
++	coin.Art.Size = UDim2.fromScale(k * width * scale * wide, k * scale * flat)
++	coin.Art.Position = UDim2.fromScale(0.5, 0.5 + k * scale * (1 - flat) / 2) -- squashed onto its bottom
+ 	coin.Art.ImageColor3 = if back then CFG.Spin.BackTint else WHITE
+ 	coin.Art.ImageTransparency = coin.Fade
+ 	local pulse = if coin.Phase == "Resting" then math.sin(coin.Bob * 1.3) * CFG.GlowPulse else 0
+@@ -506,6 +598,7 @@
+ 		else
+ 			coin.Age += dt
+ 			coin.PhaseAge += dt
++			coin.Squash += dt
+ 			local distance = if target then (target - coin.Position).Magnitude else math.huge
+ 			-- magnet, linger and forced fly-ins
+ 			if coin.Phase == "Flying" or coin.Phase == "Resting" then
+@@ -605,6 +698,27 @@
+ 			b += 1
+ 		end
+ 	end
++
++	-- (2026-10-08) the gold ground splats: pop in with a little overshoot, hold, fade
++	local splatCfg = CFG.Splat
++	local s = 1
++	while s <= #self._splats do
++		local splat = self._splats[s]
++		splat.Age += dt
++		local t = splat.Age
++		if t >= splatCfg.Grow + splatCfg.Hold + splatCfg.Fade then
++			splat.Part:Destroy()
++			table.remove(self._splats, s)
++		else
++			local grow = easeOutBack(math.clamp(t / splatCfg.Grow, 0, 1))
++			local fade = math.clamp((t - splatCfg.Grow - splatCfg.Hold) / splatCfg.Fade, 0, 1)
++			local size = splat.Size * lerp(splatCfg.Start, 1, grow) * (1 - 0.1 * fade)
++			local part = splat.Part
++			part.Size = Vector3.new(size, part.Size.Y, size)
++			splat.Decal.Transparency = fade
++			s += 1
++		end
++	end
+ end
+ 
+ -- Every coin flies to the killer at the next step (or fades with no killer to fly to).
+@@ -628,6 +742,10 @@
+ 		burst.Part:Destroy()
+ 	end
+ 	table.clear(self._bursts)
++	for _, splat in self._splats do
++		splat.Part:Destroy()
++	end
++	table.clear(self._splats)
+ 	self._chain = 0
+ 	self._sinceCollect = math.huge
+ end
+@@ -641,6 +759,7 @@
+ 		Homing = 0,
+ 		Fading = 0,
+ 		Bursts = #self._bursts,
++		Splats = #self._splats,
+ 		Spawned = self._spawned,
+ 		Collected = self._collected,
+ 		Faded = self._faded,

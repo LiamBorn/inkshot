@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\t\t\tfirst:SetAttribute(\"AdminBlast\", \"3|7.00|8.00|9.00\")\n\t\t\ttask.wait()\n\t\t\tt.expect(#seen).toBe(2)\n\t\t\tfolder:Destroy()\n\t\tend)\n",
+  "new_string": "\t\t\tfirst:SetAttribute(\"AdminBlast\", \"3|7.00|8.00|9.00\")\n\t\t\ttask.wait()\n\t\t\tt.expect(#seen).toBe(2)\n\t\t\tfolder:Destroy()\n\t\tend)\n\n\t\t-- (2026-10-14, review #12) bots respawn as new records: a record that leaves the folder is no longer watched\n\t\tt.it(\"watchBlasts drops a record when it leaves the folder and watches it once when it comes back\", function()\n\t\t\tlocal folder = Instance.new(\"Folder\")\n\t\t\tlocal record = Instance.new(\"Folder\")\n\t\t\trecord.Parent = folder\n\t\t\tlocal seen = 0\n\t\t\tlocal stop = AdminTuning.watchBlasts(function()\n\t\t\t\tseen += 1\n\t\t\tend, folder)\n\t\t\trecord.Parent = nil\n\t\t\ttask.wait()\n\t\t\trecord:SetAttribute(\"AdminBlast\", \"1|1.00|2.00|3.00\")\n\t\t\ttask.wait()\n\t\t\tt.expect(seen).toBe(0)\n\t\t\trecord.Parent = folder\n\t\t\ttask.wait()\n\t\t\trecord:SetAttribute(\"AdminBlast\", \"2|1.00|2.00|3.00\")\n\t\t\ttask.wait()\n\t\t\tt.expect(seen).toBe(1)\n\t\t\tstop()\n\t\t\trecord:SetAttribute(\"AdminBlast\", \"3|1.00|2.00|3.00\")\n\t\t\ttask.wait()\n\t\t\tt.expect(seen).toBe(1)\n\t\t\tfolder:Destroy()\n\t\t\trecord:Destroy()\n\t\tend)\n"
+ }
+]

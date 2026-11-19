@@ -1,0 +1,598 @@
+TESTS PASSED: 597 passed, 0 failed, 3 skipped (36926 ms) [filter: Hud/]
+ok   Hud/AmmoModel > AmmoModel > counts the rounds the tank can still reload (whole rounds, never negative)
+ok   Hud/AmmoModel > AmmoModel > writes magazine | reserve, the magazine alone, or nothing without a magazine
+ok   Hud/AmmoModel > AmmoModel > reads a magazine at a quarter or less (at least one round) as low
+ok   Hud/AmmoModel > AmmoModel > measures the reload from when it was seen to ReloadEndsAt
+ok   Hud/CrosshairNew > CrosshairConfig.New: the Figma NewCrossHair (1308:2) > keeps the drawing, the import's spots and the plan's numbers (H1-H11)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > is drawn on every box whatever its CrosshairStyle says, live; the module's old NewStyle attribute is ignored; no per-class part is made
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > rests the lines at (+-177, +-56) for the rifle (the import's spots), each class at its own rest, x the box's scale
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > grows k with the class's bloom and each shot's kick, then settles back (H2, H3)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > aiming brings the lines in to half and the ring to x0.85 (eased over ~0.15 s); firing kicks half as much (H7)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > a hit pinches the lines in 14 % and back over 0.16 s and flashes the ring to full; a headshot pops the dot x1.7 (H4)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > a splat closes the lines into the diamond at (+-52, +-52) framing the ring and the arc, springs back past rest, pops the ring x1.3 and bursts the team's ink; nothing crosses the arc (H5, H11)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > a gun switch shrinks the lines in place to 20 % and grows them back at the new class's rest: no crossfade, k never under 0.45, the lines clear of the arc (H3, H11)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > squid: dims the lines, ring and dot to 30 %; the tilt turns the lines AND the ink arc, which keeps full strength (H8)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > draws the ink arc at its drawn spot (Arc.Path + (19.91, 3.11)) on every box (H11; 2026-10-28: the Rig's 10-21 spot is gone)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > draws no hit ticks on any box (the lines are the marker; 2026-10-28: the Rig's ticks are gone)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > the sniper's charge closes the lines toward the diamond and fills the ring with ticks clockwise, gold at full; the rocket's ring sits at 45 % until loaded, refills and pops (H9)
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > lands (H1) on its first frame, after Reset, after being hidden and when the HUD's reticle entrance starts: the ring draws clockwise from 12 o'clock, the dot pops, the lines fly in from x1.6 0.04 s apart
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > writes no transparencies while a fade owns the screen (`still`) but keeps placing the parts
+ok   Hud/CrosshairNew > CrosshairRig New style on a detached frame > follows the player's crosshair settings: the colour, Dot x the dot, Length x the lines; 0 hides them
+ok   Hud/CrosshairNew > GameplayScreen with NewCrossHair ("Classic" alone keeps the old reticle) > the live template draws NewCrossHair unless its Crosshair says "Classic" (no rig: the old reticle)
+ok   Hud/CrosshairRig > CrosshairConfig: the class map and the first-shot cone > gives every live gun one of the six crosshairs; unknown guns get the default
+ok   Hud/CrosshairRig > CrosshairConfig: the class map and the first-shot cone > measures the bloom from the first-shot cone: Spread.Ground x FirstShotScale (0 when the gun has none)
+ok   Hud/CrosshairRig > CrosshairConfig: the class map and the first-shot cone > keeps the motion the plan measured: 20 degree tilt in 0.05 s, out with tau 0.075 s, a 27 px squid pop
+ok   Hud/CrosshairRig > CrosshairRig on a detached frame > builds its parts in a CrosshairRig frame, renders every class, and Destroy removes it
+ok   Hud/CrosshairRig > CrosshairRig on a detached frame > follows the gun in hand: the class changes on the Step after WeaponId does
+ok   Hud/CrosshairRig > CrosshairRig on a detached frame > renders each class's states: sniper charge and zoom, the rocket unloaded and reloading, hostile
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > snaps 20 degrees toward the movement on a dive (right = clockwise) and across on a direction change; the centre stays
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > keeps the last side when moving straight or turning the camera, ignores small sideways input
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > dives already tilted left while strafing left (the side is tracked in kid form)
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > eases back upright when the squid pops out: steadily, under 1.05 degrees after 0.25 s
+ok   Hud/CrosshairRig > CrosshairRig squid-mode tilt (toward the way the player moves) > never tilts with reduced motion (D9)
+ok   Hud/CrosshairRig > CrosshairRig arms (bloom, kick, squid pop) > kicks the rifle's arms out by its Kick on a shot, then closes them back to the bloom
+ok   Hud/CrosshairRig > CrosshairRig arms (bloom, kick, squid pop) > opens with the spread fast and closes slower (rates 30/s and 14/s), up to the class's Max
+ok   Hud/CrosshairRig > CrosshairRig arms (bloom, kick, squid pop) > bursts the arms open by SquidPop on a dive, settles to the swim spread, opens a little on a side switch
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > shows the gauge's share and fade as GameplayScreen sets them, and the low state
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > hides with the HUD's pose and shows again; the pose's scale and kick leave NewCrossHair's size, its red tints it
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > pops NewCrossHair's ring x1.12 when a reload ends (not with reduced motion); the root's scale stays
+ok   Hud/CrosshairRig > CrosshairRig gauge, pose, hits and resets > marks hits, head hits and splats, and starts over on Reset
+ok   Hud/CrosshairRig > CrosshairRig look (D23: the reference video's pure white with a faint soft edge) > draws NewCrossHair's charge ticks pure white over a 0.7 px edge at about 26 %; the navy look stays one switch away
+ok   Hud/CrosshairRig > CrosshairRig look (D23: the reference video's pure white with a faint soft edge) > maps the Stroke Transparency setting onto the soft edge: its default draws ~26 %, 0 stays solid, 1 none
+ok   Hud/CrosshairRig > CrosshairRig look (D23: the reference video's pure white with a faint soft edge) > SoftEdge = false on the Crosshair box brings back the navy outline on the charge ticks, live
+ok   Hud/CrosshairRig > CrosshairRig hit colours (D22: the whole crosshair white / yellow / red) > tints every part for each hit's hold (a headshot gold: no hit ticks since 2026-10-28), then eases back over its fade; the gauge keeps its colours
+ok   Hud/CrosshairRig > CrosshairRig hit colours (D22: the whole crosshair white / yellow / red) > never cuts a stronger colour short with a weaker hit while it holds; a weaker one takes over after
+ok   Hud/CrosshairRig > CrosshairRig hit colours (D22: the whole crosshair white / yellow / red) > HitTint = false on the Crosshair box: no hit colour (2026-10-28: NewCrossHair has no ticks to colour instead)
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > rise while the share rises, about 15 a second, in the gauge's colour; none while level or full
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > each rises 10-22 px out off the arc (drifting up a little), then pops in a tiny white ring
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > none with reduced motion, in a fade, with the gauge hidden, just after a gun switch or with Bubbles off; a shot clears them
+ok   Hud/CrosshairRig > CrosshairRig recharge bubbles (D24) > never uses more than the pool, and Reset clears them
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > draws the Figma Ink Arc: its path, strokes and colours, its pictures, inside the crosshair box
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > is every box's gauge: GaugeStyle absent, "Arc" or the old "Pill" all draw the arc, live; no pill part is made
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > sits at its drawn spot (the Figma arc + New.ArcOffset) and crops the fill along the arc as SetGauge moves; the round end sits on the crop line
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > I1: a pale ghost of what was just spent holds 0.18 s, drains at 1.6 / s, never more than 0.14 over the fill
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > I2: while the share rises a meniscus pulses on the fill's top and ink bubbles rise off the arc's outer side; none when level or full
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > I3: on reaching full a white shine runs up the arc for 0.3 s and it pops x1.1 about its middle; not after a gun switch
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > I4: low pulses the fill toward #ff4b4b at 9 rad/s, up to 60 % of the way; otherwise the fill is the ink
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > I5: Refused shakes the arc +-3.2 px for 0.3 s and flashes its empty part red twice
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > I7: the squid tilt carries the whole arc about the crosshair's centre (its round end and bubbles too)
+ok   Hud/CrosshairRig > CrosshairRig ink arc (2026-10-19, Trythis; 2026-10-28: every box's gauge) > Reset starts the arc over: no ghost, pop, shake or red flash carries over a respawn
+ok   Hud/CrosshairRig > GameplayScreen with the rig > builds the rig in the live template's Crosshair, hides the old reticle and tank, and follows the gun in hand
+ok   Hud/CrosshairRig > GameplayScreen with the rig > builds no rig when the template's Crosshair has CrosshairStyle = "Classic" (the rollback)
+ok   Hud/CrosshairRig > GameplayScreen with the rig > draws the ink arc whatever the template's Crosshair says about GaugeStyle (no pill part)
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > SettingsConfig has the 8 Crosshair fields; their defaults are today's crosshair (Dot 3, Bar 3, Length 8, white, stroke on at 0.2)
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > lookFrom: nil, {} and every default given are today's look (factors 1, LOOK.White, the 0.2 navy stroke)
+ok   Hud/CrosshairSettings > Crosshair settings: the fields and the look > lookFrom scales by value / default, clamps into the ranges and ignores junk
+ok   Hud/CrosshairSettings > CrosshairRig at the default settings draws today's crosshair > every class draws NewCrossHair at the design's spots and sizes in white; the charge ticks keep the default back layer (D23: the faint soft edge)
+ok   Hud/CrosshairSettings > CrosshairRig at the default settings draws today's crosshair > draws exactly the same parts with no settings, with every default applied, and with a source at its defaults
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Dot scales NewCrossHair's dot for every class (x value / 3); 0 hides it and leaves the rest
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Bar Thickness scales the sniper's and the rocket's charge ticks (x value / 3); 0 hides them; the ring, dot and lines stay
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Bar Length scales NewCrossHair's four lines for every class (x value / 8, about their spots); 0 hides them and leaves the ring and dot
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Red / Green / Blue colour NewCrossHair for every class; the hostile red still mixes in; the charge ticks fill in it over their dark back
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > Stroke off hides the charge ticks' back layers (the sniper's and the rocket's); Stroke Transparency sets theirs
+ok   Hud/CrosshairSettings > Crosshair settings restyle every class (the shapes stay) > draws every class through its states at the extremes (all 0, all max) without errors
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > reads a source at once, follows its Changed for Crosshair keys only, and lets go on Destroy
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > binds no SettingsController in Edit mode (the defaults); Settings = false binds nothing
+ok   Hud/CrosshairSettings > CrosshairRig follows the settings > the switch: UseSettings = false on the Crosshair box keeps today's look; the place's module switch is on
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > draws NewCrossHair idle and centred in a detached frame (Rifle by default, no bloom / tilt / gauge / land)
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > Apply changes only the keys given; a source's Changed redraws by itself; Apply() re-reads the source
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > SetStyle on NewCrossHair moves the lines to each class's rest at once (no ease, no swing-in); unknown names fall back on the Rifle
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > Pop starts at x1.25 (tweening back to 1); Destroy twice is safe
+ok   Hud/CrosshairSettings > CrosshairPreview (the Settings panel's info box) > sizes the crosshair at match size: the 200 px design box = 200 / 269.76 of the frame's height, without its UIScales
+ok   Hud/DeathFlow > DeathCam target > follows a present, alive killer with a character
+ok   Hud/DeathFlow > DeathCam target > orbits the splat spot without a killer (environment, sea) or after a self-splat
+ok   Hud/DeathFlow > DeathCam target > orbits the killer's last position once they die, leave or lose their character
+ok   Hud/DeathFlow > DeathCam camera > takes the camera only from Follow (the lobby / scripted cameras win)
+ok   Hud/DeathFlow > DeathCam camera > holds on the spot, follows the killer, then orbits their last position once they die (latched)
+ok   Hud/DeathFlow > DeathCam camera > a killer who left or has no character: the splat spot
+ok   Hud/DeathFlow > DeathCam camera > is refined by a later elimination message without restarting
+ok   Hud/DeathFlow > DeathCam camera > gives the camera back with a cut under the cover, only while it still spectates
+ok   Hud/DeathFlow > RespawnFlow > the timer cover is due CoverLead seconds before the respawn, while respawns run
+ok   Hud/DeathFlow > RespawnFlow > auto respawn: dead -> cover before RespawnAt -> swap under the cover once the character is there -> clear
+ok   Hud/DeathFlow > RespawnFlow > RESPAWN NOW covers at once; the swap waits for the respawn; a refused request clears back
+ok   Hud/DeathFlow > RespawnFlow > a refused RESPAWN NOW stays covered when the timer's respawn is due by then
+ok   Hud/DeathFlow > RespawnFlow > a pressed RESPAWN NOW that the server accepts swaps as soon as covered and respawned
+ok   Hud/DeathFlow > RespawnFlow > waits for the record to turn dead before a respawn counts (the message can come first)
+ok   Hud/DeathFlow > RespawnFlow > without a splatter the swap happens as soon as the respawn is seen
+ok   Hud/DeathFlow > RespawnFlow > swaps after CharacterWait even if the new character never shows
+ok   Hud/DeathFlow > RespawnFlow > one timer cover per pending respawn; a new splat or an abort releases the splatter
+ok   Hud/DeathFlow > MatchHud death detection (preview source) > a splat in a live round hides the HUD until the respawn swap
+ok   Hud/DeathFlow > MatchHud death detection (preview source) > a reset's re-spawn outside the live phases is no splat
+ok   Hud/DeathFlow > screen policy while splatted > hides the gameplay HUD and the combat text while the death screen is up
+ok   Hud/DeathFlow > screen policy while splatted > (2026-10-07) hides the death screen while the stage map is open and brings it back
+ok   Hud/DeathFlow > (2026-10-08) screens bound after their wait ran out (slow boot) > a death screen UiScreens had not bound yet binds when it appears; the other screens keep their order
+ok   Hud/DeathFlow > (2026-10-08) screens bound after their wait ran out (slow boot) > a death screen bound during a splat shows that death at once
+ok   Hud/DeathFlow > (2026-10-08) screens bound after their wait ran out (slow boot) > UiScreens.Ready binds it when no Bound came (a UiScreens without that signal)
+ok   Hud/DeathFlow > (2026-10-08) screens bound after their wait ran out (slow boot) > a screen that a ready UiScreens does not have stays off; nothing binds after that or after Destroy
+ok   Hud/DeathLeave > MatchHud death leave: pure rules > leaveLock: the round's lock from a gun / grenade / special splat (or none known yet); none for the sea, an admin, a match server or the policy off
+ok   Hud/DeathLeave > MatchHud death leave: pure rules > KeyHints DeathLobby: the Lobby key on a keyboard (L unless rebound), Y / TRIANGLE on a pad, nothing on touch; the HUD's Lobby keeps no pad key
+ok   Hud/DeathLeave > MatchHud death leave: the card's LOBBY > the death info carries the lock: a gun splat locks LOBBY for the round's lock; a sea splat lands it lit; no match to leave hides it
+ok   Hud/DeathLeave > MatchHud death leave: the card's LOBBY > RequestLeave while splatted: one LobbyLeave press with the match's id and phase, LEAVING... on the card, the leave's cover; not twice, not without the death screen
+ok   Hud/DeathLeave > MatchHud death leave: the card's LOBBY > the server's answer: a refusal shows on the card and holds while splatted (the cover clears back); Ok + out of the round swaps the lobby in under the cover
+ok   Hud/DeathLeave > MatchHud death leave: the card's LOBBY > L / pad Y while splatted press the card's LOBBY (PressDeathLobby): locked = IN COMBAT on the card and nothing sent; lit = one request; no death screen = false
+ok   Hud/DeathLeave > MatchHud death leave: the card's LOBBY > the key lines follow the device: [SPACE] (Jump) and [L] (DeathLobby) on a keyboard, the pad's buttons on a pad, none on touch
+ok   Hud/DeathLeave > RespawnFlow: the leave's cover (D10) > Cover Leave at the press; covered, the lobby swaps in (OnLeave) once out of the round, then the cover opens
+ok   Hud/DeathLeave > RespawnFlow: the leave's cover (D10) > a refused leave clears back to the death screen; one whose timer respawn is due stays covered for it; none after LeaveWait gives up
+ok   Hud/Emote > EmoteConfig > has the six wheel emotes in the preview's order, each a few seconds long
+ok   Hud/Emote > EmoteConfig > accepts only whole indexes 1-6
+ok   Hud/Emote > EmoteConfig > points the right stick at the option drawn in that direction (1 on top, then clockwise)
+ok   Hud/Emote > EmoteConfig > pops in ×0.7 -> 1 on a back ease over 0.16 s and back out
+ok   Hud/Emote > EmoteConfig > eases each pose in and out over its duration
+ok   Hud/Emote > EmoteConfig > reads the replicated pair: plays inside [EmoteAt, EmoteAt + Duration), tolerates a little clock skew
+ok   Hud/Emote > pick and cancel rules (client and server) > starts deployed, alive, in kid form on the ground, in a live phase, 1 s after the last start
+ok   Hud/Emote > pick and cancel rules (client and server) > refuses bad indexes, the lobby, splatted players, squid form, other phases and repeats within 1 s
+ok   Hud/Emote > pick and cancel rules (client and server) > ends on leaving the round, a death, squid form (or any non-kid state) and a hit; a hop or enemy ink keep it
+ok   Hud/Emote > pick and cancel rules (client and server) > a move input of 0.15 or more cancels; the wheel's keys sit above the game's and the Equip frame's
+ok   Hud/Emote > the wheel (EmoteWheel) > is a runtime ScreenGui above the HUD and its combat text, under the map, overlays and menus
+ok   Hud/Emote > the wheel (EmoteWheel) > lays out the preview's hub and six options on a 16:9 board in scale units (AnchorPoint 0.5, 0.5)
+ok   Hud/Emote > the wheel (EmoteWheel) > rings the picked option white (4 px), the focused one softly, the rest grey; fades with the pop
+ok   Hud/Emote > the wheel (EmoteWheel) > scales its pixel values with the screen (16:9 board)
+ok   Hud/Emote > the server (EmoteCore / EmoteService) > starts a valid emote: replicates Emote + EmoteAt and schedules its end
+ok   Hud/Emote > the server (EmoteCore / EmoteService) > refuses bad indexes and players who can't emote, writing nothing
+ok   Hud/Emote > the server (EmoteCore / EmoteService) > rate limits starts to one per second; a restart's old end doesn't stop the new emote
+ok   Hud/Emote > the server (EmoteCore / EmoteService) > Index 0 stops the emote at once (no rate limit), and is harmless when none plays
+ok   Hud/Emote > the server (EmoteCore / EmoteService) > ends the emote on a hit, squid form, a death or leaving the round; healing raises the bar
+ok   Hud/Emote > the server (EmoteCore / EmoteService) > forgets a leaving player (their pending end does nothing)
+ok   Hud/Emote > the server (EmoteCore / EmoteService) > validates RequestEmote's shape: an integer Index 0-6 and nothing else
+ok   Hud/Emote > the server (EmoteCore / EmoteService) > declares RequestEmote as a rate-limited, reliable client request owned by EmoteService
+ok   Hud/Emote > playback (EmotePoser through KidPoser) and the camera > poses every emote on the kid rig: eased in from nothing, finite, different from idle
+ok   Hud/Emote > playback (EmotePoser through KidPoser) and the camera > plays the local emote in third person: the camera's Emote key overrides first person
+ok   Hud/Emote > playback (EmotePoser through KidPoser) and the camera > the controller is a Loader unit with an Enabled rollback switch
+ok   Hud/FeedModel > FeedModel lines > names killer and victim with their teams and the weapon's model; never a headshot mark
+ok   Hud/FeedModel > FeedModel lines > takes the names from the event first: a killer whose record is gone keeps its name
+ok   Hud/FeedModel > FeedModel lines > falls back to the HUD cache, then to 'Player <id>': never an empty name
+ok   Hud/FeedModel > FeedModel lines > marks the viewer's kills, deaths and assists
+ok   Hud/FeedModel > FeedModel lines > gives every kill source an icon: models for guns and the grenade, pictograms for the rest
+ok   Hud/FeedModel > FeedModel lines > names the cause of a splat nobody caused (the sea, a fall) and shows the skull
+ok   Hud/FeedModel > FeedModel lines > self splats have no killer column but a cause; system removals have no line
+ok   Hud/FeedModel > FeedModel queue > keeps the newest MaxItems lines for Lifetime seconds
+ok   Hud/FeedModel > FeedModel event lines > words a special by its name in capitals, and the flag banners from the viewer's side
+ok   Hud/FeedModel > FeedModel event lines > makes a special's line: the player and their team, the words, a key; nothing for an unknown one
+ok   Hud/FeedModel > FeedModel event lines > makes a flag banner's line: the actor, or the flag's team when it went home by itself
+ok   Hud/FinalAnnounce > Announce: the words (D9 / D30) > streak, 1st and flag lines in capitals, names in their ink, numbers in gold, YOUR FLAG in yours
+ok   Hud/FinalAnnounce > Announce: the words (D9 / D30) > fits a line on the kill banner's slash: 30.5 px words; a longer line stretches its middle; past 1200 px they shrink
+ok   Hud/FinalAnnounce > Announce: the words (D9 / D30) > keeps coloured words readable on the lime (the contrast rule): a lime name darker, the gold amber, pink as it is
+ok   Hud/FinalAnnounce > Announce: the words (D9 / D30) > lays the banner's row out on the plate: icon, words, key cap, centred 5 px right of its middle
+ok   Hud/FinalAnnounce > Announce: the tree and the kill banner's look > builds Screen.Announce with both lanes (the CONTRACT names) when the template has none; the stack's rows
+ok   Hud/FinalAnnounce > Announce: the tree and the kill banner's look > bakes the tree as a template's own parts that Announce.new binds; rebakes; refuses an Announce it didn't bake
+ok   Hud/FinalAnnounce > Announce: the tree and the kill banner's look > a line lands like the kill banner: a splat turning in (x0.2 -> 1.12 -> 1), its words stamp, it holds, it dries
+ok   Hud/FinalAnnounce > Announce: the tree and the kill banner's look > redraws its looks every frame and fades with the screen: a transition's write-back never sticks
+ok   Hud/FinalAnnounce > Announce: the tree and the kill banner's look > binds during the screen's show fade without taking faded looks as authored; takes them at the first quiet Step
+ok   Hud/FinalAnnounce > Announce: the tree and the kill banner's look > lays each shadow out exactly like its words: the line's markup recoloured, the same TextBounds (coloured line)
+ok   Hud/FinalAnnounce > Announce: the tree and the kill banner's look > GooFx = false: no droplets; under the big map nothing shows or starts
+ok   Hud/FinalAnnounce > Announce: who and when (N4-N9, D10-D12, the stack) > reads the Store's Streak first (a late join's server count), announces each multiple of 5 it passes
+ok   Hud/FinalAnnounce > Announce: who and when (N4-N9, D10-D12, the stack) > two at once: the newer lands on top, the older eases (0.3 s) to x0.72 / 85 % just under it; a third pushes it out
+ok   Hud/FinalAnnounce > Announce: who and when (N4-N9, D10-D12, the stack) > stacks by priority: a line lands on top unless the main row outranks it; one both rows outrank waits; the stack eases back
+ok   Hud/FinalAnnounce > Announce: who and when (N4-N9, D10-D12, the stack) > the kill banner's lines join the stack (HudCallouts' inbox): yours, in their own words; a chain takes over on top
+ok   Hud/FinalAnnounce > Announce: who and when (N4-N9, D10-D12, the stack) > a line waits behind a kill banner / call-out / countdown without ageing, 12 s at most in all
+ok   Hud/FinalAnnounce > Announce: who and when (N4-N9, D10-D12, the stack) > a splat that takes 1st: '<NAME> TOOK 1ST!' (none in the first 20 s, 6 s apart, none when the 1st only died)
+ok   Hud/FinalAnnounce > Announce: who and when (N4-N9, D10-D12, the stack) > shares the spot (D23): waits for a call-out / kill banner / countdown, a flag line excepted; is cut by them
+ok   Hud/FinalAnnounce > Announce: the ability banner (lane B, N8) > is off by default (the user, 10-22: 'Just remove this ability Notification announcement'); its switch brings it back
+ok   Hud/FinalAnnounce > Announce: the ability banner (lane B, N8) > (switch on) '<Ability> ready!': the icon ringed in its rarity's ink, the name in its gradient, the key cap; 1.7 s
+ok   Hud/FinalAnnounce > Announce: the ability banner (lane B, N8) > (switch on) a newer banner cuts the one showing; on touch there is no key cap; nothing while the HUD is away
+ok   Hud/FinalAnnounce > HudCallouts on a Final template > shows no special pill; notifications become call-outs; no team call-out; no streak banner line
+ok   Hud/FinalAnnounce > HudCallouts on a Final template > shares the spot with the plate: banner lines wait / give way, a call-out waits for a flag plate, the ring waits
+ok   Hud/FinalAnnounce > HudCallouts on a Final template > hands its kill-banner lines to the announcement stack when one is bound (AnnounceStack); shows them itself without
+ok   Hud/FinalAnnounce > HudCallouts on a Final template > with Announce on the same screen: the banner lines land in the stack; a call-out cuts its rows
+ok   Hud/FinalAnnounce > Announce on the Final template > binds the baked Screen.Announce of the Final template and draws on it
+ok   Hud/FinalAnnounce > Announce with HudCallouts on a Final template > a 5-splat streak reached inside a run of kill banners lands in the stack at once (the lead's repro, 10-21)
+ok   Hud/FinalAnnounce > HudCallouts without Design = Final > keeps the pill, the team call-out and the streak banner
+ok   Hud/FinalCoins > Final.Coins (pure) > M5 / B2-B4 curves: 3-6 coins arcing to the pill, the pill's outBack slide and inBack exit, the shine
+ok   Hud/FinalCoins > Final.Coins (parts) > builds every missing part at the §2b spots, hidden at rest, marked HudNewRuntime
+ok   Hud/FinalCoins > Final.Coins (parts) > binds the parts as the import draws them: the coin feed's parts left as drawn and hidden, the pill calibrated on its coin
+ok   Hud/FinalCoins > Final.Coins (parts) > binds copies of the real parts (the live Final template's, without its Style): nothing built in them, the coin feed hidden, the pill counting
+ok   Hud/FinalCoins > Final.Coins (parts) > leaves today's coin feed alone (a Screen with CoinFeed.Line1: this one is built beside it)
+ok   Hud/FinalCoins > Final.Coins (flying coins and the pill: M5-M7, B1-B5, D29) > M5 / B1-B4: coins fly to the pill; it slides in, counts profile + this round's coins in yellow, leaves 3.5 s after
+ok   Hud/FinalCoins > Final.Coins (flying coins and the pill: M5-M7, B1-B5, D29) > (2026-10-28) a template without Style = XP (absent / Goo) gets the XP style too: no coin line, the coins from the feed's centre or the origin, timed like the XP lines
+ok   Hud/FinalCoins > Final.Coins (flying coins and the pill: M5-M7, B1-B5, D29) > B5 / D18: a quest's coins mid-match count up the same way; the payout folds this round's coins in (no double count)
+ok   Hud/FinalCoins > Final.Coins (flying coins and the pill: M5-M7, B1-B5, D29) > M6: every line's coins fly and count, however many lines a splat has (the coin line's 4-row limit is gone)
+ok   Hud/FinalCoins > Final.Coins (flying coins and the pill: M5-M7, B1-B5, D29) > M7: the flying coins and the pill step aside while the big map is open (the coin feed's box stays hidden)
+ok   Hud/FinalCoins > Final.Coins (flying coins and the pill: M5-M7, B1-B5, D29) > D29: on a phone the pill rises 120 px; PhoneLayout = false turns it off
+ok   Hud/FinalCoins > Final.Coins (flying coins and the pill: M5-M7, B1-B5, D29) > Reset clears the lines waiting and the coins in flight and hides the pill; Destroy removes what it built
+ok   Hud/FinalCoins > Final.Coins (UiScreens fades) > a running screen fade owns the transparencies: none is written, and the next quiet Step restores them
+ok   Hud/FinalCoins > Final.Coins (UiScreens fades) > asks the real UiScreens.Transitions about its ScreenGui: no writes while it plays, healed after
+ok   Hud/FinalCoins > Final.Coins (UiScreens fades) > finds UiScreens.Transitions on its own where it lives (as the top-10 row does)
+ok   Hud/FinalHud > FinalHud: the Design = "Final" template > has every CONTRACT part, the kept live parts, none of the Trythis bar; its marks and switches; anchors 0.5
+ok   Hud/FinalHud > FinalHud: the Design = "Final" template > at 1920 x 1080: the countdown at the announcement spot (D23), the map top left, the feed bottom left, its touch spot top right
+ok   Hud/FinalHud > FinalHud: GameplayHUDNew on the Final template > binds it: Design = Final, the Final parts, the children in the place from the template's own parts
+ok   Hud/FinalHud > FinalHud: GameplayHUDNew on the Final template > runs Trythis for the round map and the 4 key hints only (MapAndKeys: no cards, no badges); the hints still fire
+ok   Hud/FinalHud > FinalHud: GameplayHUDNew on the Final template > steps without a warning through the intro, a score, your 5-splat streak, a special ready, overtime, the big map and Touch
+ok   Hud/FinalHud > FinalHud: Final's pure helpers > the clock (D21 01:51, D22 +0:12), its colours, the mode's short name, your team on the left (D28)
+ok   Hud/FinalRoster > FinalRoster > keeps the frame's numbers: slots, the x0.85 row 12 px under the Points splats, ranks, the spring, the grey
+ok   Hud/FinalRoster > FinalRoster > builds Top10, its hidden CardTemplate, the trophy and your glow when the template has none; Destroy takes them
+ok   Hud/FinalRoster > FinalRoster > ranks the top 10 by kills across both teams in their inks; you are the 10th card as 13th, yellow, with your glow
+ok   Hud/FinalRoster > FinalRoster > on phones shows the top 5 + you (D29); PhoneLayout = false keeps 10
+ok   Hud/FinalRoster > FinalRoster > pops the cards in from 1st outward at the HUD's entrance, then drops the trophy on (R1)
+ok   Hud/FinalRoster > FinalRoster > punches and sprays the killer's card once per splat, whichever comes first (R2); GooFx = false sprays nothing
+ok   Hud/FinalRoster > FinalRoster > greys, shrinks and droops a splatted card under an ✕; a respawn brings the colour back with a pop and a ring (R6, R7)
+ok   Hud/FinalRoster > FinalRoster > slides a climber on a spring with a hop and hands the trophy to a new 1st in an arc with two sparkles (R3, R4)
+ok   Hud/FinalRoster > FinalRoster > slides you up to your place when you climb, the real 10th takes the last card; drop back and the 10th card is you (R5)
+ok   Hud/FinalRoster > FinalRoster > pops in a new card at its place and dries a leaver away (R8); the trophy follows the new 1st
+ok   Hud/FinalRoster > FinalRoster > flashes a card's icon when its player loses HP; hides under the open big map
+ok   Hud/FinalRoster > FinalRoster > binds a template's own Top10 (its rect, card, trophy and glow) and leaves them in place on Destroy
+ok   Hud/FinalRoster > FinalRoster > takes an import's numbered cards as art: all hidden, Card1 the template when there's no CardTemplate
+ok   Hud/FinalRoster > FinalRoster > bakes Top10 as authored parts (Archivable, no runtime mark) that the row then binds instead of building its own
+ok   Hud/FinalRoster > FinalRoster > binds the Final template's own Top10 (a detached copy): nothing built, 10 cards, the template's trophy
+ok   Hud/FinalRoster > FinalRoster > redraws the cards after a screen fade writes its recorded transparencies back over them
+ok   Hud/FinalRoster > FinalRoster > gives cards cloned while the template is mid-fade the template's look at rest
+ok   Hud/FinalRoster > FinalRoster > shows each headshot straight on its splat (no dark well), a person icon in the ink without one; the hit flash on the icon
+ok   Hud/FinalRoster > FinalRoster > marks your card with a breathe and a gold glow pulsing in step (D7, 10-23); reduced motion: a steady glow
+ok   Hud/FinalRoster > FinalRoster > empties on Reset and refills at once with no slides
+ok   Hud/FinalXPFeed > Final.XPFeed (pure) > words a line "[+N Coins] Kind" around its number (D34): Kill / Headshot / Dominating / Assist
+ok   Hud/FinalXPFeed > Final.XPFeed (pure) > XP10 (2026-10-28): the kill streak's pose: it splats in wide and flat, settles, then dries thin and is gone by 0.62 s
+ok   Hud/FinalXPFeed > Final.XPFeed (binding) > binds only on a Style = "XP" coin feed with an XPFeed (D31, D42), reading the CONTRACT's attributes
+ok   Hud/FinalXPFeed > Final.XPFeed (lines XP1-XP7) > words and icons per kind (D34, D35); each line a clone Line_<n> (HudNewRuntime), the template untouched
+ok   Hud/FinalXPFeed > Final.XPFeed (lines XP1-XP7) > XP3: one splat's lines arrive 0.18 s apart in order (Splat, Headshot, Dominating); XP1: each shows 0.1 s after
+ok   Hud/FinalXPFeed > Final.XPFeed (lines XP1-XP7) > XP5: newest at the bottom slot, older lines step up 35.5 px on the spring (k 900, c 48) without overlapping
+ok   Hud/FinalXPFeed > Final.XPFeed (lines XP1-XP7) > XP1 / D36: the number counts up from 0 in gold, turns white with a x1.18 punch; the words wipe in; one glint
+ok   Hud/FinalXPFeed > Final.XPFeed (lines XP1-XP7) > XP4: the skull stamps; the target spins in + its dot pulses gold; the crown drops + flashes; the badge pops
+ok   Hud/FinalXPFeed > Final.XPFeed (lines XP1-XP7) > XP7: a 5th line pushes the oldest out with a quick fade; never more than 4 staying
+ok   Hud/FinalXPFeed > Final.XPFeed (lines XP1-XP7) > XP6: 3 s after the newest line shows they leave oldest first, 0.08 s apart (fade, rise 10, shrink); a new line keeps them
+ok   Hud/FinalXPFeed > Final.XPFeed (ink, phones, map) > XP2: the blot splats on in your team's ink and dries by 0.6 s, 4 droplets fly; GooFx = false: none
+ok   Hud/FinalXPFeed > Final.XPFeed (ink, phones, map) > XP10 (2026-10-28): a Kill line splats a goo streak in your ink behind it, throws droplets off both ends, dries by 0.62 s; no other line has one; KillStreak = false: none
+ok   Hud/FinalXPFeed > Final.XPFeed (ink, phones, map) > XP9: on phones the newest 2 lines, the feed 98.8 px higher (PhoneLayout off: as on PC); hidden under the big map
+ok   Hud/FinalXPFeed > Final.XPFeed (coins XP8) > CoinOrigin points at the newest line's number (of a kind, or the line it was given until it's gone)
+ok   Hud/FinalXPFeed > Final.XPFeed (coins XP8) > Final.Coins in the XP style: no orange line; the pill and flying coins as today, leaving the origin, timed like the lines
+ok   Hud/FinalXPFeed > Final.XPFeed (coins XP8) > (2026-10-28) Final.Coins without Style = "XP" (absent or "Goo", the old rollback) is the XP style too: no orange line, the coins from the origin, timed like the lines
+ok   Hud/FinalXPFeed > Final.XPFeed (coins XP8) > Final on the template (GameplayHUDNew): XPFeed bound, Coins in the XP style wired to it, no warning, nothing left
+ok   Hud/FinalXPFeed > Final.XPFeed (fades, shades, lifecycle) > bound during the screen's fade: no writes then, the authored looks read once it rests (the fade trap)
+ok   Hud/FinalXPFeed > Final.XPFeed (fades, shades, lifecycle) > the shade (and the glint) lay the words out exactly like them: RichText, whole size, box (the same TextBounds)
+ok   Hud/FinalXPFeed > Final.XPFeed (fades, shades, lifecycle) > Reset clears the lines; Destroy leaves nothing it made (no runtime parts, no goo droplets) and the feed as authored
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > the card template: GunSlots is the Figma box with SlotStyle Cards; three cards with every part, drawn Common / Uncommon / Rare; no number row; anchors 0.5
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > pure helpers: layout, pop, bump, shake, badgeText, titleOf, reveal, paint, Tiers
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > binds only a card row: nil without SlotStyle Cards or without three cards
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W2) the held card springs to 144, the others to 115: the right edge at 545, the bottom at 134, 20 px apart, through a switch
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W2) the held face shows after 0.12 s: the square face fades out, the framed one in from x0.92; the old held card folds back
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (D23) the faces paint from ItemRarity: InkAK Common, InkSniper Epic, InkRPG Legendary, InkShotgun Rare, InkBurstRifle Uncommon
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (user 2026-10-19) each mounted gun lies along the card's diagonal, lit brighter, over one GunShadow (behind, offset, 0.62, its camera following); none on an empty slot
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (user 2026-10-20) the guns of the cards that aren't held are half see-through, their shadows with them; a switch crosses over with the face fade
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (D24) the title is the skin's DisplayName (ItemCatalog.Skins) in capitals, else the gun's name; a new skin flips it in
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (user 2026-10-19) no title inside the cards (Cards.ShowTitles false); GunSlots.ShowTitles = true shows them, false hides them; the text is set either way
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W9) badges show 1 / 2 / 3 on keyboard, flip to the d-pad arrows on gamepad, hide on touch with the row at TouchSlots and the name hidden
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W9, lead 2026-10-19) on touch the box moves left so the cards themselves sit centred on TouchSlots, at its on-screen width
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W6) a press on an empty slot (or while splatted) is refused: shake, red flash, badge flash, error sound; a tap picks its slot
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W4) the reload band fills on the held card while Reloading, the gun dips; at the end the band flashes and the card pops
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W5) a weapon change on a shown card flips it (width |cos|, 0.3 s), swaps at half way, pops x1.08; Reset redraws without a flip
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W5, lead 2026-10-19) a gun change and its skin a frame later flip the card once; the swap shows the new gun in the new skin
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W1 / W7) on the Weapons beat the cards rise 36 px and pop in left to right, badges after them, the name stamps at 0.42 s; a respawn runs at 0.6x without the name
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > (W8) Epic and Legendary faces sheen every 3 s (0.6 s); a Common face never does
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > the name: its text ends 8 px left of Slot1 on the cards' bottom line (x 1461 at 1920 x 1080), in the live name states' look
+ok   Hud/GameplayHUDCards > GameplayHUDNew.Cards (the WeaponSlots gun row) > through GameplayHUDNew on a real Store: Inspect().Slots is the cards', the name states show the held gun, SlotPressed / SlotRefused, a tap, touch, nothing left behind
+ok   Hud/GameplayHUDNew > GameplayHUDNew > the held gun is 110 (a card 144), the others 100 (a card 115; right edge fixed), its name in its tier; numbers / badges sit on top
+ok   Hud/GameplayHUDNew > GameplayHUDNew > (playtest) at 2 fps the slots stay finite and settle; texts dimmed mid-fade come back to their authored look
+ok   Hud/GameplayHUDNew > GameplayHUDNew > 10 s cooldowns from the ServerTime attributes; a press while cooling or on Z (SOON) is refused
+ok   Hud/GameplayHUDNew > GameplayHUDNew > (user) the HP bar is Figma's 1042:600 in the old bar's box: native pills, the fill shrinks with its round end
+ok   Hud/GameplayHUDNew > GameplayHUDNew > leaves nothing behind
+ok   Hud/GameplayHUDNew > GameplayHUDNew > (user) the incoming-damage arc is painted in the shooting enemy's team ink, its gloss stays white
+ok   Hud/GameplayHUDNew > GameplayHUDNew > pure helpers: tiers, slot layout, crop, liquid level, coin text, flag call-outs
+ok   Hud/GameplayHUDNew > GameplayHUDNew.Trythis (pure) > pure helpers: share, lead side, fill spans, clock roll, RichText strokes, the sweep, curves
+ok   Hud/HudCues > MatchHud.motionCue (pure) > the HUD appearing is the intro; right after the respawn's swap it is the re-land
+ok   Hud/HudCues > MatchHud.motionCue (pure) > cues nothing while the HUD stays up or goes away, and nothing without Redesign
+ok   Hud/HudCues > MatchHud.motionCue (pure) > the stage map and the Tab leaderboard never hide the gameplay HUD, so they cue nothing
+ok   Hud/HudCues > MatchHud.motionCue (pure) > a splat hides the HUD; its return under the respawn wipe is the re-land, a menu's return the intro
+ok   Hud/HudCues > the intro under a cover and the respawn's reveal (pure) > an intro waits under a closed cover, starts as it opens, and after the fade with nothing over the screen
+ok   Hud/HudCues > the intro under a cover and the respawn's reveal (pure) > re-lands when the respawn wipe's reveal starts: covered + Hold, or at once when covered long enough
+ok   Hud/HudCues > the intro under a cover and the respawn's reveal (pure) > pops the reticle hard for a head hit or a big hit
+ok   Hud/HudCues > the intro under a cover and the respawn's reveal (pure) > knows the viewer's own grenade leaving the hand
+ok   Hud/HudCues > HudKeycaps (pure) > goes down in Down s, stays while held, springs back over Back s (a little past rest)
+ok   Hud/HudCues > HudKeycaps (pure) > sinks Depth design px in whole screen px, never past its own shadow, which comes up the same
+ok   Hud/HudCues > HudKeycaps (pure) > presses each cap with its action's keys and pad buttons
+ok   Hud/HudCues > HudKeycaps (pure) > finds every cap on the live gameplay screen
+ok   Hud/HudCues > HudKeycaps on detached frames > a held key sinks its cap into its shadow and springs back; the other caps stay
+ok   Hud/HudCues > HudKeycaps on detached frames > a quick tap still shows the whole press; Rest puts every cap back at once
+ok   Hud/HudCues > HudKeycaps on detached frames > touch and reduced motion press nothing; a cap moved at rest is followed; Rebind finds a rebuilt cap
+ok   Hud/HudCues > MatchHud with a Redesign screen (preview source) > the HUD appearing plays the intro, the respawn re-lands it, the map and the leaderboard cue nothing
+ok   Hud/HudCues > MatchHud with a Redesign screen (preview source) > under the deploy's splat wipe the intro waits until the hole opens
+ok   Hud/HudCues > MatchHud with a Redesign screen (preview source) > hits, splats and shots reach the gameplay screen's feedback; nothing without Redesign
+ok   Hud/HudData > Store > keeps typed entries, bumps versions and survives removal for names
+ok   Hud/HudData > Store > colours teams and inks with fallbacks, and reports score gains
+ok   Hud/HudData > Bindings > follows records, the viewer and the match of a source, and its messages, until destroyed
+ok   Hud/HudData > Bindings > validates message shapes
+ok   Hud/HudData > screen policy > shows the HUD and combat text to a deployed player in a running round
+ok   Hud/HudData > screen policy > shows nothing in the lobby, or while a menu hides the HUD
+ok   Hud/HudData > screen policy > falls back to the record's team while no rotation writes Deployed
+ok   Hud/HudData > screen policy > shows the results until LOBBY, then the vote unless closed
+ok   Hud/HudData > screen policy > uses MatchPhase Results for the results screen without a rotation
+ok   Hud/HudData > screen policy > (Chat 43) the round end: the end callout and the judge on the JudgingScreen, then the board
+ok   Hud/HudData > screen policy > (Chat 43) a vote panel closed with X stays closed for that vote, also when an early lock moves EndsAt
+ok   Hud/HudData > (Chat 43) MatchHud vote panel close / reopen (preview source) > X closes the panel and asks for the lobby; the VOTE plate reopens it while the vote runs; a new vote starts open
+ok   Hud/HudData > (2026-10-22, map voting) the new vote's client flow > (D1) a match server keeps only its own vote (Source Match, Voting / Loading) until a match phase is live
+ok   Hud/HudData > (2026-10-22, map voting) the new vote's client flow > (D1) a match server shows MatchVote's Voting / Loading, and the next match's results, show and vote open again
+ok   Hud/HudData > (2026-10-22, map voting) the new vote's client flow > RequestMapVote's payload follows the screen's design: { OptionId } on the new screen, { MapId } on today's
+ok   Hud/HudData > (2026-10-22, map voting) the new vote's client flow > (B11) Notify MapVote lands in the store and on the screen's OnVoteAnswer; ClickVote takes option ids (a MapId: its first option)
+ok   Hud/HudData > (2026-10-22, map voting) the new vote's client flow > (D4) a lobby viewer is not pulled into the round end: no results show, the vote starts closed, the Vote button opens it
+ok   Hud/HudData > (2026-10-22, map voting) the new vote's client flow > (D6) the vote over the show's last shot: the stage holds and keeps stepping, no screen, until the vote leaves
+ok   Hud/HudData > (2026-10-22, map voting) the new vote's client flow > (D6) nothing to hold: a vote mid-show, the switch off, no show, no round end at all — as before
+ok   Hud/HudData > (2026-10-22, map voting) the new vote's client flow > (D6) MatchHud asks RoundEnd to hold while the vote shows and lets go when it leaves
+ok   Hud/HudMotion > HudMotion presence > hides every intro part before its delay (also before the cue) and leaves it at rest once landed
+ok   Hud/HudMotion > HudMotion presence > assembles in the plan's order: the timer first, the kill bar from the middle out, the reticle near the end
+ok   Hud/HudMotion > HudMotion presence > re-lands only the player's own parts after a respawn (the rest stays at rest)
+ok   Hud/HudMotion > HudMotion presence > pours the health bar in after it lands and slides the gun list in from the right
+ok   Hud/HudMotion > HudMotion presence > keeps the HUD busy until IntroLength / RelandLength after the cue; Clear ends it at once
+ok   Hud/HudMotion > HudMotion presence > with reduced motion every part is at rest, full and in place
+ok   Hud/HudMotion > HudMotion reaction curves > stamp: from x1.6 down to x0.96 at the hit, then at rest
+ok   Hud/HudMotion > HudMotion reaction curves > punch: 1 -> x1.12 (or the peak given) -> 1
+ok   Hud/HudMotion > HudMotion reaction curves > press: 0.93 -> 1.06 -> 1 (plan s 0.05 / 0.12 / 0.26 at the kit's speed)
+ok   Hud/HudMotion > HudMotion reaction curves > kick: real time, 1 -> 1 + amount halfway -> 1 at its length
+ok   Hud/HudMotion > HudMotion.Shine (a throwaway ImageLabel) > adds one hidden white copy that sweeps across once, then hides again
+ok   Hud/HudMotion > HudMotion.Shine (a throwaway ImageLabel) > uses a mask picture when given one; reduced motion plays nothing
+ok   Hud/HudOverlays > DamageArcModel > points at the source from the camera's flat heading: ahead 0, right +90, left -90, behind 180
+ok   Hud/HudOverlays > DamageArcModel > one arc per attacker (or splash spot); intensity grows with steady fire and decays
+ok   Hud/HudOverlays > DamageArcModel > fades in, holds longer for stronger hits, stays on screen dimmed, fades out; a new hit refreshes it
+ok   Hud/HudOverlays > DamageArcModel > follows its attacker for Track s after the latest hit; their splat (End) fades it out
+ok   Hud/HudOverlays > DamageArcModel > keeps at most Max arcs: the one closest to fading out makes room
+ok   Hud/HudOverlays > DamageArcs layer > shows one arrow per source on the ring, turned toward it, and fades it away
+ok   Hud/HudOverlays > DamageArcs layer > keeps its layer square and scale-based (the same look at every resolution): Max copies of the arrow at its design size
+ok   Hud/HudOverlays > DamageArcs layer > (2026-10-28) draws nothing without an Indicator, and stays safe to step, inspect and destroy
+ok   Hud/HudOverlays > InkWarningModel > warns LOW INK at 25 % with hysteresis (off again above 32 %), nothing while splatted
+ok   Hud/HudOverlays > InkWarningModel > NO INK when nothing can be fired or reloaded, RELOAD when the magazine is empty but ink remains
+ok   Hud/HudOverlays > InkWarningModel > a reload refused for ink shows NO INK for a moment, then the normal message again
+ok   Hud/HudOverlays > InkWarning label > uses the HUD's text style beside the gauge; RELOAD shows the device's key (none on touch)
+ok   Hud/HudPolish > KillFeats > names chains of splats within the window: Double, Triple, Quad, then Multi Splat
+ok   Hud/HudPolish > KillFeats > ends the chain and the streak when the viewer is splatted; revenge once on that splatter
+ok   Hud/HudPolish > KillFeats > calls a Shutdown on a streak of 3+, the viewer's streaks every 5, and the match's First Splat
+ok   Hud/HudPolish > KillFeats > lists the feats of one splat most important first
+ok   Hud/HudPolish > HudCallouts > shows one feat at a time in the kill banner; a bigger chain takes over the one showing
+ok   Hud/HudPolish > GameplayScreen's polish parts > shows the gun's magazine in the gauge while firing, refills it, hides it 2 s after full (the live template's gauge)
+ok   Hud/HudPolish > GameplayScreen's polish parts > (Classic rollback) keeps the old vertical ink tank: drains, refills with bubbles, hides 2 s after full
+ok   Hud/HudPolish > GameplayScreen's polish parts > shows the gooey border in the enemy's ink while the viewer stands in enemy ink
+ok   Hud/HudPolish > GameplayScreen's polish parts > (2026-10-16) splashes the goo in on the edge facing the shooter, in their ink, stronger for bigger hits
+ok   Hud/HudPolish > GameplayScreen's polish parts > (2026-10-16) drops ink off the border in enemy ink and on hits; reduced motion, the map and InkDrops = false stop it
+ok   Hud/HudPolish > MinimapView on the map card > letterboxes the map at its aspect, or stretches the whole map over the slot with Fill
+ok   Hud/HudPolish > EnemyBars > shows a hurt or aimed-at enemy's health above its head, never a teammate's or a hidden swimmer's
+ok   Hud/HudPolish > EnemyBars > (2026-10-10) shows a hurt teammate's health (2026-10-11: in the player's health colours) until they heal, never behind a wall
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > kicks the reticle on a shot, pops it with a white flash on a hit and a red one on a splat, then rests
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > shows no RELOADING text or reload bar while reloading; the ink gauge shows it
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > lands the enemy-ink border from the edges (x1.3 -> x1), breathes while in the ink, and lets it dry out
+ok   Hud/HudRedesignAim > GameplayScreen redesign: aim area and bottom row (the live GameplayHUDScreen) > hides the scrims under the open stage map
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew countdown > the clock's red ring while it counts; the box stamps on and pulses each second; the number stamps; pale red from 3; it bursts at 0
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew countdown > Countdown.RingTint picks the ring's colour; RingTint = false keeps the old look on the new layout
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew call-out > inkName: the palette's ink name for a team (by palette, its Id or the team's ink)
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew damage arc > NoTint: the pink arc as drawn for every shooter; it pops 0.55 -> 1.08 -> 1 about the ring's centre with a jelly wobble
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew damage arc > RingRadius puts the arc where the frame draws it; JellyPop = false keeps today's pop; without NoTint it is tinted as today
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew damage arc > jelly: 0.55 -> 1.08 at 0.18 s -> 1 at 0.38 s; the wobble dies away
+ok   Hud/HudRedesignCallouts > (2026-10-16) GameplayHUDNew points feed switch > SetPointsFeedEnabled(false): no '+5p' feed for splats / assists, damage numbers stay; PointsFeedOnHudNew = true overrides
+ok   Hud/HudScreens > GameplayScreen > (2026-10-08) centres a pill's killer, gun and victim as one group; long names share the room
+ok   Hud/HudScreens > GameplayScreen > (2026-10-16) on a GameplayHUDNew layout the feed keeps 5 pills for 8 s
+ok   Hud/HudScreens > CombatTextScreen > (Gameplay Polishing) one number per enemy that adds up: white body hits, gold head hits, red on the splat
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-28) Ink look: every hit red (InkHit), one counting number per enemy, ink shards out of the hit: 3 / 4 / 5
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-28) Ink look: the splatted enemy's number holds, shrinks to 60 %, lingers, then fades; Look = Classic: no shards
+ok   Hud/HudScreens > CombatTextScreen > (Gameplay Polishing) the points feed: the splat's coins, its bonus lines and the count-up to the total
+ok   Hud/HudScreens > CombatTextScreen > the points feed shows an assist's coins as '+Np Assisting': on top of a showing splat's rows, else on the kill line
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-08) brings the points feed in like the reference: decoding line, yellow flash, rows one by one
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-08) keeps the points feed clear of the HUD's parts, even with a long name
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) a second splat while the feed shows is a combo: no restart, the newest name, a running total
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) an assist pushes a showing splat's second bonus row out of the list
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) dims the splash while the feed holds; the text stays; a combo brings it back
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) uncovers the splash with a wipe instead of squeezing it
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) leaves bottom row first, then the kill line
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) E1: paints the splash in the victim's ink when OnKill gets one
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) E2: dims the feed while the viewer aims
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) E3: cuts names longer than 16 letters with an ellipsis
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) moves the feed to its TouchPosition in the touch layout, and back
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) with reduced motion a combo sets the number at once and the feed fades out quickly
+ok   Hud/HudScreens > CombatTextScreen > (2026-10-11) PointsFeed's Motion 'Classic' brings back the 2026-10-08 motion: a new splat restarts it
+ok   Hud/HudScreens > StageMapScreen > InkShot: shows the map name, the mode, the X badge per device and the version line
+ok   Hud/HudScreens > StageMapScreen > InkShot: the title stamps in, the X pops, and hovering the X tilts it with an ink rim
+ok   Hud/HudScreens > StageMapScreen > Teleporting (Drafts): shows the map name, the mode and how to use the map on each device
+ok   Hud/HudScreens > StageMapScreen > keeps the title and the bar on screen with a long map name
+ok   Hud/HudScreens > StageMapScreen > still lists the teammates on the Group 311 design (kept in Drafts)
+ok   Hud/HudScreens > ResultsScreen > shows both teams with leavers, the viewer and the MVP, compressed past five rows
+ok   Hud/HudScreens > MapVotingScreen > shows the options with counts and the viewer's vote, sends a vote, then reveals
+ok   Hud/HudText > timer > counts the rotation round down, else the match clock, and shows 0:00 after the end
+ok   Hud/HudText > goal > uses the replicated score limit, else the rotation's mode settings
+ok   Hud/HudText > slots > reads the wave H slot attributes, else the primary weapon and the sub weapon
+ok   Hud/HudText > health and keys > colours health green -> yellow -> red
+ok   Hud/HudText > health and keys > names the keys per device (WAVE_H §4.8 fallbacks for unbound actions, none on touch)
+ok   Hud/HudText > health and keys > (gun inspect) names the Inspect key: V, the d-pad's down on a pad, none on touch
+ok   Hud/HudText > health and keys > (GameplayNew) names the new HUD's keys: B / C / F / X (4) on the keyboard, d-pad down / LB / R3 / Y on a pad
+ok   Hud/HudText > health and keys > (gun inspect) shows no Inspect key on touch, and none anywhere before the action is bound
+ok   Hud/KillBarModel > KillBarModel ranking > orders by kills, then fewer deaths, more assists, the name and the id
+ok   Hud/KillBarModel > KillBarModel ranking > shows at most ten slots and the viewer's own rank inside the top ten
+ok   Hud/KillBarModel > KillBarModel ranking > puts the viewer in slot 10 with the real rank (#16) when outside the top ten
+ok   Hud/KillBarModel > KillBarModel ranking > ranks exactly #10 in slot 10 without the rule, and spectators see the plain top ten
+ok   Hud/KillBarModel > KillBarModel ranking > handles small rosters, a custom slot count and empty lists
+ok   Hud/KillBarModel > KillBarModel ranking > does not change its input and signs equal views equally
+ok   Hud/Leaderboard > LeaderboardScreen.sections (pure) > lists every player by team, the viewer's team first, best first by the round's match score
+ok   Hud/Leaderboard > LeaderboardScreen.sections (pure) > re-ranks on new kills, drops leavers and keeps an empty team's bar
+ok   Hud/Leaderboard > LeaderboardScreen.sections (pure) > counts Capture the Flag captures and lists free-for-all modes as one list without team bars
+ok   Hud/Leaderboard > LeaderboardScreen.layout (pure) > stacks a team bar, its rows, then the next team with the gaps
+ok   Hud/Leaderboard > the live template > is registered: Keys, an Overlay rule above the stage map that frees the cursor
+ok   Hud/Leaderboard > the live template > has the scrolling list with its two templates, every frame anchored at its centre
+ok   Hud/Leaderboard > LeaderboardScreen (binder) > fills every player into the list under the two team bars, highlights the viewer, leaves the quests alone
+ok   Hud/Leaderboard > LeaderboardScreen (binder) > opens scrolled to the viewer when they are below the window
+ok   Hud/Leaderboard > MatchHud > shows the board while Tab is held in a round, also splatted, never over the map or outside a round
+ok   Hud/Leaderboard > MatchHud > binds the screen last and steps the board (preview: SetPreviewBoard)
+ok   Hud/Leaderboard > input > holds the map on M only; Tab is bound to no InputConfig action (MatchHud reads it)
+ok   Hud/Leaderboard > input > shows M on the map card and TAB on the Leaderboard shortcut (no pad key yet)
+ok   Hud/LobbyLeave > LobbyLeave > one press sends RequestLeaveMatch at once (no confirm step), one request at a time
+ok   Hud/LobbyLeave > LobbyLeave > a refusal shows for RefusedHold: In combat for InCombat, Can't now for the rest; a press asks again
+ok   Hud/LobbyLeave > LobbyLeave > never outruns the server's rate limit: no budget left reads Wait a sec and sends nothing
+ok   Hud/LobbyLeave > LobbyLeave > no request outside a running match; answers it did not ask for change nothing; a silent server times out
+ok   Hud/MapVotingScreenV2 > dispatcher > binds the InkShot vote with V2 and anything else with V1
+ok   Hud/MapVotingScreenV2 > buttons > votes each card's option Id, changes the vote, and hops your splat on your own card
+ok   Hud/MapVotingScreenV2 > buttons > sends nothing after the lock: a press plays UiError and the keys stop
+ok   Hud/MapVotingScreenV2 > buttons > votes with the keys 1-3 (4 is no card with three options)
+ok   Hud/MapVotingScreenV2 > buttons > closes only in the lobby: Esc / B / a tap outside (not deployed, not a match server)
+ok   Hud/MapVotingScreenV2 > buttons > starts the gamepad on your vote's card, else the middle card (the first of two)
+ok   Hud/MapVotingScreenV2 > buttons > puts a refused vote back (Notify MapVote Ok = false): your splat returns, UiError
+ok   Hud/MapVotingScreenV2 > lock and reveal > hops the roulette between the tied cards and lands on WinnerOptionId
+ok   Hud/MapVotingScreenV2 > lock and reveal > reveals a clear winner at once and rolls over every card when nobody voted
+ok   Hud/MapVotingScreenV2 > voters > shrinks a crowd (6 at 0.86, 9 at 0.74) and folds 14 into 11 splats and "+3"
+ok   Hud/MapVotingScreenV2 > voters > plays a quiet UiSplatIn for other players' ballots (at most one per 0.15 s)
+ok   Hud/MapVotingScreenV2 > cards > shows each card's map picture (MapPictures), map name, mode tag and REPLAY!; no picture = the card's face
+ok   Hud/MapVotingScreenV2 > cards > re-keys a card an admin pin swaps mid-vote: it lands again, its ballots dry away, the others' voters stay put
+ok   Hud/MapVotingScreenV2 > cards > centres two cards on a narrower panel and shows four at 80 % (Card4 cloned)
+ok   Hud/MapVotingScreenV2 > cards > blurs the world 14 px (8 in the lobby, none on low graphics) and fills the bar from EndsAt
+ok   Hud/MapVotingScreenV2 > idle > drifts each card's picture inside its overscan (never its Size); a hidden picture and low graphics hold still
+ok   Hud/MapVotingScreenV2 > idle > pops each star's sparkle with its twinkle (StarR 0.25 s after StarL), turning 45°; none on low graphics
+ok   Hud/MapVotingScreenV2 > inspect and lifecycle > reports the contract's Inspect fields
+ok   Hud/MapVotingScreenV2 > inspect and lifecycle > Reset then Destroy leaves no runtime instance in the clone
+ok   Hud/MapVotingScreenV2 > inspect and lifecycle > never touches the template, which keeps every anchor at 0.5, 0.5
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > keeps today's card when the card has no MapStyle = Round (the old template)
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > turns round on MapStyle = Round, moves the raster into a nested CanvasGroup, and goes back without it
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > zooms to 36 % of the map's shorter side (56..100 studs), or to the card's MapRadius
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > puts your map point in the middle and every other point where the turned map draws it
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > turns the map so the camera's facing points up, easing with tau 0.12 s the short way round
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > keeps markers, your arrow and the cone upright: only the map's Heading frame turns
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > rides off-circle teammates on the rim at 70 % and leaves enemies beyond the rim out
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > P3: a splatted teammate leaves an X that pops 1.4 -> 1, holds 1.2 s and fades over 0.8 s
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > P3: a teammate back from a respawn pops 0 -> 1.25 -> 1 with a ring in their ink for 0.6 s
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > P4: an enemy that surfaces pings 0 -> 1.3 -> 1 with a ring; one that dives fades out over 0.4 s
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > only places markers after a gap without updates (no stale X or pings), and without ids plays nothing
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > P6: both flags in their ink, a beat every 1.2 s, rim + chevron off the circle, ripples + bump + the taker's ink when taken
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > D11 data: reads the flags from ObjectiveService's flag models and FlagCarry's state
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > MapTurn = false: north-up with you in the middle; the arrow and the cone turn instead
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > hides your arrow and cone while you are splatted and keeps the map where you fell
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > writes nothing while nothing changes, so the MapClip never redraws for nothing
+ok   Hud/MinimapRound > MinimapView round mode (Trythis map) > pure helpers: wrap, rotate (clockwise on screen), rim, pop and bump
+ok   Hud/RespawnGrace > Store > keeps the record's RespawnReadyAt next to RespawnAt
+ok   Hud/RespawnGrace > RespawnFlow > no cover at the countdown's 0: the timer's cover leads the automatic respawn, the grace later
+ok   Hud/RespawnGrace > RespawnFlow > RESPAWN NOW pressed in the grace covers at the press and swaps with the respawn
+ok   Hud/RespawnGrace > StageMapScreen > counts to the ready time, then to the automatic respawn
+ok   Hud/RespawnGrace > Preview > the Death scene counts 5 s down, then the automatic respawn AutoGrace s later
+ok   Hud/RespawnGrace > MatchHud to the death screen > the record's RespawnReadyAt drives the countdown; then Respawn Now and Auto respawn in n
+ok   Hud/ResultsBoard > ResultsBoard > keeps every row of both teams, leavers included and marked
+ok   Hud/ResultsBoard > ResultsBoard > sorts by score, then kills, fewer deaths, assists; the MVP and the viewer are flagged
+ok   Hud/ResultsBoard > ResultsBoard > titles the outcome for the viewer and puts the viewer's team left
+ok   Hud/ResultsBoard > ResultsBoard > gives spectators the winner's name and finds the viewer's team from the results
+ok   Hud/ResultsBoard > ResultsBoard > (Chat 43) a lobby player whose record keeps an old team is a spectator, not a loser
+ok   Hud/ResultsBoard > ResultsBoard > survives missing numbers and a zero-score round
+ok   Hud/ResultsColumns > the results stat columns (Chat 41) > keeps SCORE P | K | A | D apart, the bar under the score and clear of the badges
+ok   Hud/ResultsColumns > the results stat columns (Chat 41) > lays every drawn row out with clear gaps at PC, phone and portrait sizes (leavers and YOU too)
+ok   Hud/ResultsTimeline > ResultsTimeline beats > the reveal hit is the end of the drumroll sample; the board opens after the stamp
+ok   Hud/ResultsTimeline > ResultsTimeline beats > fits the rotation's results time: the full board reads for seconds before the vote
+ok   Hud/ResultsTimeline > ResultsTimeline beats > the judge's beats for JudgeModel are the timeline's
+ok   Hud/ResultsTimeline > cue schedule > drums with the race, the hit on the reveal, the jingle as the board opens
+ok   Hud/ResultsTimeline > cue schedule > a draw has its own jingle; players who were not in the round hear the drums and the hit only
+ok   Hud/ResultsTimeline > cue schedule > without a judge the board opens at once with its jingle and no drums
+ok   Hud/ResultsTimeline > cue schedule > XP ticks over the count after the rows, LevelUp at its end; a late reward moves the count
+ok   Hud/ResultsTimeline > the score race (JudgeModel on the round-end timing) > 50 v 119: both count up together, 50 stops first, 119 lands on the hit at the split
+ok   Hud/ResultsTimeline > the score race (JudgeModel on the round-end timing) > 100 v 87: a close race, the loser stops just before the hit
+ok   Hud/ResultsTimeline > the score race (JudgeModel on the round-end timing) > 0 v 0: the fills grow to half each, the numbers stay 0, the tie is stamped
+ok   Hud/ResultsTimeline > the score race (JudgeModel on the round-end timing) > 5 v 5: both arrive together on the hit
+ok   Hud/ResultsTimeline > the score race (JudgeModel on the round-end timing) > JudgeModel.race: the shares meet at the split, half each for 0 - 0
+ok   Hud/ResultsTimeline > the board > stamps the banner in with the bar, pops the crown, then the rows best first, then XP and LOBBY
+ok   Hud/ResultsTimeline > the board > players who were not in the round get no XP panel (LOBBY still comes)
+ok   Hud/ResultsTimeline > the board > reduced motion: the same beats without slides or pops
+ok   Hud/ResultsTimeline > the end callout > TIME'S UP! for the clock, FINISH! for a limit or sudden death
+ok   Hud/ResultsTimeline > the end callout > pops in with the sting and dims the world; leaves as JUDGING comes
+ok   Hud/RoundEnd > RoundEnd > plays the end callout, JUDGING with the race, the hit with the stamp, then the board, in sync
+ok   Hud/RoundEnd > RoundEnd > hidden mid-drumroll (LOBBY): the drums stop, no later cue; shown again = the settled board
+ok   Hud/RoundEnd > RoundEnd > a hitch skips the cues it jumped over instead of stacking them
+ok   Hud/RoundEnd > RoundEnd > two rounds in a row never share a sequence
+ok   Hud/RoundEnd > RoundEnd > a player who was not in the round: drums and the hit, no jingle, '<TEAM> WINS!', no XP panel
+ok   Hud/RoundEnd > RoundEnd > without a JudgingScreen the board opens at once with the jingle and no drums
+ok   Hud/RoundEnd > RoundEnd > a previous round's reward never shows; this round's counts up
+ok   Hud/SplattedScreen > SplattedScreen timeline > floods in, holds, then recedes into the frame (INKWAVE _simFlood)
+ok   Hud/SplattedScreen > SplattedScreen timeline > (Chat 40) greys RESPAWN NOW out with the countdown, then turns it green
+ok   Hud/SplattedScreen > SplattedScreen timeline > (2026-10-06) words the Deathscreen label under the countdown: Respawn, Respawn Now, Respawning...
+ok   Hud/SplattedScreen > SplattedScreen timeline > (2026-10-11) RESPAWN NOW turns ready when the 5 s countdown ends; the automatic respawn is 5 s later
+ok   Hud/SplattedScreen > SplattedScreen timeline > (2026-10-11) the ready time: ReadyAt, else RespawnAt (no grace); never after the automatic respawn
+ok   Hud/SplattedScreen > SplattedScreen timeline > (2026-10-11) words the auto respawn line: only while ready, counting down to the automatic respawn
+ok   Hud/SplattedScreen > SplattedScreen timeline > (2026-10-07) the Deathscreen goo: covered, pops open, overshoots, settles, then creeps in until the respawn
+ok   Hud/SplattedScreen > SplattedScreen timeline > (2026-10-09) the Splat motion: the hit covers, the border slams in from the edges, at rest without overshoot
+ok   Hud/SplattedScreen > SplattedScreen timeline > (2026-10-09) a drip drips for real: stretches, its drop lets go and falls, a new drop swells, again
+ok   Hud/SplattedScreen > SplattedScreen timeline > drips grow at a steady speed up to their stretch limit
+ok   Hud/SplattedScreen > SplattedScreen timeline > (2026-10-11) arms RESPAWN NOW at the countdown's 0 and drops it when the automatic respawn is about to come
+ok   Hud/SplattedScreen > SplattedScreen timeline > names the killer, their weapon and its pictogram
+ok   Hud/SplattedScreen > SplattedScreen template > the Deathscreen template (Figma DeathScreen, parked since 2026-10-17) has every part the screen drives
+ok   Hud/SplattedScreen > SplattedScreen template > drives the given screen in place: no copies of its own, the screen stays on Destroy
+ok   Hud/SplattedScreen > SplattedScreen template > (2026-10-09) the border's drips drip in the killer's ink: drops let go and fall (highlights stay white)
+ok   Hud/SplattedScreen > SplattedScreen template > works without the template: no splatted screen, no errors
+ok   Hud/SplattedScreen > SplattedScreen splat > (2026-10-09) the killer's ink hits the screen, the border slams in, and the card is painted with it
+ok   Hud/SplattedScreen > SplattedScreen splat > (2026-10-12) plays in full with Roblox's Reduce Motion on (FullMotion); FullMotion = false honours it
+ok   Hud/SplattedScreen > SplattedScreen splat > (2026-10-09) MotionStyle = Goo brings back the goo: covered at once, the hole opens, the frame creeps
+ok   Hud/SplattedScreen > SplattedScreen splat > shows the person icon when the killer has no avatar (the sea, enemy ink)
+ok   Hud/SplattedScreen > SplattedScreen splat > counts the respawn down on the server clock
+ok   Hud/SplattedScreen > SplattedScreen splat > (Chat 40) hides at once under the respawn splatter's cover (no fade lingering behind it)
+ok   Hud/SplattedScreen > SplattedScreen splat > a splat after the respawn starts a new splatted screen in the new killer's ink
+ok   Hud/SplattedScreen > SplattedScreen RESPAWN NOW > (2026-10-11) dims Respawn while the countdown runs, then a green Respawn Now; one request per press
+ok   Hud/SplattedScreen > SplattedScreen RESPAWN NOW > (Chat 40) takes no press while the respawn transition is under way
+ok   Hud/SplattedScreen > SplattedScreen RESPAWN NOW > offers nothing without a respawn timer, and sends nothing without a request hook
+ok   Hud/SplattedScreen > SplattedScreen RESPAWN NOW > (2026-10-11) shows Auto respawn in n under the label during the grace, in the card, hidden otherwise
+ok   Hud/SplattedScreen > SplattedScreen RESPAWN NOW > frees the cursor only while the button is up
+ok   Hud/SplattedScreen > SplattedScreen RESPAWN NOW > shows the device's keys: the Jump key on the countdown once usable, the map key on the hint
+ok   Hud/SplattedScreen > SplattedScreen entrance > (2026-10-09) lands the card part by part: splat, name, tag, droplet, wells, label, hint; still once in
+ok   Hud/SplattedScreen > SplattedScreen entrance > (MotionStyle Goo) the 2026-10-08 jelly entrance and idle still play
+ok   Hud/SplattedScreen > SplattedScreen entrance > plays it on the template: parts land after the hit, all home and opaque once in, still after
+ok   Hud/SplattedScreen > SplattedScreen rollback > still drives the parked Group 310 screen: ink, drips, countdown badge and RESPAWN NOW button
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 pure rules > the corner number counts to the ready time (white), then the automatic spawn (lime), never GO
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 pure rules > names the weapon under the killer for every kind of splat
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 pure rules > picks the gun picture: guns, the grenade, specials; nothing for the sea, no killer or no picture
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 pure rules > turns the killer's record into a health fraction
+ok   Hud/SplattedScreenV2 > SplattedScreen dispatcher > (2026-10-21) binds V2 for DeathScreenFinal (Final mode), the jelly card and the Figma face; V1 for the old card and Group 310
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 template > (2026-10-21) DeathScreenFinal: the switches, the border's 252 wave strips, the centred card, SPAWN + LOBBY, no picture or HP bar, centre anchors
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 template > (2026-10-18; the rollback since 2026-10-21) the jelly card keeps every part its Jelly mode drives, no hint / countdown well / label, centre anchors
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: today's motion on the new card (the ink hit, the slam, the paint on the strips, the drips, the card landing home), no picture or HP bar
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: SPAWN fills with lime while it waits (0 at the splat, 1 at the ready time) from the face's left edge, then lime, the punch, the lime count, one request per press
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: the key lines under the words: [SPACE] (or the rebound / pad key) for SPAWN, [L] / [Y] for LOBBY, none on touch
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: LOBBY waits out the combat lock dimmed (Locked), lights up at LobbyLockUntil; no lock, or one before the splat, lands lit
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: a LOBBY press during the lock is refused: false, a shake, IN COMBAT in red for 2 s, nothing sent
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: a LOBBY press once lit sends one RequestLeave, reads LEAVING..., and SPAWN dries away
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: a host that turns the leave down (RequestLeave false) or has no RequestLeave: refused with Can't now, SPAWN stays
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: SetLeave shows MatchHud's row on LOBBY: busy reads LEAVING..., refused shows the reason in red, Idle / nothing is the normal look
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: a SPAWN press takes LOBBY away (Gone); so does the timer's cover; LOBBY does nothing then
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: LobbyAllowed = false hides LOBBY (no way out from here); the next death shows it again
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: the border ripples from 0.62 s (strip sizes change between frames); still with BorderWave = false (the tiles back), the Goo style or Reduce Motion
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) Final: the splat wiggles like jelly from 1.64 s (x and y in opposite phase), its texts stay still; SplatWiggle = false keeps it still
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-21) the new calls do nothing on the jelly card and the Figma face (no LOBBY there)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > SPAWN waits in grey with the number, turns lime with the key cap and the lime count, one request per press (the jelly card)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-18) SPAWN is the lobby's button: grey until ready, then lime; breathes and shines; hovered it grows, turns yellow and drips; a press squishes it (the jelly card)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > (2026-10-18) the parked Figma face (Drafts.SplattedScreen_InkShotFigmaSpawn) still binds: its gradient goes grey to lime
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > says SPAWNING... and takes no press once the respawn transition runs (CanRespawn false)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > keeps today's motion: the ink hit, the border slam, the paint, the drips, the card landing (the jelly card)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > follows the killer's health live: it fills, drains behind a ghost, turns red when low, empties with the X (the jelly card)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > shows the right picture and words for a grenade, a special, a skin, the sea and no killer (DeathScreenFinal)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > Update keeps the gun (and the HP bar); Hide(true) hides at once; Destroy leaves no runtime part (DeathScreenFinal)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > shows the right picture and words for a grenade, a special, a skin, the sea and no killer (the jelly card)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > Update keeps the gun (and the HP bar); Hide(true) hides at once; Destroy leaves no runtime part (the jelly card)
+ok   Hud/SplattedScreenV2 > SplattedScreenV2 screen > plays in full with Roblox's Reduce Motion on (FullMotion) -- the wave too -- and the Goo style still binds
+ok   Hud/StripFeed > StripFeed (pure) > places rows at the Figma spots: right edge 1889.7, tops 217 + 38.4 a slot (+ the LeadInset), 33.6 tall
+ok   Hud/StripFeed > StripFeed (pure) > measures names in Barlow ExtraBold Italic (FredokaOne as the fallback) and sizes the gun by its model
+ok   Hud/StripFeed > StripFeed (pure) > K1 curves: the wipe, the slides, the splat's pop with its -40 deg turn, the stamp and the exit
+ok   Hud/StripFeed > StripFeed (pure) > keeps the strip's colours put along it while it wipes in (gradient windows), and the shine a soft band
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > builds its rows in code: newest on top at y 217, 38.4 apart, right edge 1889.7; 5 rows, each for 8 s
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > K1 / K2: wipes in from the right edge, slides the killer and gun, pops the splat, stamps the victim; old rows step down
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > D12: the viewer's splat is a gold strip (dark names, a gold glow), the viewer splatted a red one; both pop x1.08
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > D7: the rows follow KillFeed's LeadInset down 52 px on a spring (no overshoot) and back up
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > D15: event rows (a special ready, a flag banner) in the dark strip, worded; the same event again adds none
+ok   Hud/StripFeed > GameplayScreen with a strip KillFeed > (user 2026-10-19) new feeds write the names in FredokaOne, the HUD's font, and measure them in it; Barlow still works when set
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F1/F2, D1/D4) pure: left edge 41, the newest row's top 933.2 and bottom 961.5 (over the HP bar), the older rows 32.8 up; the Figma lengths x0.92
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (D3) the strips as drawn: dark #08080b at 88 % (no clear end), gold #ffe36b -> #ffb31a, red #ff5d67 -> #d41f35; the » cyan / dark / white; the shine band
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F2/F3, D1/D2/D4/D5) rows at x 41 over the HP bar, the newest at the bottom (y 933.2), the older ones up 32.8; FredokaOne; no gun; 5 rows for 8 s, leaving to the left
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F1/F2) a new row wipes in from its left edge (a clip), the attacker slides in from the left, the » pops 0 -> 1.3 -> 1, the victim stamps, one shine; the older rows step up
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F4, D3/D5) gold strip for the viewer's splat (dark names and »), red for the viewer splatted (white), dark with team-ink names and a cyan » else, the viewer's own name yellow; the pops hold the left edge
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (F2) a sixth row pushes the oldest out: it rises one slot past the top as it slides left and fades
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > LeadInset does not move the bottom-left rows
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > (D29) on touch the rows ride KillFeed to its TouchPosition (LeftFrame): top right under the tag counter; back on PC
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > without FeedAnchor (or with another value) the strip feed is today's top-right one: no clip, no », right edge 1889.7
+ok   Hud/StripFeed > StripFeed bottom left (KillFeed FeedAnchor = BottomLeft, the FinalGameplayHUD) > the Final template (when it exists) binds a bottom-left strip feed over its HP bar, with a touch place top right
+ok   Hud/StripFeed > GameplayScreen hooks for the Trythis parts > OnRefused reaches the crosshair rig's Refused once per moment; a rig without it is left alone
+ok   Hud/StripFeed > GameplayScreen hooks for the Trythis parts > MapStyle = Round: no pose parts or shine on the map card (GameplayHUDNew moves it); Design = Trythis: no KeyBar pose
+ok   Hud/StripFeed > MatchHud hooks for the Trythis parts > specialEdges: a teammate's SpecialReady turning true, once; never the viewer, an enemy or a first sight
+ok   Hud/StripFeed > MatchHud hooks for the Trythis parts > event rows reach the strip feed; NO INK / RELOAD shakes the rig; Lobby / SubWeapon actions; the Lobby row's state
+ok   Hud/VoteModel > VoteModel > lists the options with counts, names and the leaders
+ok   Hud/VoteModel > VoteModel > marks the viewer's vote: the server's, or the one just sent until the server answers
+ok   Hud/VoteModel > VoteModel > locks at zero and reveals the winner (pending votes no longer count)
+ok   Hud/VoteModel > VoteModel > ignores bad options, keeps at most six and needs a vote
+ok   Hud/VoteModel > VoteModel mode options > reads option Ids, mode tags and REPLAY!, and the viewer's vote by id (a MapId still resolves)
+ok   Hud/VoteModel > VoteModel mode options > locks at zero and reveals WinnerOptionId (else WinnerMapId); only an open, other card takes a vote
+ok   Hud/VoteModel > VoteModel mode options > names the card's mode: CTF / TDM / FFA, else the catalogue's short name or the id's capitals
+ok   Hud/VoteModel > VoteModel mode options > starts the gamepad on the viewer's card, else the middle one
+ok   Hud/VoteModel > VoteModel mode options > hops the roulette 0.07 -> 0.26 s apart (x1.22) for 1.15 s and lands on the server's pick
+ok   Hud/VoteModel > VoteModel mode options > fills the timer bar from EndsAt (0 at the start, 1 at the lock)
+ok   Hud/VoteModel > VoteModel mode options > finds the card's map picture: the mode's, else the map's, else none (the template's stays)
+ok   Hud/VoterField > VoterField > keeps every splat in its card's top two-thirds, off the mode tag, pushed apart
+ok   Hud/VoterField > VoterField > wanders slowly: at most 10 px/s across and 6 px/s up and down
+ok   Hud/VoterField > VoterField > lands a ballot on the free spot farthest from the others (an empty card: near the middle)
+ok   Hud/VoterField > VoterField > flies a changed ballot to its new card on a 70 px arc in 0.42 s (B4)
+ok   Hud/VoterField > VoterField > dries a leaver away: it stays 0.5 s (still pushing), then goes
+ok   Hud/VoterField > VoterField > shrinks a crowd (5 full, 6-8 at 0.86, 9-12 at 0.74) and folds the rest into "+N"; the viewer keeps a splat
+ok   Hud/VoterField > VoterField > places a late join's voters at rest without events, and Settle spreads them
+ok   Hud/VoterField > VoterField > gives the same field for the same seed, and hops the viewer's splat (B3b)
+ok   Hud/VoterIcons > VoterIcons > places every icon fully inside the card and never over the map name or the count
+ok   Hud/VoterIcons > VoterIcons > spreads the icons out (keeps the best of a few tries) and stays inside even when crowded
+ok   Hud/VoterIcons > VoterIcons > re-rolls the viewer's icon at most once per cooldown
+ok   Hud/VoterIcons > VoteModel voters > reads Voters (order kept, no duplicates, junk dropped) and moves the viewer's icon at once
+ok   Hud/VoterIcons > MapVotingScreen voter icons > puts each voter's icon on their card off the name / count, moves the viewer's, re-rolls on re-click

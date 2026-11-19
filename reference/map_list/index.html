@@ -1,0 +1,329 @@
+<title>INKSHOT Maps</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a field guide. One band per map: the big overview shot on the left, the player's-eye shot and the facts on the right. Grouped by where the map plays. */
+:root {
+  --bg: #eef2f8;          /* the arena floor's pale blue-grey */
+  --surface: #ffffff;
+  --fg: #16203a;          /* deck navy */
+  --muted: #56617d;
+  --line: #d3dbe8;
+  --ink: #5b7d00;         /* lobby lime, darkened to read on light */
+  --ink-fill: #b2f02c;    /* lobby lime, as the game draws it */
+  --ink-on: #16203a;
+  --chip: #e2e8f2;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1628; --surface: #172139; --fg: #e8edf7; --muted: #9aa6c2; --line: #2a3755;
+    --ink: #b2f02c; --ink-fill: #b2f02c; --ink-on: #16203a; --chip: #223050; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1628; --surface: #172139; --fg: #e8edf7; --muted: #9aa6c2; --line: #2a3755;
+  --ink: #b2f02c; --ink-fill: #b2f02c; --ink-on: #16203a; --chip: #223050; color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+  display: grid;
+  gap: 48px;
+}
+
+header { display: grid; gap: 10px; }
+h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 1;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 .splat {
+  display: inline-block;
+  background: var(--ink-fill);
+  color: var(--ink-on);
+  padding: 0.05em 0.28em 0.1em;
+  border-radius: 0.42em 0.3em 0.48em 0.26em;
+  transform: rotate(-2deg);
+}
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.toc a {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--fg);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 14px;
+}
+.toc a:hover { border-color: var(--ink); }
+.toc a:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.group { display: grid; gap: 22px; }
+.group-head { display: grid; gap: 4px; border-bottom: 2px solid var(--line); padding-bottom: 10px; }
+.group-head h2 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  margin: 0;
+}
+.group-head p { margin: 0; color: var(--muted); max-width: 70ch; }
+
+.map {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  scroll-margin-top: 16px;
+}
+.shot { margin: 0; display: grid; gap: 6px; }
+.shot img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 9px;
+  background: var(--chip);
+}
+.shot figcaption { font-size: 0.8rem; color: var(--muted); }
+.side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.name { display: grid; gap: 2px; }
+.name h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.6rem;
+  line-height: 1.1;
+  margin: 0;
+  text-wrap: balance;
+}
+.id { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
+.modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.mode {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--chip);
+  color: var(--fg);
+  border-radius: 6px;
+  padding: 3px 9px;
+}
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.93rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.blurb { margin: 0; font-size: 0.95rem; }
+.yes { color: var(--ink); font-weight: 700; }
+
+footer { color: var(--muted); font-size: 0.85rem; display: grid; gap: 6px; border-top: 2px solid var(--line); padding-top: 14px; }
+footer p { margin: 0; max-width: 80ch; }
+code { font-family: var(--mono); font-size: 0.85em; }
+
+@media (max-width: 760px) {
+  .map { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><span class="splat">INKSHOT</span> Maps</h1>
+    <p class="lede">Every map you can play in the WIP place today: 6 maps. Each one has an overview from above and a view from a team's spawn pad, captured fresh in Roblox Studio on 7 Nov 2026.</p>
+    <nav class="toc" aria-label="Maps">
+      <a href="#tidewater">Tidewater Plaza</a>
+      <a href="#testing">Testing Map</a>
+      <a href="#s1">Starter Arena 1v1</a>
+      <a href="#s2">Starter Arena 2v2</a>
+      <a href="#s3">Starter Arena 3v3</a>
+      <a href="#s4">Starter Arena 4v4</a>
+    </nav>
+  </header>
+
+  <section class="group" aria-labelledby="g-rotation">
+    <div class="group-head">
+      <h2 id="g-rotation">Match rotation and map vote</h2>
+      <p>The two maps the lobby rotation, quick play and the after-match vote pick from. Both host Team Deathmatch and Capture the Flag. Free-for-all plays on Testing Map only.</p>
+    </div>
+
+    <article class="map" id="tidewater">
+      <figure class="shot">
+        <img src="img/tidewater_overview.jpg" width="1280" height="800" alt="Tidewater Plaza from above: a pale concrete pier deck surrounded by sea, with a spawn platform at each end, a raised tower in the middle, two palm planters, lilac platforms, crates and street lamps along the edges.">
+        <figcaption>Overview, from above Alpha's corner</figcaption>
+      </figure>
+      <div class="side">
+        <div class="name">
+          <h3>Tidewater Plaza</h3>
+          <span class="id">TidewaterPlaza</span>
+        </div>
+        <div class="modes"><span class="mode">TDM</span><span class="mode">CTF</span></div>
+        <p class="blurb">A pier deck out at sea. Each team spawns on a raised platform at one end; the middle has a tower with ramps, palm planters, kiosks and crates. Fall off the edge and the sea splats you.</p>
+        <dl class="facts">
+          <dt>Teams</dt><dd>5 v 5, bots fill empty seats</dd>
+          <dt>Pad to pad</dt><dd>314 studs</dd>
+          <dt>Also</dt><dd>The boot map (first round on a new server)</dd>
+          <dt>Vote card picture</dt><dd><span class="yes">Yes</span></dd>
+        </dl>
+        <figure class="shot">
+          <img src="img/tidewater_ground.jpg" width="960" height="540" alt="Tidewater Plaza from Alpha's spawn pad, looking down the deck toward the tower, with a palm planter and crates in front.">
+          <figcaption>From Alpha's spawn pad</figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <article class="map" id="testing">
+      <figure class="shot">
+        <img src="img/testingmap_overview.jpg" width="1280" height="800" alt="Testing Map from above: a long walled arena of blue tiles with lime-green trim, a big yellow cylinder tower on a central raised deck, arched wall frames, ramps and cyan jump pads.">
+        <figcaption>Overview, the whole arena</figcaption>
+      </figure>
+      <div class="side">
+        <div class="name">
+          <h3>Testing Map</h3>
+          <span class="id">TestingMap</span>
+        </div>
+        <div class="modes"><span class="mode">TDM</span><span class="mode">CTF</span><span class="mode">FFA</span></div>
+        <p class="blurb">Your own map: blue tiles with lime trim, a yellow tower on a raised centre deck, arched walls, side yards and cyan jump pads that launch you 40 studs. Two spawn pads per team.</p>
+        <dl class="facts">
+          <dt>Teams</dt><dd>10 v 10, the biggest rounds in the game</dd>
+          <dt>Pad to pad</dt><dd>431 studs</dd>
+          <dt>In FFA</dt><dd>The only FFA map: 24 random spawn points, no base walls, a 3 s force field on every spawn</dd>
+          <dt>Vote card picture</dt><dd><span class="yes">Yes</span></dd>
+        </dl>
+        <figure class="shot">
+          <img src="img/testingmap_ground.jpg" width="960" height="540" alt="A closer view of the Testing Map centre: the yellow tower, lime-trimmed walls and a cyan jump pad on the blue tile floor.">
+          <figcaption>The centre: the tower and a jump pad</figcaption>
+        </figure>
+      </div>
+    </article>
+  </section>
+
+  <section class="group" aria-labelledby="g-duels">
+    <div class="group-head">
+      <h2 id="g-duels">Duels</h2>
+      <p>One starter arena per Duels queue on the Gamemodes screen. They host Duel only and are never in the map vote: a Duel is one match, then everyone goes back to the lobby. All four share one kit (a checkered floor, a middle platform with a pillar and ramp, crates, cover walls, raised side platforms) and grow with the team size.</p>
+    </div>
+
+    <article class="map" id="s1">
+      <figure class="shot">
+        <img src="img/starter1v1_overview.jpg" width="1280" height="800" alt="Starter Arena 1v1 from above: a small walled arena with a checkered blue floor, a spawn deck at each end, a white middle platform with a ramp, crates and short cover walls.">
+        <figcaption>Overview</figcaption>
+      </figure>
+      <div class="side">
+        <div class="name">
+          <h3>Starter Arena 1v1</h3>
+          <span class="id">Starter1v1</span>
+        </div>
+        <div class="modes"><span class="mode">Duel</span></div>
+        <p class="blurb">The smallest arena, so the two fighters meet in about 2 seconds of running. The pillar on the middle platform breaks the deck-to-deck sight line.</p>
+        <dl class="facts">
+          <dt>Players</dt><dd>1 v 1</dd>
+          <dt>Pad to pad</dt><dd>104 studs</dd>
+          <dt>Queue</dt><dd>Duels 1v1</dd>
+        </dl>
+        <figure class="shot">
+          <img src="img/starter1v1_ground.jpg" width="960" height="540" alt="Starter Arena 1v1 from a spawn deck, looking at the middle platform's ramp and pillar with crates on both sides.">
+          <figcaption>From a spawn deck</figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <article class="map" id="s2">
+      <figure class="shot">
+        <img src="img/starter2v2_overview.jpg" width="1280" height="800" alt="Starter Arena 2v2 from above: the same kit as 1v1 on a larger checkered floor, with more crates and a raised lilac side platform on each flank.">
+        <figcaption>Overview</figcaption>
+      </figure>
+      <div class="side">
+        <div class="name">
+          <h3>Starter Arena 2v2</h3>
+          <span class="id">Starter2v2</span>
+        </div>
+        <div class="modes"><span class="mode">Duel</span></div>
+        <p class="blurb">A bigger middle platform, two gate crates in front of each deck and a raised side platform on each flank.</p>
+        <dl class="facts">
+          <dt>Players</dt><dd>2 v 2</dd>
+          <dt>Pad to pad</dt><dd>136 studs</dd>
+          <dt>Queue</dt><dd>Duels 2v2</dd>
+        </dl>
+        <figure class="shot">
+          <img src="img/starter2v2_ground.jpg" width="960" height="540" alt="Starter Arena 2v2 from a spawn deck, looking down the checkered floor at the middle platform.">
+          <figcaption>From a spawn deck</figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <article class="map" id="s3">
+      <figure class="shot">
+        <img src="img/starter3v3_overview.jpg" width="1280" height="800" alt="Starter Arena 3v3 from above: a wider walled arena with spawn pads marked by target circles at each end, a middle platform, cover walls and scattered crates.">
+        <figcaption>Overview</figcaption>
+      </figure>
+      <div class="side">
+        <div class="name">
+          <h3>Starter Arena 3v3</h3>
+          <span class="id">Starter3v3</span>
+        </div>
+        <div class="modes"><span class="mode">Duel</span></div>
+        <p class="blurb">A taller middle platform (8 studs up) and more cover on both flanks for three players a side.</p>
+        <dl class="facts">
+          <dt>Players</dt><dd>3 v 3</dd>
+          <dt>Pad to pad</dt><dd>168 studs</dd>
+          <dt>Queue</dt><dd>Duels 3v3</dd>
+        </dl>
+        <figure class="shot">
+          <img src="img/starter3v3_ground.jpg" width="960" height="540" alt="Starter Arena 3v3 from a spawn deck, with cover walls and crates on both sides of the middle platform.">
+          <figcaption>From a spawn deck</figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <article class="map" id="s4">
+      <figure class="shot">
+        <img src="img/starter4v4_overview.jpg" width="1280" height="801" alt="Starter Arena 4v4 from above: the largest starter arena, with tall divider walls splitting it into three lanes around the middle platform.">
+        <figcaption>Overview</figcaption>
+      </figure>
+      <div class="side">
+        <div class="name">
+          <h3>Starter Arena 4v4</h3>
+          <span class="id">Starter4v4</span>
+        </div>
+        <div class="modes"><span class="mode">Duel</span></div>
+        <p class="blurb">The largest starter arena. Tall divider walls you can climb split it into a west lane, a middle lane and an east lane, with wide gaps around the centre.</p>
+        <dl class="facts">
+          <dt>Players</dt><dd>4 v 4</dd>
+          <dt>Pad to pad</dt><dd>200 studs</dd>
+          <dt>Queue</dt><dd>Duels 4v4</dd>
+        </dl>
+        <figure class="shot">
+          <img src="img/starter4v4_ground.jpg" width="960" height="540" alt="Starter Arena 4v4 from a spawn deck, with divider walls on the left and right and the middle platform ahead.">
+          <figcaption>From a spawn deck</figcaption>
+        </figure>
+      </div>
+    </article>
+  </section>
+
+  <footer>
+    <p>Not listed: Spec Arena, the arena the automated tests build for their own runs. Players never see it.</p>
+    <p>Pictures were taken in Edit mode from copies of each map in <code>ServerStorage.Maps</code>, with bot nodes, kill volumes and showcase markers left out.</p>
+  </footer>
+</div>

@@ -1,0 +1,404 @@
+<title>TASKS Screen Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column led by the videos, in the TASKS frame's world: a band in the frame's banner blue with its
+   diagonal light stripes, the panel grey for code and dark rows, the frame's yellow (the selected outline) for "★ recommended"
+   and green (SKIP TASK / CLAIM) for "live". Display Luckiest Guy (your frame's face since 11-18), body Nunito Sans, numbers JetBrains Mono. */
+:root {
+  --bg: #f3f6fa; --surface: #ffffff; --row: #eaf0f6; --line: #d6dee8; --fg: #121820; --fg2: #46505e; --fg3: #6f7987;
+  --band: #2396ee; --band-2: #35b1fa; --band-fg: #ffffff; --band-ink: #134b7c;
+  --yellow: #f8d019; --rec-ink: #7a5a00; --rec-bg: #fff4c7; --live-ink: #17752b; --live-bg: #def7e3;
+  --new-ink: #8a5300; --new-bg: #ffe9cc; --sys-ink: #8a1d90; --sys-bg: #f7e3f8; --link: #1a6fc4;
+  --code-bg: #2a2a2e; --code-fg: #eef0f4;
+  --shadow: 0 1px 2px rgba(18, 24, 32, .06), 0 8px 22px rgba(18, 24, 32, .09);
+  --display: "Luckiest Guy", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121417; --surface: #1d2025; --row: #25292f; --line: #343941; --fg: #eef1f5; --fg2: #c0c6cf; --fg3: #959da8;
+  --band: #135d97; --band-2: #1e7fc4; --band-fg: #ffffff; --band-ink: #0b2e4d;
+  --yellow: #f8d019; --rec-ink: #ffe27a; --rec-bg: #3a3110; --live-ink: #7ce58f; --live-bg: #16331d;
+  --new-ink: #ffc27a; --new-bg: #3a2810; --sys-ink: #e59af0; --sys-bg: #2f1433; --link: #7fc2ff;
+  --code-bg: #0f1012; --code-fg: #eef0f4;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .34); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121417; --surface: #1d2025; --row: #25292f; --line: #343941; --fg: #eef1f5; --fg2: #c0c6cf; --fg3: #959da8;
+  --band: #135d97; --band-2: #1e7fc4; --band-fg: #ffffff; --band-ink: #0b2e4d;
+  --yellow: #f8d019; --rec-ink: #ffe27a; --rec-bg: #3a3110; --live-ink: #7ce58f; --live-bg: #16331d;
+  --new-ink: #ffc27a; --new-bg: #3a2810; --sys-ink: #e59af0; --sys-bg: #2f1433; --link: #7fc2ff;
+  --code-bg: #0f1012; --code-fg: #eef0f4;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .34); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 80px; }
+.band { color: var(--band-fg);
+  background: repeating-linear-gradient(-67deg, rgba(255,255,255,0) 0 92px, rgba(255,255,255,.13) 92px 124px), linear-gradient(180deg, var(--band-2), var(--band)); }
+.band .wrap { padding-block: 40px 34px; }
+.chip { display: inline-block; font: 400 15px/1 var(--display); letter-spacing: .04em; background: var(--yellow); color: #2a2100; border-radius: 4px; padding: 6px 9px 4px;
+  box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.eyebrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 700 13px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; }
+h1 { font: 400 clamp(34px, 6vw, 60px)/1.04 var(--display); letter-spacing: .01em; margin: 16px 0 12px; text-wrap: balance;
+  text-shadow: 0 3px 0 var(--band-ink), 2px 0 0 var(--band-ink), -2px 0 0 var(--band-ink), 0 -2px 0 var(--band-ink), 0 2px 0 var(--band-ink); }
+.lede { max-width: 72ch; font-size: 18px; margin: 0 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fact { background: rgba(10, 30, 50, .28); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font: 400 21px var(--display); margin-right: 6px; color: var(--yellow); }
+.note { margin-top: 22px; background: rgba(10, 30, 50, .3); border-left: 4px solid var(--yellow); border-radius: 10px; padding: 14px 16px; max-width: 86ch; font-size: 15px; }
+.note p { margin: 0 0 7px; max-width: none; } .note p:last-child { margin-bottom: 0; }
+.note code { background: rgba(255,255,255,.16); color: inherit; padding: 1px 5px; border-radius: 4px; }
+.band a { color: #fff; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 18px; font-size: 14px; font-weight: 700; }
+nav.toc a { color: var(--band-fg); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.45); }
+section { margin-top: 56px; scroll-margin-top: 16px; }
+h2 { font: 400 30px/1.15 var(--display); letter-spacing: .01em; margin: 0 0 8px; text-wrap: balance; }
+h3 { font: 800 19px/1.3 var(--body); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 74ch; margin: 0 0 18px; }
+p, li { max-width: 80ch; }
+code { font-family: var(--mono); font-size: .86em; background: var(--row); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--link); }
+.star { color: var(--rec-ink); font-weight: 800; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vcard { margin: 0; background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
+.vcard figcaption { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 8px; }
+.hero-video { margin-top: 18px; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.gallery { display: grid; gap: 18px; margin-top: 16px; }
+.gallery.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gallery figure { margin: 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
+.gallery img { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.gallery figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.wideimg { margin: 14px 0 0; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+.wideimg img { display: block; width: 100%; max-width: 100%; }
+.wideimg figcaption { padding: 10px 14px 12px; font-size: 14.5px; color: var(--fg2); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 13px; border-bottom: 1px solid var(--line); }
+th { font: 800 11.5px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tr.grp td { border-top: 2px solid var(--line); }
+td.id { font: 700 13px var(--mono); white-space: nowrap; color: var(--fg2); }
+td.tw { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+td.rec { background: var(--rec-bg); }
+.pill { display: inline-block; font: 800 11px/1 var(--body); letter-spacing: .04em; padding: 4px 7px; border-radius: 999px; white-space: nowrap; background: var(--row); color: var(--fg2); }
+.pill.ok { background: var(--live-bg); color: var(--live-ink); } .pill.new { background: var(--new-bg); color: var(--new-ink); } .pill.sys { background: var(--sys-bg); color: var(--sys-ink); }
+.code { overflow-x: auto; background: var(--code-bg); color: var(--code-fg); border-radius: 12px; margin: 14px 0; box-shadow: var(--shadow); }
+.code pre { margin: 0; padding: 16px 18px; font: 12.5px/1.55 var(--mono); }
+.code code { background: none; padding: 0; color: inherit; font-size: inherit; }
+ol.steps li { margin-bottom: 8px; }
+ul.keep { margin: 16px 0 4px; padding-left: 22px; } ul.keep li { margin-bottom: 8px; }
+footer { margin-top: 60px; color: var(--fg3); font-size: 14px; }
+@media (max-width: 760px) { .vgrid, .gallery.g2 { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band"><div class="wrap">
+  <div class="eyebrow"><span class="chip">PLAN</span> InkShot · TASKS (weekly · daily · special · PASS) · 18 Nov 2026 · round 3: your Luckiest Guy frame · built and live in WIP 19 Nov</div>
+  <h1>Your TASKS screen in Roblox</h1>
+  <p class="lede">How your rebuilt TASKS frame (NewInkShot, "Teleporting" 2226:2698, every text now Luckiest Guy) will look, move
+  and scale in the game. The lobby's PASS tab opens it behind your SPAWN wipe: the lobby blurs, the task list slides in from the
+  left with its rows 40 ms apart and the task card from the right, in about 0.6 s. Pointing at a task gives it your white
+  outline; clicking it moves your yellow outline there, a shine crosses it, and the card on the right shows what it is and what
+  it pays. A finished daily pops up CLAIM; claiming makes the coins, gems and XP rise from their tiles.</p>
+  <div class="facts">
+    <span class="fact"><b>7</b>videos</span><span class="fact"><b>14</b>motions</span><span class="fact"><b>0.6 s</b>open after the wipe</span>
+    <span class="fact"><b>≤ 0.3 s</b>every control</span><span class="fact"><b>5</b>device layouts</span><span class="fact"><b>1.8 / 255</b>off your Figma frame</span>
+  </div>
+  <div class="note">
+    <p><strong>Built and live in WIP (19 Nov, not published).</strong> You said "Go with all the recommendations and make it
+    live": the PASS page in the WIP place is now this TASKS screen with every ★ below, and today's Missions look waits in Drafts
+    as the rollback. Checked with the specs, a smoke test of every flow, an on-screen check (PC, console, phone) and a
+    live playtest on 19 Nov: opened from PASS, a card selected, Refresh and SKIP TASK used, sections jumped, closed with the X. Record: <code>reference/tasks_plan/build/CHANGES.md</code>.</p>
+    <p><strong>What this round is.</strong> The frame in your screenshot is the same TASKS frame as yesterday's plan, rebuilt by
+    you today: the same layout, shapes and colours (every card, banner, button and the X sits on its old pixel), every text in
+    <strong>Luckiest Guy</strong>, and yesterday's additions gone. So this is a new round on the same page; yesterday's videos are
+    kept (v2_picks_fredoka).</p>
+    <p><strong>Kept from your 17 Nov picks:</strong> the blurred lobby, the square overlay, the red X, the timers, Refresh (= today's
+    RESET with SURE?), SKIP TASK (a Quest Reroll), CLAIM hidden until done, SPECIAL, the game's real quests and rewards in your
+    tile colours, and <strong>three weekly cards</strong> (your frame draws one sample card; the game has three quests: D3).</p>
+    <p><strong>Off because your frame dropped them:</strong> the PASS panel (the season's 19 tiers are now the list's last section,
+    D12), the coin / gem counters (rewards rise from their tiles instead, D14), the ×N reroll badge (D9) and the panels' grain (D26).
+    Each is one switch away. <strong>Worth a look:</strong> D3, D12, D14 and D25 (four texts in your frame are still Titan One).</p>
+    <p>Plan only: nothing in the game or Studio changed, and your Figma frame was only read (the 2× pictures are read-only renders).</p>
+  </div>
+  <nav class="toc" aria-label="Sections"><a href="#frame">Your frame</a><a href="#watch">Videos</a><a href="#screens">The screen</a><a href="#your-new-frame-2026-11-18">Your new frame</a><a href="#1-the-pace-no-recording-with-this-ask">The pace</a><a href="#2-your-earlier-picks-this-plan-keeps-and">Your earlier picks this plan keeps</a><a href="#3-how-it-will-look-in-roblox">How it will look in Roblox</a><a href="#4-every-element-the-game">Every element → the game</a><a href="#5-motion-every-tween">Motion</a><a href="#6-scaling-pc-console-tablet-and-phone">Scaling</a><a href="#7-building-it-when-you-say-go">Building it</a><a href="#8-decisions-recommended-the-videos-show">Decisions</a><a href="#9-files">Files</a></nav>
+</div></header>
+
+<main class="wrap">
+<section id="frame">
+  <h2>Your frame, and the preview of it</h2>
+  <p class="sub">NewInkShot › Teleporting 2226:2698 as you left it on 18 Nov (exported at 1920 × 1080). The blurred lobby is
+  preview-only in Figma (D15); in the game it is the real lobby.</p>
+  <figure class="wideimg"><img src="stills/figma_frame.jpg" alt="Your TASKS frame in Figma: TASKS banner, one selected weekly card, DAILY with Refresh, two daily cards, the WEEKLY task card with SKIP TASK, the red X, all in Luckiest Guy"><figcaption>Your frame: one selected weekly card, DAILY with Refresh, two daily cards and a third timer (the list scrolls), the WEEKLY task card with SKIP TASK, the red X.</figcaption></figure>
+  <figure class="wideimg"><img src="stills/figma_vs_preview.jpg" alt="Your Figma frame on the left, the preview drawing the same state on the right"><figcaption>Left: Figma. Right: the preview drawing the same state with Roblox's own Luckiest Guy file. Mean difference 1.8 / 255 inside the board (yesterday's FredokaOne round: 6.0): text edges and the X, which is Titan One in your frame (D25).</figcaption></figure>
+  <figure class="wideimg"><img src="stills/old_vs_new.jpg" alt="Yesterday's plan screen with the PASS panel and counters in FredokaOne, beside today's in Luckiest Guy without them"><figcaption>Yesterday (left: the ★ picks in FredokaOne, with the PASS panel and counters) and today (right: your Luckiest Guy frame; the tiers moved to the list, rewards rise from their tiles).</figcaption></figure>
+</section>
+
+<section id="watch">
+  <h2>Watch it</h2>
+  <p class="sub">Rendered frame by frame from your frame's shapes, colours, textures and 2× pictures, with every text in Luckiest
+  Guy at your sizes. Captions name each motion (M#, §5 below). The tour starts in your new lobby (the lobby plan's §15 preview).</p>
+  <div class="hero-video"><figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video>
+    <figcaption><h3>The tour<span class="dur">18.2 s</span></h3><p>Your new lobby → PASS → the open → point at a task → select it → jump to DAILY → a daily finishes and CLAIM pops up → CLAIM (coins, gems and XP rise from the tiles) → Refresh (SURE?, the dailies redraw) → SKIP TASK (SURE?, a Quest Reroll draws a new quest) → close.</p></figcaption></figure></div>
+  <div class="vgrid">
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <figcaption><h3>Half speed<span class="dur">36.4 s</span></h3><p>The same tour, slow enough to read every tween.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/controls.jpg" src="videos/controls.mp4"></video>
+      <figcaption><h3>Timers and controls<span class="dur">15.6 s</span></h3><p>The timers ticking and turning orange at 0:59:59, hover and press on each button, SURE? letting go after 2 s, a weekly quest finishing while open (paid at once).</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/pass.jpg" src="videos/pass.mp4"></video>
+      <figcaption><h3>Sections and PASS<span class="dur">15.0 s</span></h3><p>Q / E jump WEEKLY → DAILY → SPECIAL → PASS; a daily's CLAIM (+50 PASS XP); the 19 tiers as the list's last section; CLAIM two tiers; the next tier's XP bar.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <figcaption><h3>Console<span class="dur">14.0 s</span></h3><p>TV, 92 % title-safe, glyphs; ▼ / A through the tasks, ▶ to the task card, Y skip, RB / LB sections, X Refresh, B close.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <figcaption><h3>Phone<span class="dur">13.4 s</span></h3><p>In a phone's frame: the lobby, PASS, the phone layout, a tap to select, a swipe, CLAIM, close.</p></figcaption></figure>
+    <figure class="vcard"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <figcaption><h3>Scaling<span class="dur">13.0 s</span></h3><p>The same screen on PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and a TV.</p></figcaption></figure>
+  </div>
+</section>
+
+<section id="screens">
+  <h2>The screen</h2>
+  <p class="sub">Stills from the preview with the game's data (the demo profile: 3 weekly quests, 6 dailies, 2 SPECIAL
+  challenges, PASS tier 4 of 19, 2 Quest Rerolls).</p>
+  <div class="gallery g2">
+    <figure><img src="stills/rest.jpg" alt="TASKS on PC at rest: three weekly cards, DAILY below, the WEEKLY task card and the X"><figcaption><strong>PC, at rest.</strong> Your 3 weekly quests under the week timer (the first selected), DAILY below; on the right the selected task's card with what it pays.</figcaption></figure>
+    <figure><img src="stills/daily.jpg" alt="A finished daily selected: CLAIM on the card and on the task card"><figcaption><strong>A finished daily, selected.</strong> CLAIM pops up on the card and on the task card.</figcaption></figure>
+    <figure><img src="stills/special.jpg" alt="The SPECIAL section with the PASS section starting below it"><figcaption><strong>SPECIAL</strong> after DAILY, the same cards; the PASS section starts below it.</figcaption></figure>
+    <figure><img src="stills/pass.jpg" alt="The PASS section: claimed, claimable and the current tier, with the tier selected on the right"><figcaption><strong>PASS (D12).</strong> The 19 tiers in the same cards with a tier ring: claimed, CLAIM, the next tier's XP bar; the task card reads PASS · TIER 5/19.</figcaption></figure>
+    <figure><img src="stills/phone.jpg" alt="Phone layout"><figcaption><strong>Phone:</strong> list left at 60 %, the task card right at 80 %, the X top-right; cards 48 pt tall.</figcaption></figure>
+    <figure><img src="stills/console.jpg" alt="Console layout"><figcaption><strong>Console:</strong> 92 % title-safe with B, X, Y and LB / RB glyphs; the focused card wears your white outline.</figcaption></figure>
+  </div>
+</section>
+
+<section id="your-new-frame-2026-11-18">
+  <h2>Your new frame (2026-11-18)</h2>
+  <p>You rebuilt the frame from your 11-16 board: <strong>the same layout, shapes and colours</strong> (every card, banner, tile, button and the X sits on the pixel it had), <strong>every text now in Luckiest Guy</strong>, and the additions of 11-17 gone. The preview draws it within <strong>1.8 / 255</strong> of your Figma export inside the board (<code>page/stills/figma_vs_preview.jpg</code>; round 2 in FredokaOne was 6.0): what is left is text edges and the X, which is Titan One in your frame (D25).</p>
+  <div class="tbl"><table><thead><tr><th></th><th>In your 11-18 frame</th><th>In this plan</th></tr></thead><tbody>
+<tr class="grp"><td><strong>Fonts</strong></td><td>Luckiest Guy on 22 of 26 texts; TASKS now has no letter spacing</td><td>Luckiest Guy everywhere (D24); 4 leftovers in Titan One follow their twins (D25); TASKS is live text again (D23 moot)</td></tr>
+<tr class="grp"><td><strong>Text case</strong></td><td>your own: "Get 15 wins", "Refresh", "SKIP TASK"</td><td>each text keeps its case: Luckiest Guy draws lowercase as small capitals (the lobby round's lesson, Q-D12)</td></tr>
+<tr class="grp"><td><strong>Weekly cards</strong></td><td>one, selected (yellow), as the 11-16 board</td><td><strong>three</strong>: the game has three weekly quests and you picked all three on 11-17 (D3); the frame's card look, 123 px apart</td></tr>
+<tr class="grp"><td><strong>Reward tiles</strong></td><td>the other game's crystal / XP book, named "placeholder"</td><td>the game's rewards in your tile colours: coins (orange), gems (your pink), items (purple), PASS XP (your cyan + XP book) (D6, 11-17)</td></tr>
+<tr class="grp"><td><strong>Words</strong></td><td>the other game's "Win 15 Rounds" / "Get 15 wins"</td><td>the game's quests; the line under the divider = what it pays (D5, D22, 11-17)</td></tr>
+<tr class="grp"><td><strong>PASS panel, counters, reroll badge</strong></td><td>not in the frame</td><td><strong>off</strong> (your frame): the season's tiers move to the end of the list (D12), what a CLAIM pays rises from its tiles (D14), SKIP TASK has no badge (D9)</td></tr>
+<tr class="grp"><td><strong>SPECIAL, CLAIM, SURE?, CLAIMED</strong></td><td>not drawn (below the fold / hidden states)</td><td>kept from 11-17 and your Missions rules: SPECIAL after DAILY, CLAIM hidden until done, SURE? for 2 s (D7, D10, D11)</td></tr>
+<tr class="grp"><td><strong>The scrolled-out row</strong> under the banner</td><td>drawn (two edge bars)</td><td>the list opens at its top, so nothing is scrolled out yet; real rows show their edges as they scroll (11-17 copy fix)</td></tr>
+<tr class="grp"><td><strong>The panels' grain</strong></td><td>gone</td><td>off (D26)</td></tr>
+<tr class="grp"><td><strong>Blurred lobby, square overlay, red X, timers, Refresh, SKIP TASK, outlines</strong></td><td>kept</td><td>kept, as drawn</td></tr>
+</tbody></table></div>
+  <p><strong>Your pictures, exported 2× with transparency</strong> (<code>preview/art/figma2x/</code>, read-only renders of your layers, nothing written to Figma): the stopwatch (timer and card sizes), crystal and XP book (placeholders), the TASKS and WEEKLY banner shapes and stripes, the card frame (plain, selected, hover), the card body, both progress bars, the gem and XP tiles, Refresh's rim and face, SKIP TASK's rim and face, the X's rim and face. Frame-aligned at 1×: the World (<code>figma1x/world.png</code>) and the Board Clip overlay (identical to round 1's, 0.05 / 255). The preview uses the stopwatches and the placeholder icons from these pictures; shapes stay SVG polygons on the frame's own numbers (same pixels, and they can change colour for SURE?).</p>
+</section>
+<section id="1-the-pace-no-recording-with-this-ask">
+  <h2>1. The pace (no recording with this ask)</h2>
+  <div class="tbl"><table><thead><tr><th>Moment</th><th>Rule (FinalSettings' measured Mamba recording, 2026-11-02, and every NewInkShot plan since)</th><th>This plan</th></tr></thead><tbody>
+<tr><td>A control reacts (hover, press, focus)</td><td>≤ 0.3 s, nothing bounces but small buttons</td><td>hover 0.12 s Quad Out, press 0.06 in + 0.14 s Back Out</td></tr>
+<tr><td>A whole open</td><td>≈ 0.7 s after the SPAWN wipe reveals</td><td>≈ 0.6 s (the last row lands at 0.60 s; the bars finish filling and the shine ends at 0.90 s)</td></tr>
+<tr><td>Rows in a list</td><td>33–40 ms apart, ~0.2 s each</td><td>40 ms apart, 0.22 s Cubic Out</td></tr>
+<tr><td>Content swaps</td><td>out ≈ 0.12 s, in ≈ 0.18 s</td><td>the task card: 0.12 s out, 0.18 s in</td></tr>
+<tr><td>At rest</td><td>nothing moves (no idle loops, no pulsing)</td><td>only the countdowns tick, once a second</td></tr>
+</tbody></table></div>
+</section>
+<section id="2-your-earlier-picks-this-plan-keeps-and">
+  <h2>2. Your earlier picks this plan keeps (and what your new frame changes)</h2>
+  <p>Kept:</p>
+  <ul><li><strong>10-13:</strong> menus open behind the SPAWN splat wipe (<code>UiScreens.OpenWipe</code>, Speed 3 / Hold 0.1 since 11-06). TASKS keeps it (E1).</li><li><strong>11-03 Missions D1 + 11-12:</strong> the lobby <strong>PASS</strong> tab opens the page; so do the Missions panel's VIEW ALL MISSIONS today and the new lobby's quest rows when it is built (lobby plan §15, Q-D2). TASKS takes that place (D1).</li><li><strong>11-03 D2:</strong> 6 daily challenges a UTC day at Easy targets. <strong>D3:</strong> a CLAIM step: dailies, specials and tiers pay only when claimed (D7).</li><li><strong>11-03 D4:</strong> RESET redraws the unfinished dailies once a day after a SURE? press (2 s). It is your <strong>Refresh</strong> button (D10).</li><li><strong>11-03 D5:</strong> SPECIAL = complete 3 dailies, complete all 3 weekly quests (D11). <strong>D7:</strong> the 19-tier season track (D12). <strong>D8:</strong> gems stay.</li><li><strong>11-04:</strong> CLAIM is <strong>hidden until a task is done, then pops up</strong> (M8). <strong>Hide-until-usable:</strong> Refresh after use and SKIP TASK with no Quest Reroll are hidden, not greyed.</li><li><strong>11-05:</strong> daily "Quest Completed" banners stay hidden while the page is open.</li><li><strong>10-10 weekly quests:</strong> 3 a week (Easy / Medium / Hard), paid the moment they finish; the <strong>Quest Reroll</strong> swaps one (SKIP TASK, D9).</li><li><strong>11-17 (WEAPONS):</strong> no ink on new menus (D13). <strong>11-04 / 11-06:</strong> hover keeps the Figma colours (motion only), a calm screen at rest.</li><li><strong>11-17 "Add the <span class="star">★</span> picks":</strong> D1, D3–D11, D13, D15–D22 stay as you chose them (§8).</li></ul>
+  <p>Changed by your 11-18 frame (each said here, each one value away; the 11-17 look is <code>videos/v2_picks_fredoka/</code> and <code>preview/tasksscreen_v2_picks_fredoka.js</code>):</p>
+  <ul><li><strong>Fonts: Fredoka / FredokaOne (D2) → Luckiest Guy</strong> for every text (D24).</li><li><strong>The PASS panel (D12, 11-17) → not in your frame.</strong> The season's 19 tiers become the list's last section (D12 <span class="star">★</span> 11-18); your 11-05 "keep the Koi Crate" portrait was on that panel: the Koi Crate stays as tier 19's reward.</li><li><strong>The coins / gems counters (D14, 11-17) → not in your frame.</strong> What a CLAIM pays rises from its tiles; the lobby's own counters count up when you are back.</li><li><strong>The ×N reroll badge on SKIP TASK (D9, 11-17) → not in your frame.</strong></li><li><strong>The panels' 4 % grain → not in your frame</strong> (D26).</li><li><strong>TASKS as one picture (D23, 11-17) → moot:</strong> your new TASKS has no letter spacing, so it is live text.</li></ul>
+  <p>Reversals from the live Missions page (unchanged since 11-17; whole-page rollback = today's look parked as <code>Drafts.PassScreen_Missions</code>): BACK bottom-left → the red X top-right (D17); the opaque yellow background → the blurred lobby (D15); REWARDS / CHALLENGES tabs → one scrolling list with sections; the coin chip on every row → two reward tiles per card (D6); the Missions ink set → none (D13).</p>
+</section>
+<section id="3-how-it-will-look-in-roblox">
+  <h2>3. How it will look in Roblox</h2>
+  <p><strong>How the importer draws it</strong></p>
+  <ul><li><strong>Text:</strong> <code>Enum.Font.LuckiestGuy</code> at your sizes. Roblox's Luckiest Guy file measures the same as Figma's (its line box is exactly 1 em: ascent 1440, descent 608 of 2048 units), so <strong>TextSize = your Figma size, rounded</strong> (no 1.21 factor as with FredokaOne). Each text keeps its own case. TextLabels can't space letters, so your three small spacings (+1.15, +0.49, −1.34 px) are dropped. Outlines = UIStroke (Border, outside): TASKS / WEEKLY / the timer navy #134B7C 3.5, DAILY #111111 4, Refresh #8E8E8E 2.5, SKIP TASK / CLAIM #16692A 2.5, amounts #262626 2.2. Hard shadows (TASKS 0,3 navy 60 %, DAILY 3,3 black) = a second TextLabel offset behind; soft shadows (timers, the task title) = the same at 35 % (Roblox has no blur).</li><li><strong>Slanted shapes</strong> (card frames, card bodies, banners, buttons, the X): your 2× pictures, one per shape and state, 9-sliced where they stretch (the card body sideways only). The yellow (selected) and white (hover / focus) outlines with their glow are their own pictures, faded by ImageTransparency (<code>card_frame_selected.png</code>, <code>card_frame_hover.png</code>).</li><li><strong>Progress bars:</strong> the slanted track picture + a fill picture inside a ClipsDescendants frame whose width tweens.</li><li><strong>Textures:</strong> the square overlay = a tiled ImageLabel (ScaleType Tile, 40 px tiles) rotated 11° in a full-screen clip with a UIGradient fade (your Board Clip); the banner stripes = one ImageLabel per banner, rotated −67°, clipped to the banner, 20 %. No grain (D26).</li><li><strong>Icons:</strong> the stopwatch is your picture; coins, gems, 2× XP Boost, 2× Coin Boost, Quest Reroll, crates and the Koi Crate are the game's own asset ids (ConsumableConfig icons, the lobby's coin / gem); PASS XP keeps your XP book on your cyan tile.</li></ul>
+  <p><strong>Screen tree</strong> (the live <code>PassScreen</code>; the root frame keeps the name <code>Missions</code> because PassController, the lobby's routing and the banner rule look for it by name)</p>
+  <div class="code"><pre><code>PassScreen (ScreenGui · Version &quot;Tasks&quot; · DisplayOrder 39 · IgnoreGuiInset · ScreenInsets None · ResetOnSpawn false)
+└─ Missions (Frame, 1 × 1)
+   ├─ Scrim (Frame, #06061A, BackgroundTransparency 0.78)          + Lighting.BlurEffect &quot;TasksBlur&quot; Size 0 → 12
+   ├─ Overlay (Frame, ClipsDescendants)  └─ Squares (ImageLabel, Tile 40 px, Rotation 11, UIGradient fade)
+   └─ Board (Frame 1920 × 1080, AnchorPoint 0.5 / 0.5, Position 0.5 / 0.5, UIScale = Fit)
+      ├─ List (Tasks Panel): Panel (#303034, 0.4), Clip (ScrollingFrame 772.8 × 686.2, scroll bar 6 px) { Tasks {
+      │     WeeklyTimer, Card ×3, Divider, Header &quot;DAILY&quot; { Refresh }, DailyRow ×6 { Timer, Card }, Divider,
+      │     Header &quot;SPECIAL&quot;, Card ×2, Divider, Header &quot;PASS&quot; { TierInfo }, TierCard ×19 } }, Banner { Shape, Stripes, Title }
+      ├─ Detail (Weekly Card): Panel, Banner { Shape, Stripes, Kind, Time }, Body { Title, Divider, Pays, Count,
+      │     Bar { Track, Fill } }, Action { SKIP TASK | CLAIM }
+      ├─ Close (X)
+      └─ FlyLayer (the rising reward words)
+   Card = { Frame, Selected (yellow), Hover (white), Body, Icon (stopwatch | tier ring), Task, Count, Bar { Track, Fill },
+            Reward1 { Tile, Icon, Amount }, Reward2 { … }, Claim (hidden until done), Claimed (hidden), Shine }</code></pre></div>
+  <p><strong>Roblox text sizes</strong> (Luckiest Guy; board px at 1080p; each from its node in your frame)</p>
+  <div class="tbl"><table><thead><tr><th>Text</th><th>Your frame</th><th>TextSize</th><th></th><th>Text</th><th>Your frame</th><th>TextSize</th></tr></thead><tbody>
+<tr><td>TASKS</td><td>73.82</td><td>74</td><td></td><td>WEEKLY / DAILY / SPECIAL / PASS (task card)</td><td>53.25</td><td>53</td></tr>
+<tr><td>5 DAYS 8 HOURS</td><td>38.18</td><td>38</td><td></td><td>128:22:46 (the task card's time)</td><td>46.01</td><td>46</td></tr>
+<tr><td>Task (a card)</td><td>30.41 / 31.63 / 31.23</td><td>31 (shrinks to fit 360 px)</td><td></td><td>Task title</td><td>58.46</td><td>58 (shrinks to fit 513 px)</td></tr>
+<tr><td>Count</td><td>21.33 / 22.38</td><td>22 (phone ×1.35, tablet ×1.2, TV ×1.15)</td><td></td><td>Pays line</td><td>29.19</td><td>29 (shrinks to fit 513 px)</td></tr>
+<tr><td>Amount</td><td>x 17.6–20.5 + digits 24.4–28.4</td><td>25, the x at 72 % (RichText)</td><td></td><td>Task card count</td><td>23.99</td><td>24</td></tr>
+<tr><td>DAILY / SPECIAL / PASS</td><td>44.6</td><td>45</td><td></td><td>SKIP TASK / CLAIM</td><td>30.32</td><td>30</td></tr>
+<tr><td>Refresh</td><td>25.55</td><td>26</td><td></td><td>X</td><td>Titan One 71.74</td><td>Luckiest Guy 70 (ink 50 px, as yours)</td></tr>
+<tr><td>Day timer</td><td>44.76</td><td>45</td><td></td><td>TIER 4/19 (PASS header)</td><td>(5 DAYS' style)</td><td>38</td></tr>
+</tbody></table></div>
+  <p><strong>Copy fixes</strong> (the frame's words are the other game's)</p>
+  <div class="tbl"><table><thead><tr><th>Your frame</th><th>Becomes</th><th>Why</th></tr></thead><tbody>
+<tr><td>"Get 15 wins 1/15", "Get 3 wins 0/3", "Get 30 kills 0/30"</td><td>the game's quest texts and counts: weekly "Win 15 rounds 6/15", "Get 20 assists 3/20", "Ink 6,000p of turf 3,100/6,000"; daily "Splat 20 enemies 12/20", "Ink 1,000p of turf 450/1,000" …</td><td>QuestCatalog templates (D22); the demo matches your new lobby's sample rows</td></tr>
+<tr><td>"Win 15 Rounds" (big title)</td><td>the task's own text</td><td>one text per task (D5)</td></tr>
+<tr><td>"Get 15 wins" (under the divider)</td><td>what it pays: "+250 coins · +2× XP Boost"</td><td>the useful second line (D5)</td></tr>
+<tr><td>gems x60 / XP x100, gems x8 / XP x50</td><td>dailies coins x250 + gems x10; weeklies coins x250 / x500 / x1,000 + the slot's item x1; Daily3 coins x500 + XP x100</td><td>the live rewards (D6)</td></tr>
+<tr><td>"Weekly"</td><td>WEEKLY</td><td>caps like TASKS / DAILY</td></tr>
+<tr><td>the scrolled-out row (two edge bars)</td><td>not drawn at rest</td><td>the list opens at its top</td></tr>
+<tr><td>"128:22:46", "5 DAYS 8 HOURS", "8:22:47"</td><td>kept, counting to the real resets (Monday / 00:00 UTC)</td><td>your formats</td></tr>
+</tbody></table></div>
+</section>
+<section id="4-every-element-the-game">
+  <h2>4. Every element → the game</h2>
+  <p>Status: <span class="pill ok">✅</span> live · <span class="pill new">🆕</span> small client work · <span class="pill sys">🔧</span> a new system. Field names from <code>code_map/CODE_MAP.md</code> (dump of 11-14; <strong>re-checked 11-18: no Missions, quest, reroll or PASS code changed since</strong>; later builds touched only Inventory's unequip, Weapons, Pick A Map and Party Invite).</p>
+  <div class="tbl"><table><thead><tr><th>Element</th><th>Game field / system</th><th>Default · range</th><th>Status</th></tr></thead><tbody>
+<tr><td>The screen</td><td><code>UI.PassScreen</code>, frame <code>Missions</code>, Version "Tasks" (today "Missions"); PassController binds by frame name</td><td>DisplayOrder 39</td><td><span class="pill ok">✅</span> (a Version branch <span class="pill new">🆕</span>)</td></tr>
+<tr><td>Ways in</td><td>lobby PASS tab; Missions panel VIEW ALL MISSIONS (today); the new lobby's quest rows (lobby §15, Q-D2); <code>LobbyController:OpenScreen("Pass")</code></td><td>at the top (D27)</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>Weekly timer "5 DAYS 8 HOURS" / "128:22:46"</td><td><code>QuestController:GetQuests().ResetsAt</code> (Monday 00:00 UTC), <code>Workspace:GetServerTimeNow()</code></td><td>—</td><td><span class="pill ok">✅</span> (formats <span class="pill new">🆕</span>)</td></tr>
+<tr><td>Weekly cards ×3</td><td><code>QuestController:GetQuests().Slots</code> { Tier, Text, Target, Progress, Reward { Kind, Amount }, Done } (no Changed signal: poll while shown, as PassController does)</td><td>Easy / Medium / Hard</td><td><span class="pill new">🆕</span> (today's page lists none)</td></tr>
+<tr><td>Weekly rewards</td><td>coins 250 / 500 / 1,000 by tier, paid at completion + slot item ×1 (1 XpBoost, 2 CoinBoost, 3 QuestReroll; ConsumableConfig.QuestRewards, not in the view)</td><td>—</td><td><span class="pill ok">✅</span> (showing the item <span class="pill new">🆕</span>)</td></tr>
+<tr><td>Daily cards ×6</td><td><code>MissionsController:GetView().Daily</code> { Slot, Id, Title (UPPER), Progress, Target, Coins, Gems, Done, Claimed }</td><td>6 a UTC day</td><td><span class="pill ok">✅</span> (sentence-case text <span class="pill new">🆕</span>: the view uppercases it)</td></tr>
+<tr><td>Daily rewards</td><td>250 coins + 10 gems + 50 PASS XP (<code>MissionsConfig.Xp.Daily</code>, client-readable)</td><td>—</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>Day timers "8:22:47"</td><td><code>view.ResetsAt</code> (00:00 UTC), one time for every daily; <code>view.Day</code>, <code>view.ResetUsed</code></td><td>—</td><td><span class="pill ok">✅</span> (H:MM:SS <span class="pill new">🆕</span>)</td></tr>
+<tr><td>CLAIM</td><td><code>RequestClaimMission { Kind = Daily / Special / Tier, Slot }</code> → MissionClaimResult { Coins, Gems, Xp, ItemId, Amount }</td><td>idempotent</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>Refresh</td><td>today's RESET: <code>MissionsController:Reset()</code> → <code>RequestMissionsReset { Day }</code>, once a UTC day, unfinished + unclaimed dailies; SURE? 2 s</td><td>1 a day, free</td><td><span class="pill ok">✅</span> (restyle <span class="pill new">🆕</span>)</td></tr>
+<tr><td>SKIP TASK</td><td>Quest Reroll: <code>RequestUseItem { ItemId = "QuestReroll", Slot }</code> (unfinished weekly only) → UseItemResult</td><td>1 reroll</td><td><span class="pill ok">✅</span> server; a per-quest slot <span class="pill new">🆕</span> (<code>InventoryController:RequestUse("QuestReroll", slot)</code> takes it; today's UI picks the first)</td></tr>
+<tr><td>Rerolls owned</td><td><code>ProfileView.Consumables.QuestReroll</code>; from weekly slot 3, PASS tier 5, the Shop's Quest Reroll ×5 (250 gems: no Robux product)</td><td>0–999</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>Selecting a task + the task card</td><td>none today (cards take hover / focus only)</td><td>—</td><td><span class="pill new">🆕</span></td></tr>
+<tr><td>SPECIAL ×2</td><td><code>view.Special</code> Daily3 (500 coins, +100 XP), Weekly3 (1,000 coins + 25 gems, +100 XP)</td><td>—</td><td><span class="pill ok">✅</span></td></tr>
+<tr><td>PASS section + 19 tiers</td><td><code>view.Track</code> { Tier, Tiers, Xp, TierXp, Claimable, Rows { Tier, Name, Kind, ItemId, Amount, Reached, Claimed } }</td><td>19 × 200 XP</td><td><span class="pill ok">✅</span> (as list rows <span class="pill new">🆕</span>)</td></tr>
+<tr><td>What a CLAIM pays</td><td>MissionClaimResult's Coins / Gems / Xp / ItemId → the rising words; the lobby's counters count up when you're back</td><td>—</td><td><span class="pill ok">✅</span> (words <span class="pill new">🆕</span>)</td></tr>
+<tr><td>The X</td><td>the Back path (<code>actions.Back</code> → <code>LobbyController:Back</code>)</td><td>—</td><td><span class="pill ok">✅</span> (X <span class="pill new">🆕</span>)</td></tr>
+<tr><td>Banner while open</td><td>daily "Quest Completed" banners skipped while <code>Missions</code> shows</td><td>—</td><td><span class="pill ok">✅</span></td></tr>
+</tbody></table></div>
+  <p><strong>Developer products / new server work:</strong> none on the <span class="star">★</span> path. Refresh is free once a day (live). SKIP TASK spends a Quest Reroll (live; sold in the Shop for gems). <span class="pill sys">🔧</span> only if you pick an alternative: a paid extra Refresh or a Robux skip (a new developer product + a server rule), a daily SKIP (a new remote), own timers per task, gems / XP on weekly quests, auto-pay instead of CLAIM.</p>
+</section>
+<section id="5-motion-every-tween">
+  <h2>5. Motion: every tween</h2>
+  <p><strong>Pace rule:</strong> every control ≤ 0.3 s; a whole open ≈ 0.6 s after the wipe reveals (bars and the shine by 0.9 s); rows 40 ms apart; nothing moves at rest except the countdowns. Times are TweenInfo seconds (time, EasingStyle, EasingDirection, delay from the moment).</p>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo</th></tr></thead><tbody>
+<tr class="grp"><td class="id"><strong>M1</strong></td><td><strong>Open</strong> (the wipe's reveal + 0.05 s)</td><td>blur 0 → 12 + scrim</td><td class="tw">0.22 Quad Out</td></tr>
+<tr><td></td><td></td><td>the square overlay fades in and slides (−24, +14) px → 0 (E3)</td><td class="tw">fade 0.30 Quad Out, slide 0.40 Cubic Out</td></tr>
+<tr><td></td><td></td><td>the TASKS panel: fade + slides in from the left 60 px; the banner stripes slide 60 px → 0</td><td class="tw">0.20 Quad Out + 0.28 Cubic Out; stripes 0.42 Cubic Out</td></tr>
+<tr><td></td><td></td><td>each visible row (timer, card, header, divider): fade + 24 px from the right</td><td class="tw">0.22 Cubic Out, 0.10 + 40 ms × n</td></tr>
+<tr><td></td><td></td><td>each visible bar fills 0 → its value</td><td class="tw">0.40 Cubic Out, 0.22 + 40 ms × n</td></tr>
+<tr><td></td><td></td><td>the task card (0.06): fade + 60 px from the right; its words rise 10 px (0.18)</td><td class="tw">0.20 Quad Out + 0.28 Cubic Out; words 0.22 Cubic Out</td></tr>
+<tr><td></td><td></td><td>the action button (SKIP TASK / CLAIM) pops UIScale 0.6 → 1</td><td class="tw">0.24 Back Out at 0.24 (fade 0.12)</td></tr>
+<tr><td></td><td></td><td>the X pops UIScale 0.6 → 1</td><td class="tw">0.24 Back Out at 0.12</td></tr>
+<tr><td></td><td></td><td>the selected card's shine crosses once (E5)</td><td class="tw">0.45 InOut Cubic at 0.45</td></tr>
+<tr class="grp"><td class="id"><strong>M2</strong></td><td>Point at a task / pad focus</td><td>your white outline fades in, the card grows 1.5 % (UIScale)</td><td class="tw">0.12 Quad Out (both ways)</td></tr>
+<tr class="grp"><td class="id"><strong>M3</strong></td><td>Select a task (click, tap, A)</td><td>the old yellow outline fades; the new one fades in and the card pops 2 %; the shine crosses</td><td class="tw">outline 0.15 Quad Out, pop 0.22, shine 0.45 InOut Cubic at 0.06</td></tr>
+<tr><td></td><td></td><td>the task card: words fade out + rise 12 px; new words come up 12 px; the bar refills from 0; its banner pops 4 % when the kind changes; the action button pops back if the task has one</td><td class="tw">out 0.12 Quad In, in 0.18 Cubic Out at 0.13; bar 0.30 Cubic Out; button 0.24 Back Out</td></tr>
+<tr class="grp"><td class="id"><strong>M4</strong></td><td>Press any button</td><td>UIScale 1 → 0.94 → 1</td><td class="tw">0.06 Quad In, 0.14 Back Out</td></tr>
+<tr class="grp"><td class="id"><strong>M5</strong></td><td>Point at a button / pad focus</td><td>grows 5 % (the X 6 %); the colours stay yours</td><td class="tw">0.12 Quad Out</td></tr>
+<tr class="grp"><td class="id"><strong>M6</strong></td><td>Refresh</td><td>1st press: the face turns orange, "SURE?" (2 s, then it lets go); 2nd press: every unfinished daily folds (UIScale Y 1 → 0) and unfolds as a new one, 40 ms apart; Refresh shrinks away and stays hidden until 00:00 UTC</td><td class="tw">colour 0.15 Quad Out; fold 0.16 Quad In, unfold 0.20 Back Out; hide 0.16 Quad In</td></tr>
+<tr class="grp"><td class="id"><strong>M7</strong></td><td>SKIP TASK</td><td>1st press: orange, "SURE?" (2 s); 2nd press: the selected weekly folds and unfolds as a new quest of the same tier, its bar refills, the shine crosses; hidden when no Quest Reroll is left</td><td class="tw">as M6</td></tr>
+<tr class="grp"><td class="id"><strong>M8</strong></td><td>A task finishes while open</td><td>the count pops 18 %, the bar fills; a daily / special / tier: CLAIM pops up over the bar (your 11-04 rule); a weekly: paid at once, COMPLETE ✓ + what it pays rises (M9)</td><td class="tw">count 0.18; bar 0.30 Cubic Out; CLAIM UIScale 0 → 1 0.28 Back Out at 0.38 (fade 0.12)</td></tr>
+<tr class="grp"><td class="id"><strong>M9</strong></td><td>CLAIM (card or task card)</td><td>press; what it pays rises from its tiles as words with their icon ("+250" with the coin, "+10" with the gem, "+2× XP Boost"), each 34 px above the last and 0.12 s later, 60 px up over 0.9 s; "+50 PASS XP" fills the next tier's bar in the PASS section; CLAIM shrinks away; CLAIMED ✓ pops in; the card greys</td><td class="tw">rise 0.9 s Cubic Out (pop-in 0.3 s Back Out, fade the last 30 %); XP bar 0.30 Cubic Out at 0.5; CLAIMED 0.24 Back Out</td></tr>
+<tr class="grp"><td class="id"><strong>M10</strong></td><td>Scroll (wheel step, drag, right stick)</td><td>the list moves; its edges fade 28 px while there is more; a 6 px bar shows while it moves</td><td class="tw">0.30 Cubic Out; bar in 0.12, out 0.40 after 0.7 s</td></tr>
+<tr class="grp"><td class="id"><strong>M11</strong></td><td>Countdowns</td><td>the digits change once a second; a day timer turns orange as it reads 0:59:59 (E7)</td><td class="tw">—</td></tr>
+<tr class="grp"><td class="id"><strong>M12</strong></td><td>Close (X, B, Backspace, Esc)</td><td>press; both columns slide out 40 px and fade; the X shrinks; the overlay fades; the blur lifts (12 → 0) over the lobby, whose HUD returns; <strong>no wipe on close</strong></td><td class="tw">0.20 Cubic In; X 0.16; blur 0.22 Quad Out</td></tr>
+<tr class="grp"><td class="id"><strong>M13</strong></td><td><s>VIEW ALL / back (PASS)</s></td><td>moot since 11-18: your frame has no PASS panel; the tiers are the list's last section (M14)</td><td class="tw">—</td></tr>
+<tr class="grp"><td class="id"><strong>M14</strong></td><td><span class="pill new">🆕</span> 11-18 · Jump to a section (Q / E, LB / RB)</td><td>the list scrolls so the section's header sits 36 px under the top edge (clear of the fade); the header pops 6 %</td><td class="tw">0.35 Cubic Out; pop 0.20 at 60 % of the scroll</td></tr>
+</tbody></table></div>
+  <p><strong>The Luau shape.</strong> One <code>TasksMotion</code> module holds this table as data, plus the switches. Rows fade with the Missions <code>fadeTree</code> helper on each descendant's transparency (no CanvasGroups, so text stays crisp):</p>
+  <div class="code"><pre><code>-- TasksMotion.lua (data; the binder plays it)
+TasksMotion.Open = { Blur = { 0.22, &quot;Quad&quot;, &quot;Out&quot; }, RowStagger = 0.04, Row = { 0.22, &quot;Cubic&quot;, &quot;Out&quot;, Offset = 24 }, ... }
+TasksMotion.Jump = { 0.35, &quot;Cubic&quot;, &quot;Out&quot;, HeaderGap = 36, Pop = 0.06 }
+TasksMotion.Rise = { Time = 0.9, Distance = 60, Gap = 34, Stagger = 0.12 }
+local function tween(obj, t, style, dir, goal, delay)
+	local info = TweenInfo.new(t, Enum.EasingStyle[style], Enum.EasingDirection[dir], 0, false, delay or 0)
+	local tw = TweenService:Create(obj, info, goal); tw:Play(); return tw
+end</code></pre></div>
+  <p><strong>Left out on purpose:</strong> idle motion (pulsing CLAIMs, drifting stripes, a ticking stopwatch hand), bounces on whole panels, confetti, ink (D13). Reduce Motion is on in your own Player and changes nothing here (ignored game-wide since 10-12).</p>
+  <h3>5a. Effects</h3>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Effect</th><th>Where</th><th>Roblox</th></tr></thead><tbody>
+<tr><td class="id">E1</td><td>SPAWN splat wipe on open (your 10-13 pick)</td><td>lobby → TASKS</td><td><code>UiScreens.OpenWipe</code> (Speed 3, Hold 0.1); M1 starts at its reveal</td></tr>
+<tr><td class="id">E2</td><td>The lobby behind</td><td>while open</td><td><code>Lighting.BlurEffect</code> Size 0 → 12 + a 22 % scrim (your frame's World)</td></tr>
+<tr><td class="id">E3</td><td>Squares sweep in</td><td>open</td><td>the overlay's ImageLabel offset + transparency tween</td></tr>
+<tr><td class="id">E4</td><td>Stripes slide in</td><td>open (both banners)</td><td>each stripe ImageLabel's Position tween</td></tr>
+<tr><td class="id">E5</td><td>Card shine</td><td>open, select, skip</td><td><code>UI.CardShine</code> (your Legendary card shine), once, 0.45 s</td></tr>
+<tr><td class="id">E6</td><td>What a CLAIM pays rises from its tiles (rewritten 11-18: no counters on this page)</td><td>CLAIM, a weekly finishing, a tier claim</td><td>FlyLayer TextLabels (Luckiest Guy 32, #1B1B1B outline 2.5) + the icon; the lobby's counters count up on return (lobby §15)</td></tr>
+<tr><td class="id">E7</td><td>Under one hour</td><td>day timers</td><td>TextColor3 → #FFB23F as it reads 0:59:59</td></tr>
+<tr><td class="id">E8</td><td>Faded list edges + a thin scroll bar</td><td>while there is more to scroll</td><td>two gradient frames in the panel colour; ScrollBarImageTransparency tween</td></tr>
+<tr><td class="id">E9</td><td>Hover / focus outline</td><td>cards</td><td>your white outline picture</td></tr>
+<tr><td class="id">E10</td><td>SURE?</td><td>Refresh, SKIP TASK</td><td>face picture swap to orange #FFC04A → #F2901E, label "SURE?" (outline #8A4A06), 2 s</td></tr>
+</tbody></table></div>
+</section>
+<section id="6-scaling-pc-console-tablet-and-phone">
+  <h2>6. Scaling: PC, console, tablet and phone</h2>
+  <p><strong>Board rule:</strong> the 1920 × 1080 board, AnchorPoint 0.5 / 0.5, UIScale = min(W / 1920, H / 1080) (× 0.92 on a TV); the blurred lobby and the square overlay always fill the whole screen.</p>
+  <div class="tbl"><table><thead><tr><th>Device</th><th>Layout</th><th>What changes</th></tr></thead><tbody>
+<tr><td>PC 16:9</td><td>the board at 100 %</td><td>—</td></tr>
+<tr><td>Ultrawide 21:9 / 32:9</td><td>the board centred at full height</td><td>the lobby + overlay fill the sides; no bars</td></tr>
+<tr><td>Console / TV</td><td>the board × 0.92 (title-safe)</td><td>pad glyphs (B on the X, X on Refresh, Y on SKIP TASK, LB / RB on the banner); counts ×1.15; your white outline is the focus ring on cards, a white 4 px ring on buttons</td></tr>
+<tr><td>Tablet 4:3 (touch, ≥ 500 pt tall)</td><td>the board at 56 %</td><td>counts ×1.2, amounts ×1.15; invisible 44 pt touch areas on Refresh, SKIP TASK and CLAIM</td></tr>
+<tr><td>Phone 19.5:9 (touch, &lt; 500 pt tall; 1097 × 507 canvas = 844 × 390 pt)</td><td>the list on the left at 60 % (full height), the task card on the right at 80 % (centred), the X top-right at 62 %</td><td>cards 63 px = 48 pt tall, task text 18.6 px ≈ 14 pt, counts ×1.35, amounts ×1.3; Refresh / SKIP / CLAIM get 44 pt touch areas; the list scrolls by swipe with faded edges</td></tr>
+</tbody></table></div>
+  <p><strong>Gamepad graph:</strong> focus starts on the first live CLAIM, else the selected task (the live rule). ▲ ▼ move through the cards in list order (weekly → daily → special → PASS; the list scrolls to keep the focused card in view); A selects a card or presses the focused button; ▶ from a card goes to the task card's button (SKIP TASK / CLAIM), ◀ comes back; X = Refresh (twice for SURE?), Y = SKIP TASK (twice), LB / RB (and Q / E) jump to the previous / next section (M14), B closes. Pad X is the live RESET binding (<code>MissionsPadReset</code>, CAS 3101); B / Backspace / Q / E / LB / RB are the lobby's own (CAS 3050).</p>
+  <p><strong>Touch:</strong> a tap presses on touch-down (M4) and selects on release; no hover; the list follows the finger and settles in 0.3 s.</p>
+</section>
+<section id="7-building-it-when-you-say-go">
+  <h2>7. Building it (when you say go)</h2>
+  <ol class="steps"><li><strong>Figma:</strong> nothing to change for the build: the importer reads your 11-18 frame as it is (<code>--board</code>, Board Clip in place). If you want the 4 Titan One leftovers to match before the import, set them to Luckiest Guy (D25); otherwise the build does.</li><li><strong>Import</strong> with <code>figma-roblox-ui-import --board</code> into <code>StarterGui.UI.Drafts</code> (Luckiest Guy = <code>Enum.Font.LuckiestGuy</code>, TextSize = Figma size), then build the runtime template under <code>PassScreen</code> with the root frame named <code>Missions</code> and gui Version "Tasks"; the three weekly cards, the SPECIAL and PASS sections and the hidden CLAIM / CLAIMED / SURE? states come from templates of your frame's card, header and buttons.</li><li><strong>Binder</strong> <code>PassController.Tasks</code> beside <code>PassController.Missions</code>, same actions and methods (<code>SetData</code>, <code>ClaimResult</code>, <code>ResetResult</code>, <code>Shown</code>, <code>Hidden</code>, <code>Step</code>, <code>GetDefault</code>, <code>CycleTab</code> → sections, <code>HandleBack</code>, <code>Press</code>, <code>Inspect</code>); PassController picks the child module by Version (one branch). New feeds: <code>QuestController:GetQuests()</code> (weekly rows, polled while shown), <code>UseItemResult</code> (SKIP TASK). No LobbyController edit (195 / 200 locals).</li><li><strong>Motion:</strong> <code>TasksMotion</code> (§5 as data) with the switches <code>InkFx = false</code>, <code>Shine</code>, <code>Overlay</code>, <code>TimerWarn</code>, <code>EdgeFade</code>, <code>PassSection = true</code>, and the 11-17 looks one value away: <code>PassPanel = false</code>, <code>Counters = false</code>, <code>RerollBadge = false</code>, <code>Grain = false</code>, <code>WeeklyCards = 3</code>.</li><li><strong><span class="pill new">🆕</span> small client work:</strong> the per-quest reroll slot; the sentence-case daily text in MissionsView (Luckiest Guy keeps the case); the H:MM:SS / days formats; the weekly slot items from ConsumableConfig.QuestRewards; the PASS rows from <code>view.Track</code>; the rising reward words from MissionClaimResult; (D28) the lobby's quest rows passing the quest to select.</li><li><strong><span class="pill sys">🔧</span> systems:</strong> none for the <span class="star">★</span> path.</li><li><strong>Go live</strong> with <code>roblox-ui-go-live</code>: park today's look as <code>Drafts.PassScreen_Missions</code> (the Missions specs look for that name first), keep <code>Drafts.PassScreen_QuestsPass</code>; a TASKS swap.lua / rollback.lua of its own (the 11-04 rollback refuses after a swap).</li><li><strong>Checks:</strong> the importer's 11 sizes; Studio device emulation (phone needs the binder's <code>SetDevice</code>); gamepad emulation; your own Player (Reduce Motion on: nothing changes); specs: a <code>Lobby/TasksScreen</code> spec (layouts PC / ultrawide / TV ×0.92 + glyphs / phone / tablet, pad graph, sections, M1–M14), MissionsRouting and PassScreen still green, Contracts unchanged (no new remote: still 19), UiScreens still 27 screens.</li></ol>
+</section>
+<section id="8-decisions-recommended-the-videos-show">
+  <h2>8. Decisions (<span class="star">★</span> = recommended; the videos show the <span class="star">★</span>)</h2>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Question</th><th><span class="star">★</span> Recommendation</th><th>Other options</th></tr></thead><tbody>
+<tr><td class="id">D1</td><td>What is TASKS?</td><td class="rec"><span class="star">★</span> the new look of the live <strong>Missions page</strong> (PassScreen Version "Tasks"; today's look parked = the rollback); PASS, VIEW ALL MISSIONS and the new lobby's quest rows open it (11-17, kept)</td><td>a separate 28th screen · weekly quests only</td></tr>
+<tr><td class="id">D2</td><td>The font</td><td class="rec"><strong>moot since 11-18:</strong> your frame is Luckiest Guy (D24)</td><td>—</td></tr>
+<tr><td class="id">D3</td><td>How many weekly cards?</td><td class="rec"><span class="star">★</span> all <strong>3</strong> weekly quests under the one week timer, the first selected on open (your 11-17 pick; your new frame draws one, as the 11-16 board did)</td><td>one (your frame exactly: the other two weekly quests would show nowhere on this page)</td></tr>
+<tr><td class="id">D4</td><td>Daily timers</td><td class="rec"><span class="star">★</span> a timer above <strong>every</strong> daily card, as drawn; all count to 00:00 UTC (kept)</td><td>one timer beside DAILY · own timers per task (<span class="pill sys">🔧</span>)</td></tr>
+<tr><td class="id">D5</td><td>The task card's words</td><td class="rec"><span class="star">★</span> big title = the task; the line under the divider = <strong>what it pays</strong> (kept)</td><td>a name per quest template (<span class="pill sys">🔧</span>) · repeat the task</td></tr>
+<tr><td class="id">D6</td><td>Reward tiles</td><td class="rec"><span class="star">★</span> the game's rewards in your tile colours: dailies <strong>coins</strong> (orange) + <strong>gems</strong> (your pink); weeklies coins + the slot's <strong>item</strong> (purple); PASS XP = your cyan XP-book tile (Daily3) (kept)</td><td>your crystal + XP tiles only (hides coins, the biggest reward)</td></tr>
+<tr><td class="id">D7</td><td>CLAIM</td><td class="rec"><span class="star">★</span> <strong>keep</strong> CLAIM: hidden until done, then it pops up over the bar (your 11-04 rule); also on the task card (kept)</td><td>auto-pay at completion (<span class="pill sys">🔧</span> server rule)</td></tr>
+<tr><td class="id">D8</td><td>Selecting</td><td class="rec"><span class="star">★</span> click / tap / A <strong>selects</strong> (your yellow outline + shine), the task card shows it; hover / focus = your white outline (kept)</td><td>no selection</td></tr>
+<tr><td class="id">D9</td><td>SKIP TASK</td><td class="rec"><span class="star">★</span> weekly quests: spends <strong>one Quest Reroll on that quest</strong> after SURE? (2 s); hidden with none left; <strong>no ×N badge</strong> (not in your 11-18 frame)</td><td>the ×N badge back (11-17) · with none left it reads GET REROLLS → the Shop's Quest Reroll ×5 (250 gems)</td></tr>
+<tr><td class="id">D10</td><td>Refresh</td><td class="rec"><span class="star">★</span> = <strong>today's RESET</strong> (SURE? 2 s, redraws the unfinished dailies once a UTC day), then <strong>hidden</strong> until 00:00 UTC (kept)</td><td>dimmed with a deny shake</td></tr>
+<tr><td class="id">D11</td><td>SPECIAL</td><td class="rec"><span class="star">★</span> its own section after DAILY, the same cards + CLAIM (kept; below the fold in your frame)</td><td>drop it from the page (claim-only rewards need a home)</td></tr>
+<tr><td class="id">D12</td><td>The season track</td><td class="rec"><span class="star">★</span> <strong>11-18: the 19 tiers as the list's last section</strong> ("PASS · TIER 4/19", the same cards with a tier ring, CLAIM on reached tiers, the next tier's XP bar): your frame dropped the PASS panel</td><td>the 11-17 PASS panel back above the task card · no tiers on this page (then tier rewards can't be claimed anywhere)</td></tr>
+<tr><td class="id">D13</td><td>Ink</td><td class="rec"><span class="star">★</span> <strong>none</strong> (your 11-17 WEAPONS removal); the SPAWN wipe stays (kept)</td><td>the Missions ink set</td></tr>
+<tr><td class="id">D14</td><td>Coins / gems</td><td class="rec"><span class="star">★</span> <strong>11-18: no counters on this page</strong> (your frame): what a CLAIM pays rises from its tiles; the lobby's counters count up when you're back</td><td>the 11-17 counters top-right ("+" → Shop packs)</td></tr>
+<tr><td class="id">D15</td><td>Behind the screen</td><td class="rec"><span class="star">★</span> the <strong>lobby blurred</strong> (Size 12) + a 22 % scrim (your frame's World, kept)</td><td>today's opaque yellow background</td></tr>
+<tr><td class="id">D16</td><td>The square overlay</td><td class="rec"><span class="star">★</span> keep it, full screen, fading from the bottom-left; it sweeps in on open and stays still (kept)</td><td>drop it</td></tr>
+<tr><td class="id">D17</td><td>Close</td><td class="rec"><span class="star">★</span> the red <strong>X</strong> on every device (+ B, Backspace, Esc); no wipe on close (kept)</td><td>BACK bottom-left (today)</td></tr>
+<tr><td class="id">D18</td><td>Phone</td><td class="rec"><span class="star">★</span> list left (60 %), task card right (80 %, centred), X top-right; small texts a step bigger; 44 pt touch areas</td><td>one column, the task card as a sheet on tap</td></tr>
+<tr><td class="id">D19</td><td>Console</td><td class="rec"><span class="star">★</span> the §6 pad graph: A / X / Y / B, LB / RB sections, ▶ to the task card; focus on the first CLAIM, else the selected task</td><td>—</td></tr>
+<tr><td class="id">D20</td><td>Shine</td><td class="rec"><span class="star">★</span> the <strong>CardShine</strong> sweep once over the selected card (open, select, skip) (kept)</td><td>none</td></tr>
+<tr><td class="id">D21</td><td>Timer warning</td><td class="rec"><span class="star">★</span> a day timer turns <strong>orange</strong> as it reads 0:59:59 (kept)</td><td>always white</td></tr>
+<tr><td class="id">D22</td><td>Task words</td><td class="rec"><span class="star">★</span> the game's quest text in <strong>its own case</strong> (your frame's "Get 15 wins"; Luckiest Guy draws lowercase as small capitals); dailies need the plain text in MissionsView (<span class="pill new">🆕</span>)</td><td>today's UPPER daily titles</td></tr>
+<tr><td class="id">D23</td><td>TASKS as a picture</td><td class="rec"><strong>moot since 11-18:</strong> your new TASKS has no letter spacing → live text, LuckiestGuy 74</td><td>—</td></tr>
+<tr><td class="id">D24</td><td><span class="pill new">🆕</span> 11-18 · fonts</td><td class="rec"><span class="star">★</span> <strong>your frame: Luckiest Guy for every text</strong>, <code>Enum.Font.LuckiestGuy</code> at your sizes (TextSize = Figma size, rounded); no letter spacing (TextLabels can't)</td><td>—</td></tr>
+<tr><td class="id">D25</td><td><span class="pill new">🆕</span> 11-18 · 4 texts still in Titan One (Daily Task 2's "x8" / "x50", the third "8:22:47", the X)</td><td class="rec"><span class="star">★</span> <strong>Luckiest Guy</strong> like their twins (they look missed in the font change; Roblox has no Titan One): the X at 70 with its ink as tall as yours</td><td>keep Titan One: the X as a picture, the others too</td></tr>
+<tr><td class="id">D26</td><td><span class="pill new">🆕</span> 11-18 · the panels' 4 % grain (gone from your frame)</td><td class="rec"><span class="star">★</span> <strong>stays off</strong></td><td>back on both panels</td></tr>
+<tr><td class="id">D27</td><td><span class="pill new">🆕</span> 11-18 · where PASS opens TASKS</td><td class="rec"><span class="star">★</span> <strong>at the top</strong> (today's rule: every open starts at the top)</td><td>scrolled to the PASS section</td></tr>
+<tr><td class="id">D28</td><td><span class="pill new">🆕</span> 11-18 · the new lobby's quest rows (lobby plan §15, Q-D2)</td><td class="rec"><span class="star">★</span> open TASKS with <strong>that quest selected</strong> and scrolled into view (<span class="pill new">🆕</span>: pass the quest id)</td><td>at the top, like PASS</td></tr>
+</tbody></table></div>
+</section>
+<section id="9-files">
+  <h2>9. Files</h2>
+  <div class="tbl"><table><thead><tr><th>Path</th><th>What</th></tr></thead><tbody>
+<tr><td><code>PLAN.md</code></td><td>this plan (round 3); round 2 = <code>PLAN_v2_picks_fredoka.md</code></td></tr>
+<tr><td><code>code_map/CODE_MAP.md</code></td><td>the read-only map of the live Missions page, quests and rerolls (dump of 11-14 + the round-7 binder; re-checked 11-18)</td></tr>
+<tr><td><code>source/figma_board_luckiest.png</code></td><td>your 11-18 frame exported at 1920 × 1080 (<code>get_screenshot</code> of the group)</td></tr>
+<tr><td><code>source/round3_2026-11-18/user_screenshot.webp</code></td><td>your screenshot of today</td></tr>
+<tr><td><code>source/figma_board.png</code>, <code>figma_board_picks.png</code></td><td>the frame before the picks (11-17) and with them (11-17)</td></tr>
+<tr><td><code>preview/art/figma2x/</code></td><td>your layers exported 2× with transparency on 11-18 (22 pictures, listed in "Your new frame")</td></tr>
+<tr><td><code>preview/art/figma1x/</code></td><td>the World and the overlay (frame-aligned), the 1× icons</td></tr>
+<tr><td><code>preview/art/lobby/newlobby_rest.jpg</code></td><td>your new lobby rendered from the lobby plan's own preview (§15, <code>nlrest</code>), the tour's start</td></tr>
+<tr><td><code>preview/tasksscreen.js</code>, <code>.css</code></td><td>the engine (round 3): <code>TS.build(parent, { mode, figma, closed, sel, scroll, data })</code>, motions M1–M14, roles <code>TS.F</code> = your text nodes, switches <code>TS.SHINE</code>, <code>TS.OVERLAY</code>, <code>TS.WARN</code>, <code>TS.EDGES</code>, <code>TS.PASSLIST</code></td></tr>
+<tr><td><code>preview/demos.js</code></td><td>tour, controls, pass, console, phone, scaling + stills (<code>figma_check</code> = your frame exactly, <code>rest</code>, <code>rest_daily</code>, <code>rest_special</code>, <code>rest_pass</code>, <code>rest_console</code>, <code>rest_phone</code>)</td></tr>
+<tr><td><code>preview/tasksscreen_v2_picks_fredoka.js</code>, <code>demos_v2_picks_fredoka.js</code>, <code>record_v2_picks_fredoka.html</code></td><td>round 2's engine (the 11-17 <span class="star">★</span> picks in FredokaOne): going back is a file swap</td></tr>
+<tr><td><code>kit/</code>, <code>tools/render_videos.sh</code></td><td>the preview kit and the renderer (<code>VIDEO_PORT=9215 tools/render_videos.sh</code>)</td></tr>
+<tr><td><code>videos/</code></td><td>the seven videos + posters (round 3); <code>videos/v2_picks_fredoka/</code> (11-17 with the picks), <code>videos/v1_before_picks/</code> (11-17 first plan)</td></tr>
+<tr><td><code>page/</code></td><td>the plan page (<code>head.html</code> + this file via <code>tools/plan2html.py</code>) + <code>stills/</code>; earlier stills in <code>stills_v2_picks_fredoka/</code>, <code>stills_before_picks/</code>; published at https://claude.ai/artifact/1PZLJEd6iRhLfGQXve1wAW</td></tr>
+<tr><td><code>work/r3/</code></td><td>this round's checks (Figma vs preview strips, frame sheets)</td></tr>
+<tr><td>Ports</td><td><strong>9215</strong> (videos) / <strong>9216</strong> (stills, frames, page checks), this plan's own since 11-17 (memory <code>headless-chrome-ports</code>)</td></tr>
+</tbody></table></div>
+</section>
+
+<footer>Plan files: <code>reference/tasks_plan/</code> (PLAN.md, code_map/, preview/, videos/, page/). Recorder ports 9215 / 9216. Earlier rounds: <code>videos/v2_picks_fredoka/</code>, <code>videos/v1_before_picks/</code>.</footer>
+</main>

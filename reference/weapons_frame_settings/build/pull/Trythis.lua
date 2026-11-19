@@ -1,0 +1,876 @@
+--!strict
+--[[
+	GameplayHUDNew.Trythis (2026-10-19; plan reference/gameplay_hud_trythis/PLAN.md, build record
+	reference/gameplay_hud_trythis/build/lead/CHANGES.md) — the round map card and the key hints of the Figma Trythis HUD.
+	GameplayHUDNew makes one and steps it on a GameplayHUDScreen template with Design = "Final" (the live HUD, where
+	GameplayHUDNew.Final draws the clock, the Points splats and the top 10) or Design = "Trythis". Every pose is a function
+	of time stamps (frame-stepped, no TweenService), as the rest of the HUD.
+	(2026-10-29, old HUD cleanup stage 5: reference/final_gameplay_hud/build/cleanup/strip/stage5/NOTES.md) The Trythis
+	top bar is gone: the Top.TimerPill clock (T1 / T2), the Top.AllyScore / EnemyScore pills and the Top.Meter tug-of-war
+	with its Tick (T1 / T3, D1 A), the Top.Ally / Enemy player cards (D3-D6, T5-T9, RosterScale) and the Leading /
+	LeadingR badges (T4, D7: KillFeed's LeadInset). Only the deleted Design = "Trythis" templates had them
+	(build/cleanup/backup/templates). On one, GameplayHUDNew hides them at bind and this binds the round map and the key
+	hints exactly as on Final: what its MapAndKeys mode bound since 2026-10-21 is now all it binds (ctx.MapAndKeys is no
+	longer read).
+
+	Parts (under the clone's Screen; build/lead/template_trythis.lua):
+	  Minimap                  (P1) the circle springs in while Reveal's two covers sweep clockwise, then the Pill and the
+	                           Keycap drop in; (P7) opening the big map flies the circle to the screen centre (x2.9) and
+	                           fades it, closing flies it back (outBack). Only with Minimap MapStyle = "Round"
+	  KeyBar.SettingsBtn / BoardBtn / GrenadeBtn / LobbyBtn   (H1) rise in from the right; (H2 / H3) a held key's label
+	                           brightens and dips (HudKeycaps sinks the cap; Tab stays down while the board is open);
+	                           (H4) G's light cap refills from the bottom over GrenadeLockedUntil, flashes and pops when
+	                           ready, shakes red when refused; (H5) L pops on a leave, shakes red when refused (the live
+	                           LobbyLeave tone); (H5b) K pops Settings; (H6) gamepad: Leaderboard / Lobby fold away, Settings /
+	                           Grenade flip to their pad buttons and slide right (PadShift)
+
+	  Trythis.new(ctx) -> Trythis   (2026-10-29) never nil: a part the template lacks is left out
+	  :Step(frame, info, entry)   info { MapOpen, BoardOpen, LobbyText?, LobbyTone? }; entry = the viewer's store entry
+	  :Refused(key, now)          "G": a grenade press the cooldown refused
+	  :Reset() / :Inspect() / :Destroy()   (2026-10-29) Inspect's CardCount / BadgeCount stay, always 0
+	Pure (specs): Trythis.strokeText (Final's clock outline too), pop, bump, shake, sweep, spring
+]]
+
+local UserInputService = game:GetService("UserInputService")
+
+local Trythis = {}
+Trythis.__index = Trythis
+
+local RUNTIME = "HudNewRuntime" -- GameplayHUDNew.Destroy removes what carries it
+local WHITE = Color3.new(1, 1, 1)
+local LABEL_IDLE = Color3.fromRGB(238, 238, 238)
+local CLOCK_RED = Color3.fromRGB(255, 75, 75)
+local OUTLINE_HEX = "#0A0712"
+-- (2026-10-29, old HUD cleanup stage 5) the top bar's colours and numbers went with it: YELLOW, CARD_GREY, the design
+-- px its motion was written in (TOP_W / TOP_H, ROW_W / ROW_H, PILL_H, TIME_H, LEAD_H), EnemyHpWindow, TrailHold /
+-- TrailRate, LeadInset, TopAt, LeadAt and the card rows' RosterScale / RosterRoom / RosterRate. CLOCK_RED stays: the G
+-- cap's refused flash
+
+Trythis.Cooldown = 10
+Trythis.FlyScale = 2.9 -- (P7)
+Trythis.MapAt = 0.3 -- (P1)
+Trythis.KeysAt = 1.0 -- (H1) just after the top bar
+-- the caps' keyboard keys when KeyHints has none (D22: Settings shows the live K, not the frame's S)
+local KEY_TEXT: { [string]: string } = { Settings = "K", Scoreboard = "TAB", SubWeapon = "G", Lobby = "L" }
+
+export type FrameInfo = { Dt: number, Now: number, ServerNow: number, Device: string, Camera: Camera? }
+export type StepInfo = { Visible: boolean?, MapOpen: boolean?, BoardOpen: boolean?, LobbyText: string?, LobbyTone: string? }
+-- (2026-10-29, old HUD cleanup stage 5) Store, Lib's Ui / TimerModel / KillBarModel / Remaining and MapAndKeys are no
+-- longer read (the top bar's, and the switch away from it); GameplayHUDNew still passes them
+export type Context = {
+	Gui: ScreenGui,
+	Root: Instance,
+	Store: any,
+	Motion: any?,
+	Lib: any, -- { Ui, TimerModel, KillBarModel, Remaining, HudKeycaps? }
+	Act: (name: string) -> (),
+	Button: (gui: Instance?, call: () -> ()) -> (),
+	KeyText: (action: string, device: string) -> string,
+	Config: (name: string) -> any,
+	Refuse: (() -> ())?, -- the error sound
+	Grenade: ((entry: any) -> (string?, number))?, -- the G slot's item and its cooldown's end (ServerTime; 0 none)
+	-- (2026-10-21, FinalGameplayHUD; reference/final_gameplay_hud/build/CHANGES.md) bind only the round map and the key
+	-- hints: a Design = "Final" template has no Top (GameplayHUDNew.Final draws the clock, Points and top 10)
+	MapAndKeys: boolean?,
+}
+
+------------------------------------------------------------------------------------------------
+-- Pure
+------------------------------------------------------------------------------------------------
+
+local function clamp(x: number, a: number, b: number): number
+	return math.max(a, math.min(b, x))
+end
+local function lerp(a: number, b: number, u: number): number
+	return a + (b - a) * u
+end
+local function u01(t: number, d: number): number
+	return clamp(t / d, 0, 1)
+end
+local function outCubic(u: number): number
+	return 1 - (1 - u) ^ 3
+end
+local function outQuart(u: number): number
+	return 1 - (1 - u) ^ 4
+end
+local function outBack(u: number, s: number?): number
+	local k = s or 1.70158
+	local v = u - 1
+	return 1 + (k + 1) * v * v * v + k * v * v
+end
+
+-- a pop: from -> peak -> 1 over dur (0 before it starts)
+function Trythis.pop(t: number, dur: number?, from: number?, peak: number?): number
+	local d, f, p = dur or 0.3, from or 0, peak or 1.15
+	if t <= 0 then
+		return f
+	end
+	local u = t / d
+	if u >= 1 then
+		return 1
+	end
+	if u < 0.55 then
+		return lerp(f, p, outQuart(u / 0.55))
+	end
+	return lerp(p, 1, outCubic((u - 0.55) / 0.45))
+end
+-- a quick swell and settle (1 outside the window)
+function Trythis.bump(t: number, dur: number?, peak: number?): number
+	local d, p = dur or 0.28, peak or 1.15
+	if t <= 0 or t >= d then
+		return 1
+	end
+	local u = t / d
+	return if u < 0.3 then lerp(1, p, outQuart(u / 0.3)) else lerp(p, 1, outCubic((u - 0.3) / 0.7))
+end
+function Trythis.shake(t: number, dur: number, amp: number, hz: number?): number
+	if t <= 0 or t >= dur then
+		return 0
+	end
+	return amp * (1 - t / dur) * math.sin(2 * math.pi * (hz or 32) * t)
+end
+local function fade(t: number, d: number): number
+	return if t <= 0 then 0 elseif t >= d then 1 else t / d
+end
+
+-- (2026-10-29, old HUD cleanup stage 5) land / dry (the Leading! badges' InkSplat), share / leadSide / fillSpan (the
+-- meter and the badges), clockSplit (the clock's digit roll) and rosterScale (the card rows) went with the top bar
+
+-- RichText: `shown` drawn with an outline, `hidden` laid out but invisible (no outline either); hidden first when
+-- `hiddenFirst`
+function Trythis.strokeText(shown: string, hidden: string?, hiddenFirst: boolean?, thickness: number, transparency: number): string
+	local function esc(s: string): string
+		return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+	end
+	local body = string.format('<stroke color="%s" thickness="%.2f" transparency="%.2f">%s</stroke>', OUTLINE_HEX, math.max(thickness, 0), clamp(transparency, 0, 1), esc(shown))
+	if hidden == nil or hidden == "" then
+		return body
+	end
+	local ghost = '<font transparency="1">' .. esc(hidden) .. "</font>"
+	return if hiddenFirst then ghost .. body else body .. ghost
+end
+-- (P1) the clockwise reveal over `phi` degrees (clockwise from 12 o'clock): (cover A shown, A's gradient rotation, cover
+-- B's gradient rotation). A covers [phi, phi + 180] (the right half turned by phi); B, clipped to the left half, covers
+-- the left half, then (past 180) [phi, 360] of it
+function Trythis.sweep(phi: number): (boolean, number, number)
+	local p = clamp(phi, 0, 360)
+	if p <= 180 then
+		return true, 180 + p, 0
+	end
+	return false, 0, p - 180
+end
+-- one step of a damped spring (x, v toward target; k stiffness, c damping)
+function Trythis.spring(x: number, v: number, target: number, k: number, c: number, dt: number): (number, number)
+	local steps = math.max(1, math.ceil(dt / (1 / 120)))
+	local h = dt / steps
+	for _ = 1, steps do
+		local a = k * (target - x) - c * v
+		v += a * h
+		x += v * h
+	end
+	return x, v
+end
+
+------------------------------------------------------------------------------------------------
+-- Instances
+------------------------------------------------------------------------------------------------
+
+local function mark(instance: Instance): Instance
+	instance:SetAttribute(RUNTIME, true)
+	instance.Archivable = false
+	return instance
+end
+local function scaleOf(part: Instance?, name: string?): UIScale?
+	if part == nil then
+		return nil
+	end
+	local key = name or "TrythisPose"
+	local existing = part:FindFirstChild(key)
+	if existing ~= nil and existing:IsA("UIScale") then
+		return existing
+	end
+	local s = Instance.new("UIScale")
+	s.Name = key
+	mark(s)
+	s.Parent = part
+	return s
+end
+local function setScale(s: UIScale?, value: number)
+	if s ~= nil and math.abs(s.Scale - value) > 1e-4 then
+		s.Scale = math.max(value, 0.001)
+	end
+end
+local function setVisible(g: GuiObject?, on: boolean)
+	if g ~= nil and g.Visible ~= on then
+		g.Visible = on
+	end
+end
+local function setPos(g: GuiObject?, p: UDim2)
+	if g ~= nil and g.Position ~= p then
+		g.Position = p
+	end
+end
+local function setBg(g: GuiObject?, t: number)
+	if g ~= nil and math.abs(g.BackgroundTransparency - t) > 1e-3 then
+		g.BackgroundTransparency = t
+	end
+end
+local function child(node: Instance?, path: string): Instance?
+	local at = node
+	for name in string.gmatch(path, "[^%.]+") do
+		if at == nil then
+			return nil
+		end
+		at = at:FindFirstChild(name)
+	end
+	return at
+end
+local function gui(node: Instance?, path: string): GuiObject?
+	local found = child(node, path)
+	return if found ~= nil and found:IsA("GuiObject") then found else nil
+end
+-- the TextLabels of a designer text (a Frame { Shadow, Text } or a TextLabel)
+local function labels(node: Instance?): { TextLabel }
+	local out: { TextLabel } = {}
+	if node == nil then
+		return out
+	end
+	if node:IsA("TextLabel") then
+		table.insert(out, node)
+		return out
+	end
+	for _, c in node:GetChildren() do
+		if c:IsA("TextLabel") then
+			table.insert(out, c)
+		end
+	end
+	return out
+end
+local function setText(node: Instance?, text: string)
+	for _, l in labels(node) do
+		if l.Text ~= text then
+			l.Text = text
+		end
+	end
+end
+local function mainLabel(node: Instance?): TextLabel?
+	if node ~= nil and node:IsA("TextLabel") then
+		return node
+	end
+	local t = if node ~= nil then node:FindFirstChild("Text") else nil
+	return if t ~= nil and t:IsA("TextLabel") then t else nil
+end
+-- (2026-10-29, old HUD cleanup stage 5) setRot, setColor, inkParts, paint and lighten went with the top bar (its clock
+-- icon, player cards, badges and meter fills)
+
+-- A part's authored transparencies, so it can fade as a whole (alpha 0..1) without losing them. Names in `skip` (and
+-- their subtrees) keep what other code writes.
+type Fader = { Items: { { Inst: Instance, Prop: string, Base: number } }, Alpha: number }
+local SKIP_FADE = { Flash = true, Hit = true, Shine = true, Reveal = true, Burst = true, Glyph = true, Avatar = true, X = true }
+local function fader(root: Instance?): Fader
+	local items = {}
+	local function add(inst: Instance, prop: string, base: number)
+		table.insert(items, { Inst = inst, Prop = prop, Base = base })
+	end
+	local function walk(node: Instance)
+		if SKIP_FADE[node.Name] then
+			return
+		end
+		if node:IsA("GuiObject") and node.BackgroundTransparency < 1 then
+			add(node, "BackgroundTransparency", node.BackgroundTransparency)
+		end
+		if node:IsA("ImageLabel") or node:IsA("ImageButton") then
+			if (node :: ImageLabel).Image ~= "" then
+				add(node, "ImageTransparency", (node :: ImageLabel).ImageTransparency)
+			end
+		elseif node:IsA("TextLabel") then
+			add(node, "TextTransparency", node.TextTransparency)
+		elseif node:IsA("UIStroke") then
+			add(node, "Transparency", node.Transparency)
+		elseif node:IsA("CanvasGroup") then
+			add(node, "GroupTransparency", node.GroupTransparency)
+			return -- (the live minimap mounts inside: its thousands of paint frames fade with the group)
+		elseif node.ClassName == "UIShadow" then
+			local ok, value = pcall(function()
+				return (node :: any).Transparency
+			end)
+			if ok and type(value) == "number" then
+				add(node, "Transparency", value)
+			end
+		end
+		for _, c in node:GetChildren() do
+			walk(c)
+		end
+	end
+	if root ~= nil then
+		walk(root)
+	end
+	return { Items = items, Alpha = 1 }
+end
+local function fadeTo(f: Fader, alpha: number)
+	local a = clamp(alpha, 0, 1)
+	if math.abs(a - f.Alpha) < 1e-3 then
+		return
+	end
+	f.Alpha = a
+	for _, item in f.Items do
+		local value = 1 - (1 - item.Base) * a
+		pcall(function()
+			(item.Inst :: any)[item.Prop] = value
+		end)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- Records
+------------------------------------------------------------------------------------------------
+
+-- (2026-10-29, old HUD cleanup stage 5) the Card (a top-bar player card) and Badge (Leading!) records went with the
+-- top bar
+
+type Hint = {
+	Name: string,
+	Action: string,
+	Button: GuiButton,
+	Home: UDim2,
+	Pose: UIScale?,
+	Label: Instance?,
+	LabelPose: UIScale?,
+	Cap: GuiObject?,
+	CapPose: UIScale?,
+	CapSize: UDim2?,
+	Key: Instance?,
+	KeyDark: Instance?,
+	Flash: GuiObject?,
+	LightClip: GuiObject?,
+	Light: GuiObject?,
+	Fold: boolean,
+	PadShift: number,
+	Shift: number,
+	ShiftV: number,
+	Order: number,
+	Fade: Fader,
+	DownAt: number,
+	OkAt: number,
+	RefusedAt: number,
+	Text: string,
+	PadText: string,
+	KbText: string,
+}
+
+type Fields = {
+	_ctx: Context,
+	_root: Instance,
+	_lib: any,
+	_now: number,
+	_map: GuiObject?,
+	_mapRound: boolean,
+	_mapHome: UDim2?,
+	_mapPose: UIScale?,
+	_mapParts: { GuiObject },
+	_mapPartPoses: { UIScale },
+	_mapPill: GuiObject?,
+	_mapPillHome: UDim2?,
+	_mapCap: GuiObject?,
+	_mapCapPose: UIScale?,
+	_mapClip: CanvasGroup?,
+	_mapFade: Fader,
+	_reveal: GuiObject?,
+	_sweepA: GuiObject?,
+	_sweepB: GuiObject?,
+	_mapOpen: boolean,
+	_openAt: number,
+	_closeAt: number,
+	_hints: { Hint },
+	_device: string,
+	_devAt: number,
+	_padLook: boolean,
+	_cooling: boolean,
+	_coolFrom: number,
+	_readyAt: number,
+	_lobbyTone: string,
+	_settingsDown: boolean,
+	_inspect: { [string]: any },
+}
+
+export type Trythis = typeof(setmetatable({} :: Fields, Trythis))
+
+------------------------------------------------------------------------------------------------
+-- Binding
+------------------------------------------------------------------------------------------------
+
+-- (2026-10-29, old HUD cleanup stage 5) bindCard, bindBadge and placeBadge went with the top bar's cards and badges.
+-- Every template now gets the round map and the key hints only (Final's MapAndKeys mode since 2026-10-21;
+-- ctx.MapAndKeys is no longer read); GameplayHUDNew hides the top bar and the Leading! badges on a Design = "Trythis"
+-- template. Never nil: a part the template lacks is left out
+function Trythis.new(ctx: Context): Trythis
+	local root = ctx.Root
+	local self = setmetatable({
+		_ctx = ctx,
+		_root = root,
+		_lib = ctx.Lib,
+		_now = 0,
+		_map = gui(root, "Minimap"),
+		_mapRound = false,
+		_mapHome = nil,
+		_mapPose = nil,
+		_mapParts = {},
+		_mapPartPoses = {},
+		_mapPill = nil,
+		_mapPillHome = nil,
+		_mapCap = nil,
+		_mapCapPose = nil,
+		_mapClip = nil,
+		_mapFade = { Items = {}, Alpha = 1 },
+		_reveal = nil,
+		_sweepA = nil,
+		_sweepB = nil,
+		_mapOpen = false,
+		_openAt = -math.huge,
+		_closeAt = -math.huge,
+		_hints = {},
+		_device = "KeyboardMouse",
+		_devAt = -math.huge,
+		_padLook = false,
+		_cooling = false,
+		_coolFrom = -math.huge,
+		_readyAt = -math.huge,
+		_lobbyTone = "Idle",
+		_settingsDown = false,
+		_inspect = {},
+	} :: Fields, Trythis)
+
+	-- the round map card
+	local map = self._map
+	if map ~= nil and map:GetAttribute("MapStyle") == "Round" then
+		self._mapRound = true
+		self._mapHome = map.Position
+		self._mapPose = scaleOf(map)
+		for _, name in { "Outline", "MapScreen" } do
+			local part = gui(map, name)
+			if part ~= nil then
+				table.insert(self._mapParts, part)
+				table.insert(self._mapPartPoses, scaleOf(part, "TrythisPop") :: UIScale)
+			end
+		end
+		self._mapPill = gui(map, "Pill")
+		self._mapPillHome = if self._mapPill ~= nil then (self._mapPill :: GuiObject).Position else nil
+		self._mapCap = gui(map, "Keycap")
+		self._mapCapPose = scaleOf(self._mapCap, "TrythisPop")
+		local clip = child(map, "MapScreen.MapClip")
+		self._mapClip = if clip ~= nil and clip:IsA("CanvasGroup") then clip else nil
+		self._reveal = gui(map, "MapScreen.Reveal")
+		self._sweepA = gui(map, "MapScreen.Reveal.SweepA")
+		self._sweepB = gui(map, "MapScreen.Reveal.LeftHalf.SweepB") -- clipped to the circle's left half
+		setVisible(self._reveal, false)
+		self._mapFade = fader(map)
+	end
+	-- the key hints
+	local hints = {
+		{ "SettingsBtn", "Settings", 3 },
+		{ "BoardBtn", "Scoreboard", 2 },
+		{ "GrenadeBtn", "SubWeapon", 1 },
+		{ "LobbyBtn", "Lobby", 0 },
+	}
+	for _, row in hints do
+		local name, action, order = row[1] :: string, row[2] :: string, row[3] :: number
+		local button = child(root, "KeyBar." .. name)
+		if button == nil or not button:IsA("GuiButton") then
+			continue
+		end
+		local cap = gui(button, "Keycap")
+		local label = child(button, "Label")
+		local hint: Hint = {
+			Name = name,
+			Action = action,
+			Button = button,
+			Home = button.Position,
+			Pose = scaleOf(button),
+			Label = label,
+			LabelPose = scaleOf(label, "TrythisPop"),
+			Cap = cap,
+			CapPose = scaleOf(cap, "TrythisPop"),
+			CapSize = if cap ~= nil then cap.Size else nil,
+			Key = child(cap, "Key"),
+			KeyDark = child(cap, "LightClip.Light.KeyDark"),
+			Flash = gui(cap, "Flash"),
+			LightClip = gui(cap, "LightClip"),
+			Light = gui(cap, "LightClip.Light"),
+			Fold = button:GetAttribute("Fold") == true,
+			PadShift = tonumber(button:GetAttribute("PadShift")) or 0,
+			Shift = 0,
+			ShiftV = 0,
+			Order = order,
+			Fade = fader(button),
+			DownAt = -math.huge,
+			OkAt = -math.huge,
+			RefusedAt = -math.huge,
+			Text = "",
+			PadText = "",
+			KbText = "",
+		}
+		setBg(hint.Flash, 1)
+		table.insert(self._hints, hint)
+		ctx.Button(button, function()
+			self:_press(hint)
+		end)
+	end
+	return self
+end
+
+------------------------------------------------------------------------------------------------
+-- Steps
+------------------------------------------------------------------------------------------------
+
+local function since(self: Trythis, key: string, now: number): number
+	local motion = self._ctx.Motion
+	if motion == nil or type(motion.Since) ~= "function" then
+		return math.huge
+	end
+	local ok, value = pcall(motion.Since, motion, key, now)
+	return if ok and type(value) == "number" then value else math.huge
+end
+
+-- (2026-10-29, old HUD cleanup stage 5) the top bar's steps went with it: sides, clockLabels / stepClock (T1 / T2),
+-- teamScore / fillGradient / stepScores (the score pills, the meter and its tick: T1 / T3), cardInk / stepCards (the
+-- player cards: T5-T9) and stepLead (Leading!: T4, KillFeed's LeadInset)
+
+local function stepMap(self: Trythis, frame: FrameInfo, now: number, it: number, mapOpen: boolean)
+	local map = self._map
+	if map == nil or not self._mapRound then
+		return
+	end
+	local touch = frame.Device == "Touch"
+	if mapOpen ~= self._mapOpen then
+		self._mapOpen = mapOpen
+		if mapOpen then
+			self._openAt = now
+			setScale(self._mapCapPose, 1)
+		else
+			self._closeAt = now
+		end
+	end
+	if touch then
+		-- MobileController places and measures the card on touch: it holds still (no intro, no fly)
+		for _, s in self._mapPartPoses do
+			setScale(s, 1)
+		end
+		setScale(self._mapPose, 1)
+		setScale(self._mapCapPose, 1)
+		setVisible(self._reveal, false)
+		setVisible(self._mapPill, true)
+		setVisible(self._mapCap, true)
+		fadeTo(self._mapFade, 1)
+		self._inspect.Map = { Open = mapOpen, Touch = true }
+		return
+	end
+	-- (P1) the circle springs in while the reveal sweeps clockwise; the pill and the key drop in
+	local mi = it - Trythis.MapAt
+	local circle = Trythis.pop(mi, 0.4, 0.7, 1.06)
+	for _, s in self._mapPartPoses do
+		setScale(s, if mi <= 0 then 0.001 else circle)
+	end
+	local reveal = self._reveal
+	if reveal ~= nil then
+		local on = mi > 0 and mi < 0.5
+		setVisible(reveal, on)
+		if on then
+			local showA, rotA, rotB = Trythis.sweep(360 * outCubic(u01(mi, 0.5)))
+			setVisible(self._sweepA, showA)
+			for _, pair in { { self._sweepA, rotA }, { self._sweepB, rotB } } :: { any } do
+				local cover = pair[1] :: GuiObject?
+				local g = if cover ~= nil then cover:FindFirstChildOfClass("UIGradient") else nil
+				if g ~= nil and math.abs(g.Rotation - pair[2]) > 1e-3 then
+					g.Rotation = pair[2]
+				end
+			end
+		end
+	end
+	local pillHome = self._mapPillHome
+	if self._mapPill ~= nil and pillHome ~= nil then
+		local pt = mi - 0.3
+		local d = if pt <= 0 then -26 elseif pt < 0.35 then lerp(-26, 0, outBack(pt / 0.35, 1.4)) else 0
+		setVisible(self._mapPill, pt > 0)
+		setPos(self._mapPill, UDim2.new(pillHome.X.Scale, 0, pillHome.Y.Scale + d / 248.7, 0))
+	end
+	if self._mapCap ~= nil then
+		-- the cap's Position is HudKeycaps' (it sinks while M is held): it drops in by its scale instead
+		local ct = mi - 0.25
+		setVisible(self._mapCap, ct > 0)
+		local press = now - self._openAt
+		local pressScale = if press > 0 and press < 0.28 then (if press < 0.06 then lerp(1, 0.93, press / 0.06) elseif press < 0.16 then lerp(0.93, 1.06, (press - 0.06) / 0.1) else lerp(1.06, 1, (press - 0.16) / 0.12)) else 1
+		setScale(self._mapCapPose, Trythis.pop(ct, 0.35, 0.4, 1.12) * pressScale)
+	end
+	-- (P7) the big map: the circle flies to the screen centre and fades; closing flies it back
+	local home = self._mapHome :: UDim2
+	local fly, alpha, show = 0, 1, not mapOpen
+	local ot, ct = now - self._openAt, now - self._closeAt
+	if mapOpen and ot >= 0 and ot < 0.28 then
+		fly = outCubic(ot / 0.28)
+		alpha = 1 - fly
+		show = true
+	elseif not mapOpen and ct >= 0 and ct < 0.4 and self._openAt > -math.huge then
+		fly = 1 - outBack(ct / 0.4, 1.3)
+		alpha = clamp(ct / 0.18, 0, 1)
+	end
+	setVisible(map, show and (mi > 0 or mi == math.huge))
+	setScale(self._mapPose, lerp(1, Trythis.FlyScale, clamp(fly, -0.2, 1)))
+	setPos(map, UDim2.new(lerp(home.X.Scale, 0.5, fly), home.X.Offset, lerp(home.Y.Scale, 0.5, fly), home.Y.Offset))
+	fadeTo(self._mapFade, alpha)
+	self._inspect.Map = { Open = mapOpen, Fly = math.floor(fly * 100 + 0.5) / 100, Intro = if mi < math.huge then math.floor(mi * 100) / 100 else nil }
+end
+
+-- keys and pad buttons held for `action` (HudKeycaps' list when it is there)
+local function held(self: Trythis, action: string): boolean
+	local hk = self._lib.HudKeycaps
+	local list: { any } = {}
+	if hk ~= nil and type(hk.keysFor) == "function" then
+		local ok, keys = pcall(hk.keysFor, action)
+		if ok and type(keys) == "table" then
+			list = keys
+		end
+	end
+	if #list == 0 then
+		local fallback = { Settings = Enum.KeyCode.K, Scoreboard = Enum.KeyCode.Tab, SubWeapon = Enum.KeyCode.G, Lobby = Enum.KeyCode.L }
+		if fallback[action] ~= nil then
+			list = { fallback[action] }
+		end
+	end
+	if UserInputService:GetFocusedTextBox() ~= nil then
+		return false
+	end
+	for _, key in list do
+		local ok, down = pcall(function()
+			if key.Value >= 1000 then
+				return UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, key)
+			end
+			return UserInputService:IsKeyDown(key)
+		end)
+		if ok and down then
+			return true
+		end
+	end
+	return false
+end
+
+local function stepKeys(self: Trythis, frame: FrameInfo, now: number, info: StepInfo, entry: any)
+	local device = frame.Device
+	local pad = device == "Gamepad"
+	if pad ~= self._padLook then
+		self._padLook = pad
+		self._devAt = now
+	end
+	self._device = device
+	local devU = u01(now - self._devAt, 0.22)
+	local fold = if pad then outCubic(devU) elseif self._devAt > -math.huge then 1 - outCubic(devU) else 0
+	-- (H4) the grenade's cooldown (GrenadeLockedUntil, ServerTime); the RPG has none
+	local cfg = self._ctx.Config("SubWeaponConfig")
+	local total = if type(cfg) == "table" and type(cfg.GrenadeCooldown) == "number" and cfg.GrenadeCooldown > 0 then cfg.GrenadeCooldown else Trythis.Cooldown
+	local lockedUntil = if entry ~= nil then (tonumber(entry.GrenadeLockedUntil) or 0) else 0
+	local grenadeOf = self._ctx.Grenade
+	if grenadeOf ~= nil then
+		local ok, _, untilAt = pcall(grenadeOf, entry)
+		if ok and type(untilAt) == "number" then
+			lockedUntil = untilAt
+		end
+	end
+	local remaining = lockedUntil - frame.ServerNow
+	local cooling = remaining > 0
+	if cooling ~= self._cooling then
+		if not cooling and self._cooling then
+			self._readyAt = now
+		end
+		self._cooling = cooling
+	end
+	local progress = if cooling then clamp(1 - remaining / total, 0, 1) else 1
+	-- (H5) the Lobby row's answer: a leave pops the label, a refusal shakes the cap red
+	local tone = if type(info.LobbyTone) == "string" then info.LobbyTone :: string else "Idle"
+	if tone ~= self._lobbyTone then
+		for _, hint in self._hints do
+			if hint.Name == "LobbyBtn" then
+				if tone == "Refused" then
+					hint.RefusedAt = now
+					if self._ctx.Refuse ~= nil then
+						pcall(self._ctx.Refuse :: () -> ())
+					end
+				elseif tone == "Busy" then
+					hint.OkAt = now
+				end
+			end
+		end
+		self._lobbyTone = tone
+	end
+	local ki = since(self, "Timer", now) - Trythis.KeysAt
+	local keys = {}
+	for _, hint in self._hints do
+		-- the cap's key text per device; on a pad Settings and Grenade flip to their buttons
+		local kb = self._ctx.KeyText(hint.Action, "KeyboardMouse")
+		if kb == "" then
+			kb = KEY_TEXT[hint.Action] or ""
+		end
+		local padText = if hint.Action == "Lobby" or hint.Action == "Scoreboard" then "" else self._ctx.KeyText(hint.Action, "Gamepad")
+		local fl = now - self._devAt
+		local flipping = self._devAt > -math.huge and fl < 0.22
+		local showPad = if pad then (not flipping or fl >= 0.11) else (flipping and fl < 0.11)
+		local text = if showPad and padText ~= "" then padText else kb
+		if text ~= hint.Text then
+			hint.Text = text
+			setText(hint.Key, text)
+			setText(hint.KeyDark, text)
+		end
+		local flip = if flipping and (hint.Name == "SettingsBtn" or hint.Name == "GrenadeBtn") then math.abs(math.cos(math.pi * fl / 0.22)) else 1
+		-- (H1) rise in from the right, Lobby first
+		local ii = ki - hint.Order * 0.06
+		local rise = if ii <= 0 then 24 elseif ii < 0.3 then 24 * (1 - outCubic(ii / 0.3)) else 0
+		local alpha = fade(ii, 0.18)
+		-- (H2 / H3) a held key: the label brightens and dips (Tab: while the board is open)
+		local down = held(self, hint.Action) or (hint.Action == "Scoreboard" and info.BoardOpen == true)
+		if down and hint.DownAt == -math.huge then
+			hint.DownAt = now
+			if hint.Action == "Settings" then
+				hint.OkAt = now -- (H5b)
+			end
+		elseif not down then
+			hint.DownAt = -math.huge
+		end
+		local rt = now - hint.RefusedAt
+		local dx = Trythis.shake(rt, 0.3, 3, 26)
+		-- (H6) slide right on a pad (springs), fold the ones with no pad button
+		local shiftTarget = if pad then hint.PadShift else 0
+		hint.Shift, hint.ShiftV = Trythis.spring(hint.Shift, hint.ShiftV, shiftTarget, 170, 26, math.clamp(frame.Dt, 0, 0.1))
+		local folded = if hint.Fold then fold else 0
+		local barW = (hint.Button.Size.X.Scale > 0 and (tonumber(hint.Button:GetAttribute("DW")) or 0) / hint.Button.Size.X.Scale) or 600
+		local barH = tonumber(hint.Button:GetAttribute("DH")) or 31
+		local home = hint.Home
+		setPos(hint.Button, UDim2.new(home.X.Scale + (dx + hint.Shift) / math.max(barW, 1), 0, home.Y.Scale + rise / barH, 0))
+		setScale(hint.Pose, lerp(1, 0.6, folded))
+		fadeTo(hint.Fade, alpha * (1 - folded))
+		setVisible(hint.Button, alpha * (1 - folded) > 0.001)
+		local labelLook = mainLabel(hint.Label)
+		if labelLook ~= nil then
+			local c = if down then WHITE else LABEL_IDLE
+			if labelLook.TextColor3 ~= c then
+				labelLook.TextColor3 = c
+			end
+		end
+		setScale(hint.LabelPose, Trythis.bump(now - hint.OkAt, 0.3, 1.12))
+		-- the cap: G's pop when ready, the vertical flip
+		local capScale = 1
+		if hint.Name == "GrenadeBtn" then
+			capScale = Trythis.bump(now - self._readyAt, 0.3, 1.15)
+			local clip, light = hint.LightClip, hint.Light
+			if clip ~= nil and light ~= nil then
+				local p = math.max(progress, 0.001)
+				local cs = UDim2.fromScale(1, p)
+				if clip.Size ~= cs then
+					clip.Size = cs
+				end
+				local ls = UDim2.fromScale(1, 1 / p)
+				if light.Size ~= ls then
+					light.Size = ls
+				end
+				setVisible(clip, progress > 0.002)
+			end
+			local white = if now - self._readyAt > 0 and now - self._readyAt < 0.3 then 0.75 * (1 - (now - self._readyAt) / 0.3) else 0
+			local red = if rt > 0 and rt < 0.35 then 0.8 * (1 - rt / 0.35) else 0
+			if hint.Flash ~= nil then
+				local f = hint.Flash :: GuiObject
+				local color = if red > white then CLOCK_RED else WHITE
+				if f.BackgroundColor3 ~= color then
+					f.BackgroundColor3 = color
+				end
+				setBg(f, 1 - math.max(red, white))
+			end
+		else
+			setBg(hint.Flash, if rt > 0 and rt < 0.35 then 1 - 0.8 * (1 - rt / 0.35) else 1)
+		end
+		setScale(hint.CapPose, capScale)
+		if hint.Cap ~= nil and hint.CapSize ~= nil then
+			local cs = hint.CapSize :: UDim2
+			local size = UDim2.new(cs.X.Scale, cs.X.Offset, cs.Y.Scale * math.max(flip, 0.02), cs.Y.Offset)
+			if (hint.Cap :: GuiObject).Size ~= size then
+				(hint.Cap :: GuiObject).Size = size
+			end
+		end
+		keys[hint.Name] = { Text = text, Folded = folded > 0.5, Down = down, Shift = math.floor(hint.Shift * 10 + 0.5) / 10 }
+	end
+	self._inspect.Keys = keys
+	self._inspect.Grenade = { Cooling = cooling, Progress = math.floor(progress * 100 + 0.5) / 100 }
+end
+
+-- a click on a hint (the keys themselves go through their usual owners)
+function Trythis._press(self: Trythis, hint: Hint)
+	local now = self._now
+	if hint.Name == "SettingsBtn" then
+		hint.OkAt = now
+		self._ctx.Act("Settings")
+	elseif hint.Name == "BoardBtn" then
+		self._ctx.Act("Board")
+	elseif hint.Name == "GrenadeBtn" then
+		if self._cooling then
+			self:Refused("G", now)
+		else
+			self._ctx.Act("Grenade")
+		end
+	elseif hint.Name == "LobbyBtn" then
+		self._ctx.Act("Lobby")
+	end
+end
+
+function Trythis.Refused(self: Trythis, key: string, now: number?)
+	if key ~= "G" then
+		return
+	end
+	for _, hint in self._hints do
+		if hint.Name == "GrenadeBtn" then
+			hint.RefusedAt = now or self._now
+		end
+	end
+end
+
+function Trythis.Step(self: Trythis, frame: FrameInfo, info: StepInfo, entry: any)
+	local now = frame.Now
+	self._now = now
+	local mapOpen = info.MapOpen == true
+	local it = since(self, "Timer", now)
+	-- (2026-10-29, old HUD cleanup stage 5) the round map and the key hints; the clock / scores / cards / leading
+	-- stages went with the top bar (on Final they never ran: its MapAndKeys mode)
+	for _, stage in {
+		{ "map", function() stepMap(self, frame, now, it, mapOpen) end },
+		{ "keys", function() stepKeys(self, frame, now, info, entry) end },
+	} :: { any } do
+		local ok, err = pcall(stage[2])
+		if not ok then
+			warn("[GameplayHUDNew.Trythis] " .. stage[1] .. ": " .. tostring(err))
+		end
+	end
+end
+
+function Trythis.Reset(self: Trythis)
+	-- (2026-10-29, old HUD cleanup stage 5) the top bar's resets (its cards, pills, badges, leader, meter share, clock
+	-- and fill paints) went with it
+	self._cooling = false
+	self._mapOpen = false
+	self._openAt, self._closeAt = -math.huge, -math.huge
+end
+
+function Trythis.Inspect(self: Trythis): { [string]: any }
+	local out = table.clone(self._inspect)
+	-- (2026-10-29, old HUD cleanup stage 5) no top bar: no player cards and no Leading! badges (the counts stay, 0:
+	-- readers such as Hud/FinalHud check them)
+	out.CardCount = 0
+	out.BadgeCount = 0
+	out.HintCount = #self._hints
+	out.MapRound = self._mapRound
+	return out
+end
+
+function Trythis.Destroy(self: Trythis)
+	for _, d in self._root:GetDescendants() do
+		if d:GetAttribute(RUNTIME) == true and d.Name:sub(1, 7) == "Trythis" then
+			d:Destroy()
+		end
+	end
+end
+
+return Trythis

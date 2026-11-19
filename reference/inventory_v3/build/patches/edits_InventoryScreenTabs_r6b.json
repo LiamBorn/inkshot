@@ -1,0 +1,6 @@
+[
+ {
+  "old": "-- screen pt per local px of a board part: every UIScale from it up to the board (the board's Fit included)\nfunction Binder._screenK(self: any, obj: Instance): number\n\tlocal k = 1\n\tlocal x: Instance? = obj\n\tlocal stop = self.board.Parent\n\twhile x ~= nil and x ~= stop do\n\t\tfor _, c in x:GetChildren() do\n\t\t\tif c:IsA(\"UIScale\") then\n\t\t\t\tk *= c.Scale\n\t\t\tend\n\t\tend\n\t\tx = x.Parent\n\tend\n\treturn k\nend\n",
+  "new": "-- screen pt per local px of a board part: the layout's UIScales from it up to the board (the groups' Place, the board's\n-- Fit). The motion Poses are left out: they breathe with hover / press / the entrance (r6b: they made 44 read 43.6).\nfunction Binder._screenK(self: any, obj: Instance): number\n\tlocal k = 1\n\tlocal x: Instance? = obj\n\tlocal stop = self.board.Parent\n\twhile x ~= nil and x ~= stop do\n\t\tfor _, c in x:GetChildren() do\n\t\t\tif c:IsA(\"UIScale\") and (c.Name == \"Place\" or c.Name == \"Fit\") then\n\t\t\t\tk *= c.Scale\n\t\t\tend\n\t\tend\n\t\tx = x.Parent\n\tend\n\treturn k\nend\n"
+ }
+]

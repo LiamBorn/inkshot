@@ -1,0 +1,153 @@
+/* InkShot Loadout preview stage: the Figma groups InkShotLoadout / InkShotLoadoutSelect / InkShotLoadoutLocked
+   rebuilt 1:1 at 1920x1080 design px (positions from figma/tree_*.xml, art from figma/assets, colours sampled from the
+   Figma renders). The stage is scaled to the column width with --k (set by loadout.js). */
+.stagewrap { position: relative; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: #000;
+  outline: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+.stagewrap:focus-visible { box-shadow: 0 0 0 3px #f5c400; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; transform: scale(var(--k, 1));
+  font-family: "FredokaLocal", "Fredoka One", system-ui, sans-serif; color: #fff; overflow: hidden; background: #2a1d33; }
+#stage * { box-sizing: border-box; }
+#stage img { position: absolute; display: block; pointer-events: none; -webkit-user-drag: none; }
+.L { position: absolute; left: 0; top: 0; }
+
+/* white lettering with the design's dark outline (Figma: 1.5-3 px outside stroke + drop shadow) */
+.tx { color: #fff; white-space: nowrap; text-shadow: -1.5px -1.5px 0 #0b0b0f, 1.5px -1.5px 0 #0b0b0f, -1.5px 1.5px 0 #0b0b0f, 1.5px 1.5px 0 #0b0b0f,
+  0 -1.5px 0 #0b0b0f, 0 1.5px 0 #0b0b0f, -1.5px 0 0 #0b0b0f, 1.5px 0 0 #0b0b0f, 0 3px 0 rgba(0,0,0,.55); }
+.tx.big { -webkit-text-stroke: 9px #0b0b0f; paint-order: stroke fill; text-shadow: 0 6px 0 rgba(0,0,0,.6); }
+.tx.mid { -webkit-text-stroke: 5px #0b0b0f; paint-order: stroke fill; text-shadow: 0 3px 0 rgba(0,0,0,.55); }
+.tx.sm { text-shadow: -1px -1px 0 #0b0b0f, 1px -1px 0 #0b0b0f, -1px 1px 0 #0b0b0f, 1px 1px 0 #0b0b0f, 0 1.6px 0 rgba(0,0,0,.5); }
+
+/* backdrops */
+.lobby { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.lobbybtn { position: absolute; left: 1585px; top: 868px; width: 270px; height: 96px; border-radius: 14px;
+  background: linear-gradient(#36b6ff, #1172e6 60%, #0a4fb0); box-shadow: inset 0 0 0 4px #062a66, 0 6px 0 rgba(0,0,0,.45);
+  display: grid; place-items: center; font-size: 40px; }
+.lobbybtn .tx { -webkit-text-stroke: 6px #062a66; paint-order: stroke fill; text-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.lobbybtn small { position: absolute; right: 12px; top: -16px; font-size: 18px; background: #fff; color: #062a66; border-radius: 8px; padding: 2px 9px; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.screenbg { position: absolute; inset: 0; background-size: 100% 100%; }
+.topbar { position: absolute; left: 15px; top: 11.5px; width: 216px; height: 50px; z-index: 50; }
+.topbar .rb { position: absolute; left: 0; top: 1px; width: 48.5px; height: 48.5px; border-radius: 50%; background: rgba(18, 18, 21, 0.86); }
+.topbar .rb i { position: absolute; left: 11px; top: 11px; width: 27px; height: 27px; background: #fff; border-radius: 6px; transform: rotate(15deg); }
+.topbar .rb i::after { content: ""; position: absolute; left: 10px; top: 10px; width: 7px; height: 7px; background: rgba(18, 18, 21, 1); }
+.topbar .tpill { position: absolute; left: 59px; top: 0.5px; width: 156px; height: 49px; border-radius: 25px; background: rgba(18, 18, 21, 0.86); }
+.topbar .tpill svg { position: absolute; }
+
+/* title + kills pill */
+.title { position: absolute; left: 0; width: 1920px; top: 22px; text-align: center; font-size: 84px; line-height: 110px; transform-origin: 960px 55px; }
+.kills { position: absolute; left: 795px; top: 153px; width: 330px; height: 76px; overflow: hidden; }
+.kills .tx { position: absolute; top: 19px; font-size: 29px; }
+
+/* currency */
+.cur { position: absolute; left: 1606px; width: 262px; height: 66px; }
+.cur .n { position: absolute; left: 70px; top: 13px; font-size: 29px; letter-spacing: -0.8px; }
+.cur .add { position: absolute; left: 207px; top: 3px; width: 52px; height: 52px; }
+.cur .add img { left: 0; top: 0; }
+.cur .tag { position: absolute; left: 70px; top: 50px; font-size: 15px; color: #ffd5d5; opacity: 0; }
+
+/* weapon card (left) */
+.card { position: absolute; left: 33.6px; top: 229.2px; width: 299px; height: 626px; }
+.card .panel { position: absolute; inset: 0; border-radius: 9px; background: #171717; box-shadow: inset 0 0 0 3.5px #0b0b0b, 0 4px 0 rgba(0,0,0,.35);
+  background-image: radial-gradient(rgba(255,255,255,.05) 1.2px, transparent 1.6px); background-size: 7px 7px; }
+.pic { position: absolute; left: 12.4px; top: 14.8px; width: 271px; height: 270px; border-radius: 9px; background: #120c18; overflow: hidden; transform-origin: 50% 50%; }
+.pic .fill { position: absolute; left: 2px; top: 2px; width: 267px; height: 266px; }
+.pic .gun { width: 210px; height: 145px; left: 30px; top: 58px; object-fit: contain; filter: drop-shadow(0 5px 0 rgba(0,0,0,.35)); }
+.pic .nm { position: absolute; left: 0; right: 0; top: 217px; text-align: center; font-size: 30px; }
+.srow { position: absolute; left: 14.4px; width: 271px; height: 40px; border-radius: 4px; overflow: hidden;
+  background: linear-gradient(#4a4a4a, #2c2c2c); box-shadow: inset 0 0 0 2px #535353, inset 0 3px 0 rgba(255,255,255,.07); }
+.srow .k { position: absolute; left: 18px; top: 10px; font-size: 15px; }
+.srow .v { position: absolute; right: 12px; top: 10px; font-size: 15px; text-align: right; }
+.srow .ar { position: absolute; right: 12px; top: 9px; font-size: 14px; opacity: 0; }
+.srow .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+
+/* the big render in the middle */
+.render { position: absolute; transform-origin: 50% 60%; }
+.render img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
+.render .lockbig { left: 50%; top: 50%; width: 150px; height: 168px; margin: -84px 0 0 -75px; }
+.shard { position: absolute; width: 18px; height: 18px; background: #fff; border-radius: 3px; opacity: 0; }
+
+/* home: abilities + slot cards + back */
+.abil { position: absolute; width: 120px; height: 120px; transform-origin: 50% 50%; }
+.abil .bd { position: absolute; left: 0; top: 0; }
+.abil .ico { left: 22px; top: 12px; width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)); }
+.abil .nm { position: absolute; left: 0; right: 0; top: 86px; text-align: center; font-size: 19px; }
+.abil .key { position: absolute; left: 6px; top: 6px; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 5px; background: rgba(0,0,0,.6); font-size: 15px; line-height: 24px; text-align: center; }
+.slotc { position: absolute; width: 392px; height: 150px; transform-origin: 50% 70%; }
+.slotc .bd { left: 0; top: 0; }
+.slotc .lb { position: absolute; left: 14px; top: 18px; font-size: 22px; }
+.slotc .gun { left: 112px; top: 18px; width: 180px; height: 116px; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+.slotc .nm { position: absolute; right: 16px; top: 98px; font-size: 30px; text-align: right; }
+.slotc .ol { position: absolute; inset: 0; border-radius: 5px; box-shadow: inset 0 0 0 4px #fff, 0 0 18px rgba(255,255,255,.5); opacity: 0; }
+.slotc .flash, .abil .flash { position: absolute; inset: 4px; border-radius: 4px; background: #fff; opacity: 0; }
+.back { position: absolute; left: 37px; top: 960px; width: 215px; height: 80px; transform-origin: 50% 50%; }
+.back img { left: 0; top: 0; }
+.version { position: absolute; left: 0; width: 1920px; top: 1050px; text-align: center; font-size: 16.5px; color: rgba(255, 200, 170, 0.33); }
+
+/* select: buttons, search, list */
+.abtn { position: absolute; width: 175px; height: 50px; transform-origin: 50% 50%; }
+.abtn img { left: 0; top: 0; width: 175px; height: 50px; }
+.abtn .tx { position: absolute; left: 0; right: 0; top: 11px; text-align: center; font-size: 22px; }
+.abtn .ring { position: absolute; inset: -3px; border-radius: 6px; box-shadow: 0 0 0 3.5px #fff; opacity: 0; }
+.abtn .sweep { position: absolute; inset: 2px; overflow: hidden; border-radius: 3px; }
+.abtn .sweep i { position: absolute; top: -10px; width: 34px; height: 80px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0)); transform: rotate(18deg); }
+.abtn .coin { position: absolute; top: 11px; width: 27px; height: 27px; }
+.search { position: absolute; left: 409px; top: 832px; width: 1108px; height: 41px; border-radius: 4px; background: #2e201a; box-shadow: inset 0 0 0 2px rgba(0,0,0,.35); }
+.search .ring { position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 2.5px rgba(255,255,255,.85); opacity: 0; }
+.search img { left: 18px; top: 8px; }
+.search .ph, .search .q { position: absolute; left: 47px; top: 6px; font-size: 22px; }
+.search .ph { color: rgba(255,255,255,.55); }
+.search .caret { position: absolute; top: 8px; width: 2.5px; height: 25px; background: #fff; }
+.search .cnt { position: absolute; right: 16px; top: 9px; font-size: 17px; color: rgba(255,255,255,.55); }
+.list { position: absolute; left: 405px; top: 882px; width: 1110px; height: 160px; }
+.list .panel { left: 0; top: 0; }
+.list .clip { position: absolute; left: 22px; top: 0; width: 1066px; height: 160px; overflow: hidden; }
+.list .empty { position: absolute; left: 0; right: 0; top: 62px; text-align: center; font-size: 24px; color: rgba(255,255,255,.7); }
+.tile { position: absolute; top: 23px; width: 115px; height: 115px; transform-origin: 50% 60%; }
+.tile .bd { left: 0; top: 0; }
+.tile .gun { left: 8px; top: 14px; width: 99px; height: 66px; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(0,0,0,.4)); }
+.tile .nm { position: absolute; left: 0; right: 0; top: 82px; text-align: center; font-size: 17px; }
+.tile .sel { position: absolute; inset: -1px; border-radius: 7px; box-shadow: inset 0 0 0 4px #fff, 0 0 14px rgba(255,255,255,.55); opacity: 0; }
+.tile .dark { position: absolute; inset: 3px; border-radius: 4px; background: rgba(0, 12, 18, .55); opacity: 0; }
+.tile .lk { left: 32px; top: 22px; width: 50px; height: 50px; }
+.tile .pr { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font-size: 16px; }
+.tile .eq { position: absolute; right: -6px; top: -8px; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(#7dff5a, #18a32a); box-shadow: inset 0 0 0 2.5px #0a4a10, 0 2px 0 rgba(0,0,0,.4); }
+.tile .eq::after { content: ""; position: absolute; left: 9px; top: 5px; width: 8px; height: 14px; border: solid #fff; border-width: 0 4px 4px 0; transform: rotate(40deg); }
+.tile .hl { position: absolute; inset: 3px; border-radius: 4px; background: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0) 60%); opacity: 0; }
+
+/* toasts (the reference stacks them top-centre) */
+.toast { position: absolute; left: 0; width: 1920px; text-align: center; font-size: 30px; transform-origin: 960px 50%; }
+.toast.bad { color: #ffd2d2; }
+.toast.gold { color: #fff3a0; }
+.toast.good { color: #c8ffb8; }
+
+/* try-out (PREVIEW) */
+.tryout { position: absolute; inset: 0; overflow: hidden; }
+.tryout .arena { position: absolute; inset: -20px; background-size: cover; background-position: center; }
+.tryout .vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55)); }
+.tryout .gun { width: 640px; height: 440px; right: 120px; bottom: -40px; object-fit: contain; transform-origin: 30% 60%; }
+.tryout .xh { position: absolute; left: 960px; top: 540px; }
+.tryout .xh i { position: absolute; background: #fff; box-shadow: 0 0 0 1.5px rgba(10,20,40,.7); border-radius: 1px; }
+.tryout .flash { position: absolute; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,230,.95), rgba(255,220,120,.5) 35%, rgba(255,200,80,0) 70%); opacity: 0; }
+.tryout .hit { position: absolute; width: 34px; height: 34px; left: 943px; top: 523px; opacity: 0; }
+.tryout .hit i { position: absolute; left: 15px; top: 0; width: 4px; height: 12px; background: #fff; transform-origin: 2px 17px; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.tryout .banner { position: absolute; left: 660px; top: 26px; width: 600px; height: 92px; border-radius: 10px; background: linear-gradient(#1d1d1f, #0b0b0c); box-shadow: inset 0 0 0 3px #000, 0 6px 0 rgba(0,0,0,.35); text-align: center; }
+.tryout .banner .a { position: absolute; left: 0; right: 0; top: 8px; font-size: 20px; color: #ffd84a; letter-spacing: 1px; }
+.tryout .banner .b { position: absolute; left: 0; right: 0; top: 36px; font-size: 40px; }
+.tryout .views { position: absolute; left: 0; width: 1920px; top: 130px; text-align: center; font-size: 20px; }
+.tryout .views span { display: inline-block; margin: 0 6px; padding: 4px 14px; border-radius: 7px; background: rgba(0,0,0,.45); color: rgba(255,255,255,.6); }
+.tryout .views span.on { background: #fff; color: #151515; }
+.tryout .keys { position: absolute; left: 0; width: 1920px; top: 1000px; text-align: center; font-size: 22px; }
+.tryout .keys b { display: inline-block; min-width: 34px; padding: 2px 8px; margin: 0 6px 0 22px; border-radius: 6px; background: linear-gradient(#fff, #d9d9d9); color: #151515; box-shadow: 0 3px 0 #6b6b6b; text-shadow: none; }
+.tryout .tbuy { left: 873px; top: 905px; }
+.tryout .tback { left: 37px; top: 960px; }
+.tryout .ammo { position: absolute; left: 1150px; top: 520px; width: 10px; height: 80px; border-radius: 5px; background: rgba(0,0,0,.45); overflow: hidden; }
+.tryout .ammo i { position: absolute; left: 0; right: 0; bottom: 0; background: #ffd84a; }
+
+/* demo layer */
+.cursor { position: absolute; left: 0; top: 0; width: 34px; height: 40px; z-index: 100; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); transform-origin: 6px 4px; }
+.ripple { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 4px solid rgba(255,255,255,.9); z-index: 99; opacity: 0; pointer-events: none; }
+.keychip { position: absolute; right: 52px; top: 250px; z-index: 98; display: flex; align-items: center; gap: 12px; font-size: 26px; transform-origin: 100% 50%;
+  background: rgba(10,10,12,.82); border-radius: 12px; padding: 8px 18px; opacity: 0; white-space: nowrap; }
+.keychip .keycap { min-width: 44px; height: 44px; border-radius: 8px; background: linear-gradient(#fff, #d9d9d9); color: #151515; display: grid; place-items: center; padding: 0 10px; box-shadow: 0 3px 0 #6b6b6b; text-shadow: none; }
+.caption { position: absolute; left: 50%; top: 1045px; z-index: 97; transform: translateX(-50%); max-width: 1700px; text-align: center; font: 700 24px/1.2 "Nunito", system-ui, sans-serif;
+  color: #fff; background: rgba(8,8,10,.84); border-radius: 10px 10px 0 0; padding: 5px 20px 8px; opacity: 0; white-space: nowrap; }
+.tile .chip { position: absolute; left: 4px; top: 4px; padding: 0 6px; height: 19px; line-height: 19px; border-radius: 5px; background: rgba(0,0,0,.62); font-size: 12px; opacity: 0; }

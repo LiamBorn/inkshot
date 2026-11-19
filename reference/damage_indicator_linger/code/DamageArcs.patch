@@ -1,0 +1,87 @@
+--- received/DamageArcs.lua	2026-10-08 21:23:08
++++ new/DamageArcs.lua	2026-10-08 21:24:37
+@@ -18,10 +18,15 @@
+ 	design pixels of the 1080 p screen), centred on the ring and turned toward the source the same way, faded
+ 	with its ImageTransparency. (User request, same day) It wears the attacking team's ink: the arrow art is
+ 	white (ImageColor3 = the arc's colour) and its "Shine" child, the white highlights, stays untinted on top.
++	(User request 2026-10-08) Arcs stay on screen after the hits (DamageArcModel.Linger, dimmed to LingerAlpha)
++	and keep turning with the camera toward the source: the attacker's live position while they keep shooting
++	(DamageArcModel.tracking), then where the shots came from. frame.Alive: an attacker splatted (false) is no
++	threat: its arc fades out (DamageArcModel End).
+ 
+ 		DamageArcs.new(screenRoot, options?) -> Overlay   options = { Indicator: ImageLabel? }
+ 		:OnDamage(attackerId?, source, color, amount, now)
+-		:Step(frame)   frame = { Now, Camera: Camera?, Origin: Vector3?, Locate: ((id) -> Vector3?)?, Dt }
++		:Step(frame)   frame = { Now, Camera: Camera?, Origin: Vector3?, Locate: ((id) -> Vector3?)?,
++		                         Alive: ((id) -> boolean?)?, Dt }
+ 		:SetVisible(visible)   :Clear()   :Inspect()   :Destroy()
+ ]]
+ 
+@@ -34,6 +39,7 @@
+ 	Camera: Camera?,
+ 	Origin: Vector3?, -- the local character (falls back to the camera position)
+ 	Locate: ((combatantId: number) -> Vector3?)?, -- live positions of attackers
++	Alive: ((combatantId: number) -> boolean?)?, -- (2026-10-08) false: the attacker is splatted (nil: unknown)
+ }
+ 
+ export type Options = {
+@@ -329,6 +335,7 @@
+ 
+ 	local visible = true
+ 	local origin: Vector3? = nil
++	local stepped: number? = nil -- (2026-10-08) the latest frame's clock (Inspect)
+ 	local self = {} :: Overlay
+ 	self.Layer = layer
+ 
+@@ -346,6 +353,20 @@
+ 
+ 	function self.Step(_self: Overlay, frame: FrameInfo)
+ 		local now = frame.Now
++		stepped = now
++		-- (2026-10-08) an attacker splatted is no threat any more: their arc fades out
++		local alive = frame.Alive
++		if alive ~= nil then
++			for _, arc in model:GetArcs() do
++				local attackerId = arc.AttackerId
++				if attackerId ~= nil and arc.EndedAt == nil then
++					local ok, up = pcall(alive, attackerId)
++					if ok and up == false then
++						model:End(attackerId, now)
++					end
++				end
++			end
++		end
+ 		model:Step(now)
+ 		local arcs = model:GetArcs()
+ 		-- slots keep their arc (no jumping between slots); free slots take new arcs
+@@ -381,8 +402,9 @@
+ 			if arc == nil then
+ 				continue
+ 			end
+-			-- the source follows a moving attacker (smoothly, while the arc shows)
+-			if locate ~= nil and arc.AttackerId ~= nil then
++			-- the source follows a moving attacker (smoothly) while they keep shooting (DamageArcModel.Track);
++			-- (2026-10-08) after that the lingering arc points where the shots came from
++			if locate ~= nil and arc.AttackerId ~= nil and DamageArcModel.tracking(arc, now) then
+ 				local live = locate(arc.AttackerId)
+ 				if live ~= nil then
+ 					arc.Source = arc.Source:Lerp(live, 1 - math.exp(-SOURCE_FOLLOW * math.max(frame.Dt, 0)))
+@@ -468,6 +490,7 @@
+ 			if arc ~= nil and slot.Group.Visible then
+ 				local image = slot.Image
+ 				local transparency = if image ~= nil then image.ImageTransparency else (slot.Group :: CanvasGroup).GroupTransparency
++				local since = (stepped or arc.HitAt) - arc.HitAt
+ 				table.insert(rows, {
+ 					Key = arc.Key,
+ 					Angle = math.floor(math.deg(slot.Angle) + 0.5),
+@@ -475,6 +498,10 @@
+ 					Transparency = math.floor(transparency * 100 + 0.5) / 100,
+ 					Color = arc.Color:ToHex(),
+ 					Image = if image ~= nil then image.Image else nil,
++					-- (2026-10-08) s since its latest hit; still following its attacker; its attacker splatted
++					Since = math.floor(since * 100 + 0.5) / 100,
++					Tracking = DamageArcModel.tracking(arc, stepped or arc.HitAt),
++					Ended = arc.EndedAt ~= nil,
+ 				})
+ 			end
+ 		end

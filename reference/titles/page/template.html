@@ -1,0 +1,421 @@
+<title>INKWAVE Titles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column (max 1180) that opens into a two-up grid for videos and tag cards; stacks at phone width.
+   A single deliberate dark look: the in-game TAB board's indigo, with the two default team inks as accents. */
+:root {
+  color-scheme: dark;
+  --bg: #120f22;
+  --panel: #1c1735;
+  --panel-2: #241e42;
+  --line: #322a5a;
+  --fg: #f4f1ff;
+  --muted: #aaa3cc;
+  --dim: #7d76a3;
+  --tangerine: #ff8a14;
+  --cobalt: #4d73ff;
+  --mint: #18d48c;
+  --code-bg: #0d0b1a;
+  --font-display: "Fredoka", "Rubik", system-ui, sans-serif;
+  --font-body: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 80px; display: grid; gap: 64px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: 0.005em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+h3 { font-size: 1.35rem; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--fg); }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+.eyebrow { font-family: var(--font-body); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 22px; }
+.lede { color: var(--muted); font-size: 1.08rem; }
+/* header */
+.hero { display: grid; gap: 18px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 0.88rem; color: var(--fg); }
+.pill i { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); display: inline-block; }
+/* videos */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.two > * { min-width: 0; }
+figure { margin: 0; display: grid; gap: 10px; }
+figcaption { color: var(--muted); font-size: 0.92rem; }
+video, .still { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 14px; background: #000; border: 1px solid var(--line); }
+.still { object-fit: cover; }
+/* references */
+.refs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.ref .pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.ref .pair img { width: 100%; border-radius: 10px; aspect-ratio: 638 / 272; object-fit: cover; border: 1px solid var(--line); }
+.ref .arrow { color: var(--muted); font-family: var(--font-display); font-size: 1.4rem; }
+.ref p { color: var(--muted); font-size: 0.93rem; }
+.ref strong { color: var(--fg); font-weight: 600; }
+/* set 2 references */
+.refgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.refgrid figure { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; min-width: 0; }
+.refgrid figure.wide { grid-column: 1 / -1; }
+.refgrid img { width: 100%; border-radius: 8px; display: block; }
+.refgrid figcaption { font-size: 0.86rem; }
+/* toc */
+.toc { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.toc a { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); text-decoration: none; font-size: 0.9rem; }
+.toc a:hover, .toc a:focus-visible { border-color: var(--muted); }
+.toc span { width: 9px; height: 9px; border-radius: 50%; background: var(--chip); }
+/* tag cards */
+.tags { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.tag { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-width: 0; scroll-margin-top: 20px; }
+.tag .vid video { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
+.tag.wide { grid-column: 1 / -1; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto; }
+.tag.wide .vid { align-self: start; }
+.tag.wide .vid video { border-bottom: 0; border-right: 1px solid var(--line); }
+.tag-body { padding: 18px 20px 20px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.tag-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.num { font-family: var(--font-mono); color: var(--dim); font-size: 0.9rem; }
+.chip { font-weight: 600; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: #15122a; }
+.badge { font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); background: var(--panel-2); }
+.badge.ref { border-color: var(--tangerine); }
+.meta { color: var(--muted); font-size: 0.88rem; }
+.spec { display: grid; grid-template-columns: 7.2em 1fr; gap: 6px 14px; margin: 0; font-size: 0.95rem; }
+.spec dt { color: var(--muted); font-weight: 500; }
+.spec dd { margin: 0; min-width: 0; }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+summary { cursor: pointer; color: var(--muted); font-weight: 500; font-size: 0.92rem; }
+summary:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; border-radius: 4px; }
+.build { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.88rem; color: var(--fg); }
+.build li { font-variant-numeric: tabular-nums; }
+/* where */
+.where { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; align-items: start; }
+.where > * { min-width: 0; }
+.places { display: grid; gap: 14px; }
+.place { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; display: grid; gap: 6px; }
+.place h3 { font-size: 1.1rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.place p { color: var(--muted); font-size: 0.94rem; }
+.tagnote { font-family: var(--font-body); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c); color: var(--c); }
+.stack { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; overflow-x: auto; }
+.stack svg { display: block; width: 100%; height: auto; min-width: 300px; }
+/* admin */
+.admin { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 22px; align-items: start; }
+.admin > * { min-width: 0; }
+.bar { background: linear-gradient(160deg, #3a6bd8, #2a4fb0 50%, #e08a2a); border-radius: 18px; padding: 22px; display: grid; justify-items: center; gap: 0; }
+.bar .input { background: rgba(255,255,255,0.96); color: #111; border-radius: 12px; padding: 8px 16px; font-family: var(--font-mono); font-size: 0.95rem; min-width: 230px; text-align: left; }
+.bar .input b { color: #111; }
+.bar .caret { display: inline-block; width: 2px; height: 1.05em; background: #111; vertical-align: -2px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .bar .caret { animation: none; } }
+@keyframes blink { 50% { opacity: 0; } }
+.bar ul { list-style: none; margin: 8px 0 0; padding: 4px 0; background: rgba(0,0,0,0.6); width: 210px; border-radius: 8px; }
+.bar li { text-align: center; color: #fff; font-size: 0.92rem; padding: 4px 0; font-family: var(--font-body); }
+.bar li.best { background: #fff; color: #000; font-weight: 700; }
+.bar .hint { margin-top: 10px; color: rgba(255,255,255,0.9); font-size: 0.82rem; }
+pre { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.55; color: #e7e3ff; }
+pre .k { color: #ff9d4d; } pre .s { color: #8fe3b0; } pre .c { color: var(--dim); }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+ol.steps li { max-width: 68ch; }
+/* flow */
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+.node { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 2px; min-width: 0; flex: 1 1 150px; }
+.node b { font-weight: 600; font-size: 0.95rem; }
+.node span { color: var(--muted); font-size: 0.84rem; }
+.node.save { border-color: var(--tangerine); }
+.node.out { border-color: var(--cobalt); }
+.to { align-self: center; color: var(--dim); font-family: var(--font-display); font-size: 1.3rem; }
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.93rem; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; background: var(--panel); }
+tr:last-child td { border-bottom: 0; }
+td.id { font-family: var(--font-mono); color: var(--muted); white-space: nowrap; }
+td .rec { color: var(--mint); font-weight: 500; }
+.note { color: var(--muted); font-size: 0.92rem; }
+footer { color: var(--dim); font-size: 0.88rem; display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 22px; }
+@media (max-width: 980px) {
+  .tags, .two, .refs, .where, .admin, .refgrid { grid-template-columns: 1fr; }
+  .tag.wide { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .tag.wide .vid video { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  .wrap { padding-inline: 16px; gap: 48px; }
+  .spec { grid-template-columns: 1fr; gap: 2px; }
+  .spec dd { margin-bottom: 8px; }
+  .ref .pair { grid-template-columns: 1fr; }
+  .ref .arrow { transform: rotate(90deg); justify-self: center; }
+}
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">INKWAVE · cosmetics plan · 12 Oct 2026</span>
+    <h1>INKWAVE Name Tags</h1>
+    <p class="lede">23 styled player names to sell later, plus a developer tag. Each has its own look, VFX and animation. They show above the player's head in a match and on their row in the server list (the TAB leaderboard). Until the shop exists, an admin gives a tag with a new <code>nametag</code> command in the <code>\</code> admin bar.</p>
+    <div class="status">
+      <span class="pill" style="--c: var(--tangerine)"><i></i>Plan + preview videos · nothing in the game yet</span>
+      <span class="pill" style="--c: var(--cobalt)"><i></i>23 tags + Developer · 2 sets</span>
+      <span class="pill" style="--c: var(--mint)"><i></i>Admin test now · shop later</span>
+    </div>
+  </header>
+
+  <section aria-labelledby="see">
+    <h2 id="see">All of them at once</h2>
+    <div class="two">
+      <figure>
+        <video muted loop playsinline preload="none" controls poster="posters/overview.jpg" src="media/titles_overview.mp4" aria-label="Set 1 name tags animating"></video>
+        <figcaption><strong>Set 1:</strong> 10 tags and the developer tag. Each plays its equip animation, then its idle loop.</figcaption>
+      </figure>
+      <figure>
+        <video muted loop playsinline preload="none" controls poster="posters/overview2.jpg" src="media/titles_overview2.mp4" aria-label="Set 2 name tags animating"></video>
+        <figcaption><strong>Set 2:</strong> 13 bigger "showcase" tags based on your 12:05-12:06 videos.</figcaption>
+      </figure>
+      <figure>
+        <video muted loop playsinline preload="none" controls poster="posters/serverlist.jpg" src="media/titles_serverlist.mp4" aria-label="The TAB server list wearing set 1 tags"></video>
+        <figcaption>The TAB server list with Set 1 tags. Row effects stay inside the bar, which clips them.</figcaption>
+      </figure>
+      <figure>
+        <video muted loop playsinline preload="none" controls poster="posters/serverlist2.jpg" src="media/titles_serverlist2.mp4" aria-label="The TAB server list wearing set 2 tags"></video>
+        <figcaption>The same board with Set 2 tags. Their big clouds and crests shrink to row-sized versions.</figcaption>
+      </figure>
+    </div>
+    <p class="note">The previews use the real Roblox fonts and only effects Roblox UI can do: gradients, outlines, image particles, per-letter labels, clipped copies and 3-D emitters. There is no text stretching and no image fill inside letters.</p>
+  </section>
+
+  <section aria-labelledby="refs">
+    <h2 id="refs">From your first two reference videos</h2>
+    <div class="refs">
+      <div class="ref">
+        <div class="pair"><img src="ref1.jpg" alt="Reference 1: cyan-to-white name with white twinkles"><span class="arrow" aria-hidden="true">→</span><img src="posters/FrostGlint_tag.jpg" alt="Frost Glint tag"></div>
+        <p><strong>Reference 1 → 03 Frost Glint.</strong> Cyan top fading to white, soft bloom, 1-3 white four-point twinkles at a time, each about 0.75 s. The letters stay still.</p>
+      </div>
+      <div class="ref">
+        <div class="pair"><img src="ref2.jpg" alt="Reference 2: gold name with lightning arcs"><span class="arrow" aria-hidden="true">→</span><img src="posters/GoldVolt_tag.jpg" alt="Gold Volt tag"></div>
+        <p><strong>Reference 2 → 07 Gold Volt.</strong> Gold to cream with a dark under-shadow, 2-3 crackling arcs redrawn about 20 times a second, square pixel glints.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="tags">
+    <h2 id="tags">Set 1</h2>
+    <p class="note">Each video shows the tag above a teammate at real size, then a close-up, plus that player's TAB row. Timings and sizes are at the overhead text size of 32 px; the server list uses the same numbers scaled down.</p>
+    <nav class="toc" aria-label="Jump to a tag"><!--TOC--></nav>
+    <div class="tags">
+<!--CARDS1-->
+    </div>
+  </section>
+
+  <section aria-labelledby="set2">
+    <h2 id="set2">Set 2: from your 12:05-12:06 videos</h2>
+    <p class="lede">The three new recordings show a pack of big "showcase" tags: the effects are as large as the name or larger. Each style below is redrawn as our own design with an original name.</p>
+    <div class="refgrid">
+      <figure class="wide"><img src="ref3.jpg" alt="Reference 12:05:06: blue nebula, red smoke with cards, serif fire with gold swirl, gold streak"><figcaption>12:05:06 → Nebula Drift, High Roller, Royal Fireworks, Gold Rush</figcaption></figure>
+      <figure><img src="ref4.jpg" alt="Reference 12:05:53: purple fanged crest with flaming wings"><figcaption>12:05:53 → Fang Crest</figcaption></figure>
+      <figure><img src="ref5a.jpg" alt="Reference 12:06:27: red moon, eclipse with flare, green flames"><figcaption>12:06:27 → Blood Moon, Eclipse, Hexfire</figcaption></figure>
+      <figure><img src="ref5b.jpg" alt="Reference 12:06:27: purple shards, lime goo, green mist"><figcaption>12:06:27 → Void Shards, Acid Splat, Swamp Gas</figcaption></figure>
+      <figure><img src="ref5c.jpg" alt="Reference 12:06:27: cyan vortex and purple aura"><figcaption>12:06:27 → Storm Vortex, Shadow Aura</figcaption></figure>
+    </div>
+    <p class="note">These videos come from a third-party VFX pack (its name shows on the tags). The tags here are our own art in the same spirit. Don't import that pack's textures or models into the game unless it was bought with a licence that allows it.</p>
+    <div class="tags">
+<!--CARDS2-->
+    </div>
+  </section>
+
+  <section aria-labelledby="devtag">
+    <h2 id="devtag">Developer tag</h2>
+    <div class="tags">
+<!--CARDSDEV-->
+    </div>
+  </section>
+
+  <section aria-labelledby="where">
+    <h2 id="where">Where tags show</h2>
+    <div class="where">
+      <div class="places">
+        <div class="place">
+          <h3>Above heads <span class="tagnote" style="--c: var(--cobalt)">match</span></h3>
+          <p>Nothing shows names overhead today: Roblox's name display is off, and only the admin <code>nametags</code> tool draws plain name labels. Cosmetic tags use a pooled BillboardGui on the puppet's <code>HeadTop</code> (<code>SquidTop</code> in squid form), 1.05 studs up, clear of the health bar at 0.55. Walls hide them, like a body. They don't show for you, splatted players, or enemies hidden in their ink.</p>
+        </div>
+        <div class="place">
+          <h3>Server list (hold TAB) <span class="tagnote" style="--c: var(--cobalt)">match</span></h3>
+          <p>Roblox's player list is turned off, so the TAB board is the server list. The tag replaces the name in the 230 × 40 Player cell, and its effects live under the row's Bar, which already clips. Rows animate only while the board is open. Your row keeps its highlight ring.</p>
+        </div>
+        <div class="place">
+          <h3>Lobby <span class="tagnote" style="--c: var(--tangerine)">proposal · D2</span></h3>
+          <p>The lobby has no characters and no player list. Proposed: your own tag over your pedestal puppet, so you can see what you're wearing, and an optional small "In this server" list.</p>
+        </div>
+      </div>
+      <div class="stack">
+        <svg viewBox="0 0 420 330" role="img" aria-labelledby="stackTitle">
+          <title id="stackTitle">Billboard stack above a head: HeadTop, the health bar at 0.55 studs, the name tag from 1.05 studs, effects room above</title>
+          <rect x="150" y="240" width="96" height="84" rx="10" fill="#f3c89c"/>
+          <rect x="246" y="232" width="18" height="84" fill="#c79f78"/>
+          <rect x="150" y="232" width="114" height="8" fill="#ffdcb5"/>
+          <ellipse cx="180" cy="274" rx="5" ry="9" fill="#1a1416"/><ellipse cx="216" cy="274" rx="5" ry="9" fill="#1a1416"/>
+          <path d="M180 296 Q198 308 216 296" stroke="#1a1416" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <line x1="40" y1="210" x2="40" y2="20" stroke="#7d76a3" stroke-width="2"/>
+          <g fill="#7d76a3" font-family="JetBrains Mono, monospace" font-size="11">
+            <line x1="34" y1="210" x2="46" y2="210" stroke="#7d76a3" stroke-width="2"/><text x="6" y="214">0</text>
+            <line x1="34" y1="172" x2="46" y2="172" stroke="#7d76a3" stroke-width="2"/><text x="0" y="176">.55</text>
+            <line x1="34" y1="138" x2="46" y2="138" stroke="#7d76a3" stroke-width="2"/><text x="0" y="142">1.05</text>
+          </g>
+          <circle cx="198" cy="210" r="6" fill="#ff8a14"/>
+          <line x1="206" y1="210" x2="292" y2="210" stroke="#ff8a14" stroke-dasharray="3 4"/>
+          <text x="296" y="214" fill="#f4f1ff" font-family="Rubik, sans-serif" font-size="13">HeadTop</text>
+          <rect x="148" y="164" width="100" height="14" rx="7" fill="#1c1735" stroke="#0d0b1a" stroke-width="2"/>
+          <rect x="150" y="166" width="70" height="10" rx="5" fill="#18d48c"/>
+          <text x="296" y="176" fill="#f4f1ff" font-family="Rubik, sans-serif" font-size="13">Health bar · 0.55</text>
+          <text x="198" y="132" text-anchor="middle" fill="#a8eeff" stroke="#0a4a78" stroke-width="1" font-family="Fredoka, sans-serif" font-weight="700" font-size="30">Liam</text>
+          <line x1="128" y1="138" x2="268" y2="138" stroke="#4d73ff" stroke-dasharray="3 4"/>
+          <text x="296" y="142" fill="#f4f1ff" font-family="Rubik, sans-serif" font-size="13">Tag bottom · 1.05</text>
+          <rect x="118" y="24" width="160" height="78" rx="10" fill="none" stroke="#4d73ff" stroke-dasharray="5 5"/>
+          <path d="M150 70 l6 -14 l4 10 l7 -18" stroke="#ffe45c" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+          <path d="M236 48 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3 l9 -3 z" fill="#ffffff"/>
+          <circle cx="206" cy="58" r="5" fill="none" stroke="#ff9ae8" stroke-width="2"/>
+          <text x="296" y="60" fill="#f4f1ff" font-family="Rubik, sans-serif" font-size="13">Effects room</text>
+          <text x="296" y="76" fill="#aaa3cc" font-family="Rubik, sans-serif" font-size="11">320 × 120 px billboard</text>
+          <text x="40" y="236" fill="#aaa3cc" font-family="Rubik, sans-serif" font-size="11" text-anchor="middle">studs</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="admin">
+    <h2 id="admin">Admin test: give yourself a tag</h2>
+    <p class="lede">A new admin command, <code>nametag</code>, is one module in <code>AdminService.Commands</code>, and the admin bar picks it up with no client code. It gives the tag if the player doesn't own it, equips it, and everyone sees it straight away. <code>nametag none</code> takes it off.</p>
+    <div class="admin">
+      <div class="bar" aria-label="Admin bar example">
+        <div class="input"><b>title</b> fro<span class="caret"></span></div>
+        <ul>
+          <li class="best">FrostGlint</li>
+          <li>FreshInk</li>
+          <li>none</li>
+        </ul>
+        <div class="hint">Enter = for you · Tab = pick players</div>
+      </div>
+      <pre><code><span class="k">return</span> {
+  Name = <span class="s">"title"</span>,
+  Aliases = { <span class="s">"givetitle"</span> },
+  Group = <span class="s">"Data"</span>,
+  Description = <span class="s">"Give and equip a title (none = take it off)"</span>,
+  Order = 435,
+  Args = {
+    { Name = <span class="s">"tag"</span>, Type = <span class="s">"Choice"</span>,
+      Options = { Choices = { <span class="c">--[[ NameTagConfig ids ]]</span> <span class="s">"none"</span> } } },
+    { Name = <span class="s">"players"</span>, Type = <span class="s">"Players"</span>, Optional = <span class="k">true</span>,
+      Default = <span class="s">"me"</span>, Options = { Bots = <span class="k">true</span> } },
+  },
+  Guards = { Guards.MaxTargets(1, 50) },
+  Run = <span class="k">function</span>(ctx, tag, targets) <span class="c">-- grant if missing, equip, save</span> <span class="k">end</span>,
+}</code></pre>
+    </div>
+    <ol class="steps">
+      <li><strong>Players.</strong> <code>InventoryService:GrantItem</code> gives the tag if it's missing (into the existing owned-cosmetics list). Then the profile's new <code>NameTag</code> field is set and saved, and the combatant record's <code>NameTagId</code> is updated. In Studio the result says it wrote the Studio profile store, like <code>give</code>.</li>
+      <li><strong>Bots</strong> (testing only): only the bot's record gets the tag, for one round. A solo admin can see every tag overhead in a bot round.</li>
+      <li><strong>Developer tag</strong>: only for the developer list (the two admin UserIds by default). Anyone else gets "The Developer tag is for developers only".</li>
+      <li><strong>Try it:</strong> <code>\</code> → <code>nametag FrostGlint</code>, hold TAB to see your row; <code>nametag GoldVolt</code> on a few bots, Deploy, and look at them. A two-player Studio test shows each player the other's tag.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it's built</h2>
+    <div class="flow" role="list" aria-label="Data flow">
+      <div class="node" role="listitem"><b><code>nametag</code> / shop later</b><span>server only</span></div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node save" role="listitem"><b>Profile</b><span>OwnedCosmetics + new <code>NameTag</code> (schema v7)</span></div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node" role="listitem"><b>Record attribute</b><span><code>NameTagId</code> (+ a Player attribute for the lobby)</span></div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node" role="listitem"><b>HUD Store</b><span>added to the roster fields, so the board rebuilds</span></div>
+      <span class="to" aria-hidden="true">→</span>
+      <div class="node out" role="listitem"><b>Overhead + TAB row</b><span>NameTagController: style, motion, one module per effect</span></div>
+    </div>
+    <ul class="build" style="font-size:0.95rem">
+      <li><strong>Config:</strong> <code>Shared.Config.NameTagConfig</code> holds every number on this page (fonts, colour sequences, outlines, effect lists, row overrides). The tags are catalog cosmetics with <code>Slot = "NameTag"</code>.</li>
+      <li><strong>Watch out:</strong> the inventory auto-gives any cosmetic priced 0 once a player reaches its unlock level. Name tags, the Developer tag above all, have to be excluded from that rule, or everyone gets them free.</li>
+      <li><strong>Set 2 is bigger.</strong> Roblox UI can't blend additively, so the glowing clouds, smoke, arcs and aura beams in Set 2 are 3-D ParticleEmitters and Beams (LightEmission for the glow) on a small rig of attachments at the head. The name stays a BillboardGui. These showcase tags use a billboard sized in studs, so the name and the 3-D effects scale together, and only the nearest 3 run at full detail.</li>
+      <li><strong>No new remote.</strong> The tag rides on the combatant record the HUD already mirrors. The future shop will add an equip request through InventoryService (owned check, fuzz template).</li>
+    </ul>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Detail level</th><th>When</th><th>What runs</th></tr></thead>
+        <tbody>
+          <tr><td>Full</td><td>Nearest 6 on-screen tags within 60 studs</td><td>Style, motion and every effect (and the 3-D embers)</td></tr>
+          <tr><td>Lite</td><td>Other on-screen tags within 120 studs, or Graphics Quality ≤ 3</td><td>Style and idle motion, no effects</td></tr>
+          <tr><td>Off</td><td>Off-screen, too far, or hidden by the rules</td><td>Billboard disabled</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">One RenderStepped step drives every tag, with 2-D effects at 30 updates a second or fewer. Pools have fixed sizes, and no particle gets its own tween. Before shipping, profile a 10v10 bot round where everyone wears a tag.</p>
+  </section>
+
+  <section aria-labelledby="order">
+    <h2 id="order">Build order</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Step</th><th>Work</th><th>Checked by</th></tr></thead>
+        <tbody>
+          <tr><td class="id">M0</td><td>Answer the decisions below</td><td>-</td></tr>
+          <tr><td class="id">M1</td><td>Data: NameTagConfig, catalog entries + the auto-unlock exclusion, schema v7 <code>NameTag</code>, <code>NameTagId</code> on records, developer list, Store fields</td><td>Migration v6→v7 golden tests, ProfileSchema, ItemCatalog, Keys / Contracts counts</td></tr>
+          <tr><td class="id">M2</td><td>Renderer core + the two reference tags (Frost Glint, Gold Volt) and Fresh Ink</td><td>Style and effect specs, Edit-mode captures compared with these videos</td></tr>
+          <tr><td class="id">M3</td><td>Overhead tags: visibility rules and detail levels</td><td>Hidden for self, splatted, swimming enemies, behind walls; pool caps</td></tr>
+          <tr><td class="id">M4</td><td>TAB rows</td><td>Row styled, white text under gradients, effects under Bar, animates only while open</td></tr>
+          <tr><td class="id">M5</td><td>The other 8 Set 1 tags' effects, one helper per effect module</td><td>Per-effect specs and previews</td></tr>
+          <tr><td class="id">M5b</td><td>Set 2: the head rig, the studs-sized showcase billboard, new art (smoke puffs, cards, crest, moon, corona, shards, goo), then the 13 tags</td><td>Showcase LOD cap, rig cleanup on despawn, previews vs these videos</td></tr>
+          <tr><td class="id">M6</td><td><code>nametag</code> admin command</td><td>Admin/NameTag spec, catalog listing</td></tr>
+          <tr><td class="id">M7</td><td>Lobby pedestal tag (+ lobby list if wanted)</td><td>Lobby specs, playtest</td></tr>
+          <tr><td class="id">M8</td><td>Performance pass and playtests</td><td>10v10 profile, two-player test, full suite</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="decide">
+    <h2 id="decide">Decisions before building</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th></th><th>Question</th><th>Recommendation</th></tr></thead>
+        <tbody>
+          <tr><td class="id">D1</td><td>Keep these 10 designs and names, or swap some?</td><td><span class="rec">Keep.</span> 03 and 07 follow your references.</td></tr>
+          <tr><td class="id">D2</td><td>Lobby: your tag over your pedestal puppet? A small lobby server list?</td><td><span class="rec">Yes to the pedestal tag.</span> The list is optional.</td></tr>
+          <tr><td class="id">D3</td><td>Overhead: only players who wear a tag, or a plain name for everyone else too?</td><td><span class="rec">Only tagged players.</span> Tags stay special and the match stays clean.</td></tr>
+          <tr><td class="id">D4</td><td>Does an admin grant save (new profile field, schema v7) or last only for the session?</td><td><span class="rec">Save it.</span> The shop needs the same data.</td></tr>
+          <tr><td class="id">D5</td><td>Developer tag: on by default for developers (they can switch), or always forced?</td><td><span class="rec">Default, switchable.</span> Same two UserIds as the admin list, kept in their own list.</td></tr>
+          <tr><td class="id">D6</td><td>Rarity tiers (Mythic is new) and prices</td><td><span class="rec">Set with the shop.</span> Placeholders: Common 500, Rare 1,500-2,000, Epic 4,000-5,000 coins, Legendary 10k coins or Robux, Mythic Robux.</td></tr>
+          <tr><td class="id">D7</td><td>Command name next to the existing <code>nametags</code> tool</td><td><span class="rec"><code>nametag</code></span> with the alias <code>givetag</code></td></tr>
+          <tr><td class="id">D8</td><td>A "reduce effects" setting?</td><td><span class="rec">Not now.</span> Follow Graphics Quality automatically.</td></tr>
+          <tr><td class="id">D9</td><td>Should bots wear random tags in bot rounds?</td><td><span class="rec">No.</span> Only the admin test puts tags on bots, for one round.</td></tr>
+          <tr><td class="id">D10</td><td>Two sizes of tag: standard (Set 1) and showcase (Set 2, bigger 3-D effects)?</td><td><span class="rec">Yes.</span> Showcase tags get the studs-sized billboard and a lower detail cap.</td></tr>
+          <tr><td class="id">D11</td><td>Ship all 23, or start with a smaller first wave?</td><td><span class="rec">First wave of about 8:</span> the 3 reference tags (Frost Glint, Gold Volt, Fang Crest) plus a spread of rarities. Several greens (Toxic Ooze, Hexfire, Acid Splat, Swamp Gas) can be spaced across later waves.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>Full plan: <code>reference/titles/PLAN.md</code>. Preview renderer: <code>reference/titles/preview</code>. Videos: <code>reference/titles/media</code>. Renamed from "name tags" to Titles on 12 Oct; the existing admin <code>nametags</code> tool keeps its name.</span>
+    <span>Code facts come from the 11 Oct code mirror; Studio wasn't connected when this was written.</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  // Videos load only when played (preload="none"); each plays while mostly on screen, unless reduced motion is on.
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const v = e.target;
+      if (e.isIntersecting && e.intersectionRatio >= 0.45) {
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      } else if (!v.paused) {
+        v.pause();
+      }
+    }
+  }, { threshold: [0, 0.45] });
+  document.querySelectorAll("video").forEach((v) => io.observe(v));
+})();
+</script>

@@ -1,0 +1,88 @@
+--- received/HudPolish.spec.v2.lua	2026-10-07 08:25:21
++++ new/HudPolish.spec.lua	2026-10-07 08:26:14
+@@ -295,6 +295,52 @@
+ 			t.expect(banner.Visible).toBe(false)
+ 			host:Destroy()
+ 		end)
++
++		t.it("gives the banner's slot to the 1 minute / 30 seconds call-out; banner lines wait behind it", function()
++			local host = Instance.new("Folder")
++			local gui = hudCopy(host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			local root = gui:FindFirstChild("Screen") :: Instance
++			local callouts = HudCallouts.new(root) :: HudCallouts.HudCallouts
++			local banner = root:FindFirstChild("KillBanner") :: GuiObject
++			-- a Double Splat well into its hold when the minute mark comes: it gives way and isn't shown again
++			callouts:Banner("Double Splat", "Chain", 1)
++			callouts:Step({ Now = 1.05, Dt = 1 / 60 }, state({ Remaining = 61.5 }))
++			callouts:Step({ Now = 2, Dt = 1 / 60 }, state({ Remaining = 60.5 }))
++			t.expect(callouts:Inspect().Banner).toBe("Double Splat")
++			callouts:Step({ Now = 2.6, Dt = 1 / 60 }, state({ Remaining = 59.9 }))
++			t.expect(callouts:Inspect().Callout).toBe("1 Minute Left!")
++			callouts:Step({ Now = 2.85, Dt = 1 / 60 }, state({ Remaining = 59.65 }))
++			t.expect(callouts:Inspect().Banner).toBeNil()
++			t.expect(banner.Visible).toBe(false)
++			t.expect(callouts:Inspect().BannerQueue).toEqual({})
++			-- a feat during the call-out waits behind it (longer than a line normally waits), then shows
++			callouts:Banner("Revenge", "Revenge", 2.7)
++			for step = 1, 29 do
++				callouts:Step({ Now = 2.85 + step * 0.1, Dt = 0.1 }, state({ Remaining = 59.65 - step * 0.1 }))
++				t.expect(callouts:Inspect().Banner).toBeNil()
++			end
++			callouts:Step({ Now = 5.95, Dt = 0.1 }, state({ Remaining = 56.55 }))
++			t.expect(callouts:Inspect().Callout).toBeNil()
++			t.expect(callouts:Inspect().Banner).toBe("Revenge")
++			-- a line that only just popped in when the 30 s mark comes shows again after the call-out
++			callouts:Step({ Now = 29, Dt = 1 / 60 }, state({ Remaining = 31.5 }))
++			callouts:Banner("Triple Splat", "Chain", 29.9)
++			callouts:Step({ Now = 30, Dt = 1 / 60 }, state({ Remaining = 30.4 }))
++			t.expect(callouts:Inspect().Banner).toBe("Triple Splat")
++			callouts:Step({ Now = 30.1, Dt = 1 / 60 }, state({ Remaining = 29.95 }))
++			t.expect(callouts:Inspect().Callout).toBe("30 Seconds Left!")
++			t.expect(callouts:Inspect().BannerQueue).toEqual({ "Triple Splat" })
++			callouts:Step({ Now = 32, Dt = 1 / 60 }, state({ Remaining = 28 }))
++			t.expect(callouts:Inspect().Banner).toBeNil()
++			callouts:Step({ Now = 33.5, Dt = 1 / 60 }, state({ Remaining = 26.5 }))
++			t.expect(callouts:Inspect().Callout).toBeNil()
++			t.expect(callouts:Inspect().Banner).toBe("Triple Splat")
++			host:Destroy()
++		end)
+ 	end)
+ 
+ 	t.describe("DamageArcs with the designer's arrow", function()
+@@ -453,10 +499,12 @@
+ 					end
+ 				end
+ 			end
++			-- (2026-10-06) the kill banner and the time call-out share one slot: HudCallouts never shows both
++			local shared = { ["KillBanner x Callout"] = true }
+ 			for index, name in shown do
+ 				for other = index + 1, #shown do
+ 					local a, b = rectOf(name), rectOf(shown[other])
+-					if a ~= nil and b ~= nil then
++					if a ~= nil and b ~= nil and not shared[name .. " x " .. shown[other]] then
+ 						t.expect(if overlaps(a, b) then name .. " x " .. shown[other] else "clear").toBe("clear")
+ 					end
+ 				end
+@@ -481,11 +529,16 @@
+ 			t.expect(math.abs((banner.Min.X + banner.Max.X) / 2 - (roster.Min.X + roster.Max.X) / 2) < 1).toBe(true)
+ 			local gap = banner.Min.Y - roster.Max.Y
+ 			t.expect(if gap >= 0 and gap <= 8 then "under the leaderboard" else "gap " .. gap).toBe("under the leaderboard")
+-			-- the final countdown went below the crosshair and the call-out beside the banner to make room
++			-- the final countdown went below the crosshair to make room
+ 			t.expect((rectOf("Countdown") :: Rect).Min.Y > (rectOf("Crosshair.Reticle") :: Rect).Max.Y).toBe(true)
++			-- (user request) "1 Minute Left!" / "30 Seconds Left!" take the banner's slot at the top, at their Figma
++			-- size, in front of it
+ 			local callout = rectOf("Callout") :: Rect
+-			t.expect(callout.Min.X >= banner.Max.X).toBe(true)
++			t.expect(callout.Width).toBeCloseTo(586, 0.5)
++			t.expect(callout.Height).toBeCloseTo(119, 0.5)
++			t.expect(math.abs((callout.Min.X + callout.Max.X) / 2 - (banner.Min.X + banner.Max.X) / 2) < 1).toBe(true)
+ 			t.expect(math.abs((callout.Min.Y + callout.Max.Y) / 2 - (banner.Min.Y + banner.Max.Y) / 2) < 1).toBe(true)
++			t.expect((screen:FindFirstChild("Callout") :: GuiObject).ZIndex > (screen:FindFirstChild("KillBanner") :: GuiObject).ZIndex).toBe(true)
+ 			-- (user request) no "Map M" hint at the bottom right; the card's TAB / MAP bar at 0.7 of Figma's 187 x 50
+ 			t.expect((screen:FindFirstChild("Actions") :: Instance):FindFirstChild("MapKey")).toBeNil()
+ 			-- (user requests) Reload sits in the bottom-right corner, and the Settings, 1, 2, 3 and Reload key caps

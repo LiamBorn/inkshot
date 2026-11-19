@@ -1,0 +1,453 @@
+<title>Top 3 Show Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (max 1120px) with the videos at full column width; wide tables scroll inside their own boxes.
+   Colours: the goo plate's orange as the accent, the two team inks (lime, magenta) for match facts, the plates' #0A0A12 outline. */
+:root {
+  --bg: #f6f5fa; --surface: #ffffff; --sunk: #efedf6; --fg: #18172b; --muted: #5c5a73; --line: #dedbea;
+  --goo: #e86f00; --goo-soft: #fff1e3; --lime: #4f8a00; --pink: #b8169f; --ink: #0a0a12; --star: #b45309; --cyan: #0b7fa8;
+  --font-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111019; --surface: #1a1925; --sunk: #15141f; --fg: #ecebf6; --muted: #a6a4bb; --line: #2d2b3c;
+  --goo: #ff9a2e; --goo-soft: #2a1d10; --lime: #a2f00c; --pink: #ff5fe9; --ink: #0a0a12; --star: #fbbf24; --cyan: #4cc9f0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111019; --surface: #1a1925; --sunk: #15141f; --fg: #ecebf6; --muted: #a6a4bb; --line: #2d2b3c;
+  --goo: #ff9a2e; --goo-soft: #2a1d10; --lime: #a2f00c; --pink: #ff5fe9; --ink: #0a0a12; --star: #fbbf24; --cyan: #4cc9f0; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.55 var(--font-body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(36px, 6vw, 56px); letter-spacing: -0.5px; }
+h2 { font-size: 28px; display: flex; gap: 12px; align-items: baseline; }
+h2 .sec { font: 500 15px var(--font-mono); color: var(--goo); letter-spacing: 0.5px; }
+h3 { font-size: 19px; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--cyan); }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+code { background: var(--sunk); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+.eyebrow { font: 600 13px var(--font-body); letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 16px; padding-top: 44px; }
+.lede { font-size: 19px; color: var(--fg); max-width: 70ch; }
+.muted { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 13px var(--font-mono); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; color: var(--muted); }
+.chip b { color: var(--fg); font-weight: 500; }
+.chip.warn { border-color: var(--goo); color: var(--goo); }
+.chip.ok { border-color: var(--lime); color: var(--lime); }
+.chip.ok b { color: var(--lime); }
+
+/* the decided picks */
+.decided { border: 2px solid var(--lime); border-radius: var(--r); background: var(--surface); padding: 18px 20px; display: grid; gap: 14px; }
+.decided .head { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: baseline; }
+.decided .tick { font: 700 15px var(--font-body); color: var(--lime); letter-spacing: 0.5px; text-transform: uppercase; }
+.picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 720px) { .picks { grid-template-columns: minmax(0, 1fr); } }
+.picks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 15px; }
+.picks li::before { content: "✓"; color: var(--lime); font-weight: 700; }
+.picks .ids { font: 500 12.5px var(--font-mono); color: var(--muted); margin-left: 4px; white-space: nowrap; }
+table.dec td:nth-child(3) { font-weight: 600; }
+table.dec td:nth-child(3)::before { content: "✓ "; color: var(--lime); font-weight: 700; }
+table.dec td:nth-child(4) { color: var(--muted); }
+header { display: grid; gap: 18px; }
+
+/* videos */
+.vid { display: grid; gap: 10px; min-width: 0; }
+.vid video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: var(--r); background: #000; border: 1px solid var(--line); }
+.vid .cap { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.vid .cap h3 { font-size: 18px; }
+.vid .cap .len { font: 500 13px var(--font-mono); color: var(--muted); }
+.vid p { font-size: 15px; color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* the six asks */
+.asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .asks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .asks { grid-template-columns: minmax(0, 1fr); } }
+.ask { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.ask .n { font: 700 26px var(--font-display); color: var(--goo); line-height: 1; }
+.ask .q { font-weight: 600; }
+.ask .a { font-size: 14.5px; color: var(--muted); }
+.ask .a a { white-space: nowrap; }
+
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 12.5px var(--font-body); letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); background: var(--sunk); white-space: nowrap; }
+td.id, td.t { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+td.id { color: var(--goo); font-weight: 500; }
+tr.key td { background: var(--goo-soft); }
+.star { color: var(--star); font-weight: 700; }
+.rev { display: inline-block; font: 600 11px var(--font-body); letter-spacing: 0.6px; text-transform: uppercase; color: var(--pink); border: 1px solid var(--pink); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+
+/* rarity words in their tier gradient, with a dark outline like the plates */
+.tierword { font: 700 18px var(--font-display); color: transparent; -webkit-background-clip: text; background-clip: text; letter-spacing: 0.4px;
+  filter: drop-shadow(0 0 0.7px #0a0a12) drop-shadow(0 0 0.7px #0a0a12) drop-shadow(0 1.5px 0 rgba(10, 10, 18, 0.9)); white-space: nowrap; }
+.swatch { display: inline-block; width: 46px; height: 16px; border-radius: 5px; border: 1px solid var(--line); vertical-align: -3px; }
+
+/* two-column blocks */
+.split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+figure img { width: 100%; max-width: 100%; border-radius: var(--r); border: 1px solid var(--line); display: block; }
+figcaption { font-size: 14px; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+ul.tight { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+ul.tight li { max-width: 72ch; }
+ol.build { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 10px; counter-reset: none; }
+ol.build li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+ol.build .b { font: 500 14px var(--font-mono); color: var(--goo); }
+.formation svg { width: 100%; max-width: 100%; height: auto; display: block; }
+.formation .gridln { stroke: var(--line); stroke-width: 1; }
+.formation .sight { stroke: var(--cyan); stroke-width: 2; stroke-dasharray: 6 5; fill: none; }
+.formation .dim { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+.formation text { font: 500 12px var(--font-mono); fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.formation .lbl { font: 600 13px var(--font-body); fill: var(--fg); }
+.formation .cam { fill: var(--cyan); }
+.formation .p1 { fill: #f2c200; stroke: var(--ink); stroke-width: 2.5; }
+.formation .p2 { fill: #d6d6e2; stroke: var(--ink); stroke-width: 2.5; }
+.formation .p3 { fill: #c9893a; stroke: var(--ink); stroke-width: 2.5; }
+.formation .pn { font: 700 12px var(--font-display); fill: #16182a; stroke: none; }
+footer { padding-top: 48px; font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">INKWAVE · match end · plan + videos · picks decided · nothing built yet</div>
+  <h1>Top 3 Show</h1>
+  <p class="lede">The last part of the match end, today's top-5 line-up, becomes your Figma <b>Top3</b> frame: the top three
+  players drop onto a random spot of the map they just played, celebrate by rank, and stand over three goo plates with their
+  place and name, this match's splatters, their lifetime splatters and the gun they used in its rarity colour. The MVP shot
+  and the team bars still play first.</p>
+  <div class="chips">
+    <span class="chip">Figma <b>Splatoon UI › InkShot › Top3</b> · 1217:883</span>
+    <span class="chip"><b>7</b> videos</span>
+    <span class="chip ok"><b>23 / 23</b> decisions chosen: every ★ pick</span>
+    <span class="chip">record <b>reference/top3_show/PLAN.md</b></span>
+    <span class="chip warn">code mapped from saved copies (Studio was offline): re-check before building</span>
+  </div>
+</header>
+
+<section aria-labelledby="h-decided">
+  <div class="decided">
+    <div class="head"><span class="tick">✓ Decided 21 Oct</span><h2 id="h-decided" style="font-size:24px">You went with every recommendation</h2></div>
+    <p class="muted">These are the picks the build will follow. The videos below already show them.</p>
+    <ul class="picks">
+      <li><span>Only the top-5 line-up is replaced; the MVP shot and the team bars still play first <span class="ids">D1</span></span></li>
+      <li><span>3rd → 2nd → 1st drop in one by one with a Super Jump landing <span class="ids">D2 D3</span></span></li>
+      <li><span>2nd stands right and 3rd left, as your frame draws them (your old sides are one setting away) <span class="ids">D4</span></span></li>
+      <li><span>The camera pushes in, then drifts; the plates ride with the players <span class="ids">D5 D6</span></span></li>
+      <li><span>1st cheers then does Victory, 2nd twirls the gun, 3rd waves <span class="ids">D7</span></span></li>
+      <li><span>"Using" in the gun's rarity colour, drawn your frame's way; a skin shows its own name and tier; Rare shines, Epic and Legendary sparkle <span class="ids">D8–D10</span></span></li>
+      <li><span>Lifetime splatters come from a new number in the results; bots fold that line away <span class="ids">D11 D12</span></span></li>
+      <li><span>Spots are parts placed in each map, picked at random by the server; maps without spots use the spawn pad <span class="ids">D13 D14</span></span></li>
+      <li><span>Two players split round the centre; no YOU tag; the version line as drawn <span class="ids">D15–D17</span></span></li>
+      <li><span>"N Lifetime" and "1 Splatter" wording; today's sounds reused; plates dry away before the vote; no case drops; the 1st's gold glow on <span class="ids">D18–D23</span></span></li>
+    </ul>
+  </div>
+</section>
+
+<section aria-labelledby="v-show">
+  <div class="vid">
+    <video controls preload="metadata" playsinline poster="videos/poster_show.jpg" src="videos/top3_show.mp4" aria-label="The new Top 3 part of the match end"></video>
+    <div class="cap"><h3 id="v-show">The new last part, in place</h3><span class="len">11.6 s</span></div>
+    <p>Today's bars end, wipe 3 covers, the reveal on the Alpha stage of Tidewater, the push-in, 3rd → 2nd → 1st drop in with their
+    plates, the count-ups and the rarity colour, LOBBY and the XP strip at +1.2 s as today, the celebrations, the hold, then the vote.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-asks">
+  <h2 id="h-asks"><span class="sec">§1</span>Your six asks</h2>
+  <div class="asks">
+    <div class="ask"><div class="n">1</div><div class="q">Animations, tweens and effects for the whole frame</div><div class="a">The plate splats on, its droplets fly out, the place word stamps in with a metal shine, the lines drop in and count up, then jelly breathing and gloss glints. <a href="#h-motion">§4</a></div></div>
+    <div class="ask"><div class="n">2</div><div class="q">Animations for the top 3 players</div><div class="a">A Super Jump drop-in for each, then 1st Cheer → Victory, 2nd a gun twirl, 3rd Wave, all on today's procedural poses (nothing to upload). <a href="#h-players">§5</a></div></div>
+    <div class="ask"><div class="n">3</div><div class="q">The rarity colour where it says "Using"</div><div class="a">The gun's tier from ItemRarity, drawn in the frame's gradient look; Epic and Legendary sparkle. A skin shows its own tier. <a href="#h-rarity">§6</a></div></div>
+    <div class="ask"><div class="n">4</div><div class="q">Total splatters</div><div class="a">This match's splats, already in the end-of-match data, counted up from 0. <a href="#h-data">§7</a></div></div>
+    <div class="ask"><div class="n">5</div><div class="q">Total lifetime splatters for the top 3</div><div class="a">The profile already keeps it; the server adds it to the end-of-match data, and the plate ticks up by this match's splats. <a href="#h-data">§8</a></div></div>
+    <div class="ask"><div class="n">6</div><div class="q">A random place on each map</div><div class="a">Spots placed in each map, the server picks one every match (never the last one). Tidewater gets nine. <a href="#h-spots">§9</a></div></div>
+  </div>
+  <div class="panel">
+    <h3>Your earlier picks this plan keeps, and what it changes</h3>
+    <ul class="tight">
+      <li>Kept: the splat wipe between parts, the MVP shot and the bars with their suspense, LOBBY as the only skip, the XP and coins strip, the ink look's ¼-speed motion, <b>no drips</b> on this goo plate (you had them removed from the same plate on the coin line today), the Epic / Legendary shimmer every 3 s and "skin name first" from the WeaponSlots cards.</li>
+      <li>Changed: <b>2nd stands right and 3rd left</b>, as the frame draws them <span class="rev">reverses 10-09 D10</span> (a switch brings the old sides back); the 1st cheers before today's Victory loop; 4th / 5th, award titles, score cards and the YOU tag go, as drawn.</li>
+      <li>From your video: the drop-in, the push-in, labels that ride with the players, the coloured weapon name. Not taken: the fade to black, the brush stroke, the case drops.</li>
+    </ul>
+  </div>
+</section>
+
+<section aria-labelledby="h-frame">
+  <h2 id="h-frame"><span class="sec">§2</span>The frame and today's ending</h2>
+  <div class="grid2">
+    <figure><img src="art/figma_top3.jpg" alt="The Figma Top3 frame: three orange goo plates with 1st, 2nd and 3rd LIAMBORN, 137 Splatters, 36,203 Lifetime and Using InkBlaster" loading="lazy">
+      <figcaption>Your frame: 1st centre and lowest (closest to the camera), 2nd right, 3rd left. Fredoka Bold 25 / 30, 2 px outline, hard shadow; gold, silver and bronze place words.</figcaption></figure>
+    <figure><img src="art/today_top5.jpg" alt="Today's top-5 line-up: five score cards with award titles, a YOU tag, the XP strip and a LOBBY button" loading="lazy">
+      <figcaption>Today at T 14.1 s: five score cards with award titles, YOU, the XP strip and LOBBY. The two at the bottom right and top centre stay.</figcaption></figure>
+  </div>
+</section>
+
+<section aria-labelledby="h-time">
+  <h2 id="h-time"><span class="sec">§3</span>Where it plays</h2>
+  <p>It takes today's slot exactly: wipe 3 at 12.70 s, the reveal at 14.10 s, the vote at 20.35 s. No Results or vote length changes.
+  <span class="mono">l</span> is time into the part.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>T (s)</th><th>l (s)</th><th>Beat</th></tr></thead>
+    <tbody>
+      <tr><td class="t">12.70 → 13.95</td><td class="t">—</td><td>Wipe 3 covers, as today. Under it the three puppets are built and the spot is found.</td></tr>
+      <tr class="key"><td class="t">14.10</td><td class="t">0</td><td>Reveal on the spot; the camera starts 14 studs back and 5 up, then pushes in over 1.6 s.</td></tr>
+      <tr><td class="t">14.15 / 14.70</td><td class="t">0.05 / 0.60</td><td>3rd: landing marker / lands. Its plate splats on at 0.65.</td></tr>
+      <tr><td class="t">14.85 / 15.40</td><td class="t">0.75 / 1.30</td><td>2nd: marker / lands. Plate at 1.35.</td></tr>
+      <tr><td class="t">15.30</td><td class="t">1.20</td><td>LOBBY and the XP strip, as today.</td></tr>
+      <tr class="key"><td class="t">15.55 / 16.10</td><td class="t">1.45 / 2.00</td><td>1st: marker / lands with a bigger splash and a small camera kick. Plate at 2.05.</td></tr>
+      <tr><td class="t">16.10 → 17.50</td><td class="t">2.0 → 3.4</td><td>The 1st's lines count up; "Using" stamps in at 2.9.</td></tr>
+      <tr><td class="t">15.10 → 19.10</td><td class="t">1.0 → 5.0</td><td>Celebrations: 3rd Wave, 2nd gun twirl, 1st Cheer then Victory.</td></tr>
+      <tr><td class="t">18.75</td><td class="t">4.65</td><td>Match servers only: RETURNING TO LOBBY covers (unchanged). Everything has landed and read by then.</td></tr>
+      <tr><td class="t">20.10</td><td class="t">6.00</td><td>The plates dry away.</td></tr>
+      <tr class="key"><td class="t">20.35</td><td class="t">6.25</td><td>The vote takes over (lobby servers), as today.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="h-motion">
+  <h2 id="h-motion"><span class="sec">§4</span>The frame's motion</h2>
+  <div class="split">
+    <div class="vid">
+      <video controls preload="metadata" playsinline poster="videos/poster_plate.jpg" src="videos/top3_plate.mp4" aria-label="The plate step by step"></video>
+      <div class="cap"><h3>The plate, step by step</h3><span class="len">15.5 s</span></div>
+      <p>The 1st plate at 2× on your frame's own background, then all three at 1× in landing order.</p>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Id</th><th>What</th><th>Timing</th></tr></thead>
+      <tbody>
+        <tr><td class="id">F1</td><td>Goo plate splats on (InkSplat "Splat", ¼ speed)</td><td class="t">0.2× → 1.12× → 1, 0.92 s</td></tr>
+        <tr><td class="id">F2</td><td>Five droplets fly out to their drawn spots, no drips</td><td class="t">0.08 → 0.42 s</td></tr>
+        <tr><td class="id">F3</td><td>Place word stamps in, then a metal shine</td><td class="t">0.16 s · shine 0.62 s</td></tr>
+        <tr><td class="id">F4</td><td>Name slides in; long names shrink to fit</td><td class="t">0.26 → 0.56 s</td></tr>
+        <tr><td class="id">F5</td><td>"N Splatters" drops in and counts from 0</td><td class="t">0.44 s, 0.85 s count</td></tr>
+        <tr><td class="id">F6</td><td>"N Lifetime" counts up by this match, a gold +N floats up</td><td class="t">0.58 s, 0.9 s count</td></tr>
+        <tr><td class="id">F7</td><td>"Using" drops in; the gun stamps in its tier colour</td><td class="t">0.72 · 0.84 s</td></tr>
+        <tr><td class="id">F8</td><td>A soft gold glow behind the 1st (switch)</td><td class="t">from 1.2 s</td></tr>
+        <tr><td class="id">F9</td><td>Jelly breathing ±1.1 %, droplets bob</td><td class="t">0.8 /s</td></tr>
+        <tr><td class="id">F10</td><td>Gloss glint across the plate</td><td class="t">every 4 s</td></tr>
+        <tr><td class="id">F11</td><td>Plates dry away before the vote</td><td class="t">l 6.0, 0.35 s</td></tr>
+        <tr><td class="id">F12</td><td>Order 3rd → 2nd → 1st, each as its player lands</td><td class="t">0.7 s apart</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="muted">The plates follow the players on screen: at the camera's end pose on a 16:9 screen they sit exactly where the frame draws them, and they ride along during the push-in and the drift. Low-quality devices skip the glow and the sparkles.</p>
+</section>
+
+<section aria-labelledby="h-players">
+  <h2 id="h-players"><span class="sec">§5</span>The players</h2>
+  <div class="split">
+    <div class="vid">
+      <video controls preload="metadata" playsinline poster="videos/poster_players.jpg" src="videos/top3_players.mp4" aria-label="The top 3 players' animations"></video>
+      <div class="cap"><h3>The top 3's animations</h3><span class="len">16.5 s</span></div>
+      <p>Each player up close: the drop-in, then their rank clip, then the hold. In game they are the players' own avatars.</p>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Id</th><th>What</th></tr></thead>
+      <tbody>
+        <tr><td class="id">A1</td><td>The Super Jump ink-column marker on the spot, 0.55 s before</td></tr>
+        <tr><td class="id">A2</td><td>The drop: 34 studs in 0.42 s with a streak, the landing splash, a splat of their ink, a squash</td></tr>
+        <tr><td class="id">A3</td><td>1st: a 1.35× splash and a small camera kick</td></tr>
+        <tr><td class="id">A4</td><td>1st: <b>Cheer</b> (2.2 s), then today's <b>Victory</b> loop</td></tr>
+        <tr><td class="id">A5</td><td>2nd: <b>gun twirl</b>, two spins round the grip, onto the shoulder, a nod</td></tr>
+        <tr><td class="id">A6</td><td>3rd: <b>Wave</b> (the B-wheel emote, 2.4 s), gun low</td></tr>
+        <tr><td class="id">A7</td><td>The hold: today's gun-ready sway, a different phase each, facing the camera</td></tr>
+        <tr><td class="id">C1–C4</td><td>Camera: 1.6 s push-in, a slow ±2.2° drift, the kick, no depth of field; end pose FOV 50, 7.2 up, 9° down</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="muted">The puppets are today's display puppets (own avatar, the Showcase gun and skin, team ink backpack). Every pose is procedural, so nothing needs uploading.</p>
+</section>
+
+<section aria-labelledby="h-rarity">
+  <h2 id="h-rarity"><span class="sec">§6</span>"Using" in the gun's rarity</h2>
+  <div class="split">
+    <div class="vid">
+      <video controls preload="metadata" playsinline poster="videos/poster_rarity.jpg" src="videos/top3_rarity.mp4" aria-label="The Using line per rarity tier"></video>
+      <div class="cap"><h3>One plate per tier, plus a skin</h3><span class="len">13.5 s</span></div>
+      <p>The gun is the one the player splatted the most with this match (already chosen by the server).</p>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Tier</th><th>Looks like</th><th>Guns today</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td>Common</td><td><span class="tierword" style="background-image:linear-gradient(180deg,#ffffff,#999999)">“Ink AK”</span></td><td>AK, Pistol, Grenade</td><td>colour only (as drawn)</td></tr>
+        <tr><td>Uncommon</td><td><span class="tierword" style="background-image:linear-gradient(180deg,#70ff91,#00bc2c)">“Ink Burst Rifle”</span></td><td>Burst Rifle</td><td>colour only</td></tr>
+        <tr><td>Rare</td><td><span class="tierword" style="background-image:linear-gradient(180deg,#6efff3,#0095ff)">“Ink Shotgun”</span></td><td>Shotgun</td><td>one shine, soft glow</td></tr>
+        <tr><td>Epic</td><td><span class="tierword" style="background-image:linear-gradient(180deg,#ff00ee,#9900ff)">“Ink Sniper”</span></td><td>Sniper</td><td>shine, sparkles, glow, every 3 s</td></tr>
+        <tr><td>Legendary</td><td><span class="tierword" style="background-image:linear-gradient(180deg,#ffea00,#ff8000)">“Ink RPG”</span></td><td>RPG</td><td>as Epic</td></tr>
+        <tr class="key"><td>Skin</td><td><span class="tierword" style="background-image:linear-gradient(180deg,#ffea00,#ff8000)">“Koi Ink AK”</span></td><td>Koi on the AK</td><td>the skin's tier (Koi is Legendary)</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="muted">Colours are ItemRarity's (the HUD's tiers), drawn the frame's way: light colour on top, deeper below. "Using " stays white. Crates know a Mythic tier but no skin has it yet; until ItemRarity gets one it would show as Legendary.</p>
+</section>
+
+<section aria-labelledby="h-data">
+  <h2 id="h-data"><span class="sec">§7–8</span>Splatters and lifetime splatters</h2>
+  <div class="grid2">
+    <div class="panel">
+      <h3>N Splatters (this match)</h3>
+      <p>Already in the end-of-match data: each top player's splats this match, the same count the HUD shows. It counts up from 0. One splat reads "1 Splatter".</p>
+    </div>
+    <div class="panel">
+      <h3>N Lifetime (all-time splats)</h3>
+      <p>The profile already keeps it (<code>Stats.Kills</code>), but this match's splats are added a moment after the results are sent, and only the owner can see it. So the server adds a <code>Lifetime</code> number to each top player's results: what the profile will hold right after this match (at most 200 per match; none for no-reward matches). The plate starts at the old total and ticks up with a "+137". Bots have no lifetime, so their line folds away.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-spots">
+  <h2 id="h-spots"><span class="sec">§9</span>A random place on every map</h2>
+  <div class="vid">
+    <video controls preload="metadata" playsinline poster="videos/poster_spots.jpg" src="videos/top3_spots.mp4" aria-label="Random announce spots on Tidewater"></video>
+    <div class="cap"><h3>Tidewater's nine spots and the pick</h3><span class="len">21.5 s</span></div>
+    <p>The map from above, last match's spot skipped, the random pick, the formation, the fly-down and the drop-in at the palm planter, then five more spots.</p>
+  </div>
+  <div class="split">
+    <div class="panel">
+      <h3>How a spot works</h3>
+      <ul class="tight">
+        <li><b>One part per spot</b> in the map's <code>Showcase/Top3</code> folder: it marks the 1st's feet and the way the three face. Builders place them in Studio.</li>
+        <li><b>The server picks</b> one at random each match, skipping the last one used, and sends its name with the results, so every player sees the same place.</li>
+        <li><b>The rest follows</b> from your Figma layout: the 2nd, the 3rd and the camera sit at fixed offsets from the 1st (diagram). Each stand point drops onto the real floor.</li>
+        <li><b>A check</b> runs every spot on every map: floor under all three, a clear view to each head, the camera not in a wall.</li>
+        <li><b>No spots on a map</b>: today's fallback, rank 1's team spawn pad with the camera turned until the view is clear.</li>
+        <li>Everything is on each player's own screen; real characters are only hidden. No teleports, nothing for the anti-cheat.</li>
+      </ul>
+    </div>
+    <figure class="formation panel" aria-label="The formation seen from above">
+      <svg viewBox="0 0 360 330" role="img" aria-labelledby="ftitle">
+        <title id="ftitle">The Top 3 formation from above: 1st at the origin, 2nd 10.15 studs right and 6.24 back, 3rd 10 left and 6.24 back, the camera 16.9 studs in front</title>
+        <g>
+          <line class="gridln" x1="20" y1="70" x2="340" y2="70"/><line class="gridln" x1="20" y1="145" x2="340" y2="145"/><line class="gridln" x1="20" y1="220" x2="340" y2="220"/><line class="gridln" x1="20" y1="295" x2="340" y2="295"/>
+          <line class="gridln" x1="58" y1="40" x2="58" y2="310"/><line class="gridln" x1="180" y1="40" x2="180" y2="310"/><line class="gridln" x1="302" y1="40" x2="302" y2="310"/>
+        </g>
+        <path class="sight" d="M177.5 298 L180 112"/><path class="sight" d="M177.5 298 L301.8 37"/><path class="sight" d="M177.5 298 L60 37"/>
+        <circle class="p2" cx="301.8" cy="37" r="14"/><text class="pn" x="301.8" y="41.5" text-anchor="middle">2</text>
+        <circle class="p3" cx="60" cy="37" r="14"/><text class="pn" x="60" y="41.5" text-anchor="middle">3</text>
+        <circle class="p1" cx="180" cy="112" r="15"/><text class="pn" x="180" y="116.5" text-anchor="middle">1</text>
+        <rect class="cam" x="166" y="290" width="22" height="18" rx="4"/><path class="cam" d="M171 290 L177.5 278 L184 290 Z"/>
+        <text class="lbl" x="198" y="117">1st (origin)</text>
+        <text class="lbl" x="250" y="66">2nd</text><text class="lbl" x="26" y="66">3rd</text>
+        <text class="lbl" x="196" y="304">camera · 7.2 up, 9° down</text>
+        <path class="dim" d="M180 17 L301.8 17 M180 11 L180 23 M301.8 11 L301.8 23"/><text x="241" y="12" text-anchor="middle">10.15 studs</text>
+        <path class="dim" d="M324 37 L324 112 M318 37 L330 37 M318 112 L330 112"/><text x="328" y="80" text-anchor="middle">6.24</text>
+        <path class="dim" d="M150 112 L150 290 M144 112 L156 112 M144 290 L156 290"/><text x="144" y="272" text-anchor="end">16.9</text>
+      </svg>
+      <figcaption>Solved from your frame: at 16:9 the three stand exactly over their plates. Two players split round the centre; one stands in the middle.</figcaption>
+    </figure>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Map</th><th>Spot</th><th>1st's feet (x, y, z)</th><th>Faces</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="5">Tidewater</td><td>Alpha stage, INKWAVE wall behind</td><td class="t">0, 7.75, −133</td><td>toward the arena</td></tr>
+      <tr><td>Kraken containers</td><td class="t">−52, 0, −104</td><td>+X</td></tr>
+      <tr><td>Tide Snacks kiosk</td><td class="t">40, 0, −112</td><td>−X</td></tr>
+      <tr><td>Palm planter</td><td class="t">22, 0, −50</td><td>yaw −60°</td></tr>
+      <tr><td>Centre tower top · + the four mirrored on Bravo</td><td class="t">0, 9.75, −9</td><td>−Z</td></tr>
+      <tr><td>TestingMap</td><td colspan="3">3–5 spots placed in Studio when building (its geometry isn't on this machine)</td></tr>
+      <tr><td>Starter 1v1–4v4</td><td colspan="3">1–2 each where the formation fits, else the spawn-pad fallback</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="h-cases">
+  <h2 id="h-cases"><span class="sec">§10</span>Edge cases</h2>
+  <div class="split">
+    <div class="vid">
+      <video controls preload="metadata" playsinline poster="videos/poster_cases.jpg" src="videos/top3_cases.mp4" aria-label="Edge cases"></video>
+      <div class="cap"><h3>Fewer players, bots, servers, screens</h3><span class="len">27 s</span></div>
+      <p>2 players, 1 player, a bot and a long name, a match server's cover, a 4:3 tablet and a 19.5:9 phone.</p>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Case</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td>2 players</td><td>1st left of centre in front, 2nd right of centre behind; no empty slot</td></tr>
+        <tr><td>1 player</td><td>alone in the middle; nobody ranked skips the part</td></tr>
+        <tr><td>Bots</td><td>ranked as today; their lifetime line folds away</td></tr>
+        <tr><td>Long names</td><td>place word and name shrink together to fit the bar</td></tr>
+        <tr><td>Match servers</td><td>the cover comes at l 4.65; all three landed by 2.0, read by 3.4</td></tr>
+        <tr><td>Tablet / phone</td><td>same vertical view; plates follow the players and scale with the height</td></tr>
+        <tr><td>Gamepad</td><td>LOBBY is selected from l 1.25, as today</td></tr>
+        <tr><td>Low quality</td><td>no droplet balls, shock ring, camera kick or sparkles</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-keep">
+  <h2 id="h-keep"><span class="sec">§11</span>Today next to the new</h2>
+  <div class="vid">
+    <video controls preload="metadata" playsinline poster="videos/poster_compare.jpg" src="videos/top3_compare.mp4" aria-label="Today's top-5 next to the new Top 3"></video>
+    <div class="cap"><h3>What goes, what stays</h3><span class="len">10 s</span></div>
+    <p><b>Stays:</b> LOBBY (same place, the only skip) and the XP and coins strip, at the same moment. <b>Goes, as drawn:</b> 4th and 5th, award titles, score cards, the YOU tag.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-dec">
+  <h2 id="h-dec"><span class="sec">§12</span>Decisions</h2>
+  <p>On 21 Oct you went with every <span class="star">★</span> pick. The options you didn't pick stay listed for reference.</p>
+  <div class="tbl"><table class="dec">
+    <thead><tr><th>Id</th><th>Decision</th><th><span class="star">★</span> Chosen</th><th>Not chosen</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D1</td><td>What it replaces</td><td>Only part 3; MVP shot and bars stay</td><td>Drop the MVP shot too</td></tr>
+      <tr><td class="id">D2</td><td>Reveal order</td><td>3rd → 2nd → 1st, 0.7 s apart</td><td>All at once, as in your video</td></tr>
+      <tr><td class="id">D3</td><td>Entrance</td><td>Super Jump drop-in</td><td>Already standing; walking in</td></tr>
+      <tr><td class="id">D4</td><td>Sides</td><td>2nd right, 3rd left, as drawn <span class="rev">reverses 10-09</span></td><td>2nd left, 3rd right (today)</td></tr>
+      <tr><td class="id">D5</td><td>Camera</td><td>1.6 s push-in, slow drift</td><td>Today's pull-back, then still</td></tr>
+      <tr><td class="id">D6</td><td>Plate placement</td><td>Follow the players on screen</td><td>Fixed at the frame's spots</td></tr>
+      <tr><td class="id">D7</td><td>Rank clips</td><td>Cheer → Victory · twirl · Wave</td><td>All Victory; a random emote</td></tr>
+      <tr><td class="id">D8</td><td>Weapon colour look</td><td>Frame's top-to-bottom gradient, ItemRarity colours</td><td>The HUD's left-to-right name gradient</td></tr>
+      <tr><td class="id">D9</td><td>Skins</td><td>"Skin Gun" in the skin's tier</td><td>Gun name in the skin's tier; ignore skins</td></tr>
+      <tr><td class="id">D10</td><td>Tier effects</td><td>Rare shine; Epic and Legendary sparkle, every 3 s</td><td>Colour only</td></tr>
+      <tr><td class="id">D11</td><td>Lifetime source</td><td>A new number in the results, from the server</td><td>A player attribute like Wins</td></tr>
+      <tr><td class="id">D12</td><td>Bots' lifetime</td><td>The line folds away</td><td>Show "—"</td></tr>
+      <tr><td class="id">D13</td><td>Spots</td><td>Parts per map, server random, skip the last</td><td>One fixed spot per map</td></tr>
+      <tr><td class="id">D14</td><td>No spots on a map</td><td>Today's spawn-pad fallback</td><td>Plates over the overview camera</td></tr>
+      <tr><td class="id">D15</td><td>Two players</td><td>Split round the centre</td><td>3-slot layout, left empty</td></tr>
+      <tr><td class="id">D16</td><td>YOU marker</td><td>None, as drawn</td><td>Your name in your ink</td></tr>
+      <tr><td class="id">D17</td><td>Version line</td><td>As drawn</td><td>Leave it out</td></tr>
+      <tr><td class="id">D18</td><td>Lifetime wording</td><td>"N Lifetime", as drawn</td><td>"N Lifetime Splatters"</td></tr>
+      <tr><td class="id">D19</td><td>One splat</td><td>"1 Splatter"</td><td>"1 Splatters"</td></tr>
+      <tr><td class="id">D20</td><td>Sounds</td><td>Reuse jingle, landing, pops, XP ticks</td><td>New sounds</td></tr>
+      <tr><td class="id">D21</td><td>Exit</td><td>Plates dry away just before the vote</td><td>Hold until the cut</td></tr>
+      <tr><td class="id">D22</td><td>Case drops from your video</td><td>Not in this plan (no match-end crates exist)</td><td>A later feature</td></tr>
+      <tr><td class="id">D23</td><td>1st's gold glow</td><td>On</td><td>Off</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="h-build">
+  <h2 id="h-build"><span class="sec">§13</span>Next: the build</h2>
+  <p>Ready to build with these picks once Studio is connected.</p>
+  <ol class="build">
+    <li><span class="b">B0</span><span>Connect Studio, re-pull and checksum the end-of-match scripts (they were mapped from 10-13 to 10-21 copies today).</span></li>
+    <li><span class="b">B1</span><span>Import the Top3 frame with the Figma import skill: three places, the plate as one picture plus five droplets, gradients, FredokaOne sizes × 0.93.</span></li>
+    <li><span class="b">B2</span><span>Make it live with the go-live skill: same screen name, a new binder beside today's (today's stays as the rollback), LOBBY and the XP strip moved over as they are.</span></li>
+    <li><span class="b">B3</span><span>MatchEndShow's new Top 3 mode: the spot, the formation, the drop-ins, the rank clips, the camera, plates that follow, the landing ink.</span></li>
+    <li><span class="b">B4</span><span>Server: the spot pick and each top player's lifetime number in the results.</span></li>
+    <li><span class="b">B5</span><span>Maps: the Showcase folder becomes a known folder; Tidewater gets its nine spots, TestingMap and the Starter maps a few each.</span></li>
+    <li><span class="b">B6</span><span>Config: a Top3 block with every timing and switch; one setting brings today's top 5 back.</span></li>
+    <li><span class="b">B7</span><span>Specs: a new Top 3 screen spec and a spots spec, the show and timeline specs updated; the screen count stays 24.</span></li>
+    <li><span class="b">B8</span><span>Previews, then playtests: a rotation round end, a match-server duel, phone and gamepad, a bot in the top 3, a map without spots.</span></li>
+    <li><span class="b">B9</span><span>Records: CHANGES.md with checksums and the rollback script.</span></li>
+  </ol>
+</section>
+
+<footer>
+  <div>Mock-up: three.js on the real Tidewater map with stand-in avatars and names, your Figma plates drawn from their exported layers. No sound.</div>
+  <div>Records in <span class="mono">reference/top3_show/</span>: PLAN.md · code_map/MAP.md · videos/ · preview/ · figma/ · video_ref/ (your recording).</div>
+</footer>
+</div>

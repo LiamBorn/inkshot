@@ -1,0 +1,173 @@
+<title>LoadoutSelect v2 Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,600;6..12,700;6..12,800;6..12,900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column; the side-by-side video leads, the Figma states and the videos follow, then the plan in
+   ~70ch blocks. One deliberate dark look (single theme by choice), taken from the screen itself: the clip's black-glass
+   bars and the white stroke, tangerine team ink as the accent, the user's five card colours (one per rarity) as data. */
+:root {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --panel: #161b24;
+  --panel-2: #1f2633;
+  --line: rgba(214, 224, 245, 0.12);
+  --ink: #f3f6fb;
+  --muted: #a9b4c6;
+  --accent: #ff9a3d;
+  --stroke: #ffffff;
+  --display: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); margin: 0; }
+.page { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 80px; }
+a { color: var(--accent); }
+h1, h2, h3 { font-family: var(--display); font-weight: 900; letter-spacing: -0.005em; text-wrap: balance; }
+h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.05; margin: 6px 0 12px; }
+h2 { font-size: clamp(23px, 3vw, 30px); margin: 54px 0 12px; }
+h3 { font-size: 20px; margin: 28px 0 8px; }
+.eyebrow { font: 800 12.5px/1.4 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.lede { font-size: 19px; max-width: 66ch; color: #dfe6f2; margin: 0; }
+p, li { max-width: 70ch; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; background: rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+strong { color: #fff; }
+
+/* the side-by-side video */
+.hero { margin-top: 26px; display: grid; gap: 10px; }
+video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 12px; background: #000; }
+.hero video { box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgba(0, 0, 0, 0.45); }
+.cap { font-size: 15px; color: var(--muted); }
+.cap b { color: var(--ink); font-weight: 800; margin-right: 6px; }
+
+/* changed / kept */
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 30px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.box h3 { margin: 0 0 6px; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; }
+.box.changed h3 { color: var(--accent); }
+.box.kept h3 { color: #9fe8b0; }
+.box ul { margin: 0; padding-left: 18px; }
+.box li { margin: 4px 0; }
+
+/* Figma states */
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+figure { margin: 0; min-width: 0; }
+figure img { width: 100%; max-width: 100%; display: block; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+figcaption { font-size: 14.5px; color: var(--muted); margin-top: 8px; }
+figcaption b { color: var(--ink); font-weight: 800; }
+.where { font-size: 15px; color: var(--muted); }
+
+/* videos */
+.videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+.video { display: grid; gap: 8px; min-width: 0; }
+.video .cap span { display: block; }
+
+/* tiers: the user's card colours (2026-10-27), each chip a card's band with its white title and rarity outline */
+.tier { display: inline-block; padding: 0 7px; border-radius: 5px; font-weight: 900; color: #fff; line-height: 1.45;
+  text-shadow: 1px 0 0 var(--o), -1px 0 0 var(--o), 0 1px 0 var(--o), 0 -1px 0 var(--o),
+    1px 1px 0 var(--o), -1px -1px 0 var(--o), 1px -1px 0 var(--o), -1px 1px 0 var(--o); }
+.t1 { --o: #565656; background: linear-gradient(180deg, #dddddd, #a6a6a6 60%, #505050); }
+.t2 { --o: #0b7a22; background: linear-gradient(180deg, #55eca0, #2ee16d 60%, #02c914); }
+.t3 { --o: #0b5bb4; background: linear-gradient(180deg, #2c9bf2, #30aefa 60%, #2ecafc); }
+.t4 { --o: #8e1aa0; background: linear-gradient(180deg, #c159fe, #e560ff 60%, #fe61fe); }
+.t5 { --o: #b85a08; background: linear-gradient(180deg, #ff9437, #ffae3b 60%, #ffc634); }
+
+/* the plan (generated from PLAN.md) */
+.plan { margin-top: 18px; border-top: 1px solid var(--line); }
+.plan h2 { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.plan table { border-collapse: collapse; font-size: 14.5px; line-height: 1.45; min-width: 640px; }
+.plan .tw { overflow-x: auto; max-width: 100%; margin: 12px 0; }
+.plan th, .plan td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+.plan th { background: var(--panel-2); font-weight: 800; }
+.plan td { background: var(--panel); }
+.plan ul, .plan ol { padding-left: 22px; }
+.plan li { margin: 3px 0; }
+footer { margin-top: 56px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<main class="page">
+  <header>
+    <p class="eyebrow">InkShot · LoadoutSelect v2 · plan · your weapon cards added · not built · 2026-10-27</p>
+    <h1>Loadout Select, the clip's way</h1>
+    <p class="lede">The look and the motion of your RIVALS recording on InkShot's items: one row of four dark slots with the white stroke, your weapon cards under them in their rarity colours, and the clip's snappy pops instead of slime. Nothing goes into Studio until you say so.</p>
+  </header>
+
+  <section class="hero" aria-label="Your clip and the new screen side by side">
+    <video controls preload="metadata" playsinline poster="videos/poster_compare.jpg" src="videos/ls2_compare.mp4"></video>
+    <p class="cap"><b>Your clip vs the new screen</b>Same clock, half speed. Each beat is named under the two: the blur, the screen appearing at once, the stroke pop, hover x1.1, press x0.9, the instant swap, gone 0.3 s after the last pick (12.9 s).</p>
+  </section>
+
+  <div class="split">
+    <div class="box changed">
+      <h3>Changes</h3>
+      <ul>
+        <li>One row of 4 slots (Primary, Secondary, Utility, Ability), no heading</li>
+        <li>Your weapon cards as the list: the card colour is the rarity, and the card you're on wears your white Selected frame</li>
+        <li>Guns in the slots turned up-right, like your card art</li>
+        <li>Builder Sans text, the clip's font</li>
+        <li>Clip motion: appear at once, pops, hover / press, instant swaps</li>
+        <li>No slime, badges, hint line, Back pill or SOON slots</li>
+      </ul>
+    </div>
+    <div class="box kept">
+      <h3>Stays as you set it</h3>
+      <ul>
+        <li>Empty slots at join and prematch (10-23)</li>
+        <li>Only the lobby's SPAWN deploys (10-18)</li>
+        <li>No Random tile (10-17)</li>
+        <li>Every item shows its rarity, now as its card: <span class="tier t1">Common</span> <span class="tier t2">Uncommon</span> <span class="tier t3">Rare</span> <span class="tier t4">Epic</span> <span class="tier t5">Legendary</span></li>
+        <li>The same screen after every death; picks saved as you make them</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="figma">In Figma</h2>
+  <p class="where">Splatoon UI › InkShot, section <strong>“LoadoutSelectNew · plan 2026-10-27”</strong> at the right end of the page. It holds three states and the Slot component; the list is the weapon cards you placed there. Your own LoadoutSelect group is untouched. Golden, Pump Shotgun, Firework and Funny Guy aren't game weapons yet: in game, each weapon you own gets a card like these in its rarity colour (see Risks).</p>
+  <div class="figs">
+    <figure><img src="art/state1_join_1319-24.jpg" alt="Join state: Map: Tidewater Plaza bar, four empty dark slots with a white stroke on the first, and five weapon cards: Golden (grey), Golden (green), Pump Shotgun (blue, tilted in the white Selected frame), Firework (pink) and Funny Guy (gold)."><figcaption><b>1 · Join</b> Every slot empty, the stroke on Primary; your five cards as you placed them, Pump Shotgun selected.</figcaption></figure>
+    <figure><img src="art/state2_picking_1319-102.jpg" alt="Picking state: Pump Shotgun and Pistol in the first two slots, the stroke on the third, a grey Grenade card and a gold RPG card in the Selected frame, a toast reading Pick your utility first."><figcaption><b>2 · Picking</b> Pump Shotgun in, the Pistol filled itself, the stroke on Utility (RPG selected); the toast is what SPAWN gives while a slot is still empty.</figcaption></figure>
+    <figure><img src="art/state3_after_death_1319-157.jpg" alt="After a death: all four slots filled (Pump Shotgun, Pistol, RPG, Ink Tempest), the stroke on the first, the five cards with Pump Shotgun selected and Funny Guy shaded with a padlock and 3,500 coins."><figcaption><b>3 · After a death</b> Your loadout in the slots; the card you have wears the Selected frame; Funny Guy locked with its price.</figcaption></figure>
+  </div>
+
+  <h2 id="videos">Videos</h2>
+  <p>Rendered at 1920×1080 from a stepped preview of the Figma design, with your weapon cards, the game's gun renders and your DeathScreenFinal card.</p>
+  <div class="videos">
+    <div class="video"><video controls preload="metadata" playsinline poster="videos/poster_join.jpg" src="videos/ls2_join.mp4"></video><p class="cap"><b>Join</b><span>Empty slots and your cards, SPAWN too early, the locked Funny Guy, Pump Shotgun (the Pistol fills itself), RPG, key 2 picks Ink Tempest, gone 0.3 s later (10.6 s).</span></p></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="videos/poster_respawn.jpg" src="videos/ls2_respawn.mp4"></video><p class="cap"><b>After a death</b><span>Over your DeathScreenFinal card: your loadout in the slots, the Pump Shotgun card selected, click Utility, pick the Grenade card, the lock at 8.6 s (10.4 s).</span></p></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="videos/poster_motion.jpg" src="videos/ls2_motion.mp4"></video><p class="cap"><b>Every pop, half speed</b><span>The join slowed down, no captions (21.2 s).</span></p></div>
+  </div>
+
+  <div class="plan">
+<h2 id="1-summary">1. Summary</h2>
+<ul><li><strong>The look becomes the clip's.</strong><ul><li>A dark "Map: …" bar that fades out at both ends.</li><li>One row of <strong>4 dark slots</strong> (Primary, Secondary, Utility, Ability) with a thick white stroke on the slot being picked.</li><li>Under it, one row of <strong>your weapon cards</strong> (changed 2026-10-27). The card colour is the rarity (grey Common, green Uncommon, blue Rare, pink Epic, gold Legendary), the picture spills over the top, and the name sits in the card's band. The card you're on wears your white Selected frame.</li><li>Builder Sans text, the clip's font.</li></ul></li><li><strong>The motion becomes the clip's.</strong><ul><li>The world blurs, and the whole screen appears at once.</li><li>The stroke pops onto its slot, and pictures pop in.</li><li>A hovered card grows x1.1 and puts on the Selected frame; a pressed one shrinks to x0.9.</li><li>A pick swaps at once: the slot holds the item, the stroke pops onto the next slot, and the list is the next slot's.</li><li>After the last pick the screen is gone 0.3 s later.</li><li>No slime effects (the clip has none).</li></ul></li><li><strong>Your earlier picks stay:</strong><ul><li>empty slots at join / prematch (10-23);</li><li>only the lobby's SPAWN deploys (10-18);</li><li>no Random tile (10-17);</li><li>every item shows its rarity (your ask 5 on 10-17), now as the card's colour;</li><li>the same screen after every death;</li><li>picks saved as you make them;</li><li>number keys pick cards.</li></ul></li><li><strong>Gone, to match the clip:</strong><ul><li>the "Weapons" / "Abilities" heading and the two-row layout;</li><li>the SOON Ability 2-3 slots;</li><li>the key badges on slots and tiles;</li><li>the hint line and the Back pill (they overlapped your lobby bar);</li><li>the pass tags;</li><li>the slime moments.</li></ul></li><li><strong>Videos (§11):</strong><ul><li><code>ls2_compare.mp4</code>: your clip and the new screen side by side, on the same clock, half speed;</li><li><code>ls2_join.mp4</code>: join, with captions;</li><li><code>ls2_respawn.mp4</code>: after a death, over your DeathScreenFinal card;</li><li><code>ls2_motion.mp4</code>: the join at half speed.</li></ul></li></ul>
+<h2 id="2-the-clip-measured">2. The clip, measured</h2>
+<p>The clip is 6.47 s at 2940×1652. Sizes below are scaled to a 1920×1080 screen (×0.653).</p>
+<div class="tablewrap"><div class="tw"><table><thead><tr><th>Part</th><th>Clip</th><th>New screen</th></tr></thead><tbody><tr><td>Header</td><td>dark bar ~550 px wide, faded both ends; "Map: Playground" white bold</td><td>620×54 bar, black 0 → 62 % → 0; "Map: Tidewater Plaza", Builder Sans ExtraBold 32</td></tr><tr><td>Slots</td><td>4 dark rounded squares, ~106 px, 120 apart, row centred</td><td>4 × 106 px, 120 apart, x 727-1193, y 265</td></tr><tr><td>Stroke</td><td>white ring, ~116 px outside, ~12 px thick, round corners</td><td>118 px, 12 px white inside, radius 20</td></tr><tr><td>List items</td><td>dark tiles, ~137 px, 178 apart</td><td><strong>your weapon cards</strong> (2026-10-27): 125×125, 10 apart, row centred; card colour = rarity (§6)</td></tr><tr><td>Pictures</td><td>bigger than the tile, tilted, barrel up-left</td><td>your card art as you drew it, spilling over the top; the game's guns turned 25° (barrel up-right like your art)</td></tr><tr><td>Names</td><td>white bold ~28 px on the tile's bottom edge</td><td>your cards' titles: Fredoka Bold 12, white with a rarity-coloured outline, in the card's band</td></tr><tr><td>Position</td><td>upper middle: header ~19 % down, tiles ~44 %</td><td>header y 175, slots y 265, cards y 413-538 (the card body from 422; the art pokes above it)</td></tr></tbody></table></div></div>
+<h2 id="3-the-new-design-in-figma">3. The new design in Figma</h2>
+<p>Section <strong>"LoadoutSelectNew · plan 2026-10-27"</strong> (1319:2), at the right end of the InkShot page.</p>
+<div class="tablewrap"><div class="tw"><table><thead><tr><th>Frame</th><th>What it shows</th></tr></thead><tbody><tr><td><code>LoadoutSelectNew</code> (1319:24)</td><td>Join: every slot empty, the stroke on Primary; the list is your five cards as you placed them (Pump Shotgun selected)</td></tr><tr><td><code>LoadoutSelectNew · Picking</code> (1319:102)</td><td>Pump Shotgun in, the Pistol filled itself, the stroke on Utility: Grenade (Common) and RPG (Legendary, selected) cards; the "Pick your utility first" toast</td></tr><tr><td><code>LoadoutSelectNew · After a death</code> (1319:157)</td><td>Your loadout in all four slots; the Pump Shotgun card selected (the one you have); Funny Guy locked with its price (3,500)</td></tr><tr><td><code>Components</code></td><td><code>LoadoutSelectNew/Slot</code> (change it and every slot follows). The list uses your own card groups</td></tr></tbody></table></div></div>
+<p><strong>Parts (the names the importer will keep):</strong></p>
+<ul><li><code>Header</code> {<code>Bar</code>, <code>Label</code>}.</li><li><code>Slots</code> {<code>Slot1</code>-<code>Slot4</code>}, each {<code>Base</code>, <code>Render</code> (gun), <code>Icon</code> (ability)}.</li><li><code>Stroke</code>.</li><li><code>List</code> {your cards}. A normal card is {<code>Card</code> {<code>Bottom</code>, <code>Diamond Pattern</code>, <code>Lightning Band</code>, <code>Top Shine</code>}, <code>Render</code>, <code>Title</code>}. The Selected card is {<code>White Frame</code>, <code>Panel</code> {<code>Top Fill</code>, <code>Bottom</code>, <code>Diamond Pattern</code>, <code>Lightning Band</code>, <code>Top Shine</code>}, <code>Render</code>, <code>Title</code>}. A locked card adds {<code>Lock Shade</code>, <code>Padlock</code>, <code>Coin</code>, <code>Price</code>}.</li><li><code>Toast</code> {<code>Bar</code>, <code>Label</code>}.</li><li><code>Background (mock)</code> is only there to show the blur, and won't be imported.</li></ul>
+<p><strong>Fonts:</strong> the header and toast use Nunito Sans ExtraBold in Figma. The importer turns it into Roblox's Builder Sans ExtraBold, the clip's font, which the videos already use. The cards keep your Fredoka Bold titles.</p>
+<h2 id="4-the-motion">4. The motion</h2>
+<div class="tablewrap"><div class="tw"><table><thead><tr><th>Beat</th><th>Clip</th><th>New screen</th><th>In game</th></tr></thead><tbody><tr><td>Open</td><td>0-0.45 s: the HUD hides, the world blurs</td><td>world blur 0 → 14 in 0.45 s (join / prematch); 7 after a death</td><td>EquipBlur, as today</td></tr><tr><td>Appear</td><td>0.50 s: everything at once</td><td>header, slots and list at once (a 0.06 s fade)</td><td>parts Visible; no landing motion</td></tr><tr><td>Stroke</td><td>0.55 s: pops onto slot 1</td><td>x1.15 → x1 in 0.12 s</td><td>the stroke's UIScale</td></tr><tr><td>Pictures</td><td>0.60-0.70 s: pop in as they load</td><td>x0.85 → x1 in 0.1 s, 0.02 s apart</td><td>each picture's UIScale</td></tr><tr><td>Hover</td><td>2.60-2.85 s: the tile ~x1.1, its name too</td><td>the card x1.1 and it puts on your Selected frame, eases in ~0.1 s</td><td>the card's UIScale + the Selected layers</td></tr><tr><td>Press</td><td>2.85-2.95 s: ~x0.9</td><td>x0.9 while held</td><td>the same</td></tr><tr><td>Pick</td><td>3.00 s: instant swap</td><td>the slot shows the item (x1.15 → 1), the stroke pops onto the next slot, the list swaps; a one-item slot (the Pistol) fills itself on the way</td><td></td></tr><tr><td>Last pick</td><td>6.0 → gone at 6.30</td><td>the screen is gone 0.3 s after the last pick, the world clears in 0.25 s, then you deploy</td><td></td></tr><tr><td>After a death</td><td>(not in the clip)</td><td>appears 0.55 s after the splat, locks at RespawnAt − 1.4 (8.6 s in TDM / CTF), both as today</td><td></td></tr><tr><td>Refusals (ours)</td><td>(not in the clip)</td><td>SPAWN with an empty slot: the stroke goes to it, it shakes ±7 px for 0.32 s, and a toast says "Pick your primary first". A locked card shakes, and the toast gives its price</td><td></td></tr></tbody></table></div></div>
+<h2 id="5-how-it-works">5. How it works</h2>
+<ul><li><strong>Join and the matchmaking prematch.</strong><ul><li>The screen opens with every slot empty (your 10-23 rule).</li><li>Pick each slot. A slot where you own one item (today the Pistol) fills itself when the stroke passes it.</li><li>SPAWN (the lobby's, or F / pad X) does nothing until every slot is filled. The empty slot shakes and the toast says what to pick.</li><li>After the last pick, the screen closes and you deploy.</li><li>The prematch timer locks it before the match starts. Anything still empty takes your saved item.</li></ul></li><li><strong>After a death:</strong><ul><li>The same screen appears above the death card, holding your loadout. The card you have in the edited slot wears the Selected frame (until you point at another card).</li><li>Click a slot to change it. Nothing deploys by itself.</li><li>It locks when the respawn wipe starts.</li></ul></li><li><strong>Saving:</strong> every pick is saved into your selected loadout (as today).</li><li><strong>Keys:</strong><ul><li>1-0 pick the cards of the edited slot (as today).</li><li>Q / E move the stroke to the previous / next slot (D13).</li><li>Backspace / pad B close the join screen (as today).</li><li>Pad: the selection starts on the first card; the selected card wears the Selected frame.</li></ul></li><li><strong>Locked cards</strong> stay in the list under a 50 % shade, with a padlock and the coin price. Pressing one shakes it and says what it costs.</li></ul>
+<h2 id="6-rarity">6. Rarity</h2>
+<p>Every item still shows its rarity (your ask 5): the card's colours come from your five cards, chosen by the item's tier in ItemCatalog's <code>RARITY</code> table (<code>ItemRarity</code>) (D3).</p>
+<div class="tablewrap"><div class="tw"><table><thead><tr><th>Tier</th><th>Card body (top → 60 %)</th><th>Band (bottom)</th><th>Lightning band</th><th>Title outline</th><th>Your card</th></tr></thead><tbody><tr><td>Common</td><td>#FFFFFF → #D2D2D2</td><td>#DDDDDD → #A6A6A6 → #505050</td><td>#737373</td><td>#565656</td><td>Golden (grey)</td></tr><tr><td>Uncommon</td><td>#BDF6C2 → #A8EEA6</td><td>#55ECA0 → #2EE16D → #02C914</td><td>#02C70E</td><td>#0B7A22</td><td>Golden (green)</td></tr><tr><td>Rare</td><td>#34D4FF → #1FB2F8 (Selected)</td><td>#2C9BF2 → #30AEFA → #2ECAFC</td><td>#38D2FF</td><td>#0B5BB4</td><td>Pump Shotgun</td></tr><tr><td>Epic</td><td>#FFBDFC → #F8B0FC</td><td>#C159FE → #E560FF → #FE61FE</td><td>#FF5FFD</td><td>#8E1AA0</td><td>Firework</td></tr><tr><td>Legendary</td><td>#FFDCA6 → #FFE2A0</td><td>#FF9437 → #FFAE3B → #FFC634</td><td>#FEC535</td><td>#B85A08</td><td>Funny Guy</td></tr></tbody></table></div></div>
+<p>The diamond pattern takes the tier colour at 30-50 %. The Selected frame is white (#FFFFFF → #EEF6FF) with a slanted panel inside.</p>
+<h2 id="7-what-the-new-look-drops-and-why">7. What the new look drops (and why)</h2>
+<div class="tablewrap"><div class="tw"><table><thead><tr><th>Live screen today</th><th>v2</th><th>Why</th></tr></thead><tbody><tr><td>"Weapons" / "Abilities" heading, two rows of 3 slots, the category turn</td><td>one row of 4 slots, no heading</td><td>the clip</td></tr><tr><td>Ability 2-3 SOON slots</td><td>gone (D1)</td><td>the clip has 4 slots; your game has 4 real slots</td></tr><tr><td>Key badges (1, 2, 3, X on slots; 1-5 on tiles)</td><td>gone (D5)</td><td>the clip; the keys still work</td></tr><tr><td>Hint line and Back pill (join)</td><td>gone (D6)</td><td>the clip; they also overlapped your lobby bar (10-18)</td></tr><tr><td>Pass tags ("ONLY ONE OWNED")</td><td>a quick pop of the slot</td><td>the clip</td></tr><tr><td>Slime: landing splat + drips, heading melt + ink splash, gooey stroke glide</td><td>none (D4)</td><td>the clip</td></tr><tr><td>Grey tiles with gradient names under them</td><td>your weapon cards, coloured by rarity</td><td>your request, 2026-10-27</td></tr><tr><td>Check circle on the current item</td><td>your white Selected frame (D10)</td><td>your card design</td></tr></tbody></table></div></div>
+<h2 id="8-decisions-recommended-the-videos-show-">8. Decisions (★ = recommended; the videos show the ★ picks)</h2>
+<div class="tablewrap"><div class="tw"><table><thead><tr><th>#</th><th>Question</th><th>★ Recommended</th><th>Other</th></tr></thead><tbody><tr><td>D1</td><td>Ability 2-3 SOON slots</td><td><strong>A ★</strong> drop them: one row of 4 like the clip</td><td>B: keep them greyed as slots 5-6</td></tr><tr><td>D2</td><td>Gun pictures in game</td><td><strong>A ★</strong> the 3D gun renders the screen already uses, turned 25° (barrel up-right like your card art)</td><td>B: flat pictures</td></tr><tr><td>D3</td><td>How rarity shows</td><td><strong>A ★</strong> your cards' colours (grey, green, blue, pink, gold)</td><td>B: the old gradient names under the cards</td></tr><tr><td>D4</td><td>Slime effects</td><td><strong>A ★</strong> none, like the clip</td><td>B: keep the landing splat in the rarity colour</td></tr><tr><td>D5</td><td>Key badges on slots / cards</td><td><strong>A ★</strong> hidden; the keys still work</td><td>B: small numbers in the corners</td></tr><tr><td>D6</td><td>Hint line + Back pill at join</td><td><strong>A ★</strong> removed</td><td>B: keep them, moved clear of the lobby bar</td></tr><tr><td>D7</td><td>After the last pick</td><td><strong>A ★</strong> gone 0.3 s later, then deploy (the clip)</td><td>B: today's "All set" beat + 0.6 s (1.45 s)</td></tr><tr><td>D8</td><td>One-item slots (Pistol)</td><td><strong>A ★</strong> fill themselves as the stroke passes (today's rule)</td><td>B: need a click, like the clip's Fists / Grenade</td></tr><tr><td>D9</td><td>Items you don't own</td><td><strong>A ★</strong> keep them, locked with the price</td><td>B: hide them (the clip only shows owned items)</td></tr><tr><td>D10</td><td>The item you have now (after a death)</td><td><strong>A ★</strong> your white Selected frame</td><td>B: a check circle</td></tr><tr><td>D11</td><td>Hover / press sizes</td><td><strong>A ★</strong> x1.1 / x0.9 (the clip)</td><td>B: x1.06 / x0.95</td></tr><tr><td>D12</td><td>Phones</td><td><strong>A ★</strong> the whole screen x1.25 when the screen is under 500 px tall</td><td>B: as on PC</td></tr><tr><td>D13</td><td>Q / E with one row</td><td><strong>A ★</strong> move the stroke to the previous / next slot</td><td>B: unbound</td></tr><tr><td>D14</td><td>How it goes live</td><td><strong>A ★</strong> a new template beside today's; switching back is a template swap</td><td>B: change today's screen in place</td></tr><tr><td>D15</td><td>Which card wears the Selected frame</td><td><strong>A ★</strong> the card you're on (mouse or pad); when you're on none, the item you have</td><td>B: only the item you have</td></tr></tbody></table></div></div>
+<h2 id="9-build-steps-only-when-you-say-build-it">9. Build steps (only when you say "build it")</h2>
+<ol><li><strong>Import</strong> the Figma frame <code>LoadoutSelectNew</code> (1319:24) into <code>StarterGui.UI.Drafts</code> (skip <code>Background (mock)</code>). Check it at 11 screen sizes.</li><li><strong>Template:</strong><ul><li><code>Slots.Slot1-4</code>, <code>Stroke</code>, <code>List</code> + <code>Templates.Card</code> (your normal card with the Selected frame and panel as extra layers), and <code>Toast</code>;</li><li>UIScales for the pops (stroke, pictures, cards);</li><li><code>Version = "LoadoutSelectNew"</code>.</li></ul></li><li><strong>Binder <code>EquipViewV4</code>:</strong><ul><li>the same calls as today's V3 (Open, Refresh, Went, Picked, Incomplete, Refused, Close, Step, Inspect);</li><li>the clip motion above;</li><li>3D gun renders turned up-right;</li><li>each card coloured by its tier from your palettes (§6) via ItemRarity.</li></ul></li><li><strong>Controller:</strong><ul><li>the dispatcher picks V4 for the new Version;</li><li>today's V3 rules also apply to V4 (empty join slots, auto-save, SPAWN refusal);</li><li>Q / E step slots (D13). No server change.</li></ul></li><li><strong>Specs:</strong> a new <code>EquipViewV4.spec</code>; today's V3 spec moves to the parked template. Then the Equip / UIKit / Lobby filters and the full suite.</li><li><strong>Swap:</strong> today's screen is parked as <code>Drafts.EquipScreen_V3</code>. <code>rollback.lua</code> puts it back.</li><li><strong>On-screen playtests</strong> (Studio in front):<ul><li>join (preview);</li><li>a matchmaking prematch;</li><li>a death with a change;</li><li>SPAWN too early;</li><li>a locked card;</li><li>a phone size.</li></ul></li></ol>
+<h2 id="10-risks-and-open-questions">10. Risks and open questions</h2>
+<ul><li><strong>Gun renders in game.</strong> In game the guns are 3D renders, so each gun's camera has to show it at the same up-right tilt as your art. Checking every gun's framing is part of step 3.</li><li><strong>Prematch time.</strong> In the Studio matchmaking trip the prematch screen was open about 1 s before the match started (10-23). With empty slots, players may not get to pick. You chose not to change this on 10-23; it's still open.</li><li><strong>The weapons on your cards.</strong> Your cards show Golden, Pump Shotgun, Firework and Funny Guy. The game's weapons today are AK, Burst Rifle, Shotgun, Sniper, Pistol, Grenade and RPG. Building this screen gives every owned weapon a card in your style. Making these four real weapons (models, stats, prices) is separate work.</li><li><strong>Small screens:</strong> the lobby HUD stays visible under the compact screen; overlaps get checked at the import's 11 sizes.</li></ul>
+
+  </div>
+
+  <footer>Plan files: <code>reference/loadout_select_v2/</code> (PLAN.md, preview/, videos/, figma/, tools/). Figma: section 1319:2 on the InkShot page. Nothing in the WIP place was changed.</footer>
+</main>

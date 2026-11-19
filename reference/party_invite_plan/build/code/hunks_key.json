@@ -1,0 +1,6 @@
+[
+ {
+  "old_string": "\t\tlocal platform = if mem then deviceOf(mem.UserId, mem.Me) else nil\n\t\tlocal key = tostring(platform) .. \"|\" .. (if s.Name then s.Name.Text else \"\") .. \"|\" .. tostring(s.Btn.AbsoluteSize)\n\t\tif key == s.DeviceKey then",
+  "new_string": "\t\tlocal platform = if mem then deviceOf(mem.UserId, mem.Me) else nil\n\t\t-- (the name's measured width too: Luckiest Guy loads after the first layout, live 2026-11-17)\n\t\tlocal key = tostring(platform) .. \"|\" .. (if s.Name then s.Name.Text .. \"|\" .. tostring(s.Name.TextBounds) else \"\") .. \"|\"\n\t\t\t.. tostring(s.Btn.AbsoluteSize)\n\t\tif key == s.DeviceKey then"
+ }
+]

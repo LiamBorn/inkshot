@@ -1,0 +1,167 @@
+--- code/v2/GameplayScreen.lua	2026-10-07 22:33:50
++++ code/v3/GameplayScreen.lua	2026-10-07 23:05:03
+@@ -74,6 +74,7 @@
+ local RotationConfig = require(ReplicatedStorage.Shared.Config.RotationConfig)
+ local InputConfig = require(ReplicatedStorage.Shared.Config.InputConfig)
+ local CombatTypes = require(ReplicatedStorage.Shared.Types.Combat)
++local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
+ 
+ type Store = Store.Store
+ type Combatant = Store.Combatant
+@@ -221,6 +222,12 @@
+ 		_tankSlot: number?,
+ 		_tankShow: number, -- 0 hidden .. 1 shown
+ 		_tankLooks: { { Object: Instance, Property: string, Base: number } }, -- (2026-10-07) faded together
++		-- (2026-10-07, user request) the gooey border in the enemy's ink while standing in enemy ink
++		_enemyBorder: GuiObject?,
++		_enemyLooks: { { Object: Instance, Property: string, Base: number } },
++		_enemyTinted: { ImageLabel },
++		_enemyShow: number,
++		_enemyHome: UDim2?,
+ 		_ammo: GuiObject?,
+ 		_reloadBar: Frame?,
+ 		_reloadFill: Frame?,
+@@ -267,6 +274,9 @@
+ GameplayScreen.ScoreBump = 1.1
+ GameplayScreen.ScoreBumpTime = 0.19
+ GameplayScreen.__index = GameplayScreen
++local ENEMY_BORDER_IN = 0.22 -- (2026-10-07) seconds
++local ENEMY_BORDER_OUT = 0.5
++local ENEMY_BORDER_FALLBACK = Color3.fromRGB(224, 0, 208)
+ local TANK_FADE_IN = 0.18 -- (2026-10-07) seconds
+ local TANK_FADE_OUT = 0.45
+ GameplayScreen.TankIdle = 2 -- (2026-10-07, user request) seconds after the last shot or reload the gauge stays up
+@@ -616,6 +626,11 @@
+ 		_tankSlot = nil,
+ 		_tankShow = 0,
+ 		_tankLooks = {},
++		_enemyBorder = nil,
++		_enemyLooks = {},
++		_enemyTinted = {},
++		_enemyShow = 0,
++		_enemyHome = nil,
+ 		_ammo = nil,
+ 		_reloadBar = nil,
+ 		_reloadFill = nil,
+@@ -769,6 +784,23 @@
+ 			end
+ 		end
+ 	end
++	-- (2026-10-07, user request) Screen.EnemyInkBorder: the death screen's gooey border, shown in the enemy's ink
++	-- while the player stands in enemy ink (an extra "taking damage" cue). White art painted with the ink; its
++	-- "NoTint" Shine layers stay white.
++	local enemyBorder = Ui.gui(root, "EnemyInkBorder")
++	if enemyBorder ~= nil then
++		self._enemyBorder = enemyBorder
++		self._enemyHome = enemyBorder.Size
++		enemyBorder.Visible = false
++		for _, part in enemyBorder:GetDescendants() do
++			if part:IsA("ImageLabel") then
++				table.insert(self._enemyLooks, { Object = part, Property = "ImageTransparency", Base = part.ImageTransparency })
++				if part:GetAttribute("NoTint") ~= true then
++					table.insert(self._enemyTinted, part)
++				end
++			end
++		end
++	end
+ 	local crosshair = Ui.gui(root, "Crosshair")
+ 	local pointsLabel = Ui.gui(root, "Crosshair.Points.Label")
+ 	if crosshair ~= nil and pointsLabel ~= nil then
+@@ -1366,6 +1398,62 @@
+ 	end
+ end
+ 
++-- True while the combatant stands (or swims) in enemy ink.
++function GameplayScreen.onEnemyInk(entry: Combatant?): boolean
++	return entry ~= nil and entry.Alive ~= false and (entry.State == CharacterState.Id.KidEnemyInk or entry.State == CharacterState.Id.SquidEnemyInk)
++end
++
++-- (2026-10-07, user request) The enemy-ink border: it oozes in (fade + a slight squeeze from outside the screen)
++-- while the player is in enemy ink, breathes gently while they stay, and fades out once they leave.
++function GameplayScreen._stepEnemyBorder(self: GameplayScreen, frame: FrameInfo, entry: Combatant?)
++	local border = self._enemyBorder
++	if border == nil then
++		return
++	end
++	local want = if GameplayScreen.onEnemyInk(entry) and not self._mapOpen then 1 else 0
++	local show = self._enemyShow
++	if show < want then
++		show = math.min(want, show + frame.Dt / ENEMY_BORDER_IN)
++	elseif show > want then
++		show = math.max(want, show - frame.Dt / ENEMY_BORDER_OUT)
++	end
++	self._enemyShow = show
++	local visible = show > 0.001
++	if border.Visible ~= visible then
++		border.Visible = visible
++	end
++	if not visible then
++		return
++	end
++	local alpha = show * show * (3 - 2 * show) -- smoothstep
++	-- the enemy team's ink (the other team; the design's magenta without teams)
++	local store = self._store
++	local mine = store:LocalTeam()
++	local ink = if mine == 1 or mine == 2 then store:TeamColor(if mine == 1 then 2 else 1) else ENEMY_BORDER_FALLBACK
++	for _, image in self._enemyTinted do
++		if image.ImageColor3 ~= ink then
++			image.ImageColor3 = ink
++		end
++	end
++	for _, look in self._enemyLooks do
++		local value = 1 - (1 - look.Base) * alpha
++		local object = look.Object :: any
++		if math.abs(object[look.Property] - value) > 1e-3 then
++			object[look.Property] = value
++		end
++	end
++	-- it squeezes in from just outside the screen, then breathes (no motion with reduced motion on)
++	local home = self._enemyHome :: UDim2
++	local grow = (1 - alpha) * 0.05
++	if want == 1 and not UiFx.IsReducedMotion() then
++		grow += 0.006 * math.sin(frame.Now * 4)
++	end
++	local size = UDim2.new(home.X.Scale + grow, home.X.Offset, home.Y.Scale + grow * 1.6, home.Y.Offset)
++	if border.Size ~= size then
++		border.Size = size
++	end
++end
++
+ function GameplayScreen._stepCrosshair(self: GameplayScreen, frame: FrameInfo, entry: Combatant?)
+ 	local store = self._store
+ 	local reticle = self._reticle
+@@ -1907,6 +1995,7 @@
+ 		self:_layoutFeed(true)
+ 	end
+ 	self:_stepCrosshair(frame, entry)
++	self:_stepEnemyBorder(frame, entry)
+ 	self:_stepItems(entry)
+ 	self:_pinKeycaps()
+ 	self:_stepSpecial(frame, entry)
+@@ -1926,6 +2015,10 @@
+ 	self._tankUsedAt = -math.huge
+ 	self._tankLast = nil
+ 	self._tankShow = 0
++	self._enemyShow = 0
++	if self._enemyBorder ~= nil then
++		(self._enemyBorder :: GuiObject).Visible = false
++	end
+ 	if self._tank ~= nil then
+ 		(self._tank :: GuiObject).Visible = false
+ 	end
+@@ -1944,6 +2037,7 @@
+ 	Ammo: string?,
+ 	Ink: number,
+ 	InkTankShown: boolean, -- (2026-10-07) the gauge beside the reticle is up (the gun was used lately)
++	EnemyInkBorder: boolean, -- (2026-10-07) the enemy-ink border shows
+ 	Hp: string,
+ 	HpFill: number,
+ 	Items: { string },
+@@ -2010,6 +2104,7 @@
+ 		Ammo = if self._ammo ~= nil and (self._ammo :: GuiObject).Visible then Ui.getText(self._ammo) else nil,
+ 		Ink = self._inkShown,
+ 		InkTankShown = self._tank ~= nil and (self._tank :: GuiObject).Visible, -- (2026-10-07)
++		EnemyInkBorder = self._enemyBorder ~= nil and (self._enemyBorder :: GuiObject).Visible, -- (2026-10-07)
+ 		Hp = Ui.getText(self._healthText),
+ 		HpFill = self._hpShown,
+ 		Items = items,

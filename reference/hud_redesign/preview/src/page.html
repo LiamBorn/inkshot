@@ -1,0 +1,374 @@
+<title>INKWAVE HUD Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/*FONTFACE*/
+/* Layout: one reading column. The live HUD player leads (it is the point of the page), then the before/after split,
+   then the plan in short tables. Colours come from the game: tangerine and cobalt inks, the HUD's night-violet plates. */
+:root {
+  --bg: #f4f2f8;
+  --surface: #ffffff;
+  --surface-2: #ebe7f4;
+  --fg: #1a1430;
+  --fg-2: #4a4366;
+  --muted: #6e6790;
+  --line: #ddd7ea;
+  --ink: #e2700a;          /* tangerine, darkened for text on light */
+  --ink-fill: #ff8a14;     /* tangerine as a fill */
+  --cobalt: #2f5bff;
+  --plate: #1d1636;        /* the HUD's dark plate */
+  --plate-fg: #ffffff;
+  --good: #1f9d55;
+  --focus: #2f5bff;
+  --font-display: "FredokaOne", "Fredoka", "Lexend", system-ui, sans-serif;
+  --font-body: "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0b1d; --surface: #181229; --surface-2: #221a39; --fg: #f1edfb; --fg-2: #c9c1e0; --muted: #9a92b8;
+    --line: #2e2547; --ink: #ffa04a; --ink-fill: #ff8a14; --cobalt: #6e8cff; --plate: #0b0816; --plate-fg: #ffffff;
+    --good: #4ad08a; --focus: #8ea6ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0b1d; --surface: #181229; --surface-2: #221a39; --fg: #f1edfb; --fg-2: #c9c1e0; --muted: #9a92b8;
+  --line: #2e2547; --ink: #ffa04a; --ink-fill: #ff8a14; --cobalt: #6e8cff; --plate: #0b0816; --plate-fg: #ffffff;
+  --good: #4ad08a; --focus: #8ea6ff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; font-weight: 400; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 40px); padding-block: 28px 72px; display: grid; gap: 44px; }
+.wrap > *, section > *, .player > * { min-width: 0; }
+h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 400; }
+p { margin: 0; }
+a { color: var(--cobalt); }
+code { font-family: var(--font-mono); font-size: 0.82em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* intro */
+.intro { display: grid; gap: 14px; max-width: 820px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.intro h1 { font-family: var(--font-display); font-size: clamp(36px, 5.6vw, 60px); line-height: 1.02; letter-spacing: .01em; }
+.intro h1 .o { color: var(--ink-fill); -webkit-text-stroke: 0; }
+.lede { font-size: 17px; color: var(--fg-2); max-width: 68ch; font-weight: 300; }
+.lede strong { font-weight: 500; color: var(--fg); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 2px 0 0; }
+.facts li { font-size: 13px; padding: 4px 11px; border-radius: 999px; background: var(--surface-2); color: var(--fg-2); }
+
+/* player */
+.player { display: grid; gap: 12px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab { border: 1px solid var(--line); background: var(--surface); padding: 7px 14px; border-radius: 999px; cursor: pointer; font-weight: 500; font-size: 14px; }
+.tab[aria-selected="true"] { background: var(--plate); color: var(--plate-fg); border-color: var(--plate); }
+.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 1px 0 var(--line), 0 18px 40px -22px rgba(20, 10, 50, .55); }
+.stage canvas { width: 100%; height: 100%; display: block; }
+.controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.play { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--ink-fill); color: #1a0d00; cursor: pointer; display: grid; place-items: center; font-size: 18px; box-shadow: 0 3px 0 #b85a00; }
+.play:active { transform: translateY(2px); box-shadow: 0 1px 0 #b85a00; }
+.scrub { position: relative; min-width: 0; }
+.scrub input { width: 100%; accent-color: var(--ink-fill); }
+.ticks { position: relative; height: 14px; margin-top: -4px; }
+.ticks span { position: absolute; top: 0; width: 2px; height: 9px; border-radius: 1px; background: var(--muted); opacity: .6; transform: translateX(-1px); }
+.side { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 6px 11px; cursor: pointer; font-size: 13px; color: var(--fg-2); }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); font-weight: 600; }
+.clock { font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 13px; color: var(--muted); min-width: 92px; text-align: right; }
+.beats { display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; }
+.beats li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 7px 10px; border-radius: 9px; cursor: pointer; color: var(--fg-2); }
+.beats li:hover { background: var(--surface-2); }
+.beats li.now { background: var(--surface-2); color: var(--fg); }
+.beats .t { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.note { font-size: 13px; color: var(--muted); }
+
+/* split */
+.split { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; border-radius: 14px; overflow: hidden; background: #000; touch-action: none; cursor: ew-resize; }
+.split canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.split .bar { position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); transform: translateX(-1.5px); pointer-events: none; }
+.split .knob { position: absolute; top: 50%; width: 38px; height: 38px; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); display: grid; place-items: center; color: #1a1430; font-weight: 600; font-size: 13px; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.split .lbl { position: absolute; top: 10px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; color: #fff; background: rgba(12, 9, 26, .78); padding: 3px 9px; border-radius: 999px; pointer-events: none; }
+.split .lbl.l { left: 10px; } .split .lbl.r { right: 10px; }
+
+/* sections */
+section { display: grid; gap: 14px; }
+section > h2 { font-family: var(--font-display); font-size: clamp(24px, 3.2vw, 32px); line-height: 1.1; }
+section > p.sub { color: var(--fg-2); max-width: 70ch; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 500; background: var(--surface-2); }
+tr:last-child td { border-bottom: 0; }
+td.k { font-family: var(--font-mono); font-size: 12.5px; color: var(--fg-2); white-space: nowrap; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rec { font-weight: 600; color: var(--fg); }
+.rec::before { content: "Recommended: "; font-weight: 500; color: var(--good); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; min-width: 0; }
+.card h3 { font-weight: 600; font-size: 15px; }
+.card p { color: var(--fg-2); font-size: 14px; }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--fg-2); }
+.files { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.files li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.files code { word-break: break-all; }
+@media (max-width: 640px) {
+  .controls { grid-template-columns: auto 1fr; }
+  .side { grid-column: 1 / -1; justify-content: flex-start; }
+  .beats li { grid-template-columns: 52px 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .play:active { transform: none; } }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <div class="eyebrow">Gameplay HUD · plan and preview · 2026-10-11 · nothing built yet</div>
+    <h1>INKWAVE HUD <span class="o">Redesign</span></h1>
+    <p class="lede">Every frame in today's match HUD stays, in the art it has now. The layout you already tuned stays too. What changes is <strong>what reads first</strong> (seven readability changes) and <strong>how every frame moves</strong>: one ink-splat motion language, from the match start to the respawn. Below is the real HUD art over real game frames, animated with the game's own InkSplat curves at its 1/4 speed.</p>
+    <ul class="facts">
+      <li>4 scenes · 59 s</li>
+      <li>every HUD frame you have, 0 new art</li>
+      <li>7 readability changes</li>
+      <li>12 decisions for you</li>
+    </ul>
+  </header>
+
+  <section class="player" aria-label="HUD player">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="stage"><canvas id="screen" width="1920" height="1080" aria-label="The redesigned HUD, animated"></canvas></div>
+    <div class="controls">
+      <button class="play" id="play" aria-label="Pause">❚❚</button>
+      <div class="scrub">
+        <input type="range" id="scrub" min="0" max="10" step="0.01" value="0" aria-label="Time in the scene">
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <div class="side">
+        <div class="seg" role="group" aria-label="Speed">
+          <button data-speed="1" aria-pressed="true">Game speed</button>
+          <button data-speed="0.5" aria-pressed="false">½×</button>
+          <button data-speed="0.25" aria-pressed="false">¼×</button>
+        </div>
+        <div class="seg" role="group" aria-label="Version">
+          <button data-mode="after" aria-pressed="true">Redesign</button>
+          <button data-mode="before" aria-pressed="false">Today</button>
+        </div>
+        <span class="clock" id="clock">0.00 / 0.00 s</span>
+      </div>
+    </div>
+    <ol class="beats" id="beats"></ol>
+    <p class="note">"Today" keeps today's layout and look with the new motion switched off, so you can compare frames. The scrims, pills, grey cards and the like switch with it. Times are game speed: decoration plays at the kit's 1/4 speed, feedback (crosshair, health, key caps, gun switch) at full speed.</p>
+  </section>
+
+  <section aria-labelledby="h-split">
+    <h2 id="h-split">Today vs redesign, same instant</h2>
+    <p class="sub">Drag across the picture. Both halves are the same moment of the same fight, drawn by the same renderer; only the redesign changes differ.</p>
+    <div class="tabs" id="moments" role="tablist"></div>
+    <div class="split" id="split">
+      <canvas id="splitA" width="1920" height="1080"></canvas>
+      <canvas id="splitB" width="1920" height="1080"></canvas>
+      <div class="bar" id="splitBar"></div>
+      <div class="knob" id="splitKnob">⇆</div>
+      <span class="lbl l">Today</span><span class="lbl r">Redesign</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-read">
+    <h2 id="h-read">What reads first: seven changes</h2>
+    <p class="sub">Positions stay where you put them. These change what wins your eye.</p>
+    <div class="cols">
+      <div class="card"><span class="chip">R1</span><h3>Key column on pills</h3><p>Lobby L, Settings K and Inspect V sit on the same dark pills as the bottom key bar. Text goes from 35 to 30 px and caps from 46 to 36 px. Lobby stays above Settings.</p></div>
+      <div class="card"><span class="chip">R2</span><h3>Size follows importance</h3><p>"FIRST TO 100!" and the mode name go from 37 to 30 px, so the scores and the clock lead. The ability plates shrink to ×0.85 on the same bottom line.</p></div>
+      <div class="card"><span class="chip">R3</span><h3>States at a glance</h3><p>A splatted player's whole card greys out. Your card gets a white ring. Guns not in hand are visible (white at 62 %). "Grenade" greys out while you can't afford it, with no notice.</p></div>
+      <div class="card"><span class="chip">R4</span><h3>Soft scrims</h3><p>A light dark fade behind the top bar and the bottom row, so white text holds up over bright sky and white floors.</p></div>
+      <div class="card"><span class="chip">R5</span><h3>Kill feed: 4 rows</h3><p>One row fewer on the right edge in big fights.</p></div>
+      <div class="card"><span class="chip">R6</span><h3>Low health is loud</h3><p>At 30 % or less the HP number pulses pink-red and red ink edges pulse at the screen's sides. Your HP number keeps its look.</p></div>
+      <div class="card"><span class="chip">R7</span><h3>The clock warms up</h3><p>The timer splat tints toward red over the last 30 s and is red for the last 10, where its number stamps every second.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-motion">
+    <h2 id="h-motion">One motion language</h2>
+    <p class="sub">Ink hits, overshoots once, throws droplets, then sits still; it leaves by drying. These are the kit's presets at game speed (TimeScale 4).</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Preset</th><th>Used for</th><th>Path</th><th>In game</th></tr></thead>
+      <tbody>
+        <tr><td>Splat</td><td>ink art: score splats, timer, banner</td><td>×0.2 → ×1.12 → ×1, turning 24° → 0</td><td class="n">0.92 s</td></tr>
+        <tr><td>Panel</td><td>pills, plates, cards, call-outs</td><td>×0.6 → ×1.04 → ×1</td><td class="n">0.96 s</td></tr>
+        <tr><td>Stamp</td><td>numbers, names, titles</td><td>×1.6 → ×0.96 → ×1</td><td class="n">0.72 s</td></tr>
+        <tr><td>Dot</td><td>roster cards, the reticle, key caps</td><td>×0 → ×1.15 → ×1</td><td class="n">0.56 s</td></tr>
+        <tr><td>Punch</td><td>a reaction on screen</td><td>×1 → ×1.12 → ×1</td><td class="n">0.88 s</td></tr>
+        <tr><td>Dry</td><td>leaving</td><td>shrinks to ×0.85 while it fades</td><td class="n">0.64 s</td></tr>
+        <tr><td>Feedback</td><td>crosshair kick / hit / splat, health hit, key caps, gun switch</td><td>full speed, 0.09–0.42 s</td><td class="n">real time</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Frame</th><th>Arrives</th><th>Reacts</th><th>Holds attention</th></tr></thead>
+      <tbody id="frames"></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-build">
+    <h2 id="h-build">If you like it: the build</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Step</th><th>What</th><th>Done when</th></tr></thead>
+      <tbody>
+        <tr><td class="n">M0</td><td>Pull every script at its checksum; line up with the session rewriting the points feed (CombatTextScreen, MatchHud).</td><td>sources match</td></tr>
+        <tr><td class="n">M1</td><td>Template draft <code>Drafts.GameplayHUDScreen_Redesign</code>: pills, sizes, ring, scrims, low-HP edges, <code>Redesign</code> attribute.</td><td>11 screen sizes clean; your OK on Studio captures</td></tr>
+        <tr><td class="n">M2</td><td>Readability code in GameplayScreen (R2–R7), all behind the attribute, so the old screen still works.</td><td>HUD specs pass</td></tr>
+        <tr><td class="n">M3</td><td>Motion: a new <code>HudMotion</code> screen module on the InkSplat kit (start, splat, respawn, reactions, key caps).</td><td>new HudMotion spec; reduced motion = fades</td></tr>
+        <tr><td class="n">M4</td><td>Touch and gamepad pass.</td><td>device previews</td></tr>
+        <tr><td class="n">M5</td><td>Full test suite with Studio drawing.</td><td>0 failed</td></tr>
+        <tr><td class="n">M6</td><td>Bot-round playtest, captures, then the swap (old screen parked in Drafts).</td><td>your OK</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-dec">
+    <h2 id="h-dec">Decisions for you</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>Question</th><th>Options</th></tr></thead>
+      <tbody id="decisions"></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-files">
+    <h2 id="h-files">Files on your Mac</h2>
+    <ul class="files">
+      <li><span>The full plan</span><code>reference/hud_redesign/PLAN.md</code></li>
+      <li><span>Videos, 1080p, game speed</span><code>reference/hud_redesign/media/hud_redesign_intro.mp4 · _fight.mp4 · _clock.mp4 · _respawn.mp4</code></li>
+      <li><span>Stills, today and redesign at the same instant</span><code>reference/hud_redesign/media/stills/</code></li>
+      <li><span>This page's source (canvas renderer, scenes)</span><code>reference/hud_redesign/preview/</code></li>
+    </ul>
+  </section>
+</div>
+
+<script>/*ASSETS*/</script>
+<script>/*SOURCES*/</script>
+<script>
+"use strict";
+const BEATS = {
+  intro: [[0.35, "The match starts: the timer splat lands first"], [0.51, "Both scores splat in from opposite sides"], [0.75, "Kill bar cards pop in from the middle outward"], [0.91, "Health bar lands, then pours full while the number counts up"], [0.99, "Ability plates land one by one"], [1.05, "Gun list slides in from the right edge"], [1.27, "Key pills, key bar and the map card land; one shine across the map"], [1.57, "The crosshair pops in last: you're live"], [3.1, "GO! (the special prompt pill)"]],
+  fight: [[0.6, "Firing: the magazine gauge fades in, the crosshair kicks on each shot, damage numbers count up"], [2.0, "Headshot: the number turns gold"], [2.4, "Splat: red number, kill feed row springs in with a shine, levi's card greys out under a stamped X, your score punches; the points feed (live since today) shoots out in levi's ink"], [4.0, "Double Splat: banner lands with droplets; you pass theRealSanti in the kill bar; the points feed combos to +18p"], [4.7, "Reload: RELOADING stamps, the gauge refills"], [5.3, "The enemy scores: their splat punches, wild_spark's card greys out"], [6.6, "Hit from the left: damage arrows, hit line, white ghost drain, HP number flashes red"], [7.75, "Down to 22 %: red ink edges and the HP pulse"], [8.1, "Standing in enemy ink: the border lands from the edges"], [9.0, "Special ready: icon turns white with a shine, F cap pops, the prompt lands and shines every 2 s"], [11.0, "F: the plate presses in, your ink bursts behind it, the 5 s lock drains with stamped seconds"], [11.6, "Health regenerates, one shine along the fill"], [13.3, "Switch to the Ink Pistol: plate slides, shine, the name stamps, the 2 flashes"], [14.5, "Grenade: the G cap sinks, Grenade punches, then greys out (not enough ink)"], [15.4, "Inspect: the V cap sinks"], [16.6, "Enough ink again: Grenade pops back"], [17.3, "Back to the Ink AK"]],
+  clock: [[3.2, "1:00: the clock punches, 1 Minute Left! lands in the banner slot and its text stamps"], [7.4, "(skip to 0:32)"], [10.0, "0:30: 30 Seconds Left!; the clock splat starts warming toward red"], [14.2, "(skip to 0:11)"], [15.4, "10 s: the countdown ring lands; each second the number stamps, the clock goes red"], [21.4, "3, 2, 1 in red, then the match-end show takes over"]],
+  respawn: [[0.7, "Hit twice from the right"], [1.1, "Splatted: your card greys, the feed shows it, the score punches; crosshair, health, abilities, guns and key bar dry away"], [1.9, "Your death screen plays here (unchanged, not part of this plan)"], [6.4, "Respawn: five splats of your ink cover the screen"], [7.6, "A splat-shaped hole opens; the HUD lands back underneath"], [8.0, "Health pours full; abilities show their 5 s spawn lock"]],
+};
+const FRAME_ROWS = [
+  ["Top.TopBar.Timer", "Splat, first", "punch at 1:00 / 0:30; last 10 s stamps every second", "warms to red over the last 30 s"],
+  ["TopBar scores", "Splat, from either side", "point: punch, burst, droplets, stamp (live); new: shine on a lead change", "none"],
+  ["GoalLabel, ModeLabel", "Stamp", "—", "—"],
+  ["Top.Roster cards", "Dot, middle outward", "kill: punch (live); new: splatted = grey + X stamp + droplets; back = colour returns", "your ring"],
+  ["KillFeed rows", "—", "spring in (live); new: one shine as it lands", "your splats outlined yellow (live)"],
+  ["KillBanner", "—", "lands turning, droplets, title stamps (live)", "holds still 1.55 s, dries"],
+  ["Callout", "—", "new: Panel landing + text stamp", "holds 2.6 s, dries"],
+  ["Countdown", "new: Panel landing at 10 s", "number stamps each second, ring punches, red from 3", "—"],
+  ["SpecialPrompt", "new: Panel landing", "—", "new: shine every 2 s while the special waits"],
+  ["Crosshair.Reticle", "Dot, last", "new: shot kick, hit pop + flash, splat flashes red (full speed)", "—"],
+  ["Crosshair.InkTank, AmmoSlot", "fades in on the first shot (live)", "drain, reload rise (live); new: RELOADING stamps", "red pulse below 25 % (live)"],
+  ["DamageNumbers", "—", "live; new: the red splat number throws droplets", "—"],
+  ["PointsFeed", "—", "live since today (the points feed session): below the crosshair line, victim's ink, combo; not changed here", "dims to 60 % after 0.9 s"],
+  ["IncomingShot arrows", "—", "live (attacker's ink, linger 6 s)", "—"],
+  ["EnemyInkBorder", "new: lands from the edges ×1.3 → ×1", "—", "still (no breathing)"],
+  ["HealthBar + HP number", "new: lands, then pours full", "hit line + ghost (live); new: number flashes red; heal shine", "new: low-HP pulse + red edges"],
+  ["Abilities 1–3 + F cap", "new: Panel, one by one", "new: ready = white + punch + shine + droplets; use = press + burst; lock seconds stamp", "F cap pops when ready"],
+  ["WeaponPanel", "new: slides in", "plate slide, gun grow (live); new: shine, name stamp, number flash", "—"],
+  ["KeyBar (Grenade G, Leaderboard TAB)", "new: Panel", "new: caps sink while held; Grenade punches on a throw, greys out when unaffordable", "—"],
+  ["Controls (Lobby L, Settings K, Inspect V)", "new: pills land top to bottom", "new: caps sink while held; Lobby's Leave? states stay", "—"],
+  ["Minimap (card, MAP pill, M cap)", "new: Panel + pill stamp + one shine", "new: M cap sinks while held", "—"],
+];
+const DECISIONS = [
+  ["D1", "Scope", ["readability pass + motion on every frame, in your current layout", "also regroup the bottom into one player dock"]],
+  ["D2", "Key column", ["dark pills like the key bar", "keep plain text + caps"]],
+  ["D3", "Splatted players in the kill bar", ["whole card greys", "X + grey photo only (today)"]],
+  ["D4", "Your own card", ["white ring + ×1.08", "yellow numbers only (today)"]],
+  ["D5", "Scrims behind the top bar and bottom row", ["on, light", "off"]],
+  ["D6", "Low health", ["number pulse + red edges", "number pulse only", "off"]],
+  ["D7", "Kill feed rows", ["4", "5"]],
+  ["D8", "Grenade when you can't afford it", ["greys out, no notice", "no change"]],
+  ["D9", "Speed", ["decoration at 1/4 speed, feedback at full speed", "everything at 1/4"]],
+  ["D10", "Match start", ["the 2 s HUD assembly", "a plain fade"]],
+  ["D11", "The jelly frames on your Figma Gameplay HUD page that aren't in the game yet", ["a separate pass after this one", "pull them in now"]],
+  ["D12", "Your 10-09 note \"remove +100p, and the last seconds\"", ["the countdown stays and gets the new motion", "remove the last-seconds countdown"]],
+];
+const MOMENTS = [["Double Splat", "fight", 4.55], ["Special ready, low HP", "fight", 9.4], ["Countdown", "clock", 19.12], ["Calm moment", "fight", 18.4]];
+
+const $ = (id) => document.getElementById(id);
+const screen = $("screen");
+const screenCtx = screen.getContext("2d");
+let scene = "fight", t = 0, playing = true, speed = 1, mode = "after", last = null, ready = false, holdUntil = 0;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function flags() { return mode === "before" ? BEFORE : REDESIGN; }
+function draw() { setCtx(screenCtx); renderFrame(scene, t, flags()); }
+function fmt(x) { return x.toFixed(2); }
+function syncUi() {
+  const dur = SCENES[scene].dur;
+  $("scrub").max = dur; $("scrub").value = t;
+  $("clock").textContent = `${fmt(t)} / ${fmt(dur)} s`;
+  $("play").textContent = playing ? "❚❚" : "▶";
+  $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
+  const beats = BEATS[scene];
+  let cur = -1; beats.forEach(([bt], i) => { if (t >= bt - 0.05) cur = i; });
+  [...$("beats").children].forEach((li, i) => li.classList.toggle("now", i === cur));
+}
+function setScene(name, at) {
+  scene = name; t = at || 0;
+  [...$("tabs").children].forEach((b) => b.setAttribute("aria-selected", String(b.dataset.scene === name)));
+  const dur = SCENES[name].dur;
+  $("ticks").innerHTML = BEATS[name].map(([bt]) => `<span style="left:${(bt / dur) * 100}%"></span>`).join("");
+  $("beats").innerHTML = BEATS[name].map(([bt, txt]) => `<li data-t="${bt}"><span class="t">${fmt(bt)} s</span><span>${txt}</span></li>`).join("");
+  [...$("beats").children].forEach((li) => li.addEventListener("click", () => { t = Math.max(0, +li.dataset.t - 0.15); playing = true; draw(); syncUi(); }));
+  draw(); syncUi();
+}
+function loop(now) {
+  if (last === null) last = now;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (ready && playing && now > holdUntil) {
+    t += dt * speed;
+    const dur = SCENES[scene].dur;
+    if (t >= dur) { t = dur; draw(); syncUi(); t = 0; holdUntil = now + 900; }
+    draw(); syncUi();
+  }
+  requestAnimationFrame(loop);
+}
+
+// before / after split
+const split = $("split"), sa = $("splitA").getContext("2d"), sb = $("splitB").getContext("2d");
+let splitX = 0.5, moment = 0;
+function drawSplit() {
+  const [, sc, st] = MOMENTS[moment];
+  setCtx(sa); renderFrame(sc, st, BEFORE);
+  setCtx(sb); renderFrame(sc, st, REDESIGN);
+  setCtx(screenCtx);
+  placeSplit();
+}
+function placeSplit() {
+  const pct = (splitX * 100).toFixed(2) + "%";
+  $("splitB").style.clipPath = `inset(0 0 0 ${pct})`;
+  $("splitBar").style.left = pct; $("splitKnob").style.left = pct;
+}
+function splitMove(e) { const r = split.getBoundingClientRect(); splitX = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); placeSplit(); }
+split.addEventListener("pointerdown", (e) => { split.setPointerCapture(e.pointerId); splitMove(e); });
+split.addEventListener("pointermove", (e) => { if (e.buttons) splitMove(e); });
+
+function init() {
+  $("tabs").innerHTML = Object.entries(SCENES).map(([k, s]) => `<button class="tab" role="tab" data-scene="${k}" aria-selected="false">${s.title}</button>`).join("");
+  [...$("tabs").children].forEach((b) => b.addEventListener("click", () => { setScene(b.dataset.scene, 0); playing = !reduced; syncUi(); }));
+  $("moments").innerHTML = MOMENTS.map(([n], i) => `<button class="tab" role="tab" data-i="${i}" aria-selected="${i === 0}">${n}</button>`).join("");
+  [...$("moments").children].forEach((b) => b.addEventListener("click", () => { moment = +b.dataset.i; [...$("moments").children].forEach((x) => x.setAttribute("aria-selected", String(x === b))); drawSplit(); }));
+  $("play").addEventListener("click", () => { playing = !playing; if (playing && t >= SCENES[scene].dur - 0.01) t = 0; syncUi(); });
+  $("scrub").addEventListener("input", (e) => { t = +e.target.value; draw(); syncUi(); });
+  document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => { speed = +b.dataset.speed; document.querySelectorAll("[data-speed]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw(); }));
+  $("frames").innerHTML = FRAME_ROWS.map(([f, a, r, h]) => `<tr><td class="k">${f}</td><td>${a}</td><td>${r}</td><td>${h}</td></tr>`).join("");
+  $("decisions").innerHTML = DECISIONS.map(([d, q, opts]) => `<tr><td class="n">${d}</td><td>${q}</td><td><span class="rec">${opts[0]}</span>${opts.slice(1).map((o) => ` · ${o}`).join("")}</td></tr>`).join("");
+}
+init();
+boot(screen).then(() => {
+  ready = true;
+  playing = !reduced;
+  setScene("fight", reduced ? 4.55 : 0);
+  drawSplit();
+  requestAnimationFrame(loop);
+});
+</script>

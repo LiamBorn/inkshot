@@ -1,0 +1,23 @@
+[
+ {
+  "old_string": "\twith a title (Player attribute TitleId, not nil / \"\") gets no name tag here: their title is their label.\n",
+  "new_string": "\twith a title (Player attribute TitleId, not nil / \"\") gets no name tag here: their title is their label.\n\t(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) nor while the player's SHOW NAMETAGS is\n\toff (LobbyWalk.tagShown; SettingsController.Readers): turning it on / off shows / hides every tag at once.\n"
+ },
+ {
+  "old_string": "local TITLE_ATTRIBUTE: string = (Keys.PlayerAttributes :: any).TitleId or \"TitleId\"\n",
+  "new_string": "local TITLE_ATTRIBUTE: string = (Keys.PlayerAttributes :: any).TitleId or \"TitleId\"\n-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:\n-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)\nlocal SettingsReaders: any = (function(): any\n\tlocal controllers = script:FindFirstAncestor(\"Controllers\")\n\tlocal holder = if controllers ~= nil then controllers:FindFirstChild(\"SettingsController\") else nil\n\tlocal module = if holder ~= nil then holder:FindFirstChild(\"Readers\") else nil\n\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\treturn nil\n\tend\n\tlocal ok, readers = pcall(require, module)\n\treturn if ok then readers else nil\nend)()\n"
+ },
+ {
+  "old_string": "local function hasTitle(userId: number?): boolean\n\tlocal player = if userId ~= nil then Players:GetPlayerByUserId(userId) else nil\n\tlocal value = if player ~= nil then player:GetAttribute(TITLE_ATTRIBUTE) else nil\n\treturn value ~= nil and value ~= \"\"\nend\n",
+  "new_string": "local function hasTitle(userId: number?): boolean\n\tlocal player = if userId ~= nil then Players:GetPlayerByUserId(userId) else nil\n\tlocal value = if player ~= nil then player:GetAttribute(TITLE_ATTRIBUTE) else nil\n\treturn value ~= nil and value ~= \"\"\nend\n\n-- (2026-11-18, NewInkShot Settings: SHOW NAMETAGS) Whether the walker of `userId` shows its name tag: no title (above)\n-- and the player's ShowNametags on (SettingsController.Readers; on when it can't be read).\nfunction LobbyWalk.tagShown(userId: number?): boolean\n\treturn not hasTitle(userId) and (SettingsReaders == nil or SettingsReaders.flag(\"ShowNametags\", true) == true)\nend\n"
+ },
+ {
+  "old_string": "tag.Enabled = not hasTitle(entry.UserId)",
+  "new_string": "tag.Enabled = LobbyWalk.tagShown(entry.UserId)",
+  "replace_all": true
+ },
+ {
+  "old_string": "\t\t\tfor _, child in walkers:GetChildren() do\n\t\t\t\taddEntry(child)\n\t\t\tend\n\t\tend\n\tend\n\n\tlocal function stopMoving()",
+  "new_string": "\t\t\tfor _, child in walkers:GetChildren() do\n\t\t\t\taddEntry(child)\n\t\t\tend\n\t\tend\n\t\t-- (2026-11-18, NewInkShot Settings: SHOW NAMETAGS) the setting shows / hides every tag at once\n\t\tif SettingsReaders ~= nil then\n\t\t\ttable.insert(plateConnections, SettingsReaders.changed(\"ShowNametags\", function()\n\t\t\t\tfor _, entry in entries do\n\t\t\t\t\tlocal tag = entry.Tag\n\t\t\t\t\tif tag ~= nil then\n\t\t\t\t\t\ttag.Enabled = LobbyWalk.tagShown(entry.UserId)\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend) :: any)\n\t\tend\n\tend\n\n\tlocal function stopMoving()"
+ }
+]

@@ -1,0 +1,154 @@
+[
+ {
+  "old_string": "\tCrosshairRig.Sim is the pure state (specs step it directly).\n\tOwner: crosshair redesign session (2026-10-12).\n]]",
+  "new_string": "\tCrosshairRig.Sim is the pure state (specs step it directly).\n\tOwner: crosshair redesign session (2026-10-12).\n\n\t(2026-10-15, InkShot Settings: reference/settings_inkshot/build/crosshair/CHANGES.md) The player's crosshair settings\n\t(SettingsConfig Crosshair*) restyle every class and keep its shape: Dot -> every dot x (value / 3), Bar Thickness ->\n\tevery line / ring width x (value / 3), Bar Length -> the cross styles' bars x (value / 8) (they grow outward: the gap\n\tstays), Red / Green / Blue -> the base colour (the hostile and splat reds still mix from it), Stroke -> the navy back\n\tlayer (off = hidden) and its transparency. A 0 hides that part; the defaults draw today's crosshair exactly. A rig in a\n\trunning client follows SettingsController by itself (GetValue + Changed); options.Settings gives it another source,\n\tor false for none (ApplySettings only: the Settings panel's CrosshairPreview). The hit ticks keep their sizes and\n\tcolours (they follow the Stroke setting); the ink gauge keeps its own look.\n\tSwitch: attribute UseSettings = false on this module (or on the Crosshair box) = today's fixed look.\n]]"
+ },
+ {
+  "old_string": "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\n\nlocal CrosshairConfig = require(ReplicatedStorage.Shared.Config.CrosshairConfig)\nlocal WeaponConfig = require(ReplicatedStorage.Shared.Config.WeaponConfig)\n",
+  "new_string": "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\nlocal RunService = game:GetService(\"RunService\")\n\nlocal CrosshairConfig = require(ReplicatedStorage.Shared.Config.CrosshairConfig)\nlocal SettingsConfig = require(ReplicatedStorage.Shared.Config.SettingsConfig)\nlocal WeaponConfig = require(ReplicatedStorage.Shared.Config.WeaponConfig)\n"
+ },
+ {
+  "old_string": "\tWeaponId: string?,\n\tSpread: number?,",
+  "new_string": "\tWeaponId: string?,\n\tStyle: string?, -- (2026-10-15) forces a class (the Settings panel's CrosshairPreview); nil = the weapon's\n\tSpread: number?,"
+ },
+ {
+  "old_string": "\tlocal weaponId = input.WeaponId\n\tlocal style = styleFor(weaponId)\n",
+  "new_string": "\tlocal weaponId = input.WeaponId\n\tlocal forced = input.Style -- (2026-10-15) the Settings panel's preview picks the class itself\n\tlocal style = if forced ~= nil and STYLES[forced] ~= nil then forced else styleFor(weaponId)\n"
+ },
+ {
+  "old_string": "\treturn s.Gap + s.Pop + kick\nend\n",
+  "new_string": "\treturn s.Gap + s.Pop + kick\nend\n\n------------------------------------------------------------------------------------------------\n-- (2026-10-15, InkShot Settings) The player's crosshair settings -> the look every class draws with\n------------------------------------------------------------------------------------------------\n\n-- The Settings fields the rig reads (SettingsConfig.Fields; FALLBACK keeps today's look if a field is missing there).\nlocal SETTING_KEYS = { \"CrosshairDot\", \"CrosshairWidth\", \"CrosshairLength\", \"CrosshairR\", \"CrosshairG\", \"CrosshairB\", \"CrosshairOutline\", \"CrosshairOutlineT\" }\nlocal FALLBACK: { [string]: any } = {\n\tCrosshairDot = { Default = 3, Min = 0, Max = 10 },\n\tCrosshairWidth = { Default = 3, Min = 0, Max = 10 },\n\tCrosshairLength = { Default = 8, Min = 0, Max = 30 },\n\tCrosshairR = { Default = 255, Min = 0, Max = 255 },\n\tCrosshairG = { Default = 255, Min = 0, Max = 255 },\n\tCrosshairB = { Default = 255, Min = 0, Max = 255 },\n\tCrosshairOutline = { Default = true },\n\tCrosshairOutlineT = { Default = LOOK.OutlineTransparency, Min = 0, Max = 1 },\n}\nlocal IS_SETTING: { [string]: boolean } = {}\nfor _, key in SETTING_KEYS do\n\tIS_SETTING[key] = true\nend\n\n-- Dot / Width / Length: x each class's own numbers (1 = today); Color: replaces LOOK.White; Outline / OutlineT: the navy\n-- back layer shown and its transparency at full alpha; Custom: some value differs from its default.\nexport type Look = { Dot: number, Width: number, Length: number, Color: Color3, Outline: boolean, OutlineT: number, Custom: boolean }\n\nlocal function fieldSpec(key: string): any\n\tlocal fields: any = SettingsConfig.Fields\n\tlocal spec = if type(fields) == \"table\" then fields[key] else nil\n\treturn if type(spec) == \"table\" and spec.Default ~= nil then spec else FALLBACK[key]\nend\n\n-- A number setting clamped into its range (its default when missing or not a number), and that default.\nlocal function numberSetting(values: { [string]: any }?, key: string): (number, number)\n\tlocal spec = fieldSpec(key)\n\tlocal default: number = if type(spec.Default) == \"number\" then spec.Default else FALLBACK[key].Default\n\tlocal value = if values ~= nil then values[key] else nil\n\tif type(value) ~= \"number\" or value ~= value then\n\t\tvalue = default\n\tend\n\treturn clamp(value, spec.Min or -math.huge, spec.Max or math.huge), default\nend\n\nlocal function factor(value: number, default: number): number\n\treturn if value == default then 1 elseif default > 0 then value / default else 1\nend\n\n-- The look for these Crosshair* values (nil or a missing key = its default; the defaults = today's crosshair).\nlocal function lookFrom(values: { [string]: any }?): Look\n\tlocal dot, dotDefault = numberSetting(values, \"CrosshairDot\")\n\tlocal width, widthDefault = numberSetting(values, \"CrosshairWidth\")\n\tlocal length, lengthDefault = numberSetting(values, \"CrosshairLength\")\n\tlocal r, rDefault = numberSetting(values, \"CrosshairR\")\n\tlocal g, gDefault = numberSetting(values, \"CrosshairG\")\n\tlocal b, bDefault = numberSetting(values, \"CrosshairB\")\n\tlocal outlineT, outlineTDefault = numberSetting(values, \"CrosshairOutlineT\")\n\tlocal outlineDefault = fieldSpec(\"CrosshairOutline\").Default ~= false\n\tlocal given = if values ~= nil then values.CrosshairOutline else nil\n\tlocal outline = if type(given) == \"boolean\" then given else outlineDefault\n\tr, g, b = math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5)\n\tlocal white = r == 255 and g == 255 and b == 255\n\treturn {\n\t\tDot = factor(dot, dotDefault),\n\t\tWidth = factor(width, widthDefault),\n\t\tLength = factor(length, lengthDefault),\n\t\tColor = if white then LOOK.White else Color3.fromRGB(r, g, b),\n\t\tOutline = outline,\n\t\tOutlineT = outlineT,\n\t\tCustom = dot ~= dotDefault\n\t\t\tor width ~= widthDefault\n\t\t\tor length ~= lengthDefault\n\t\t\tor r ~= rDefault\n\t\t\tor g ~= gDefault\n\t\t\tor b ~= bDefault\n\t\t\tor outline ~= outlineDefault\n\t\t\tor outlineT ~= outlineTDefault,\n\t}\nend\n\nlocal DEFAULT_LOOK = lookFrom(nil)\n\n-- The switch: UseSettings = false on this module or on the Crosshair box = today's fixed look (the settings are ignored).\nlocal function settingsOn(crosshair: Instance?): boolean\n\tif script:GetAttribute(\"UseSettings\") == false then\n\t\treturn false\n\tend\n\treturn crosshair == nil or crosshair:GetAttribute(\"UseSettings\") ~= false\nend\n\n-- The client's SettingsController in a running game (nil in Edit mode, on the server, or when it can't be loaded).\nlocal function liveSettings(): any\n\tif not RunService:IsRunning() or not RunService:IsClient() then\n\t\treturn nil\n\tend\n\tlocal controllers = script:FindFirstAncestor(\"Controllers\")\n\tlocal module = if controllers ~= nil then controllers:FindFirstChild(\"SettingsController\") else nil\n\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\treturn nil\n\tend\n\tlocal ok, controller = pcall(function(): any\n\t\treturn require(module :: any)\n\tend)\n\treturn if ok and type(controller) == \"table\" and type(controller.GetValue) == \"function\" then controller else nil\nend\n\n-- The Crosshair* values of a settings source (its GetValue per key; a key it doesn't know keeps its default).\nlocal function readSettings(source: any): { [string]: any }\n\tlocal values = {}\n\tfor _, key in SETTING_KEYS do\n\t\tlocal ok, value = pcall(source.GetValue, source, key)\n\t\tif ok then\n\t\t\tvalues[key] = value\n\t\tend\n\tend\n\treturn values\nend\n"
+ },
+ {
+  "old_string": "CrosshairRig.minSpread = minSpread\n",
+  "new_string": "CrosshairRig.minSpread = minSpread\nCrosshairRig.lookFrom = lookFrom -- (2026-10-15, InkShot Settings)\nCrosshairRig.SettingKeys = SETTING_KEYS\nCrosshairRig.DefaultLook = DEFAULT_LOOK\nCrosshairRig.liveSettings = liveSettings -- (the Settings panel's CrosshairPreview reads the same source)\nCrosshairRig.readSettings = readSettings\n"
+ },
+ {
+  "old_string": "\t_visible: boolean,\n\t_destroyed: boolean,\n}",
+  "new_string": "\t_visible: boolean,\n\t_destroyed: boolean,\n\t_look: Look, -- (2026-10-15, InkShot Settings) the player's crosshair settings\n\t_boxSize: number?, -- (2026-10-15) the box's px when set (the Settings panel's preview), else its AbsoluteSize\n\t_settingsConnection: any,\n}"
+ },
+ {
+  "old_string": "export type Rig = typeof(setmetatable({} :: RigData, CrosshairRig))\n",
+  "new_string": "export type Rig = typeof(setmetatable({} :: RigData, CrosshairRig))\n\n-- (2026-10-15, InkShot Settings) Settings: a settings source (GetValue + Changed); nil = SettingsController in a running\n-- client (none in Edit mode); false = none (ApplySettings only).\nexport type Options = { Settings: any? }\n"
+ },
+ {
+  "old_string": "function CrosshairRig.new(crosshair: GuiObject): Rig\n",
+  "new_string": "function CrosshairRig.new(crosshair: GuiObject, options: Options?): Rig\n"
+ },
+ {
+  "old_string": "\t\t_visible = true,\n\t\t_destroyed = false,\n\t}",
+  "new_string": "\t\t_visible = true,\n\t\t_destroyed = false,\n\t\t_look = DEFAULT_LOOK,\n\t\t_boxSize = nil,\n\t\t_settingsConnection = nil,\n\t}"
+ },
+ {
+  "old_string": "\troot.Parent = crosshair\n\treturn setmetatable(data, CrosshairRig) :: any\nend\n",
+  "new_string": "\troot.Parent = crosshair\n\tlocal rig: Rig = setmetatable(data, CrosshairRig) :: any\n\t-- (2026-10-15, InkShot Settings) the player's crosshair settings: options.Settings, else SettingsController in a\n\t-- running client; false = none\n\tlocal source: any = if options ~= nil then options.Settings else nil\n\tif source == nil then\n\t\tsource = liveSettings()\n\tend\n\tif type(source) == \"table\" then\n\t\trig:BindSettings(source)\n\tend\n\treturn rig\nend\n"
+ },
+ {
+  "old_string": "\tself._red = clamp(red, 0, 1)\nend\n",
+  "new_string": "\tself._red = clamp(red, 0, 1)\nend\n\n-- (2026-10-15, InkShot Settings) The look from these Crosshair* values (nil = the defaults = today's crosshair), drawn by\n-- the next Render. While the UseSettings switch is off it stays today's look.\nfunction CrosshairRig.ApplySettings(self: Rig, values: { [string]: any }?)\n\tself._look = if settingsOn(self._crosshair) then lookFrom(values) else DEFAULT_LOOK\nend\n\n-- Follows a settings source (GetValue + Changed(key, value)): its Crosshair* values now and after every change of one.\nfunction CrosshairRig.BindSettings(self: Rig, source: any)\n\tif self._settingsConnection ~= nil then\n\t\tpcall(function()\n\t\t\tself._settingsConnection:Disconnect()\n\t\tend)\n\t\tself._settingsConnection = nil\n\tend\n\tself:ApplySettings(readSettings(source))\n\tlocal changed = source.Changed\n\tif type(changed) == \"table\" or typeof(changed) == \"RBXScriptSignal\" then\n\t\tlocal ok, connection = pcall(function(): any\n\t\t\treturn changed:Connect(function(key: any)\n\t\t\t\tif type(key) == \"string\" and IS_SETTING[key] == true and not self._destroyed then\n\t\t\t\t\tself:ApplySettings(readSettings(source))\n\t\t\t\tend\n\t\t\tend)\n\t\tend)\n\t\tif ok then\n\t\t\tself._settingsConnection = connection\n\t\tend\n\tend\nend\n\n-- The box's size in px (the Settings panel's preview: its layout size without the ancestors' UIScales); nil = the box's\n-- AbsoluteSize, as in a match.\nfunction CrosshairRig.SetBoxSize(self: Rig, px: number?)\n\tself._boxSize = if type(px) == \"number\" and px == px and px > 0 then px else nil\nend\n"
+ },
+ {
+  "old_string": "\tArmAlpha: number,\n\tColor: Color3,\n}",
+  "new_string": "\tArmAlpha: number,\n\tColor: Color3,\n\tBack: boolean, -- (2026-10-15, InkShot Settings) the navy back layers are drawn (the Stroke setting)\n\tBackT: number, -- their transparency at full alpha (LOOK.OutlineTransparency by default)\n}"
+ },
+ {
+  "old_string": "-- A stroke from its centre (x, y), along `angle` degrees, `len` long (end caps included) and `w` wide.\nlocal function stroke(seg: Seg, d: Draw, x: number, y: number, len: number, w: number, angle: number, alpha: number, color: Color3?)\n\tlocal k = d.K\n\tlocal px, py = rotate(x * k, y * k, d.Tilt)\n\tlocal ow = LOOK.OutlineWidth\n\tlocal L, W = math.max(len * k, w * k), w * k\n\tlocal a = d.Alpha * alpha\n\tput(seg.Back, d.Frame, px, py, L + 2 * ow, W + 2 * ow, angle + d.Tilt, 1 - (1 - LOOK.OutlineTransparency) * a, nil, d.Still)\n\tput(seg.Front, d.Frame, px, py, L, W, angle + d.Tilt, 1 - a, color or d.Color, d.Still)\nend",
+  "new_string": "-- A stroke from its centre (x, y), along `angle` degrees, `len` long (end caps included) and `w` wide. (2026-10-15,\n-- InkShot Settings) A 0 length or width draws nothing (the part hides); the back layer follows the Stroke setting.\nlocal function stroke(seg: Seg, d: Draw, x: number, y: number, len: number, w: number, angle: number, alpha: number, color: Color3?)\n\tif len <= 0 or w <= 0 then\n\t\treturn\n\tend\n\tlocal k = d.K\n\tlocal px, py = rotate(x * k, y * k, d.Tilt)\n\tlocal ow = LOOK.OutlineWidth\n\tlocal L, W = math.max(len * k, w * k), w * k\n\tlocal a = d.Alpha * alpha\n\tif d.Back then\n\t\tput(seg.Back, d.Frame, px, py, L + 2 * ow, W + 2 * ow, angle + d.Tilt, 1 - (1 - d.BackT) * a, nil, d.Still)\n\tend\n\tput(seg.Front, d.Frame, px, py, L, W, angle + d.Tilt, 1 - a, color or d.Color, d.Still)\nend"
+ },
+ {
+  "old_string": "-- A full ring of centre-line radius r and width w (UIStrokes draw outside a Frame's edge).\nlocal function ring(self: RigData, key: string, d: Draw, r: number, w: number, alpha: number)\n\tlocal ringData = self._rings[key]\n\tlocal k = d.K\n\tlocal ow = LOOK.OutlineWidth\n\tlocal inner = math.max(0, r * k - w * k / 2)\n\tlocal a = d.Alpha * alpha\n\tlocal frontPart, backPart = ringData.Part, ringData.BackPart\n\tfrontPart.Used, backPart.Used = d.Frame, d.Frame\n\tif not ringData.Front.Visible then\n\t\tringData.Front.Visible = true\n\t\tringData.Back.Visible = true\n\tend\n",
+  "new_string": "-- A full ring of centre-line radius r and width w (UIStrokes draw outside a Frame's edge). (2026-10-15, InkShot\n-- Settings) A 0 width draws nothing; the back ring follows the Stroke setting.\nlocal function ring(self: RigData, key: string, d: Draw, r: number, w: number, alpha: number)\n\tif w <= 0 then\n\t\treturn\n\tend\n\tlocal ringData = self._rings[key]\n\tlocal k = d.K\n\tlocal ow = LOOK.OutlineWidth\n\tlocal inner = math.max(0, r * k - w * k / 2)\n\tlocal a = d.Alpha * alpha\n\tlocal frontPart, backPart = ringData.Part, ringData.BackPart\n\tfrontPart.Used = d.Frame\n\tif not ringData.Front.Visible then\n\t\tringData.Front.Visible = true\n\tend\n\tif d.Back then\n\t\tbackPart.Used = d.Frame\n\t\tif not ringData.Back.Visible then\n\t\t\tringData.Back.Visible = true\n\t\tend\n\tend\n"
+ },
+ {
+  "old_string": "\tif not d.Still and math.abs(frontPart.T - (1 - a)) > 0.004 then\n\t\tfrontPart.T = 1 - a\n\t\tringData.FrontStroke.Transparency = 1 - a\n\t\tringData.BackStroke.Transparency = 1 - (1 - LOOK.OutlineTransparency) * a\n\tend\nend",
+  "new_string": "\tif not d.Still then\n\t\tif math.abs(frontPart.T - (1 - a)) > 0.004 then\n\t\t\tfrontPart.T = 1 - a\n\t\t\tringData.FrontStroke.Transparency = 1 - a\n\t\tend\n\t\tlocal backT = 1 - (1 - d.BackT) * a\n\t\tif d.Back and math.abs(backPart.T - backT) > 0.004 then\n\t\t\tbackPart.T = backT\n\t\t\tringData.BackStroke.Transparency = backT\n\t\tend\n\tend\nend"
+ },
+ {
+  "old_string": "\tlocal kind = st.Kind\n\tif kind == \"Cross\" then\n\t\tlocal dist = st.Rest + spread + kick\n\t\tfor q = 0, 3 do\n\t\t\tlocal a = math.rad(q * 90)\n\t\t\tstroke(segs[q + 1], d, math.cos(a) * dist, math.sin(a) * dist, st.Len, st.Width, q * 90, d.ArmAlpha)\n\t\tend\n\t\tdot(segs[5], d, st.Dot, 1)\n\telseif kind == \"Arcs\" then",
+  "new_string": "\tlocal kind = st.Kind\n\t-- (2026-10-15, InkShot Settings) the player's sizes: every dot, every line / ring width, the cross bars' length\n\tlocal look = self._look\n\tlocal width = st.Width * look.Width\n\tlocal dotSize = st.Dot * look.Dot\n\tif kind == \"Cross\" then\n\t\t-- the bars grow outward: their inner end (the gap) stays where it is today\n\t\tlocal len = st.Len * look.Length\n\t\tlocal dist = st.Rest + (len - st.Len) / 2 + spread + kick\n\t\tfor q = 0, 3 do\n\t\t\tlocal a = math.rad(q * 90)\n\t\t\tstroke(segs[q + 1], d, math.cos(a) * dist, math.sin(a) * dist, len, width, q * 90, d.ArmAlpha)\n\t\tend\n\t\tdot(segs[5], d, dotSize, 1)\n\telseif kind == \"Arcs\" then"
+ },
+ {
+  "old_string": "mid + st.Arc / 2, st.Width, d.ArmAlpha)\n\t\tend\n\t\tdot(segs[index], d, st.Dot, 1)",
+  "new_string": "mid + st.Arc / 2, width, d.ArmAlpha)\n\t\tend\n\t\tdot(segs[index], d, dotSize, 1)"
+ },
+ {
+  "old_string": "base - half, base + half, st.Width, d.ArmAlpha)",
+  "new_string": "base - half, base + half, width, d.ArmAlpha)"
+ },
+ {
+  "old_string": "\t\tlocal tickLen = 2 * rr * math.sin(math.pi / count) * 0.6 + st.RingWidth * 0.5\n",
+  "new_string": "\t\tlocal ringWidth = st.RingWidth * look.Width\n\t\tlocal tickLen = 2 * rr * math.sin(math.pi / count) * 0.6 + ringWidth * 0.5\n"
+ },
+ {
+  "old_string": "tickLen, st.RingWidth, a + 90, 1, tickColor)\n\t\tend\n\t\tdot(segs[index + count], d, st.Dot, 1)",
+  "new_string": "tickLen, ringWidth, a + 90, 1, tickColor)\n\t\tend\n\t\tdot(segs[index + count], d, dotSize, 1)"
+ },
+ {
+  "old_string": "\t\tring(self, \"Explosive\", d, r, st.Width, ringAlpha)",
+  "new_string": "\t\tring(self, \"Explosive\", d, r, width, ringAlpha)"
+ },
+ {
+  "old_string": "st.Notch + st.Width, st.Width, a, ringAlpha)",
+  "new_string": "st.Notch + width, width, a, ringAlpha)"
+ },
+ {
+  "old_string": "2 * ro * math.sin(halfArc) + st.DashWidth, st.DashWidth, m + 90",
+  "new_string": "2 * ro * math.sin(halfArc) + st.DashWidth * look.Width, st.DashWidth * look.Width, m + 90"
+ },
+ {
+  "old_string": "\t\tdot(segs[5 + st.Dashes], d, st.Dot, 1)",
+  "new_string": "\t\tdot(segs[5 + st.Dashes], d, dotSize, 1)"
+ },
+ {
+  "old_string": "\t\tring(self, \"Shotgun\", d, r, st.Width, d.ArmAlpha)",
+  "new_string": "\t\tring(self, \"Shotgun\", d, r, width, d.ArmAlpha)"
+ },
+ {
+  "old_string": "\t\t\tlocal c = r + st.TickGap + st.Tick / 2\n\t\t\tstroke(segs[q + 1], d, math.cos(rad) * c, math.sin(rad) * c, st.Tick + st.Width, st.Width, a, d.ArmAlpha)\n\t\tend\n\t\tdot(segs[5], d, st.Dot, 1)",
+  "new_string": "\t\t\tlocal c = r + st.TickGap + st.Tick / 2 + (width - st.Width) -- a thicker ring pushes its ticks out (same gap)\n\t\t\tstroke(segs[q + 1], d, math.cos(rad) * c, math.sin(rad) * c, st.Tick + width, width, a, d.ArmAlpha)\n\t\tend\n\t\tdot(segs[5], d, dotSize, 1)"
+ },
+ {
+  "old_string": "\tlocal box = self._crosshair.AbsoluteSize.X\n",
+  "new_string": "\tlocal box = self._boxSize or self._crosshair.AbsoluteSize.X -- (2026-10-15) the Settings preview sets its own\n"
+ },
+ {
+  "old_string": "\tlocal color = LOOK.White:Lerp(LOOK.Hostile, s.Hostile)\n",
+  "new_string": "\tlocal look = self._look -- (2026-10-15, InkShot Settings) the player's colour and stroke\n\tlocal color = look.Color:Lerp(LOOK.Hostile, s.Hostile)\n"
+ },
+ {
+  "old_string": "\t\tColor = color,\n\t}",
+  "new_string": "\t\tColor = color,\n\t\tBack = look.Outline,\n\t\tBackT = look.OutlineT,\n\t}"
+ },
+ {
+  "old_string": "\t\tRoot = self._root,\n\t}",
+  "new_string": "\t\tLook = table.clone(self._look), -- (2026-10-15, InkShot Settings)\n\t\tRoot = self._root,\n\t}"
+ },
+ {
+  "old_string": "\tself._destroyed = true\n\tself._root:Destroy()",
+  "new_string": "\tself._destroyed = true\n\tif self._settingsConnection ~= nil then\n\t\tpcall(function()\n\t\t\tself._settingsConnection:Disconnect()\n\t\tend)\n\t\tself._settingsConnection = nil\n\tend\n\tself._root:Destroy()"
+ },
+ {
+  "old_string": "local function factor(value: number, default: number): number\n\treturn if value == default then 1 elseif default > 0 then value / default else 1\nend\n",
+  "new_string": "local function factor(value: number, default: number): number\n\treturn if value == default then 1 elseif default > 0 then value / default else 1\nend\n\n-- A class's size x a setting's factor. Frame offsets are whole px (UDim offsets truncate: 2.7 draws as 2), so a changed\n-- size keeps at least 1 design px unless its setting is 0 (hidden); at the default (factor 1) it is today's number.\nlocal function sized(base: number, f: number): number\n\treturn if f == 1 then base elseif f <= 0 then 0 else math.max(1, base * f)\nend\n"
+ },
+ {
+  "old_string": "\tlocal width = st.Width * look.Width\n\tlocal dotSize = st.Dot * look.Dot\n",
+  "new_string": "\tlocal width = sized(st.Width, look.Width)\n\tlocal dotSize = sized(st.Dot, look.Dot)\n"
+ },
+ {
+  "old_string": "\t\tlocal len = st.Len * look.Length\n",
+  "new_string": "\t\tlocal len = sized(st.Len, look.Length)\n"
+ },
+ {
+  "old_string": "\t\tlocal ringWidth = st.RingWidth * look.Width\n",
+  "new_string": "\t\tlocal ringWidth = sized(st.RingWidth, look.Width)\n"
+ },
+ {
+  "old_string": "\t\t\tlocal halfArc = math.rad(st.DashArc / 2)\n",
+  "new_string": "\t\t\tlocal halfArc = math.rad(st.DashArc / 2)\n\t\t\tlocal dashWidth = sized(st.DashWidth, look.Width)\n"
+ },
+ {
+  "old_string": "2 * ro * math.sin(halfArc) + st.DashWidth * look.Width, st.DashWidth * look.Width, m + 90",
+  "new_string": "2 * ro * math.sin(halfArc) + dashWidth, dashWidth, m + 90"
+ }
+]

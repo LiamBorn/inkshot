@@ -1,0 +1,1168 @@
+<title>Ink Splat Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column. Each motion study is a 16:9 game screen with its beat list beside it (stacked on phones). */
+:root {
+  --bg: #f5f3fa;
+  --surface: #ffffff;
+  --fg: #1c1530;
+  --fg-2: #4b4363;
+  --muted: #6f6789;
+  --line: #e2ddef;
+  --chip: #ece8f6;
+  --accent: #b10f8c;
+  --accent-ink: #ffffff;
+  --focus: #5b3df0;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --grid: #e9e6f1;
+  --tip: #1c1530;
+  --tip-fg: #ffffff;
+  /* the game world behind each stage: same in both themes, like a screenshot */
+  --sky-1: #1d5fc4;
+  --sky-2: #5c9de6;
+  --sky-3: #a9d0f2;
+  --floor-1: #8d929d;
+  --floor-2: #737885;
+  --game-ink: #120a1c;
+  --font-display: "Fredoka One", "Fredoka", "Rubik", system-ui, sans-serif;
+  --font-body: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #100c1b; --surface: #1a1429; --fg: #f2eefb; --fg-2: #cbc3df; --muted: #9d95b6; --line: #2d2543;
+    --chip: #241c37; --accent: #f05ad7; --accent-ink: #1b0a17; --focus: #a493ff;
+    --series-1: #3987e5; --series-2: #d95926; --grid: #2a2340; --tip: #f2eefb; --tip-fg: #1a1429;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #100c1b; --surface: #1a1429; --fg: #f2eefb; --fg-2: #cbc3df; --muted: #9d95b6; --line: #2d2543;
+  --chip: #241c37; --accent: #f05ad7; --accent-ink: #1b0a17; --focus: #a493ff;
+  --series-1: #3987e5; --series-2: #d95926; --grid: #2a2340; --tip: #f2eefb; --tip-fg: #1a1429;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 40px); padding-block: 28px 64px; display: grid; gap: 40px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- intro ---------- */
+.intro { display: grid; gap: 14px; max-width: 760px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.intro h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(38px, 6vw, 64px); line-height: 1.02; letter-spacing: .005em; }
+.intro h1 span { color: var(--accent); }
+.lede { font-size: 17px; color: var(--fg-2); max-width: 66ch; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 4px 0 0; list-style: none; }
+.facts li { background: var(--chip); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--fg-2); }
+
+/* ---------- global controls ---------- */
+.controls {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+  padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
+}
+.ctl { display: flex; align-items: center; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.ctl legend, .ctl .lab { float: left; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; padding: 0; }
+.swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+.sw { position: relative; }
+.sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sw span { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); cursor: pointer; }
+.sw input:checked + span { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); }
+.sw input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span { display: block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; color: var(--fg-2); }
+.seg input:checked + span { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
+.seg input:focus-visible + span { outline: 3px solid var(--focus); }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-2); cursor: pointer; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn:hover { border-color: var(--fg-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* ---------- studies ---------- */
+.study { display: grid; gap: 16px; }
+.study-head { display: grid; gap: 6px; max-width: 760px; }
+.study-head h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 3.4vw, 34px); line-height: 1.1; }
+.study-head .kicker { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.study-head p { color: var(--fg-2); }
+.replaces { font-size: 14px; }
+.replaces b { color: var(--fg); font-weight: 600; }
+.study-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .study-body { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; min-width: 0; }
+.transport { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.transport .btn { flex: none; }
+.transport input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.transport output { font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+.beats { margin: 0; padding: 14px 16px 14px 34px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 8px; font-size: 14px; color: var(--fg-2); min-width: 0; }
+.beats li::marker { color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.beats .t { font-family: var(--font-mono); font-size: 12px; color: var(--fg); background: var(--chip); border-radius: 6px; padding: 1px 6px; margin-right: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.beats.plain { list-style: none; padding-left: 16px; }
+.note { font-size: 13px; color: var(--muted); }
+
+/* ---------- the game stage ---------- */
+.stage {
+  position: relative; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden;
+  border-radius: 14px; isolation: isolate; user-select: none; -webkit-user-select: none;
+  background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 34%, var(--sky-3) 49.6%, var(--floor-1) 49.8%, var(--floor-2) 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 10px 30px -18px rgba(20,10,40,.6);
+}
+.stage::before {
+  content: ""; position: absolute; left: -60%; right: -60%; top: 49.8%; height: 120%; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,0) calc(100% - 1.5px), rgba(255,255,255,.16) 0), linear-gradient(90deg, rgba(255,255,255,0) calc(100% - 1.5px), rgba(255,255,255,.16) 0);
+  background-size: 5cqw 5cqw; transform-origin: 50% 0; transform: perspective(26cqw) rotateX(58deg);
+}
+.stage > * { position: absolute; }
+.layer { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.k { position: absolute; transform-origin: 50% 50%; will-change: transform, opacity; pointer-events: none; }
+.stage .k, .mini .k { opacity: 0; }
+.ink { background-color: var(--c, #fff); -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; }
+.mul { background-image: var(--m); background-size: 100% 100%; background-repeat: no-repeat; background-color: var(--c, #fff); background-blend-mode: multiply; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; }
+.pic { background-image: var(--m); background-size: 100% 100%; background-repeat: no-repeat; }
+.hole {
+  background-color: var(--c, #fff);
+  -webkit-mask-image: var(--m), linear-gradient(#000 0 0); mask-image: var(--m), linear-gradient(#000 0 0);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center, center; mask-position: center, center;
+  -webkit-mask-size: var(--hs, 1cqw) var(--hs, 1cqw), 100% 100%; mask-size: var(--hs, 1cqw) var(--hs, 1cqw), 100% 100%;
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.ring {
+  background-color: var(--c, #fff);
+  -webkit-mask-image: var(--m), var(--m); mask-image: var(--m), var(--m);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center, center; mask-position: center, center;
+  -webkit-mask-size: var(--r1, 1cqw) var(--r1, 1cqw), var(--r2, 1cqw) var(--r2, 1cqw); mask-size: var(--r1, 1cqw) var(--r1, 1cqw), var(--r2, 1cqw) var(--r2, 1cqw);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.drop { position: absolute; left: 0; top: 0; border-radius: 50%; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+.gt {
+  font-family: var(--font-display); color: #fff; white-space: nowrap; line-height: 1; text-align: center;
+  display: flex; align-items: center; justify-content: center; --o: .14cqw;
+  text-shadow: var(--o) 0 0 var(--game-ink), calc(var(--o) * -1) 0 0 var(--game-ink), 0 var(--o) 0 var(--game-ink), 0 calc(var(--o) * -1) 0 var(--game-ink),
+    var(--o) var(--o) 0 var(--game-ink), calc(var(--o) * -1) var(--o) 0 var(--game-ink), var(--o) calc(var(--o) * -1) 0 var(--game-ink), calc(var(--o) * -1) calc(var(--o) * -1) 0 var(--game-ink),
+    0 calc(var(--o) * 2.2) 0 var(--game-ink);
+}
+.gt.thick { --o: .22cqw; }
+.pill { background: rgba(14, 10, 24, .9); border-radius: 999px; box-shadow: 0 0 0 .16cqw rgba(255,255,255,.08) inset; }
+.well { border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2a2350, #0d0a1c 70%); box-shadow: 0 0 0 .32cqw #07040f, 0 .3cqw 0 .3cqw rgba(0,0,0,.25); }
+.slot { border-radius: .9cqw; background: linear-gradient(160deg, #2b3456, #1a2038); box-shadow: 0 0 0 .18cqw #43507e inset; }
+.inner { border-radius: 1.6cqw; background: linear-gradient(180deg, #232a45, #161b2e); box-shadow: 0 0 0 .2cqw #0b0e1a, 0 0 0 .5cqw rgba(255,255,255,.06) inset; }
+.jelly-btn { border-radius: 999px; background: linear-gradient(180deg, #d9ff6a 0%, #8fe01a 48%, #5fb40d 100%); box-shadow: 0 0 0 .3cqw #1d3a06, 0 .4cqw 0 .3cqw #1d3a06, inset 0 .5cqw .3cqw rgba(255,255,255,.45); }
+.coin { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3a0, #ffc21a 55%, #c98300); box-shadow: 0 0 0 .14cqw #5a3800; }
+.person::before, .person::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); background: #f4f2fb; }
+.person::before { top: 22%; width: 34%; height: 34%; border-radius: 50%; }
+.person::after { bottom: 16%; width: 60%; height: 28%; border-radius: 50% 50% 18% 18%; }
+.keycap { display: inline-flex; align-items: center; justify-content: center; background: #f4f2fb; color: #15101f; border-radius: .45cqw; padding: 0 .5cqw; margin: 0 .5cqw; font-size: .72em; height: 1.35em; text-shadow: none; box-shadow: 0 .2cqw 0 #8f8aa6; }
+.reticle { border-radius: 50%; box-shadow: 0 0 0 .16cqw rgba(255,255,255,.9), 0 0 0 .32cqw rgba(0,0,0,.35); }
+.cursor { width: 2.2cqw; height: 2.2cqw; z-index: 60; pointer-events: none; opacity: 0; transform-origin: 0 0; }
+.cursor svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 .2cqw .2cqw rgba(0,0,0,.4)); }
+.hit { background: transparent; border: 0; padding: 0; cursor: pointer; z-index: 50; border-radius: 30%; opacity: 1 !important; }
+.hit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.tag { position: absolute; left: 1.2cqw; top: 1.2cqw; z-index: 70; font: 600 max(10px, 1.05cqw)/1 var(--font-body); color: #fff; background: rgba(10,6,20,.55); padding: .5cqw .9cqw; border-radius: 999px; letter-spacing: .04em; pointer-events: none; opacity: 1 !important; }
+.stage-demo { position: absolute; right: 1.2cqw; top: 1.2cqw; z-index: 70; opacity: 1 !important; font-size: max(11px, 1.1cqw); }
+
+/* ---------- anatomy ---------- */
+.strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 460px) { .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.frame { display: grid; gap: 6px; }
+.mini { position: relative; aspect-ratio: 1 / 1; container-type: inline-size; overflow: hidden; border-radius: 10px; background: radial-gradient(circle at 50% 40%, #3a3f52, #23263a); }
+.mini > * { position: absolute; }
+.frame figcaption { font-size: 12px; color: var(--fg-2); line-height: 1.35; }
+.frame figcaption b { display: block; font-family: var(--font-mono); font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+/* ---------- chart ---------- */
+.chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.chart-card h3 { font-size: 16px; font-weight: 600; }
+.chart-card .sub { font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--fg-2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { display: inline-block; width: 18px; height: 2px; border-radius: 2px; background: var(--k); }
+.chart { position: relative; min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart svg text { font-family: var(--font-body); font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart svg .lbl { fill: var(--fg-2); font-size: 12px; }
+.chart .tip { position: absolute; pointer-events: none; background: var(--tip); color: var(--tip-fg); border-radius: 8px; padding: 6px 9px; font-size: 12px; line-height: 1.4; white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .12s; }
+.chart .tip b { font-family: var(--font-mono); font-weight: 500; }
+.chart .tip .row { display: flex; align-items: center; gap: 7px; }
+.chart .tip i { width: 12px; height: 2px; border-radius: 2px; background: var(--k); display: inline-block; }
+details { font-size: 13px; color: var(--fg-2); }
+details summary { cursor: pointer; color: var(--fg); font-weight: 500; }
+.tbl-wrap { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--fg); font-size: 12px; letter-spacing: .04em; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+td code, .mono { font-family: var(--font-mono); font-size: 12px; }
+
+.tokens table + table { margin-top: 14px; }
+.tokens { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 6px 2px; }
+footer.end { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--fg-2); max-width: 760px; }
+@media (prefers-reduced-motion: reduce) { .controls { backdrop-filter: none; } }
+/*ASSETS*/
+</style>
+
+<main class="wrap">
+  <header class="intro">
+    <p class="eyebrow">INKWAVE · UI motion plan · preview</p>
+    <h1>Ink Splat <span>Motion</span></h1>
+    <p class="lede">How the UI frames move once every gooey effect becomes an ink splat. Ink hits the screen fast, overshoots once, throws droplets and then stays still. These studies use your game's own art and the exact timings in the plan, so this is the look the Roblox build would aim for.</p>
+    <ul class="facts">
+      <li>Your art: InkSplatterScreen splats, DeathScreen border and card, lobby plates, HUD splats</li>
+      <li>Numbers from PLAN.md §2.2</li>
+      <li>Nothing in the place has changed yet</li>
+    </ul>
+  </header>
+
+  <div class="controls" role="group" aria-label="Preview controls">
+    <fieldset class="ctl">
+      <legend>Your ink</legend>
+      <div class="swatches" id="sw-ink"></div>
+    </fieldset>
+    <fieldset class="ctl">
+      <legend>Enemy ink</legend>
+      <div class="swatches" id="sw-enemy"></div>
+    </fieldset>
+    <fieldset class="ctl">
+      <legend>Speed</legend>
+      <div class="seg" id="speed">
+        <label><input type="radio" name="speed" id="speed-1" value="1" checked><span>1×</span></label>
+        <label><input type="radio" name="speed" id="speed-05" value="0.5"><span>½×</span></label>
+        <label><input type="radio" name="speed" id="speed-025" value="0.25"><span>¼×</span></label>
+      </div>
+    </fieldset>
+    <label class="toggle"><input type="checkbox" id="reduced"> Reduced motion</label>
+    <button class="btn primary" id="replay-all" type="button">Replay all</button>
+  </div>
+
+  <section class="study" id="anatomy" aria-labelledby="anatomy-h">
+    <div class="study-head">
+      <p class="kicker">The building block</p>
+      <h2 id="anatomy-h">One splat, frame by frame</h2>
+      <p>The death card's splat landing in the killer's ink. It goes from small and turned to ×1.12 in 0.09 s, settles straight by 0.23 s and throws eight droplets that sit, then dry.</p>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div class="chart-card">
+      <div>
+        <h3>Scale over time: today's jelly landing vs the planned splat</h3>
+        <p class="sub">The death card splat today follows <span class="mono">1 − e^(−6p)·cos(11p)</span> over 0.6 s. The splat overshoots once and is at rest in 0.23 s.</p>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span style="--k: var(--series-1)"><i></i>Today · jelly landing</span>
+        <span style="--k: var(--series-2)"><i></i>Planned · ink splat</span>
+      </div>
+      <div class="chart" id="chart" tabindex="0" role="img" aria-label="Line chart. Today's jelly landing peaks at 1.21 times at 0.14 seconds, dips to 0.96 at 0.32 seconds and settles at 0.6 seconds. The planned splat peaks at 1.12 times at 0.09 seconds and is at rest at 0.23 seconds."></div>
+      <details>
+        <summary>Show the values</summary>
+        <div class="tbl-wrap"><table id="chart-table"><thead><tr><th class="num">Time (s)</th><th class="num">Today (×)</th><th class="num">Planned (×)</th></tr></thead><tbody></tbody></table></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="study" id="frames" aria-labelledby="frames-h">
+    <div class="study-head">
+      <p class="kicker">Menus</p>
+      <h2 id="frames-h">A frame opens and closes</h2>
+      <p class="replaces"><b>Replaces</b> the Pop transition (fade + ×0.94 → 1). In menus the ink is the frame's own colour.</p>
+    </div>
+    <div class="study-body">
+      <figure>
+        <div class="stage" data-scene="frame" aria-label="Animated preview: the weapon shop panel splats in, then dries away"></div>
+        <figcaption class="transport"></figcaption>
+      </figure>
+      <ol class="beats">
+        <li><span class="t">0.00</span>Two splats of the frame's blue land behind it, a darker one first.</li>
+        <li><span class="t">0.10</span>The panel lands (Panel: ×0.6 → ×1.04 → ×1) and throws ten droplets.</li>
+        <li><span class="t">0.16</span>Labels stamp and slots pop in, 0.03 s apart.</li>
+        <li><span class="t">0.26</span>Coins, title, FAVORITE and BUY land in turn.</li>
+        <li><span class="t">0.53</span>The backing ink fades, leaving your design exactly as drawn.</li>
+        <li><span class="t">2.60</span>Close: contents fade in 0.06 s, then everything dries (0.16 s).</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="study" id="buttons" aria-labelledby="buttons-h">
+    <div class="study-head">
+      <p class="kicker">Lobby · try it</p>
+      <h2 id="buttons-h">Buttons: hover and press</h2>
+      <p class="replaces"><b>Replaces</b> the plates' 3.9 s ooze loop and the button drip splash. Hover or focus a button, then click or press Enter.</p>
+    </div>
+    <div class="study-body">
+      <figure>
+        <div class="stage" data-scene="buttons" aria-label="Interactive lobby buttons"></div>
+        <figcaption class="transport"></figcaption>
+      </figure>
+      <ol class="beats plain">
+        <li><span class="t">hover</span>×1.04 in 0.10 s. The drawn drips flick once (×1.3 and back) and 2–3 droplets flick off.</li>
+        <li><span class="t">press</span>×0.93 → ×1.06 → ×1. A splat in the button's colour bursts behind it with eight droplets.</li>
+        <li><span class="t">soon</span>GAMEMODES, PASS and Inventory are "coming soon": a crisp shake and a few grey droplets that fall off.</li>
+        <li><span class="t">rest</span>Nothing loops. The drips hang exactly as drawn.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="study" id="death" aria-labelledby="death-h">
+    <div class="study-head">
+      <p class="kicker">Match · enemy ink</p>
+      <h2 id="death-h">Splatted</h2>
+      <p class="replaces"><b>Replaces</b> the goo hole, the creeping wobble, the growing drips and the jelly card with its breathing.</p>
+    </div>
+    <div class="study-body">
+      <figure>
+        <div class="stage" data-scene="death" aria-label="Animated preview of the death screen"></div>
+        <figcaption class="transport"></figcaption>
+      </figure>
+      <ol class="beats">
+        <li><span class="t">0.00</span>The hit: a huge splat of the killer's ink covers the screen, then blows off by 0.32 s.</li>
+        <li><span class="t">0.02</span>The slime border slams in from the edges (×1.30 → ×1, 0.14 s).</li>
+        <li><span class="t">0.10</span>Droplets fly in from the border and stick to the glass.</li>
+        <li><span class="t">0.18</span>The card splat lands and throws eight droplets.</li>
+        <li><span class="t">0.28</span>The name stamps, then SPLATTED BY, the droplet, the two wells and the number.</li>
+        <li><span class="t">0.85</span>The Super Jump hint lands. Everything is in by about 1.1 s.</li>
+        <li><span class="t">2.50</span>Respawn Now is ready: a punch and a few green droplets.</li>
+        <li><span class="t">rest</span>Nothing creeps, wobbles, breathes or grows.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="study" id="respawn" aria-labelledby="respawn-h">
+    <div class="study-head">
+      <p class="kicker">Match · your ink</p>
+      <h2 id="respawn-h">Respawn wipe</h2>
+      <p class="replaces"><b>Replaces</b> the goo wipe (ink closing onto a breathing dot, then a blob hole) and the deploy splatter's dripping clear. The lobby's deploy uses the same wipe.</p>
+    </div>
+    <div class="study-body">
+      <figure>
+        <div class="stage" data-scene="respawn" aria-label="Animated preview of the respawn wipe"></div>
+        <figcaption class="transport"></figcaption>
+      </figure>
+      <ol class="beats">
+        <li><span class="t">0.00</span>Five splats of your ink land 0.045 s apart and throw big droplets.</li>
+        <li><span class="t">0.30</span>Covered. The death screen hides and the camera cuts back underneath.</li>
+        <li><span class="t">0.80</span>A splat-shaped hole blasts open from the centre with a white flash at its rim.</li>
+        <li><span class="t">1.02</span>The ink has cleared the screen's corners; the HUD is back.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="study" id="hud" aria-labelledby="hud-h">
+    <div class="study-head">
+      <p class="kicker">Match · HUD</p>
+      <h2 id="hud-h">HUD moments</h2>
+      <p class="replaces"><b>Replaces</b> the score boxes' springy kick, the kill banner's jelly squash and float, and the springy pops on numbers.</p>
+    </div>
+    <div class="study-body">
+      <figure>
+        <div class="stage" data-scene="hud" aria-label="Animated preview of HUD reactions"></div>
+        <figcaption class="transport"></figcaption>
+      </figure>
+      <ol class="beats">
+        <li><span class="t">0.30</span>Your team scores: the score box punches (×1.12), ink bursts behind it and the number stamps.</li>
+        <li><span class="t">1.00</span>The enemy team scores, in their ink.</li>
+        <li><span class="t">1.55</span>A player's kill: their card punches with droplets.</li>
+        <li><span class="t">1.70</span>Double Splat lands, its title stamps, it holds still and dries at 3.20.</li>
+        <li><span class="t">1.78</span>"+100p" stamps over a small flash.</li>
+        <li><span class="t">3.50</span>The last seconds: each number stamps over a red flash and the ring punches.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="study" id="tokens" aria-labelledby="tokens-h">
+    <div class="study-head">
+      <p class="kicker">The numbers</p>
+      <h2 id="tokens-h">Motion tokens</h2>
+      <p>One config, <span class="mono">UiMotionConfig</span>, holds these. Every screen samples the same curves: a quartic ease-out for the hit, a cubic ease-out for the settle and a quadratic ease-in for the dry.</p>
+    </div>
+    <div class="tokens tbl-wrap">
+      <table>
+        <thead><tr><th>Preset</th><th>Used for</th><th class="num">Starts</th><th class="num">Peak</th><th class="num">Peak at</th><th class="num">At rest</th><th class="num">Turn</th></tr></thead>
+        <tbody>
+          <tr><td><b>Splat</b></td><td>ink art: splats, plates, banners, wells, side buttons</td><td class="num">×0.20</td><td class="num">×1.12</td><td class="num">0.09 s</td><td class="num">0.23 s</td><td class="num">24°</td></tr>
+          <tr><td><b>Panel</b></td><td>frames that hold content: panels, cards, pills, popups</td><td class="num">×0.60</td><td class="num">×1.04</td><td class="num">0.10 s</td><td class="num">0.24 s</td><td class="num">4°</td></tr>
+          <tr><td><b>Stamp</b></td><td>titles, names, numbers, labels</td><td class="num">×1.60</td><td class="num">×0.96</td><td class="num">0.08 s</td><td class="num">0.18 s</td><td class="num">6°</td></tr>
+          <tr><td><b>Dot</b></td><td>droplets, slots, small icons</td><td class="num">×0</td><td class="num">×1.15</td><td class="num">0.06 s</td><td class="num">0.14 s</td><td class="num">none</td></tr>
+          <tr><td><b>Wipe</b></td><td>full-screen cover splats</td><td class="num">×0.30</td><td class="num">×1.06</td><td class="num">0.10 s</td><td class="num">0.20 s</td><td class="num">16°</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>Reaction</th><th>What it does</th><th class="num">Time</th></tr></thead>
+        <tbody>
+          <tr><td><b>Punch</b></td><td>something already on screen reacts: ×1 → ×1.12 → ×1</td><td class="num">0.22 s</td></tr>
+          <tr><td><b>Press</b></td><td>×0.93 → ×1.06 → ×1, a splat bursts behind, 6–8 droplets</td><td class="num">0.26 s</td></tr>
+          <tr><td><b>Hover</b></td><td>×1.04, drips flick once, 2–3 droplets</td><td class="num">0.10 s</td></tr>
+          <tr><td><b>Dry</b></td><td>contents fade, then ×0.85 and fade</td><td class="num">0.16 s</td></tr>
+          <tr><td><b>Flash</b></td><td>backing ink lands, holds 0.30 s, fades 0.35 s</td><td class="num">0.88 s</td></tr>
+          <tr><td><b>Droplets</b></td><td>10 on High, 6 on Medium, 0 on Low; drag 14/s; sit 0.35–0.55 s; dry 0.3 s</td><td class="num">≈1 s</td></tr>
+          <tr><td><b>Wipe</b></td><td>5 splats 0.045 s apart, covered at 0.30 s; hole reveal 0.45 s, clear of the corners at ≈0.22 s</td><td class="num">0.75 s + hold</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="end">
+    <p>The full plan, with the screen-by-screen changes, the script list, the tests, the build order and decisions D1–D12, is in <span class="mono">reference/ui_motion/PLAN.md</span>.</p>
+    <p class="note">Studies run on your browser's clock and pause when scrolled out of view. With reduced motion on, every landing becomes a 0.12 s fade with no droplets, as it would in the game.</p>
+  </footer>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= the motion kit (same numbers as PLAN.md §2.2) ================= */
+const U = v => (v / 19.2).toFixed(3) + 'cqw'; // design px (1920 wide) -> stage units
+const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
+const lerp = (a, b, u) => a + (b - a) * u;
+const outQuart = u => 1 - Math.pow(1 - u, 4);
+const outCubic = u => 1 - Math.pow(1 - u, 3);
+const outQuad = u => 1 - (1 - u) * (1 - u);
+const inQuad = u => u * u;
+
+const S = { ink: '#a6f01a', enemy: '#e02cd8', speed: 1, reduced: false };
+try { S.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* no matchMedia */ }
+
+const P = {
+  Splat: { from: 0.20, peak: 1.12, hit: 0.09, settle: 0.14, turn: 24 },
+  Panel: { from: 0.60, peak: 1.04, hit: 0.10, settle: 0.14, turn: 4 },
+  Stamp: { from: 1.60, peak: 0.96, hit: 0.08, settle: 0.10, turn: 6 },
+  Dot:   { from: 0.00, peak: 1.15, hit: 0.06, settle: 0.08, turn: 0 },
+  Wipe:  { from: 0.30, peak: 1.06, hit: 0.10, settle: 0.10, turn: 16 },
+};
+function landRaw(t, p, sign = 1, from) {
+  const f = from == null ? p.from : from;
+  if (t <= 0) return { s: f, r: -p.turn * sign, a: 0 };
+  const a = clamp01(t / 0.04);
+  if (t < p.hit) { const u = outQuart(t / p.hit); return { s: lerp(f, p.peak, u), r: -p.turn * sign * (1 - 0.85 * u), a }; }
+  const u = outCubic(clamp01((t - p.hit) / p.settle));
+  return { s: lerp(p.peak, 1, u), r: -p.turn * sign * 0.15 * (1 - u), a };
+}
+function land(t, p, sign = 1, from) {
+  if (S.reduced) return { s: 1, r: 0, a: clamp01(t / 0.12) };
+  return landRaw(t, p, sign, from);
+}
+function dry(t, d = 0.16) {
+  if (t <= 0) return { s: 1, r: 0, a: 1 };
+  if (S.reduced) return { s: 1, r: 0, a: 1 - clamp01(t / 0.12) };
+  const u = inQuad(clamp01(t / d));
+  return { s: 1 - 0.15 * u, r: 0, a: 1 - u };
+}
+// lands at `at`, dries at `off` (optional)
+function life(t, at, p, sign, off, from, dryTime) {
+  if (off != null && t >= off) return dry(t - off, dryTime);
+  return land(t - at, p, sign, from);
+}
+function punch(t, peak = 1.12) {
+  if (S.reduced || t <= 0 || t >= 0.22) return 1;
+  return t < 0.06 ? lerp(1, peak, outQuart(t / 0.06)) : lerp(peak, 1, outCubic((t - 0.06) / 0.16));
+}
+function press(t) {
+  if (S.reduced || t <= 0 || t >= 0.26) return 1;
+  if (t < 0.05) return lerp(1, 0.93, outQuad(t / 0.05));
+  if (t < 0.12) return lerp(0.93, 1.06, outQuart((t - 0.05) / 0.07));
+  return lerp(1.06, 1, outCubic((t - 0.12) / 0.14));
+}
+function flash(t, sign = 1, hold = 0.30, fade = 0.35, p = P.Splat) {
+  const L = land(t, p, sign);
+  const f0 = p.hit + p.settle + hold;
+  if (t > f0) { const u = clamp01((t - f0) / fade); L.a *= 1 - inQuad(u); L.s *= 1 + 0.05 * u; }
+  return L;
+}
+function burst(t) {
+  if (t <= 0 || t >= 0.4) return { s: 1, r: 0, a: 0 };
+  if (S.reduced) return { s: 1, r: 0, a: 0.55 * (1 - clamp01(t / 0.3)) };
+  if (t < 0.08) return { s: lerp(0.35, 1, outQuart(t / 0.08)), r: 0, a: 0.9 * clamp01(t / 0.03) };
+  const u = clamp01((t - 0.08) / 0.32);
+  return { s: lerp(1, 1.12, outCubic(u)), r: 0, a: 0.9 * (1 - inQuad(u)) };
+}
+function flick(t, amount = 0.3) {
+  if (S.reduced || t <= 0 || t >= 0.23) return 1;
+  return t < 0.07 ? lerp(1, 1 + amount, outQuart(t / 0.07)) : lerp(1 + amount, 1, outCubic((t - 0.07) / 0.16));
+}
+// today's death card splat (SplattedScreen.jelly over 0.6 s), for the chart only
+const jelly = p => (p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(11 * p));
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function shade(hex, k) { // mix toward black by k
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const f = v => Math.round(v * (1 - k)).toString(16).padStart(2, '0');
+  return '#' + f(r) + f(g) + f(b);
+}
+
+/* droplets: launch from 0.9 of the radius, drag 14/s, stretch while fast, sit, then dry */
+class Spray {
+  constructor(layer, seed, o) {
+    this.layer = layer; this.o = o; this.d = [];
+    for (let i = 0; i < o.n; i++) {
+      const e = document.createElement('i'); e.className = 'drop'; layer.appendChild(e);
+      this.d.push({ el: e, on: false });
+    }
+    this.reseed(seed);
+  }
+  reseed(seed) {
+    const o = this.o, r = rng(seed), n = this.d.length, arc = o.arc == null ? Math.PI * 2 : o.arc, span = arc / n;
+    const start = (o.arc == null ? r() * span : (o.dir || 0) - arc / 2);
+    this.d.forEach((d, i) => {
+      d.ang = start + span * (i + 0.5) + (r() - 0.5) * span * 0.7;
+      d.dist = lerp(o.dist[0], o.dist[1], r());
+      d.size = lerp(o.size[0], o.size[1], r());
+      d.delay = r() * 0.025;
+      d.hold = o.hold + r() * 0.2;
+    });
+  }
+  render(t, x, y, R, color) {
+    const o = this.o;
+    for (const d of this.d) {
+      const tt = t - d.delay;
+      if (tt <= 0 || S.reduced || tt > d.hold + o.fade) { if (d.on) { d.el.style.opacity = 0; d.on = false; } continue; }
+      d.on = true;
+      const e = Math.exp(-(o.drag || 14) * tt);
+      const rr = R * (o.r0 == null ? 0.9 : o.r0) + R * d.dist * (1 - e);
+      const stretch = 1 + 1.4 * e;
+      const px = x + Math.cos(d.ang) * rr;
+      const py = y + Math.sin(d.ang) * rr + (o.grav || 0) * tt * tt;
+      let s = tt < 0.05 ? lerp(0.5, 1, tt / 0.05) : 1, a = 1;
+      if (tt > d.hold) { const u = clamp01((tt - d.hold) / o.fade); a = 1 - u; s *= 1 - 0.5 * u; }
+      const st = d.el.style;
+      st.width = U(d.size * s * stretch); st.height = U(d.size * s / Math.sqrt(stretch));
+      st.transform = `translate(${U(px)},${U(py)}) translate(-50%,-50%) rotate(${d.ang}rad)`;
+      st.opacity = a; st.background = color;
+    }
+  }
+}
+
+/* ================= DOM helpers ================= */
+function el(parent, cls, x, y, w, h, o = {}) {
+  const e = document.createElement(o.tag || 'div');
+  e.className = 'k ' + cls;
+  e.style.left = U(x); e.style.top = U(y); e.style.transform = 'translate(-50%,-50%)';
+  if (w != null) e.style.width = U(w);
+  if (h != null) e.style.height = U(h);
+  if (o.c) e.style.setProperty('--c', o.c);
+  if (o.z != null) e.style.zIndex = o.z;
+  if (o.fs) e.style.fontSize = U(o.fs);
+  if (o.text != null) e.textContent = o.text;
+  if (o.html != null) e.innerHTML = o.html;
+  parent.appendChild(e);
+  return e;
+}
+function put(e, s = 1, r = 0, a = 1, dx = 0, dy = 0) {
+  e.style.transform = `translate(-50%,-50%) translate(${U(dx)},${U(dy)}) rotate(${r}deg) scale(${s})`;
+  e.style.opacity = a;
+}
+const putL = (e, L, rBase = 0, dx = 0, dy = 0, sMul = 1) => put(e, L.s * sMul, rBase + L.r, L.a, dx, dy);
+function layer(stage, z) { const e = document.createElement('div'); e.className = 'layer'; e.style.zIndex = z; stage.appendChild(e); return e; }
+
+/* ================= scenes ================= */
+const SCENES = {};
+
+/* --- a frame opens and closes (weapon shop) --- */
+SCENES.frame = stage => {
+  const blue = '#2f8dff', blueDark = '#1546a8', yellow = '#ffc21a', lime = '#8fe01a';
+  const fx = layer(stage, 30);
+  const backB = el(stage, 'ink a-splat3', 560, 548, 1150, 1150, { c: blueDark, z: 1 });
+  const backA = el(stage, 'ink a-splat1', 572, 530, 1000, 1000, { c: blue, z: 2 });
+  const g = el(stage, '', 560, 540, 450, 760, { z: 3 });
+  el(g, 'pic a-shop_frame', 225, 380, 450, 760).style.opacity = 1;
+  const inner = el(g, 'inner', 225, 392, 360, 660); inner.style.opacity = 1; inner.style.transform = 'translate(-50%,-50%)';
+  const parts = [];
+  const label = (txt, y, at) => parts.push({ e: el(g, 'gt', 225, y, 360, 40, { fs: 32, text: txt }), at, kind: 'stamp', from: 1.45 });
+  const slot = (x, y, at, c) => {
+    const s = el(g, 'slot', x, y, 104, 104);
+    const icon = el(s, 'ink a-splat2', 52, 52, 62, 62, { c }); icon.style.opacity = 0.95; icon.style.transform = 'translate(-50%,-50%)';
+    parts.push({ e: s, at, kind: 'dot' });
+  };
+  label('OWNED', 120, 0.16);
+  slot(165, 205, 0.19, '#18d48c'); slot(285, 205, 0.22, '#10d2e6');
+  label('FOR SALE', 300, 0.24);
+  [[105, 385], [225, 385], [345, 385], [105, 500], [225, 500], [345, 500]].forEach(([x, y], i) => slot(x, y, 0.27 + i * 0.03, ['#8a3cff', '#ff8a14', '#2f5bff', '#ff3f9e', '#f2e312', '#a6f01a'][i]));
+  label('NORMAL CHEST', 600, 0.40);
+  slot(165, 685, 0.43, '#9a93ad'); slot(285, 685, 0.46, '#9a93ad');
+
+  const coin = el(stage, 'pill', 1530, 120, 360, 72, { z: 5 });
+  el(coin, 'coin', 46, 36, 50, 50).style.cssText += ';opacity:1;transform:translate(-50%,-50%)';
+  const coinTxt = el(coin, 'gt', 200, 37, 250, 40, { fs: 34, text: '2,229,879' }); coinTxt.style.opacity = 1; coinTxt.style.transform = 'translate(-50%,-50%)';
+  const titleInk = el(stage, 'ink a-splat5', 1210, 265, 520, 520, { c: blue, z: 4 });
+  const title = el(stage, 'gt thick', 1210, 262, 600, 130, { fs: 120, text: 'SHOP', z: 6 });
+  const fav = el(stage, '', 1150, 760, 230, 260, { z: 5 });
+  ['pic a-fav_splat'].forEach(c => { const e = el(fav, c, 115, 100, 220, 190); e.style.opacity = 1; e.style.transform = 'translate(-50%,-50%)'; });
+  const star = el(fav, 'pic a-fav_star', 115, 98, 116, 116); star.style.opacity = 1; star.style.transform = 'translate(-50%,-50%)';
+  const favLbl = el(fav, 'pill gt', 115, 222, 190, 44, { fs: 24, text: 'FAVORITE' }); favLbl.style.opacity = 1; favLbl.style.transform = 'translate(-50%,-50%)';
+  const buy = el(stage, 'jelly-btn gt', 1520, 900, 380, 116, { fs: 46, text: 'BUY 4,500', z: 5 });
+
+  const sPanel = new Spray(fx, 11, { n: 10, dist: [0.12, 0.45], size: [12, 30], hold: 0.45, fade: 0.3 });
+  const sFav = new Spray(fx, 12, { n: 6, dist: [0.2, 0.6], size: [10, 20], hold: 0.35, fade: 0.3 });
+  const sBuy = new Spray(fx, 13, { n: 6, dist: [0.15, 0.5], size: [10, 20], hold: 0.35, fade: 0.3 });
+  const sOff = new Spray(fx, 14, { n: 4, dist: [0.05, 0.2], size: [8, 16], hold: 0.1, fade: 0.25 });
+  const OFF = 2.6;
+  return {
+    duration: 3.4, loop: true,
+    render(t) {
+      putL(backB, flash(t - 0.00, 1));
+      putL(backA, flash(t - 0.05, -1), 14);
+      putL(g, life(t, 0.10, P.Panel, 1, OFF + 0.04));
+      for (const p of parts) {
+        const L = p.kind === 'stamp' ? life(t, p.at, P.Stamp, 1, OFF, p.from, 0.06) : life(t, p.at, P.Dot, 1, OFF, null, 0.06);
+        putL(p.e, L);
+      }
+      putL(coin, life(t, 0.26, P.Panel, -1, OFF + 0.02));
+      putL(titleInk, flash(t - 0.30, 1, 0.25, 0.3));
+      putL(title, life(t, 0.30, P.Stamp, 1, OFF + 0.02, 1.7), -3);
+      putL(fav, life(t, 0.34, P.Splat, 1, OFF + 0.02));
+      putL(buy, life(t, 0.40, P.Panel, 1, OFF + 0.02));
+      sPanel.render(t - 0.12, 560, 540, 330, blue);
+      sFav.render(t - 0.38, 1150, 760, 110, yellow);
+      sBuy.render(t - 0.44, 1520, 900, 150, lime);
+      sOff.render(t - (OFF + 0.06), 560, 540, 300, blue);
+    },
+  };
+};
+
+/* --- lobby buttons (interactive) --- */
+SCENES.buttons = (stage, scene) => {
+  const fx = layer(stage, 40);
+  const btns = [];
+  const notice = el(stage, 'gt', 960, 770, 900, 50, { fs: 36, text: '', z: 45 });
+  let noticeAt = -9;
+  function makeButton(def) {
+    const b = Object.assign({ hover: false, hv: 0, hoverAt: -9, pressAt: -9, dudAt: -9 }, def);
+    b.burstEl = el(stage, 'ink a-splat' + def.burstArt, def.x, def.y, def.w * 1.35, def.w * 1.35, { c: def.color, z: 2 });
+    b.root = el(stage, '', def.x, def.y, def.w, def.h, { z: 5 });
+    b.drips = [];
+    (def.drips || []).forEach(dp => {
+      const d = el(b.root, 'pic a-' + dp.art, dp.fx * def.w, dp.fy * def.h, dp.fw * def.w, dp.fh * def.h);
+      d.style.transformOrigin = '50% 0%'; d.style.opacity = 1; d.style.zIndex = 0;
+      b.drips.push(d);
+    });
+    const art = el(b.root, 'pic a-' + def.art, def.w / 2, def.h / 2, def.w, def.h); art.style.opacity = 1; art.style.transform = 'translate(-50%,-50%)'; art.style.zIndex = 1;
+    if (def.icon) { const ic = el(b.root, 'pic a-' + def.icon, def.w / 2, def.h * 0.46, def.w * 0.68, def.w * 0.62); ic.style.opacity = 1; ic.style.transform = 'translate(-50%,-50%)'; ic.style.zIndex = 2; }
+    if (def.title) { b.titleEl = el(b.root, 'gt thick', def.w / 2, def.h * def.titleY, def.w, def.titleFs * 1.2, { fs: def.titleFs, text: def.title }); b.titleEl.style.zIndex = 3; }
+    if (def.pill) { const p = el(b.root, 'pill gt', def.w / 2, def.h * def.pillY, def.pillW, def.pillFs * 1.7, { fs: def.pillFs, text: def.pill }); p.style.opacity = 1; p.style.transform = 'translate(-50%,-50%)'; p.style.zIndex = 3; }
+    b.flecks = new Spray(fx, def.seed, { n: 3, arc: Math.PI * 0.9, dir: -Math.PI / 2, dist: [0.08, 0.25], size: [8, 15], hold: 0.15, fade: 0.25 });
+    b.sprayPress = new Spray(fx, def.seed + 1, { n: 8, dist: [0.15, 0.55], size: [12, 26], hold: 0.35, fade: 0.3 });
+    b.sprayDud = new Spray(fx, def.seed + 2, { n: 3, arc: Math.PI * 0.5, dir: Math.PI / 2, dist: [0.02, 0.1], size: [9, 15], hold: 0.25, fade: 0.25, grav: 1500, r0: 0.55 });
+    // a real, focusable button over the art
+    const hit = document.createElement('button');
+    hit.type = 'button'; hit.className = 'k hit'; hit.setAttribute('aria-label', def.label);
+    hit.style.left = U(def.x); hit.style.top = U(def.y); hit.style.width = U(def.w * 0.92); hit.style.height = U(def.h * 0.8);
+    hit.style.transform = 'translate(-50%,-50%)';
+    stage.appendChild(hit);
+    const on = () => b.setHover(true), off = () => b.setHover(false);
+    hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off);
+    hit.addEventListener('focus', on); hit.addEventListener('blur', off);
+    hit.addEventListener('click', () => b.press());
+    b.setHover = v => {
+      if (v && !b.hover) { b.hoverAt = scene.t; b.flecks.reseed(Math.floor(scene.t * 1000) + def.seed); }
+      b.hover = v;
+    };
+    b.press = () => {
+      b.pressAt = scene.t;
+      b.sprayPress.reseed(Math.floor(scene.t * 977) + def.seed);
+      if (def.soon) { b.dudAt = scene.t; b.sprayDud.reseed(Math.floor(scene.t * 991)); notice.textContent = def.soon; noticeAt = scene.t; }
+      scene.playing = true;
+    };
+    b.render = (t, dt) => {
+      b.hv += ((b.hover ? 1 : 0) - b.hv) * (1 - Math.exp(-dt * 30));
+      const hoverScale = S.reduced ? 1 : 1 + 0.04 * b.hv;
+      const pressT = t - b.pressAt;
+      const dudT = t - b.dudAt;
+      const s = hoverScale * (def.soon ? 1 : press(pressT));
+      const shake = def.soon && dudT < 0.3 && dudT > 0 && !S.reduced ? 7 * Math.sin(2 * Math.PI * dudT / 0.075) * (1 - dudT / 0.3) : 0;
+      put(b.root, s, 0, 1, shake);
+      const fl = Math.max(flick(t - b.hoverAt), flick(pressT, 0.45));
+      b.drips.forEach(d => { d.style.transform = `translate(-50%, 0) translateY(${-50}%) scaleY(${fl})`; });
+      if (!def.soon) putL(b.burstEl, burst(pressT), def.burstTurn); else put(b.burstEl, 1, 0, 0);
+      if (b.titleEl) { if (!def.soon && pressT > 0 && pressT < 0.5) { const L = land(Math.max(0.001, pressT - 0.05), P.Stamp, 1, 1.35); put(b.titleEl, L.s, L.r, 1); } else put(b.titleEl, 1, 0, 1); }
+      b.flecks.render(t - b.hoverAt, def.x, def.y - def.h * 0.1, def.w * 0.42, def.color);
+      if (!def.soon) b.sprayPress.render(pressT - 0.04, def.x, def.y, def.w * 0.45, def.color);
+      b.sprayDud.render(dudT, def.x, def.y, def.h * 0.5, '#8d8a99');
+    };
+    btns.push(b);
+    return b;
+  }
+  const plates = [
+    { label: 'GAMEMODES (coming soon)', x: 500, y: 948, w: 430, h: 211, art: 'plate_orange', color: '#ff8a14', title: 'GAMEMODES', titleFs: 50, titleY: 0.42, pill: 'Soon', pillY: 0.74, pillW: 120, pillFs: 24, soon: 'Gamemodes – coming soon', seed: 21, burstArt: 2, burstTurn: 10,
+      drips: [{ art: 'drip_orange_l', fx: 0.1937, fy: 0.8764, fw: 0.0958, fh: 80 / 348 }, { art: 'drip_orange_r', fx: 0.7465, fy: 0.8946, fw: 0.0845, fh: 70 / 348 }] },
+    { label: 'SPAWN', x: 960, y: 936, w: 480, h: 222, art: 'plate_lime', color: '#a6f01a', title: 'SPAWN', titleFs: 70, titleY: 0.43, pill: 'Press F', pillY: 0.76, pillW: 150, pillFs: 24, seed: 31, burstArt: 4, burstTurn: -8,
+      drips: [{ art: 'drip_lime_l', fx: 0.2051, fy: 0.8868, fw: 0.0823, fh: 80 / 371 }, { art: 'drip_lime_r', fx: 0.7113, fy: 0.8868, fw: 0.0823, fh: 80 / 371 }] },
+    { label: 'PASS (coming soon)', x: 1420, y: 950, w: 430, h: 197, art: 'plate_purple', color: '#8a3cff', title: 'PASS', titleFs: 56, titleY: 0.42, pill: 'Soon', pillY: 0.74, pillW: 120, pillFs: 24, soon: 'Pass – coming soon', seed: 41, burstArt: 5, burstTurn: 6,
+      drips: [{ art: 'drip_purple_l', fx: 0.1839, fy: 0.8603, fw: 0.0966, fh: 80 / 322 }, { art: 'drip_purple_r', fx: 0.7727, fy: 0.8882, fw: 0.0852, fh: 70 / 322 }] },
+  ];
+  const sides = [
+    { label: 'Loadout', x: 140, y: 300, w: 190, h: 175, art: 'side_loadout', icon: 'icon_loadout', color: '#2f8dff', seed: 51, burstArt: 1, burstTurn: 0, pill: 'Loadout', pillY: 1.02, pillW: 150, pillFs: 22 },
+    { label: 'Shop', x: 140, y: 510, w: 190, h: 175, art: 'side_shop', icon: 'icon_shop', color: '#ffc21a', seed: 61, burstArt: 3, burstTurn: 0, pill: 'Shop', pillY: 1.02, pillW: 120, pillFs: 22 },
+    { label: 'Inventory (coming soon)', x: 140, y: 720, w: 190, h: 175, art: 'side_inventory', icon: 'icon_inventory', color: '#ff4150', seed: 71, burstArt: 5, burstTurn: 0, pill: 'Inventory', pillY: 1.02, pillW: 160, pillFs: 22, soon: 'Inventory – coming soon' },
+  ];
+  plates.forEach(makeButton); sides.forEach(makeButton);
+
+  // the demo cursor
+  const cur = el(stage, 'cursor', 0, 0, null, null, { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2l7 19 2.6-7.6L20 11z" fill="#fff" stroke="#120a1c" stroke-width="1.6" stroke-linejoin="round"/></svg>' });
+  const B = name => btns.find(b => b.label.startsWith(name));
+  const STEPS = [
+    [0.0, 'move', 1300, 620, 0.6], [0.6, 'hover', 'SPAWN'], [1.4, 'press', 'SPAWN'],
+    [2.3, 'move', 500, 940, 0.55], [2.6, 'leave', 'SPAWN'], [2.85, 'hover', 'GAMEMODES'], [3.6, 'press', 'GAMEMODES'],
+    [4.5, 'move', 150, 510, 0.6], [4.8, 'leave', 'GAMEMODES'], [5.1, 'hover', 'Shop'], [5.9, 'press', 'Shop'],
+    [6.8, 'move', 700, 600, 0.5], [7.0, 'leave', 'Shop'], [7.6, 'end'],
+  ];
+  const demo = { on: false, t: 0, i: 0, from: [1300, 620], to: [1300, 620], m0: 0, m1: 0 };
+  function startDemo() { demo.on = true; demo.t = 0; demo.i = 0; demo.from = [1500, 640]; demo.to = [1500, 640]; demo.cur = [1500, 640]; demo.m0 = 0; demo.m1 = 0; btns.forEach(b => b.setHover(false)); scene.playing = true; }
+  const demoBtn = document.createElement('button');
+  demoBtn.type = 'button'; demoBtn.className = 'btn stage-demo'; demoBtn.textContent = 'Play demo';
+  demoBtn.addEventListener('click', startDemo);
+  stage.appendChild(demoBtn);
+  let last = 0;
+  return {
+    duration: Infinity, loop: false, interactive: true, startDemo,
+    render(t) {
+      const dt = Math.max(0, Math.min(0.05, t - last)); last = t;
+      if (demo.on) {
+        demo.t += dt;
+        while (demo.i < STEPS.length && STEPS[demo.i][0] <= demo.t) {
+          const st = STEPS[demo.i++];
+          if (st[1] === 'move') { const p = demo.cur || demo.to; demo.from = p; demo.to = [st[2], st[3]]; demo.m0 = st[0]; demo.m1 = st[0] + st[4]; }
+          else if (st[1] === 'hover') B(st[2]).setHover(true);
+          else if (st[1] === 'leave') B(st[2]).setHover(false);
+          else if (st[1] === 'press') B(st[2]).press();
+          else if (st[1] === 'end') demo.on = false;
+        }
+        const u = demo.m1 > demo.m0 ? outCubic(clamp01((demo.t - demo.m0) / (demo.m1 - demo.m0))) : 1;
+        demo.cur = [lerp(demo.from[0], demo.to[0], u), lerp(demo.from[1], demo.to[1], u)];
+        const pressing = btns.some(b => t - b.pressAt < 0.12);
+        cur.style.transform = `translate(${U(demo.cur[0])},${U(demo.cur[1])}) scale(${pressing ? 0.88 : 1})`;
+        cur.style.opacity = 1;
+      } else cur.style.opacity = 0;
+      btns.forEach(b => b.render(t, dt));
+      const nt = t - noticeAt;
+      notice.style.transform = 'translate(-50%,-50%)';
+      notice.style.opacity = nt < 0 || nt > 3.1 ? 0 : nt < 0.15 ? nt / 0.15 : nt > 2.75 ? 1 - (nt - 2.75) / 0.35 : 1;
+    },
+  };
+};
+
+/* --- the death screen --- */
+function buildDeathCard(stage, fx, z) {
+  const parts = {};
+  parts.splat = el(stage, '', 1019.5, 840.4, 477, 275, { z });
+  const tint = el(parts.splat, 'mul a-cardsplat_tint', 238.5, 137.5, 477, 275); tint.style.opacity = 1; tint.style.transform = 'translate(-50%,-50%)';
+  const shine = el(parts.splat, 'pic a-cardsplat_shine', 238.5, 137.5, 477, 275); shine.style.opacity = 1; shine.style.transform = 'translate(-50%,-50%)';
+  parts.tint = [tint];
+  parts.drop = el(stage, '', 812.5, 901.1, 29, 30, { z: z + 1 });
+  const dt = el(parts.drop, 'mul a-droplet_tint', 14.5, 15, 29, 30); dt.style.opacity = 1; dt.style.transform = 'translate(-50%,-50%)';
+  const ds = el(parts.drop, 'pic a-droplet_shine', 14.5, 15, 29, 30); ds.style.opacity = 1; ds.style.transform = 'translate(-50%,-50%)';
+  parts.tint.push(dt);
+  parts.name = el(stage, 'gt thick', 1020.5, 840.4, 460, 100, { fs: 86, text: 'LIAMBORN', z: z + 2 });
+  parts.tag = el(stage, 'pill gt', 1018.6, 742, 300, 62, { fs: 32, text: 'SPLATTED BY', z: z + 2 });
+  parts.avatar = el(stage, 'well person', 697, 840, 150, 150, { z: z + 1 });
+  parts.count = el(stage, 'well', 1348, 840, 150, 150, { z: z + 1 });
+  parts.num = el(stage, 'gt thick', 1348, 840, 150, 110, { fs: 92, text: '5', z: z + 3 });
+  parts.label = el(stage, 'gt', 1348.5, 940, 300, 64, { fs: 54, text: 'Respawn', z: z + 2 });
+  parts.hint = el(stage, 'pill gt', 975, 1015, 500, 54, { fs: 25, html: 'Hold<span class="keycap">TAB</span>To Plan A SuperJump', z: z + 2 });
+  return parts;
+}
+function buildBorder(stage, z) {
+  const g = el(stage, '', 960, 540, 1920, 1080, { z });
+  const tints = [];
+  ['r0c0', 'r0c1', 'r0c2', 'r1c0', 'r1c2', 'r2c0', 'r2c1', 'r2c2'].forEach(rc => {
+    const r = +rc[1], c = +rc[3];
+    const x = 320 + 640 * c, y = 180 + 360 * r;
+    const t = el(g, 'mul a-btint_' + rc, x, y, 642, 362); t.style.opacity = 1; t.style.transform = 'translate(-50%,-50%)';
+    const s = el(g, 'pic a-bshine_' + rc, x, y, 642, 362); s.style.opacity = 1; s.style.transform = 'translate(-50%,-50%)';
+    tints.push(t);
+  });
+  return { g, tints };
+}
+SCENES.death = stage => {
+  const fx = layer(stage, 40);
+  const glassLayer = layer(stage, 12);
+  const border = buildBorder(stage, 10);
+  const card = buildDeathCard(stage, fx, 20);
+  const hit = el(stage, 'ink a-splat1', 960, 540, 5200, 5200, { z: 50 });
+  // droplets that fly in from the border and stick to the glass
+  const glass = [];
+  const r = rng(77);
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2 + (r() - 0.5) * 0.3;
+    const e = document.createElement('i'); e.className = 'drop'; glassLayer.appendChild(e);
+    glass.push({ e, ang, ox: 960 + Math.cos(ang) * 800, oy: 540 + Math.sin(ang) * 400, d: lerp(40, 130, r()), size: lerp(12, 30, r()), delay: r() * 0.05 });
+  }
+  const sCard = new Spray(fx, 81, { n: 8, dist: [0.12, 0.5], size: [12, 26], hold: 0.45, fade: 0.3 });
+  const sReady = new Spray(fx, 82, { n: 4, arc: Math.PI, dir: -Math.PI / 2, dist: [0.1, 0.4], size: [10, 18], hold: 0.3, fade: 0.3 });
+  return {
+    duration: 5.0, loop: true,
+    render(t) {
+      const ink = S.enemy;
+      [...border.tints, ...card.tint].forEach(e => e.style.setProperty('--c', ink));
+      hit.style.setProperty('--c', ink);
+      // the hit, then it blows off
+      if (S.reduced) put(hit, 1, 0, t < 0.25 ? 0.9 * (1 - t / 0.25) : 0);
+      else if (t < 0.07) { const L = landRaw(t, { from: 0.25, peak: 1, hit: 0.07, settle: 0.01, turn: 10 }); put(hit, L.s, L.r, Math.min(0.96, L.a)); }
+      else { const u = clamp01((t - 0.07) / 0.25); put(hit, 1 + 0.35 * outCubic(u), 0, 0.96 * (1 - inQuad(u))); }
+      // the border slams in from the edges: x1.30 -> x1, no overshoot
+      const bt = t - 0.02;
+      const bs = S.reduced ? 1 : bt <= 0 ? 1.3 : bt < 0.14 ? lerp(1.3, 1, outQuart(bt / 0.14)) : 1;
+      put(border.g, bs, 0, S.reduced ? clamp01(t / 0.12) : 1);
+      // glass droplets
+      for (const d of glass) {
+        const tt = t - 0.10 - d.delay;
+        if (tt <= 0 || S.reduced) { d.e.style.opacity = 0; continue; }
+        const e = Math.exp(-16 * tt);
+        const k = 1 - e;
+        const px = d.ox + Math.cos(d.ang + Math.PI) * d.d * k, py = d.oy + Math.sin(d.ang + Math.PI) * d.d * k;
+        const stretch = 1 + 1.6 * e;
+        const fade = t > 4.6 ? 1 - clamp01((t - 4.6) / 0.4) : 1;
+        const st = d.e.style;
+        st.width = U(d.size * stretch); st.height = U(d.size / Math.sqrt(stretch));
+        st.transform = `translate(${U(px)},${U(py)}) translate(-50%,-50%) rotate(${d.ang + Math.PI}rad)`;
+        st.opacity = fade; st.background = ink;
+      }
+      // the card
+      putL(card.splat, land(t - 0.18, P.Splat, 1));
+      sCard.render(t - 0.20, 1019.5, 840.4, 210, ink);
+      putL(card.name, land(t - 0.28, P.Stamp, 1, 1.9));
+      putL(card.tag, land(t - 0.36, P.Stamp, -1, 1.6), -5);
+      putL(card.drop, land(t - 0.40, P.Dot));
+      putL(card.avatar, land(t - 0.44, { ...P.Panel, turn: 8 }, 1));
+      putL(card.count, land(t - 0.50, { ...P.Panel, turn: 8 }, -1));
+      const sec = Math.floor(clamp01((t - 0.56) / 4.44) * 4.44);
+      card.num.textContent = String(Math.max(1, 5 - sec));
+      putL(card.num, land(t - 0.56 - sec, P.Stamp, 1, 1.45));
+      const ready = t >= 2.5;
+      card.label.textContent = ready ? 'Respawn Now' : 'Respawn';
+      card.label.style.color = ready ? '#58e86e' : '#ffffff';
+      const lu = S.reduced ? clamp01((t - 0.66) / 0.12) : outCubic(clamp01((t - 0.66) / 0.25));
+      put(card.label, punch(t - 2.5), 0, (t < 0.66 ? 0 : lu) * (ready ? 1 : 0.75), 0, (1 - lu) * 40);
+      sReady.render(t - 2.52, 1348.5, 940, 120, '#58e86e');
+      putL(card.hint, land(t - 0.85, P.Panel, 1));
+    },
+  };
+};
+
+/* --- the respawn wipe --- */
+SCENES.respawn = stage => {
+  // underneath: the death screen at rest, then the HUD
+  const underA = el(stage, '', 960, 540, 1920, 1080, { z: 2 });
+  const bA = buildBorder(underA, 1); put(bA.g, 1, 0, 1);
+  const cA = buildDeathCard(underA, null, 5);
+  Object.values(cA).forEach(v => { if (v instanceof HTMLElement) put(v, 1, 0, 1); });
+  cA.tag.style.transform += ' rotate(-5deg)';
+  const underB = el(stage, '', 960, 540, 1920, 1080, { z: 2 });
+  buildHudBar(underB, true);
+  const cross = el(underB, 'reticle', 960, 560, 44, 44); put(cross, 1, 0, 1);
+  const fx = layer(stage, 40);
+  const SPL = [
+    { art: 1, x: 330, y: 300, size: 1500, sign: 1 }, { art: 2, x: 1620, y: 820, size: 1500, sign: -1 },
+    { art: 3, x: 1600, y: 250, size: 1400, sign: 1 }, { art: 4, x: 300, y: 860, size: 1400, sign: -1 },
+    { art: 5, x: 960, y: 540, size: 2100, sign: 1 },
+  ].map((s, i) => Object.assign(s, { e: el(stage, 'ink a-splat' + s.art, s.x, s.y, s.size, s.size, { z: 20 + i }), at: i * 0.045 }));
+  const solid = el(stage, '', 960, 540, 1920, 1080, { z: 19 });
+  const sprays = [new Spray(fx, 91, { n: 6, dist: [0.25, 0.8], size: [24, 52], hold: 0.6, fade: 0.3 }), new Spray(fx, 92, { n: 6, dist: [0.25, 0.8], size: [24, 52], hold: 0.6, fade: 0.3 })];
+  const diag = Math.hypot(1920, 1080);
+  const clearD = (diag / 2) / 0.217;          // Splat1's narrowest valley is 0.217 of its picture
+  const hole = el(stage, 'hole a-splat1', 960, 540, diag * 1.6, diag * 1.6, { z: 30 });
+  const rim = el(stage, 'ring a-splat1', 960, 540, diag * 1.6, diag * 1.6, { z: 31, c: '#ffffff' });
+  const COVERED = 0.30, SWAP = 0.55, REVEAL = 0.80;
+  return {
+    duration: 2.4, loop: true,
+    render(t) {
+      const ink = S.ink;
+      SPL.forEach(s => s.e.style.setProperty('--c', ink));
+      solid.style.background = ink; hole.style.setProperty('--c', ink);
+      [...bA.tints, ...cA.tint].forEach(e => e.style.setProperty('--c', S.enemy));
+      put(underA, 1, 0, t < SWAP ? 1 : 0); put(underB, 1, 0, t < SWAP ? 0 : 1);
+      const covering = t < REVEAL;
+      SPL.forEach(s => {
+        if (!covering) { s.e.style.opacity = 0; return; }
+        putL(s.e, land(t - s.at, P.Wipe, s.sign));
+      });
+      solid.style.transform = 'translate(-50%,-50%)';
+      solid.style.opacity = covering ? (S.reduced ? clamp01(t / 0.3) : t >= 0.28 ? 1 : 0) : 0;
+      if (S.reduced) SPL.forEach(s => (s.e.style.opacity = covering ? clamp01(t / 0.3) : 0));
+      sprays[0].render(t - 0.02, 330, 300, 380, ink);
+      sprays[1].render(t - 0.11, 1600, 250, 360, ink);
+      // the reveal: a splat-shaped hole blasts open
+      const rt = t - REVEAL;
+      if (rt < 0 || rt > 0.45) { hole.style.opacity = 0; rim.style.opacity = 0; }
+      else if (S.reduced) { hole.style.setProperty('--hs', '0cqw'); put(hole, 1, 0, 1 - rt / 0.45); rim.style.opacity = 0; }
+      else {
+        const D = lerp(115, clearD * 1.15, outCubic(rt / 0.45));
+        hole.style.setProperty('--hs', U(D));
+        put(hole, 1, rt * 25 + 8, 1);
+        rim.style.setProperty('--r1', U(D * 1.07)); rim.style.setProperty('--r2', U(D));
+        put(rim, 1, rt * 25 + 8, 0.95 * (1 - clamp01(rt / 0.14)));
+      }
+    },
+  };
+};
+
+/* --- the HUD --- */
+function buildHudBar(parent, still) {
+  const o = {};
+  o.lime = el(parent, '', 654.25, 100.75, 266.5, 179.5, { z: 5 });
+  const la = el(o.lime, 'pic a-score_lime', 133.25, 89.75, 266.5, 179.5); la.style.opacity = 1; la.style.transform = 'translate(-50%,-50%)';
+  o.limeNum = el(o.lime, 'gt thick', 133.25, 92, 200, 80, { fs: 66, text: '19' }); o.limeNum.style.opacity = 1; o.limeNum.style.transform = 'translate(-50%,-50%)';
+  o.timer = el(parent, '', 958.5, 100.5, 321, 179, { z: 5 });
+  const ta = el(o.timer, 'pic a-timer_splat', 160.5, 89.5, 321, 179); ta.style.opacity = 1; ta.style.transform = 'translate(-50%,-50%)';
+  const tt = el(o.timer, 'gt thick', 160.5, 92, 240, 80, { fs: 60, text: '0:59' }); tt.style.opacity = 1; tt.style.transform = 'translate(-50%,-50%)';
+  o.magenta = el(parent, '', 1263.25, 99.75, 266.5, 179.5, { z: 5 });
+  const ma = el(o.magenta, 'pic a-score_magenta', 133.25, 89.75, 266.5, 179.5); ma.style.opacity = 1; ma.style.transform = 'translate(-50%,-50%)';
+  o.magNum = el(o.magenta, 'gt thick', 133.25, 92, 200, 80, { fs: 66, text: '19' }); o.magNum.style.opacity = 1; o.magNum.style.transform = 'translate(-50%,-50%)';
+  o.cards = [[419, 'lime'], [551, 'lime'], [687, 'magenta'], [830, 'magenta'], [958, 'lime'], [1087, 'magenta'], [1220, 'lime'], [1356, 'magenta'], [1490, 'lime']].map(([x, team]) => {
+    const c = el(parent, '', x, 262, 150, 150, { z: 5 });
+    const a = el(c, 'pic a-roster_' + team, 75, 75, 150, 150); a.style.opacity = 1; a.style.transform = 'translate(-50%,-50%)';
+    const av = el(c, 'pic a-roster_avatar', 75, 78, 56, 56); av.style.opacity = 1; av.style.transform = 'translate(-50%,-50%)';
+    c.team = team; c.x = x;
+    return c;
+  });
+  if (still) { put(o.lime); put(o.timer); put(o.magenta); o.cards.forEach(c => put(c)); }
+  return o;
+}
+SCENES.hud = stage => {
+  const fx = layer(stage, 40);
+  const back = layer(stage, 3);
+  const bar = buildHudBar(stage, true);
+  const limeInk = '#a6f01a', magInk = '#e02cd8';
+  const burstL = el(back, 'ink a-splat2', 654, 100, 360, 360, { c: limeInk });
+  const burstM = el(back, 'ink a-splat4', 1263, 100, 360, 360, { c: magInk });
+  const sL = new Spray(fx, 101, { n: 6, dist: [0.15, 0.55], size: [10, 22], hold: 0.35, fade: 0.3 });
+  const sM = new Spray(fx, 102, { n: 6, dist: [0.15, 0.55], size: [10, 22], hold: 0.35, fade: 0.3 });
+  const sC = new Spray(fx, 103, { n: 4, dist: [0.1, 0.4], size: [8, 16], hold: 0.3, fade: 0.3 });
+  const banner = el(stage, '', 960, 440, 590, 199, { z: 8 });
+  const ba = el(banner, 'pic a-banner_slash', 295, 99.5, 590, 199); ba.style.opacity = 1; ba.style.transform = 'translate(-50%,-50%)';
+  const bt = el(banner, 'gt thick', 295, 104, 520, 70, { fs: 56, text: 'Double Splat' });
+  const sB = new Spray(fx, 104, { n: 8, dist: [0.08, 0.35], size: [12, 26], hold: 0.45, fade: 0.3 });
+  const cross = el(stage, 'reticle', 960, 590, 44, 44, { z: 6 }); put(cross, 1, 0, 1);
+  const ptsInk = el(stage, 'ink a-splat5', 1085, 650, 200, 200, { c: '#ffd84a', z: 6 });
+  const pts = el(stage, 'gt thick', 1085, 650, 220, 64, { fs: 52, text: '+100p', z: 7 });
+  pts.style.color = '#ffe14d';
+  const ring = el(stage, 'pic a-countdown_ring', 960, 845, 210, 210, { z: 7 });
+  const cInk = el(stage, 'ink a-splat3', 960, 845, 300, 300, { c: '#ff4150', z: 6 });
+  const cNum = el(stage, 'gt thick', 960, 848, 160, 110, { fs: 100, text: '3', z: 8 });
+  cNum.style.color = '#ff5a6a';
+  const card = bar.cards[0];
+  return {
+    duration: 6.0, loop: true,
+    render(t) {
+      // scores
+      put(bar.lime, punch(t - 0.30), 0, 1);
+      bar.limeNum.textContent = t >= 0.30 ? '20' : '19';
+      putL(bar.limeNum, t >= 0.30 ? land(t - 0.32, P.Stamp, 1, 1.5) : { s: 1, r: 0, a: 1 });
+      putL(burstL, burst(t - 0.30), -10);
+      sL.render(t - 0.31, 654, 100, 130, limeInk);
+      put(bar.magenta, punch(t - 1.00), 0, 1);
+      bar.magNum.textContent = t >= 1.00 ? '20' : '19';
+      putL(bar.magNum, t >= 1.00 ? land(t - 1.02, P.Stamp, -1, 1.5) : { s: 1, r: 0, a: 1 });
+      putL(burstM, burst(t - 1.00), 12);
+      sM.render(t - 1.01, 1263, 100, 130, magInk);
+      // a player's kill
+      put(card, punch(t - 1.55, 1.18), 0, 1);
+      sC.render(t - 1.56, card.x, 262, 70, limeInk);
+      // kill banner
+      putL(banner, life(t, 1.70, P.Splat, 1, 3.20), -3);
+      putL(bt, land(t - 1.76, P.Stamp, 1, 1.6));
+      sB.render(t - 1.74, 960, 440, 300, limeInk);
+      // +100p
+      putL(ptsInk, flash(t - 1.78, -1, 0.25, 0.3));
+      putL(pts, life(t, 1.78, P.Stamp, 1, 2.80, 1.6));
+      // the last seconds
+      const show = t >= 3.5;
+      const k = show ? Math.min(2, Math.floor(t - 3.5)) : 0;
+      cNum.textContent = String(3 - k);
+      const ringL = show ? land(t - 3.5, P.Panel, 1) : { s: 1, r: 0, a: 0 };
+      put(ring, ringL.s * punch(t - 3.5 - k, k ? 1.12 : 1), ringL.r, ringL.a);
+      putL(cNum, show ? land(t - 3.5 - k, P.Stamp, 1, 1.45) : { s: 1, r: 0, a: 0 });
+      putL(cInk, show ? flash(t - 3.5 - k, k % 2 ? -1 : 1, 0.1, 0.35) : { s: 1, r: 0, a: 0 });
+    },
+  };
+};
+
+/* ================= engine ================= */
+const live = [];
+document.querySelectorAll('.stage[data-scene]').forEach(stage => {
+  const scene = { t: 0, playing: true, visible: false, stage };
+  Object.assign(scene, SCENES[stage.dataset.scene](stage, scene));
+  scene.render(0);
+  live.push(scene);
+  const tr = stage.parentElement.querySelector('.transport');
+  if (!scene.interactive) {
+    const id = 'scrub-' + stage.dataset.scene;
+    tr.innerHTML = `<button class="btn" type="button" data-act="toggle">Pause</button><button class="btn" type="button" data-act="replay">Replay</button><input type="range" id="${id}" min="0" max="${Math.round(scene.duration * 1000)}" value="0" aria-label="Time in the animation"><output for="${id}">0.00 s</output>`;
+    const range = tr.querySelector('input'), out = tr.querySelector('output'), tog = tr.querySelector('[data-act=toggle]');
+    scene.sync = () => { range.value = Math.round(scene.t * 1000); out.textContent = scene.t.toFixed(2) + ' s'; tog.textContent = scene.playing ? 'Pause' : 'Play'; };
+    range.addEventListener('input', () => { scene.playing = false; scene.t = range.value / 1000; scene.render(scene.t); scene.sync(); });
+    tr.querySelector('[data-act=replay]').addEventListener('click', () => { scene.t = 0; scene.playing = true; });
+    tog.addEventListener('click', () => { scene.playing = !scene.playing; });
+  } else {
+    tr.innerHTML = '<span class="note">Hover or tab to a button, then click it or press Enter. Play demo runs a short tour.</span>';
+    scene.sync = () => {};
+  }
+});
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    const sc = live.find(s => s.stage === en.target);
+    if (!sc) return;
+    const was = sc.visible; sc.visible = en.isIntersecting;
+    if (sc.visible && !was && sc.interactive && !sc.demoed) { sc.demoed = true; sc.startDemo(); }
+  });
+}, { threshold: 0.2 }) : null;
+live.forEach(sc => (io ? io.observe(sc.stage) : (sc.visible = true)));
+
+let lastNow = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastNow) / 1000) * S.speed;
+  lastNow = now;
+  for (const sc of live) {
+    if (!sc.visible) continue;
+    if (sc.playing) {
+      sc.t += dt;
+      if (sc.t >= sc.duration) { if (sc.loop) sc.t %= sc.duration; else { sc.t = sc.duration; sc.playing = false; } }
+    }
+    sc.render(sc.t);
+    sc.sync();
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ================= anatomy strip ================= */
+const STRIP_T = [0.015, 0.03, 0.06, 0.09, 0.15, 0.23, 0.6];
+const STRIP_LBL = ['thrown', 'hit', '', 'peak ×1.12', 'settling', 'at rest', 'droplets dry'];
+const strip = document.getElementById('strip');
+const minis = STRIP_T.map((t, i) => {
+  const f = document.createElement('figure'); f.className = 'frame';
+  const m = document.createElement('div'); m.className = 'mini';
+  // mini space: 1920-wide design units over a square box, so 1 cqw = 19.2 units
+  const fx = document.createElement('div'); fx.className = 'layer'; fx.style.zIndex = 3; m.appendChild(fx);
+  const sp = el(m, '', 960, 960, 1400, 807, { z: 2 });
+  const ti = el(sp, 'mul a-cardsplat_tint', 700, 403.5, 1400, 807); ti.style.opacity = 1; ti.style.transform = 'translate(-50%,-50%)';
+  const sh = el(sp, 'pic a-cardsplat_shine', 700, 403.5, 1400, 807); sh.style.opacity = 1; sh.style.transform = 'translate(-50%,-50%)';
+  const spray = new Spray(fx, 81, { n: 8, dist: [0.12, 0.5], size: [44, 96], hold: 0.45, fade: 0.3 });
+  const cap = document.createElement('figcaption');
+  const tb = document.createElement('b'); tb.textContent = (t === 0.015 ? '0.015' : t.toFixed(2)) + ' s'; cap.append(tb, document.createTextNode(STRIP_LBL[i]));
+  f.append(m, cap); strip.appendChild(f);
+  return { t, sp, ti, spray };
+});
+function drawStrip() {
+  minis.forEach(m => {
+    m.ti.style.setProperty('--c', S.enemy);
+    putL(m.sp, landRaw(m.t, P.Splat, 1));
+    const was = S.reduced; S.reduced = false;
+    m.spray.render(m.t - 0.02, 960, 960, 620, S.enemy);
+    S.reduced = was;
+  });
+}
+drawStrip();
+
+/* ================= chart: today's jelly vs the splat ================= */
+const chartEl = document.getElementById('chart');
+const T_MAX = 0.8;
+const today = t => jelly(clamp01(t / 0.6));
+const planned = t => landRaw(t, P.Splat, 1).s;
+const tbody = document.querySelector('#chart-table tbody');
+for (let i = 0; i <= 16; i++) {
+  const t = i * 0.05;
+  const tr = document.createElement('tr');
+  [t.toFixed(2), today(t).toFixed(3), planned(t).toFixed(3)].forEach(v => { const td = document.createElement('td'); td.className = 'num'; td.textContent = v; tr.appendChild(td); });
+  tbody.appendChild(tr);
+}
+function drawChart() {
+  const W = Math.max(280, chartEl.clientWidth), H = Math.round(Math.min(300, Math.max(200, W * 0.42)));
+  const m = { l: 40, r: 18, t: 18, b: 30 };
+  const x = t => m.l + (t / T_MAX) * (W - m.l - m.r);
+  const y = v => m.t + (1 - v / 1.3) * (H - m.t - m.b);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) { const v = attrs[k]; if ((k === 'fill' || k === 'stroke') && String(v).startsWith('var(')) e.style[k] = v; else e.setAttribute(k, v); } if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+  [0, 0.5, 1].forEach(v => {
+    add('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--grid)', 'stroke-width': 1 });
+    add('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, '×' + v);
+  });
+  const step = W < 420 ? 0.2 : 0.1;
+  for (let t = 0; t <= T_MAX + 1e-9; t += step) add('text', { x: x(t), y: H - 8, 'text-anchor': 'middle' }, t.toFixed(1) + ' s');
+  const path = f => { let d = ''; for (let i = 0; i <= 160; i++) { const t = (i / 160) * T_MAX; d += (i ? 'L' : 'M') + x(t).toFixed(1) + ' ' + y(f(t)).toFixed(1); } return d; };
+  add('path', { d: path(today), fill: 'none', stroke: 'var(--series-1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+  add('path', { d: path(planned), fill: 'none', stroke: 'var(--series-2)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+  const marks = [
+    [0.1441, today(0.1441), 'var(--series-1)', 'today ×1.21', 'start', 8, -8],
+    [0.3155, today(0.3155), 'var(--series-1)', 'dips ×0.96', 'start', 8, 16],
+    [0.09, planned(0.09), 'var(--series-2)', 'splat ×1.12', 'end', -8, -8],
+    [0.23, 1, 'var(--series-2)', 'at rest 0.23 s', 'start', 6, 30],
+  ];
+  marks.forEach(([t, v, c, txt, anchor, dx, dy]) => {
+    add('circle', { cx: x(t), cy: y(v), r: 4, fill: c, stroke: 'var(--surface)', 'stroke-width': 2 });
+    add('text', { x: x(t) + dx, y: y(v) + dy, 'text-anchor': anchor, class: 'lbl' }, txt);
+  });
+  const cross = add('line', { y1: m.t, y2: H - m.b, stroke: 'var(--muted)', 'stroke-width': 1, opacity: 0 });
+  const dA = add('circle', { r: 4, fill: 'var(--series-1)', stroke: 'var(--surface)', 'stroke-width': 2, opacity: 0 });
+  const dB = add('circle', { r: 4, fill: 'var(--series-2)', stroke: 'var(--surface)', 'stroke-width': 2, opacity: 0 });
+  chartEl.replaceChildren(svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; chartEl.appendChild(tip);
+  const show = t => {
+    t = Math.max(0, Math.min(T_MAX, Math.round(t * 100) / 100));
+    const a = today(t), b = planned(t);
+    [cross].forEach(e => { e.setAttribute('x1', x(t)); e.setAttribute('x2', x(t)); e.setAttribute('opacity', 1); });
+    dA.setAttribute('cx', x(t)); dA.setAttribute('cy', y(a)); dA.setAttribute('opacity', 1);
+    dB.setAttribute('cx', x(t)); dB.setAttribute('cy', y(b)); dB.setAttribute('opacity', 1);
+    tip.replaceChildren();
+    const head = document.createElement('div'); head.textContent = t.toFixed(2) + ' s'; tip.appendChild(head);
+    [[a, 'Today', 'var(--series-1)'], [b, 'Planned', 'var(--series-2)']].forEach(([v, name, c]) => {
+      const row = document.createElement('div'); row.className = 'row';
+      const k = document.createElement('i'); k.style.setProperty('--k', c);
+      const val = document.createElement('b'); val.textContent = '×' + v.toFixed(2);
+      const nm = document.createElement('span'); nm.textContent = name;
+      row.append(k, val, nm); tip.appendChild(row);
+    });
+    tip.style.left = x(t) + 'px'; tip.style.top = Math.min(y(a), y(b)) + 'px'; tip.style.opacity = 1;
+    chartEl.dataset.t = t;
+  };
+  const hide = () => { cross.setAttribute('opacity', 0); dA.setAttribute('opacity', 0); dB.setAttribute('opacity', 0); tip.style.opacity = 0; };
+  svg.addEventListener('pointermove', ev => { const r = svg.getBoundingClientRect(); show(((ev.clientX - r.left) / r.width * W - m.l) / (W - m.l - m.r) * T_MAX); });
+  svg.addEventListener('pointerleave', hide);
+  chartEl.onkeydown = ev => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    ev.preventDefault();
+    const cur = chartEl.dataset.t ? +chartEl.dataset.t : 0;
+    show(cur + (ev.key === 'ArrowRight' ? 0.01 : -0.01));
+  };
+  chartEl.onfocus = () => show(chartEl.dataset.t ? +chartEl.dataset.t : 0.09);
+  chartEl.onblur = hide;
+}
+drawChart();
+if ('ResizeObserver' in window) new ResizeObserver(() => drawChart()).observe(chartEl);
+
+/* ================= controls ================= */
+const INKS = [['Tangerine', '#ff8a14'], ['Cobalt', '#2f5bff'], ['Mint', '#18d48c'], ['Bubblegum', '#ff3f9e'], ['Lemon', '#f2e312'], ['Grape', '#8a3cff'], ['Aqua', '#10d2e6'], ['Cherry', '#ff4150'], ['Lime', '#a6f01a'], ['Magenta', '#e02cd8']];
+function swatches(id, key) {
+  const box = document.getElementById(id);
+  INKS.forEach(([name, hex]) => {
+    const lab = document.createElement('label'); lab.className = 'sw'; lab.title = name;
+    const inp = document.createElement('input'); inp.type = 'radio'; inp.name = id; inp.id = id + '-' + name.toLowerCase(); inp.value = hex; inp.setAttribute('aria-label', name);
+    if (hex === S[key]) inp.checked = true;
+    inp.addEventListener('change', () => { S[key] = hex; drawStrip(); });
+    const dot = document.createElement('span'); dot.style.setProperty('--c', hex);
+    lab.append(inp, dot); box.appendChild(lab);
+  });
+}
+swatches('sw-ink', 'ink');
+swatches('sw-enemy', 'enemy');
+document.querySelectorAll('input[name=speed]').forEach(r => r.addEventListener('change', () => { S.speed = +r.value; }));
+const red = document.getElementById('reduced');
+red.checked = S.reduced;
+red.addEventListener('change', () => { S.reduced = red.checked; live.forEach(sc => { if (!sc.interactive) { sc.t = 0; sc.playing = true; } }); });
+document.getElementById('replay-all').addEventListener('click', () => live.forEach(sc => { if (sc.interactive) { sc.startDemo(); } else { sc.t = 0; sc.playing = true; } }));
+})();
+</script>

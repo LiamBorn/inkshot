@@ -1,0 +1,98 @@
+--- code/received/UiScreens.lua	2026-10-10 10:01:52
++++ code/new/UiScreens.lua	2026-10-10 10:03:14
+@@ -32,7 +32,10 @@
+ 	Results / Splatted / StageMap screens free the mouse cursor while shown; Menu / Results screens keep
+ 	gamepad selection inside themselves). Escape is untouched (Roblox's menu).
+ 	Studio only: UiScreens.DevBridge (BindableFunction, child of this module) — "State", "Smoke", "Show",
+-	"Hide", "Hover", "Leave", "Activate", "Splatter", "Release", "Splatting".
++	"Hide", "Hover", "Leave", "Activate", "Splatter", "Release", "Splatting", "Preload".
++	(2026-10-10, user request: the UI must be preloaded for gameplay) Once the screens are bound, Client/UI/UiPreload
++	warms, in the background: every picture in the bound screens (also the parts hidden until their moment), the
++	HUD's gun models (ReplicatedStorage.WeaponModels) and every combatant's avatar headshot as records appear.
+ 	Owner: Chat 30.
+ ]]
+ 
+@@ -55,6 +58,7 @@
+ local InkSplatter = require(UiFolder.InkSplatter)
+ local UiFx = require(UiFolder.UiFx)
+ local UiScale = require(UiFolder.UiScale)
++local UiPreload = require(UiFolder.UiPreload)
+ 
+ local ScreenCloner = require(script.ScreenCloner)
+ local ScreenPolicy = require(script.ScreenPolicy)
+@@ -120,6 +124,7 @@
+ local serialCounter = 0
+ local warnedEarly: { [string]: boolean } = {}
+ local devSplatter: InkSplatter.Handle? = nil
++local preloader: UiPreload.Handle? = nil -- (2026-10-10) the UI's art and headshots, warmed after the bind
+ 
+ ------------------------------------------------------------------------------------------------
+ -- Helpers
+@@ -294,6 +299,31 @@
+ 	-- (2026-10-08) the time it took: a slow client boot once took ~55 s (waits on the screens can run out)
+ 	log:Info("bound %d designer screen(s) from %s in %.1f s", #names, tostring(source), os.clock() - started)
+ 	UiScreens.Ready:Fire()
++	-- (2026-10-10, user request) warm the screens' art, the HUD's gun models and the combatants' headshots, so nothing
++	-- pops in the first time it shows during a match (UiPreload: background batches)
++	local guis: { Instance } = {}
++	for _, name in names do
++		local entry = entries[name]
++		if entry ~= nil then
++			table.insert(guis, entry.Gui)
++		end
++	end
++	local recordsName = Keys.Instances.CombatantsFolder
++	local records = ReplicatedStorage:FindFirstChild(recordsName) or ReplicatedStorage:WaitForChild(recordsName, 30)
++	preloader = UiPreload.Start({
++		Screens = guis,
++		Models = ReplicatedStorage:FindFirstChild("WeaponModels"),
++		Records = records,
++	})
++	local handle = preloader :: UiPreload.Handle
++	task.spawn(function()
++		local began = os.clock()
++		while not handle:Inspect().Done and os.clock() - began < 120 do
++			task.wait(0.5)
++		end
++		local seen = handle:Inspect()
++		log:Info("preloaded %d UI asset(s) in %.1f s (%d failed); headshots follow the combatants", seen.Loaded, os.clock() - began, seen.Failed)
++	end)
+ end
+ 
+ ------------------------------------------------------------------------------------------------
+@@ -561,6 +591,9 @@
+ local function devCommand(command: string, arg: any): any
+ 	if command == "Ping" then
+ 		return "pong"
++	elseif command == "Preload" then
++		-- (2026-10-10) the UI preload's counts: Queued / Loaded / Failed / Pending / Headshots / Done
++		return if preloader ~= nil then (preloader :: UiPreload.Handle):Inspect() else nil
+ 	elseif command == "State" then
+ 		local screens: { [string]: any } = {}
+ 		for name, entry in entries do
+@@ -573,7 +606,13 @@
+ 				Factor = entry.Scale:GetFactor(),
+ 			}
+ 		end
+-		return { Ready = ready, Source = source, Screens = screens, Shown = UiScreens:GetShown() }
++		return {
++			Ready = ready,
++			Source = source,
++			Screens = screens,
++			Shown = UiScreens:GetShown(),
++			Preload = if preloader ~= nil then (preloader :: UiPreload.Handle):Inspect() else nil, -- (2026-10-10)
++		}
+ 	elseif command == "Smoke" then
+ 		return smoke()
+ 	elseif command == "Show" then
+@@ -670,6 +709,10 @@
+ end
+ 
+ function UiScreens:Stop()
++	if preloader ~= nil then
++		(preloader :: UiPreload.Handle):Stop()
++		preloader = nil
++	end
+ 	local device = deviceConnection
+ 	if device ~= nil then
+ 		device:Disconnect()

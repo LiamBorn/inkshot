@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "\ttable (Reload R / X, Settings K / MENU). Touch shows no key caps (the HUD hides the hints there).\n\tPure apart from Catalog's pad-style detection.\n",
+  "new_string": "\ttable (Reload R / X, Settings K / MENU). Touch shows no key caps (the HUD hides the hints there).\n\t(2026-10-14, GameplayNew HUD; reference/gameplay_new_live/input) The new actions read their InputConfig bindings:\n\tEmote B / the d-pad's down, Slide C / LB, Melee F / the right stick click (RS on Xbox, R3 on PlayStation), the\n\tSpecial 4 (Q works too) / Y. \"Board\" names the Score-Board's key like \"Scoreboard\" (TAB, no pad key).\n\tPure apart from Catalog's pad-style detection.\n"
+ },
+ {
+  "old_string": "local Glyphs = require(ReplicatedStorage.Shared.Input.Glyphs)\nlocal Catalog = require(script.Parent.Parent.Catalog)\n",
+  "new_string": "local Glyphs = require(ReplicatedStorage.Shared.Input.Glyphs)\nlocal InputConfig = require(ReplicatedStorage.Shared.Config.InputConfig)\nlocal Catalog = require(script.Parent.Parent.Catalog)\n"
+ },
+ {
+  "old_string": "\tMap = { KeyboardMouse = \"M\", Gamepad = \"VIEW\" },\n\tJump = { KeyboardMouse = \"SPACE\", Gamepad = \"A\" },\n\tSpecial = { KeyboardMouse = \"F\", Gamepad = \"Y\" },\n",
+  "new_string": "\tBoard = { KeyboardMouse = \"TAB\", Gamepad = \"\" }, -- (2026-10-14, GameplayNew) the key bar's Score-Board (= Scoreboard)\n\tMap = { KeyboardMouse = \"M\", Gamepad = \"VIEW\" },\n\tJump = { KeyboardMouse = \"SPACE\", Gamepad = \"A\" },\n\t-- (2026-10-14, GameplayNew D6) 4 (Q too); F before\n\tSpecial = { KeyboardMouse = if InputConfig.GameplayNew then \"4\" else \"F\", Gamepad = \"Y\" },\n"
+ }
+]

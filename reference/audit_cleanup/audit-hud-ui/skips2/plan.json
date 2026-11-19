@@ -1,0 +1,94 @@
+[
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.StageMapScreen",
+  "Base": 1132907470,
+  "After": 306643393,
+  "Bytes": 42152,
+  "Swaps": [
+   [
+    "\t                drops out. The pill fits its content (a wider one shrinks to BAR_MAX) and moves up just clear of the\n\t                HUD's health bar / loadout where it would reach them (GameplayScreen:SetMapOpen hides the touch\n\t                loadout row, which sits under it there)\n",
+    "\t                drops out. The pill fits its content (a wider one shrinks to BAR_MAX) and sits where the designer put\n\t                it ((2026-11-13, audit) its lift clear of the HUD's health bar / loadout went with those parts: they\n\t                retired on 10-29, and the Final HUD hides its own bottom parts under the open map)\n"
+   ],
+   [
+    "\t_barLift: number,\n",
+    ""
+   ],
+   [
+    "local BAR_HUD_GAP = 12 -- px between the key bar and the HUD's loadout / health bar under it\n",
+    ""
+   ],
+   [
+    "\t\t_barLift = 0,\n",
+    ""
+   ],
+   [
+    "-- The HUD's loadout and health bar boxes (AbsolutePosition space, which every ScreenGui shares) while they show, for\n-- the key bar to stay clear of, and their names (what the bar's placement depends on: a health bar's damage pop must\n-- not move it). (2026-10-07) The death screen no longer shows under the open map (MatchHud hides it).\nlocal function hudObstacles(gui: ScreenGui): ({ Rect }, string)\n\tlocal list: { Rect } = {}\n\tlocal names: { string } = {}\n\tlocal playerGui = gui.Parent\n\tlocal hud = if playerGui ~= nil then playerGui:FindFirstChild(\"GameplayHUDScreen\") else nil\n\tlocal function add(screen: Instance, name: string)\n\t\tlocal part = (screen:FindFirstChild(\"Screen\") or screen):FindFirstChild(name)\n\t\tif part ~= nil and part:IsA(\"GuiObject\") and part.Visible and part.AbsoluteSize.Y > 0 then\n\t\t\tlocal min = part.AbsolutePosition\n\t\t\ttable.insert(list, Rect.new(min, min + part.AbsoluteSize))\n\t\t\ttable.insert(names, name)\n\t\tend\n\tend\n\tif hud ~= nil and hud:IsA(\"ScreenGui\") and hud.Enabled then\n\t\tfor _, name in { \"Loadout\", \"HealthBar\" } do\n\t\t\tadd(hud, name)\n\t\tend\n\tend\n\treturn list, table.concat(names, \",\")\nend\n\n--[[\n\tHow far (px) the key bar, centred at (`x`, `y`) with `size`, moves up to stay BAR_HUD_GAP above every HUD box\n\tit would reach (one it overlaps left to right whose top is within its reach); 0 when clear. Pure.\n]]\nfunction StageMapScreen.barLift(x: number, y: number, size: Vector2, obstacles: { Rect }): number\n\tlocal lift = 0\n\tfor _, box in obstacles do\n\t\tlocal overlapsX = x + size.X / 2 > box.Min.X and x - size.X / 2 < box.Max.X\n\t\tlocal bottom = y + size.Y / 2\n\t\tif overlapsX and bottom > box.Min.Y - BAR_HUD_GAP and y - size.Y / 2 < box.Max.Y then\n\t\t\tlift = math.max(lift, bottom - (box.Min.Y - BAR_HUD_GAP))\n\t\tend\n\tend\n\treturn lift\nend\n\n",
+    ""
+   ],
+   [
+    "\tlocal obstacles, shown = hudObstacles(self._gui)\n",
+    ""
+   ],
+   [
+    "\tlocal key = string.format(\"%s|%d|%d|%s|%s|%s|%d,%d\", device, screen.X, screen.Y, mapName, modeName, shown, math.round(area.X), math.round(area.Y))",
+    "\tlocal key = string.format(\"%s|%d|%d|%s|%s|%d,%d\", device, screen.X, screen.Y, mapName, modeName, math.round(area.X), math.round(area.Y))"
+   ],
+   [
+    "\t-- the bar: as authored, moved up just clear of the HUD's loadout / health bar where it would reach them (the\n\t-- health bar bottom left; on touch the loadout row at the bottom centre while it shows)\n\tlocal bar, home = self._bar, self._barHome\n\tif bar ~= nil and home ~= nil then\n\t\tlocal lift = 0\n\t\tlocal parent = bar.Parent\n\t\tif parent ~= nil and parent:IsA(\"GuiObject\") and parent.AbsoluteSize.X > 0 and parent.AbsoluteSize.Y > 0 then\n\t\t\t-- the pill as Roblox fits it in its parent (AbsolutePosition space, like the HUD boxes): its scale box\n\t\t\t-- inside the UIAspectRatioConstraint (FitWithinMaxSize)\n\t\t\tlocal area, origin = parent.AbsoluteSize, parent.AbsolutePosition\n\t\t\tlocal width = self._barWidth * self._barScale / DESIGN.X * area.X\n\t\t\tlocal height = BAR_HEIGHT * self._barScale / DESIGN.Y * area.Y\n\t\t\tlocal ratio = if self._barWidth > 0 then self._barWidth / BAR_HEIGHT else 0\n\t\t\tif ratio > 0 and height > 0 then\n\t\t\t\tif width / height > ratio then\n\t\t\t\t\twidth = height * ratio\n\t\t\t\telse\n\t\t\t\t\theight = width / ratio\n\t\t\t\tend\n\t\t\tend\n\t\t\tlocal x = origin.X + home.X.Scale * area.X + home.X.Offset\n\t\t\tlocal y = origin.Y + home.Y.Scale * area.Y + home.Y.Offset\n\t\t\tlift = StageMapScreen.barLift(x, y, Vector2.new(width, height), obstacles)\n\t\tend\n\t\tself._barLift = lift\n\t\tbar.Position = UDim2.new(home.X.Scale, home.X.Offset, home.Y.Scale, home.Y.Offset - lift)\n\tend\n",
+    "\t-- the bar: as authored ((2026-11-13, audit) no lift: the HUD parts it moved clear of are gone, see the header)\n\tlocal bar, home = self._bar, self._barHome\n\tif bar ~= nil and home ~= nil then\n\t\tbar.Position = home\n\tend\n"
+   ],
+   [
+    "\t\t\tBarLift = self._barLift,\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "Path": "ServerStorage.Tests.SuperJump.Map.MapDiorama.spec",
+  "Base": 1282708157,
+  "After": 1845589864,
+  "Bytes": 105054,
+  "Swaps": [
+   [
+    "\t\tt.it(\"moves the bar up just clear of the HUD's health bar and loadout\", function()\n\t\t\tlocal size = Vector2.new(1000, 84)\n\t\t\t-- PC: the health bar (bottom left) starts 1 px above the bar's bottom edge\n\t\t\tlocal health = Rect.new(29, 960, 580, 988)\n\t\t\tt.expect(StageMapScreen.barLift(962, 919, size, { health })).toBeCloseTo(961 - 948, 1e-6)\n\t\t\t-- beside it or higher up: no lift\n\t\t\tt.expect(StageMapScreen.barLift(1500, 919, size, { Rect.new(0, 960, 900, 990) })).toBe(0)\n\t\t\tt.expect(StageMapScreen.barLift(962, 800, size, { health })).toBe(0)\n\t\t\t-- a box above the bar never pushes it\n\t\t\tt.expect(StageMapScreen.barLift(962, 919, size, { Rect.new(0, 0, 1920, 120) })).toBe(0)\n\t\t\t-- the largest of several\n\t\t\tlocal loadout = Rect.new(400, 848, 1520, 1011)\n\t\t\tt.expect(StageMapScreen.barLift(962, 919, size, { health, loadout })).toBeCloseTo(961 - 836, 1e-6)\n\t\tend)\n\n",
+    "\t\t-- (2026-11-13, audit) \"moves the bar up just clear of the HUD's health bar and loadout\" went with\n\t\t-- StageMapScreen.barLift: those HUD parts retired on 10-29, so the lift was always 0\n\n"
+   ]
+  ]
+ },
+ {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.SplattedScreenV1",
+  "Base": 2467352241,
+  "After": 3538146153,
+  "Bytes": 79681,
+  "Swaps": [
+   [
+    "\tlocal disc = view.Disc\n\tlocal holder = view.IconHolder\n\tlocal modelWeapon = if info.SourceKind == \"Bomb\" then info.SubWeaponId else info.WeaponId\n",
+    "\tlocal disc = view.Disc\n\tlocal holder = view.IconHolder\n\tif view.Icon ~= nil and disc ~= nil then\n\t\t-- (2026-11-13, audit client_ui_hud#39) the model view and the pictogram are rebuilt below: put the disc's\n\t\t-- captured parts back to their authored transparency and forget them, so no destroyed part stays in Fade's table\n\t\tFade.apply(disc, 0)\n\t\tFade.forget(disc)\n\tend\n\tlocal modelWeapon = if info.SourceKind == \"Bomb\" then info.SubWeaponId else info.WeaponId\n"
+   ],
+   [
+    "\t\t-- Icons.set rebuilds the pictogram: re-record the disc's authored transparency around it.\n\t\tFade.apply(disc, 0)\n\t\tIcons.set(view.Icon :: Frame, iconName, Create.shade(ink, 0.45), DISC_BG) -- a dark shade of the killer's ink\n",
+    "\t\t-- Icons.set rebuilds the pictogram: re-record the disc's authored transparency after it (put back above)\n\t\tIcons.set(view.Icon :: Frame, iconName, Create.shade(ink, 0.45), DISC_BG) -- a dark shade of the killer's ink\n"
+   ]
+  ]
+ },
+ {
+  "Path": "ServerStorage.Tests.Audit.Hud.SplattedParts.spec",
+  "Base": 3248843294,
+  "After": 1251380673,
+  "Bytes": 12389,
+  "Swaps": [
+   [
+    "--     code before the move (2026-11-13); an entry still missing fails with the number to fill in.\n",
+    "--     code before the move (2026-11-13); an entry still missing fails with the number to fill in.\n--   * (2026-11-13, audit client_ui_hud#39) V1 forgets the weapon disc's parts it rebuilds (a new pictogram, the model\n--     view dropped for a special): none of the destroyed parts stays in UI.Fade's table.\n"
+   ],
+   [
+    "local Parts = require(Screens.SplattedScreenParts)\n",
+    "local Parts = require(Screens.SplattedScreenParts)\nlocal Fade = require(Controllers.UIController.UI.Fade)\n"
+   ],
+   [
+    "\t\t\t\tt.expect(first).toBe(EXPECTED[case.Name] or -1)\n\t\t\tend)\n\t\tend\n\tend)\nend\n",
+    "\t\t\t\tt.expect(first).toBe(EXPECTED[case.Name] or -1)\n\t\t\tend)\n\t\tend\n\n\t\tt.it(\"V1 forgets the weapon disc's rebuilt parts (audit client_ui_hud#39)\", function()\n\t\t\tlocal authored = draft(\"SplattedScreen_Group310\")\n\t\t\tif authored == nil then\n\t\t\t\treturn -- (that parked template is not in this place: nothing to check)\n\t\t\tend\n\t\t\tlocal host = Instance.new(\"Folder\")\n\t\t\thost.Name = \"SplattedPartsSpec\"\n\t\t\tlocal gui = ScreenCloner.CloneScreen(authored, host, 22) :: ScreenGui\n\t\t\tgui.Name = \"SplattedScreen\"\n\t\t\tlocal api = {\n\t\t\t\tLocalColor = function(): Color3\n\t\t\t\t\treturn LIME\n\t\t\t\tend,\n\t\t\t\tRequestRespawnNow = function() end,\n\t\t\t\tSetShown = function(shown: boolean, _instant: boolean?)\n\t\t\t\t\tgui.Enabled = shown\n\t\t\t\tend,\n\t\t\t\tCanRespawn = function(): boolean\n\t\t\t\t\treturn true\n\t\t\t\tend,\n\t\t\t\tKillerHealth = function(_id: number): any\n\t\t\t\t\treturn { HP = 120, MaxHP = 200, Alive = true, Present = true }\n\t\t\t\tend,\n\t\t\t\tRequestLeave = function(): boolean\n\t\t\t\t\treturn true\n\t\t\t\tend,\n\t\t\t}\n\t\t\tlocal screen = V1.new(api, function(): ScreenGui?\n\t\t\t\treturn gui\n\t\t\tend)\n\t\t\tlocal function death(weapon: string?, special: string?): any\n\t\t\t\treturn {\n\t\t\t\t\tKillerName = \"Juno\",\n\t\t\t\t\tWeaponId = weapon,\n\t\t\t\t\tSpecialId = special,\n\t\t\t\t\tSourceKind = if special ~= nil then \"Special\" else \"Weapon\",\n\t\t\t\t\tColor = MAGENTA,\n\t\t\t\t\tRespawnAt = DIED + 10,\n\t\t\t\t\tReadyAt = DIED + 5,\n\t\t\t\t\tDiedAt = DIED,\n\t\t\t\t\tKillerId = 4,\n\t\t\t\t}\n\t\t\tend\n\t\t\tscreen:Show(death(\"InkSniper\", nil), 0)\n\t\t\tlocal banner = (gui:FindFirstChild(\"Screen\") :: Instance):FindFirstChild(\"SplatBanner\")\n\t\t\tlocal disc = if banner ~= nil then banner:FindFirstChild(\"WeaponIcon\") else nil\n\t\t\tt.expect(disc ~= nil).toBe(true)\n\t\t\tlocal parts: { GuiObject } = {}\n\t\t\tfor _, d in (disc :: Instance):GetDescendants() do\n\t\t\t\tif d:IsA(\"GuiObject\") then\n\t\t\t\t\ttable.insert(parts, d)\n\t\t\t\tend\n\t\t\tend\n\t\t\t-- another pictogram (Charger -> Shooter: Icons.set rebuilds it), then a special (no model: WeaponIcon.Clear)\n\t\t\tscreen:Show(death(\"InkAK\", nil), 0)\n\t\t\tscreen:Show(death(nil, \"TidalSlam\"), 0)\n\t\t\tlocal dropped = 0\n\t\t\tfor _, part in parts do\n\t\t\t\tif not part:IsDescendantOf(disc :: Instance) then\n\t\t\t\t\tdropped += 1\n\t\t\t\t\tpart.BackgroundTransparency = 0.25\n\t\t\t\t\tFade.apply(part, 1) -- a part Fade still holds is written (to 1); a forgotten one is left alone\n\t\t\t\t\tt.expect(part.Name .. \" \" .. tostring(part.BackgroundTransparency)).toBe(part.Name .. \" 0.25\")\n\t\t\t\tend\n\t\t\tend\n\t\t\tt.expect(dropped > 0).toBe(true) -- the rebuilds really destroyed parts\n\t\t\tscreen:Destroy()\n\t\t\thost:Destroy()\n\t\tend)\n\tend)\nend\n"
+   ]
+  ]
+ }
+]

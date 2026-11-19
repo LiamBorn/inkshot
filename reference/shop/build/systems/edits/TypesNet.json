@@ -1,0 +1,18 @@
+[
+ {
+  "old": "export type StorePurchaseRequest = { Kind: \"Buy\" | \"Gift\", BundleId: string, RecipientUserId: number? }\n",
+  "new": "-- (Shop build, shop-systems, 2026-11-04) Or buy a gem pack (Kind \"Pack\", PackId: Shared/Config/ShopCatalog Packs) or one\n-- of today's daily deals (Kind \"Deal\", DealId: a ShopCatalog DealPool id). A request carries only the id its Kind needs\n-- (RequestSchemas); RecipientUserId only with a bundle.\nexport type StorePurchaseRequest = {\n\tKind: \"Buy\" | \"Gift\" | \"Pack\" | \"Deal\",\n\tBundleId: string?, -- Buy / Gift\n\tPackId: string?, -- (Shop build) Pack\n\tDealId: string?, -- (Shop build) Deal\n\tRecipientUserId: number?, -- Gift\n}\n"
+ },
+ {
+  "old": "export type StoreCatalog = { Bundles: { [string]: StoreBundleState } }\n",
+  "new": "-- (Shop build, 2026-11-04) ... and the gem packs and today's daily deals: price, whether they can be bought (a product,\n-- or Studio test purchases of a product id 0: StudioTest = true) and a deal's ownership; Day = the server's UTC day\n-- (ShopCatalog.dayIndex) those deals belong to. Sent again when the UTC day turns.\nexport type StoreShopState = {\n\tPriceRobux: number?, -- nil while the product id is 0 or unknown\n\tPurchasable: boolean,\n\tOwned: boolean?, -- deals only\n}\nexport type StoreCatalog = {\n\tBundles: { [string]: StoreBundleState },\n\tPacks: { [string]: StoreShopState }?, -- (Shop build) by PackId\n\tDeals: { [string]: StoreShopState }?, -- (Shop build) today's, by DealId\n\tDay: number?, -- (Shop build)\n\tStudioTest: boolean?, -- (Shop build) this server runs Studio test purchases of product id 0\n}\n"
+ },
+ {
+  "old": "-- Reason = \"GiftKept\" (Detail says why) and the buyer keeps the gift: their next Gift request for that bundle sends it\n-- without a new purchase.\nexport type StoreResult = {\n\tBundleId: string?,\n\tAction: \"Buy\" | \"Gift\",\n",
+  "new": "-- Reason = \"GiftKept\" (Detail says why) and the buyer keeps the gift: their next Gift request for that bundle sends it\n-- without a new purchase.\n-- (Shop build, 2026-11-04) Every StoreResult names its request's Kind (a bundle's = its Action). A pack / deal answer:\n-- Action \"Buy\", PackId / DealId; refusals also UnknownPack | UnknownDeal (NotOnSale = not one of today's deals); granted:\n-- Gems (a pack's gems, or a deal's RefundGems with Reason \"Refunded\" when the skin was owned meanwhile) and Balance (the\n-- gem balance after it), a deal's Granted / Serials. Simulated = true: a Studio test purchase of a product id 0 (no Robux).\nexport type StoreResult = {\n\tKind: (\"Buy\" | \"Gift\" | \"Pack\" | \"Deal\")?, -- (Shop build) always sent\n\tBundleId: string?,\n\tPackId: string?, -- (Shop build)\n\tDealId: string?, -- (Shop build)\n\tAction: \"Buy\" | \"Gift\",\n"
+ },
+ {
+  "old": "\tSerials: { [string]: number }?,\n\tRecipientUserId: number?,\n}\n-- \"GiftReceived\": ",
+  "new": "\tSerials: { [string]: number }?,\n\tRecipientUserId: number?,\n\tGems: number?, -- (Shop build) gems granted\n\tBalance: number?, -- (Shop build) the gem balance after the grant\n\tSimulated: boolean?, -- (Shop build) a Studio test purchase\n}\n-- \"GiftReceived\": "
+ }
+]

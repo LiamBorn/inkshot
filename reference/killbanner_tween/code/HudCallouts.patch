@@ -1,0 +1,131 @@
+--- received/HudCallouts.lua	2026-10-08 20:51:40
++++ new/HudCallouts.lua	2026-10-08 20:54:48
+@@ -62,6 +62,7 @@
+ 	Started: number,
+ 	Ends: number, -- the hold ends (then the way out)
+ 	Priority: number,
++	PunchAt: number?, -- (2026-10-08) a chain line took over: the banner punches and the title slams again
+ }
+ 
+ local HudCallouts = {}
+@@ -76,8 +77,13 @@
+ HudCallouts.Marks = table.freeze({ 60, 30 }) -- seconds left with a call-out
+ HudCallouts.MarkText = table.freeze({ [60] = "1 Minute Left!", [30] = "30 Seconds Left!" } :: { [number]: string })
+ 
+-local BANNER_IN = 0.32
+-local BANNER_OUT = 0.2
++local BANNER_IN = 0.36 -- (2026-10-08) the pop in
++local BANNER_OUT = 0.24 -- the lift away
++local BANNER_RISE = 0.04 -- of the screen's height: it rises into place from this far below
++local BANNER_LIFT = 0.03 -- and leaves this far up
++local TITLE_DELAY = 0.07 -- the title slams in this long after the banner starts
++local TITLE_SLAM = 0.24
++local PUNCH_TIME = 0.32 -- a chain take-over's punch
+ local BANNER_GAP = 0.08
+ local BANNER_STALE = 3 -- a line still waiting after this long is dropped
+ local BANNER_QUEUE = 4
+@@ -102,7 +108,8 @@
+ 	_root: Instance,
+ 	_banner: GuiObject?,
+ 	_bannerTitle: GuiObject?,
+-	_bannerHome: { Rotation: number },
++	_bannerHome: { Rotation: number, Position: UDim2, SlashSize: UDim2? },
++	_bannerSlash: GuiObject?, -- (2026-10-08) the banner's art: squash and stretch
+ 	_bannerQueue: { Item },
+ 	_bannerShowing: Showing?,
+ 	_bannerFreeAt: number,
+@@ -193,7 +200,12 @@
+ 		_root = screenRoot,
+ 		_banner = banner,
+ 		_bannerTitle = Ui.gui(banner, "Title"),
+-		_bannerHome = { Rotation = if banner ~= nil then banner.Rotation else 0 },
++		_bannerHome = {
++			Rotation = if banner ~= nil then banner.Rotation else 0,
++			Position = if banner ~= nil then banner.Position else UDim2.new(),
++			SlashSize = if banner ~= nil and Ui.gui(banner, "Slash") ~= nil then (Ui.gui(banner, "Slash") :: GuiObject).Size else nil,
++		},
++		_bannerSlash = Ui.gui(banner, "Slash"),
+ 		_bannerQueue = {},
+ 		_bannerShowing = nil,
+ 		_bannerFreeAt = -math.huge,
+@@ -263,7 +275,7 @@
+ 	if lineKind == "Chain" then
+ 		if showing ~= nil and showing.Kind == "Chain" and now < showing.Ends then
+ 			showing.Text = text
+-			showing.Started = now
++			showing.PunchAt = now -- (2026-10-08) a punch and a fresh title slam, not a whole new entrance
+ 			showing.Ends = now + BANNER_IN + HudCallouts.BannerHold
+ 			Ui.setText(self._bannerTitle, text)
+ 			return
+@@ -310,21 +322,66 @@
+ 		setVisible(banner, false)
+ 		return
+ 	end
++	-- (2026-10-08, user request: "a smooth cool tween") In: it springs up from below, overshooting its size, rocking into
++	-- its tilt, the art squashing and stretching like jelly while the title slams down from big. Up: a gentle float.
++	-- Out: it shrinks away upward. A chain take-over (Double -> Triple) punches and slams the title again.
+ 	local age = now - showing.Started
++	local home = self._bannerHome
+ 	local reduced = UiFx.IsReducedMotion()
+-	local scale = 1
+-	local wobble = 0
++	local scale, rotation, rise = 1, 0, 0
++	local squash = 0
++	local titleScale = 1
+ 	if not reduced then
+ 		local into = clamp01(age / BANNER_IN)
+-		scale = 0.3 + 0.7 * easeOutBack(into, 2.2)
+-		wobble = -7 * (1 - easeOutCubic(into)) * math.cos(into * math.pi * 1.5)
++		scale = 0.15 + 0.85 * easeOutBack(into, 2.6) -- from a small pop (never 0: it shows the frame it starts)
++		rise = (1 - easeOutCubic(into)) * BANNER_RISE
++		rotation = -12 * math.exp(-age * 9) * math.cos(age * 20)
++		squash = 0.2 * math.exp(-age * 8) * math.sin(age * 26)
++		local slam = clamp01((age - TITLE_DELAY) / TITLE_SLAM)
++		titleScale = if age < TITLE_DELAY then 0.001 else 1 + 0.75 * (1 - easeOutCubic(slam)) ^ 2
++		local punchAt = showing.PunchAt
++		if punchAt ~= nil then
++			local p = now - punchAt
++			if p >= 0 and p < PUNCH_TIME + TITLE_SLAM then
++				local k = clamp01(p / PUNCH_TIME)
++				scale *= 1 + 0.22 * (1 - easeOutCubic(k)) * math.cos(k * math.pi * 0.5)
++				squash += 0.16 * math.exp(-p * 9) * math.sin(p * 30)
++				rotation += 6 * math.exp(-p * 10) * math.sin(p * 24)
++				local slam2 = clamp01(p / TITLE_SLAM)
++				titleScale = 1 + 0.6 * (1 - easeOutCubic(slam2)) ^ 2
++			end
++		end
++		-- while it holds: a gentle float
++		local held = clamp01((age - BANNER_IN) / 0.3)
++		rise += -0.004 * math.sin((age - BANNER_IN) * 2.6) * held
++		rotation += 1.2 * math.sin((age - BANNER_IN) * 2.1) * held
+ 	end
+ 	if now > showing.Ends then
+ 		local out = clamp01((now - showing.Ends) / BANNER_OUT)
+ 		scale *= 1 - easeInCubic(out)
++		rise -= easeInCubic(out) * BANNER_LIFT
++		rotation += 8 * easeInCubic(out)
+ 	end
+ 	setScale(banner, math.max(scale, 0))
+-	banner.Rotation = self._bannerHome.Rotation + wobble
++	banner.Rotation = home.Rotation + rotation
++	local position = UDim2.new(home.Position.X.Scale, home.Position.X.Offset, home.Position.Y.Scale + rise, home.Position.Y.Offset)
++	if banner.Position ~= position then
++		banner.Position = position
++	end
++	local slash, slashSize = self._bannerSlash, home.SlashSize
++	if slash ~= nil and slashSize ~= nil then
++		local size = UDim2.new(slashSize.X.Scale * (1 + squash), slashSize.X.Offset, slashSize.Y.Scale * (1 - squash), slashSize.Y.Offset)
++		if slash.Size ~= size then
++			slash.Size = size
++		end
++	end
++	local title = self._bannerTitle
++	if title ~= nil then
++		local titleUiScale = Ui.scaleOf(title, "SlamScale")
++		if math.abs(titleUiScale.Scale - titleScale) > 1e-4 then
++			titleUiScale.Scale = math.max(titleScale, 0.001)
++		end
++	end
+ 	setVisible(banner, scale > 0.01)
+ end
+ 

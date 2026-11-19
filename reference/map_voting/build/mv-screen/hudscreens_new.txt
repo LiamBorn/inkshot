@@ -1,0 +1,35 @@
+			local sent: { string } = {}
+			local screen = MapVotingScreen.new(gui, store, function(mapId: string)
+				table.insert(sent, mapId)
+			end, function() end)
+			-- (2026-10-22, Map Voting build, mv-screen) the InkShot vote (V2: live after the swap) or the Group 333 binder
+			-- (V1, the rollback); a map-only option's Id is its MapId, so both list "A=2" / "B=1 (mine)"
+			local v2 = screen:Inspect().Design == "V2"
+			screen:Step({ Now = 1, ServerNow = now })
+			local view = screen:Inspect()
+			t.expect(view.Phase).toBe("Open")
+			t.expect(view.Total).toBe(3)
+			t.expect(view.Options).toEqual({ "A=2", "B=1 (mine)" })
+			if v2 then
+				t.expect(view.BarFrac > 0 and view.BarFrac < 1).toBe(true) -- the bar is the timer (D12)
+			else
+				t.expect(view.Countdown).toBe("8s")
+			end
+			local first = screen:GetDefaultSelection()
+			t.expect(first ~= nil).toBe(true)
+			if v2 then
+				(screen :: any):_press(1)
+			else
+				screen:_pick((screen :: any)._slots[1])
+			end
+			t.expect(sent).toEqual({ "A" })
+			screen:Step({ Now = 1.1, ServerNow = now })
+			t.expect(screen:Inspect().MyVote).toBe("A") -- shown at once, before the server confirms
+			vote.WinnerMapId = "A"
+			vote.EndsAt = now - 1
+			store:OnRotation({ Phase = "Loading", MapId = "X", ModeId = "TeamDeathmatch", Deployed = false, Vote = vote }, 0)
+			screen:Step({ Now = 2, ServerNow = now })
+			if v2 then
+				screen:Step({ Now = 2.2, ServerNow = now }) -- a clear winner shows 0.15 s after the lock (R3)
+			end
+			local revealed = screen:Inspect()

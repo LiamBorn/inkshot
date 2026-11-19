@@ -1,0 +1,38 @@
+[
+ {
+  "old_string": "\tthe real handler (StoreResult Simulated = true). StoreSimulate / StoreReset take Kind \"Pack\" / \"Deal\" too.\n\tOwner: weapon showroom stream B (packs and daily deals: Shop build, shop-systems).\n]]",
+  "new_string": "\tthe real handler (StoreResult Simulated = true). StoreSimulate / StoreReset take Kind \"Pack\" / \"Deal\" too.\n\t(Shop v2, shop2-server, 2026-11-11; reference/shop_v2/build/CONTRACT.md \u00a74.7, record build/server/CHANGES.md) CRATES &\n\tBOOSTS bought with gems (RequestStorePurchase Kind \"Offer\"), coin packs and gem packs 4-5 (every pack is priced),\n\tgift products' prices, the new c2s remote RequestGiftCheck (Store:GiftCheck, Notify GiftCheck) and PolicyService\n\t(D36): GetPolicyInfoForPlayerAsync(player).ArePaidRandomItemsRestricted, read once per player before their first\n\tStoreCatalog (2 retries; a failure or a missing answer counts as restricted: fail closed) and cached until they leave.\n\tIn Studio only, the ReplicatedStorage attribute ShopPolicyTest = \"Restricted\" | \"Open\" overrides it (any other value:\n\tthe real answer). Restricted players see the crate offers off sale and are refused \"Restricted\".\n\tOwner: weapon showroom stream B (packs and daily deals: Shop build, shop-systems; Shop v2: shop2-server).\n]]"
+ },
+ {
+  "old_string": "local Players = game:GetService(\"Players\")\nlocal ReplicatedStorage = game:GetService(\"ReplicatedStorage\")",
+  "new_string": "local Players = game:GetService(\"Players\")\nlocal PolicyService = game:GetService(\"PolicyService\") -- (Shop v2, D36)\nlocal ReplicatedStorage = game:GetService(\"ReplicatedStorage\")"
+ },
+ {
+  "old_string": "local names: { [number]: { Name: string, At: number } } = {} -- user names looked up for gifts\n",
+  "new_string": "local names: { [number]: { Name: string, At: number } } = {} -- user names looked up for gifts\nlocal policies: { [Player]: boolean } = {} -- (Shop v2, D36) paid random items restricted, per player (nil = not read yet)\n\n-- (Shop v2) Studio's test override of PolicyService: ReplicatedStorage attribute ShopPolicyTest (never read live).\nlocal POLICY_TEST_ATTRIBUTE = \"ShopPolicyTest\"\nlocal POLICY_ATTEMPTS = 3 -- the first read + 2 retries\n\nlocal function policyOverride(): boolean?\n\tif not RunService:IsStudio() then\n\t\treturn nil\n\tend\n\tlocal value = ReplicatedStorage:GetAttribute(POLICY_TEST_ATTRIBUTE)\n\tif value == \"Restricted\" then\n\t\treturn true\n\telseif value == \"Open\" then\n\t\treturn false\n\tend\n\treturn nil\nend\n\n-- (Shop v2, D36) Reads and caches whether paid random items are restricted for `player`; a failure (after 2 retries) or an\n-- answer without the field counts as restricted (fail closed). Yields.\nlocal function fetchPolicyAsync(player: Player): boolean\n\tfor attempt = 1, POLICY_ATTEMPTS do\n\t\tlocal ok, info = pcall(function(): any\n\t\t\treturn PolicyService:GetPolicyInfoForPlayerAsync(player)\n\t\tend)\n\t\tif ok and type(info) == \"table\" then\n\t\t\tlocal restricted = info.ArePaidRandomItemsRestricted ~= false\n\t\t\tpolicies[player] = restricted\n\t\t\treturn restricted\n\t\tend\n\t\tif attempt < POLICY_ATTEMPTS then\n\t\t\ttask.wait(attempt)\n\t\telse\n\t\t\tlog:Warn(\"PolicyService for %s failed (%s): crate offers stay off sale for them\", player.Name, tostring(info))\n\t\tend\n\tend\n\tpolicies[player] = true\n\treturn true\nend\n\n-- (Shop v2, D36) Whether crates bought with gems are refused for `player`: Studio's override, else the cached answer (not\n-- read yet: restricted).\nlocal function restrictedFor(player: Player): boolean\n\tlocal override = policyOverride()\n\tif override ~= nil then\n\t\treturn override\n\tend\n\tlocal known = policies[player]\n\tif known == nil then\n\t\treturn true\n\tend\n\treturn known\nend\n"
+ },
+ {
+  "old_string": "\tend\n\tfor _, id in ShopCatalog.PackOrder do\n\t\tlocal pack = ShopCatalog.pack(id)",
+  "new_string": "\tend\n\tfor _, id in ShopCatalog.AllPackOrder do -- (Shop v2) every gem and coin pack, and their gift products\n\t\tlocal pack = ShopCatalog.pack(id)"
+ },
+ {
+  "old_string": "\t\t\ttable.insert(products, { ProductId = pack.ProductId, Of = id })\n\t\tend\n\tend\n\tlocal now = os.time()",
+  "new_string": "\t\t\ttable.insert(products, { ProductId = pack.ProductId, Of = id })\n\t\t\ttable.insert(products, { ProductId = pack.GiftProductId, Of = id .. \" (gift)\" })\n\t\tend\n\tend\n\tfor tier, productId in ShopCatalog.DealGiftProducts do -- (Shop v2) one gift product per deal rarity tier\n\t\ttable.insert(products, { ProductId = productId, Of = tier .. \" deals (gift)\" })\n\tend\n\tlocal now = os.time()"
+ },
+ {
+  "old_string": "\t\tend,\n\t\tNewId = function(): string",
+  "new_string": "\t\tend,\n\t\tPolicy = restrictedFor, -- (Shop v2, D36)\n\t\tGetPlayers = function(): { Player } -- (Shop v2) GiftCheck\n\t\t\treturn Players:GetPlayers()\n\t\tend,\n\t\tNewId = function(): string"
+ },
+ {
+  "old_string": "\t\tend)\n\tend))\n\n\t-- The game's ONE receipt handler: nothing else may set MarketplaceService.ProcessReceipt.",
+  "new_string": "\t\tend)\n\tend))\n\t-- (Shop v2) the gift picker's OWNED rows: read-only, no yield\n\tNet.Server.SetValidator(\"RequestGiftCheck\", RequestSchemas.Validators.RequestGiftCheck)\n\tmaid:Add(Net.Server.On(\"RequestGiftCheck\", function(player: Player, payload: any)\n\t\tlocal ok, err = pcall(function()\n\t\t\tcurrent:GiftCheck(player, payload)\n\t\tend)\n\t\tif not ok then\n\t\t\tlog:Warn(\"GiftCheck for %s failed: %s\", player.Name, tostring(err))\n\t\tend\n\tend))\n\n\t-- The game's ONE receipt handler: nothing else may set MarketplaceService.ProcessReceipt."
+ },
+ {
+  "old_string": "\t\ttask.spawn(function()\n\t\t\tcurrent:OnProfileLoadedAsync(player)",
+  "new_string": "\t\ttask.spawn(function()\n\t\t\tfetchPolicyAsync(player) -- (Shop v2, D36) before the first StoreCatalog (its Policy and crate offers)\n\t\t\tcurrent:OnProfileLoadedAsync(player)"
+ },
+ {
+  "old_string": "\t\tcurrent:Forget(player)\n\tend))",
+  "new_string": "\t\tcurrent:Forget(player)\n\t\tpolicies[player] = nil -- (Shop v2)\n\tend))"
+ }
+]

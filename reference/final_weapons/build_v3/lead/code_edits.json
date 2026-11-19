@@ -1,0 +1,201 @@
+{
+ "note": "(2026-11-10) the forward edits of this round, as pushed (multi_edit exact strings). Rollback = apply each edit reversed (old <-> new), last edit first, then check the 'before' checksums. Specs (names with dots) were edited by exact-text replace + ScriptEditorService:UpdateSourceAsync.",
+ "before": {
+  "Screens.WeaponsScreenFinal": [
+   145767,
+   3084571331
+  ],
+  "WeaponsMotion": [
+   36892,
+   10982863
+  ],
+  "WeaponsFinalModel": [
+   22564,
+   3272259862
+  ],
+  "WeaponsFinalLayout": [
+   51678,
+   551744585
+  ],
+  "Tests.Lobby.WeaponsFinalLayout.spec": [
+   21568,
+   3746629916
+  ],
+  "Tests.Lobby.WeaponsScreenFinal.spec": [
+   39605,
+   3750393745
+  ]
+ },
+ "edits": {
+  "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.Screens.WeaponsScreenFinal": [
+   {
+    "old": "\t\t\tSplat = first(button, \"Splat\") or (if i == 1 then first(r.Tabs, \"Splat\", \"PrimarySplat\", \"TabSplat\") else nil),\n",
+    "new": "\t\t\tSplat = first(button, \"Splat\") or (if i == 1 then first(r.Tabs, \"Splat\", \"PrimarySplat\", \"TabSplat\") else nil),\n\t\t\tSplatR = first(button, \"SplatR\"), -- (2026-11-10) the updated frame: the open tab's right splat (your Splat Right)\n"
+   },
+   {
+    "old": "\tlocal tabSplats: { ImageLabel } = {}\n\tlocal tabTextures: { [number]: GuiObject } = {}\n",
+    "new": "\tlocal tabSplats: { ImageLabel } = {}\n\tlocal tabSplatsR: { ImageLabel } = {} -- (2026-11-10) the updated tabs' right splats, one per tab beside tabSplats\n\tlocal tabTextures: { [number]: GuiObject } = {}\n"
+   },
+   {
+    "old": "\t\t\ttabSplats[i] = splat\n\t\tend\n\t\tif template ~= nil then\n\t\t\tlocal was = template.Visible\n\t\t\ttemplate.Visible = false\n\t\t\tfadeSkip[template] = true\n\t\t\ttable.insert(restore, function()\n\t\t\t\ttemplate.Visible = was\n\t\t\tend)\n\t\tend\n",
+    "new": "\t\t\ttabSplats[i] = splat\n\t\t\t-- (2026-11-10) the updated tabs: your second splat at the tab's right end (Splat Right), inked with the left one\n\t\t\tlocal right = P.Tab[1].SplatR :: ImageLabel?\n\t\t\tif right ~= nil then\n\t\t\t\tlocal twin = cloneOf(right, \"WFTabSplatR\" .. i)\n\t\t\t\tfor _, child in twin:GetChildren() do\n\t\t\t\t\tif child:IsA(\"GuiObject\") then\n\t\t\t\t\t\tchild:Destroy()\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\t\ttwin.ImageColor3 = C.White\n\t\t\t\ttwin.ZIndex = math.max(0, lowest - 1)\n\t\t\t\ttwin.Visible = false\n\t\t\t\ttwin.Parent = P.Tabs\n\t\t\t\ttabSplatsR[i] = twin\n\t\t\tend\n\t\tend\n\t\tif template ~= nil then\n\t\t\tlocal was = template.Visible\n\t\t\ttemplate.Visible = false\n\t\t\tfadeSkip[template] = true\n\t\t\ttable.insert(restore, function()\n\t\t\t\ttemplate.Visible = was\n\t\t\tend)\n\t\tend\n\t\tlocal rightTemplate = P.Tab[1].SplatR :: GuiObject?\n\t\tif rightTemplate ~= nil then\n\t\t\tlocal wasRight = rightTemplate.Visible\n\t\t\trightTemplate.Visible = false\n\t\t\tfadeSkip[rightTemplate] = true\n\t\t\ttable.insert(restore, function()\n\t\t\t\trightTemplate.Visible = wasRight\n\t\t\tend)\n\t\tend\n"
+   },
+   {
+    "old": "\t-- the open tab's splat (I2) and the tab colours\n\tlocal function placeTabSplats()\n",
+    "new": "\t-- (2026-11-10) the open tab's ink: its left splat and, with the updated tabs, its right one (both take the same ink call)\n\tlocal function tabInk(op: string, i: number, ...: any)\n\t\tfor _, set in { tabSplats, tabSplatsR } do\n\t\t\tlocal splat = set[i]\n\t\t\tif splat ~= nil then\n\t\t\t\t(ink :: any)[op](ink, splat, ...)\n\t\t\tend\n\t\tend\n\tend\n\n\t-- the open tab's splat (I2) and the tab colours\n\tlocal function placeTabSplats()\n\t\t-- (2026-11-10) the updated tabs (a SplatR in the template): your two pictures at the tab's two ends, scaled by its height\n\t\t-- (WeaponsMotion.Ink.TabSplats, px in the 146 x 48 tab button), under all the tabs as before\n\t\tlocal pair = (Motion.Ink :: any).TabSplats\n\t\tif P.Tab[1].SplatR ~= nil and type(pair) == \"table\" then\n\t\t\tfor i, splat in tabSplats do\n\t\t\t\tlocal x, y, w, h = designBox(P.Tab[i].Button :: GuiObject)\n\t\t\t\tlocal k = h / pair.Button[2]\n\t\t\t\tlocal l, r = pair.Left, pair.Right\n\t\t\t\tplaceIn(splat, P.Tabs, x + l[1] * k, y + l[2] * k, l[3] * k, l[4] * k)\n\t\t\t\tsplat.Rotation = 0\n\t\t\t\tink:Track(splat, splat.Size, 0)\n\t\t\t\tlocal twin = tabSplatsR[i]\n\t\t\t\tif twin ~= nil then\n\t\t\t\t\tplaceIn(twin, P.Tabs, x + w + r[1] * k, y + r[2] * k, r[3] * k, r[4] * k)\n\t\t\t\t\ttwin.Rotation = 0\n\t\t\t\t\tink:Track(twin, twin.Size, 0)\n\t\t\t\tend\n\t\t\tend\n\t\t\treturn\n\t\tend\n"
+   },
+   {
+    "old": "\t\t\tink:Dry(tabSplats[oldTab], T.Tab.SplatDry.Time)\n\t\t\tif Motion.InkFx ~= false then\n\t\t\t\tink:Land(tabSplats[i], C.White, T.Tab.SplatDrops)\n\t\t\telse\n\t\t\t\tink:Show(tabSplats[i])\n\t\t\tend\n\t\telse\n\t\t\tfor j, splat in tabSplats do\n\t\t\t\tif j == i then\n\t\t\t\t\tink:Show(splat)\n\t\t\t\telse\n\t\t\t\t\tink:Hide(splat)\n\t\t\t\tend\n\t\t\tend\n\t\tend\n",
+    "new": "\t\t\ttabInk(\"Dry\", oldTab, T.Tab.SplatDry.Time)\n\t\t\tif Motion.InkFx ~= false then\n\t\t\t\ttabInk(\"Land\", i, C.White, T.Tab.SplatDrops)\n\t\t\telse\n\t\t\t\ttabInk(\"Show\", i)\n\t\t\tend\n\t\telse\n\t\t\tfor j in tabSplats do\n\t\t\t\ttabInk(if j == i then \"Show\" else \"Hide\", j)\n\t\t\tend\n\t\tend\n"
+   },
+   {
+    "old": "\t\tink:Show(tabSplats[tab])\n\t\tforceUntil = m.T + 0.3\n",
+    "new": "\t\ttabInk(\"Show\", tab)\n\t\tforceUntil = m.T + 0.3\n"
+   },
+   {
+    "old": "\t\tfor _, splat in tabSplats do\n\t\t\tink:Hide(splat)\n\t\tend\n",
+    "new": "\t\tfor j in tabSplats do\n\t\t\ttabInk(\"Hide\", j)\n\t\tend\n"
+   },
+   {
+    "old": "\t\t\t\t\t\tink:Land(tabSplats[tab], C.White, 0)\n\t\t\t\t\telse\n\t\t\t\t\t\tink:Show(tabSplats[tab])\n",
+    "new": "\t\t\t\t\t\ttabInk(\"Land\", tab, C.White, 0)\n\t\t\t\t\telse\n\t\t\t\t\t\ttabInk(\"Show\", tab)\n"
+   },
+   {
+    "old": "\t\t\tink:Show(tabSplats[1])\n\t\telse\n\t\t\tink:Hide(tabSplats[j])\n",
+    "new": "\t\t\ttabInk(\"Show\", 1)\n\t\telse\n\t\t\ttabInk(\"Hide\", j)\n"
+   },
+   {
+    "old": "\tlocal PART_NAMES = { \"Edge\", \"Plate\", \"Face\", \"Shade\", \"Texture\", \"Render\", \"Tag\", \"NameTag\", \"SelPlate\", \"SelFace\", \"SelShade\", \"SelTexture\" }\n",
+    "new": "\tlocal PART_NAMES = { \"Edge\", \"Plate\", \"Face\", \"Shade\", \"Texture\", \"Render\", \"Tag\", \"NameTag\", \"SelPlate\", \"SelFace\", \"SelShade\", \"SelTexture\", \"Name\" }\n"
+   },
+   {
+    "old": "Lock = 9, Tag = 10, NameTag = 11 }\n\t\tfor _, name in { \"Plate\", \"Edge\", \"SelPlate\", \"Shadow\", \"Face\", \"SelFace\", \"Shade\", \"SelShade\", \"Texture\", \"SelTexture\", \"Render\", \"Lock\", \"Tag\", \"NameTag\" } do\n",
+    "new": "Lock = 9, Tag = 10, NameTag = 11, Name = 12 }\n\t\tfor _, name in { \"Plate\", \"Edge\", \"SelPlate\", \"Shadow\", \"Face\", \"SelFace\", \"Shade\", \"SelShade\", \"Texture\", \"SelTexture\", \"Render\", \"Lock\", \"Tag\", \"NameTag\", \"Name\" } do\n"
+   },
+   {
+    "old": "\t\tfor _, name in { \"Plate\", \"Face\", \"Shade\", \"Shadow\", \"Edge\", \"Texture\", \"Render\", \"Tag\", \"NameTag\", \"Lock\", \"Sheen\", \"SelPlate\", \"SelFace\", \"SelShade\", \"SelTexture\" } do\n",
+    "new": "\t\tfor _, name in { \"Plate\", \"Face\", \"Shade\", \"Shadow\", \"Edge\", \"Texture\", \"Render\", \"Tag\", \"NameTag\", \"Lock\", \"Sheen\", \"SelPlate\", \"SelFace\", \"SelShade\", \"SelTexture\", \"Name\" } do\n"
+   },
+   {
+    "old": "\t\tif p.SelFace ~= nil then\n\t\t\tp.SelFace.ImageColor3 = face\n\t\tend\n",
+    "new": "\t\tif p.SelFace ~= nil then\n\t\t\tp.SelFace.ImageColor3 = face\n\t\tend\n\t\t-- (2026-11-10) the card texture (sunburst, checker, corner accent, sparkles): white art in the rarity's light colour\n\t\t-- (only a texture marked TintByRarity: the 11-08 halftone keeps its white on the parked frame)\n\t\tlocal accent = if type(Model.accent) == \"function\" then Model.accent(rarity) else C.White\n\t\tfor _, texName in { \"Texture\", \"SelTexture\" } do\n\t\t\tlocal tex = p[texName]\n\t\t\tif tex ~= nil and (tex:IsA(\"ImageLabel\") or tex:IsA(\"ImageButton\")) and tex:GetAttribute(\"TintByRarity\") == true then\n\t\t\t\ttex.ImageColor3 = accent\n\t\t\tend\n\t\tend\n"
+   },
+   {
+    "old": "\t\t\tp.LockName.Size = UDim2.fromScale(159 / 175, math.max(24, minCard) / 175)\n\t\tend\n",
+    "new": "\t\t\tp.LockName.Size = UDim2.fromScale(159 / 175, math.max(24, minCard) / 175)\n\t\tend\n\t\t-- (2026-11-10) every card names its item (your updated frame): white, grey on a locked card; a locked skin says where it drops\n\t\tif p.Name ~= nil then\n\t\t\tsetText(p.Name, if locked and isSkin then priceText else Model.shortName(e.Name or e.Id))\n\t\t\tp.Name.TextColor3 = if locked then Color3.fromHex(\"928f86\") else C.White\n\t\t\tlocal minName = if type(plan) == \"table\" and type(plan.MinCardText) == \"number\" then plan.MinCardText * 1.1 else 0\n\t\t\tp.Name.Size = UDim2.fromScale(159 / 175, math.max(24, minName) / 175)\n\t\tend\n"
+   },
+   {
+    "old": "\t\tlocal shade = at(\"Shade\") or at(\"Face\")\n\t\tif shade ~= nil then\n\t\t\tset(p.Sheen, shade)\n\t\tend\n",
+    "new": "\t\t-- (2026-11-10) the card's name tilts with the Selected look (your AK's: 5.85 degrees, counter-clockwise)\n\t\tif p.Name ~= nil then\n\t\t\tp.Name.Rotation = -5.85 * s\n\t\tend\n\t\tlocal shade = at(\"Shade\") or at(\"Face\")\n\t\tif shade ~= nil then\n\t\t\tset(p.Sheen, shade)\n\t\tend\n"
+   },
+   {
+    "old": "\tlocal buySplat = pressSplatFor(P.Buy, C.Tab)\n",
+    "new": "\t-- (2026-11-10) the updated frame's price is your yellow splat: its press splat in its own colour\n\tlocal buySplat = pressSplatFor(P.Buy, if first(P.Buy, \"Splat\") ~= nil then ((C :: any).Price or C.Tab) else C.Tab)\n"
+   },
+   {
+    "old": "\t\tif p.Name ~= nil then\n\t\t\tsetText(p.Name, if locked and isSkin then priceText else Model.shortName(e.Name or e.Id))\n\t\t\tp.Name.TextColor3 = if locked then Color3.fromHex(\"928f86\") else C.White\n\t\t\tlocal minName = if type(plan) == \"table\" and type(plan.MinCardText) == \"number\" then plan.MinCardText * 1.1 else 0\n\t\t\tp.Name.Size = UDim2.fromScale(159 / 175, math.max(24, minName) / 175)\n\t\tend\n",
+    "new": "\t\tif p.Name ~= nil then\n\t\t\tlocal text = if locked and isSkin then priceText else Model.shortName(e.Name or e.Id)\n\t\t\tlocal minName = if type(plan) == \"table\" and type(plan.MinCardText) == \"number\" then plan.MinCardText * 1.1 else 0\n\t\t\tlocal width, lines = 159, 1\n\t\t\tif minName > 0 then\n\t\t\t\t-- touch (>= 14 pt): the card's full width, and a name too long for one line at that size goes on two (at its middle space)\n\t\t\t\twidth = 175\n\t\t\t\tif #text * 0.52 * (minName / 1.1) > width then\n\t\t\t\t\tlocal best: number? = nil\n\t\t\t\t\tfor at in string.gmatch(text, \"() \") do\n\t\t\t\t\t\tif best == nil or math.abs(at - #text / 2) < math.abs((best :: number) - #text / 2) then\n\t\t\t\t\t\t\tbest = at\n\t\t\t\t\t\tend\n\t\t\t\t\tend\n\t\t\t\t\tif best ~= nil then\n\t\t\t\t\t\ttext = string.sub(text, 1, best - 1) .. \"\\n\" .. string.sub(text, best + 1)\n\t\t\t\t\t\tlines = 2\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend\n\t\t\tsetText(p.Name, text)\n\t\t\tp.Name.TextColor3 = if locked then Color3.fromHex(\"928f86\") else C.White\n\t\t\tlocal h = math.max(24, minName) * lines\n\t\t\tp.Name.Size = UDim2.fromScale(width / 175, h / 175)\n\t\t\tp.Name.Position = UDim2.fromScale(87.2 / 175, math.min(124.9, 172 - h / 2) / 175)\n\t\tend\n",
+    "note": "second pass (phone 14 pt): replaces the Name block added by the edit above"
+   },
+   {
+    "old": "\t\t\tlocal tex = p[texName]\n\t\t\tif tex ~= nil and (tex:IsA(\"ImageLabel\") or tex:IsA(\"ImageButton\")) and tex:GetAttribute(\"TintByRarity\") == true then\n\t\t\t\ttex.ImageColor3 = accent\n\t\t\tend\n\t\tend\n",
+    "new": "\t\t\tlocal tex = p[texName]\n\t\t\tif tex ~= nil then\n\t\t\t\t-- the texture keeps its own white; its child Accent (the corner band + triangle) takes the colour\n\t\t\t\tfor _, d in { tex, tex:FindFirstChild(\"Accent\") } do\n\t\t\t\t\tif (d:IsA(\"ImageLabel\") or d:IsA(\"ImageButton\")) and d:GetAttribute(\"TintByRarity\") == true then\n\t\t\t\t\t\td.ImageColor3 = accent\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend\n\t\tend\n",
+    "note": "second pass: the tint goes on the texture's Accent child"
+   },
+   {
+    "old": "\t\t\tlocal h = math.max(24, minName) * lines\n",
+    "new": "\t\t\tlocal h = math.max(17, minName) * lines -- 17 card px = your 16.4 px Fredoka name (touch: the 14 pt minimum)\n",
+    "note": "second pass: the Figma name size on PC"
+   }
+  ],
+  "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.WeaponsMotion": [
+   {
+    "old": "\tTouchTabSplat = { Size = 1.6, Inset = 0.075, Turn = 5.2 }, -- x the tab's height, at its left end (touch)\n",
+    "new": "\tTouchTabSplat = { Size = 1.6, Inset = 0.075, Turn = 5.2 }, -- x the tab's height, at its left end (touch)\n\t-- (2026-11-10) the updated tabs' two splats (your Splat Left / Right pictures), px in the 146 x 48 tab button: Left from its\n\t-- left end, Right from its right end (x), both from its top (y); scaled by the tab's height on every layout\n\tTabSplats = table.freeze({\n\t\tButton = { 146, 48 },\n\t\tLeft = { -64.96, -23.553, 102, 93 },\n\t\tRight = { -32.499, -23.576, 102, 93 },\n\t}),\n"
+   },
+   {
+    "old": "\tStar = Color3.fromHex(\"ffd84a\"),\n})\n",
+    "new": "\tStar = Color3.fromHex(\"ffd84a\"),\n\tPrice = Color3.fromHex(\"ffc25a\"), -- (2026-11-10) your yellow price splat\n})\n"
+   }
+  ],
+  "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.WeaponsFinalModel": [
+   {
+    "old": "\tCommon = table.freeze({ Plate = Color3.fromHex(\"4d4d4d\"), Face = Color3.fromHex(\"e9e9e9\") }),\n\tUncommon = table.freeze({ Plate = Color3.fromHex(\"44be5a\"), Face = Color3.fromHex(\"01f511\") }),\n\tRare = table.freeze({ Plate = Color3.fromHex(\"4467be\"), Face = Color3.fromHex(\"0192f5\") }),\n\tEpic = table.freeze({ Plate = Color3.fromHex(\"7844be\"), Face = Color3.fromHex(\"bc01f5\") }),\n\tLegendary = table.freeze({ Plate = Color3.fromHex(\"c58c3c\"), Face = Color3.fromHex(\"f58f01\") }),\n\tSoon = table.freeze({ Plate = Color3.fromHex(\"3a3a3a\"), Face = Color3.fromHex(\"5b5b5b\") }),\n} :: { [string]: { Plate: Color3, Face: Color3 } })\n",
+    "new": "\tCommon = table.freeze({ Plate = Color3.fromHex(\"4d4d4d\"), Face = Color3.fromHex(\"e9e9e9\"), Accent = Color3.fromHex(\"d1d1d1\") }),\n\tUncommon = table.freeze({ Plate = Color3.fromHex(\"44be5a\"), Face = Color3.fromHex(\"01f511\"), Accent = Color3.fromHex(\"b1f1b5\") }),\n\tRare = table.freeze({ Plate = Color3.fromHex(\"4467be\"), Face = Color3.fromHex(\"0192f5\"), Accent = Color3.fromHex(\"b1d7f1\") }),\n\tEpic = table.freeze({ Plate = Color3.fromHex(\"7844be\"), Face = Color3.fromHex(\"bc01f5\"), Accent = Color3.fromHex(\"e2b1f1\") }),\n\tLegendary = table.freeze({ Plate = Color3.fromHex(\"c58c3c\"), Face = Color3.fromHex(\"f58f01\"), Accent = Color3.fromHex(\"f1d6b1\") }),\n\tSoon = table.freeze({ Plate = Color3.fromHex(\"3a3a3a\"), Face = Color3.fromHex(\"5b5b5b\"), Accent = Color3.fromHex(\"8c8c8c\") }),\n} :: { [string]: { Plate: Color3, Face: Color3, Accent: Color3 } })\n"
+   },
+   {
+    "old": "function Model.colors(rarity: string?): (Color3, Color3)\n\tlocal c = (if rarity ~= nil then Model.Colors[rarity] else nil) or Model.Colors.Common\n\treturn c.Plate, c.Face\nend\n",
+    "new": "function Model.colors(rarity: string?): (Color3, Color3)\n\tlocal c = (if rarity ~= nil then Model.Colors[rarity] else nil) or Model.Colors.Common\n\treturn c.Plate, c.Face\nend\n\n-- (2026-11-10) the card texture's corner accent: each rarity's light colour (your cards' Triangle fills)\nfunction Model.accent(rarity: string?): Color3\n\tlocal c = (if rarity ~= nil then Model.Colors[rarity] else nil) or Model.Colors.Common\n\treturn c.Accent\nend\n"
+   }
+  ],
+  "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.LobbyController.WeaponsFinalLayout": [
+   {
+    "old": "\t-- (2026-11-08) your reworked grid: 175 x 175 cards at x 72 / 272 / 478, rows 203 apart from y 287\n\tslots = {\n\t\t{ 72, 287 }, { 272, 287 }, { 478, 287 },\n\t\t{ 72, 490 }, { 272, 490 }, { 478, 490 },\n\t\t{ 72, 693 }, { 272, 693 }, { 478, 693 },\n\t},\n",
+    "new": "\t-- (2026-11-08) your reworked grid: 175 x 175 cards, rows 203 apart from y 287; (2026-11-10) columns at x 72 / 272 / 472\n\tslots = {\n\t\t{ 72, 287 }, { 272, 287 }, { 472, 287 },\n\t\t{ 72, 490 }, { 272, 490 }, { 472, 490 },\n\t\t{ 72, 693 }, { 272, 693 }, { 472, 693 },\n\t},\n"
+   },
+   {
+    "old": "\ttitle = { 51, 144, 383, 62 },\n\ttabs = { { 72, 218 }, { 233, 217 }, { 394, 218 }, { 555, 218 } },\n\ttabSize = { 144, 46 },\n\ttabsBox = { 72, 217, 627, 47 },\n",
+    "new": "\ttitle = { 51, 136, 383, 62 }, -- (2026-11-10) y 136\n\ttabs = { { 72, 218 }, { 270, 218 }, { 431, 218 }, { 592, 218 } }, -- (2026-11-10) your updated spacing (room for the open tab's splats)\n\ttabSize = { 144, 46 },\n\ttabsBox = { 72, 217, 664, 47 },\n"
+   },
+   {
+    "old": "\tside = { 613, 970, 460, 80 }, -- FAVORITE | EDIT; the coin pill sits 105 px above EDIT, outside this box\n",
+    "new": "\tside = { 613, 970, 460, 80 }, -- FAVORITE | EDIT; (2026-11-10) the price splat (BUY) sits by the gun, outside this box\n"
+   },
+   {
+    "old": "\ttoast = { 620, 796, 680, 58 }, -- (2026-11-08) above the pill: the new bottom row took the old spot\n",
+    "new": "\ttoast = { 620, 892, 680, 58 }, -- (2026-11-10) under the price splat, above the bottom row\n"
+   },
+   {
+    "old": "\t\tRB = { 709, 220, 42 },\n",
+    "new": "\t\tRB = { 745, 220, 42 }, -- (2026-11-10) right of ABILITY's new spot\n"
+   },
+   {
+    "old": "\t\tBuyBtn = R(235, -105, 225, 80), -- the coin pill, above EDIT\n\t\tMessage = R(215, -137, 265, 26),\n",
+    "new": "\t\tBuyBtn = R(426.911, -230.156, 183.371, 107.52), -- (2026-11-10) your yellow price splat by the gun (its tilted panel's bounds)\n\t\tMessage = R(385.5, -78, 265, 26), -- under the price splat\n"
+   },
+   {
+    "old": "\t\tadd(child(child(p.Cards[i], \"Lock\"), \"LockName\"))\n\tend\n",
+    "new": "\t\tadd(child(child(p.Cards[i], \"Lock\"), \"LockName\"))\n\t\tadd(child(p.Cards[i], \"Name\")) -- (2026-11-10) every card's name\n\tend\n"
+   },
+   {
+    "old": "\t\tlocal label = child(child(p.Cards[i], \"Lock\"), \"LockName\")\n\t\tif label ~= nil then\n\t\t\tlocal01(label, R(8, 125 - nameHeight / 2, 159, nameHeight), 175, 175)\n\t\tend\n",
+    "new": "\t\tfor _, label in { child(child(p.Cards[i], \"Lock\"), \"LockName\"), child(p.Cards[i], \"Name\") } do\n\t\t\tlocal01(label, R(8, 125 - nameHeight / 2, 159, nameHeight), 175, 175)\n\t\tend\n"
+   },
+   {
+    "old": "\t\tlocal box = X.BuyBtn\n\t\tlocal01(buy, box, side.w, side.h)\n\t\tlocal coin, label = child(buy, \"Coin\"), child(buy, \"Label\")\n",
+    "new": "\t\tlocal box = X.BuyBtn\n\t\tif child(buy, \"Splat\") ~= nil then\n\t\t\t-- (2026-11-10) your yellow price splat keeps its own tilted coin and price; fitted by height into the row, 1.25 x tall\n\t\t\tlocal bh = box.h * 1.25\n\t\t\tlocal bw = bh * (183.371 / 107.52)\n\t\t\tbox = R(box.x + (box.w - bw) / 2, box.y + (box.h - bh) / 2, bw, bh)\n\t\tend\n\t\tlocal01(buy, box, side.w, side.h)\n\t\tlocal coin, label = child(buy, \"Coin\"), child(buy, \"Label\")\n\t\tif child(buy, \"Splat\") ~= nil then\n\t\t\tcoin = nil\n\t\t\tif label ~= nil then\n\t\t\t\tmaxText(label, T.Buy)\n\t\t\tend\n\t\t\tlabel = nil\n\t\tend\n"
+   },
+   {
+    "old": "\t\tfor _, label in { child(child(p.Cards[i], \"Lock\"), \"LockName\"), child(p.Cards[i], \"Name\") } do\n\t\t\tlocal01(label, R(8, 125 - nameHeight / 2, 159, nameHeight), 175, 175)\n\t\tend\n",
+    "new": "\t\tfor _, label in { child(child(p.Cards[i], \"Lock\"), \"LockName\"), child(p.Cards[i], \"Name\") } do\n\t\t\t-- (2026-11-10) the card's full width on touch (every card has a name now; BURST RIFLE needs it for 14 pt)\n\t\t\tlocal01(label, R(0, 125 - nameHeight / 2, 175, nameHeight), 175, 175)\n\t\tend\n",
+    "note": "second pass: replaces the touch name loop added above"
+   }
+  ]
+ },
+ "after": {
+  "Screens.WeaponsScreenFinal": [
+   150318,
+   692775009
+  ],
+  "WeaponsMotion": [
+   37341,
+   1180045459
+  ],
+  "WeaponsFinalModel": [
+   23053,
+   3074411955
+  ],
+  "WeaponsFinalLayout": [
+   52554,
+   3647200382
+  ],
+  "Tests.Lobby.WeaponsFinalLayout.spec": [
+   22084,
+   1489193695
+  ],
+  "Tests.Lobby.WeaponsScreenFinal.spec": [
+   43143,
+   264110084
+  ]
+ }
+}

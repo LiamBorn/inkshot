@@ -1,0 +1,72 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController
+@@ -75,8 +75,12 @@
+ 		-- Menus (Chat 27B): the PLAY screen's RANKED column (Chat 22's panel; no dependencies).
+ 		"RankedController",
+ 		-- Wave H (Chat 30 / 34): the designer's screens.
+ 		"UiScreens",
++		-- (2026-11-12, audit client_ui_hud#60) _build uses these too (the crosshair's squid tilt; the Equip frame's
++		-- BeforeRespawnNow / BlocksJump / RespawnNow); neither depends back on this controller (no cycle)
++		"MovementController",
++		"EquipController",
+ 	},
+ }
+ 
+ type Self = typeof(UIController) & {
+@@ -134,8 +138,32 @@
+ end
+ 
+ function UIController:_build(playerGui: Instance)
+ 	local state = me(self)
++	-- (2026-11-12, audit client_ui_hud#16) the menus (the Settings panel) mount first, so a match HUD that fails to
++	-- build below cannot take them down with it; their results hooks ask the HUD once it exists, and a failing mount
++	-- only warns (the HUD still builds)
++	local menus = state._menus -- (mounted before the HUD)
++	if menus ~= nil then
++		local mounted, problem = pcall(function()
++			menus:Mount(playerGui, {
++				SetVisible = function(visible: boolean)
++					state:SetHudVisible(visible)
++				end,
++				IsResultsShowing = function(): boolean
++					local current = state._hud
++					return current ~= nil and current:IsResultsShowing()
++				end,
++				GetResultsButtons = function(): { GuiButton }
++					local current = state._hud
++					return if current ~= nil then current:GetResultsButtons() else {}
++				end,
++			})
++		end)
++		if not mounted then
++			warn("[UIController] the menus could not mount: " .. tostring(problem))
++		end
++	end
+ 	local hud = MatchHud.new({
+ 		UiScreens = UiScreens,
+ 		Net = Net.Client,
+ 		Input = InputController,
+@@ -207,22 +235,9 @@
+ 	end
+ 	if RunService:IsStudio() then
+ 		state:_createDevBridge()
+ 	end
+-	local menus = state._menus
+-	if menus ~= nil then
+-		menus:Mount(playerGui, {
+-			SetVisible = function(visible: boolean)
+-				state:SetHudVisible(visible)
+-			end,
+-			IsResultsShowing = function(): boolean
+-				return hud:IsResultsShowing()
+-			end,
+-			GetResultsButtons = function(): { GuiButton }
+-				return hud:GetResultsButtons()
+-			end,
+-		})
+-	end
++	-- (2026-11-12, audit client_ui_hud#16) the menus mount at the top of _build, before the match HUD
+ end
+ 
+ ------------------------------------------------------------------------------------------------
+ -- Public API

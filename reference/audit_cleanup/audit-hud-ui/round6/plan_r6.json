@@ -1,0 +1,56 @@
+{
+ "plan": [
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.MapVotingScreenV2",
+   "Base": 4244628179,
+   "After": 3356102630,
+   "Swaps": [
+    [
+     "local VoterField = require(script.Parent.Parent.Models.VoterField)\n",
+     "local VoterField = require(script.Parent.Parent.Models.VoterField)\nlocal Remotes = require(ReplicatedStorage.Shared.Networking.Remotes) -- (2026-11-14, #33) RequestMapVote's rate budget\n"
+    ],
+    [
+     "\t_refusedAt: number?,\n\t_field: VoterField.Field?,\n",
+     "\t_refusedAt: number?,\n\t_voteTokens: number?, -- (2026-11-14, audit client_ui_hud#33) the copy of the server's vote budget (VoteCooldown)\n\t_voteTokensAt: number?,\n\t_field: VoterField.Field?,\n"
+    ],
+    [
+     "MapVotingScreenV2.RuntimeAttribute = \"MapVoteRuntime\"\n",
+     "MapVotingScreenV2.RuntimeAttribute = \"MapVoteRuntime\"\n-- (2026-11-14, audit client_ui_hud#33; DECISIONS_OVERNIGHT Round 6) a client copy of the server's rate budget for\n-- RequestMapVote (Remotes: its RateLimit, Net's RateLimiter per player; a request over it is dropped WITHOUT an answer).\n-- true: a press that would change the vote with no request left in the budget does nothing (nothing sent, no sound, the\n-- cards stay as they are); false (default) = today: every change press sends, the server drops the ones over its budget\nMapVotingScreenV2.VoteCooldown = false\ndo\n\tlocal limit = ((Remotes :: any).RequestMapVote or {}).RateLimit\n\tMapVotingScreenV2.VoteBurst = if type(limit) == \"table\" and type(limit.Burst) == \"number\" then limit.Burst else 5\n\tMapVotingScreenV2.VotePerSecond = if type(limit) == \"table\" and type(limit.PerSecond) == \"number\" then limit.PerSecond else 2\nend\nMapVotingScreenV2.VoteMargin = 0.25 -- seconds of refill kept in hand for the trip (QuitModel.RateMargin's rule)\n"
+    ],
+    [
+     "function MapVotingScreenV2._pick(self: MapVotingScreenV2, card: Card): boolean\n",
+     "-- (2026-11-14, audit client_ui_hud#33) Spends one request of the copy of the server's RequestMapVote budget on the\n-- binder's clock (QuitModel.trySpend's rule: VoteMargin s of refill kept in hand); false: the server would drop it.\nlocal function spendVote(self: MapVotingScreenV2): boolean\n\tlocal burst, rate = MapVotingScreenV2.VoteBurst, MapVotingScreenV2.VotePerSecond\n\tlocal at = self._voteTokensAt\n\tlocal tokens = if at == nil then burst else math.min(burst, (self._voteTokens or burst) + math.max(0, self._t - at) * rate)\n\tif tokens + 1e-9 < 1 + MapVotingScreenV2.VoteMargin * rate then\n\t\treturn false\n\tend\n\tself._voteTokens = tokens - 1\n\tself._voteTokensAt = self._t\n\treturn true\nend\n\nfunction MapVotingScreenV2._pick(self: MapVotingScreenV2, card: Card): boolean\n"
+    ],
+    [
+     "\tself:_sound(UiFx.Sounds.Confirm)\n\tself._pending = option.Id\n",
+     "\t-- (2026-11-14, audit client_ui_hud#33) VoteCooldown: a change over the server's rate budget does nothing at all\n\tif MapVotingScreenV2.VoteCooldown == true and not spendVote(self) then\n\t\treturn false\n\tend\n\tself:_sound(UiFx.Sounds.Confirm)\n\tself._pending = option.Id\n"
+    ]
+   ]
+  },
+  {
+   "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Screens.SettingsFinal",
+   "Base": 558203659,
+   "After": 2682798292,
+   "Swaps": [
+    [
+     "local SettingsFinal = {}\n",
+     "local SettingsFinal = {}\n-- (2026-11-14, audit client_ui_hud#23; DECISIONS_OVERNIGHT Round 6) a device change (mouse <-> pad) lays the rows out again.\n-- true: only once the device has stayed changed for DeviceSettle s, so a flicker that ends on the same device rebuilds\n-- nothing (the layout key is the same) and a real switch rebuilds once; false (default) = today: at once, every change\nSettingsFinal.SettleDevice = false\nSettingsFinal.DeviceSettle = 0.5\n"
+    ],
+    [
+     "\ttable.insert(self._connections, app.DeviceChanged:Connect(function()\n\t\tself:_relayout(false)\n\tend))\n",
+     "\ttable.insert(self._connections, app.DeviceChanged:Connect(function()\n\t\t-- (2026-11-14, audit client_ui_hud#23) SettleDevice: the layout follows once the device has settled\n\t\tif SettingsFinal.SettleDevice == true then\n\t\t\tself._deviceSeq = (self._deviceSeq or 0) + 1\n\t\t\tlocal seq = self._deviceSeq\n\t\t\ttask.delay(SettingsFinal.DeviceSettle, function()\n\t\t\t\t-- the last change only, and not after Destroy (it clears the connections)\n\t\t\t\tif self._deviceSeq == seq and #self._connections > 0 then\n\t\t\t\t\tself:_relayout(false)\n\t\t\t\tend\n\t\t\tend)\n\t\t\treturn\n\t\tend\n\t\tself:_relayout(false)\n\tend))\n"
+    ]
+   ]
+  }
+ ],
+ "specs": {
+  "VoteCooldown.spec": {
+   "Sum": 11433934,
+   "Bytes": 5702
+  },
+  "DeviceSettle.spec": {
+   "Sum": 2833726206,
+   "Bytes": 5262
+  }
+ }
+}

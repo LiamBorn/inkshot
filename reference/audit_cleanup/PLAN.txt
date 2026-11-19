@@ -1,0 +1,807 @@
+
+InkShot Code Audit
+
+# InkShot Code Audit
+
+What needs fixing and how, how to stop it coming back, what needs a decision and what can be removed. Read-only inspection of the whole place plus two playtests in Studio, 12 November 2026.
+
+ VerdictWhat to do nextPlaytestsFix firstDecideRemoveKeepModular, fast, testedTeam rulesAll 379 findingsLibrariesWeaponsTarget line-upLimits
+
+No critical problem was found. The game is server-authoritative and carefully validated: no remote lets a player give themselves items or currency. In two playtests it booted, saved, opened a crate and ran two full matches with no script error on the server or the client.
+
+There are ten High findings to fix, most of them small code changes, and a list of decisions to make before launch. About half of the place's instances are old drafts and rollback copies that can be removed after a backup.
+
+1,044live scripts read, all of them
+
+2playtests, 3 matches joined
+
+0Critical findings, 0 script errors in play
+
+10High findings to fix first
+
+379findings in total, all listed below
+
+55%of instances look removable
+
+Nothing in the place was changed, fixed or removed. One test crate was opened on the Studio-only save; live player data is never touched from Studio.
+
+## What to do next
+
+Recommendation: do not rebuild the game on other people's libraries. The team's own networking, start-up code and tests are solid and already proven by 678 specs; replacing them would cost weeks and add risk for little gain. Bring in a ready-made library only where the audit found a real weakness: clean-up now, and player data as a decision before launch. For global matchmaking, the limits that matter are Roblox's service budgets, not libraries.
+
+### Order of work
+
+- Stop the data-loss paths. Fixes 1 and 2 (items deleted on load, reset wipes gems) and the two data edge cases (taking a live lock, a failed load that leaves the player unsaved).
+
+- Fix the match-flow bugs. Fixes 4, 5 and 10 (left out of a match, stuck after a failed return, test arena in the vote).
+
+- Clean the place. Remove the "safe after a backup" groups. Studio and server start get faster and every later step is easier.
+
+- Add one clean-up library and fix the leaks (fix 8), then use it for every screen from now on.
+
+- Measure, then fix speed. Run the real client and a phone with the MicroProfiler, then do fixes 6 and 7.
+
+- Settle the launch decisions. Crate odds, admin tools, shop products, shooting timing.
+
+- Get ready for scale (the list below), then a load test with many servers before opening the game.
+
+### Libraries: adopt, keep or decide
+
+ | Job | Advice | Why | Cost
+
+ | Clean-up | Adopt Trove or Janitor | Small, widely used, and it removes the whole class of leak found in the HUD, party and wipe code. Our Library lists Janitor as the default and Trove as the alternative. | Low. Add one module, then convert screens one at a time.
+
+ | Player data | Decide before launch ProfileStore, or keep the custom code | The custom data code is careful, but both worst findings are in it, and nobody outside the team maintains it. ProfileStore is our Library's default and is used by many large games. The game has no live players yet, so switching now needs no data migration; after launch it does. | Medium. About 5,600 lines of data code change. If you keep the custom code instead, fix the four data items in step 1 and add the tests named there.
+
+ | Networking | Keep the custom Net layer | All 76 remotes are typed, validated and rate-limited already. Compiled libraries such as Blink send fewer bytes but need a build step outside Studio. | None now. Revisit only if measured bandwidth becomes a problem.
+
+ | Start-up and structure | Keep the custom Loader | It works and everything is built on it. Fix the half-alive server after a failed start (Shared finding 9). | One small fix.
+
+ | Tests | Keep the custom runner | 678 specs already run on it. Run them before every publish. | None.
+
+ | Admin commands | Keep, add roles | 60 commands exist. They need permissions per command and a saved log, not a new library. | Low.
+
+This is a recommendation from the code as read. The data choice in particular is a judgement call for the team: both paths work if the four data items are fixed.
+
+### Which library exactly
+
+The current best pick for each job, from our Library's package notes (checked 3 November 2026). Look up the newest version on the day you install; these move.
+
+ | Job | Best pick | Version noted | Why this one | Do not use
+
+ | Clean-up | Janitor (howmanysmall), or Trove (sleitnick) if you prefer its style | Janitor 1.18.3, Trove 1.8.0 | Tracks connections, instances, tweens and threads and releases them together. Janitor adds named keys. Pick one and use it everywhere. | Maid: older, superseded by these two.
+
+ | Player data | ProfileStore (loleris, MAD STUDIO) | Official file on GitHub; last change July 2025, no numbered releases | Session locking, autosave and reconcile that only fills missing fields, proven in large games. Be aware it changes rarely; that is stability, but check the repo before adopting. | ProfileService (replaced by ProfileStore) and DataStore2 (no session locking, last release 2021).
+
+ | Player data, if you need trades between players later | Lyra (Paradoxum Games) | 0.6.0 | Atomic trades across two players and automatic splitting of very large saves. | Not for launch: its own notes say it is still early.
+
+ | Signals, if the team's own is slow | LemonSignal | 2.0.0, July 2026 | Fast, familiar API. Only needed if profiling shows signal cost. | –
+
+ | Networking, only if bandwidth becomes a problem | Blink (1Axen) | 0.18.9, September 2026 | Smallest packets with validation built in. Needs a build step outside Studio, which is why the advice is to keep the current layer for now. | Red: no changes since early 2024. Stay off Blink's 1.0 preview until it is final.
+
+ | Retries and async chains | Promise (evaera) | 4.0.0 | Stable for years. Optional: useful for teleport and data retries. | –
+
+Before adding any of them: read the licence, pin the exact version, keep a copy of the original download beside the game's copy, and compare the two before every update (our Library has a lesson on exactly this).
+
+### Getting ready for global matchmaking
+
+The numbers are from our Library's notes on Roblox limits, checked 3 November 2026; confirm them against Roblox's current docs before relying on them.
+
+ | Area | What limits you at scale | What to do
+
+ | Ranked | Ranked data lives in one server's memory today. | Save it in the player profile before ranked opens (fix 3).
+
+ | Matchmaking queues | MemoryStore allows about 1,000 + 120 per online player request units a minute for the whole game, and about 30,000 a minute for any single queue or sorted map. | Use one queue per mode and skill band, not one big queue. Count the requests one search costs and multiply by the players you expect.
+
+ | Wasted requests | Every custom lobby Create and Close makes about 3 MemoryStore calls that nothing reads (Server match finding 8). | Use the local registry until cross-server lobbies exist, and limit Create per player.
+
+ | Saving | DataStore writes are capped for the whole game at about 300 + 20 per online player a minute. | Keep one save per player per autosave, no extra writes per action. Count writes per minute at your target player count.
+
+ | Match servers | The reserved-server access-code flow may be deprecated. | Check Roblox's docs and move to the current API in one teleport module.
+
+ | Update day | Old and new servers run side by side for a while after a publish. That is exactly when fix 1 deletes items. | Fix 1 first. Restart servers on publish and read Roblox's restart notice in code.
+
+ | Teleports | Teleports fail more under load. | Give every teleport a retry and a way back (fix 5), and record how often they fail.
+
+ | Regions | Players far apart get high ping in a shooter. | Decide whether to match by region first and widen after a wait. Test with players in two regions.
+
+ | Knowing what happens | The admin audit and security reports live in server memory. | Record queue time, match fill, teleport failures, kicks and save failures to analytics so problems show before players report them.
+
+ | Load test | Nothing has been tested beyond one player and bots. | Before opening: a private test with real players across several servers, watching the budgets above.
+
+## Playtests in Studio
+
+Two solo sessions on a desktop PC inside Studio: boot, lobby, loadout and inventory screens, one crate opened, then Team Deathmatch against seven bots on Tidewater Plaza. The second session played a full match through results and the map vote into a second match, with frame time, memory and instance counts recorded every 20 seconds.
+
+ | Checked | Result | What it means
+
+ | Pass Boot | Server started 40 services in 1.07 s and reached "Ready"; client started 40 controllers in 1.13 s. Same in both sessions. | The game starts cleanly.
+
+ | Pass Errors | 0 script errors and 0 warnings on the server, 0 script errors on the client, across both sessions. | Nothing throws in normal play.
+
+ | Pass Data | Profile loaded (schema 13, migrated from 12) and autosaved in about 0.7 s each time. | Load, migration and save work.
+
+ | Pass Menus | Lobby, Loadout, Inventory and Gamemodes opened and closed correctly. | Shop and Pass screens were not reached; see "not covered".
+
+ | Pass Crate opening | Opened one Koi Crate: a Rare duplicate, paid 2,500 coins, crate count went 80 to 79 and coins updated at once. | The server roll, the show and the refund all work.
+
+ | Pass Match flow | Queue found a match in 0.1 s, 7 bots filled it, loading took 7.2 s. The match ended, results showed, rewards were granted (+1,209 XP, +200 coins), a 10 s map vote ran and the next match started by itself. | The whole loop works on Studio's mock match server. Real teleports were not tested.
+
+ | Pass Ink and minimap | Both maps logged the fast image path ("EditableImage"); ink painted correctly on the ground and the minimap. | The "slow fallback" worry from the code is cleared for Studio.
+
+ | Pass Memory | Over five minutes of play the client's instance count stayed between 90,600 and 92,200 and script memory stayed between 950 and 990 MB. | No runaway growth in a short session. The absolute numbers include Studio itself; measure in the real client.
+
+ | Pass Server speed | With 7 bots the server step had a median of 5 ms and a worst of 26 ms. | Bots do not overload the server at this size.
+
+ | Pass Draft screens | At start the server parked 19,968 draft instances and removed 89 scripts; the client received no drafts. | Drafts are not sent to players.
+
+ | Confirmed Screen-wipe leak | "Droplet" objects grew from 97 to 193 in five minutes. 132 of them sat in the wipe layer: exactly 12 per wipe, never removed. | Fix 8 below is real and measurable.
+
+ | New Test arena in the map vote | The vote offered three choices; one was "SpecArena: Free For All", the grey-box arena built for the tests. | Fix 10 below. Seen in Studio; check a live server.
+
+ | Confirmed No odds on the crate pop-up | The inventory pop-up shows only x1, x5 and x10. No odds anywhere on the way to opening. | See "Crate odds" under Decide.
+
+ | Measured Frame rate | 28 to 46 frames per second during the match, 46 to 55 on the results screen, about 35 in the lobby (RTX 3060 desktop). | Inside Studio with other programs open, so the real client will be faster. Still low for a desktop; fits fixes 6 and 7.
+
+ | Measured UI size | 19,240 UI instances on the client at match start, 19,989 after five minutes. The match HUD alone is about 3,100. | A large UI tree makes every per-frame update dearer.
+
+ | Measured Start-up | 10 to 12 s from join to the lobby. Binding the 27 screens took 5.7 to 8.1 s; preloading about 750 UI images took 20 to 32 s in the background. | Long on a desktop; expect more on a phone.
+
+ | Check Images that fail to load | Image 106704634675254 failed in the lobby. It is the Remove button icon on the Party screen (18 uses). Asset 1736774 and four rbxassethash ids also failed while bot avatars loaded; they are not referenced by any instance or script in the place. | Replace or re-upload the Party icon. The others most likely come from avatars the bots wear; confirm in a live server's console.
+
+ | Cleared Play button on Gamemodes | In session 1 a simulated click did nothing. Session 2 showed the test tool needs a press and a release; buttons then respond. | Not a game bug.
+
+Not covered by the playtests: leaving a match mid-round (pressing and holding L did nothing during a round, and the HUD shows no leave control, so check this by hand), a failed return to the lobby, the Shop and Pass screens, Robux purchases (all product ids are 0), parties with real players, real teleports between servers, phones, touch and gamepad.
+
+## Fix first
+
+Ordered by how much a player would lose. Each card says what to change and how to keep the problem from returning. Line numbers are in the project notes under "Audit".
+
+1High
+### Owned items are silently deleted on load
+
+Server · DataService.ProfileSchema, the reconcile step
+
+On every load, any crate, consumable, passive or title id that the server's config does not know is dropped, and the cleaned profile is saved. A player who lands on an older server after an update, or after a rollback, loses the new items for good.
+
+#### How to fix
+
+- In reconcile, stop removing unknown ids. Keep them in the profile and simply do not show or use them.
+
+- Only fill in missing fields; never delete data the player owns.
+
+- If cleaning is ever needed, do it in a numbered migration, not on every load.
+
+#### How to prevent
+
+- Add a test: load a profile with an unknown id, save it, load again, and the id is still there.
+
+- When publishing, restart old servers ("Migrate to latest update") so old and new builds do not run side by side.
+
+- Rule: adding a new item id never needs a data change, and removing one always goes through a migration.
+
+2High
+### Admin data reset wipes gems
+
+Server · AdminService.Commands.resetdata
+
+The reset is meant to keep Robux purchases, but its keep list has no Gems, Crates or Consumables. Paid currency goes to zero while the receipt still says "already granted", so it can never be granted again.
+
+#### How to fix
+
+- Add Gems to the keep list. Decide whether crates and consumables bought with gems are kept too.
+
+- Before a reset, save a copy of the old profile (a backup key or a log entry).
+
+- Wrap the save in pcall and refuse to reset another admin.
+
+#### How to prevent
+
+- Mark paid fields in the profile schema, and build the keep list from that mark.
+
+- Add a test that fails when a paid field would be wiped by a reset.
+
+- Require a typed confirmation for reset, ban and shutdown.
+
+3High
+### Ranked progress is not saved
+
+Server · RankedService, RankedConfig.Storage.UseDataStores = false
+
+Rank, abandon lockouts and the ladder live in one server's memory while the ranked playlists can be queued. Changing server resets a rank and removes a lockout.
+
+#### How to fix
+
+- Short term: make the ranked playlists not queueable while the switch is off.
+
+- Proper fix: store the ranked record in the player profile through DataService, keeping the match-id check so a match counts once.
+
+#### How to prevent
+
+- On a live server, refuse to open a queue whose results cannot be saved, instead of only logging it.
+
+- Add "ranked storage on" to the launch checklist.
+
+Playtest: the server logged "ranked records use the in-memory sandbox; nothing persists".
+
+4High
+### Player left out of a match for good
+
+Server · MatchmakingService.MatchPlaceReceiver
+
+sentBack[userId] is set when a player is sent to the lobby and never cleared. A player who quits, searches again and lands in the same open match stays on the server but is never seated, gets no vote and cannot leave by button.
+
+#### How to fix
+
+- Clear sentBack and onTrip for the player in HandlePlayerRemoving.
+
+- Also clear them when the same player is placed into a match again.
+
+#### How to prevent
+
+- Rule: every table keyed by player has a matching clean-up when the player leaves.
+
+- Add a test: leave, re-queue, land in the same match, and be seated.
+
+5High
+### Stuck after a failed return to lobby
+
+Client · MatchTripController
+
+If the teleport back fails, the "Returning to lobby" screen hides after 25 seconds, but ReturnShown stays true. The Lobby button then sends nothing and the L key is swallowed. The player can only quit the game.
+
+#### How to fix
+
+- In the 25-second give-up branch set ReturnShown = false and LeaveAsked = nil.
+
+- Reset both again in nextMatch().
+
+- Show a "Try again" button instead of only hiding the screen.
+
+#### How to prevent
+
+- Every teleport gets a failure path with a retry and a message.
+
+- Add a test that fakes a failed teleport and checks the button works afterwards.
+
+Not reproduced in the playtest: a failed teleport cannot be forced in Studio without changing code.
+
+6High
+### The HUD does heavy work every frame
+
+Client · UIController.MatchHud and its binders (Roster, XPFeed, Announce, EnemyBars, CombatText, CrosshairRig)
+
+One render loop runs for the whole session, lobby included, and rebuilds text, looks up config with pcall(require), scans all players twice, casts a ray per visible combatant and rebuilds gradients, every frame, whether anything changed or not.
+
+#### How to fix
+
+- Only write to a label when its value changed (keep the last value and compare).
+
+- Look up config, key names and child instances once at bind time and keep them.
+
+- Update streaks and scores from events, not by scanning players each frame.
+
+- Run the enemy-bar raycasts 10 times a second, not every frame.
+
+- Pause the loop while the HUD is hidden.
+
+#### How to prevent
+
+- Rule: no new tables, closures or string building inside a per-frame function.
+
+- Before each release, look at the MicroProfiler on a phone during a fight; keep all client scripts near 2 ms.
+
+Playtest: 28 to 46 frames per second in a match on a desktop inside Studio, with about 3,100 instances in the match HUD.
+
+7High
+### The tactical map scans the whole map each frame
+
+Shared and client · Shared.Maps.MapQuery.getSpawnPad, called from MapController
+
+Finding the spawn pad walks every instance in the map (up to 2,500 parts), tests a tag on each and sorts the result, on every frame the map is open. The pad never moves.
+
+#### How to fix
+
+- In MapController, remember the pad per map and team; look it up again only when the map or team changes.
+
+- In MapQuery, cache each query per map and clear the cache when the map changes. Eight server callers benefit too.
+
+#### How to prevent
+
+- Rule: no GetDescendants inside anything that runs per frame, per shot or per hit.
+
+- Find tagged parts with CollectionService once, when the map loads.
+
+8High
+### UI objects leak on every wipe, invite card and failed avatar
+
+Client · UI.SplatWipe, PartyController.PartyScreen, LobbyController.LobbyWalk
+
+Each screen wipe leaves 12 droplet frames behind for the rest of the session. Party invite cards and their connections are kept after the card is destroyed. A lobby avatar that fails to build is rebuilt, with a warning, every frame for ever.
+
+#### How to fix
+
+- SplatWipe: keep one droplet spray per screen and reuse it (as InkSplatter already does), or destroy it when the wipe finishes.
+
+- PartyScreen: store each card's connection on the card and release both together; or pool the cards.
+
+- LobbyWalk: remember a failed avatar, retry after 2 seconds with a cap, and warn once.
+
+#### How to prevent
+
+- Give every screen one clean-up list that owns its instances, connections and tweens.
+
+- Add a test that plays 20 wipes and checks the instance count is unchanged.
+
+Playtest: 132 droplets in the wipe layer after 11 wipes, growing by exactly 12 each time.
+
+9High
+### The showroom camera can freeze for good
+
+Client · LobbyController.Showroom, Showroom.Range
+
+One error in a single frame sets stepFailed permanently, and that step is the only thing that moves the camera and checks for an emergency close. In the range, the wipe's callback can build the hall after the showroom was destroyed, and nothing tears it down.
+
+#### How to fix
+
+- When the step fails, call emergencyClose() instead of only setting a flag.
+
+- In the range's covered() callback, return early when the showroom is destroyed or not in the "Opening" phase.
+
+#### How to prevent
+
+- Rule: after anything that waits (a tween, a wipe, a request), check "am I still alive?" before building.
+
+- Anything that takes the camera must give it back on every exit path, including errors.
+
+10High if live
+### The tests' arena shows up in the map vote
+
+Server · ServerStorage.Maps.SpecArena, the vote in MatchmakingService
+
+After a match, the vote offered "SpecArena: Free For All". SpecArena is the grey-box arena the test runner builds; a past run left it in the saved place, and the vote picks it up as if it were a map.
+
+#### How to fix
+
+- Remove SpecArena from ServerStorage.Maps in the saved place.
+
+- Build the vote only from the maps listed in the rotation and queue configs, never from whatever is in the folder.
+
+- Check on a live server whether it appears there; this was seen in Studio.
+
+#### How to prevent
+
+- Make the test runner remove its arena even when a run is interrupted.
+
+- Mark test maps (IsTestMap) and filter them out of every player-facing list on live servers.
+
+Found in playtest 2.
+
+## Decide before launch
+
+Here the code is deliberate, but the risk grows once real players and Robux are involved.
+
+ | Topic | What the code does now | What to do | How to prevent
+
+ | Medium Crate odds | Crates are bought with gems, and gems are sold for Robux. Odds are shown per rarity only, not per skin, and not on the inventory pop-up. The policy check runs on buying, not on opening. | Compute the chance of every skin from one table. Show it behind an "Odds" button on the shop confirm and on the inventory pop-up. Run the policy check on opening too. | One odds table used by the roll and the display. A test that the shown odds add up to 100 and match the roll.
+
+ | Medium Admin tools on live servers | Crate rigging and crate grants work outside Studio. Powers stay on into ranked rounds and on non-admins after the last admin leaves. One role can do everything. The audit log is lost when the server closes. | Make craterig and test grants Studio-only. Clear all powers when a ranked match starts and when the last admin leaves. Save the audit log to a data store. | Give each command a capability and each admin a role. Cap coins and levels per call and per day.
+
+ | Medium Shooting timing | A shot may claim a time 0.25 s in the future, which skips the roller wind-up and shortens charges, switches and cooldowns. After a second without firing, a second of shots is accepted at once. | In WeaponService, use the smaller of the claimed time and the server's time. Lower the burst allowance. | Rule: the client's clock may make things later, never earlier. Add tests that send a future time.
+
+ | Medium Rules readable by clients | The anti-cheat scoring policy and the server's tolerances sit in configs every client receives. A player mashing a rate-limited button can be kicked on that alone. | Move server-only numbers into a config under ServerScriptService. Require two kinds of evidence before a kick. | Rule: Shared holds only what the client needs to run. Review anything added to SecurityConfig.
+
+ | Medium Data edge cases | A healthy session lock is taken after 30 s, which can lose the last 60 to 90 s on a slow teleport. A profile whose load throws leaves the player in the server unsaved. There is no saved purchase log. | Wait or kick with a clear message instead of taking a live lock. Kick on a failed load. Keep a short purchase log in the profile. | Rule: a player is never in the server without a loaded profile. Test the slow-save case.
+
+ | Medium Crate opening on a slow server | After 10 s the client says "Try again" while the first open still goes through, so a second press spends twice. | Say "Still waiting" and keep the request pending until the next data sync. | Give each request an id so the server ignores a repeat.
+
+ | Medium Friend avatars on bots | A bot wearing a friend's avatar carries that friend's real user id to every client. | Do not send the id; mark the look as "Random". | Rule: never replicate data about people who are not in the server.
+
+ | Medium Shop is not ready to sell | The featured item is "TEST BUNDLE", every product id is 0, and the discount badge is computed from fixed numbers. | Create the products, fill in the ids, replace the test bundle, compute the badge from the live price. | A launch check that fails while any product id is 0 or any name contains "test".
+
+ | Medium Reserved servers | Matchmaking uses the access-code flow, which our notes mark as deprecated since October 2026. | Check Roblox's current docs and plan the move if confirmed. | Keep teleport code in one module so it can be swapped in one place.
+
+ | Medium Reduce Motion | Roblox's Reduce Motion setting is ignored game-wide by choice. | Honour it at least for full-screen wipes and flashing titles. | Route every big animation through one helper that checks the setting.
+
+ | Medium Broken Party icon | The Remove button on the Party screen uses an image that fails to load (18 uses). | Upload the icon again and replace the id. | Run with the console open before each release and clear every failed asset.
+
+## Can be removed
+
+Together these are about 21,800 instances and 138,000 script lines. Players would notice almost nothing; the gain is a smaller place, a faster Studio and faster server start.
+
+### How to remove safely
+
+- Save the place as a named version first (File, Save to Roblox; note the version in Version History).
+
+- For each group: right-click it, Save to File, and keep the .rbxm outside the place.
+
+- Delete one group, run the test suite, start a playtest and play one match.
+
+- Only then do the next group. If something breaks, put the file back.
+
+### Safe after a backup
+
+Nothing live refers to these.
+
+ | What | Where | Size | Note
+
+ | Safe Party UI rollbacks | ServerStorage.PartyUI_Rollback, PartyUI_Rollback_R2 | 78 scripts, 54,563 lines | Copies from before the Party UI build, 8 Nov.
+
+ | Safe Weapon Inspect rollbacks | WeaponInspect_Rollback and _Hud, _Settings, _Third | 43 scripts, 40,116 lines | 10 to 11 Nov.
+
+ | Safe Update List, FPS polish, TPS polish, Avatar R6 rollbacks | UpdateList_Rollback, FpsPolish_Rollback, TpsPolish_Rollback, AvatarR6_Rollback | 37 scripts, about 40,000 lines | Remove each only once you trust the build it protects.
+
+ | Safe Test arena left behind | ServerStorage.Maps.SpecArena | 114 instances | Rebuilt by the test runner when needed. Removing it also fixes item 10.
+
+ | Safe Temporary spec files | ServerStorage.DsSpecsCheck | 3 scripts, 2,785 lines | Own note says temporary; the same tests exist in Tests.
+
+ | Safe Old VFX pack | WorkspaceVfxPack_Moved_2026-10-12 | 943 instances | Own note: unused, no script refers to it.
+
+ | Safe Logo backup, import staging, empty folders | LogoBackup_2026_11_06, ShopImportStage, ImportStage, Loaded, InvStage, __ReclassTemp | about 125 instances | Not named by any script.
+
+ | Safe 37 stray sounds | SoundService, all named Sound | 37 instances | 37 copies of one ping. No script uses them and none played in the playtests.
+
+ | Safe Leftover dev items | ServerStorage.DevTools: temp module, six text values, BaseFieldBackups, 166 old log attributes | about 40 instances, 212 KB of text | From finished builds; nothing reads them.
+
+### Probably unused, check first
+
+ | What | Where | Size | Check before removing
+
+ | Check Parked screen designs | StarterGui.UI.Drafts | 20,159 instances, half the place | Never shown in game and not sent to players (confirmed in the playtests). Decide which old designs you still want as a fallback; some tests name them.
+
+ | Check Old screen code | EquipViewV1 to V4, InventoryScreenV1, V2, Min, MapVotingScreenV1, Top5PlayersScreenV1 | about 13,000 lines, sent to every player | Only runs if an old design is put back. Goes with its draft.
+
+ | Check Scaler scripts inside UI templates | StarterGui.UI, 96 Scaler scripts | about 13,700 lines | The server deletes them at boot, so they never run. Check whether the UI export re-adds them.
+
+ | Check Loose models in the world | Workspace.Weapons, Crates, PBR Textured Guns, KoiCrate | 52 instances | PBR Textured Guns holds the six new-style models: keep them, but move them out of Workspace when they are wired in. No script uses any of these yet, and the playtest confirmed they are sent to every player.
+
+ | Check Old loading screen | ReplicatedFirst.LoadingGui | 92 instances | Version 2 is the one used. Remove if the fallback is no longer wanted.
+
+ | Check Animation save | ServerStorage.RBX_ANIMSAVES | 3,123 instances | May be the only source of the squid animation. Publish or export it first.
+
+ | Check Retired weapons | WeaponConfig: Gyre Splatling, Swell Roller, Tidebucket Slosher, plus the unused Dualies archetype | 4 archetype modules | Marked retired and not offered. Bots or modes may still name them.
+
+ | Check Tests that point at missing things | 20 specs in ServerStorage.Tests | 26 broken paths | They skip or fail. Fix or drop them with their drafts.
+
+## Keep
+
+These look old or test-like but are used.
+
+ | What | Where | Used by
+
+ | Keep Test suite | ServerStorage.Tests (719 scripts, 253,110 lines) | The test runner, in Studio only. Never runs on a live server.
+
+ | Keep TestingMap | ServerStorage.Maps.TestingMap | It is in the live map rotation and is the only Free For All map.
+
+ | Keep Dev tools | ServerStorage.DevTools (the rest) | Loaded by the server start script, only inside Studio.
+
+ | Keep Admin dashboard template | ServerStorage.AdminUi | Cloned for admins only.
+
+ | Keep Weapon models and skins | ReplicatedStorage.WeaponModels (7), WeaponSkins (50) | Weapons, HUD, shop, showroom, crates.
+
+ | Keep Duel and Team Deathmatch modes | Server.Modes | Registered automatically, though no other script names them.
+
+## Modular, fast, tested
+
+The standard the whole game should meet from here on: anything that repeats is written once and reused, no work that is not needed, and a test for everything that can break. Long files are fine. The aim is not to chop code into many small pieces spread across the game; it is to stop writing the same thing twice.
+
+### How modular the game is today
+
+ | Measure | Today | Reading
+
+ | Good Layout | 954 live scripts in a clear split: server Services, client Controllers, Shared. Every one starts with --!strict. | The skeleton is modular. Keep it.
+
+ | Good Small modules | 540 scripts are under 300 lines and 287 are between 300 and 999. | Most code is in sensible pieces.
+
+ | Fine Long files | 114 scripts are 1,000 to 2,999 lines and 13 are over 3,000, mostly UI screens (InventoryScreenPages 6,327, ShopPage 6,046, PassController.Missions 4,557). | Length alone is not a problem and nothing needs splitting for its size. Only the repeated parts inside them, listed in the rows below, should move into shared modules.
+
+ | Fix Clean-up written by hand | Each screen and controller tracks its own connections, tweens and instances in its own way. | The source of the leaks in fix 8. One shared clean-up module removes it.
+
+ | Fix Copied code | About 375 lines of SplattedScreenV2 are copied from V1 (a fix already missed one copy once). The map code has the same helper two or three times. View-gun feel code exists in two files. MapPaint re-implements the paint rules of SurfaceMapping with differences. | A fix in one copy is missed in the other.
+
+ | Fix Copied numbers | Server rate limits and size limits are typed by hand into client code. Ability lock time, passive limit, level rules and map names are hard-coded beside the configs that own them. Three constant lists exist twice on the server. | When the real value changes, the copy silently goes wrong.
+
+ | Fix Versions side by side | Equip screen V1 to V5, Inventory V1, V2 and Final, HUD and lobby variants, two loading screens, picked at run time by a text attribute with a silent fallback. | About 13,000 lines of old screen code ship to every player. A broken new screen can hide behind the fallback.
+
+ | Fix Logic inside configs | BalanceConfig.Apply rewrites the numbers of eight other configs while they load. | The numbers typed in WeaponConfig are not the numbers the game runs.
+
+### Make it modular
+
+- One shared module per job, used everywhere. Start with these, because the audit found each job done by hand many times: clean-up (Janitor or Trove), screen binding and lifecycle (open, close, destroy), "pending request with timeout", number and text formatting, and cached map queries.
+
+- One owner for every number. Limits, cooldowns, prices and names live in one config; the client reads them from there or receives them from the server. No typed copies.
+
+- Share what repeats, and only that. When the same code appears in a second place, move it into one module and call it from both. Do not split a file just because it is long, and do not scatter one feature over many tiny files.
+
+- One live version per screen. When a new version ships and is accepted, delete the old binder and its draft. Rollbacks come from Version History or a saved file, not from code kept in the game.
+
+- Configs hold data only. Apply balance in one explicit step at start-up and fail loudly if it cannot run.
+
+- Shared never reaches into server or client code, and server-only numbers never sit in Shared.
+
+### Make it fast
+
+- Budget: all client scripts together about 2 ms a frame on a mid-range phone; the server step under 5 ms with a full match.
+
+- Per-frame code does no searching and makes no garbage: no GetDescendants, GetChildren or FindFirstChild by name, no new tables or strings, no config lookups. Find things once and keep them.
+
+- Update only on change. UI is written when a value changes, from an event, not every frame.
+
+- Hidden things cost nothing. A closed screen or the lobby HUD during a match runs no loop.
+
+- Measure before and after. Use the MicroProfiler on a phone for every speed fix, and write the two numbers in the change note. Nothing in this audit was measured on a phone yet.
+
+- Ship less. Remove the drafts, old binders and loose world models so players and servers load less.
+
+### Make it tested
+
+- The suite must be green before every publish. 678 specs exist; 20 of them point at things that no longer exist and should be fixed or removed so a failure means something.
+
+- Every bug fix comes with a test that fails without the fix. The ten fixes above each name the test to add.
+
+- Test the rules, not the pixels. Data, matchmaking, weapons, crates and purchases get tests on their models. Screens get a short hand check.
+
+- Play one full loop by hand before publishing: lobby, queue, match, results, vote, back to lobby, with the console open and zero errors or failed assets.
+
+- Test where players are: the real client, a phone with touch, a gamepad, and two players in a party. None of that has been done yet.
+
+- Before launch, a load test with real players across several servers.
+
+### Definition of done for any change
+
+- It uses the shared modules instead of a new copy of something that exists.
+
+- It adds no second copy of code or of a number that already exists somewhere.
+
+- Everything it creates is released when its screen or player goes away.
+
+- The server checks everything the client sends, with a rate limit.
+
+- It has a test, the whole suite is green, and one loop was played with a clean console.
+
+- Old code it replaces is deleted in the same change.
+
+## Team rules to keep it clean
+
+These would have caught most of the findings above.
+
+- Player data is never deleted on load. Loading only fills missing fields; removal goes through a numbered migration with a test.
+
+- Every per-player table has a clean-up in the player-leaving handler, written in the same change that adds the table.
+
+- Nothing allocates per frame. No new tables, closures, strings or whole-map scans inside render or heartbeat loops; update UI only when a value changes.
+
+- Every screen owns its clean-up. Instances, connections and tweens made by a screen are released when it closes.
+
+- The client's clock can only make things later. The server clamps any time the client sends.
+
+- Server-only numbers stay on the server. Shared configs hold only what the client needs.
+
+- Test tools are Studio-only. Admin test commands, test maps and test bundles are refused or hidden on live servers.
+
+- Rollbacks live outside the place. Keep them as files or rely on Version History, and delete a rollback folder when its build is accepted.
+
+- Before each release: run the tests, play one match with the console open and clear every error and failed asset, and check the launch list (product ids, ranked storage, no "test" names).
+
+### What is already solid
+
+- The client never sends hits, damage, paint, team picks or flag pickups; the server decides.
+
+- No remote lets a client give itself items, coins, gems, XP or levels.
+
+- All 76 remotes go through one layer that checks the shape of each request, rejects bad numbers and rate-limits it.
+
+- Purchases are safe against double grants and are confirmed only after a save. Saves are session-locked.
+
+- Queue joins, party actions and invites are checked against server state.
+
+- Crate results are rolled on the server from the same table the shop shows.
+
+## Every finding
+
+All 379 findings from the seven code areas, minor ones included: 17 High, 170 Medium, 192 Low. Each one names the script and line, what is wrong, why it matters, the fix, and the page of our Library it was checked against. Severity is as the area audit first wrote it; where a later check or the playtest changed the picture, a status says so.
+
+ Severity
+ AllHighMediumLow
+ Area
+ All areas
+ Search script or text
+
+Loading the findings…
+
+## Libraries and packages
+
+The game uses no third-party library or package. A scan of the place found no Packages folder, no package links and no vendored modules. Everything is the team's own code.
+
+ | Job | What InkShot uses | Common library it replaces | Note
+
+ | Start-up and structure | Shared.Core.Loader: 40 server services and 40 client controllers with init then start | Knit and similar frameworks | Works; a failed start leaves the server half alive (Shared finding 9).
+
+ | Networking | Shared.Networking.Net with request schemas and rate limits for all 76 remotes | ByteNet, Zap, BridgeNet | Solid: every remote is typed, validated and limited.
+
+ | Player data | DataService.ProfileManager and ProfileSchema: own session lock with a fencing token, schema version 13, migrations | ProfileStore | Careful work, but it carries the two data risks in fixes 1 and "Data edge cases". Our Library's rule is ProfileStore; staying custom is a choice to make on purpose.
+
+ | Clean-up | Hand-written per module | Trove, Janitor | This is where the leaks in fix 8 come from. One shared clean-up helper would prevent them.
+
+ | Tests | DevTools.TestRunner and TestKit with 678 specs | Jest Lua, TestEZ | Runs in Studio only.
+
+ | UI | Designer templates in StarterGui.UI, bound by code at run time (UiScreens) | Fusion, React Lua | 27 screens bind in 6 to 8 s at start.
+
+### Roblox services the game depends on
+
+- DataStoreService for profiles; Studio uses its own store, so live data is never touched from Studio.
+
+- MemoryStoreService for matchmaking, queues and reconnect records.
+
+- TeleportService with reserved servers for match servers.
+
+- MarketplaceService (one ProcessReceipt), PolicyService for crate purchases, TextService for admin broadcasts.
+
+- EditableImage for ink and the minimap; confirmed in use in the playtests.
+
+### The knowledge Library
+
+Every finding was checked against the team's Library in Nighty Vault (Roblox rules, lessons and docs), and each row in "Every finding" names the page it rests on. Where the game's code and the Library disagree on purpose, both sides are written down in the area pages.
+
+## Weapons
+
+Read from the live config after balance is applied. A player carries a Primary, a Secondary and a Utility, plus one Special. New players start with Ink AK, Ink Pistol, Ink Grenade and Tidal Slam.
+
+ | Slot | Weapon | Type | Damage | Fire rate | Range | Magazine / reload | Unlock | Charges | Skins
+
+ | Primary | Ink AK | Automatic | 34 | 600 / min | 64 | 30 / 1.6 s | Level 1 | Tidal Slam | 13
+
+ | Primary | Ink Burst Rifle | 3-round burst | 36 | burst every 0.30 s | 77 | 24 / 1.8 s | Level 3 | Tidal Slam | 7
+
+ | Primary | Ink Shotgun | Pump, 8 pellets | 21 x 8 | 133 / min | 36, weaker past 13 | 6 / 2.2 s | Level 4 | Ink Tempest | 8
+
+ | Primary | Ink Sniper | Charged shot | 120 | 0.35 s between shots | 138 | 5 / 2.4 s | Level 7 | Ink Tempest | 8
+
+ | Secondary | Ink Pistol | Semi-automatic | 35 | 400 / min | 59 | 12 / 1.1 s | Level 1 | Ink Tempest | 10
+
+ | Utility | Ink RPG | Rocket | 140 | 8 s cooldown | 98 | 1 / 2.0 s | Level 8 | Ink Tempest | 4
+
+ | Utility | Ink Grenade | Thrown bomb, 0.95 s fuse | blast | costs 50 ink | thrown | from the ink tank | Level 1 | – | 0
+
+ | Other | Name | Details
+
+ | Melee | Melee hit | 70 damage, range 2.6, 0.9 s cooldown, 0.25 s wind-up. Always available, not a slot.
+
+ | Special | Tidal Slam | Jump and slam. Charges at 180 points, 20 s cooldown.
+
+ | Special | Ink Tempest | Thrown canister that makes an ink storm. Charges at 180 points, 16 s cooldown.
+
+ | Special | Rain Cloud | Shown on the HUD as "SOON". Not in the config yet.
+
+ | Retired | Gyre Splatling, Swell Roller, Tidebucket Slosher | Still in the config, marked retired, not offered to players. The Dualies type exists in code with no weapon.
+
+ | Models without a weapon | SMG, Minigun | Built in Blender in the new style; no weapon entry in the code yet.
+
+ | Weapons without a new-style model | Ink AK, Ink Burst Rifle, Ink Grenade | The pistol, shotgun, sniper and launcher (Ink RPG) have new models in Studio.
+
+## Target weapons and abilities
+
+The line-up the game is aiming for. This is a plan, not part of the fixes above. The finished new-style models are in Studio under Workspace › PBR Textured Guns › Weapons. A weapon whose model is not built yet uses a placeholder block, so it can be coded and tested now.
+
+### Primary
+
+ | Weapon | Role | In the game today | New-style model
+
+ | Assault Rifle (AK) | Balanced, medium range | Yes, as Ink AK | Placeholder block until built
+
+ | SMG | Fast fire rate, close range | No weapon entry yet | Ready Weapons.SMG
+
+ | Shotgun | Huge close-range damage | Yes, as Ink Shotgun | Ready Weapons.Shotgun
+
+ | Sniper | Long-range precision | Yes, as Ink Sniper | Ready Weapons.Sniper
+
+ | Minigun | High ammo, heavy firepower, slower movement | No weapon entry yet | Ready Weapons.Minigun
+
+### Secondary
+
+ | Weapon | Role | In the game today | New-style model
+
+ | Pistol | Fast, reliable backup | Yes, as Ink Pistol | Ready Weapons.Pistol
+
+ | Revolver | Slower, powerful, accurate shots | No | Placeholder block until built
+
+ | Shorty | Mini shotgun with very short range | No | Placeholder block until built
+
+### Utility
+
+ | Weapon | What it does | In the game today | New-style model
+
+ | Rocket Launcher | Fires one powerful explosive rocket. Long cooldown or very limited ammo. | Yes, as Ink RPG (1 round, 8 s cooldown) | Ready Weapons.Launcher
+
+ | Grenade Launcher | Fires bouncing grenades. Smaller explosions than rockets but better for hitting enemies behind cover. | No | Placeholder block until built
+
+ | Grenade | Standard throwable explosive, useful for clearing areas. | Yes, as Ink Grenade | Placeholder block until built
+
+ | Sticky Bomb | Sticks to surfaces and can be detonated remotely. Great for creative plays. | No | Placeholder block until built
+
+### Abilities
+
+ | Ability | Effect | Type | In the game today
+
+ | Dash | Quick burst in your movement direction | Movement | No
+
+ | Updraft | Launch yourself upward | Movement | No
+
+ | Grapple | Grappling hook to reach positions | Movement | No
+
+ | Speed Boost | Temporarily faster movement | Movement | No
+
+ | Healing Splash | Restore some health | Support | No
+
+ | Energy Shield | Briefly blocks incoming damage | Defense | No
+
+ | Instant Reload | Instantly reload your current gun | Combat | No
+
+ | Scanner Pulse | Briefly reveals nearby enemies | Tactical | No
+
+### Placeholder rule for models that are not built
+
+Do not wait for art. Every weapon in the list gets a working entry now; the look is swapped in later without touching code.
+
+- Make a plain block (one Part) named after the weapon, about the right length: 2 studs for a pistol-size weapon, 2.5 to 3.5 for a rifle or launcher. Give it a flat colour so nobody mistakes it for final art.
+
+- Give it the same points as a real model: the pivot on the grip, the muzzle toward the front, and attachments named Grip and Muzzle (plus SupportGrip and SightLine where used).
+
+- Register it like any weapon: a config entry with slot, damage, fire rate and so on, and the model stored with the other weapon models. Code looks the model up by weapon id from one place, never by a path typed in a script.
+
+- Swap later: when the real model is ready, replace the block under the same name with the same points. No script changes.
+
+Abilities follow the same idea: build the rule and the cooldown first with a simple effect, and add the final effect later.
+
+### The new models in Studio
+
+Read from the place on 12 November: six models in Workspace › PBR Textured Guns › Weapons, each one MeshPart with its textures applied. The pistol is the modeler's mesh, set to game size and re-textured with the same recipe as the others.
+
+ | Model | Size in Studio (width x height x length, studs) | For
+
+ | Pistol | 0.76 x 2.11 x 3.31 | Pistol
+
+ | SMG | 0.68 x 2.57 x 4.53 | SMG (no weapon entry yet)
+
+ | Shotgun | 0.60 x 1.48 x 4.35 | Shotgun
+
+ | Sniper | 0.68 x 2.04 x 5.92 | Sniper
+
+ | Launcher | 1.36 x 3.07 x 5.73 | Rocket Launcher
+
+ | Minigun | 1.92 x 2.48 x 6.29 | Minigun (no weapon entry yet)
+
+- They are not wired in yet. No script uses this folder; the game still takes its weapons from ReplicatedStorage.WeaponModels.
+
+- Move them out of Workspace when wiring them in. In Workspace they sit in the world during matches and are sent to every player.
+
+- One scale for all six. Every model is about 1.74 times the size it was built at (the SMG was built 2.60 studs long and is 4.53 here; the pistol was built 1.90 and is 3.31). Confirm that size against the current weapons when wiring them in.
+
+- Each MeshPart is named default and has no Grip or Muzzle attachments yet; add them when wiring in.
+
+### What this changes from today
+
+- To add as weapons: SMG and Minigun (models are built), Revolver, Shorty, Grenade Launcher and Sticky Bomb (no model yet).
+
+- To add as abilities: all eight. None exists in the code today.
+
+- In the game but not in the target list: Ink Burst Rifle, the melee hit, and the specials Tidal Slam and Ink Tempest (plus Rain Cloud, shown as "SOON"). The team needs to decide whether each stays, changes or is retired.
+
+- On placeholder blocks until a model is built: Assault Rifle, Revolver, Shorty, Grenade Launcher, Grenade, Sticky Bomb.
+
+## Limits of this audit
+
+- The playtests were solo, in Studio, on one desktop PC. No real client, no phone, touch or gamepad, no profiler.
+
+- Not tested in play: leaving mid-match, a failed return to the lobby, Shop and Pass screens, Robux purchases, parties with real players, real teleports between servers.
+
+- The 719 test scripts were counted and classified, not reviewed or run.
+
+- Roblox's live documentation was not checked; the "deprecated" note on reserved servers comes from our own notes.
+
+- A strict whole-game search for modules nothing requires was stopped because it dropped the Studio connection. Unused modules are listed per area instead.
+
+- "Every finding" lists all 379 rows the audits wrote. The Fix first and Decide sections are the short list; anything not there is still in the full list.
+
+Full details, one page per area with line numbers, are in the InkShot project notes under "Audit".
+

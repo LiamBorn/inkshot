@@ -1,0 +1,50 @@
+--- before/spec_Hud.HudScreens.lua	2026-10-11 20:44:41
++++ after/spec_Hud.HudScreens.lua	2026-10-11 21:07:41
+@@ -330,7 +330,8 @@
+ 		-- template's Lobby row (a copy of the Settings row) sits in the Emote row's slot, 14 px above Settings (1080 p:
+ 		-- Lobby 442-488, Settings 502-548), its key cap in the K column, clear of a full kill feed. It shows on keyboards
+ 		-- only ("Lobby [L]": no free pad button; touch has no key hints), not under the open map; :SetLobby writes its
+-		-- label (Text + Shadow) and colour (Armed yellow, Refused red); its Hit button covers the row for clicks.
++		-- label (Text + Shadow) and colour (Busy white, Refused red); its Hit button covers the row for clicks.
++		-- (2026-10-11, user request: "should be instant once u pressed") one press leaves: no "Leave?" (Armed) any more.
+ 		t.it("(2026-10-11) shows Lobby [L] right above Settings on keyboards and writes the row's state", function()
+ 			local host = Instance.new("Folder")
+ 			local gui = copy("GameplayHUDScreen", host)
+@@ -377,11 +378,11 @@
+ 			local text = (row :: any).Label.Text :: TextLabel
+ 			local shadow = (row :: any).Label.Shadow :: TextLabel
+ 			t.expect(text.Text).toBe("Lobby")
+-			screen:SetLobby("Leave?", "Armed")
+-			t.expect(text.Text).toBe("Leave?")
+-			t.expect(shadow.Text).toBe("Leave?")
+-			t.expect(text.TextColor3).toBe(Color3.fromRGB(255, 226, 64))
+-			t.expect(screen:Inspect().Lobby).toEqual({ Text = "Leave?", Tone = "Armed" })
++			screen:SetLobby("Leaving...", "Busy")
++			t.expect(text.Text).toBe("Leaving...")
++			t.expect(shadow.Text).toBe("Leaving...")
++			t.expect(text.TextColor3).toBe(Color3.new(1, 1, 1))
++			t.expect(screen:Inspect().Lobby).toEqual({ Text = "Leaving...", Tone = "Busy" })
+ 			screen:SetLobby("In combat", "Refused")
+ 			t.expect(text.Text).toBe("In combat")
+ 			t.expect(text.TextColor3).toBe(Color3.fromRGB(238, 42, 70))
+@@ -2045,8 +2046,9 @@
+ 			-- the authored example markers and the empty weapons area stay hidden
+ 			t.expect(view.ExamplesShown).toBe(false)
+ 			local mapKey = GameplayScreen.mapKeyText("KeyboardMouse")
+-			t.expect(view.Bar).toBe("[1] [2] [3] Super Jump to a teammate [4] Base · Point + click a pin · [" .. mapKey .. "] Release")
+-			t.expect(view.BarSegments).toBe(11)
++			-- (2026-10-11, user request) the map pins every teammate: seven here, so one cap names keys 1-7; the base is on 0
++			t.expect(view.Bar).toBe("[1-7] Super Jump to a teammate [0] Base · Point + click a pin · [" .. mapKey .. "] Release")
++			t.expect(view.BarSegments).toBe(9)
+ 			t.expect(view.BarScale > 0.5 and view.BarScale <= 1).toBe(true)
+ 			-- the key caps and labels are the designer's, cloned into the pill
+ 			local keys = gui:FindFirstChild("Keys", true) :: Instance
+@@ -2067,7 +2069,7 @@
+ 			store:ApplyAttribute(1, ATTR.RespawnAt, Workspace:GetServerTimeNow() + 3.5)
+ 			screen:Step({ Now = 4, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" })
+ 			view = screen:Inspect()
+-			t.expect(view.Bar).toBe("[1] [2] [3] Plan your Super Jump for the respawn · Point + click a pin · [" .. mapKey .. "] Release")
++			t.expect(view.Bar).toBe("[1-7] Plan your Super Jump for the respawn · Point + click a pin · [" .. mapKey .. "] Release")
+ 			t.expect(view.Description).toBe("Respawn in 4")
+ 			t.expect(StageMapScreen.respawnLine(0.2)).toBe("Respawn in 1")
+ 			t.expect(StageMapScreen.respawnLine(0)).toBe("Respawning...")

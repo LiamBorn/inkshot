@@ -1,0 +1,205 @@
+--- LobbyScreens.spec.before.lua	2026-10-05 23:16:37
++++ LobbyScreens.spec.lua	2026-10-05 23:26:29
+@@ -155,7 +155,7 @@
+ 	t.describe("LobbyScreen", function()
+ 		t.it("(Group 367) shows GAMEMODES / PASS as soon, labels SPAWN, counts coins, follows the deploy state and routes every button", function()
+ 			local gui = clone("LobbyScreen") :: ScreenGui
+-			local close = clone("WeaponShopScreen") :: ScreenGui -- (Group 357) the close art now comes from the shop
++			-- (Group 364) the shop has a BACK button as well now: the lobby template carries its own settings button
+ 			local opened: { string } = {}
+ 			local soonFor: { string } = {}
+ 			local deploys, settings = 0, 0
+@@ -172,7 +172,7 @@
+ 				Soon = function(_button: GuiObject, what: string)
+ 					table.insert(soonFor, what)
+ 				end,
+-			}, Common.find(close, "Screen.CloseBtn") :: GuiButton)
++			}, nil)
+ 			local info = binder:Inspect()
+ 			-- every plate shows; GAMEMODES and PASS have no screen yet: "Soon" on their pills (F is SPAWN's key)
+ 			t.expect(info.HiddenPlates.OrangePlate).toBe(false)
+@@ -185,6 +185,8 @@
+ 			t.expect(info.SideButtons).toBe(3)
+ 			t.expect(info.AddButtons).toBe(2)
+ 			t.expect(info.Settings).toBe(true)
++			-- (Group 364) the designer's settings button (its own art), not a runtime copy
++			t.expect((Common.find(gui, "Screen.LobbySettingsBtn") :: Instance):GetAttribute(Common.RuntimeAttribute)).toBeNil()
+ 			binder:SetSpawn("Ready", true, "Press X")
+ 			t.expect(binder:Inspect().Prompt).toBe("Press X")
+ 			t.expect(binder:Inspect().SpawnDisabled).toBe(false)
+@@ -227,7 +229,6 @@
+ 			checkLayout(t, gui, Common.find(gui, "Screen.LobbySettingsBtn") :: GuiObject, { "SideButtons", "BottomPlates", "Currency" })
+ 			binder:Destroy()
+ 			gui:Destroy()
+-			close:Destroy()
+ 		end)
+ 
+ 		t.it("(Chat 43) turns GAMEMODES into VOTE while a map vote runs: it reopens the vote and takes the selection", function()
+@@ -537,16 +538,16 @@
+ 			Stats = { Weapons = WEAPONS, Subs = SubWeaponConfig.Subs :: any, HeadMultiplier = nil, MaxInk = 100 },
+ 		}
+ 
+-		local function newShop(gui: ScreenGui, log: { string })
+-			return WeaponShopScreen.new(gui, ctx, {
++		local function newShop(gui: ScreenGui, log: { string }, context: WeaponShopScreen.Context?)
++			return WeaponShopScreen.new(gui, context or ctx, {
+ 				Equip = function(itemId: string, skinId: string)
+ 					table.insert(log, "Equip " .. itemId .. "/" .. skinId)
+ 				end,
+ 				Buy = function(entry: ShopModel.Entry)
+ 					table.insert(log, "Buy " .. entry.ItemId .. "/" .. entry.SkinId)
+ 				end,
+-				Soon = function()
+-					table.insert(log, "Soon")
++				Soon = function(_button: GuiObject, what: string)
++					table.insert(log, "Soon " .. what)
+ 				end,
+ 				Back = function()
+ 					table.insert(log, "Back")
+@@ -554,34 +555,49 @@
+ 			})
+ 		end
+ 
+-		t.it("shop: grids per tab, stats card, net worth and coins, BUY / EQUIP, tabs and skins", function()
++		t.it("(Group 364) shop: the list per tab, selected / equipped / locked slots, stats card, coins, BUY / EQUIP, tabs, skins", function()
+ 			local gui = clone("WeaponShopScreen") :: ScreenGui
+ 			local log: { string } = {}
+ 			local binder = newShop(gui, log)
+ 			local data = mockData()
+ 			binder:Open({ Mode = "Shop", Slot = nil, Data = data, Loadout = data.Loadouts[2], Purchase = ShopModel.idle() })
+ 			local info = binder:Inspect()
+-			t.expect(info.Tab).toBe("Misc") -- the equipped loadout's primary (Ink Sniper)
+-			t.expect(info.Grid.Owned).toEqual({ "InkSniper/Default", "InkGrenade/Default", "InkRPG/Default" })
+-			t.expect(info.Grid.Premium[1]).toBe("InkSniper/Gold")
++			t.expect(info.Design).toBe("Group364")
++			t.expect(info.Tab).toBe("Snipers") -- the equipped loadout's primary (Ink Sniper)
++			t.expect(info.Grid.Owned).toEqual({ "InkSniper/Default" })
++			t.expect(info.Grid.ForSale).toEqual({})
++			t.expect(info.Grid.Premium).toEqual({ "InkSniper/Gold" }) -- the made-up premium skin: NORMAL CHEST
++			t.expect(info.Headers).toEqual({ Owned = "OWNED", ForSale = false, Premium = "NORMAL CHEST" })
+ 			t.expect(info.Item).toBe("InkSniper")
++			t.expect(info.Selected).toBe("Owned1Btn")
++			t.expect(info.Checks).toEqual({ "Owned1Btn" }) -- loadout 2's primary
++			t.expect(info.Locks).toEqual({ "NormalChest1Btn" })
+ 			t.expect(info.Title).toBe("INK SNIPER")
+ 			t.expect(info.ButtonKind).toBe("Equipped")
+ 			t.expect(#info.Stats).toBe(6)
+ 			t.expect(info.Stats[6]).toBe("Charge")
+-			t.expect(info.Collected).toBe("5 / 7")
+-			t.expect(info.NetWorth).toBe("3,500")
+ 			t.expect(info.Coins).toBe("2,000")
+-			binder:SelectTab("Automatics")
++			t.expect(info.Gems).toBe("0")
++			t.expect(info.SoonTabs).toEqual({ "SMGs" }) -- the game has no SMG yet
++			t.expect(info.DesignedRenderHidden).toBe(true)
++			-- the slots show 3D renders in place of the designer's pictures
++			local render = Common.find(gui, "Screen.WeaponList.Content.Owned.Owned1Btn.Render") :: ImageLabel
++			t.expect(render.Image).toBe("")
++			if WeaponModels.source("InkSniper") ~= nil then
++				t.expect(render:FindFirstChild(WeaponModels.IconName)).never.toBeNil()
++			end
++			binder:SelectTab("Rifles")
+ 			info = binder:Inspect()
+-			t.expect(info.Grid.Owned).toEqual({ "InkAK/Default", "", "" })
+-			t.expect(info.Grid.ForSale[1]).toBe("InkBurstRifle/Default")
++			t.expect(info.Grid.Owned).toEqual({ "InkAK/Default" })
++			t.expect(info.Grid.ForSale).toEqual({ "InkBurstRifle/Default" })
+ 			t.expect(info.Chip).toBe("#11 OF 1.2K")
+ 			binder:Select("InkBurstRifle", nil)
+ 			info = binder:Inspect()
++			t.expect(info.Selected).toBe("ForSale1Btn")
+ 			t.expect(info.ButtonKind).toBe("Buy")
+ 			t.expect(info.Button).toBe("BUY  900")
+-			UiFx.Activate(Common.find(gui, "Screen.WeaponCard.Panel.EquipBtn") :: Instance)
++			t.expect(table.find(info.Locks, "ForSale1Btn") ~= nil).toBe(true)
++			UiFx.Activate(Common.find(gui, "Screen.StatsCard.Panel.EquipBtn") :: Instance)
+ 			t.expect(log[#log]).toBe("Buy InkBurstRifle/Default")
+ 			-- skins: the Ink AK's owned (made-up) Gold skin is its premium entry
+ 			binder:Select("InkAK", nil)
+@@ -590,37 +606,74 @@
+ 			t.expect(info.Skin).toBe("Gold")
+ 			t.expect(info.Preview.SkinId).toBe("Gold")
+ 			t.expect(info.ButtonKind).toBe("Equip") -- loadout 2 has the Sniper
+-			UiFx.Activate(Common.find(gui, "Screen.WeaponCard.Panel.EquipBtn") :: Instance)
++			UiFx.Activate(Common.find(gui, "Screen.StatsCard.Panel.EquipBtn") :: Instance)
+ 			t.expect(log[#log]).toBe("Equip InkAK/Gold")
++			-- tabs: Q / E skip SMGS, which is "soon"
+ 			binder:CycleTab(1)
+ 			t.expect(binder:Inspect().Tab).toBe("Shotguns")
+-			UiFx.Activate(Common.find(gui, "Screen.Buttons.ContractsBtn") :: Instance)
+-			UiFx.Activate(Common.find(gui, "Screen.CloseBtn") :: Instance)
+-			t.expect(log[#log - 1]).toBe("Soon")
+-			t.expect(log[#log]).toBe("Back")
+-			checkLayout(t, gui, (binder.Preview :: any).Frame, { "NetWorthPanel", "WeaponCard", "Tabs", "Buttons", "CloseBtn" })
++			binder:SelectTab("SMGs")
++			t.expect(binder:Inspect().Tab).toBe("Shotguns")
++			UiFx.Activate(Common.find(gui, "Screen.Tabs.SmgsBtn") :: Instance)
++			t.expect(log[#log]).toBe("Soon SMGs")
++			for _, path in { "Categories.ContractsBtn", "Currency.Gems.AddBtn", "Currency.Coins.AddBtn", "BackBtn" } do
++				UiFx.Activate(Common.find(gui, "Screen." .. path) :: Instance)
++			end
++			t.expect({ log[#log - 3], log[#log - 2], log[#log - 1], log[#log] }).toEqual({ "Soon Contracts", "Soon Gems", "Soon Buying coins", "Back" })
++			local panels = { "WeaponList", "StatsCard", "Tabs", "Categories", "BackBtn", "Currency" }
++			checkLayout(t, gui, (binder.Preview :: any).Frame, panels)
++			checkLayout(t, gui, Common.find(gui, "Screen.LobbyNotice") :: GuiObject, panels)
+ 			binder:Destroy()
+ 			gui:Destroy()
+ 		end)
+ 
+-		t.it("picker: only the owned items of the slot, For Sale / Premium hidden, EQUIP the pick", function()
++		t.it("(Group 364) today's catalog: NORMAL CHEST is two locked soon slots; MISC lists the pistol, grenade and RPG", function()
+ 			local gui = clone("WeaponShopScreen") :: ScreenGui
+ 			local log: { string } = {}
++			local plain = table.clone(ctx)
++			plain.Pricing = { ItemPrice = PRICING.ItemPrice, SkinPrice = PRICING.SkinPrice, UnlockLevel = PRICING.UnlockLevel }
++			local binder = newShop(gui, log, plain)
++			local data = mockData()
++			binder:Open({ Mode = "Shop", Slot = nil, Data = data, Loadout = data.Loadouts[1], Purchase = ShopModel.idle() })
++			local info = binder:Inspect()
++			t.expect(info.Tab).toBe("Rifles") -- loadout 1's primary (Ink AK)
++			t.expect(info.Grid.Premium).toEqual({})
++			t.expect(info.ChestSoon).toBe(2)
++			t.expect(info.Headers.Premium).toBe("NORMAL CHEST")
++			t.expect(table.find(info.Locks, "NormalChest2Btn") ~= nil).toBe(true)
++			UiFx.Activate(Common.find(gui, "Screen.WeaponList.Content.NormalChest.NormalChest1Btn") :: Instance)
++			t.expect(log[#log]).toBe("Soon Chests")
++			binder:SelectTab("Misc")
++			info = binder:Inspect()
++			t.expect(info.Grid.Owned).toEqual({ "InkPistol/Default", "InkGrenade/Default", "InkRPG/Default" })
++			t.expect(info.Headers.ForSale).toBe(false) -- nothing left to buy here
++			-- three owned: a third slot is copied from the designer's, and the row stays centred
++			local content = Common.find(gui, "Screen.WeaponList.Content") :: Instance
++			local first = Common.find(content, "Owned.Owned1Btn") :: GuiObject
++			local third = Common.find(content, "Owned.Owned3Btn") :: GuiObject
++			t.expect(third).never.toBeNil()
++			t.expect(third:GetAttribute(Common.RuntimeAttribute)).toBe(true)
++			t.expect(math.abs(first.Position.X.Scale + third.Position.X.Scale - 1) < 1e-6).toBe(true)
++			binder:Destroy()
++			gui:Destroy()
++		end)
++
++		t.it("(Group 364) picker: only the slot's owned items under its name, FOR SALE / NORMAL CHEST hidden, EQUIP the pick", function()
++			local gui = clone("WeaponShopScreen") :: ScreenGui
++			local log: { string } = {}
+ 			local binder = newShop(gui, log)
+ 			local data = mockData()
+ 			binder:Open({ Mode = "Picker", Slot = "Utility", Data = data, Loadout = data.Loadouts[1], Purchase = ShopModel.idle() })
+ 			local info = binder:Inspect()
+ 			t.expect(info.Mode).toBe("Picker")
+ 			t.expect(info.Tab).toBe("Misc")
+-			t.expect(info.Grid.Owned).toEqual({ "InkGrenade/Default", "InkRPG/Default", "" })
++			t.expect(info.Grid.Owned).toEqual({ "InkGrenade/Default", "InkRPG/Default" })
++			t.expect(info.Headers).toEqual({ Owned = "UTILITY", ForSale = false, Premium = false })
+ 			t.expect(info.Item).toBe("InkGrenade") -- the slot's equipped item
+ 			t.expect(info.ButtonKind).toBe("Equipped")
+-			local panel = Common.find(gui, "Screen.NetWorthPanel.Panel") :: Instance
+-			t.expect((panel:FindFirstChild("ForSaleHeader") :: GuiObject).Visible).toBe(false)
+-			t.expect((panel:FindFirstChild("PremiumHeader") :: GuiObject).Visible).toBe(false)
++			t.expect(info.DisabledTabs).toEqual({ "Rifles", "Shotguns", "Snipers" }) -- no owned utility item there
+ 			binder:Select("InkRPG", nil)
+ 			t.expect(binder:Inspect().ButtonKind).toBe("Equip")
+-			UiFx.Activate(Common.find(gui, "Screen.WeaponCard.Panel.EquipBtn") :: Instance)
++			UiFx.Activate(Common.find(gui, "Screen.StatsCard.Panel.EquipBtn") :: Instance)
+ 			t.expect(log[#log]).toBe("Equip InkRPG/Default")
+ 			-- the picker cycles owned skins only: the RPG has just its default
+ 			t.expect(binder:CycleSkin()).toBe(false)

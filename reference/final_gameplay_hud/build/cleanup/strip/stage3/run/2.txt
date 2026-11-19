@@ -1,0 +1,93 @@
+TESTS PASSED: 92 passed, 0 failed, 1 skipped (6102 ms) [filter: CrossPlatform/]
+ok   CrossPlatform/Coverage > every action on every device > binds each button action on keyboard/mouse and gamepad
+ok   CrossPlatform/Coverage > every action on every device > (Teleporting) opens the map with a tap on keyboard and pad and the MAP target on touch
+ok   CrossPlatform/Coverage > every action on every device > reaches each button action on touch (buttons, MAP target or the map UI)
+ok   CrossPlatform/Coverage > every action on every device > feeds only real InputController actions from the touch buttons
+ok   CrossPlatform/Coverage > every action on every device > keeps the d-pad on teammates 1-3 and the base; keyboard-only targets are teammates 4-9
+ok   CrossPlatform/Coverage > every action on every device > produces every button action from the gamepad in gameplay
+ok   CrossPlatform/Coverage > every action on every device > (GameplayNew) d-pad down: a tap inspects, a 0.3 s hold emotes, the held map picks the base
+ok   CrossPlatform/Coverage > every action on every device > (GameplayHUDNew) X and Y are the Special in gameplay and on the held map; 4 only picks pin 4, Q and Z nothing
+ok   CrossPlatform/Coverage > every action on every device > (GameplayNew) C / LB slide, B emotes, RB cycles; none of them on the held map or in menus
+ok   CrossPlatform/Coverage > every action on every device > (GameplayNew) suppressing Fire (Left Alt frees the cursor) releases it and lifting re-presses a held one
+ok   CrossPlatform/Coverage > every action on every device > moves with the left stick and looks with the right stick
+ok   CrossPlatform/Coverage > menu navigation > leaves every navigation button to GUI selection in the Menu context
+ok   CrossPlatform/Coverage > menu navigation > gives the pad back to gameplay when the menu closes
+ok   CrossPlatform/Coverage > menu navigation > never lets the d-pad pick Super Jump targets outside the held map (it picks weapon slots)
+ok   CrossPlatform/Glyphs > coverage > has a named glyph for every action on every device and pad style
+ok   CrossPlatform/Glyphs > coverage > covers every InputConfig action plus Move, Look and the menu actions
+ok   CrossPlatform/Glyphs > coverage > names only inputs that are really bound to the action in InputConfig
+ok   CrossPlatform/Glyphs > keyboard / mouse > matches the INKWAVE keys (GAMEPLAY.md §6)
+ok   CrossPlatform/Glyphs > gamepad > uses Xbox names by default
+ok   CrossPlatform/Glyphs > gamepad > uses PlayStation names and shapes for PlayStation pads
+ok   CrossPlatform/Glyphs > touch > names the on-screen controls
+ok   CrossPlatform/Glyphs > pad style detection > reads UserInputService:GetStringForKeyCode answers
+ok   CrossPlatform/Glyphs > pad style detection > does not trust names that could be raw KeyCode names
+ok   CrossPlatform/Glyphs > ForKeyCode and validation > names any key or pad input
+ok   CrossPlatform/Glyphs > ForKeyCode and validation > errors on unknown actions, devices, styles and arguments
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > keeps every control off every HUD zone on phones, tablets and portrait screens
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > starts the MAP column below the designer HUD's mode label and its goal line (Chat 41)
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > measures the mode label like the engine lays it out (HudGeometry vs LobbyController/Layout)
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > follows a label only where it shares the MAP column, and reports one moved onto it
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > drops the standalone MAP button below the HUD top bar in portrait
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > puts the in-round SETTINGS button below MAP (beside it in portrait), on screen, thumb-sized (Chat 39)
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > (2026-10-10, gun inspect) puts INSPECT after SETTINGS: below it on landscape, beside it on portrait
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > reports a control that is moved onto the HUD
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > reports controls that overlap each other or leave the screen
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > mirrors the HUD's compact minimap slot for the MAP target, top inset included
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > uses the live minimap rect when the HUD shows one
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > puts SETTINGS beside a live minimap, top-aligned, never on it (2026-10-06: the HUD's map card)
+ok   CrossPlatform/TouchLayout > no overlap with the touch HUD > (2026-10-10, gun inspect) keeps INSPECT beside the live map card clear of the designer HUD on every screen
+ok   CrossPlatform/TouchLayout > (GameplayNew) the new HUD's touch buttons > puts EMOTE then BOARD below a live map card, left-aligned, thumb-sized, on screen, on nothing
+ok   CrossPlatform/TouchLayout > (GameplayNew) the new HUD's touch buttons > reports EMOTE / BOARD moved onto the card, SETTINGS, INSPECT, each other, a control or off the screen
+ok   CrossPlatform/TouchLayout > (GameplayNew) the new HUD's touch buttons > puts MELEE above RELOAD and SLIDE above SPECIAL, smaller than FIRE, tappable on SPECIAL's top edge
+ok   CrossPlatform/TouchLayout > (GameplayNew) the new HUD's touch buttons > keeps EMOTE, BOARD, MELEE and SLIDE clear of the designer HUD on every screen
+ok   CrossPlatform/TouchLayout > thumb targets and placement > gives landscape phones thumb-sized targets with FIRE the largest
+ok   CrossPlatform/TouchLayout > thumb targets and placement > anchors the cluster to the bottom-right and the stick to the bottom-left (844x390)
+ok   CrossPlatform/TouchLayout > thumb targets and placement > lifts both clusters on portrait screens
+ok   CrossPlatform/TouchLayout > thumb targets and placement > clamps the control scale to TouchConfig.Scale
+ok   CrossPlatform/TouchLayout > thumb targets and placement > rejects invalid sizes and scales
+ok   CrossPlatform/TouchLayout > hitTest > picks buttons by their hit circle, then the MAP target, else nothing
+ok   CrossPlatform/TouchLayout > hitTest > resolves overlapping hit areas by the nearest centre
+ok   CrossPlatform/TouchLayout > hitTest > ignores buttons when asked (splatted: only the map)
+ok   CrossPlatform/TouchMath > stickVector > is zero inside the radial dead zone
+ok   CrossPlatform/TouchMath > stickVector > maps screen up to forward and screen right to right
+ok   CrossPlatform/TouchMath > stickVector > rescales linearly between the inner and outer dead zones
+ok   CrossPlatform/TouchMath > stickVector > keeps the direction on diagonals (no axis snapping)
+ok   CrossPlatform/TouchMath > stickVector > never exceeds length 1
+ok   CrossPlatform/TouchMath > stickVector > returns zero for a degenerate radius or non-finite offsets
+ok   CrossPlatform/TouchMath > followBase / knobPosition > leaves the base alone while the thumb is inside the travel
+ok   CrossPlatform/TouchMath > followBase / knobPosition > drags the base so the thumb stays exactly one travel away, same direction
+ok   CrossPlatform/TouchMath > followBase / knobPosition > clamps the drawn knob to the travel ring
+ok   CrossPlatform/TouchMath > lookPixels > rescales pixels so InputController turns TouchConfig's rate
+ok   CrossPlatform/TouchMath > lookPixels > passes pixels through when the input rate is unusable, drops non-finite deltas
+ok   CrossPlatform/TouchMath > lookPixels > turns TouchConfig.Look.DegreesPerPixel through InputController's processor (sensitivity 1)
+ok   CrossPlatform/TouchMath > lookPixels > lets the TouchSensitivity setting scale the touch rate
+ok   CrossPlatform/TouchMath > hit tests > inCircle / inRect include their edges
+ok   CrossPlatform/TouchMath > hit tests > measures circle / rect overlap with an optional gap
+ok   CrossPlatform/TouchMath > hit tests > pastSlop starts a button drag only after the slop distance
+ok   CrossPlatform/TouchMath > accent source > reads the owner's live colour every call and falls back without an owner or a value
+ok   CrossPlatform/TouchParity > produces the keyboard/mouse action stream from the touch buttons
+ok   CrossPlatform/TouchParity > turns SQUID into a toggle with the ToggleSquid setting, like Shift
+ok   CrossPlatform/TouchParity > lets the open map block FIRE and BOMB but not JUMP, like holding M
+ok   CrossPlatform/TouchParity > toggles the zoom with taps on ZOOM, like left-stick clicks; RMB holds it (2026-10-07)
+ok   CrossPlatform/TouchParity > moves with the stick and looks with drags through the processor
+ok   CrossPlatform/TouchParity > stops everything when the router hides (menus, locked phases)
+ok   CrossPlatform/TouchRouter > move stick > appears where the thumb lands and drives the move vector
+ok   CrossPlatform/TouchRouter > move stick > ignores thumb jitter inside the dead zone
+ok   CrossPlatform/TouchRouter > move stick > drags the base along when the thumb leaves the ring
+ok   CrossPlatform/TouchRouter > move stick > gives a second left-side finger a look drag instead of a second stick
+ok   CrossPlatform/TouchRouter > look drags > turn the camera by the finger's pixel delta on the right side
+ok   CrossPlatform/TouchRouter > buttons > press and release their InputController actions
+ok   CrossPlatform/TouchRouter > buttons > give one press and one release when two fingers hold the same button
+ok   CrossPlatform/TouchRouter > buttons > aim with the FIRE finger once it moved past the slop
+ok   CrossPlatform/TouchRouter > buttons > do not aim with JUMP or SPECIAL drags
+ok   CrossPlatform/TouchRouter > buttons > keep holding when the finger slides off the button (hold-drag bomb)
+ok   CrossPlatform/TouchRouter > multi-touch > keeps stick, FIRE and a look drag independent
+ok   CrossPlatform/TouchRouter > multi-touch > ends the old role first when a finger id begins twice
+ok   CrossPlatform/TouchRouter > multi-touch > ignores unknown fingers and non-finite positions
+ok   CrossPlatform/TouchRouter > MAP target and modes > toggles the map on each tap of the minimap corner
+ok   CrossPlatform/TouchRouter > MAP target and modes > MapOnly (splatted) releases everything but keeps the map usable
+ok   CrossPlatform/TouchRouter > MAP target and modes > Hidden (menus, locked phases, other devices) releases everything and closes the map
+ok   CrossPlatform/TouchRouter > MAP target and modes > ReleaseAll forgets held fingers so their later moves and ends do nothing
+ok   CrossPlatform/TouchRouter > MAP target and modes > rejects unknown modes
+ok   CrossPlatform/TouchRouter > layouts > routes the lifted portrait buttons

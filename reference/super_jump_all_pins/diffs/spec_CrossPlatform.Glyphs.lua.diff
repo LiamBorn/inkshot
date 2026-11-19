@@ -1,0 +1,50 @@
+--- before/spec_CrossPlatform.Glyphs.lua	2026-10-11 20:44:41
++++ after/spec_CrossPlatform.Glyphs.lua	2026-10-11 21:07:40
+@@ -8,6 +8,17 @@
+ local InputConfig = require(ReplicatedStorage.Shared.Config.InputConfig)
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+ 
++-- (2026-10-11) Super Jump targets past the d-pad (SuperJump4..SuperJump9, teammate pins 4-9) are keyboard only: the
++-- held map has no free pad button for them, and the pad's map cursor (right stick + A) picks any pin.
++local function keyboardOnlyTarget(action: string): boolean
++	for _, spec in InputConfig.Actions do
++		if spec.Name == action then
++			return spec.SuperJumpIndex ~= nil and spec.Trigger == nil and #spec.Buttons == 0
++		end
++	end
++	return false
++end
++
+ local function texts(list: { Glyphs.Glyph }): { string }
+ 	local out: { string } = {}
+ 	for _, glyph in list do
+@@ -22,6 +33,12 @@
+ 			for _, action in Glyphs.Actions do
+ 				for _, device in Glyphs.Devices do
+ 					for _, style in Glyphs.Styles do
++						if device == "Gamepad" and keyboardOnlyTarget(action) then
++							-- (2026-10-11) no pad glyph: the key caps hide (Text ""), For refuses
++							t.expect(#Glyphs.All(action, "Gamepad", style :: Glyphs.PadStyle)).toBe(0)
++							t.expect(Glyphs.Text(action, "Gamepad", style :: Glyphs.PadStyle)).toBe("")
++							continue
++						end
+ 						local glyph = Glyphs.For(action, device :: Glyphs.Device, style :: Glyphs.PadStyle)
+ 						t.expect(glyph.Action).toBe(action)
+ 						t.expect(glyph.Device).toBe(device)
+@@ -86,6 +103,8 @@
+ 				Map = "M", -- wave H: M first (Tab is meant for the scoreboard, WAVE_H §4.8)
+ 				SuperJump1 = "1",
+ 				SuperJump4 = "4",
++				SuperJump9 = "9", -- (2026-10-11) every teammate pin 1-9 has its number key
++				SuperJump0 = "0", -- (2026-10-11) the base (it was SuperJump4 on 4)
+ 				Move = "WASD",
+ 				Look = "MOUSE",
+ 				Confirm = "ENTER",
+@@ -112,6 +131,7 @@
+ 				Map = "VIEW",
+ 				SuperJump1 = "LEFT",
+ 				SuperJump2 = "UP",
++				SuperJump0 = "DOWN", -- (2026-10-11) the base
+ 				Move = "LS",
+ 				Look = "RS",
+ 				Confirm = "A",

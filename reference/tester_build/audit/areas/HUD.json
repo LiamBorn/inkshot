@@ -1,0 +1,607 @@
+{
+ "key": "HUD",
+ "area": "HUD: in-match HUD and gameplay screens (GameplayHUDNew, crosshair, kill feed, damage indicator, TAB scoreboard, stage map / Super Jump, death screen, LoadoutSelect / Equip, judging + results, call-outs, combat text)",
+ "now": [
+  "The match HUD is the Figma GameplayHUDNew design on StarterGui.UI.GameplayHUDScreen (Layout = GameplayHUDNew). MatchHud.Screens.GameplayHUDNew (2304 lines) draws the roster, Points cards, clock, HP bar, gun row, X/G/Z ability slots, key bar and version line. GameplayScreen draws the kill feed, CrosshairRig, minimap card and overlays. HudCallouts, DamageArcs, EnemyBars and CombatTextScreen draw the rest. MatchHud.wanted (MatchHud:2017-2051) decides which screens show.",
+  "Combat feedback already live: crosshair hit tint (white hit, yellow headshot, red splat) with HitMarker / Headshot / SplatEnemy cues (AudioCues:83-130); damage numbers; an incoming-damage arc in the shooter's ink; the enemy-ink border with hit goo; Overlays.LowHealthEdge plus an HP-bar pulse (GameplayScreen:4609-4624); NO INK / RELOAD text (InkWarningModel:51-54); gold and red kill-feed pills; the kill-feat banner; the last-10 s ring; 1 min / 30 s call-outs; CTF team call-outs; the coin feed; Leading!.",
+  "Death: the SplattedScreen dispatcher picks SplattedScreenV2 for the InkShot card (MatchHud.Screens.SplattedScreen:37-42). It shows the killer's gun, skin and HP, the lobby-style SPAWN button (grey until ready, SPACE / pad A) and an automatic respawn after the grace. RespawnFlow plays the SplatWipe.",
+  "Join and respawn loadout: EquipScreen is LoadoutSelect (EquipViewV3). Picks auto-save, number keys 1-0 pick, Q/E or LB/RB change category, and pad X spawns at join or respawns after a death (EquipController:528-537). A fresh profile owns only InkAK, InkPistol and InkGrenade (ItemCatalog:148-154). Locked tiles show coin prices.",
+  "Stage map: StageMapScreen (TeleportingInkShot). Tapping M keeps it open, holding M peeks, X closes, taking damage closes it. Super Jump pins use keys 1-9.",
+  "TAB leaderboard: LeaderboardQuestsScreen. Held Tab opens it on keyboard and the BOARD button toggles it on touch (MatchHud:2101-2118). There is no gamepad binding. The Quests panel shares the screen.",
+  "Round end: MVP shot, then JudgingMeter bars, then the Top-5 line-up (MatchEndConfig), then MapVotingScreen and the lobby.",
+  "UI boot: UiTemplateService moves all of StarterGui.UI, including 48 parked Drafts, to ReplicatedStorage.UITemplates. UiScreens then clones the 21 registered screens. In the latest Studio join log, '[UiScreens] bound 21 designer screen(s) from UITemplates in 15.9 s' and the loading screen finished at 26.5 s ('25.53 Pictures timed out').",
+  "All HUD audio cues come from free-library samples in AudioConfig (Samples:124-147, Cues:224-262). Examples: the hit tick is a ping-pong ball sample and the kill confirm is a balloon pop."
+ ],
+ "findings": [
+  {
+   "id": "HUD-1",
+   "kind": "fix",
+   "title": "Mode name and win condition never appear on the live HUD",
+   "detail": "On the GameplayHUDNew layout the binder hides ModeLabel every frame. GameplayScreen places the runtime 'First to N!' goal inside ModeLabel, so it is hidden too. The template's Top has no GoalLabel, and the Points cards always read 'Points', even in CTF where they count captures. A tester who deploys mid-round, which is the normal path because the lobby SPAWN joins a running round, never learns whether this is TDM or CTF or what score wins. Fix: show a small mode + goal line under the clock (reuse ModeLabel.Mode/Goal; stop hiding it, move it to the clock), and show a 2-3 s mode splash ('CAPTURE THE FLAG - first to 3 captures') on the first deploy of each round. In CTF, rename the Points label to 'Captures'.",
+   "evidence": "MatchHud.Screens.GameplayHUDNew:2193-2196 (ModeLabel.Visible = false every Step); GameplayScreen:884 (_mode = ModeLabel.Mode) and :1040-1046 (copyText(mode,'Goal') parents the goal under ModeLabel); live template Screen.Top children are only Score/Ally/Enemy (Edit inspect); GameplayHUDNew stepPoints:1463-1500 never changes the label; ModeCatalog has Description text the HUD never reads.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "First-time players can't tell what they are trying to do or how close a team is to winning.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "Confirmed from the live code and the live template; nothing else on the in-match HUD fills the gap. The claim is right except for two small details: the example numbers are wrong, and the opened map (M) shows the mode name, though not the win condition. P1 fits: the game is still playable, but a new tester in CTF may never learn the objective. Effort S.\n\nChecked:\n- **The label is hidden every frame.** On every Step, GameplayHUDNew:2193-2196 sets ModeLabel.Visible = false. The comment there says the label stays only so the toast can copy its look. The live StarterGui.UI.GameplayHUDScreen has Layout=\"GameplayHUDNew\", and its Screen.ModeLabel holds only Mode.\n- **The goal line is hidden with it.** GameplayScreen:885 looks for Top.GoalLabel.Goal. The live Top has only Score, Ally and Enemy, so that lookup finds nothing. So :1040 calls copyText(mode,\"Goal\"), and copyText (:500-513) parents the copy to source.Parent, which is ModeLabel. _stepMode (:1408-1420) still writes the mode name and the \"First to N!\" goal text every round, but into a hidden frame.\n- **The Points cards never change.** The live template's AllyPoints.Label and EnemyPoints.Label read \"Points\". bindPoints (GameplayHUDNew:850-873) does not bind Label, and stepPoints (:1463-1500) writes only Score. In CTF the number counts captures but is still labelled \"Points\".\n- **No mode intro on deploy.** None of the ShowCallout callers (MapController:665/670, MatchHud:1921, crates, HudCallouts timer call-outs) announces the mode. The LoadoutSelect screen (EquipViewV3) gets mapHeader(), \"Map: <map>\", not the mode (EquipController:577/596, :329-333). The TAB leaderboard shows no mode either. The lobby controllers never read ModeId or modeName.\n- **Both modes really rotate.** Both modes run on all three maps, and humans deploy into the round already running (RotationConfig:3-5, :70-72).\n\nCorrections and mitigations:\n1. The goals are first to 100 splats in TDM and first to 10 captures in CTF (RotationConfig:76-77), not \"3 captures\". GameplayScreen.goalText already produces \"First to N!\".\n2. Partial mitigation: when the player opens the M map while alive, its Description line shows the mode name (StageMapScreen:974 and :920-922; the live StageMapScreen.Screen.Description is visible), still with no goal. In CTF the flag call-outs (\"Pink Took Your Flag!\", MatchHud:1910-1921 via flagLine) hint at the mode, but only once someone takes a flag, and bots rarely capture.\n3. Fix caveat: do not just un-hide ModeLabel or move it under the clock. MobileController.modeLabelRect (:238-262) reads that frame's rect \"visible or not\" to place the touch MAP/SETTINGS column under it, and TouchLayout.findOverlaps checks the touch buttons against it. Moving the frame would move the phone buttons. Safer options are either of these:\n   - A new runtime line under Top.Score.Clock filled from GameplayScreen.goalText + Catalog.modeName, with the TouchLayout spec rerun.\n   - A 2-3 s mode splash on the first deploy of each round, using ModeCatalog Description, e.g. \"CAPTURE THE FLAG: Steal the enemy flag... first to 10\".\n   In CTF, change the Points card label to \"Captures\" in bindPoints/stepPoints.",
+    "corrected_evidence": "GameplayHUDNew:2193-2196 hides ModeLabel every Step. GameplayScreen:884-885 (_mode = ModeLabel.Mode, _goal = Top.GoalLabel.Goal), :1031-1048 (goal = copyText(mode,\"Goal\") parented to ModeLabel; copyText at :500-513 uses source.Parent) and :1408-1420 (_stepMode writes the mode name and \"First to N!\" into the hidden frame). Live template (Edit, execute_luau read-only): StarterGui.UI.GameplayHUDScreen Layout=GameplayHUDNew; Screen.Top children = Score/Ally/Enemy, no GoalLabel anywhere; AllyPoints.Label/EnemyPoints.Label text 'Points'. GameplayHUDNew bindPoints:850-873 and stepPoints:1463-1500 never touch Label. RotationConfig:70-77: TDM (limit 100) and CTF (limit 10) on all 3 maps. EquipController:329-333/596 (LoadoutSelect header = map only). Only partial mitigation: StageMapScreen:974 and :920-922 (mode name, no goal, only while the M map is open). Fix risk: MobileController:238-262 (touch layout reserves the ModeLabel rect, visible or not)."
+   }
+  },
+  {
+   "id": "HUD-2",
+   "kind": "add",
+   "title": "CTF has no objective markers, arrows or flag status",
+   "detail": "ObjectiveUpdated is documented as 'Objective state for HUD/markers', but its only client consumer is InputController.FlagCarry, which swaps the B hint to 'Drop'. Nothing shows where either flag is, whether it is home, taken or dropped, who carries it, or where to bring it. The flag is a server placeholder (neon banner on a pole). Add: (a) a flag-status pair beside the Points cards (home / taken / dropped icon per team, carrier's name); (b) a world marker over each flag and carrier in team ink, with an off-screen edge arrow; (c) a 'YOU HAVE THE FLAG - return to base' banner plus a base arrow while carrying; (d) flag icons on the minimap card. CTF is in every map's rotation (TDM + CTF).",
+   "evidence": "ReplicatedStorage.Shared.Networking.Remotes:134; InputController.FlagCarry:6-9 is the only client reader (script_grep 'ObjectiveUpdated'); ServerScriptService.Server.Services.ObjectiveService.FlagVisual:3-7 ('placeholder look ... Clients can render a nicer flag later'); RotationConfig:70-72; console 'CaptureTheFlag on TidewaterPlaza'.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Half the rotation is CTF; without markers, testers wander and report the mode as broken or confusing."
+  },
+  {
+   "id": "HUD-3",
+   "kind": "add",
+   "title": "No first-match teaching; core controls have no on-screen hint",
+   "detail": "The old Onboarding / HowToPlay flow is unreachable because Menus runs in settings-only mode. Its copy is also stale ('the team with the most turf wins'; 'Bomb'). On the HUD the key bar shows only Score TAB, Melee F, Emote B and Menu K. By design (D14), Reload R, Slide C, Inspect V, Lobby L, Squid Shift, Jump and Map/Super Jump have no hint. Add a first-match coach-mark overlay, device-aware through KeyHints: Shoot, Squid to swim and refill, Jump, X Special, G Grenade, M Map / Super Jump, L Lobby. Show it during the first 1-2 deploys and dismiss it after each verb is used. Rewrite the Onboarding tips for TDM/CTF and X/G.",
+   "evidence": "UIController.Menus:28 and :124 (settings-only mode, default RotationConfig.Enabled); Menus.Model.Onboarding:40-83 (Turf War copy); live KeyBar = BoardBtn/MeleeBtn/EmoteBtn/MenuBtn; reference/gameplay_hud_new/build/lead/CHANGES.md table row D14 'Reload / Slide / Inspect / Lobby keep working with no hint'.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers who have never played a Splatoon-like game won't find squid-swim refill, Super Jump or the special without being told."
+  },
+  {
+   "id": "HUD-4",
+   "kind": "fix",
+   "title": "Every client downloads 17k unused Draft UI instances; UI bind takes 15.9 s",
+   "detail": "UiTemplateService.Relocate moves the whole StarterGui.UI folder, Drafts included, into ReplicatedStorage.UITemplates. Drafts holds 17,041 of 23,449 UI instances (73%) and 2,453 of 3,322 images, all of which replicate to every client. UiScreens' bind timer, which includes waiting for UITemplates, read 15.9 s in the last Studio join, and the loading screen's picture wait timed out at 25.5 s. On phones this will be longer. Fix: before relocating, have UiTemplateService move Drafts to ServerStorage, or leave it in StarterGui and skip it. The only runtime reader is the Studio-only InventoryController DevBridge 'Mount'; specs read StarterGui in Edit.",
+   "evidence": "ServerScriptService.Server.Services.UiTemplateService:82-99,116-117; UiScreens:260-313 (timer starts before WaitForChild(UITemplates, 20)); Edit count via execute_luau: 'UI total 23449, Drafts 17041 (73%), images 3322 (Drafts 2453)'; console '[UiScreens] bound 21 designer screen(s) from UITemplates in 15.9 s', '[LoadingScreen] V2 Liam: ... 25.53 Pictures timed out, 25.79 ready ... 26.53 done'; InventoryController:1007-1013.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Long joins, and timeouts on low-end phones, are the first thing a tester experiences.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "note": "The core defect is real, but the claim gets the cost wrong. UiTemplateService.Relocate (lines 82-98, called from Init at 116-117) moves the whole StarterGui.UI folder into ReplicatedStorage.UITemplates, Drafts included. In Edit I counted UI 23,449 instances, of which Drafts is 17,041 (48 parked screens). Drafts holds 2,453 of the 3,322 image instances and 321 image ids that no live screen uses. Every other replicated container is small: Workspace 351, ReplicatedStorage 481, ReplicatedFirst 308, StarterPlayer 357, and ServerStorage.Maps is 2,760 for all maps together. So Drafts is about 60% or more of everything a client receives on join.\n\nThe link to the 15.9 s bind and the 25.5 s picture timeout is wrong:\n(1) Client.Bootstrap:8-10 waits for game.Loaded before any controller boots. The console shows the move happened at server boot, before the player joined. So UITemplates is already on the client when UiScreens' timer starts (UiScreens:261), and WaitForChild(UITemplates, 20) at line 272 returns at once.\n(2) The bind loop (UiScreens:287-291) only takes ScreenGui children, so the Drafts Folder is never cloned or bound. The 15.9 s is the cost of binding the 21 live screens, one per frame (line 306, about 6.4k instances plus their binders).\n(3) The loading screen's \"Pictures\" stage tracks UiPreload (LoadingController:8,117-131). UiPreload only gets the 21 bound live clones (UiScreens:317-330), and the 423 assets it loaded are live-screen art. Draft images are never rendered or preloaded, so their textures are never downloaded. Only the instances replicate.\n\nWhat Drafts really costs is hidden in join time before game.Loaded, where the loading screen's Join stage covers it, plus client memory. Neither is measured; I would guess a few seconds and roughly 10-20 MB on a phone. That makes it a cheap, worthwhile cleanup but not a blocker for testers: P2, effort S.\n\nThe claim's second fix option is wrong. \"Leave it in StarterGui\" does not work: StarterGui also replicates to clients, and the engine copies StarterGui folders into PlayerGui on every spawn, which is the reason UiTemplateService exists (header lines 6-11). The correct fix is in Relocate: move source.Drafts to ServerStorage (for example ServerStorage.UiDrafts) before `source.Parent = destinationParent` at line 95. Two side effects to handle:\n- The client-side, Studio-only InventoryController DevBridge \"Mount\" (lines 1007-1013) loses access to Drafts. Drop it or point it at the live template.\n- About 40 specs read folder.Drafts, for example MapHint.spec:64, HudScreens.spec:2337 and SplattedScreen.spec:61. In Edit they still find StarterGui.UI.Drafts. Any that run during a playtest would need a fallback to ServerStorage.UiDrafts.",
+    "corrected_evidence": "Confirmed: ServerScriptService.Server.Services.UiTemplateService:82-98 (moves the whole folder; Drafts is not split out) and :116-117. Read-only count in Edit: StarterGui.UI 23,449 descendants, Drafts 17,041 (73%), 48 Drafts children; images 3,322 (Drafts 2,453); 321 image ids appear only in Drafts. Other replicated containers: Workspace 351, ReplicatedStorage 481, ReplicatedFirst 308, StarterPlayer 357; ServerStorage.Maps 2,760 for all maps. Console: '[UiTemplateService] moved StarterGui.UI to ReplicatedStorage.UITemplates (21 screens, 65 scripts removed)', printed before the player joined.\n\nRefuted, the cause of the slow bind: StarterPlayer.StarterPlayerScripts.Client.Bootstrap:8-10 (game.Loaded:Wait() runs before the Loader, so UITemplates is already present). UiScreens:765-767 (build is spawned from Start, after boot). UiScreens:287-291 (only ScreenGui children are bound; the Drafts Folder is skipped). UiScreens:306 (one task.wait per live screen). UiScreens:317-330 (the preload covers only the bound live clones). LoadingController:8,117-131 ('Pictures' = the UiPreload first wave). Console: '[UiScreens] preloaded 423 UI asset(s) in 9.4 s'.\n\nFix notes: StarterPlayer.StarterPlayerScripts.Client.Controllers.InventoryController:1007-1013 is a client-side, Studio-only DevBridge reader. Specs that read folder.Drafts include ServerStorage.Tests.SuperJump.Map.MapHint.spec:64, Hud.HudScreens.spec:2337/2418, Hud.SplattedScreen.spec:61/73 and about 40 more; they use StarterGui.UI in Edit."
+   }
+  },
+  {
+   "id": "HUD-5",
+   "kind": "fix",
+   "title": "Gamepad players can't open the scoreboard or go back to the lobby",
+   "detail": "Scoreboard/Board and Lobby have no gamepad key in KeyHints. MatchHud reads Tab and L straight from the keyboard ('keyboard only for now'), so on a pad the Score and Lobby hints hide and there is no way to see the leaderboard. Bind a pad input. Suggestion: hold D-pad Up for the board (Map already uses View), and add a 'Leave match' row to the Settings panel for pad and touch.",
+   "evidence": "MatchHud.KeyHints:36-37 (Scoreboard/Board Gamepad = ''), :47 (Lobby Gamepad = ''); MatchHud:2094-2118 (boardHeld keyboard only); MatchHud.HudKeycaps:95 ('keyboard only until InputConfig binds Scoreboard').",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "The brief requires full matches on gamepad; pad testers can't check scores or leave.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "corrected_evidence": "The claim checks out. Scoreboard, Board and Lobby have no pad key: KeyHints.FALLBACK at MatchHud.KeyHints:36-37 and :47 is the only source of their text, because \"Scoreboard\" is not an InputConfig/Glyphs action (KeyHints.isBound is false). HudKeycaps:95 maps Scoreboard to Tab only.\n\nOpening the board: MatchHud:2101-2118 (boardHeld) gives three ways. (a) _boardToggled, set only by a mouse click on the HUD's BoardBtn (MatchHud:716-718, GameplayHUDNew:1201) or by the touch BOARD button through InputController:ToggleBoard / BoardToggled (InputController:666-669, MobileController:553). (b) An InputConfig \"Scoreboard\" action, which does not exist. (c) KeyBinds.IsHeld(\"Leaderboard\") (KeyBinds:801-820), which only checks keyboard keys and mouse buttons; the row default is Hud = {\"Tab\"} (KeyBinds:288).\n\nLeaving the match: the Lobby press is only L via KeyBinds.Matches(\"Lobby\"), which is keyboard only (MatchHud:1205), or a click on the row (MatchHud:847-848 -> PressLobby:1365). The older pause overlay's QUIT MATCH (Menus.Screens.Pause) does not help on a pad. Menus runs settings-only while RotationConfig.Enabled (Menus:825), and its pause toggle is bound to the P key only (Menus:1584-1592). MENU/ButtonStart opens Settings and nothing else (LobbyController:2138-2144). Nothing in the place calls GamepadService:EnableGamepadCursor, so a pad cannot click the HUD buttons either.\n\nThe specs lock in the gap: Hud.Leaderboard.spec:449 and InputCamera.KeyBindsRuntime.spec:192 expect KeyHints.text(\"Scoreboard\",\"Gamepad\") == \"\".\n\nCorrection to the suggested fix: D-pad Up is already taken in a match. It is Slot2 (InputConfig:259-266) and SuperJump2 on the map (InputConfig:174-181), so \"hold D-pad Up for the board\" would clash with switching weapons. Better options: a long hold on VIEW (Map), a board tab inside the map view, or a \"Leave match\" row plus an \"open score-board\" entry in the Settings panel that MENU already opens on pad.",
+    "note": "Confirmed from the code. On a gamepad nothing opens the in-match leaderboard: the only routes are Tab (KeyBinds is keyboard and mouse only), a mouse click on Score-Board, and the touch BOARD button. Nothing leaves a match for the lobby either: the only routes are L (keyboard KeyBinds.Matches) and a click on the Lobby row. The old pause-overlay QUIT MATCH cannot be reached, because Menus runs settings-only under rotation and its pause key is P only. There is no virtual gamepad cursor.\n\nThis is not a softlock. Rounds keep rotating, the results board still shows at match end, and a player can leave the server through the Roblox menu. That makes it P1 rather than P0: pad testers lose the mid-match score view and the Lobby button that PC and phone players have. Effort is S to M.\n\nThe claim's suggested binding is wrong. D-pad Up is Slot2 / SuperJump2 (InputConfig:179, :264). Use a long hold on VIEW, a board inside the map view, or Settings rows (MENU opens Settings on pad) for \"Score-Board\" and \"Leave match\" instead. If a pad binding is added, the specs that pin an empty pad key need updating: Hud.Leaderboard.spec:449 and KeyBindsRuntime.spec:192."
+   }
+  },
+  {
+   "id": "HUD-6",
+   "kind": "polish",
+   "title": "'SOON' placeholder ability slot (Z) is on screen and errors when pressed",
+   "detail": "The third ability slot always shows Rain Cloud with a dim icon and 'SOON'. Pressing Z shakes it and plays the error sound. It has no gamepad key. LoadoutSelect also shows two SOON ability slots (Rain Cloud, Splash). For a gameplay test this reads as a broken or locked feature. Either hide AbilityZ and centre X/G for the tester build (one template attribute), or keep it and show a one-line 'Coming soon' tooltip with no error sound.",
+   "evidence": "MatchHud.Screens.GameplayHUDNew:923 (Soon = key == 'Z'), :2005-2007, :2059, :2097-2102 (Refused -> UiFx Error sound); KeyHints:48-49 (Ability2 pad ''); EquipController.EquipViewV3:10, :111-114.",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Placeholders invite 'this button doesn't work' reports and distract from the gameplay feedback you want."
+  },
+  {
+   "id": "HUD-7",
+   "kind": "add",
+   "title": "No prompt teaches refilling ink by swimming",
+   "detail": "The LOW INK text was removed at the user's request, so the gauge only pulses red until 'NO INK' appears. A new player has no cue that holding Squid in their own ink refills the tank. Add a one-time contextual tip per session, e.g. 'Hold SHIFT in your ink to refill' with the device's key from KeyHints. Show it the first time NO INK fires, or the first time ink drops below 25% with no swim in the last 10 s. Keep it small, beside the gauge, and never show it again once the player has refilled by swimming.",
+   "evidence": "MatchHud.Models.InkWarningModel:50-54 ('remove the low ink text': Low has no TEXT); memory crosshair-redesign-plan (LOW INK removed 2026-10-12).",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Running dry with no idea why is the most common new-player frustration in ink shooters."
+  },
+  {
+   "id": "HUD-8",
+   "kind": "fix",
+   "title": "Run a live verification pass on HUD paths only checked in specs or captures",
+   "detail": "Several flows have never been watched live on the target devices. (1) The InkShot death screen with the lobby SPAWN button: its own live playtest is still owed; the 10-18 LoadoutSelect playtest only saw the card under the respawn picker. (2) The grenade G cooldown on the HUD: a G key press never reached the game in the 10-16 playtest. (3) Stage map motion v2, the Pan 0.17 drift, and Tidewater. (4) The match-end show's framing. (5) Gamepad and phone for the HUD, LoadoutSelect, the map and the death card. Run one scripted session per device (PC, phone emulator, pad) through deploy, a splat, respawn, map + Super Jump, TAB, a CTF capture and round end, with Studio in front. Promote any failure to P0.",
+   "evidence": "reference/deathscreen_inkshot/build/CHANGES.md:90-91,101,162 ('Live playtest: still owed'); reference/gameplay_hud_new/build/lead/CHANGES.md:131 ('A G key press never reached the game ... checked in the specs only'); reference/loadout_select/build/lead/CHANGES.md:114 ('Gamepad, phone sizes and a 4K window live (specs and captures only)'); memory teleport-inkshot-plan ('Gamepad, touch and Tidewater were not checked live', motion v2 'Live check NOT done'); memory match-end-plan ('Not yet verified in a real playtest').",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "These are the screens every tester sees in every match; an unseen layout or input bug would softlock or confuse all of them.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "corrected_evidence": "Every cited gap is still open in the newest notes. No later playtest closes any of them. The only notes newer than the death-screen record are lobby_camera, gameplay_hud_new and loadout_select, and none of them covers these flows.\n(1) Death screen: reference/deathscreen_inkshot/build/CHANGES.md:90-93 (\"Live playtest: skipped for now at the user's request\", followed by the owed list), :101 (phone and gamepad checked \"by layout only\"), :162 (\"Live playtest: still owed\"). The only live sighting is in reference/loadout_select/build/lead/CHANGES.md:144-145, where the respawn picker opens 0.76 s after a death \"with its keys bound over the InkShot death card\". The card's own lobby SPAWN, its countdown and the auto-spawn were never exercised live.\n(2) Grenade G cooldown: reference/gameplay_hud_new/build/lead/CHANGES.md:131-132 (\"A G key press never reached the game ... checked in the specs only\").\n(3) Stage map: memory teleport-inkshot-plan.md:99 (\"Gamepad, touch and Tidewater were not checked live\"), :100 (Pan 0.17 drifts about 130 px against 0.08 in the clip), :119 (motion v2 \"Live check NOT done\").\n(4) Match-end show: reference/match_end/CHANGES.md:173-180 (shot framing, GUI-inset probe, Victory to gun-ready at 0.95 s, wipe speed, phone and gamepad LOBBY selection, draw, CTF, fewer than 5 players, all \"still to verify live\"); memory match-end-plan.md:48.\n(5) Devices: reference/loadout_select/build/lead/CHANGES.md:114 (\"Gamepad, phone sizes and a 4K window live (specs and captures only)\"); memory loadout-select-plan.md:74 (\"Still not tried: gamepad and phone\").\nStudio is in Edit mode, so there was no running playtest to check against.",
+    "note": "This is real, but it is a verification gap, not a code defect. The project's own notes confirm all five parts. The code does have gamepad hooks (MapController:1645 ButtonA, Glyphs, InputConfig:125), but those are only exercised by specs such as CrossPlatform/Coverage, never on a device.\n\nCorrection to part (1): the InkShot death card has been seen live once, on PC, on 2026-10-18, but only underneath the respawn picker. Its lobby-style SPAWN (grey to lime, a press, the auto-spawn) has never been driven live. That sighting also exposes an untested interaction: two respawn surfaces stack. The EquipScreen binds its keys over the card, so a tester's first death is the riskiest unverified flow and should lead the pass.\n\nPriority: P1, effort M (half a day to a day for 3 scripted device runs). Testers will cover these devices from their first session. The pass is a prerequisite, not a blocker in itself, so P1 fits. Any softlock it finds (for example, no way to respawn on pad or phone, or the round-end LOBBY button unreachable on pad) should be promoted to P0 as the claim says.\n\nPractical caveats from the notes:\n- Studio must be in front, or RenderStepped and the HUD don't step (teleport-inkshot, deathscreen notes).\n- Clicking by instance path doesn't register; click by screen coordinates (loadout-select-plan lessons).\n- Use the admin kill command through the DevBridge for splats, and \\time 10 for a quick round end (match-end-plan).\n- Playtests were stopped from outside twice on 10-18, so keep each run short (lobby-camera memory).\n- Pad and phone can only be emulated in Studio (device emulator, virtual input), so a real-device pass by the owner on a published test place is still worth listing."
+   }
+  },
+  {
+   "id": "HUD-9",
+   "kind": "add",
+   "title": "No way for testers to report bugs or feedback from inside the game",
+   "detail": "There is no feedback or bug-report entry point. The version line shows place version, country and ping but no server or match id, so a screenshot can't be matched to logs. Add: (a) a short session code on the Version line (the first 6 characters of game.JobId plus the match id); (b) a 'Report' button in the Settings panel and on the results screen, with a keyboard key such as F8, that opens a small form (category, free text, auto-attached map, mode, weapon, device, ping, recent errors) and sends it to the server for storage (DataStore or webhook; owner choice). The HUD side is small; the backend belongs to the tester-infrastructure area.",
+   "evidence": "script_grep '[Bb]ug[Rr]eport' -> no matches; MatchHud.Screens.GameplayHUDNew:2145-2171 (Version = 'v<PlaceVersion> (BETA) \u2022 country \u2022 ping', no JobId); live Version text 'v12544 (BETA) \u2022 United States \u2022 31ms'.",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "The build's goal is to collect tester feedback; without a hook it gets lost or arrives with no context."
+  },
+  {
+   "id": "HUD-10",
+   "kind": "add",
+   "title": "Testers can only use 3 of the 7 weapons",
+   "detail": "A fresh profile owns InkAK, InkPistol and InkGrenade. Burst Rifle costs 1500 coins, Shotgun 2000, Sniper 3000 and RPG 3500, while a kill pays about 5. LoadoutSelect shows the other four as padlocked tiles with prices, so most of the arsenal and its HUD paths (sniper charge, RPG re-arm, shotgun spread rig) won't be tested. Add a tester switch, such as an ItemCatalog / DataService flag or a tester group rank, that grants every weapon and special, or starting coins. Prefer something that doesn't write permanent ownership to real profiles.",
+   "evidence": "ReplicatedStorage.Shared.Config.ItemCatalog:148-154 (Starter flags and prices); EquipController.EquipViewV3:12-14 (items not owned are locked: padlock + coin price); memory crosshair-redesign-plan ('Live checks still owed: sniper charge, RPG re-arm, shotgun/pistol in hand').",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Weapon feel and balance can't be tested if most weapons are locked behind a grind."
+  },
+  {
+   "id": "HUD-11",
+   "kind": "add",
+   "title": "Missing audio for ability ready, kill feats and low health; hit sounds are generic",
+   "detail": "Most HUD moments have sound, but four gaps break the 'every action has audio' bar. (1) The end of an X/G cooldown has only a visual shine; only the refused press plays a sound. (2) Kill-feat banners (Double Splat, Revenge...) play no stinger; HudCallouts plays no sound. (3) Low health has the red edge but no audio cue. (4) The hit and headshot cues are the same ping-pong-ball sample pitched up, which is weak next to the RIVALS-style visuals. Add AbilityReady, KillFeat and LowHealth cues in AudioConfig and fire them from GameplayHUDNew.stepAbilities (ReadyAt edge), HudCallouts:Banner and the LowHealthEdge on-edge. Pick a crisper hit or headshot sample.",
+   "evidence": "MatchHud.Screens.GameplayHUDNew:2013-2014 and :2083 (ready = visual stamp only), :2097-2102 (sound only on Refused); MatchHud.Screens.HudCallouts (no PlaySound / AudioController call); ReplicatedStorage.Shared.Config.AudioConfig:124 (HitTick = 'Ping Pong Ball Bouncing...'), :225-226, :224-235 (no low-HP cue).",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Audio confirms hits and readiness without looking away from the fight; testers judge 'feel' heavily on it."
+  },
+  {
+   "id": "HUD-12",
+   "kind": "polish",
+   "title": "The respawn stacks three things on screen at once",
+   "detail": "After a splat, the respawn picker opens 0.76 s later, on top of the InkShot death card, the killer-cam spectate and the SPAWN countdown. Each has its own keys: SPACE / pad A respawns, 1-0 pick, pad X respawns. For a first-time player that is a lot to read in 5-8 s. Options: hold the picker until the card's entrance ends (~2 s), or collapse the picker to the slot row until it's touched, or make the picker opt-in (press a key to change loadout).",
+   "evidence": "reference/loadout_select/build/lead/CHANGES.md, 2026-10-18 on-screen playtest: 'After a death ... the screen opens 0.76 s later, shown with its keys bound over the InkShot death card'; UIController:193-207 (Jump and pad X both respawn).",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Testers will ask what to press after dying; a clear respawn reduces noise in the feedback."
+  },
+  {
+   "id": "HUD-13",
+   "kind": "polish",
+   "title": "SOON abilities in LoadoutSelect reuse the real specials' icons",
+   "detail": "EquipViewV3 draws 'Rain Cloud' with the Ink Tempest icon (rbxassetid://91607049072825) and 'Splash' with the Tidal Slam icon (77976707559129). The HUD's own Rain Cloud art is 86076751100347. Testers see two identical icons with different names. Use the HUD's Rain Cloud art and a neutral silhouette for Splash, or hide both (see HUD-6).",
+   "evidence": "EquipController.EquipViewV3:111-114; live template GameplayHUDScreen.Screen.Abilities attributes Icon_InkTempest = rbxassetid://91607049072825, Icon_TidalSlam = rbxassetid://77976707559129, Icon_RainCloud = rbxassetid://86076751100347.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Duplicate icons look like a bug and muddy feedback about the specials."
+  },
+  {
+   "id": "HUD-14",
+   "kind": "polish",
+   "title": "LoadoutSelect's join hint overlaps the lobby's bottom bar",
+   "detail": "Seen live on 10-18 and not changed: the hint line ('Pick your weapons, then your abilities \u00b7 1-5 pick \u00b7 F spawn now') sits over the lobby's Weapons / Inventory icons and the Inventory '!' badge, and Back touches the coin counter. Move the hint above the bar, or hide the lobby bar while the picker is open.",
+   "evidence": "reference/loadout_select/build/lead/CHANGES.md 'Seen on screen, not changed' (2026-10-18).",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Overlapping text in the first screen after join looks unfinished."
+  },
+  {
+   "id": "HUD-15",
+   "kind": "add",
+   "title": "Teammates have no names or markers in a match",
+   "detail": "OverheadTitles shows a name only for players with a title; for everyone else the rule is 'Nobody else gets a name (D3)'. Teammates in view get no outline, which appears only while they are hidden behind walls. Testers playing together, or players picking a Super Jump target, can't tell who is who. Add a small team-ink name or chevron over teammates, distance-faded and hidden in squid form like the title rule. Optionally add enemy names only while aimed at.",
+   "evidence": "TitleController.OverheadTitles:6-9 ('Nobody else gets a name (D3)'); CharacterVisualController.Puppet:937-946 (Ally outline only while AllyHidden; 'Off (a teammate in view)').",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "In multi-tester sessions, people need to find friends and call out positions."
+  },
+  {
+   "id": "HUD-16",
+   "kind": "polish",
+   "title": "Gamepad Start opens Settings and may open the Roblox menu too",
+   "detail": "The lobby routes ButtonStart to Settings, and the code itself notes 'the Roblox menu may open with it'. On console, Start can open both menus. Prefer a non-reserved button for the in-game menu, or open Settings from a HUD button only.",
+   "evidence": "LobbyController:2138-2144; LobbyController.InputRouting:38 (Settings = K, ButtonStart); HudKeycaps:94.",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Two menus fighting for input is a classic gamepad confusion report."
+  },
+  {
+   "id": "HUD-17",
+   "kind": "polish",
+   "title": "Phone HUD keeps the full desktop top bar (12 avatar cards)",
+   "detail": "On touch, only the gun row and ability row move (TouchSlots / TouchAbilities). The 6+6 roster cards with headshots and HP, both Points splats, Leading!, the kill feed (5 pills), coin feed and version line all stay at desktop proportions, plus Roblox's move stick and action buttons. On a ~390 px tall phone the top third is mostly roster. Consider a compact touch top bar (team counts or 3 cards a side) and fewer kill-feed rows on touch, then check it at the TouchLayout spec's smallest size.",
+   "evidence": "MatchHud.Screens.GameplayHUDNew:78 (CardsPerTeam = 6), :88-89, :1828, :1975 (only slots and abilities have touch positions); GameplayScreen header (feed keeps 5 rows for 8 s on this layout).",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Phone testers will report the screen as cluttered and small."
+  },
+  {
+   "id": "HUD-18",
+   "kind": "polish",
+   "title": "Per-frame config requires and possible per-frame warn spam in the HUD binder",
+   "detail": "stepAbilities calls config('SpecialConfig') and config('SubWeaponConfig') every frame. Each call walks FindFirstChild and runs pcall(require) (cached, but still work on every frame, on phones too). Every Step stage is pcall'd and warns on error, so a broken stage prints a warning every frame and floods tester logs. Cache both configs at bind, and rate-limit the stage warnings to once per stage per 10 s.",
+   "evidence": "MatchHud.Screens.GameplayHUDNew:180-189 (config()), :1977-1978 (called inside stepAbilities each frame), :2212-2216 (warn per failing stage per frame).",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Keeps frame time and the output log clean, so real tester errors are easy to find."
+  }
+ ],
+ "assets": [
+  {
+   "type": "UI",
+   "name": "Match HUD (GameplayHUDNew)",
+   "trigger": "Deployed in a round",
+   "look_or_sound": "Figma InkShot HUD: 6+6 roster splats, Points cards, clock, HP pill, gun row 110/100, X/G/Z ability slots, key bar, version line",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "StarterGui.UI.GameplayHUDScreen (Layout=GameplayHUDNew); MatchHud.Screens.GameplayHUDNew"
+  },
+  {
+   "type": "UI",
+   "name": "Mode + goal line and per-round mode splash",
+   "trigger": "First deploy of each round, then always under the clock",
+   "look_or_sound": "'CAPTURE THE FLAG \u00b7 First to 3' small line under the clock; 2-3 s splash card in team ink on deploy",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:2193-2196 hides ModeLabel (HUD-1)"
+  },
+  {
+   "type": "UI",
+   "name": "CTF flag status widget",
+   "trigger": "CTF rounds, on every ObjectiveUpdated",
+   "look_or_sound": "Two flag icons beside the Points cards: home / taken (carrier name) / dropped (return timer), in team inks",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No HUD consumer of ObjectiveUpdated (HUD-2)"
+  },
+  {
+   "type": "UI",
+   "name": "Objective world markers + off-screen arrows",
+   "trigger": "CTF: always for both flags and carriers; base arrow while you carry",
+   "look_or_sound": "Billboard flag pin with distance in team ink; arrow clamped to the screen edge when off-screen",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "script_grep off-screen / Waypoint: none in the HUD"
+  },
+  {
+   "type": "UI",
+   "name": "'You have the flag' carrier banner",
+   "trigger": "Local player picks up the enemy flag",
+   "look_or_sound": "Persistent pill 'RETURN TO BASE \u00b7 B to drop' in the enemy's ink, pulsing",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "Only the B hint swaps Emote -> Drop (GameplayHUDNew stepKeys:2117-2121)"
+  },
+  {
+   "type": "UI",
+   "name": "First-match coach marks",
+   "trigger": "First 1-2 deploys per profile; each mark clears once its verb is used",
+   "look_or_sound": "Small device-aware key-cap cards: Shoot, Squid swim/refill, Jump, X Special, G Grenade, M Map/Super Jump, L Lobby",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "Menus settings-only, Onboarding unreachable (HUD-3)"
+  },
+  {
+   "type": "UI",
+   "name": "Refill-ink contextual tip",
+   "trigger": "First NO INK or first <25% ink without swimming in a session",
+   "look_or_sound": "One line beside the gauge: 'Hold SHIFT in your ink to refill'",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "InkWarningModel:50-54 (Low has no text)"
+  },
+  {
+   "type": "UI",
+   "name": "Crosshair rig + ink gauge + hit tint",
+   "trigger": "Always in a round; tint on hit / headshot / splat",
+   "look_or_sound": "Per-class reticle, horizontal team-ink gauge with recharge bubbles, white/yellow/red hit tint",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "MatchHud.Screens.CrosshairRig; CrosshairConfig"
+  },
+  {
+   "type": "UI",
+   "name": "Damage numbers",
+   "trigger": "Local player damages an enemy",
+   "look_or_sound": "Red gradient numbers near the target, stamped",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "StarterGui.UI.CombatTextScreen; MatchHud.Screens.CombatTextScreen"
+  },
+  {
+   "type": "UI",
+   "name": "Incoming damage arc",
+   "trigger": "DamageTaken",
+   "look_or_sound": "Jelly arc around the crosshair toward the shooter, in the shooter's ink, fades when they die",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "MatchHud.Screens.DamageArcs; IncomingShot.Indicator + Shine"
+  },
+  {
+   "type": "VFX",
+   "name": "Enemy-ink border + hit goo + dripping ink",
+   "trigger": "Standing in enemy ink; each hit splashes the side it came from",
+   "look_or_sound": "Goo rim in the enemy's ink, drips falling from the tips",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayScreen.HitInk; Screen.EnemyInkBorder"
+  },
+  {
+   "type": "UI",
+   "name": "Low-health edge vignette + HP bar pulse",
+   "trigger": "HP at or below 30%",
+   "look_or_sound": "Red pulsing screen edges, HP bar red pulse",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayScreen:4609-4624; Overlays.LowHealthEdge; GameplayHUDNew.CritAt = 0.3"
+  },
+  {
+   "type": "UI",
+   "name": "Kill feed (gold / red / normal pills)",
+   "trigger": "Any splat",
+   "look_or_sound": "Pills slide in top right; gold = your splat, red = you were splatted",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayScreen.FeedLook; Screen.KillFeed"
+  },
+  {
+   "type": "UI",
+   "name": "Kill-feat banner",
+   "trigger": "Double Splat, Revenge and other feats",
+   "look_or_sound": "Green jelly banner under the top bar, ink-splat motion",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "HudCallouts; Models.KillFeats"
+  },
+  {
+   "type": "UI",
+   "name": "Countdown ring + time call-outs + team call-outs",
+   "trigger": "Last 10 s; 1 min / 30 s; CTF flag events",
+   "look_or_sound": "Red ring countdown; slide-in pills; '<Ink> Took Your Flag!'",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "HudCallouts:63-79"
+  },
+  {
+   "type": "UI",
+   "name": "Coin feed",
+   "trigger": "Kill / headshot / assist / dominating rewards",
+   "look_or_sound": "[+5 Coins] Kill lines stamping in bottom right",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "GameplayHUDNew CoinFeed (M15)"
+  },
+  {
+   "type": "UI",
+   "name": "Ability Z slot (Rain Cloud)",
+   "trigger": "Always shown",
+   "look_or_sound": "Dim icon + 'SOON'; Z press shakes + error sound",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:923, 2059 (HUD-6)"
+  },
+  {
+   "type": "UI",
+   "name": "TAB leaderboard",
+   "trigger": "Hold Tab (PC) / BOARD toggle (touch); none on gamepad",
+   "look_or_sound": "Teams' sections with Score/Kills/Deaths/Assists, your row highlighted; Quests panel beside",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "MatchHud.Screens.LeaderboardScreen; KeyHints:36-37 (no pad key)"
+  },
+  {
+   "type": "UI",
+   "name": "Stage map / Super Jump (InkShot)",
+   "trigger": "M tap (latch) / hold (peek), View on pad, map card tap on touch",
+   "look_or_sound": "Tilting diorama of the real map, teammate pins with key caps, X close",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "StageMapScreen (TeleportingInkShot); MapController.MapCamera"
+  },
+  {
+   "type": "UI",
+   "name": "Death screen (InkShot card + lobby SPAWN)",
+   "trigger": "Local player splatted",
+   "look_or_sound": "Card with killer avatar, gun, live HP; grey SPAWN turning lime with countdown; auto respawn",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "SplattedScreenV2; deathscreen_inkshot CHANGES (live playtest owed)"
+  },
+  {
+   "type": "UI",
+   "name": "LoadoutSelect (join + respawn)",
+   "trigger": "Lobby F / SPAWN, and after each death",
+   "look_or_sound": "Weapons then abilities slots, rarity-named tiles, padlocks with prices",
+   "today": "exists",
+   "priority": "P0",
+   "evidence": "EquipScreen (Version LoadoutSelect); EquipViewV3"
+  },
+  {
+   "type": "UI",
+   "name": "Round-end show (MVP, team bars, Top 5) + results",
+   "trigger": "Round ends",
+   "look_or_sound": "Splat wipes between the MVP shot, '??' suspense bars and the Top-5 line-up with LOBBY",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "MVPWinnerScreen, JudgingMeterScreen, Top5PlayersScreen; MatchHud.RoundEnd"
+  },
+  {
+   "type": "UI",
+   "name": "In-game Report / feedback form + session code",
+   "trigger": "Settings 'Report' button, results screen, a key such as F8",
+   "look_or_sound": "Small form (category, text) with auto-attached map/mode/weapon/device/ping; JobId code on the version line",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No BugReport code; Version line has no JobId (HUD-9)"
+  },
+  {
+   "type": "UI",
+   "name": "Teammate name / chevron markers",
+   "trigger": "Teammates within range, kid form",
+   "look_or_sound": "Small team-ink name + chevron, distance-faded",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "OverheadTitles:9 (titles only)"
+  },
+  {
+   "type": "SFX",
+   "name": "Hit marker tick / headshot ding",
+   "trigger": "CombatFeedback on someone else",
+   "look_or_sound": "Today: ping-pong-ball sample (headshot pitched x1.55). Wanted: crisp wet 'tik' and a brighter 'ding'",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "AudioConfig:124, 225-226"
+  },
+  {
+   "type": "SFX",
+   "name": "Kill confirm",
+   "trigger": "You splat someone",
+   "look_or_sound": "Balloon pop sample; wanted: a juicy splat-pop sting",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AudioConfig:127, 229"
+  },
+  {
+   "type": "SFX",
+   "name": "Splatted self / hurt / ally down",
+   "trigger": "Eliminated / DamageTaken / teammate splatted",
+   "look_or_sound": "Gooey body fall, watery flop, deep bloop",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AudioCues:101-130; AudioConfig:228-231"
+  },
+  {
+   "type": "SFX",
+   "name": "Ability ready (X / G cooldown end)",
+   "trigger": "SpecialLockedUntil / GrenadeLockedUntil reached",
+   "look_or_sound": "Short rising bubbly 'pop-shing'",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:2013-2014 (visual only)"
+  },
+  {
+   "type": "SFX",
+   "name": "Ability refused",
+   "trigger": "Press while cooling / SOON",
+   "look_or_sound": "Wobble-board error",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "GameplayHUDNew:2097-2102"
+  },
+  {
+   "type": "SFX",
+   "name": "Kill-feat stinger",
+   "trigger": "Kill banner shows (Double Splat, Revenge...)",
+   "look_or_sound": "Two-note jingle, rising per streak",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "HudCallouts plays no sound"
+  },
+  {
+   "type": "SFX",
+   "name": "Low-health warning",
+   "trigger": "HP crosses 30% downward",
+   "look_or_sound": "Soft heartbeat / wet thump loop under the music, stops on heal",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "AudioConfig:224-235 (no cue)"
+  },
+  {
+   "type": "SFX",
+   "name": "Low ink / no ink",
+   "trigger": "Ink at or below threshold; refused reload",
+   "look_or_sound": "Hollow suction blip; error on refusal",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "FXController:947, 1965-1966; AudioConfig:232"
+  },
+  {
+   "type": "SFX",
+   "name": "Match flow: Ready / GO / 1 min / overtime / final count / time's up",
+   "trigger": "Notify callouts",
+   "look_or_sound": "APM hits and stings, temple-block ticks",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "AudioCues:30-48; AudioConfig:238-249"
+  },
+  {
+   "type": "SFX",
+   "name": "CTF flag taken / dropped / returned / captured",
+   "trigger": "Mode banners",
+   "look_or_sound": "Reused Alert / Tick / Chime / Cymbal samples; wanted: distinct ally-vs-enemy stings",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "AudioConfig:254-257"
+  },
+  {
+   "type": "SFX",
+   "name": "Respawn ready / SPAWN press",
+   "trigger": "Death-screen SPAWN arms / pressed",
+   "look_or_sound": "Sparkle (SpecialReady reused) + confirm",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "SplattedScreenV2:106, 1582"
+  },
+  {
+   "type": "Model",
+   "name": "CTF flag + base",
+   "trigger": "CTF rounds",
+   "look_or_sound": "Today: neon banner part on a white pole, translucent disc. Wanted: inked flag model in team colour with cloth sway and a base pad",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "ObjectiveService.FlagVisual:3-7"
+  },
+  {
+   "type": "VFX",
+   "name": "CTF flag beacon",
+   "trigger": "Flag at home / dropped / carried",
+   "look_or_sound": "Vertical team-ink light pillar or ring pulse readable across the map; carrier trail",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No client flag rendering (Remotes:134 unused by the HUD)"
+  },
+  {
+   "type": "VFX",
+   "name": "Respawn SplatWipe",
+   "trigger": "Respawn / deploy",
+   "look_or_sound": "Five splats of your ink land, a splat-shaped hole blasts open",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "MatchHud header:62-65; UI/SplatWipe"
+  },
+  {
+   "type": "Animation",
+   "name": "HUD intro / reland motion",
+   "trigger": "Match start (after cover) / respawn",
+   "look_or_sound": "Parts land in sequence over ~2 s",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "MatchHud.HudMotion; GameplayHUDNew pose()"
+  },
+  {
+   "type": "Animation",
+   "name": "Ability cooldown liquid",
+   "trigger": "X / G use",
+   "look_or_sound": "Dark liquid floods the slot and drains with wave bumps and bubbles, the number stamps each second",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "GameplayHUDNew:2020-2056"
+  },
+  {
+   "type": "Music",
+   "name": "Battle / final-minute / lobby music",
+   "trigger": "Match phases",
+   "look_or_sound": "APM 'Up For Anything' (battle), 'Recre Rock' (final); lobby reuses the battle 'Lite' mix slower",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "AudioConfig:155-156, 282-287"
+  }
+ ],
+ "questions": [
+  "Is Capture the Flag in the tester rotation? If yes, approve building flag markers, off-screen arrows and a flag-status widget (HUD-2), and say whether they should match a Figma design you'll draw or use a native placeholder look. If no, set the rotation to TDM only.",
+  "The Z slot (Rain Cloud 'SOON') and the two SOON abilities in LoadoutSelect: hide them for the tester build, or keep them as a teaser with a tooltip?",
+  "Should testers get every weapon and special unlocked (or a big coin grant) so all 7 guns get tested? If yes: a tester-only flag (no permanent ownership written), or real grants on their profiles?",
+  "How should tester feedback be collected: an in-game Report form stored server-side (DataStore or webhook), a Discord channel, or an external form linked from the HUD? Is showing a short server/session code on the version line OK?",
+  "Gamepad scoreboard: which button should hold the leaderboard (suggestion: D-pad Up)? Should gamepad and touch players get a 'Leave match' option in Settings since L is keyboard-only?",
+  "Onboarding: a short first-match coach-mark overlay on the HUD, a 'How to play' card in the lobby, or both? Should it show once per profile or for the first few matches?",
+  "At respawn, should the LoadoutSelect picker open automatically over the death card (today), wait until the card has landed (~2 s), or open only when the player presses a key?",
+  "Mode and goal display: OK to put a small 'MODE \u00b7 First to N' line under the clock plus a 2-3 s mode splash on deploy, or do you want to design these in Figma first?",
+  "The version line shows the player's full country name ('United States') and ping to anyone watching a stream or screen share. Keep, shorten to a code, or remove for testers?"
+ ]
+}

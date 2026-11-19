@@ -1,0 +1,123 @@
+--- received/SplattedScreen.spec.lua	2026-10-08 22:05:22
++++ new/SplattedScreen.spec.lua	2026-10-08 22:10:03
+@@ -10,6 +10,7 @@
+ -- NOW. Group 310 (parked as Drafts.SplattedScreen_Group310) is still drivable: one rollback test.
+ -- (2026-10-07) The Deathscreen goo follows the user's reference video: covered, a hole pops open and grows into the
+ -- frame, which then creeps in and wobbles; the border's drips (cut out of the tiles) stretch until the respawn.
++-- (2026-10-08) The Deathscreen card comes in part by part (cardMotion) and idles once in.
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local StarterGui = game:GetService("StarterGui")
+@@ -595,6 +596,112 @@
+ 		end)
+ 	end)
+ 
++	-- (2026-10-08, user request: "when a user gets killed tween/animate the spectating UI")
++	t.describe("SplattedScreen entrance", function()
++		t.it("brings the card in part by part: splat, name, tag, droplet, wells, label, then the hint", function()
++			local starts: { [string]: number } = {}
++			for _, role in { "Splat", "Name", "Tag", "Droplet", "Avatar", "Countdown", "Label", "Hint" } do
++				-- the first frame a part shows
++				local at = 0
++				while DeathScreen.cardMotion(role, at).Alpha <= 0 and at < 3 do
++					at += 0.01
++				end
++				starts[role] = at
++			end
++			t.expect(starts.Splat < starts.Name).toBe(true)
++			t.expect(starts.Name < starts.Tag).toBe(true)
++			t.expect(starts.Avatar < starts.Countdown).toBe(true)
++			t.expect(starts.Countdown < starts.Label).toBe(true)
++			t.expect(starts.Label < starts.Hint).toBe(true)
++			t.expect(starts.Splat >= 0.1).toBe(true) -- after the goo starts opening
++			t.expect(DeathScreen.entranceEnd() <= 1.6).toBe(true)
++			-- the moves: the splat lands with a jelly overshoot, the name slams down, the wells roll in from the sides,
++			-- the tag drops from above, the hint rises from below
++			local peak = 0
++			for i = 0, 60 do
++				peak = math.max(peak, DeathScreen.cardMotion("Splat", 0.18 + i * 0.01).Scale)
++			end
++			t.expect(peak > 1.1).toBe(true)
++			t.expect(DeathScreen.cardMotion("Splat", 0.19).Scale < 0.3).toBe(true)
++			t.expect(DeathScreen.cardMotion("Name", 0.31).Scale > 1.6).toBe(true)
++			t.expect(DeathScreen.cardMotion("Avatar", 0.52).X < -0.05).toBe(true)
++			t.expect(DeathScreen.cardMotion("Countdown", 0.62).X > 0.05).toBe(true)
++			t.expect(DeathScreen.cardMotion("Tag", 0.42).Y < -0.05).toBe(true)
++			t.expect(DeathScreen.cardMotion("Hint", 1.02).Y > 0.02).toBe(true)
++			t.expect(DeathScreen.cardMotion("Droplet", 0.43).Travel < 0.3).toBe(true)
++			-- once in: home, with only a small idle motion
++			for _, role in { "Splat", "Name", "Tag", "Droplet", "Avatar", "Countdown", "Label", "Hint" } do
++				for _, at in { DeathScreen.entranceEnd(), 2.3, 4.1 } do
++					local motion = DeathScreen.cardMotion(role, at)
++					t.expect(motion.Alpha).toBe(1)
++					t.expect(math.abs(motion.Scale - 1) <= 0.021).toBe(true)
++					t.expect(math.abs(motion.X) + math.abs(motion.Y) <= 0.017).toBe(true)
++					t.expect(math.abs(motion.Rotation) <= 1.6).toBe(true)
++					t.expect(motion.Travel).toBe(1)
++				end
++			end
++			-- reduced motion: no movement, the same staggered fades
++			local calm = DeathScreen.cardMotion("Avatar", 0.6, true)
++			t.expect(calm.X).toBe(0)
++			t.expect(calm.Rotation).toBe(0)
++			t.expect(calm.Scale).toBe(1)
++			t.expect(calm.Alpha).toBe(DeathScreen.cardMotion("Avatar", 0.6).Alpha)
++			t.expect(DeathScreen.cardMotion("Hint", 0.5, true).Alpha).toBe(0)
++		end)
++
++		t.it("plays it on the template: parts off their places early, all home and opaque once in", function()
++			local screen, host = rig()
++			screen:Show(info(), 0)
++			local card = node(host, "SplattedScreen.Screen.SplatCard") :: GuiObject
++			local hint = node(host, "SplattedScreen.Screen.SuperJumpHint") :: GuiObject
++			local authored = template() :: ScreenGui
++			local function home(path: string): GuiObject
++				return node(authored, "Screen." .. path) :: GuiObject
++			end
++			at(screen, 0.1)
++			t.expect(card.Visible).toBe(false) -- the goo is still opening
++			t.expect(screen:Inspect().Entered).toBe(false)
++			at(screen, 0.55)
++			t.expect(card.Visible).toBe(true)
++			local avatar = node(card, "AvatarWell") :: GuiObject
++			t.expect(avatar.Position.X.Scale < home("SplatCard.AvatarWell").Position.X.Scale - 0.03).toBe(true)
++			t.expect(math.abs(avatar.Rotation - home("SplatCard.AvatarWell").Rotation) > 20).toBe(true)
++			t.expect((node(card, "Countdown") :: GuiObject).Visible).toBe(true)
++			t.expect(hint.Visible).toBe(false) -- the hint comes last
++			local splatScale = node(card, "Splat.EnterScale") :: UIScale
++			t.expect(splatScale ~= nil).toBe(true)
++			t.expect(math.abs(splatScale.Scale - 1) > 0.01).toBe(true) -- mid-wobble
++			-- once in
++			local done = DeathScreen.entranceEnd() + 0.02
++			at(screen, done)
++			t.expect(screen:Inspect().Entered).toBe(true)
++			for _, child in card:GetChildren() do
++				if child:IsA("GuiObject") then
++					local source = home("SplatCard." .. child.Name)
++					if source ~= nil then
++						t.expect(math.abs(child.Position.X.Scale - source.Position.X.Scale) <= 0.012).toBe(true)
++						t.expect(math.abs(child.Position.Y.Scale - source.Position.Y.Scale) <= 0.018).toBe(true)
++						t.expect(math.abs(child.Rotation - source.Rotation) <= 1.6).toBe(true)
++					end
++					local scale = child:FindFirstChild("EnterScale")
++					if scale ~= nil and scale:IsA("UIScale") then
++						t.expect(math.abs(scale.Scale - 1) <= 0.021).toBe(true)
++					end
++				end
++			end
++			t.expect((node(card, "KillerName.Text") :: TextLabel).TextTransparency).toBe(0)
++			t.expect(hint.Visible).toBe(true)
++			t.expect(math.abs(hint.Position.Y.Scale - home("SuperJumpHint").Position.Y.Scale) <= 0.012).toBe(true)
++			-- a new splat plays it again
++			screen:Hide(true)
++			screen:Show(info(), 10)
++			at(screen, 10.1)
++			t.expect(card.Visible).toBe(false)
++			t.expect(screen:Inspect().Entered).toBe(false)
++			cleanup(screen, host)
++		end)
++	end)
++
+ 	t.describe("SplattedScreen rollback", function()
+ 		t.it("still drives the parked Group 310 screen: ink, drips, countdown badge and RESPAWN NOW button", function()
+ 			local parked = group310()

@@ -1,0 +1,10 @@
+[
+ {
+  "old_string": "local View = {}\nView.__index = View\n",
+  "new_string": "local View = {}\nView.__index = View\n-- (2026-11-06, bug fix: Settings in a match; reference/bugfix_2026-11-06/settings_in_match) SETTINGS also shows while\n-- splatted (the MAP target's mode; the death screen leaves this corner clear), so touch reaches the settings panel\n-- alive or splatted. false = the Chat 39 rule (full controls only); MobileController's tap follows it.\nView.SettingsWhenSplatted = true\n"
+ },
+ {
+  "old_string": "\t-- (Chat 39) SETTINGS: with the full controls only (splatted = the MAP target alone)\n\tlocal settingsPressed = state.Pressed.Settings == true\n\tset(self, self.SettingsButton, \"Visible\", not mapOnly)",
+  "new_string": "\t-- (Chat 39) SETTINGS: with the full controls; (2026-11-06) and while splatted (View.SettingsWhenSplatted)\n\tlocal settingsPressed = state.Pressed.Settings == true\n\tset(self, self.SettingsButton, \"Visible\", not mapOnly or View.SettingsWhenSplatted == true)"
+ }
+]

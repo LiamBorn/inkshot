@@ -1,0 +1,50 @@
+/* Missions preview: the user's Figma "Challenges" frame (Splatoon UI › InkShot, GROUP 1572:2115) drawn the way Roblox
+   will draw it: the exported Figma art plus FredokaOne text (what the import turns Fredoka into). Every motion is a
+   K.val read by a render callback; nothing here animates by itself (kit.css turns CSS transitions off). */
+.ms-screen { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.ms-board { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.ms-abs { position: absolute; left: 0; top: 0; }
+.ms-img { position: absolute; display: block; pointer-events: none; user-select: none; max-width: none; }
+.ms-txt { position: absolute; font-family: "FredokaOne"; white-space: nowrap; line-height: 1; color: #fff;
+  display: flex; align-items: center; }
+.ms-txt.c { justify-content: center; }
+.ms-txt.r { justify-content: flex-end; }
+.ms-clip { position: absolute; overflow: hidden; }
+.ms-card { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #282828;
+  clip-path: polygon(0 0, calc(100% - 16.3px) 0, 100% 14.4px, 100% 100%, 0 100%); }
+.ms-cardsh { position: absolute; left: 0; top: 4.8px; width: 100%; height: 100%; background: rgba(0, 0, 0, .3); filter: blur(3px);
+  clip-path: polygon(0 0, calc(100% - 16.3px) 0, 100% 14.4px, 100% 100%, 0 100%); }
+.ms-track { position: absolute; background: #151515; }
+.ms-fill { position: absolute; left: 0; top: 0; height: 100%; }
+.ms-fill.gold { background: linear-gradient(90deg, #ffdfa0, #ffc24a); }
+.ms-fill.green { background: linear-gradient(90deg, #aeffbb, #49f365); }
+.ms-pill { position: absolute; border-radius: 999px; background: #131313; }
+.ms-holder { position: absolute; background: rgba(14, 14, 14, .9); }
+.ms-tex { position: absolute; pointer-events: none; }   /* halftone overlays (art/tex, from ui-resources.com) */
+.ms-splat { position: absolute; pointer-events: none; background: #49f365;   /* the Map Voting splat, tinted green */
+  -webkit-mask: url(art/tex/splat_vote.png) center / cover no-repeat; mask: url(art/tex/splat_vote.png) center / cover no-repeat; }   /* Figma FILL = cover */
+.ms-ring { position: absolute; border: 4px solid #fff; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 22px rgba(73, 243, 101, .9), inset 0 0 12px rgba(73, 243, 101, .35); }
+.ms-glyph { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-family: "Builder Sans"; font-weight: 800; color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+.ms-glyph.sq { border-radius: 9px; }
+.ms-device { position: absolute; background: #0a0a0d; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 0 0 3px #2b2c33; }
+.ms-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #0b0d13 75%); }
+.ms-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 22px; letter-spacing: .08em; color: #8a93a8; text-transform: uppercase; }
+.ms-safe { position: absolute; border: 3px dashed rgba(255, 220, 90, .9); pointer-events: none; }
+.ms-scrollbar { position: absolute; width: 6px; border-radius: 3px; background: rgba(255, 255, 255, .45); }
+.ms-fly { position: absolute; left: 0; top: 0; pointer-events: none; }
+.ms-soon { position: absolute; transform-origin: 50% 0; padding: 7px 16px 6px; border-radius: 999px; background: #fff; color: #1a1a1a;
+  font: 20px/1 "FredokaOne"; white-space: nowrap; box-shadow: 0 4px 10px rgba(0, 0, 0, .3); z-index: 30; }
+.ms-soon::before { content: ""; position: absolute; left: 50%; top: -7px; margin-left: -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: #fff; }
+/* the lobby tab badge (LobbyHUDNewPolished's red count, ★ D18 on PASS) */
+.ms-badge { position: absolute; border-radius: 50%; background: #ff3333; border: 2.2px solid #0a0712; color: #fff; font-family: "FredokaOne";
+  display: flex; align-items: center; justify-content: center; line-height: 1; transform-origin: 50% 50%; }
+/* ink splats (the game's InkSplat art: white splats tinted through a mask) and droplets */
+.ms-ink { position: absolute; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.ms-drop { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+
+/* demo chrome: captions sit bottom-centre over the orange (the list ends at 1026, so they sit low and short) */
+#caption { left: 640px; right: auto; top: auto; bottom: 14px; max-width: 1240px; background: rgba(8, 10, 16, .82); }
+#keypop { left: auto; right: 36px; top: auto; bottom: 22px; transform: none; }
+#tag { left: auto; right: 36px; top: 96px; bottom: auto; }

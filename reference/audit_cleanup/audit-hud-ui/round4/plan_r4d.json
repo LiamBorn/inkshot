@@ -1,0 +1,75 @@
+{
+ "QuitModel": {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.QuitModel",
+  "Base": 435344653,
+  "After": 1614245368,
+  "Swaps": [
+   [
+    "\n-- Whether the player is in a match they can leave: a running match (its id and a quittable phase, as `request`) that\n",
+    "\n-- (2026-11-13, audit client_ui_hud#36) The bucket's rules, ONE copy for the two buttons that send this request (this\n-- module's LOBBY button and the match HUD's / death screen's LOBBY row, MatchHud/Models/LobbyLeave): a holder is any\n-- table with Tokens / TokensAt (each button's state keeps its own, as before).\nexport type Budget = { Tokens: number, TokensAt: number? }\n\n-- The rate budget at `now` (refilled since TokensAt, never above Burst).\nfunction QuitModel.budgetAt(budget: Budget, now: number): number\n\tlocal at = budget.TokensAt\n\tif at == nil then\n\t\treturn QuitModel.Burst\n\tend\n\treturn math.min(QuitModel.Burst, budget.Tokens + math.max(0, now - at) * QuitModel.PerSecond)\nend\n\n-- Spends one request at `now` when the server would take it (RateMargin s of refill kept in hand for the trip); false:\n-- it would be dropped unanswered (the caller refuses it \"RateLimited\" instead).\nfunction QuitModel.trySpend(budget: Budget, now: number): boolean\n\tlocal tokens = QuitModel.budgetAt(budget, now)\n\tif tokens + 1e-9 < 1 + QuitModel.RateMargin * QuitModel.PerSecond then\n\t\treturn false\n\tend\n\tbudget.Tokens = tokens - 1\n\tbudget.TokensAt = now\n\treturn true\nend\n\n-- A request that never left this client gives its place in the budget back.\nfunction QuitModel.refund(budget: Budget)\n\tbudget.Tokens = math.min(QuitModel.Burst, budget.Tokens + 1)\nend\n\n-- Whether the player is in a match they can leave: a running match (its id and a quittable phase, as `request`) that\n"
+   ],
+   [
+    "\n-- The rate budget at `now` (refilled since TokensAt, never above Burst).\nlocal function tokensAt(leave: Leave, now: number): number\n\tlocal at = leave.TokensAt\n\tif at == nil then\n\t\treturn QuitModel.Burst\n\tend\n\treturn math.min(QuitModel.Burst, leave.Tokens + math.max(0, now - at) * QuitModel.PerSecond)\nend\n\n-- The request was refused (the server's reason, \"Timeout\", \"RateLimited\") or, `unsent`, never left this client (no\n",
+    "\n-- The request was refused (the server's reason, \"Timeout\", \"RateLimited\") or, `unsent`, never left this client (no\n"
+   ],
+   [
+    "\tif unsent and leave.Stage == \"Sending\" then\n\t\tleave.Tokens = math.min(QuitModel.Burst, leave.Tokens + 1)\n\t\tleave.Sent -= 1\n",
+    "\tif unsent and leave.Stage == \"Sending\" then\n\t\tQuitModel.refund(leave) -- (2026-11-13, audit client_ui_hud#36) the shared bucket rules\n\t\tleave.Sent -= 1\n"
+   ],
+   [
+    "\tend\n\tlocal tokens = tokensAt(leave, now)\n\tif tokens + 1e-9 < 1 + QuitModel.RateMargin * QuitModel.PerSecond then\n\t\tQuitModel.refuseLeave(leave, \"RateLimited\", now)\n",
+    "\tend\n\tif not QuitModel.trySpend(leave, now) then -- (2026-11-13, audit client_ui_hud#36) the shared bucket rules\n\t\tQuitModel.refuseLeave(leave, \"RateLimited\", now)\n"
+   ],
+   [
+    "\tend\n\tleave.Tokens = tokens - 1\n\tleave.TokensAt = now\n\tleave.Stage = \"Sending\"\n",
+    "\tend\n\tleave.Stage = \"Sending\"\n"
+   ]
+  ]
+ },
+ "LobbyLeave": {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Models.LobbyLeave",
+  "Base": 2138916268,
+  "After": 3625644646,
+  "Swaps": [
+   [
+    "]]\n\nlocal ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\n\nlocal Remotes = require(ReplicatedStorage.Shared.Networking.Remotes)\n\n",
+    "]]\n\n"
+   ],
+   [
+    "\n-- (2026-10-11) A copy of the server's token bucket for RequestLeaveMatch (Net's RateLimiter per player: Burst requests,\n-- refilling PerSecond): the row spends from it so it never sends a request the server would drop unanswered.\n-- Margin: seconds of refill kept in hand for the trip to the server (a later request may arrive sooner).\nlocal definition = (Remotes :: any).RequestLeaveMatch\nlocal limit = if definition ~= nil then definition.RateLimit else nil\nLobbyLeave.Burst = if limit ~= nil then limit.Burst :: number else 2\nLobbyLeave.PerSecond = if limit ~= nil then limit.PerSecond :: number else 0.2\nLobbyLeave.Margin = 0.25\n\n",
+    "\n-- (2026-10-11) The row spends from a copy of the server's token bucket for RequestLeaveMatch (Net's RateLimiter per\n-- player: Burst requests, refilling PerSecond), so it never sends a request the server would drop unanswered; Margin:\n-- seconds of refill kept in hand for the trip. (2026-11-13, audit client_ui_hud#36) ONE copy of that budget's numbers\n-- and rules: QuitModel's (read from the Remotes declaration; budgetAt / trySpend / refund), as the Settings LOBBY\n-- button uses them. These are its numbers.\nLobbyLeave.Burst = QuitModel.Burst\nLobbyLeave.PerSecond = QuitModel.PerSecond\nLobbyLeave.Margin = QuitModel.RateMargin\n\n"
+   ],
+   [
+    "\tself.Until = now + LobbyLeave.RefusedHold\nend\n\n-- The rate budget at `now` (refilled since TokensAt, never above Burst).\nlocal function tokensAt(self: Model, now: number): number\n\tlocal at = self.TokensAt\n\tif at == nil then\n\t\treturn LobbyLeave.Burst\n\tend\n\treturn math.min(LobbyLeave.Burst, self.Tokens + math.max(0, now - at) * LobbyLeave.PerSecond)\nend\n",
+    "\tself.Until = now + LobbyLeave.RefusedHold\nend\n"
+   ],
+   [
+    "\tend\n\tlocal tokens = tokensAt(self, now)\n\tif tokens + 1e-9 < 1 + LobbyLeave.Margin * LobbyLeave.PerSecond then\n\t\trefuse(self, \"RateLimited\", now) -- the server would drop it unanswered\n",
+    "\tend\n\tif not QuitModel.trySpend(self, now) then -- (2026-11-13, audit client_ui_hud#36) QuitModel's bucket rules\n\t\trefuse(self, \"RateLimited\", now) -- the server would drop it unanswered\n"
+   ],
+   [
+    "\tend\n\tself.Tokens = tokens - 1\n\tself.TokensAt = now\n\tself.Stage = \"Sending\"\n",
+    "\tend\n\tself.Stage = \"Sending\"\n"
+   ]
+  ]
+ },
+ "FinalLayout": {
+  "Path": "StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Model.FinalLayout",
+  "Base": 2633557442,
+  "After": 1595043086,
+  "Swaps": [
+   [
+    "local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig) -- (2026-11-06) ForceInMatch\nlocal RigChoice = require(ReplicatedStorage.Shared.Characters.RigChoice) -- (2026-11-08) AVATAR TYPE row\n\n",
+    "local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig) -- (2026-11-06) ForceInMatch\nlocal Keys = require(ReplicatedStorage.Shared.Types.Keys) -- (2026-11-13, audit shared#47) the AVATAR TYPE row's yes / no\n\n"
+   ],
+   [
+    "\n-- (2026-11-08) The AVATAR TYPE row is only for players who may pick R15 (AvatarConfig.Rig.R15Access).\nlocal function rigRowAllowed(): boolean\n",
+    "\n-- (2026-11-08) The AVATAR TYPE row is only for players who may pick R15. (2026-11-13, audit shared#47) The server\n-- decides (AvatarService: RigChoice with its server-only list, again on every IsAdmin change) and replicates a yes / no.\nlocal function rigRowAllowed(): boolean\n"
+   ],
+   [
+    "\tlocal player = Players.LocalPlayer\n\tlocal isAdmin = player ~= nil and player:GetAttribute(\"IsAdmin\") == true\n\treturn RigChoice.canPickR15(if player ~= nil then player.UserId else 0, isAdmin)\nend\n",
+    "\tlocal player = Players.LocalPlayer\n\treturn player ~= nil and player:GetAttribute(Keys.PlayerAttributes.CanPickR15) == true\nend\n"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,164 @@
+--- FXController.before.lua	2026-10-08 18:41:18
++++ new/FXController.lua	2026-10-08 18:41:18
+@@ -13,7 +13,9 @@
+ 	                                     (2026-10-07) my splats also drop coins (CoinDrop: a gold burst,
+ 	                                     coins in arcs, then they fly into my character when I come near);
+ 	                                     (2026-10-08) my assists drop coins too, and coins splat gold on the
+-	                                     ground where they land (CoinSplat drops + a soft SplatSmall)
++	                                     ground where they land (CoinSplat drops + a soft SplatSmall); a
++	                                     splat's Headshot / Dominating bonus coins burst as a second fountain
++	                                     (streaks tracked here with KillRewards.advanceStreak)
+ 	  * CharacterVisualController        FormChanged (remote squid in/out + splash), AnimationEvent
+ 	                                     (remote jump/land, respawn pop after a death)
+ 	  * MovementController (local)       FormChanged, Dived, Emerged, LedgePopped, Jumped(swimJump),
+@@ -60,6 +62,7 @@
+ local Net = require(ReplicatedStorage.Shared.Networking.Net)
+ local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)
+ local KillRewards = require(ReplicatedStorage.Shared.Modes.KillRewards)
++local ProgressionConfig = require(ReplicatedStorage.Shared.Config.ProgressionConfig)
+ local PerfProbe = require(ReplicatedStorage.Shared.Diagnostics.PerfProbe)
+ local ShotCodec = require(ReplicatedStorage.Shared.Weapons.ShotCodec)
+ 
+@@ -180,6 +183,13 @@
+ local coins: CoinDrop.CoinDrop? = nil
+ -- elimination events that already dropped their coins (a death can reach playDeathBurst twice)
+ local coinEvents: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
++-- (2026-10-08) splats in a row per combatant this round (KillRewards.advanceStreak, like the server's
++-- KillBonus): my splat that reaches the Dominating streak drops its bonus coins
++local coinStreaks: { [number]: number } = {}
++-- (2026-10-08) the coins an elimination earns me, worked out when it arrives (the streak at that moment):
++-- Total and the bonus part of it (Headshot + Dominating)
++type CoinEarned = { Total: number, Bonus: number }
++local coinEarned: { [any]: CoinEarned } = setmetatable({}, { __mode = "k" }) :: any
+ local coinMap: Instance? = nil
+ local coinParams = RaycastParams.new()
+ coinParams.FilterType = Enum.RaycastFilterType.Include
+@@ -503,8 +513,9 @@
+ ------------------------------------------------------------------------------------------------
+ 
+ -- (coin drop) The coins of a splat burst out of the victim, a little above the ground under it: `earned` coins
+--- (KillRewards: the splat's, or since 2026-10-08 an assist's), drawn as CoinDrop.pieces(earned) pieces.
+-local function spawnCoins(position: Vector3, earned: number): number
++-- (KillRewards: the splat's, or since 2026-10-08 an assist's), drawn as CoinDrop.pieces(earned) pieces; the
++-- pieces of `bonusEarned` of them (2026-10-08: Headshot / Dominating) leave as the second, bonus fountain.
++local function spawnCoins(position: Vector3, earned: number, bonusEarned: number?): number
+ 	local drop = coins
+ 	if drop == nil or not isFiniteVector(position) then
+ 		return 0
+@@ -513,29 +524,53 @@
+ 	if count <= 0 then
+ 		return 0
+ 	end
++	local bonusCoins = math.max(bonusEarned or 0, 0)
++	local bonus = if bonusCoins > 0 then math.max(count - CoinDrop.pieces(earned - bonusCoins), 0) else 0
+ 	local ground = groundBelow(position)
+ 	local origin = if ground then ground + Vector3.new(0, COIN.OriginLift, 0) else position + Vector3.new(0, 1, 0)
+-	local spawned = drop:Spawn(origin, count, if ground then ground.Y else nil)
++	local spawned = drop:Spawn(origin, count, if ground then ground.Y else nil, bonus)
+ 	if spawned > 0 then
+ 		playRecipe("CoinBurst", origin, { Color = COIN.ParticleColor, Critical = true, Local = true })
+-		recordTrace("CoinDrop", origin, tostring(spawned))
++		recordTrace("CoinDrop", origin, string.format("%d (+%d bonus)", spawned, bonus))
++		if bonus > 0 then
++			-- the bonus fountain's own sparkle burst, bigger, when it leaves
++			task.delay(CoinDrop.bonusDelay(spawned - bonus), function()
++				if started then
++					playRecipe("CoinBurst", origin, { Color = COIN.ParticleColor, Critical = true, Local = true, Scale = COIN.Launch.Bonus.Sparkle })
++				end
++			end)
++		end
+ 	end
+ 	return spawned
+ end
+ 
+--- `event` (the CombatantEliminated payload, when known): my splats drop coins (KillRewards.forSplat: the splat
+--- and a head-hit finish) and, since 2026-10-08, so do my assists (KillRewards.forAssist), once per event.
++-- (2026-10-08) Works out, as an elimination arrives, the coins it earns me: my splat (KillRewards.forSplat with my
++-- streak after it: the Headshot / Dominating bonuses) or my assist (forAssist). Every elimination moves the streaks.
++local function noteCoins(event: any)
++	local streakAfter = KillRewards.advanceStreak(coinStreaks, event)
++	local me = localId()
++	if me == nil or event.VictimId == me then
++		return
++	end
++	if event.KillerId == me then
++		local reward = KillRewards.forSplat(event.Headshot == true, streakAfter, nil)
++		coinEarned[event] = { Total = reward.Total, Bonus = reward.Headshot + reward.Dominating }
++	elseif KillRewards.isAssist(event, me) then
++		coinEarned[event] = { Total = KillRewards.forAssist(nil).Total, Bonus = 0 }
++	end
++end
++
++-- `event` (the CombatantEliminated payload, when known): my splats drop coins (KillRewards.forSplat: the splat,
++-- and since 2026-10-08 its Headshot / Dominating bonus as a second fountain) and so do my assists
++-- (KillRewards.forAssist), once per event (noteCoins worked the amounts out when the event arrived).
+ local function playDeathBurst(victimId: number, position: Vector3, color: Color3, event: any?)
+ 	table.insert(recentBursts, { Position = position, At = os.clock() })
+ 	playRecipe("DeathBurst", position, { Color = color, Critical = true, Local = victimId == localId() })
+ 	if type(event) == "table" and not coinEvents[event] then
+-		local me = localId()
+-		if me ~= nil and event.KillerId == me and victimId ~= me then
++		local earned = coinEarned[event]
++		if earned ~= nil then
+ 			coinEvents[event] = true
+-			spawnCoins(position, KillRewards.forSplat(event.Headshot == true, 0, nil).Total)
+-		elseif KillRewards.isAssist(event, me) then
+-			coinEvents[event] = true
+-			spawnCoins(position, KillRewards.forAssist(nil).Total)
++			spawnCoins(position, earned.Total, earned.Bonus)
+ 		end
+ 	end
+ end
+@@ -566,6 +601,7 @@
+ 	if type(event) ~= "table" or type(event.VictimId) ~= "number" then
+ 		return
+ 	end
++	noteCoins(event) -- (2026-10-08) before any death burst of this event
+ 	local victimId = event.VictimId
+ 	local killerId = if type(event.KillerId) == "number" then event.KillerId else nil
+ 	local killerColor = combatantColor(killerId)
+@@ -1344,6 +1380,9 @@
+ 		elseif phase == "Intro" or phase == "Loading" or phase == "Results" or phase == "Lobby" then
+ 			(coins :: CoinDrop.CoinDrop):Clear()
+ 		end
++	end
++	if payload.Phase == "Intro" or payload.Phase == "Loading" then
++		table.clear(coinStreaks) -- (2026-10-08) streaks are per round, like the server's
+ 	end
+ end
+ 
+@@ -1856,22 +1895,27 @@
+ 		elseif command == "Coins" then
+ 			-- (coin drop) previews: "Spawn" drops a splat's coins at `b` (a Vector3; default 12 studs in
+ 			-- front of the camera) as if I splatted someone there ("SpawnHeadshot": a head-hit splat's,
+-			-- "SpawnAssist": an assist's), "Collect" pulls every coin in, "Clear" removes them, "List"
+-			-- returns each coin; always returns the state
++			-- "SpawnDominating": a Dominating splat's, "SpawnBoth": a Dominating head-hit splat's, "SpawnAssist":
++			-- an assist's), "Collect" pulls every coin in, "Clear" removes them, "List" returns each coin; always
++			-- returns the state
+ 			local drop = coins
+ 			if drop == nil then
+ 				return nil
+ 			end
+-			if a == "Spawn" or a == "SpawnHeadshot" or a == "SpawnAssist" then
++			if a == "Spawn" or a == "SpawnHeadshot" or a == "SpawnDominating" or a == "SpawnBoth" or a == "SpawnAssist" then
+ 				local position = b
+ 				if typeof(position) ~= "Vector3" then
+ 					local camera = Workspace.CurrentCamera
+ 					position = if camera then camera.CFrame.Position + camera.CFrame.LookVector * 12 else Vector3.zero
+ 				end
+-				local earned = if a == "SpawnAssist"
+-					then KillRewards.forAssist(nil).Total
+-					else KillRewards.forSplat(a == "SpawnHeadshot", 0, nil).Total
+-				spawnCoins(position, earned)
++				if a == "SpawnAssist" then
++					spawnCoins(position, KillRewards.forAssist(nil).Total, 0)
++				else
++					local dominating = a == "SpawnDominating" or a == "SpawnBoth"
++					local streak = if dominating then ProgressionConfig.KillBonuses.DominatingStreak else 1
++					local reward = KillRewards.forSplat(a == "SpawnHeadshot" or a == "SpawnBoth", streak, nil)
++					spawnCoins(position, reward.Total, reward.Headshot + reward.Dominating)
++				end
+ 			elseif a == "Collect" then
+ 				drop:CollectAll()
+ 			elseif a == "Clear" then

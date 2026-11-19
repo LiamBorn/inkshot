@@ -1,0 +1,276 @@
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <div class="eyebrow">Lobby HUD · plan and preview · 2026-10-12 · nothing built yet</div>
+    <h1>INKWAVE Lobby <span class="o">HUD</span> Motion</h1>
+    <p class="lede">Every frame of your LobyHUD design stays in the art and place it has (it's in WIP as <code>Drafts.LobbyHUDScreen</code>). What this plan adds is <strong>what reads first</strong> (nine readability changes) and <strong>how every frame moves</strong>: the same ink-splat motion the match HUD uses, from the moment the lobby opens to the moment you press SPAWN. Below is the real imported art, drawn part by part from the import's own positions, animated with the game's InkSplat curves.</p>
+    <ul class="facts">
+      <li>7 scenes · 62 s</li>
+      <li>every LobyHUD frame, 0 new art</li>
+      <li>9 readability changes</li>
+      <li>13 decisions for you</li>
+    </ul>
+  </header>
+
+  <section class="player" aria-label="Lobby HUD player">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="stage"><canvas id="screen" width="1920" height="1080" aria-label="The Lobby HUD, animated"></canvas></div>
+    <div class="controls">
+      <button class="play" id="play" aria-label="Pause">❚❚</button>
+      <div class="scrub">
+        <input type="range" id="scrub" min="0" max="10" step="0.01" value="0" aria-label="Time in the scene">
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <div class="side">
+        <div class="seg" role="group" aria-label="Speed">
+          <button data-speed="1" aria-pressed="true">Game speed</button>
+          <button data-speed="0.5" aria-pressed="false">½×</button>
+          <button data-speed="0.25" aria-pressed="false">¼×</button>
+        </div>
+        <div class="seg" role="group" aria-label="Version">
+          <button data-mode="after" aria-pressed="true">Plan</button>
+          <button data-mode="before" aria-pressed="false">Today</button>
+        </div>
+        <span class="clock" id="clock">0.00 / 0.00 s</span>
+      </div>
+    </div>
+    <ol class="beats" id="beats"></ol>
+    <p class="note">"Today" is the imported screen as it is: no motion, UiFx's default hover (×1.04) and press (×0.95), and the settings gear where the live lobby puts it. The background is the baseplate picture from your Figma frame. The cursor and the dark caption chips are video notes, not HUD. Times are game speed: entrances and events play at the kit's 1/4 speed, hover and press at full speed.</p>
+  </section>
+
+  <section aria-labelledby="h-split">
+    <h2 id="h-split">Today vs the plan, same instant</h2>
+    <p class="sub">Drag across the picture. Both halves are the same moment drawn by the same renderer; only the plan's changes differ.</p>
+    <div class="tabs" id="moments" role="tablist"></div>
+    <div class="split" id="split">
+      <canvas id="splitA" width="1920" height="1080"></canvas>
+      <canvas id="splitB" width="1920" height="1080"></canvas>
+      <div class="bar" id="splitBar"></div>
+      <div class="knob" id="splitKnob">⇆</div>
+      <span class="lbl l">Today</span><span class="lbl r">Plan</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-phone">
+    <h2 id="h-phone">On a phone (844 × 390)</h2>
+    <p class="sub">Every section scales by the screen's short side, so on a phone the player rows are about 7 px tall and the list sits in the Roblox top bar's zone. The plan makes the list bigger (×1.45), shows the top 3 plus you, keeps it under the bar, and hides the F hint (you tap SPAWN).</p>
+    <div class="phones">
+      <div class="phone"><canvas id="phoneA" width="1688" height="780" aria-label="Phone, today"></canvas><span class="cap">Today</span></div>
+      <div class="phone"><canvas id="phoneB" width="1688" height="780" aria-label="Phone, the plan"></canvas><span class="cap">Plan</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-read">
+    <h2 id="h-read">What reads first: nine changes</h2>
+    <p class="sub">Positions, sizes, colours and fonts of your frames stay as designed, except where a card says otherwise.</p>
+    <div class="cols">
+      <div class="card"><span class="chip">R1</span><h3>SPAWN shows its key</h3><p>A keycap sticker on the jelly's top-right: F on PC, X on a pad, none on touch. Today's lobby has a "Press F" pill; this design has no place for one. It uses the match HUD's keycap look, so no new art.</p></div>
+      <div class="card"><span class="chip">R2</span><h3>SPAWN answers in its title</h3><p>SPAWN always takes you into the game. After a press its title stamps to SPAWNING... while the lobby clears, so a second press isn't needed. There is no "unavailable" state.</p></div>
+      <div class="card"><span class="chip">R3</span><h3>You can see what's selected</h3><p>Hover and gamepad selection share one look: the button lifts 8 px and grows ×1.1, its jelly wobbles, the bubbles drift out and the title turns yellow. Easy to follow on a TV.</p></div>
+      <div class="card"><span class="chip">R4</span><h3>Your row stands out</h3><p>Your name and number turn yellow and your plate gets a white outline, like your card in the match kill bar. Rows sort by the number and slide when the order changes.</p></div>
+      <div class="card"><span class="chip">R5</span><h3>A calm screen</h3><p>At rest only SPAWN moves. The hotbar, coins and list stay still unless you point at them or something changes; one badge nudges about every 6 s, and a + button shines every 8 s.</p></div>
+      <div class="card"><span class="chip">R6</span><h3>A soft fade under the bottom row</h3><p>A light dark fade from y 760 down (32 % at the edge), so the white titles hold up over the bright floor of the walkable lobby plate.</p></div>
+      <div class="card"><span class="chip">R7</span><h3>The settings gear moves</h3><p>Today's top-right gear would sit on the new Players list. It moves just left of the list, at ×0.8.</p></div>
+      <div class="card"><span class="chip">R8</span><h3>Phones get a readable list</h3><p>On short screens the list grows ×1.45, shows the top 3 plus you, and stays under Roblox's top bar.</p></div>
+      <div class="card"><span class="chip">R9</span><h3>Badges mean something</h3><p>A badge counts real new things and hides at 0: it pops in when something arrives and dries away once seen. "9+" above 9. Buttons that are still "coming soon" show none.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-motion">
+    <h2 id="h-motion">One motion language</h2>
+    <p class="sub">The match HUD's rule: ink hits, overshoots once, throws droplets, then sits still, and it leaves by drying. Entrances and events play at the kit's 1/4 speed; anything you do (hover, press, keys) answers at full speed.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Preset</th><th>Used for here</th><th>Path</th><th>In game</th></tr></thead>
+      <tbody>
+        <tr><td>Splat</td><td>the jellies: SPAWN and the five hotbar splats</td><td>×0.2 → ×1.12 → ×1, turning 24° → 0</td><td class="n">0.92 s</td></tr>
+        <tr><td>Panel</td><td>hotbar plate, coin bars, the list heading, the notice</td><td>×0.6 → ×1.04 → ×1</td><td class="n">0.96 s</td></tr>
+        <tr><td>Stamp</td><td>titles, counters, scores, badge numbers</td><td>×1.6 → ×0.96 → ×1</td><td class="n">0.72 s</td></tr>
+        <tr><td>Dot</td><td>bubbles, icons, badges, the key hint, the gear</td><td>×0 → ×1.15 → ×1</td><td class="n">0.56 s</td></tr>
+        <tr><td>Punch</td><td>a reaction: coins, badge, score</td><td>×1 → ×1.12 → ×1</td><td class="n">0.88 s</td></tr>
+        <tr><td>Dry</td><td>leaving (SPAWN pressed, a badge seen, a player leaving)</td><td>shrinks to ×0.85 while it fades</td><td class="n">0.64 s</td></tr>
+        <tr><td>Feedback</td><td>hover, press, key hint, the "coming soon" wobble</td><td>full speed, 0.15–0.6 s</td><td class="n">real time</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Frame</th><th>Arrives</th><th>At rest</th><th>Hover / select / press</th><th>Events</th></tr></thead>
+      <tbody id="frames"></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-build">
+    <h2 id="h-build">If you like it: the build</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Step</th><th>What</th><th>Done when</th></tr></thead>
+      <tbody>
+        <tr><td class="n">L0</td><td>Pull the lobby scripts at their checksums; line up with the sessions working in the lobby (walkable plate, titles, skin crates, quests).</td><td>sources match</td></tr>
+        <tr><td class="n">L1</td><td>Template: add the native parts (key hint, bottom fade, your-row outline) and the gear spot to <code>Drafts.LobbyHUDScreen</code>.</td><td>11 screen sizes clean; your OK on Studio captures</td></tr>
+        <tr><td class="n">L2</td><td>The lobby binder learns this layout: the five buttons, SPAWN states, coins, the vote state, badges, and the Players list (wins from each profile).</td><td>lobby specs pass</td></tr>
+        <tr><td class="n">L3</td><td>Motion: a new <code>LobbyMotion</code> module on the InkSplat kit and UiFx (open, back, deploy, idle, hover / select / press, events).</td><td>new LobbyMotion spec; reduced motion = fades</td></tr>
+        <tr><td class="n">L4</td><td>Gamepad and touch pass: selection order, X / F / tap hints, the phone list.</td><td>device previews</td></tr>
+        <tr><td class="n">L5</td><td>Full test suite with Studio drawing.</td><td>0 failed</td></tr>
+        <tr><td class="n">L6</td><td>Lobby playtest and captures, then the swap: today's lobby is parked in Drafts and this one becomes <code>LobbyScreen</code>.</td><td>your OK</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-dec">
+    <h2 id="h-dec">Decisions for you</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>#</th><th>Question</th><th>Options</th></tr></thead>
+      <tbody id="decisions"></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-files">
+    <h2 id="h-files">Files on your Mac</h2>
+    <ul class="files">
+      <li><span>The full plan</span><code>reference/lobby_hud_motion/PLAN.md</code></li>
+      <li><span>Videos, 1080p, game speed</span><code>reference/lobby_hud_motion/media/lobby_hud_open.mp4 · _hover.mp4 · _drip.mp4 · _events.mp4 · _spawn.mp4 · _back.mp4 · _vote.mp4</code></li>
+      <li><span>Stills (today and plan at the same instant, phones)</span><code>reference/lobby_hud_motion/media/stills/</code></li>
+      <li><span>This page's source (canvas renderer, scenes)</span><code>reference/lobby_hud_motion/preview/</code></li>
+    </ul>
+  </section>
+</div>
+
+<script>/*ASSETS*/</script>
+<script>/*SOURCES*/</script>
+<script>
+"use strict";
+const FRAME_ROWS = [
+  ["Hotbar.Plate", "Panel, rises 50 px, first", "still", "—", "SPAWN: sinks and dries"],
+  ["Hotbar buttons · Blob", "Splat from the middle out (Shop, then Inventory and Gamemodes, then Loadout and Pass), turning, 4 droplets of its ink", "still", "lift 8 px + ×1.1, the jelly wobbles; press: 0.93 → 1.06 → 1, its ink bursts, 5 droplets; coming soon: wobble + notice (as today)", "SPAWN: dries, outer buttons first"],
+  ["· Bubble1–4", "Dot, one after another", "still", "drift out 5 px and bob", "—"],
+  ["· Icon", "Dot with a little hop", "still", "tilts and settles, ×1.04", "—"],
+  ["· Title", "Stamp", "—", "turns yellow", "map vote: Gamemodes → Vote (hops, as today)"],
+  ["· Badge (Dot, Count)", "Dot + 3 red droplets", "one small nudge at a time (about every 6 s)", "—", "new: pops in or its number stamps; seen: dries away; vote: counts the seconds"],
+  ["SpawnBtn · Blob", "Splat, the biggest: lime ink bursts behind it, 8 droplets", "breathes (a 2 % squish every 2.2 s)", "wobble + ×1.06; press: lime burst, 10 droplets", "pressed: dries last, after the rest"],
+  ["· Bubble1–4", "Dot, one by one", "each bobs 3 px on its own clock", "drift out 7 px", "—"],
+  ["· Bubble5–6 (the drops under SPAWN)", "Dot, one by one", "bob 3 px", "<strong>drip the whole time SPAWN is hovered or selected</strong>: each stretches down out of the jelly (×1.6), lets a droplet fall behind the hotbar, snaps back and wobbles; 1.4 s a cycle, the two half a cycle apart (a drop about every 0.7 s); off SPAWN they spring back in 0.3 s", "—"],
+  ["· Body, Swirls, Rim", "with the jelly", "shine every 2 s (today's SPAWN shine); swirls drift 2 px", "one shine", "—"],
+  ["· Title", "Stamp", "—", "turns yellow", "pressed: SPAWNING... stamps in"],
+  ["Key hint (new, native)", "Dot, after SPAWN", "still", "sinks while F is held", "hidden on touch"],
+  ["Currency · Gems / Coins", "Panel, slides in from the left (coins 0.1 s later)", "still", "+ button: ×1.12 and its + turns; press: droplets; coming soon: wobble + notice", "coins: the coin spins, the number rolls up (0.6 s, as today), the bar punches, the rim flashes, gold drops"],
+  ["· AddBtn shine", "—", "one shine every 8 s (gems, then coins 4 s later)", "—", "—"],
+  ["Players · Heading", "Panel, slides in from the right; the trophy pops", "still", "—", "—"],
+  ["Players · rows", "spring in from the right, 0.06 s apart", "still", "—", "score: number stamps, row punch, white flash; rank change: rows slide 0.35 s, the rising row steps out to the left; join: springs in; leave: dries, rows close up"],
+  ["Settings gear", "Dot", "still", "UiFx (as today: hover, press, drips)", "—"],
+  ["Notice (runtime)", "Panel at full speed above SPAWN", "holds 1.9 s", "—", "dries"],
+  ["Bottom fade (new, native)", "fades in", "still", "—", "SPAWN: fades out"],
+];
+const DECISIONS = [
+  ["D1", "Scope", ["motion + readability on your LobyHUD design, then make it the live lobby after your OK", "motion only, no readability changes"]],
+  ["D2", "What the Players number counts", ["wins (profile Stats.Wins; the trophy)", "level", "splats"]],
+  ["D3", "Which buttons show badges", ["only real counts (Loadout: new unlocks not seen yet; Shop: new bundles); none on coming-soon buttons; hidden at 0", "always show the numbers"]],
+  ["D4", "SPAWN key hint", ["keycap sticker: F / X, none on touch", "no hint"]],
+  ["D5", "Hover and gamepad look", ["lift + ×1.1 + yellow title + wobble + shine", "UiFx default (×1.04 and the selection ring)"]],
+  ["D6", "Bottom fade", ["on, light (32 % at the edge)", "off"]],
+  ["D7", "Motion at rest", ["SPAWN only, plus rare badge / + nudges", "every jelly's bubbles bob too", "nothing moves"]],
+  ["D8", "Opening", ["full ink-splat opening when you first arrive and after a match; a quick pop back from menus", "full every time", "quick every time"]],
+  ["D9", "Speed", ["entrances and events at 1/4 speed, hover and press at full speed (as in matches)", "everything at 1/4"]],
+  ["D10", "Settings gear", ["just left of the Players list, ×0.8", "bottom-right (the touch jump button sits there while walking)", "inside the Players heading"]],
+  ["D11", "Phones", ["list ×1.45, top 3 + you, under the top bar", "proportional, as today", "hide the list on phones"]],
+  ["D12", "Gems (the game has none yet)", ["show 0 and \"coming soon\" on its + (today's lobby)", "hide the Gems row until gems exist"]],
+  ["D13", "Map vote", ["Gamemodes becomes Vote, its badge counts the seconds, its jelly breathes, the selection starts on it", "today's VOTE behaviour only (title + hop)"]],
+];
+const MOMENTS = [["Calm lobby", "events", 0.5], ["Hover on Shop", "hover", 4.3], ["Hover on SPAWN", "drip", 2.08], ["Map vote", "vote", 2.45]];
+const PHONE_DEV = { w: 844, h: 390, zoom: 2, topbar: 58 };
+
+const $ = (id) => document.getElementById(id);
+const screen = $("screen");
+const screenCtx = screen.getContext("2d");
+let scene = "open", t = 0, playing = true, speed = 1, mode = "after", last = null, ready = false, holdUntil = 0;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function flags() { return mode === "before" ? BEFORE : REDESIGN; }
+function draw() { setCtx(screenCtx); renderFrame(scene, t, flags()); }
+function fmt(x) { return x.toFixed(2); }
+function beatsOf(name) { return SCENES[name].beats || []; }
+function syncUi() {
+  const dur = SCENES[scene].dur;
+  $("scrub").max = dur; $("scrub").value = t;
+  $("clock").textContent = `${fmt(t)} / ${fmt(dur)} s`;
+  $("play").textContent = playing ? "❚❚" : "▶";
+  $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
+  let cur = -1; beatsOf(scene).forEach(([bt], i) => { if (t >= bt - 0.05) cur = i; });
+  [...$("beats").children].forEach((li, i) => li.classList.toggle("now", i === cur));
+}
+function setScene(name, at) {
+  scene = name; t = at || 0;
+  [...$("tabs").children].forEach((b) => b.setAttribute("aria-selected", String(b.dataset.scene === name)));
+  const dur = SCENES[name].dur;
+  const caps = SCENES[name].captions || [];
+  $("ticks").innerHTML = beatsOf(name).map(([bt]) => `<span style="left:${(bt / dur) * 100}%"></span>`).join("");
+  const shown = new Set();
+  $("beats").innerHTML = beatsOf(name).map(([bt, txt]) => {
+    const cap = caps.find((c) => bt >= c.at - 0.3 && bt < c.until && !shown.has(c));
+    if (cap) shown.add(cap);
+    return `<li data-t="${bt}"><span class="t">${fmt(bt)} s</span><span>${txt}${cap ? ` · <span class="note">${cap.text}</span>` : ""}</span></li>`;
+  }).join("");
+  [...$("beats").children].forEach((li) => li.addEventListener("click", () => { t = Math.max(0, +li.dataset.t - 0.15); playing = true; draw(); syncUi(); }));
+  draw(); syncUi();
+}
+function loop(now) {
+  if (last === null) last = now;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (ready && playing && now > holdUntil) {
+    t += dt * speed;
+    const dur = SCENES[scene].dur;
+    if (t >= dur) { t = dur; draw(); syncUi(); t = 0; holdUntil = now + 900; }
+    draw(); syncUi();
+  }
+  requestAnimationFrame(loop);
+}
+
+// today / plan split
+const split = $("split"), sa = $("splitA").getContext("2d"), sb = $("splitB").getContext("2d");
+let splitX = 0.5, moment = 0;
+function drawSplit() {
+  const [, sc, st] = MOMENTS[moment];
+  setCtx(sa); renderFrame(sc, st, BEFORE, { noCaption: true });
+  setCtx(sb); renderFrame(sc, st, REDESIGN, { noCaption: true });
+  setCtx(screenCtx);
+  placeSplit();
+}
+function placeSplit() {
+  const pct = (splitX * 100).toFixed(2) + "%";
+  $("splitB").style.clipPath = `inset(0 0 0 ${pct})`;
+  $("splitBar").style.left = pct; $("splitKnob").style.left = pct;
+}
+function splitMove(e) { const r = split.getBoundingClientRect(); splitX = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); placeSplit(); }
+split.addEventListener("pointerdown", (e) => { split.setPointerCapture(e.pointerId); splitMove(e); });
+split.addEventListener("pointermove", (e) => { if (e.buttons) splitMove(e); });
+split.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { splitX = Math.min(1, Math.max(0, splitX + (e.key === "ArrowLeft" ? -0.05 : 0.05))); placeSplit(); e.preventDefault(); }
+});
+split.tabIndex = 0;
+split.setAttribute("aria-label", "Today versus the plan. Use the left and right arrow keys to move the divider.");
+
+function drawPhones() {
+  setCtx($("phoneA").getContext("2d")); renderFrame("events", 0.5, BEFORE, { device: Object.assign({}, PHONE_DEV) });
+  setCtx($("phoneB").getContext("2d")); renderFrame("events", 0.5, REDESIGN, { device: Object.assign({}, PHONE_DEV, { playersScale: 1.45, rows: 4, clearTopbar: true }) });
+  setCtx(screenCtx);
+}
+
+function init() {
+  $("tabs").innerHTML = Object.entries(SCENES).map(([k, s]) => `<button class="tab" role="tab" data-scene="${k}" aria-selected="false">${s.title}</button>`).join("");
+  [...$("tabs").children].forEach((b) => b.addEventListener("click", () => { setScene(b.dataset.scene, 0); playing = !reduced; syncUi(); }));
+  $("moments").innerHTML = MOMENTS.map(([n], i) => `<button class="tab" role="tab" data-i="${i}" aria-selected="${i === 0}">${n}</button>`).join("");
+  [...$("moments").children].forEach((b) => b.addEventListener("click", () => { moment = +b.dataset.i; [...$("moments").children].forEach((x) => x.setAttribute("aria-selected", String(x === b))); drawSplit(); }));
+  $("play").addEventListener("click", () => { playing = !playing; if (playing && t >= SCENES[scene].dur - 0.01) t = 0; syncUi(); });
+  $("scrub").addEventListener("input", (e) => { t = +e.target.value; draw(); syncUi(); });
+  document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => { speed = +b.dataset.speed; document.querySelectorAll("[data-speed]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw(); }));
+  $("frames").innerHTML = FRAME_ROWS.map(([f, a, r, h, e]) => `<tr><td class="k">${f}</td><td>${a}</td><td>${r}</td><td>${h}</td><td>${e}</td></tr>`).join("");
+  $("decisions").innerHTML = DECISIONS.map(([d, q, opts]) => `<tr><td class="n">${d}</td><td>${q}</td><td><span class="rec">${opts[0]}</span>${opts.slice(1).map((o) => ` · ${o}`).join("")}</td></tr>`).join("");
+}
+init();
+boot(screen).then(() => {
+  ready = true;
+  playing = !reduced;
+  setScene("open", reduced ? 4.5 : 0);
+  drawSplit();
+  drawPhones();
+  requestAnimationFrame(loop);
+});
+</script>

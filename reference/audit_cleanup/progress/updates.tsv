@@ -1,0 +1,75 @@
+area	n	status	note	owed	evidence
+client_ui_lobby	29	fixed	LobbyController's step makes its settings check once a frame; LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps).	-	
+client_ui_lobby	31	fixed	Write-on-change and cache-at-bind in Gamemodes, party cards, the invite toast and matchmaking; LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps).	-	
+client_ui_lobby	32	fixed	The Test Range keeps its parts and moves dummies only when they move; its step 1.74 -> 0.20 ms a frame (LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps)).	-	
+client_ui_lobby	33	fixed	Per-frame closures, tables and repeat writes gone from LobbyWalk, Weapons, WeaponsMotion and LoadoutStage; LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps).	-	
+client_ui_lobby	38	fixed	Wheel-under-prompt fix plus Shop page frame work; Shop step 1.09 -> 0.37 ms a frame (LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps)).	a real purchase prompt with the wheel	
+client_ui_meta	13	fixed	The always-on Pass, Missions, Quest, Equip and admin steps trimmed; Pass 0.158 -> 0.009 ms a frame at lobby idle (LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps)).	-	
+client_ui_meta	14	fixed	Loadout, Inventory and Missions screens write only on change; Inventory 0.96 -> 0.17 ms a frame (LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps)).	-	
+client_ui_meta	21	fixed	Title cache capped, measures and gradients shared, resting letters skipped (look proven identical); LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps); two look switches built, off.	your call: LiteSimple after a phone look, RowWordLabels	
+client_ui_meta	28	fixed	The admin dashboard finds its parts once and keeps them; LIVE 13 Nov; re-measured 14 Nov on a fresh Studio (every screen 58-60 fps).	-	
+shared	16	fixed	BombService checks throw spacing against the server's own arrival time (audit-server, 13 Nov).	-	
+shared	32	fixed	A shutdown chain runs the service stops so the profile saves get their time (audit-server, 13 Nov).	-	
+shared	33	fixed	The join-code and invite limits survive a leave and rejoin (CustomLobbyCore, PartyCore; audit-server, 13 Nov).	-	
+shared	23	fixed	Done on both sides: WeaponService and GunGameMode use the new Exists call (audit-server, 13 Nov).	-	
+shared	37	fixed	You approved it: 18 server-only modules moved next to their server readers (61 readers repointed; the ones a player's game reads stayed); a guard test keeps them there.	-	
+shared	7	fixed	Renamed KOI SKIN BUNDLE; the 75 product ids are in ShopCatalog / BundleCatalog and match Roblox; the launch check passes with 0 errors.	product icons are optional	
+shared	20	closed	Not a bug: those messages really carry the ClientReady shape, so the names stayed (a note in Types.Net says why).	-	
+shared	21	fixed	Load-time checks move into the first call; same behaviour (round 5, 14 Nov).	-	
+shared	27	fixed	The four paint-code guards; same behaviour (round 5, 14 Nov).	-	
+shared	35	fixed	A signal wait returns when its signal is destroyed (round 5, 14 Nov).	-	
+shared	42	fixed	Config tables nothing writes are deep-frozen, after a check of both sides (round 5, 14 Nov).	-	
+shared	45	fixed	The loading screen's small leftovers fixed; its status line now follows the real loading step (switch on, recommended).	-	
+client_gameplay	48	fixed	A failed quality lookup is logged once; same behaviour (round 5, 14 Nov).	-	
+client_gameplay	8	fixed	One shared Auto quality resolver, built behind a switch that stays off (round 5).	your pick after a phone look (switch FXController.Quality.SharedAuto)	
+client_gameplay	21	fixed	Rocket and fireball effects follow the graphics quality tier (switch on, recommended).	-	
+client_gameplay	46	fixed	Seconds instead of frames for pose detail and trails, built behind a switch that stays off (round 5).	your pick after a 30 fps look (CountSeconds)	
+client_gameplay	57	fixed	Your own sounds are never cut off; about 24 voices on touch (switch on, recommended).	a listen on a touch device	
+client_gameplay	58	fixed	A cut-off charge sound restarts when a voice frees (with #57's switch, on).	a listen on a touch device	
+client_gameplay	50	fixed	No camera jump after a hitch in a scripted flight (switch on, recommended).	-	
+client_gameplay	51	fixed	No pad aim assist on mouse moves while a pad is plugged in (switch on, recommended).	a pad + mouse check	
+client_ui_hud	62	fixed	The Ink RPG's slot tap and G hint act like the G key; a refused grenade click gives the slot's refusal (switch on, recommended).	hear the error sound on a device	
+client_ui_hud	52	closed	Checked in the final playtest (14 Nov): focus on RESET + one Enter shows SURE?, nothing resets, LOBBY is not sent.	-	
+server_match	25	closed	Measured in the final playtest: the server's flag work goes 19.6 -> 22.4 us a frame with a flag carried. Not worth a weld.	-	
+server_match	43	fixed	At most 128 live projectiles per player, far above normal play (round 5, on).	-	
+server_match	45	fixed	The unused TargetPosition field is gone from both special request schemas (round 5).	-	
+server_match	53	closed	Already uses the current Exclude / Include filter form; nothing to change.	-	
+server_meta	53	fixed	Deprecated method names moved to their current Async forms, same results (round 5).	-	
+server_meta	55	fixed	Stale header comments corrected: schema v15, who opens crates, what a reset keeps (round 5).	-	
+server_match	14	fixed	Built behind MatchConfig.SettleAtShutdown, off: a match running when its server closes pays results and rewards.	your call; a live check before turning it on	
+server_match	20	fixed	Built behind LEAVE_KILL_CREDIT, off: a fall or vanish credits the last attacker.	your call; a live check before turning it on	
+server_match	30	fixed	Built: SuperJumpModel JUMP_COOLDOWN, 0 = today's rule (no cooldown).	your design pick	
+server_match	34	fixed	Built behind MatchConfig.QuitResultsRow, off: QUIT MATCH gets a results row and participation like a disconnect.	your design pick	
+server_meta	41	fixed	Built behind SecurityConfig.Actions.Kick.Record, off: a capped kick record in its own store (no bans).	your call; it brings a data-deletion duty	
+shared	43	fixed	Built behind MissionsConfig.PayTiersAtNewSeason, off: a new season pays reached-but-unclaimed tiers. Season tracks also never roll backwards now (R5-17).	your call; copy the old Track into PastTracks first	
+server_match	18	closed	Ranked is removed (your call, 13 Nov); this only matters if Ranked comes back.	-	
+server_match	51	closed	Ranked is removed (your call, 13 Nov); these edge cases only matter if Ranked comes back.	-	
+shared	4	closed	The recommended pick, taken under your standing permission: accept the risk now and add a server aim-statistics signal later.	-	
+server_match	47	closed	Measured: 8 bots cost 1.70 ms a server frame (R6-1). In a full 10v10 match the server went over the 5 ms budget, so the bot movement-check fast path is now on (-56%; R8-9).	the live load test is the real check	
+server_match	49	closed	Measured: 0.88 us per splat (about 0.002 ms a frame); turf cells are cleared every match.	-	
+server_meta	21	closed	Measured: 1.5 ms per update on an 18 KB profile, about 1-2% of a core at 10 players.	-	
+server_match	46	fixed	Built behind BotConfig.QuirkFixes, off: an A/B in a 10v10 match showed no visible difference, and its Turf War part can't matter while Turf War isn't playable.	your call; worth a look if Turf War comes back	
+server_match	37	fixed	Built behind QueueConfig.Matchmaking.WatchAllTeleports, off: room and reconnect teleports go through the teleport retry / watch.	the live two-player test, then turn it on	
+client_ui_meta	32	fixed	The crate open answer now carries your coin balance, and the coin chip counts to it (both halves, 14 Nov).	-	
+shared	8	closed	The Shop has no per-player price to read, and 799 is the product's real base price (Managed pricing is off).	-	
+client_gameplay	63	fixed	Weapon targeting's ignore list now updates when characters change instead of every second; three timed checks stay, each with its reason.	-	
+client_gameplay	69	fixed	Fonts moved to FontFace and two per-frame steps to PreRender, with identical results; four screen-inset swaps held back (not proven identical).	-	
+client_gameplay	39	fixed	The three known start-up load loops are listed and guarded by a test (RequireCycles); a new loop fails the suite.	-	
+client_ui_meta	31	fixed	Built behind CrateController.LiveLod, off: the crate show drops its heavy effects at the low-detail tier.	your call	
+client_ui_lobby	26	fixed	Built behind the StartEarly attribute, off: in a simulated slow boot the lobby started at 6.8 s instead of 10.7 s, with no errors.	your call after a slow-phone check	
+client_ui_hud	33	fixed	Map-vote presses over the server's limit now do nothing on the client (VoteCooldown on, recommended).	-	
+client_ui_hud	23	fixed	Built behind SettingsFinal.SettleDevice, off: Settings rebuilds only on a real mouse / pad switch.	your call after a look with a pad	
+client_ui_hud	26	fixed	Built behind SettingsFinal.PhoneTap, off: 44 pt tap targets for the Settings buttons on phones.	a look on a phone (or Studio's Test > Device), then on	
+client_ui_hud	46	fixed	Built behind SettingsFinal.PhoneEdge, off: phone Settings stops adding its own margin inside the safe area.	a look on a phone (or Studio's Test > Device), then on	
+client_ui_hud	28	fixed	Built behind GameplayHUDNew.TopBarClear, off; measured: only a full top-10 roster's left end reaches Roblox's buttons, on phones.	your call	
+client_ui_hud	27	closed	Checked: the death screen's buttons stay clear of the notch; no change needed.	-	
+client_ui_meta	8	fixed	Checked the kit and lobby screens: most were already inside the safe area; the Missions screen can move inside it (PassController.Missions SafeInsets, off).	your call; a notched phone	
+client_ui_lobby	42	fixed	Built, both off: 44 pt touch areas on the party invite (SafeTouch) and the touch stick placed under the thumb on notched phones (SafeInsets); both were already clear of the notch.	a notched-phone check	
+client_ui_meta	24	fixed	Built behind EmoteWheel TouchTargets, off: each emote gets an invisible 44 pt touch area; nothing drawn changes.	your call	
+client_ui_meta	36	fixed	Built, both off: a tap outside the Join loadout frame is BACK (TouchBack), and the phone layout only on touch screens (PhoneTouchOnly); no dead end today.	your call	
+shared	41	fixed	Five original textures drawn from code replace the other creators' images (swirl, specks, teardrop, splat, spark), switched on 14 Nov (OwnTextures, recommended); side-by-sides in reference/own_textures.	-	
+server_match	50	fixed	The noclip part is built behind ValidationConfig.Movement.NoclipCheck, off; the fall guard is a designed respawn and the spawn token stays as it is.	a live look for false pull-backs before turning it on	
+client_ui_hud	10	fixed	Teardown code for the HUD and Settings screens (a new UiRestore helper); nothing changes while they run (R8-11).	-	
+shared	39	fixed	The Update List is frozen; its FFA card's 3 s shield is right (FFA has its own 3 s rule). The sample cards stay placeholders for your notes.	replace the sample cards with real notes	
+shared	41	fixed	Five original textures drawn from code replace the other creators' images (swirl, specks, teardrop, splat, spark), behind the OwnTextures checkbox on ShotVfxConfig; side-by-sides in reference/own_textures read the same.	turn OwnTextures on once a playtest shows all five drawing (the teardrop was still processing on 14 Nov)	
+shared	41	fixed	Five original textures drawn from code replace the other creators' images (swirl, specks, teardrop, splat, spark); switched ON 14 Nov 13:38 UTC after a Play check showed all five drawing (saved v1781); side-by-sides in reference/own_textures.	-	

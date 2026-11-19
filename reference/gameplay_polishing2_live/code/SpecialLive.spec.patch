@@ -1,0 +1,37 @@
+--- SpecialLive.spec.before.lua	2026-10-07 17:04:29
++++ SpecialLive.spec.lua	2026-10-07 17:04:29
+@@ -228,6 +228,34 @@
+ 
+ 	t.describe("live Tidal Slam", function()
+ 		t.beforeEach(setup)
++
++		t.it("(2026-10-07, Gameplay Polishing) is locked after a spawn / a use while a match is live", function()
++			local id = slammer.Id
++			S.SpecialService:SetCharge(id, 1)
++			S.SpecialService:_SetLockEnforced(true)
++			local ok, problem = pcall(function()
++				S.SpecialService:_SetLockedUntil(id, Workspace:GetServerTimeNow() + 5)
++				t.expect(slammer.Record:GetAttribute(ATTRIBUTES.SpecialLockedUntil)).toBe(S.SpecialService:GetLockedUntil(id))
++				local used, reason = S.SpecialService:SubmitUse(id, use(slammer, "TidalSlam"))
++				t.expect(used).toBe(false)
++				t.expect(reason).toBe("Locked")
++				t.expect(S.SpecialService:GetActive(id)).toBeNil()
++				-- unlocked: the use goes through; cutting it short locks it again for SpecialConfig.Lock.Seconds
++				S.SpecialService:_SetLockedUntil(id, nil)
++				local again = S.SpecialService:SubmitUse(id, use(slammer, "TidalSlam"))
++				t.expect(again).toBe(true)
++				local before = Workspace:GetServerTimeNow()
++				S.SpecialService:Cancel(id, "Spec")
++				local lockedUntil = S.SpecialService:GetLockedUntil(id)
++				t.expect(lockedUntil).never.toBeNil()
++				t.expect(math.abs((lockedUntil or 0) - (before + SpecialConfig.Lock.Seconds)) < 0.5).toBe(true)
++			end)
++			S.SpecialService:_SetLockEnforced(nil)
++			S.SpecialService:_SetLockedUntil(id, nil)
++			if not ok then
++				t.fail(tostring(problem))
++			end
++		end)
+ 
+ 		t.it("is refused until the gauge is full", function()
+ 			S.SpecialService:SetCharge(slammer.Id, 0.5)

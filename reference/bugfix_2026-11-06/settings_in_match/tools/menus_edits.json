@@ -1,0 +1,46 @@
+[
+ {
+  "old_string": "\tvisibility or the camera (LobbyController owns them).\n]]",
+  "new_string": "\tvisibility or the camera (LobbyController owns them).\n\t(2026-11-06, bug fix \"players can't open Settings in a match\"; reference/bugfix_2026-11-06/settings_in_match/\n\tCHANGES.md) LobbyController is off on a match server (ServerRole \"Match\", the matchmaking build's gate), and it\n\tbound the only K / gamepad Start for this panel, so nothing opened it in a live match (Studio's trip keeps the lobby\n\tclient, so no playtest showed it). Where the lobby's own binding (\"Inkwave.Lobby\") is not bound, this facade binds K /\n\tStart itself (InkMenu.SettingsKey, under the lobby's priority; K toggles, Start opens, a pad's Roblox-menu open opens\n\tit underneath, as the lobby does) and, while the panel is open, holds a Gameplay input context at Menu (gameplay\n\tinput and the touch controls off, the cursor free; Gameplay again on close). With the lobby's binding there, nothing\n\tchanges: the lobby decides.\n]]"
+ },
+ {
+  "old_string": "local ACTION_PRIORITY = 3100 -- above InputController's gameplay bindings (3000)",
+  "new_string": "local ACTION_PRIORITY = 3100 -- above InputController's gameplay bindings (3000)\n-- (2026-11-06, bug fix: Settings in a match) K / gamepad Start where LobbyController's keys are not bound (a match\n-- server): under the lobby's own binding (3050, which decides wherever it runs), above InputController's (3000)\nlocal ACTION_SETTINGS_KEY = \"InkMenu.SettingsKey\"\nlocal SETTINGS_KEY_PRIORITY = 3040\nlocal LOBBY_KEYS_ACTION = \"Inkwave.Lobby\" -- LobbyController's ACTION_NAME (K / Start there: InputRouting \"Settings\")"
+ },
+ {
+  "old_string": "\t_settingsOpen: boolean,\n}",
+  "new_string": "\t_settingsOpen: boolean,\n\t_settingsKeys: boolean, -- (2026-11-06) InkMenu.SettingsKey is bound (settings-only mode, once mounted)\n\t_heldContext: string?, -- (2026-11-06) the Gameplay context the open panel holds at Menu (no LobbyController)\n}"
+ },
+ {
+  "old_string": "\t\t_settingsOpen = false,\n\t}",
+  "new_string": "\t\t_settingsOpen = false,\n\t\t_settingsKeys = false,\n\t\t_heldContext = nil,\n\t}"
+ },
+ {
+  "old_string": "\tbindMenuActions(self, presentation.Screen ~= nil)\n\trefreshStatus(self)\n\tif presentation.Screen ~= nil and (previous == nil or previous.Screen ~= presentation.Screen) then\n\t\tfocusDefault(self)",
+  "new_string": "\tbindMenuActions(self, presentation.Screen ~= nil)\n\tholdSettingsContext(self, presentation.Screen ~= nil) -- (2026-11-06) a match server: no LobbyController to do it\n\trefreshStatus(self)\n\tif presentation.Screen ~= nil and (previous == nil or previous.Screen ~= presentation.Screen) then\n\t\tfocusDefault(self)"
+ },
+ {
+  "old_string": "local function applySettingsOnly(self: Menus, force: boolean?)",
+  "new_string": "-- (2026-11-06, bug fix: Settings in a match) Whether LobbyController's keys are bound here: wherever it runs it owns K /\n-- Start, the input context and the HUD; on a match server it is off, and so is its binding.\nlocal function lobbyKeysBound(): boolean\n\tlocal ok, info = pcall(function(): any\n\t\treturn ContextActionService:GetBoundActionInfo(LOBBY_KEYS_ACTION)\n\tend)\n\treturn ok and type(info) == \"table\" and next(info) ~= nil\nend\n\n-- (2026-11-06, bug fix: Settings in a match) With no LobbyController to do it, the open panel holds a Gameplay input\n-- context at Menu (gameplay input and the touch controls off, as on a lobby server) and gives it back on close, unless\n-- something else changed it meanwhile. Map / Disabled / Menu are left alone.\nlocal function holdSettingsContext(self: Menus, open: boolean)\n\tlocal input = self._options.InputController\n\tif open then\n\t\tif self._heldContext ~= nil or lobbyKeysBound() then\n\t\t\treturn\n\t\tend\n\t\tlocal ok, context = pcall(function(): any\n\t\t\treturn input:GetContext()\n\t\tend)\n\t\tif not ok or context ~= \"Gameplay\" then\n\t\t\treturn\n\t\tend\n\t\tself._heldContext = context\n\t\tpcall(function()\n\t\t\tinput:SetContext(\"Menu\")\n\t\tend)\n\t\treturn\n\tend\n\tlocal held = self._heldContext\n\tif held == nil then\n\t\treturn\n\tend\n\tself._heldContext = nil\n\tpcall(function()\n\t\tif input:GetContext() == \"Menu\" then\n\t\t\tinput:SetContext(held)\n\t\tend\n\tend)\nend\n\nlocal function applySettingsOnly(self: Menus, force: boolean?)"
+ },
+ {
+  "old_string": "------------------------------------------------------------------------------------------------\n-- Frame loop",
+  "new_string": "--[[\n\t(2026-11-06, bug fix: Settings in a match; reference/bugfix_2026-11-06/settings_in_match/CHANGES.md) K / gamepad Start\n\tfor the settings panel where LobbyController's keys are not bound (a match server, where LobbyController is off). The\n\tlobby's rules (LobbyController openSettings / onAction): K toggles the panel (sunk); Start only opens it and passes\n\ton (the Roblox menu may open with it); typing passes. Wherever the lobby's binding is there (a lobby server, Studio's\n\ttrip) it passes untouched. Returns what the binding returns (specs / DevBridge \"SettingsKey\" call it directly).\n]]\nlocal function settingsKeyPress(self: Menus, keyCode: Enum.KeyCode): Enum.ContextActionResult\n\tif typing() or self._destroyed or not self._settingsOnly or lobbyKeysBound() then\n\t\treturn Enum.ContextActionResult.Pass\n\tend\n\tif keyCode == Enum.KeyCode.ButtonStart then\n\t\tdispatch(self, { Kind = \"Open\", Screen = \"Settings\" })\n\t\treturn Enum.ContextActionResult.Pass\n\tend\n\tif self._settingsOpen then\n\t\tdispatch(self, { Kind = \"Close\" })\n\telse\n\t\tdispatch(self, { Kind = \"Open\", Screen = \"Settings\" })\n\tend\n\treturn Enum.ContextActionResult.Sink\nend\n\nlocal function bindSettingsKeys(self: Menus)\n\tif self._settingsKeys or not self._settingsOnly then\n\t\treturn\n\tend\n\tself._settingsKeys = true\n\tContextActionService:BindActionAtPriority(ACTION_SETTINGS_KEY, function(_name: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult\n\t\tif state ~= Enum.UserInputState.Begin then\n\t\t\treturn Enum.ContextActionResult.Pass\n\t\tend\n\t\treturn settingsKeyPress(self, input.KeyCode)\n\tend, false, SETTINGS_KEY_PRIORITY, Enum.KeyCode.K, Enum.KeyCode.ButtonStart) -- LobbyController.InputRouting.Keys.Settings\n\t-- a pad's Start opens Roblox's menu: the panel waits underneath (LobbyController's MenuOpened rule)\n\ttable.insert(self._connections, GuiService.MenuOpened:Connect(function()\n\t\tif not self._destroyed and device(self) == \"Gamepad\" and not self._settingsOpen and not lobbyKeysBound() then\n\t\t\tdispatch(self, { Kind = \"Open\", Screen = \"Settings\" })\n\t\tend\n\tend))\nend\n\n-- specs / tools: the pieces above (internal)\nMenuSystem._settingsKeyPress = settingsKeyPress\nMenuSystem._holdSettingsContext = holdSettingsContext\nMenuSystem._lobbyKeysBound = lobbyKeysBound\nMenuSystem.SettingsKeyAction = ACTION_SETTINGS_KEY\nMenuSystem.SettingsKeyPriority = SETTINGS_KEY_PRIORITY\nMenuSystem.LobbyKeysAction = LOBBY_KEYS_ACTION\n\n------------------------------------------------------------------------------------------------\n-- Frame loop"
+ },
+ {
+  "old_string": "\t\tlocal dim = if backdrop ~= nil then backdrop.Gui:FindFirstChild(\"PauseDim\") else nil",
+  "new_string": "\t\tbindSettingsKeys(self) -- (2026-11-06) K / Start where LobbyController's keys are not bound (a match server)\n\t\tlocal dim = if backdrop ~= nil then backdrop.Gui:FindFirstChild(\"PauseDim\") else nil"
+ },
+ {
+  "old_string": "\t\tInputContext = if okContext then context else nil,",
+  "new_string": "\t\tInputContext = if okContext then context else nil,\n\t\t-- (2026-11-06, bug fix: Settings in a match) this facade's K / Start binding, whether the lobby's own is bound (it\n\t\t-- decides then), and the Gameplay context the open panel holds at Menu (nil = none)\n\t\tSettingsKeys = self._settingsKeys,\n\t\tLobbyKeys = lobbyKeysBound(),\n\t\tHeldContext = self._heldContext,"
+ },
+ {
+  "old_string": "\tfor _, name in { ACTION_PAUSE, ACTION_BACK, ACTION_TABS, ACTION_ADJUST, ACTION_NAV, ACTION_CANCEL } do\n\t\tContextActionService:UnbindAction(name)\n\tend\n\tfor _, screen in self._screens do",
+  "new_string": "\tholdSettingsContext(self, false) -- (2026-11-06) a held Gameplay context goes back\n\tfor _, name in { ACTION_PAUSE, ACTION_BACK, ACTION_TABS, ACTION_ADJUST, ACTION_NAV, ACTION_CANCEL, ACTION_SETTINGS_KEY } do\n\t\tContextActionService:UnbindAction(name)\n\tend\n\tfor _, screen in self._screens do"
+ },
+ {
+  "old_string": "\t\telseif command == \"Toast\" then",
+  "new_string": "\t\telseif command == \"SettingsKey\" then\n\t\t\t-- (2026-11-06) what a press of K (or \"Start\") does on this facade (\"Pass\" while the lobby's keys are bound)\n\t\t\treturn settingsKeyPress(self, if a == \"Start\" then Enum.KeyCode.ButtonStart else Enum.KeyCode.K).Name\n\t\telseif command == \"Toast\" then"
+ }
+]

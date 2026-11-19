@@ -1,0 +1,137 @@
+--- v3/GameplayScreen.lua	2026-10-07 23:05:03
++++ v4/GameplayScreen.lua	2026-10-07 23:25:55
+@@ -99,6 +99,8 @@
+ local FEED_SLIDE = 0.25
+ local POINTS_HOLD = 1.1
+ local GHOST_DELAY = 0.35
++local HEALTH_GHOST = Color3.fromRGB(236, 233, 228) -- (2026-10-07) the lost health, as on the enemies' bars
++local HEALTH_FLASH_TIME = 0.45 -- (2026-10-07) seconds the hit line takes to fade
+ local INK_LOW = InkWarningModel.LowFraction -- (Chat 38) the gauge pulses red with the LOW INK message
+ -- (2026-10-06, Gameplay Polishing) parts other modules show (HudCallouts) or copy (EnemyBars, DamageArcs)
+ local RUNTIME_PARTS = { "KillBanner", "Countdown", "Callout", "SpecialPrompt", "EnemyHealthbar", "IncomingShot" }
+@@ -241,6 +243,11 @@
+ 		_health: GuiObject?,
+ 		_healthFill: GuiObject?,
+ 		_healthGhost: Frame?,
++		-- (2026-10-07, user request) the enemy bars' hit effect on the player's bar: the line at the fill's edge
++		_healthFlash: GuiObject?,
++		_healthFlashLooks: { { Object: GuiObject, Base: number } },
++		_healthGlow: GuiObject?,
++		_healthFlashAt: number,
+ 		_healthText: GuiObject?,
+ 		_hpShown: number,
+ 		_ghostWidth: number,
+@@ -644,6 +651,10 @@
+ 		_health = Ui.gui(root, "Loadout.HealthBar") or Ui.gui(root, "HealthBar"),
+ 		_healthFill = Ui.gui(root, "Loadout.HealthBar.Fill") or Ui.gui(root, "HealthBar.Fill"),
+ 		_healthGhost = nil,
++		_healthFlash = nil,
++		_healthFlashLooks = {},
++		_healthGlow = nil,
++		_healthFlashAt = -math.huge,
+ 		_healthText = nil,
+ 		_hpShown = -1,
+ 		_ghostWidth = 1,
+@@ -901,8 +912,8 @@
+ 		local ghost = Instance.new("Frame")
+ 		ghost.Name = "Ghost"
+ 		ghost.BorderSizePixel = 0
+-		ghost.BackgroundColor3 = WHITE
+-		ghost.BackgroundTransparency = 0.25
++		ghost.BackgroundColor3 = HEALTH_GHOST -- (2026-10-07) the enemy bars' near-white lost health
++		ghost.BackgroundTransparency = 0.05
+ 		ghost.Size = healthFill.Size
+ 		ghost.Position = healthFill.Position
+ 		ghost.AnchorPoint = healthFill.AnchorPoint
+@@ -913,6 +924,19 @@
+ 		end
+ 		ghost.Parent = health
+ 		self._healthGhost = ghost
++		-- (2026-10-07) HealthBar.Flash (Core + Glow, a copy of the enemy bar's): the hit line, faded by _stepHealth
++		local flash = Ui.gui(health, "Flash")
++		if flash ~= nil then
++			self._healthFlash = flash
++			self._healthGlow = Ui.gui(flash, "Glow")
++			flash.Visible = false
++			flash.ZIndex = 4
++			for _, part in { flash :: Instance, table.unpack(flash:GetDescendants()) } do
++				if part:IsA("GuiObject") and part.BackgroundTransparency < 1 then
++					table.insert(self._healthFlashLooks, { Object = part, Base = part.BackgroundTransparency })
++				end
++			end
++		end
+ 		-- (Group 353 has no slot numbers: the HP number then copies the crosshair's Points text)
+ 		local slotText = Ui.gui(root, "Loadout.Item1Btn.Slot") or Ui.gui(root, "Crosshair.Points.Label")
+ 		local value = copyText(slotText, "Value", health)
+@@ -1825,10 +1849,15 @@
+ 	local fraction = Ui.clamp01(entry.HP / math.max(entry.MaxHP, 1))
+ 	local last = self._lastHp
+ 	if last ~= nil and entry.HP < last then
+-		-- Damage: the ghost keeps the old width a moment, the bar flashes.
++		-- Damage: the ghost keeps the old width a moment (near-white, as on the enemies' bars), and the line at the
++		-- fill's edge flashes (2026-10-07: the enemy bars' effect; a bar without a Flash keeps the old white flash)
+ 		self._ghostHoldUntil = frame.Now + GHOST_DELAY
+-		self._flashUntil = frame.Now + 0.12
+-		Ui.pop(fill, 1.04, 0.2)
++		if self._healthFlash ~= nil then
++			self._healthFlashAt = frame.Now
++		else
++			self._flashUntil = frame.Now + 0.12
++			Ui.pop(fill, 1.04, 0.2)
++		end
+ 	end
+ 	self._lastHp = entry.HP
+ 	local previous = self._hpShown
+@@ -1870,7 +1899,34 @@
+ 			ghost.Size = UDim2.new(width, 0, size.Y.Scale, size.Y.Offset)
+ 			if ghost.AnchorPoint.X > 0 then
+ 				ghost.Position = UDim2.new(width * ghost.AnchorPoint.X, 0, ghost.Position.Y.Scale, ghost.Position.Y.Offset)
++			end
++		end
++	end
++	-- (2026-10-07) the hit line: at the fill's edge, bright at the hit, fading out; its glow in the bar's colour
++	local flash = self._healthFlash
++	if flash ~= nil then
++		local age = frame.Now - self._healthFlashAt
++		local alpha = if age >= 0 and age < HEALTH_FLASH_TIME then 1 - age / HEALTH_FLASH_TIME else 0
++		alpha = alpha * alpha * (3 - 2 * alpha)
++		local visible = alpha > 0.01
++		if flash.Visible ~= visible then
++			flash.Visible = visible
++		end
++		if visible then
++			local position = UDim2.new(shown, 0, flash.Position.Y.Scale, flash.Position.Y.Offset)
++			if flash.Position ~= position then
++				flash.Position = position
++			end
++			local glow = self._healthGlow
++			if glow ~= nil then
++				local tint = GameplayScreen.healthColor(fraction):Lerp(WHITE, 0.45)
++				if glow.BackgroundColor3 ~= tint then
++					glow.BackgroundColor3 = tint
++				end
+ 			end
++			for _, look in self._healthFlashLooks do
++				look.Object.BackgroundTransparency = 1 - (1 - look.Base) * alpha
++			end
+ 		end
+ 	end
+ 	Ui.setText(self._healthText, tostring(math.max(0, math.ceil(entry.HP))))
+@@ -2040,6 +2096,8 @@
+ 	EnemyInkBorder: boolean, -- (2026-10-07) the enemy-ink border shows
+ 	Hp: string,
+ 	HpFill: number,
++	HpGhost: number, -- (2026-10-07) the lost health still shown near-white
++	HpFlash: boolean, -- (2026-10-07) the hit line is showing
+ 	Items: { string },
+ 	ActiveSlot: number?,
+ 	SpecialReady: boolean,
+@@ -2107,6 +2165,8 @@
+ 		EnemyInkBorder = self._enemyBorder ~= nil and (self._enemyBorder :: GuiObject).Visible, -- (2026-10-07)
+ 		Hp = Ui.getText(self._healthText),
+ 		HpFill = self._hpShown,
++		HpGhost = self._ghostWidth, -- (2026-10-07)
++		HpFlash = self._healthFlash ~= nil and (self._healthFlash :: GuiObject).Visible,
+ 		Items = items,
+ 		ActiveSlot = if entry ~= nil then entry.ActiveSlot else nil,
+ 		SpecialReady = entry ~= nil and entry.SpecialReady,

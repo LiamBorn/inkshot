@@ -1,0 +1,189 @@
+  <section class="answer" aria-label="Your four points">
+    <div class="fact"><div class="n">1 · Motion</div><div class="v">Every part moves</div><div class="s">Plates cascade in, toggles pop with a ring, sliders grab, dropdowns unfold, the server's answer flashes the plate, risky buttons ask "Sure?".</div></div>
+    <div class="fact"><div class="n">2 · Commands</div><div class="v">41 today + 15 new, lobby and match</div><div class="s">In the lobby, powers that need a body are armed and switch on the moment you deploy.</div></div>
+    <div class="fact"><div class="n">3 · Working</div><div class="v">A spec per command + a live matrix</div><div class="s">A spec fails if any row points at a missing command. Every row is tested in the lobby, alive and splatted.</div></div>
+    <div class="fact"><div class="n">4 · Opening</div><div class="v">Admin badge, HUD row, or <code>]</code></div><div class="s">Only for the UserIds on the admin list (2353469988, 68666864). <code>]</code> isn't used anywhere in the game today.</div></div>
+  </section>
+
+  <h2>Videos</h2>
+  <p>Recorded from the preview above, frame by frame at 1920×1080, over real captures of the live lobby and a live match. Every timing is the one the plan proposes.</p>
+  <div class="videos">
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_lobby.jpg" src="../videos/admin_lobby.mp4"></video>
+      <div class="cap"><b>1 · In the lobby</b><span>12.4 s. Click the Admin badge, switch on Infinite Ink, drag Movement Speed to 2.00x, equip the Ink Sniper from the grouped list, switch on Invincibility, press <code>]</code>. The badge counts 4 powers armed for the next deploy.</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_match.jpg" src="../videos/admin_match.mp4"></video>
+      <div class="cap"><b>2 · Mid-round</b><span>12.2 s. <code>]</code> opens it over the round with no blur. Explosives, Auto Aim, One-Shot, a Heal, Name Tags for you only, Rapid Fire 2.00x. The HUD row reads "4 ON".</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_tabs.jpg" src="../videos/admin_tabs.mp4"></video>
+      <div class="cap"><b>3 · Players, Match, Moderation</b><span>15.2 s. Target Bots, Freeze them. Round Timer to 3:00, End Round with its "Sure?". Kick on another admin is refused and the toast says why.</span></div></div>
+    <div class="video"><video controls preload="metadata" playsinline poster="../videos/poster_motion.jpg" src="../videos/admin_motion.mp4"></video>
+      <div class="cap"><b>4 · Motion notes at ½ speed</b><span>21.2 s. A caption names each effect and its timing: open, hover, toggle, slider, dropdown, pick, refused, close.</span></div></div>
+  </div>
+
+  <h2>Your design, and the plan</h2>
+  <div class="cols">
+    <figure><img src="art/figma_adminpanel.jpg" alt="Your Figma AdminPanel: two columns of eight black plates. Filled rows: Infinite Ink, Explosives, Movement Speed with a slider at 1.00x, Auto Aim, Invincibility and Equip Weapon with an Assault Rifles dropdown. Ten plates are empty." width="1920" height="1080"><figcaption>Your AdminPanel (group 822:2425), as drawn.</figcaption></figure>
+    <figure><img src="art/still_powers.jpg" alt="The planned Powers page in a match: a tab rail on the left with Powers, Players, Match, Data, Moderation and Close; all 16 plates filled, some toggles on with a green edge, Movement Speed at 2.00x." width="1920" height="1080"><figcaption>Powers page, mid-round, with a few powers on.</figcaption></figure>
+  </div>
+  <div class="pages">
+    <figure><img src="art/still_players.jpg" alt="Players page: Target dropdown, Teleport, Freeze, Invincibility, Fly, Movement Speed, Infinite Ink, Explosives on the left; Splat or Respawn, Patch Up, Team, Weapon, Teleport To, Spectate, Give Coins, Title on the right." width="1920" height="1080"><figcaption>Players: everything acts on the Target.</figcaption></figure>
+    <figure><img src="art/still_match.jpg" alt="Match page: Round Timer stepper, Pause Timer, Skip Phase, End Round, New Round, Next Map, Next Mode, Bot Fill; Freeze Bots, Clear Ink, Paint Map, Rotation, Announce and three free plates." width="1920" height="1080"><figcaption>Match: works from the lobby too.</figcaption></figure>
+    <figure><img src="art/still_data.jpg" alt="Data page: Player, Give Coins, Give XP, Set Level, Give Item, Title, Give Boost, Stats; Give Crate, Open Crates, Rig Next Crate, Quests, Finish a Quest, New Quests, Reset Data." width="1920" height="1080"><figcaption>Data: coins, XP, levels, items, crates, quests.</figcaption></figure>
+    <figure><img src="art/still_mod.jpg" alt="Moderation page: Player, Reason, Kick, Ban Length, Ban, Unban; Admin Log, Admins, Command Bar, Shutdown." width="1920" height="1080"><figcaption>Moderation: never touches another admin.</figcaption></figure>
+  </div>
+
+  <h3>Changes to draw in a copy of your frame</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Change</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>C1</td><td><strong>Tab rail</strong>: Powers, Players, Match, Data, Moderation, as 100×68 plates left of the grid, lined up with rows 1–5. The active tab is white.</td><td>56 commands don't fit in 16 plates. Your grid stays exactly where it is.</td></tr>
+      <tr><td>C2</td><td><strong>Close plate</strong> at the foot of the rail, with a <code>]</code> keycap.</td><td>Top right would sit on the match kill feed.</td></tr>
+      <tr><td>C3</td><td><strong>Toasts</strong> under the grid: ✓ green or ✗ red, up to 3.</td><td>The server's answer to every click.</td></tr>
+      <tr><td>C4</td><td><strong>10 new Powers rows</strong> in your empty plates.</td><td>Below.</td></tr>
+      <tr><td>C5</td><td><strong>States board</strong>: on / off, green edge for ON rows, hover, pending, OK, refused, "Sure?", dimmed button, dropdown list, stepper, text box.</td><td>Everything the game switches between.</td></tr>
+      <tr><td>C6</td><td><strong>Four more pages</strong> in the same 16 plates, each with a Target or Player row top-left.</td><td>All of today's commands, clickable.</td></tr>
+      <tr><td>C7</td><td><strong>Admin badge</strong> left of the lobby gear with <code>]</code> under it and a count; <strong>Admin <code>]</code> row</strong> above "Lobby L" in a match with an "N ON" chip.</td><td>Your point 4.</td></tr>
+      <tr><td>C8</td><td><strong>Movement Speed 0.50x–3.00x</strong> in 0.25 steps (1.00x moves to 20 % of the track).</td><td>Your knob spot would cap it near 2x (D3).</td></tr>
+      <tr><td>C9</td><td>"explode a <strong>view</strong> people" → "a <strong>few</strong> people".</td><td>Typo.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>The Powers page</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Plate</th><th>Row</th><th>Control</th><th>Command</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>L1</td><td>Infinite Ink</td><td>toggle</td><td><code>infink</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>L2</td><td>Movement Speed</td><td>slider 0.50–3.00x</td><td><code>speed</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>L3</td><td>Invincibility</td><td>toggle</td><td><code>god</code> + on/off</td><td><span class="chip chg">changed</span></td></tr>
+      <tr><td>L4</td><td>Fly</td><td>toggle</td><td><code>fly</code> + on/off</td><td><span class="chip chg">changed</span></td></tr>
+      <tr><td>L5</td><td>Super Jump</td><td>slider 1.00–4.00x</td><td><code>jump</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>L6</td><td>Rapid Fire</td><td>slider 1.00–3.00x</td><td><code>firerate</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>L7</td><td>One-Shot Splats</td><td>toggle</td><td><code>oneshot</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>L8</td><td>Instant Respawn</td><td>toggle</td><td><code>fastrespawn</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>R1</td><td>Explosives?</td><td>toggle</td><td><code>explosive</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>R2</td><td>Auto Aim</td><td>toggle</td><td><code>autoaim</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>R3</td><td>Equip Weapon</td><td>dropdown by class: Assault Rifles, Shotguns, Snipers, Pistols, Explosives</td><td><code>weapon</code> + lobby + until changed</td><td><span class="chip chg">changed</span></td></tr>
+      <tr><td>R4</td><td>Infinite Special</td><td>toggle</td><td><code>infspecial</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>R5</td><td>Big Ink</td><td>toggle</td><td><code>bigink</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>R6</td><td>Name Tags</td><td>dropdown Off / Just me / Everyone</td><td><code>nametags</code></td><td><span class="chip old">today</span></td></tr>
+      <tr><td>R7</td><td>Spectate</td><td>dropdown Off / players</td><td><code>spectate</code></td><td><span class="chip new">new</span></td></tr>
+      <tr><td>R8</td><td>Quick Actions</td><td>Heal · Refill · Respawn</td><td><code>heal</code> <code>refill</code> <code>respawn</code></td><td><span class="chip old">today</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Lobby and match</h2>
+  <p>In the lobby you have no character. The game holds you out of the world until you deploy, and the walker on the lobby plate is only a puppet. So powers are kept <strong>on you</strong>, for the whole server session, not on your body.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Row</th><th>Lobby</th><th>Match, alive</th><th>Match, splatted</th></tr></thead>
+    <tbody>
+      <tr><td>Infinite Ink, Invincibility, Explosives?, Auto Aim, One-Shot, Rapid Fire, Big Ink, Infinite Special, Fly</td><td>armed: on at deploy</td><td>now</td><td>at respawn</td></tr>
+      <tr><td>Movement Speed, Super Jump</td><td>the lobby walker now, and at deploy</td><td>now</td><td>at respawn</td></tr>
+      <tr><td>Instant Respawn</td><td>armed</td><td>next splat</td><td>this splat</td></tr>
+      <tr><td>Equip Weapon</td><td>the gun you spawn with</td><td>swaps your main gun now</td><td>at respawn</td></tr>
+      <tr><td>Name Tags, Spectate</td><td>now</td><td>now</td><td>now</td></tr>
+      <tr><td>Quick Actions</td><td>Deploy (Heal / Refill dimmed)</td><td>Heal, Refill, Respawn</td><td>Respawn now</td></tr>
+      <tr><td>Match, Data, Moderation pages</td><td>work</td><td>work</td><td>work</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">With the panel open: in the lobby the HUD steps aside like it does for the Shop; in a match the round keeps playing behind a light 20 % dim. The mouse is freed, you can still walk, and clicks never fire your gun.</p>
+
+  <h2>The 15 new commands, and where they hook in</h2>
+  <p>Every power takes a target (default: you) and an explicit on / off, so a click is never ambiguous and each one still works when typed in the <code>\</code> bar. Each hooks into one place in the engine where possible, and does nothing for anyone without the power.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Command</th><th>Does</th><th>Hooks into</th></tr></thead>
+    <tbody>
+      <tr><td><code>infink</code></td><td>No ink cost, no reloads</td><td><code>CharacterService:TryConsumeInk</code> (covers shots, reloads, grenade, Roller, Dualies) + the magazine kept full after each shot; the client gauge and predictor read <code>AdminInfInk</code></td></tr>
+      <tr><td><code>explosive</code></td><td>Every shot that lands explodes</td><td>A new <code>WeaponService:AdminBlast</code> using <code>ServerKit.Splash</code> with the RPG's numbers (10 studs, 90 → 25) + paint burst + the RPG's explosion effect. Server only.</td></tr>
+      <tr><td><code>speed</code>, <code>jump</code></td><td>Speed × 0.5–3, jump height × 1–4</td><td>A <code>SpeedScale</code> / <code>JumpScale</code> in the character driver (kid, squid, swim, wall); movement checks exempt while on, as fly already is</td></tr>
+      <tr><td><code>autoaim</code></td><td>Full aim assist on mouse</td><td><code>AimSolver</code>: today pad and touch only, and the mouse override is Studio-only</td></tr>
+      <tr><td><code>oneshot</code></td><td>Every hit splats</td><td><code>DamageService:ApplyDamage</code>; Invincibility, spawn protection and teams still apply</td></tr>
+      <tr><td><code>firerate</code></td><td>Fire interval ÷ 1–3</td><td>The interval before <code>FireValidator.CheckRate</code>, and the client's cadence</td></tr>
+      <tr><td><code>bigink</code></td><td>Paint × 2</td><td><code>PaintService:Paint</code>, the one paint entry point</td></tr>
+      <tr><td><code>infspecial</code></td><td>Special always ready</td><td><code>SpecialService:SetCharge(id, 1)</code> + <code>ClearLock</code> when a special ends</td></tr>
+      <tr><td><code>fastrespawn</code></td><td>No wait after a splat</td><td>RespawnService per-player delay: RESPAWN NOW ready at once, auto in 1.5 s</td></tr>
+      <tr><td><code>spectate</code></td><td>Watch any player</td><td>Server checks the target; the camera follow is client-side</td></tr>
+      <tr><td><code>pausetimer</code>, <code>freezebots</code>, <code>fillink</code>, <code>rotation</code></td><td>Match tools</td><td>MatchMachine clock pause, BotService pause, <code>TurfGridService:FillOwners</code>, RotationService suspend</td></tr>
+      <tr><td><code>shutdown</code></td><td>Warn everyone, then close the server</td><td>Announcement + 10 s countdown, then kick with the message</td></tr>
+      <tr><td><code>god</code>, <code>fly</code>, <code>weapon</code></td><td>Changed</td><td>+ on / off, + a <code>AdminGod</code> attribute (the panel can't show god's state today), weapon works in the lobby and can last until changed</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Bots: the server-side powers work on bots too (ink, explosives, one-shot, big ink, invincibility, freeze, special, respawn). Speed, jump, fly, auto aim and spectate are players only and refuse bots with a reason.</p>
+
+  <h2>Motion</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Moment</th><th>What happens</th><th class="num">Timing</th></tr></thead>
+    <tbody>
+      <tr><td>Open</td><td>Scrim (lobby 36 % + blur, match 20 % no blur); the rail stamps in; the plates land column by column and slide in from their outer side.</td><td class="num">≈ 0.55 s, 35 ms per row</td></tr>
+      <tr><td>Close</td><td>Plates dry away in reverse order.</td><td class="num">≈ 0.4 s</td></tr>
+      <tr><td>Hover</td><td>The plate lifts 2 px, gets a white edge, and a shine sweeps across once.</td><td class="num">0.1 s in, 0.5 s shine</td></tr>
+      <tr><td>Toggle</td><td>The switch squashes, the new square pops with a ring, the old one dims; a green edge and tint grow on ON rows.</td><td class="num">0.26 s press, 0.44 s ring</td></tr>
+      <tr><td>Server answer</td><td>A spinner while waiting, then a green flash, or a red flash with a shake, and a toast.</td><td class="num">0.65 s flash</td></tr>
+      <tr><td>Slider</td><td>The knob grows while held, snaps to 0.25, the value punches each step; sent on release.</td><td class="num">0.22 s punch</td></tr>
+      <tr><td>Dropdown</td><td>The arrow turns, the list unfolds and its rows ripple in; a pick flashes, folds and flips the label.</td><td class="num">0.22 s / 0.12 s</td></tr>
+      <tr><td>"Sure?"</td><td>Red, a slight wobble, a bar drains; the second click runs it.</td><td class="num">3 s window</td></tr>
+      <tr><td>Tab switch</td><td>The white highlight slides and stretches; the old page folds shut, the new one unfolds.</td><td class="num">0.12 s / 0.22 s</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>How it's built</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Client</h3>
+      <ul>
+        <li>Your frame (after the changes) is imported into Studio with the figma import skill. Each row type becomes one template: toggle, slider, dropdown, buttons, stepper, confirm, text.</li>
+        <li><strong>Rows are data.</strong> One config lists each page's 16 plates. A new command on the dashboard is one config line plus one command module.</li>
+        <li>Clicks go through the same request path as the <code>\</code> bar: one request at a time. Sliders send on release and steppers after the clicks stop, which keeps far under the 5-per-second limit.</li>
+        <li>Each row shows the state the server wrote in your Player attributes. It never trusts its own.</li>
+        <li><code>]</code> is read directly, like <code>\</code>. On gamepad there's no free button, so you open it from the HUD.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Server</h3>
+      <ul>
+        <li>A new Powers module keeps each admin's powers for the session, mirrors them into Player attributes, re-applies them on deploy and respawn, and clears them when you leave.</li>
+        <li>One module per command, picked up automatically like today's 41.</li>
+        <li>The server re-checks the admin list, re-reads every argument, runs the guards and writes the audit log on every click. A non-admin firing a command is refused and reported.</li>
+        <li><strong>Rollback:</strong> one switch hides the dashboard. The <code>\</code> bar and every command keep working.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Making sure every command works</h2>
+  <ol class="steps">
+    <li><strong>A spec for every command.</strong> It checks on / off, the attribute, lobby → deploy, respawn, leaving, bots vs players, and that nothing changes for players without the power.</li>
+    <li><strong>A spec that fails if any dashboard row points at a missing command</strong>, or at arguments the command won't take. No dead buttons.</li>
+    <li><strong>Security specs:</strong> a non-admin firing each new command is refused. The no-client-damage, glyph and device-coverage specs still pass.</li>
+    <li><strong>The full suite</strong>, with Studio in front so the animation timings are measured.</li>
+    <li><strong>A live matrix</strong>, kept in TESTS.md: every command × lobby, match alive and match splatted × me, a bot and a 2nd player. Then a click-through of every row.</li>
+    <li><strong>On a published private server with a 2nd account:</strong> kick, ban, unban and shutdown (Studio only dry-runs them), and a non-admin account sees no badge and <code>]</code> does nothing.</li>
+  </ol>
+
+  <h2>Decisions</h2>
+  <p>★ is the recommendation. "Go with the recommendations" takes every ★.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Question</th><th>★ Recommended</th><th>Other options</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td>Where the dashboard lives</td><td>Given to admins only, at join (non-admins never receive it)</td><td>Shipped to everyone like other screens</td></tr>
+      <tr><td>D2</td><td>How long powers last</td><td>The server session: through lobby, rounds and respawns</td><td>Until the round ends · saved to your profile</td></tr>
+      <tr><td>D3</td><td>Movement Speed range</td><td>0.50x–3.00x</td><td>0.25x–2.00x (keeps your knob spot) · 1x–5x</td></tr>
+      <tr><td>D4</td><td>Anti-cheat with movement powers</td><td>Switched off for you while on (as fly does)</td><td>Limits scaled by the multiplier</td></tr>
+      <tr><td>D5</td><td>Auto Aim</td><td>The pad's aim assist at full strength on mouse</td><td>Hard lock-on to the nearest enemy</td></tr>
+      <tr><td>D6</td><td>Rewards while a power is on</td><td>You earn nothing that round</td><td>Normal rewards</td></tr>
+      <tr><td>D7</td><td>Instant Respawn</td><td>RESPAWN NOW ready at once, auto in 1.5 s; the Equip frame still shows</td><td>Skip the death screen</td></tr>
+      <tr><td>D8</td><td>Super Jump 2x means</td><td>Twice as high</td><td>Twice the take-off speed</td></tr>
+      <tr><td>D9</td><td>Gamepad</td><td>Open from the HUD</td><td>Hold VIEW for 1 s</td></tr>
+      <tr><td>D10</td><td>The <code>\</code> command bar</td><td>Keep it (Command Bar opens it)</td><td>Retire it</td></tr>
+      <tr><td>D11</td><td>Explosion size</td><td>The RPG's (10 studs)</td><td>The grenade's (12 studs, harder)</td></tr>
+      <tr><td>D12</td><td>Can others see your powers?</td><td>No</td><td>A small ADMIN tag</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Build order</h2>
+  <ol class="steps">
+    <li>Draw the changes and a states board in a copy of your frame. Your original stays as it is.</li>
+    <li>Server: the Powers module, the 15 commands, on / off for god, fly and weapon, and the new attributes.</li>
+    <li>Engine hooks, one helper per area in parallel: weapons, movement, aim, paint, damage, respawn, special, match.</li>
+    <li>Import the frame into Studio (Drafts), checked at 11 screen sizes.</li>
+    <li>Client: the dashboard, its motion, the lobby badge and the match HUD row.</li>
+    <li>Tests: specs, full suite, live matrix, published-server check. Then CHANGES.md and a rollback script.</li>
+  </ol>
+
+  <footer>Plan file: <code>reference/admin_dashboard/PLAN.md</code> (the full version, with node ids, code paths and the 41-command table). Studio wasn't connected while planning, so code facts come from the 2026-10-13 mirror and get re-checked before building.</footer>

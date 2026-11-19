@@ -1,0 +1,26 @@
+[
+ {
+  "old_string": "\t    stick cursor drives lighter springs (Look.Pad), and the crane turns once from the gameplay heading to the\n\t    stage's (MapCamera.blend's \"Turn\" path, craneTurn keeping its way mid-crane: no flip when facing the own base,\n\t    no late twist). Rollbacks: MapCamera's LookTuning attribute \"V1\" = the first 2026-10-16 Look-to exactly (yaw,",
+  "new_string": "\t    stick cursor drives lighter springs (Look.Pad), and the crane turns once from the gameplay heading to the\n\t    stage's (MapCamera.blend's \"Arc\" path, craneTurn keeping its way mid-crane: no flip when facing the own base,\n\t    no late twist). (polish fix round 1) The \"Arc\" crane keeps the stage framed as it climbs (the look-at crane's\n\t    look point, taken round the lens), and a Super Jump launch seeds its close's way round toward where the flight\n\t    camera will be (MapCamera.closeTurn / flightTurn with CameraConfig.Flight, once per launch: craneLaunchSeeded),\n\t    so it never spins the long way.\n\t    Rollbacks: MapCamera's LookTuning attribute \"V1\" = the first 2026-10-16 Look-to exactly (yaw,"
+ },
+ {
+  "old_string": "local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)\n",
+  "new_string": "local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)\nlocal CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig) -- (polish fix round 1) the flight camera's turn\n"
+ },
+ {
+  "old_string": "local craneTurn: number? = nil\n",
+  "new_string": "local craneTurn: number? = nil\n-- (polish fix round 1) whether this Super Jump launch's close already has its way round seeded (MapCamera.closeTurn)\nlocal craneLaunchSeeded = false\n"
+ },
+ {
+  "old_string": "--[[\n\t(2026-10-06) The diorama's overhead camera, after CameraController set this frame's gameplay pose (this render\n\tstep runs at Camera + 2): eased in and out with the map (its own factor eases out during the local Super Jump's\n\tflight), fitted to the stage for the screen's shape, leaned a touch toward the map cursor. Only in Follow /\n\tSpectate (cut scenes and the judge's overview keep their camera).\n]]\nlocal function stepCamera(dt: number, camera: Camera?, diorama: boolean)\n\tif dt ~= dt or math.abs(dt) == math.huge then\n\t\tdt = 0 -- (motion v2 polish) a NaN / inf frame time never reaches the crane, the settle or the springs\n\tend\n\tlocal travelling = localJump ~= nil and (localJump :: LocalJump).Phase == \"Travel\"\n",
+  "new_string": "--[[\n\t(polish fix round 1) How far CameraController's flight camera will have turned toward the landing by the time the\n\tcrane is down (MapCamera.flightTurn with CameraConfig.Flight over the rest of the close): the launch's seed.\n]]\nlocal function launchTurn(gameplay: CFrame): number\n\tlocal jump = localJump\n\tlocal landing = if jump ~= nil then jump.To else nil\n\tif landing == nil then\n\t\treturn 0\n\tend\n\tlocal root = CharacterController:GetRootPart()\n\tlocal from = if root ~= nil then root.Position else gameplay.Position\n\tlocal flight = CameraConfig.Flight -- read only: how the flight camera turns toward the landing\n\treturn MapCamera.flightTurn(gameplay, from, landing, flight.YawRate, flight.MinTurnDistance, cameraK * MAP.CloseTime)\nend\n\n--[[\n\t(2026-10-06) The diorama's overhead camera, after CameraController set this frame's gameplay pose (this render\n\tstep runs at Camera + 2): eased in and out with the map (its own factor eases out during the local Super Jump's\n\tflight), fitted to the stage for the screen's shape, leaned a touch toward the map cursor. Only in Follow /\n\tSpectate (cut scenes and the judge's overview keep their camera).\n]]\nlocal function stepCamera(dt: number, camera: Camera?, diorama: boolean)\n\tif dt ~= dt or math.abs(dt) == math.huge then\n\t\tdt = 0 -- (motion v2 polish) a NaN / inf frame time never reaches the crane, the settle or the springs\n\tend\n\tlocal travelling = localJump ~= nil and (localJump :: LocalJump).Phase == \"Travel\"\n\tif not travelling then\n\t\tcraneLaunchSeeded = false -- (polish fix round 1) the next launch seeds its close again\n\tend\n"
+ },
+ {
+  "old_string": "\t-- (motion v2 polish) V2's crane turns once and keeps its way mid-crane (craneTurn; nil in V1 / Lean)\n\tlocal cframe, fov, turn",
+  "new_string": "\t-- (polish fix round 1) the Super Jump's launch closes the crane while the flight camera swings toward the landing:\n\t-- seed the crane's way round once so it ends where that camera will be (it spun the long way, up to ~300 degrees).\n\t-- V2's \"Arc\" crane only (blend ignores the turn on the V1 / Lean look-at crane)\n\tif travelling and not craneLaunchSeeded and MapCamera.Crane.Path ~= \"LookAt\" then\n\t\tcraneLaunchSeeded = true\n\t\tcraneTurn = MapCamera.closeTurn(camera.CFrame, pose, launchTurn(camera.CFrame))\n\tend\n\t-- (motion v2 polish) V2's crane turns once and keeps its way mid-crane (craneTurn; nil in V1 / Lean)\n\tlocal cframe, fov, turn"
+ },
+ {
+  "old_string": "\t\t\tCraneTurn = if craneTurn ~= nil then math.deg(craneTurn :: number) else nil,\n",
+  "new_string": "\t\t\tCraneTurn = if craneTurn ~= nil then math.deg(craneTurn :: number) else nil,\n\t\t\tLaunchSeeded = craneLaunchSeeded, -- (polish fix round 1) this launch's close has its way round seeded\n"
+ }
+]

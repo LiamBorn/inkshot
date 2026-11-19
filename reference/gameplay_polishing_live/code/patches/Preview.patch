@@ -1,0 +1,60 @@
+--- code/received/Preview.lua	2026-10-06 16:52:09
++++ code/new/Preview.lua	2026-10-06 17:02:31
+@@ -19,6 +19,7 @@
+ 	                     options.Seconds, default 8) + LOW INK
+ 	            NoInk    Round with an empty magazine and an empty tank (NO INK)
+ 	            Reload   Round with an empty magazine and ink left (RELOAD + the reload key)
++	  (2026-10-06) options.Remaining: the round's seconds left (default 125; 8 shows the final countdown)
+ 	Never used outside Studio; nothing here reaches the server.
+ ]]
+ 
+@@ -94,7 +95,12 @@
+ 	end
+ end
+ 
+-local function build(self: Preview, scene: string): Folder
++-- (2026-10-06) the round's seconds left: options.Remaining, else 125
++local function remainingOf(options: any): number
++	return if type(options) == "table" and type(options.Remaining) == "number" then options.Remaining else 125
++end
++
++local function build(self: Preview, scene: string, options: any): Folder
+ 	local old = self._folder
+ 	if old ~= nil then
+ 		old:Destroy()
+@@ -177,7 +183,7 @@
+ 		MatchPhase = if scene == "Results" or scene == "Voting" or scene == "Reveal" then "Results" elseif scene == "Ending" then "Ended" else "Playing",
+ 		ModeId = "TeamDeathmatch",
+ 		MapId = "TidewaterPlaza",
+-		MatchEndsAt = now + 125,
++		MatchEndsAt = now + remainingOf(options),
+ 	})
+ 	local player = folder:FindFirstChild("Player") :: Folder
+ 	setAttributes(player, { CombatantId = 1, Deployed = true, LoadoutIndex = 1 })
+@@ -251,7 +257,7 @@
+ function Preview.Scene(self: Preview, name: string?, options: any): { [string]: any }
+ 	local scene = name or "Round"
+ 	local hud = self._hud
+-	local folder = build(self, scene)
++	local folder = build(self, scene, options)
+ 	hud:SetSource(Bindings.preview(folder))
+ 	hud:SetPreviewMap(scene == "Map")
+ 	local now = Workspace:GetServerTimeNow()
+@@ -264,7 +270,7 @@
+ 		Phase = phase,
+ 		ModeId = "TeamDeathmatch",
+ 		MapId = "TidewaterPlaza",
+-		MatchEndsAt = now + 125,
++		MatchEndsAt = now + remainingOf(options),
+ 		Overtime = false,
+ 		Data = { ScoreLimit = 100, TeamType = "Teams" },
+ 	})
+@@ -311,7 +317,7 @@
+ 			self:Fire("CombatFeedback", { VictimId = 4, Amount = 34, Damage = 34, Killed = false, Blocked = false, Position = base + Vector3.new(-3, 2, 0), Zone = "Body" })
+ 			self:Fire("CombatFeedback", { VictimId = 4, Amount = 60, Damage = 60, Killed = true, Blocked = false, Position = base + Vector3.new(2, 4, 0), Zone = "Head" })
+ 		end
+-		hud:ShowCallout("Toast", { Text = "1 minute left!" })
++		hud:ShowCallout("OneMinute", nil) -- (2026-10-06) the designer's "1 Minute Left!" call-out
+ 	end
+ 	if scene == "Hurt" then
+ 		-- (Chat 38) three attackers around the camera: an AK in front-left, a sniper on the right, a

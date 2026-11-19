@@ -1,0 +1,807 @@
+--- before/MatchEndShow.lua	2026-10-21 16:37:05
++++ after/MatchEndShow.lua	2026-10-21 17:59:48
+@@ -48,6 +48,35 @@
+ 	detail follows) is written in Step (RoundEnd steps on RenderStepped) and again by a render-step binding after the
+ 	camera's (Camera + 2, like MapController and the showroom) while a part owns it; it stops writing as soon as someone
+ 	else changes CameraController's mode.
++	(Top 3 build, t3-stage, 2026-10-21; reference/top3_show/PLAN.md §5 / §9 / §10, build/CONTRACT.md "Stage") The Top 3
++	mode of the line-up (MatchEndConfig.LineupStyle "Top3"; its numbers in MatchEndConfig.Top3, the maths in
++	Models/Top3Stage):
++	  :PrepareLineup(entries, colors, { Style = "Top3" })   the top 3's puppets (Top3.Count), built as the line-up's
++	  :Enter("Lineup", { CardPoints, Viewport, Style = "Top3", Spot = showcase.Spot })   the stage is the named spot of
++	                                    map.Showcase.Top3 (Shared.Maps.Top3Spots.find; its Fov attribute), else rank 1's
++	                                    team pad facing the map centre with the Top 3 camera turned through Headings to
++	                                    the first clear view. Each player stands on the ray of their plate's card point
++	                                    from the END camera, refined onto the floor (as the line-up), so at the end pose
++	                                    the plates sit on the Figma frame's spots; everyone faces the end camera
++	  :Step("Lineup", l, dt, reduced)   the camera pushes in from its start pose (Top3.Camera; brought in when a wall
++	                                    stands behind it), drifts round the spot, kicks on the 1st's landing; rank r is
++	                                    parked until Land[r] - FallTime, falls FallHeight studs (KidAir), lands
++	                                    (KidGround: the animator's landing squash) in the Super Jump landing marker,
++	                                    flight trail and splash of its ink (Top3Stage.landingInk), then plays
++	                                    Top3.Clips[r] from ClipDelay after the landing (emote kinds; "Inspect" = the gun
++	                                    inspect, its gun turn through SetWeaponOffset) and holds gun-ready with Top3.Sway
++	                                    (a Victory holds). Reduced motion: the end pose at once, no fall, drift, kick or
++	                                    sway. Low quality: no camera kick, glob ring, ripples or goo, a smaller splat.
++	                                    (lead's go, 2026-10-21) The map's team base forcefield panels (Shared/Maps/
++	                                    BaseFields) are hidden on this client from Enter to Leave (LocalTransparencyModifier
++	                                    1, never replicated; each panel's own value back at Leave or another Enter), and
++	                                    the clearance checks look through them meanwhile: no stripes over a spot inside a
++	                                    base, the push-in may fly through a panel
++	  :FeetPoints() -> { Vector2? }     per rank, the GUI pixel of that player's feet for this frame's camera (nil while
++	                                    parked before its fall): the screen's plates ride on them
++	  options.Effects                   the landing ink (Top3Stage.Effects; false = none; default ProjectileRenderer's
++	                                    ink API on a running client)
++	Without Style "Top3" every call above is the 10-09 line-up's.
+ 	Nothing here yields; requiring it has no side effects.
+ ]]
+ 
+@@ -56,11 +85,18 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ local RunService = game:GetService("RunService")
+ 
++local BaseFields = require(ReplicatedStorage.Shared.Maps.BaseFields)
++local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
++local EmoteConfig = require(ReplicatedStorage.Shared.Config.EmoteConfig)
++local InspectMotion = require(ReplicatedStorage.Shared.Characters.InspectMotion)
+ local Keys = require(ReplicatedStorage.Shared.Types.Keys)
+ local MapQuery = require(ReplicatedStorage.Shared.Maps.MapQuery)
+ local MatchEndConfig = require(ReplicatedStorage.Shared.Config.MatchEndConfig)
++local PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)
++local ShotVfxConfig = require(ReplicatedStorage.Shared.Config.ShotVfxConfig)
+ 
+ local Lineup = require(script.Parent.Models.Lineup)
++local Top3Stage = require(script.Parent.Models.Top3Stage)
+ 
+ export type Kind = "Mvp" | "Judge" | "Lineup"
+ 
+@@ -72,9 +108,12 @@
+ 	GuiOrigin: (() -> Vector2)?,
+ 	RenderStep: boolean?,
+ 	LowQuality: (() -> boolean)?,
++	Effects: any?, -- (Top 3) Top3Stage.Effects, or false for none (default: ProjectileRenderer's on a running client)
+ }
+ 
+-export type EnterArgs = { CardPoints: { Vector2 }?, Viewport: Vector2? }
++-- (Top 3) Style "Top3": the Top 3 mode; Spot: the Showcase's spot name (map.Showcase.Top3)
++export type EnterArgs = { CardPoints: { Vector2 }?, Viewport: Vector2?, Style: string?, Spot: string? }
++export type PrepareOptions = { Style: string? }
+ 
+ -- The ShowcaseEntry fields this reads (Shared.Types.Match, CONTRACT.md §2).
+ type Entry = { CombatantId: number, TeamId: number?, WeaponId: string?, Skin: string? }
+@@ -90,6 +129,12 @@
+ 	Built: boolean,
+ 	Feet: CFrame?, -- where it stands while its part is on
+ 	Emote: string?,
++	-- (Top 3) its drop-in: Top3Stage.Phase, studs above its stand point while falling, the CharacterState last set,
++	-- the gun inspect playing
++	Phase: string?,
++	Height: number,
++	State: number?,
++	Inspecting: boolean,
+ }
+ 
+ type MvpShot = {
+@@ -116,6 +161,28 @@
+ 	Source: string,
+ }
+ 
++-- (Top 3) the stage of the Top 3 mode
++type Top3Shot = {
++	Spot: CFrame, -- the 1st's feet, facing (LookVector) the way the three face
++	SpotName: string?,
++	Heading: number?, -- the fallback's turn off the pad's facing (degrees)
++	Final: CFrame, -- the end camera
++	Fov: number, -- its FOV
++	StartScale: number, -- 0..1 of the push-in's start offsets (less: something stands behind the camera)
++	Pivot: Vector3, -- the camera's Focus
++	Viewport: Vector2,
++	Origin: Vector2,
++	Cards: { Vector2 }, -- viewport pixels
++	Feet: { CFrame? }, -- per rank: where that player stands, facing the end camera
++	Count: number,
++	Times: { Top3Stage.Times },
++	Clips: { { string } }, -- per rank: MatchEndConfig.Top3.Clips, names this plays
++	Ink: { [number]: Top3Stage.Ink },
++	KickAt: number?,
++	Low: boolean,
++	Source: string,
++}
++
+ type CameraState = {
+ 	Saved: boolean,
+ 	Mode: string?, -- CameraController's mode before the first Enter
+@@ -152,6 +219,10 @@
+ 	_warned: { [string]: boolean },
+ 	_origin: Vector2?,
+ 	_screens: { Map: Instance, Parts: { BasePart } }?,
++	_style: string?, -- (Top 3) PrepareLineup's Style
++	_top3: Top3Shot?,
++	_effects: any?, -- (Top 3) the default landing ink, once looked up (false: none)
++	_panels: { [BasePart]: number }?, -- (Top 3) base forcefield panels hidden here: part -> its own LocalTransparencyModifier
+ }
+ 
+ local MatchEndShow = {}
+@@ -173,6 +244,12 @@
+ 	Height = 6.5, -- Lineup: the fallback camera's height above the floor
+ 	Sway = 1.5, -- Lineup: degrees of idle sway (ranks 2-5)
+ 	SwayHz = 0.22, -- Lineup
++	-- (Top 3 build) MatchEndConfig.Top3's optional keys
++	ClipDelay = 0.42, -- Top3: a rank clip starts this long after the landing (the landing squash plays first)
++	ClipOverlap = 0.38, -- Top3: a clip followed by another emote hands over this long before its end, still in full
++	-- (Cheer -> Victory: Cheer's 4th beat, both arms up, no hop: Victory's first frame)
++	SwayIn = 0.6, -- Top3: the gun-ready sway eases in over this long
++	BigLanding = 1.35, -- Top3: the 1st's landing marker, splash and glob ring are this much bigger (A3)
+ })
+ 
+ MatchEndShow.RenderName = "InkwaveMatchEndShow"
+@@ -233,6 +310,10 @@
+ 		_warned = {},
+ 		_origin = nil,
+ 		_screens = nil,
++		_style = nil,
++		_top3 = nil,
++		_effects = nil,
++		_panels = nil,
+ 	}
+ 	return setmetatable(fields, MatchEndShow)
+ end
+@@ -443,7 +524,11 @@
+ 		free = math.clamp((hit.Distance - pad) / length, 0, 1)
+ 	end
+ 	local beyond = from + offset.Unit * reach
++	local hidden = self._panels -- (Top 3) base forcefield panels hidden on this client: see-through
+ 	for _, part in screensOf(self, map) do
++		if hidden ~= nil and hidden[part] ~= nil then
++			continue
++		end
+ 		local entry = MatchEndShow.segmentEntry(part.CFrame, part.Size, from, beyond) * reach
+ 		if entry < reach then
+ 			free = math.min(free, math.clamp((entry - pad) / length, 0, 1))
+@@ -506,6 +591,10 @@
+ 		Built = false,
+ 		Feet = nil,
+ 		Emote = nil,
++		Phase = nil,
++		Height = 0,
++		State = nil,
++		Inspecting = false,
+ 	}
+ end
+ 
+@@ -1150,10 +1239,494 @@
+ 		if rank > 1 and sway ~= 0 then
+ 			local yaw = math.rad(sway) * math.sin(2 * math.pi * hz * t + rank * 1.7)
+ 			call(self, puppet, "SetCFrame", feet * CFrame.Angles(0, yaw, 0))
++		end
++	end
++end
++
++------------------------------------------------------------------------------------------------
++-- The Top 3 (Top 3 build, t3-stage, 2026-10-21; reference/top3_show/build/CONTRACT.md "Stage")
++------------------------------------------------------------------------------------------------
++
++local TOP3: any = (MatchEndConfig :: any).Top3
++local ID = CharacterState.Id
++
++-- How long each rank clip runs: the match emotes their Duration, Victory / Defeat loop (they hold to the end), the
++-- gun inspect InspectMotion.Duration. Names not here are skipped.
++local CLIP_LENGTHS: { [string]: number } = { None = 0, Victory = math.huge, Defeat = math.huge, Inspect = InspectMotion.Duration }
++for _, emote in (EmoteConfig :: any).Emotes or {} do
++	CLIP_LENGTHS[emote.Name] = emote.Duration
++end
++
++local inkSerial = 0
++
++local function numberOf(section: any, key: string, fallback: number): number
++	local value = if type(section) == "table" then section[key] else nil
++	return if type(value) == "number" and value == value then value else fallback
++end
++
++local function top3Count(): number
++	return math.max(1, math.floor(numberOf(TOP3, "Count", 3)))
++end
++
++-- Rank `rank`'s clips (MatchEndConfig.Top3.Clips), the names this can play.
++local function clipsOf(rank: number): { string }
++	local all = if type(TOP3) == "table" then TOP3.Clips else nil
++	local list = if type(all) == "table" then all[rank] else nil
++	local clips: { string } = {}
++	if type(list) == "table" then
++		for _, name in list do
++			if type(name) == "string" and CLIP_LENGTHS[name] ~= nil then
++				table.insert(clips, name)
++			end
++		end
++	end
++	return clips
++end
++
++-- The Super Jump ink's numbers (teleport VFX, 2026-10-09: ShotVfxConfig.SuperJump, PlayerConfig.SuperJump).
++local function inkTuning(): Top3Stage.InkTuning
++	local jump: any = (ShotVfxConfig :: any).SuperJump
++	local pulse = if type(jump) == "table" then jump.PulseEvery else nil
++	local landSize = numberOf(jump, "LandSize", 6.5)
++	local function text(key: string, fallback: string): string
++		local value = if type(jump) == "table" then jump[key] else nil
++		return if type(value) == "string" then value else fallback
++	end
++	return {
++		MarkerRadius = numberOf((PlayerConfig :: any).SuperJump, "MarkerRadius", 6.4),
++		Field = text("Field", "JumpMarker"),
++		PulseEvery = numberOf(pulse, "Launch", 0.3),
++		PulseScale = numberOf(jump, "PulseScale", 1.8),
++		Trail = text("Trail", "SuperJump"),
++		Lift = numberOf(jump, "Lift", 1.2),
++		DropsEvery = numberOf(jump, "DropsEvery", 1.6),
++		GooEvery = numberOf(jump, "GooEvery", 6),
++		GooWidth = numberOf(jump, "GooWidth", 1.5),
++		LandSize = landSize,
++		LowLandSize = math.min(landSize, numberOf((ShotVfxConfig :: any).Impact, "BigSize", 6) - 0.5),
++		RippleScale = numberOf(jump, "RippleScale", 1.8),
++		Range = numberOf(jump, "Range", 420),
++	}
++end
++
++-- Shared.Maps.Top3Spots (t3-spots), when the place has it.
++local function spotsModule(): any
++	local shared = ReplicatedStorage:FindFirstChild("Shared")
++	local maps = if shared ~= nil then shared:FindFirstChild("Maps") else nil
++	local module = if maps ~= nil then maps:FindFirstChild("Top3Spots") else nil
++	if module == nil or not module:IsA("ModuleScript") then
++		return nil
++	end
++	local ok, found = pcall(require, module :: ModuleScript)
++	return if ok and type(found) == "table" then found else nil
++end
++
++local function validFov(value: any): number?
++	return if type(value) == "number" and value > 1 and value < 120 then value else nil
++end
++
++-- The enabled spot `name` of map.Showcase.Top3: Top3Spots.find, else the same lookup here (a BasePart; attributes
++-- Enabled, Fov).
++local function findSpot(map: Instance, name: string): { CFrame: CFrame, Fov: number? }?
++	local spots = spotsModule()
++	if spots ~= nil and type(spots.find) == "function" then
++		local ok, spot = pcall(spots.find, map, name)
++		if ok then
++			if type(spot) == "table" and typeof(spot.CFrame) == "CFrame" then
++				return { CFrame = spot.CFrame, Fov = validFov(spot.Fov) }
++			end
++			return nil
++		end
++	end
++	local folder = map:FindFirstChild("Showcase")
++	local list = if folder ~= nil then folder:FindFirstChild("Top3") else nil
++	local part = if list ~= nil then list:FindFirstChild(name) else nil
++	if part == nil or not part:IsA("BasePart") or part:GetAttribute("Enabled") == false then
++		return nil
++	end
++	return { CFrame = part.CFrame, Fov = validFov(part:GetAttribute("Fov")) }
++end
++
++-- The landing ink: options.Effects (false = none), else ProjectileRenderer's ink API on a running client.
++local function effectsOf(self: MatchEndShow): Top3Stage.Effects?
++	local given = self._options.Effects
++	if given ~= nil then
++		return if given == false then nil else given
++	end
++	if self._effects == nil then
++		self._effects = false
++		if RunService:IsClient() and RunService:IsRunning() then
++			local client = script:FindFirstAncestor("Client")
++			local rendering = if client ~= nil then client:FindFirstChild("Rendering") else nil
++			local module = if rendering ~= nil then rendering:FindFirstChild("ProjectileRenderer") else nil
++			if module ~= nil and module:IsA("ModuleScript") then
++				local ok, renderer = pcall(require, module :: ModuleScript)
++				if ok and type(renderer) == "table" then
++					self._effects = Top3Stage.fromRenderer(renderer)
++				else
++					noteError(self, "ProjectileRenderer", renderer)
++				end
++			end
++		end
++	end
++	return if self._effects == false then nil else self._effects
++end
++
++-- (lead's go, 2026-10-21: finding 1 option d) The map's team base forcefield panels (Shared/Maps/BaseFields; zones
++-- excluded) hidden on this client while the Top 3 is on: LocalTransparencyModifier 1 (never replicated). freeFraction
++-- looks through them meanwhile. showPanels puts each panel's own value back.
++local function hidePanels(self: MatchEndShow, map: Instance)
++	if self._panels ~= nil then
++		return
++	end
++	local hidden: { [BasePart]: number } = {}
++	local ok, fields = pcall(BaseFields.Collect, map)
++	if ok then
++		for _, panel in fields.Panels do
++			local part = panel.Part
++			if part ~= nil and hidden[part] == nil then
++				hidden[part] = part.LocalTransparencyModifier
++				part.LocalTransparencyModifier = 1
++			end
++		end
++	else
++		noteError(self, "BaseFields.Collect", fields)
++	end
++	self._panels = hidden
++end
++
++local function showPanels(self: MatchEndShow)
++	local hidden = self._panels
++	self._panels = nil
++	if hidden == nil then
++		return
++	end
++	for part, before in hidden do
++		if part.Parent ~= nil then
++			part.LocalTransparencyModifier = before
++		end
++	end
++end
++
++-- The largest share of the push-in's start offsets (1, 0.7, 0.4, else 0) whose path keeps the stage in view with
++-- room around the camera.
++local function startScale(self: MatchEndShow, map: Instance, spot: CFrame, fov: number, stage: Vector3): number
++	local camera = TOP3.Camera
++	local push = numberOf(camera, "PushTime", 1.6)
++	for _, scale in { 1, 0.7, 0.4 } do
++		local clear = true
++		for _, share in { 0, 0.35, 0.7 } do
++			local pose = Top3Stage.cameraAt(spot, camera, share * push, { StartScale = scale, Fov = fov })
++			if freeFraction(self, map, stage, pose.Position) < 1 then
++				clear = false
++				break
++			end
++		end
++		if clear then
++			return scale
++		end
++	end
++	return 0
++end
++
++local function top3Shot(self: MatchEndShow, cards: { Vector2 }, viewport: Vector2, origin: Vector2, spotName: string?): Top3Shot?
++	local map = mapOf(self)
++	local first = self._lineup[1]
++	if map == nil or first == nil or type(TOP3) ~= "table" then
++		return nil
++	end
++	local camera = TOP3.Camera
++	local count = math.min(#self._lineup, top3Count())
++	local fov = numberOf(camera, "Fov", 50)
++	local named = if type(spotName) == "string" and spotName ~= "" then findSpot(map, spotName) else nil
++	if named ~= nil then
++		fov = named.Fov or fov
++	end
++	local points: { Vector2 } = {}
++	for rank = 1, count do
++		local point = cards[rank]
++		if typeof(point) ~= "Vector2" then
++			points = {}
++			break
++		end
++		points[rank] = point
++	end
++	if #points < count then
++		-- the screen gave too few points: where the formation shows from the end camera (viewport pixels)
++		local side = if type(camera) == "table" then camera.Side else nil
++		points = Top3Stage.designCards(Top3Stage.formation(TOP3.Formation, count, TOP3.SecondSide, side), camera, viewport, fov)
++		origin = Vector2.zero
++		for rank = count + 1, #points do
++			points[rank] = nil
++		end
++		if #points < count then
++			return nil
++		end
++	end
++	local spot: CFrame
++	local heading: number? = nil
++	local source: string
++	if named ~= nil then
++		spot = named.CFrame
++		source = "Spot"
++	else
++		-- rank 1's team pad, facing the map centre; the first heading whose end camera sees the stage and every player
++		local top, facing = padSpot(map, first.TeamId)
++		if top == nil or facing == nil then
++			return nil
++		end
++		local feet = snapFloor(self, map, top)
++		local chest = feet + UP * MatchEndShow.ChestHeight
++		local best: CFrame? = nil
++		local bestScore = -math.huge
++		for _, degrees in MatchEndShow.Headings do
++			local candidate = CFrame.lookAt(feet, feet + rotateY(facing, degrees))
++			local final = Top3Stage.endCamera(candidate, camera)
++			local score = 0
++			if freeFraction(self, map, chest, final.Position) < 1 then
++				score -= 100
++			end
++			local placed = Lineup.place({
++				Camera = final,
++				Fov = fov,
++				Viewport = viewport,
++				Origin = origin,
++				Points = points,
++				FloorY = feet.Y,
++			})
++			for rank = 1, count do
++				local _, good = standing(self, map, final, fov, viewport, points[rank] + origin, placed[rank])
++				score += if good then 1 else -1
++			end
++			if score > bestScore then
++				best, bestScore, heading = candidate, score, degrees
++			end
++			if score >= count then
++				break
++			end
++		end
++		spot = best :: CFrame
++		source = "Pad"
++	end
++	local final = Top3Stage.endCamera(spot, camera)
++	local placed = Lineup.place({
++		Camera = final,
++		Fov = fov,
++		Viewport = viewport,
++		Origin = origin,
++		Points = points,
++		FloorY = spot.Position.Y,
++	})
++	-- onto the real floor along each card's own ray (the feet still project onto the card)
++	for rank = 1, count do
++		local at = placed[rank]
++		local feet = standing(self, map, final, fov, viewport, points[rank] + origin, at)
++		if at ~= nil and feet ~= nil then
++			placed[rank] = CFrame.lookAt(feet, feet + (at :: CFrame).LookVector)
++		end
++	end
++	local sum = Vector3.zero
++	local found = 0
++	for rank = 1, count do
++		local at = placed[rank]
++		if at ~= nil then
++			sum += (at :: CFrame).Position
++			found += 1
++		end
++	end
++	if found == 0 then
++		return nil
++	end
++	local pivot = sum / found + UP * MatchEndShow.ChestHeight
++	local scale = startScale(self, map, spot, fov, pivot)
++	if scale < 1 then
++		source ..= "+Closer"
++	end
++	local clipDelay = opt(TOP3, "ClipDelay")
++	local times: { Top3Stage.Times } = {}
++	local clips: { { string } } = {}
++	for rank = 1, count do
++		times[rank] = Top3Stage.times(TOP3, rank, clipDelay)
++		clips[rank] = clipsOf(rank)
++	end
++	local low = lowQuality(self)
++	local ink: { [number]: Top3Stage.Ink } = {}
++	local effects = effectsOf(self)
++	if effects ~= nil then
++		inkSerial += 1
++		local tuning = inkTuning()
++		local height = numberOf(TOP3, "FallHeight", 34)
++		for rank = 1, count do
++			local at = placed[rank]
++			if at ~= nil then
++				ink[rank] = Top3Stage.landingInk(effects, {
++					Key = "top3:" .. inkSerial .. ":" .. rank,
++					Floor = (at :: CFrame).Position,
++					Color = self._lineup[rank].Color,
++					Times = times[rank],
++					Height = height,
++					Scale = if rank == 1 then opt(TOP3, "BigLanding") else 1,
++					Low = low,
++					Tuning = tuning,
++				})
++			end
++		end
++	end
++	local viewportCards: { Vector2 } = {}
++	for rank, point in points do
++		viewportCards[rank] = point + origin
++	end
++	return {
++		Spot = spot,
++		SpotName = if named ~= nil then spotName else nil,
++		Heading = heading,
++		Final = final,
++		Fov = fov,
++		StartScale = scale,
++		Pivot = pivot,
++		Viewport = viewport,
++		Origin = origin,
++		Cards = viewportCards,
++		Feet = placed,
++		Count = count,
++		Times = times,
++		Clips = clips,
++		Ink = ink,
++		KickAt = if placed[1] ~= nil then times[1].Land else nil,
++		Low = low,
++		Source = source,
++	}
++end
++
++local function setState(self: MatchEndShow, puppet: Puppet, state: number)
++	if puppet.State ~= state then
++		puppet.State = state
++		call(self, puppet, "SetState", state)
++	end
++end
++
++local function endInspect(self: MatchEndShow, puppet: Puppet)
++	if puppet.Inspecting then
++		puppet.Inspecting = false
++		call(self, puppet, "PlayAction", "InspectEnd", { Snap = false })
++		call(self, puppet, "SetWeaponOffset", nil)
++	end
++end
++
++-- A rank clip `elapsed` s in: an emote kind (SetEmote; "None" = gun-ready) or "Inspect" (the gun inspect, re-sent
++-- every frame on the part clock; a display puppet's gun turn goes through SetWeaponOffset, about the gun's middle).
++local function playClip(self: MatchEndShow, puppet: Puppet, clip: string, elapsed: number)
++	if clip == "Inspect" then
++		setEmote(self, puppet, "None")
++		puppet.Inspecting = true
++		call(self, puppet, "PlayAction", "Inspect", { Elapsed = elapsed })
++		call(self, puppet, "SetWeaponOffset", InspectMotion.sample(elapsed, puppet.WeaponId).Gun)
++		return
++	end
++	endInspect(self, puppet)
++	setEmote(self, puppet, clip)
++end
++
++-- One frame of the Top 3 at part time l (pure in l but for the animator's own emote clocks). `withInk` false: the
++-- landing ink waits for the first real Step (a late start skips the moments already past).
++local function stepTop3(self: MatchEndShow, l: number, reduced: boolean, withInk: boolean)
++	local shot = self._top3
++	if shot == nil then
++		return
++	end
++	local cframe, fov = Top3Stage.cameraAt(shot.Spot, TOP3.Camera, l, {
++		Reduced = reduced,
++		Fov = shot.Fov,
++		StartScale = shot.StartScale,
++		KickAt = if shot.Low then nil else shot.KickAt,
++	})
++	writePose(self, cframe, fov, shot.Pivot)
++	local height = numberOf(TOP3, "FallHeight", 34)
++	local overlap = opt(TOP3, "ClipOverlap")
++	for rank = 1, shot.Count do
++		local puppet = self._lineup[rank]
++		local feet = shot.Feet[rank]
++		if puppet == nil or feet == nil then
++			continue
++		end
++		local times = shot.Times[rank]
++		local phase, above = Top3Stage.fall(l, times, height, reduced)
++		if phase == "Hidden" then
++			if puppet.Phase ~= "Hidden" then
++				puppet.Phase = "Hidden"
++				puppet.Height = 0
++				puppet.Feet = nil
++				endInspect(self, puppet)
++				call(self, puppet, "SetCFrame", puppet.Park)
++				setState(self, puppet, ID.KidGround)
++				setEmote(self, puppet, "None")
++			end
++		elseif phase == "Falling" then
++			puppet.Phase = "Falling"
++			puppet.Height = above
++			puppet.Feet = feet
++			endInspect(self, puppet)
++			setEmote(self, puppet, "None")
++			setState(self, puppet, ID.KidAir)
++			call(self, puppet, "SetCFrame", feet + UP * above)
++		else
++			puppet.Phase = "Landed"
++			puppet.Height = 0
++			puppet.Feet = feet
++			setState(self, puppet, ID.KidGround)
++			local clip, elapsed, holdFrom = Top3Stage.clipAt(shot.Clips[rank], times.Clip, l, CLIP_LENGTHS, overlap)
++			playClip(self, puppet, clip, elapsed)
++			local yaw = 0
++			if holdFrom ~= nil and not reduced then
++				yaw = Top3Stage.sway(l, rank, holdFrom, opt(TOP3, "Sway"), opt(TOP3, "SwayHz"), opt(TOP3, "SwayIn"))
++			end
++			call(self, puppet, "SetCFrame", if yaw ~= 0 then feet * CFrame.Angles(0, yaw, 0) else feet)
+ 		end
++		local ink = shot.Ink[rank]
++		if withInk and ink ~= nil then
++			ink.Step(l, reduced)
++		end
+ 	end
+ end
+ 
++local function enterTop3(self: MatchEndShow, args: EnterArgs)
++	for _, puppet in self._lineup do
++		build(self, puppet)
++	end
++	local mvp = self._mvp
++	if mvp ~= nil and table.find(self._lineup, mvp) == nil then
++		destroyPuppet(self, mvp)
++		self._mvp = nil
++	end
++	lightOff(self)
++	local viewport = viewportOf(self, args.Viewport)
++	local origin = guiOrigin(self)
++	self._origin = origin
++	local map = mapOf(self)
++	if map ~= nil then
++		hidePanels(self, map) -- before the stage is solved: its clearance checks look through them
++	end
++	local ok, shot = pcall(top3Shot, self, args.CardPoints or {}, viewport, origin, args.Spot)
++	if not ok then
++		noteError(self, "Top 3 stage", shot)
++		shot = nil
++	end
++	self._top3 = shot
++	if shot == nil then
++		showPanels(self) -- no stage: the screens play over the live world
++		return
++	end
++	self._origin = shot.Origin
++	takeCamera(self, "Scripted")
++	setLiveHidden(self, true)
++	for rank, puppet in self._lineup do
++		if rank > shot.Count or shot.Feet[rank] == nil then
++			park(self, puppet)
++		end
++	end
++	stepTop3(self, 0, false, false)
++end
++
+ ------------------------------------------------------------------------------------------------
+ -- Public API
+ ------------------------------------------------------------------------------------------------
+@@ -1177,7 +1750,7 @@
+ 	table.insert(self._queue, 1, puppet)
+ end
+ 
+-function MatchEndShow.PrepareLineup(self: MatchEndShow, entries: { Entry }, colors: { [number]: Color3 })
++function MatchEndShow.PrepareLineup(self: MatchEndShow, entries: { Entry }, colors: { [number]: Color3 }, options: PrepareOptions?)
+ 	assert(type(entries) == "table", "MatchEndShow:PrepareLineup: entries must be an array")
+ 	for _, puppet in self._lineup do
+ 		if puppet ~= self._mvp then
+@@ -1186,6 +1759,11 @@
+ 	end
+ 	table.clear(self._lineup)
+ 	local limit = math.min(#entries, MatchEndConfig.TopCount or 5)
++	-- (Top 3) the top 3's puppets only
++	self._style = if options ~= nil and options.Style == "Top3" then "Top3" else nil
++	if self._style == "Top3" then
++		limit = math.min(#entries, top3Count())
++	end
+ 	local mvp = self._mvp
+ 	for rank = 1, limit do
+ 		local entry = entries[rank]
+@@ -1310,10 +1888,15 @@
+ 		return
+ 	end
+ 	self._stage = kind
++	if kind ~= "Lineup" then
++		showPanels(self) -- (Top 3) the panels come back with any other part
++	end
+ 	if kind == "Mvp" then
+ 		enterMvp(self, args)
+ 	elseif kind == "Judge" then
+ 		enterJudge(self)
++	elseif args ~= nil and args.Style == "Top3" then
++		enterTop3(self, args) -- (Top 3 build)
+ 	else
+ 		enterLineup(self, args)
+ 	end
+@@ -1335,13 +1918,51 @@
+ 	if kind == "Mvp" then
+ 		stepMvp(self, t, reduced == true)
+ 	elseif kind == "Lineup" then
+-		stepLineup(self, t, reduced == true)
++		if self._top3 ~= nil then
++			stepTop3(self, t, reduced == true, true) -- (Top 3 build)
++		else
++			stepLineup(self, t, reduced == true)
++		end
+ 	end
+ end
+ 
++--[[
++	(Top 3 build) Per rank, the GUI pixel of that player's feet for the camera the last Step wrote (the stand point, plus
++	the height while falling); nil while it is parked before its fall, or behind the camera. Empty outside the Top 3.
++]]
++function MatchEndShow.FeetPoints(self: MatchEndShow): { Vector2? }
++	local points: { Vector2? } = {}
++	local shot = self._top3
++	local pose = self._pose
++	if shot == nil or pose == nil or self._stage ~= "Lineup" then
++		return points
++	end
++	for rank = 1, shot.Count do
++		local puppet = self._lineup[rank]
++		local feet = shot.Feet[rank]
++		if puppet ~= nil and feet ~= nil and (puppet.Phase == "Falling" or puppet.Phase == "Landed") then
++			local point, depth = Lineup.project(pose.CFrame, pose.Fov, shot.Viewport, (feet :: CFrame).Position + UP * puppet.Height)
++			if depth > 0 then
++				points[rank] = point - shot.Origin
++			end
++		end
++	end
++	return points
++end
++
+ function MatchEndShow.Leave(self: MatchEndShow)
+ 	self._stage = nil
+ 	unbind(self)
++	-- (Top 3) a flight trail still in the air fades out where it is; the base forcefield panels come back
++	local top3 = self._top3
++	self._top3 = nil
++	self._style = nil
++	if top3 ~= nil then
++		for _, ink in top3.Ink do
++			ink.Stop()
++		end
++	end
++	showPanels(self)
+ 	local destroyed: { [Puppet]: boolean } = {}
+ 	for _, puppet in self._lineup do
+ 		if not destroyed[puppet] then
+@@ -1398,6 +2019,41 @@
+ 	local pose = self._pose
+ 	local mvpShot = self._mvpShot
+ 	local lineupShot = self._lineupShot
++	-- (Top 3 build) the Top 3's stage
++	local top3 = self._top3
++	local top3Info: { [string]: any }? = nil
++	if top3 ~= nil then
++		local stand: { Vector3? } = {}
++		local phases: { string? } = {}
++		local lands: { number } = {}
++		for rank = 1, top3.Count do
++			local feet = top3.Feet[rank]
++			stand[rank] = if feet ~= nil then feet.Position else nil
++			local puppet = self._lineup[rank]
++			phases[rank] = if puppet ~= nil then puppet.Phase else nil
++			lands[rank] = top3.Times[rank].Land
++		end
++		local panels = 0
++		for _ in self._panels or {} do
++			panels += 1
++		end
++		top3Info = {
++			Source = top3.Source,
++			Spot = top3.SpotName,
++			SpotCFrame = top3.Spot,
++			Heading = top3.Heading,
++			Count = top3.Count,
++			Stand = stand,
++			Phases = phases,
++			Lands = lands,
++			EndCamera = top3.Final,
++			EndFov = top3.Fov,
++			StartScale = top3.StartScale,
++			Cards = top3.Cards,
++			Ink = next(top3.Ink) ~= nil,
++			Panels = panels, -- base forcefield panels hidden on this client
++		}
++	end
+ 	return {
+ 		Stage = self._stage,
+ 		Map = if map ~= nil then map:GetFullName() else nil,
+@@ -1417,6 +2073,8 @@
+ 		GuiOrigin = self._origin,
+ 		Bound = self._bound,
+ 		Errors = table.clone(self._errors),
++		Style = self._style, -- (Top 3 build)
++		Top3 = top3Info,
+ 	}
+ end
+ 

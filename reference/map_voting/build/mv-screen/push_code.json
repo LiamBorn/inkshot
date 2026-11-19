@@ -1,0 +1,17 @@
+{
+  "port": 8896,
+  "root": ".",
+  "recording": "Map Voting mv-screen: dispatcher + V2 binder + VoterField + VoteModel section",
+  "steps": [
+    {"rename": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.MapVotingScreen",
+     "to": "MapVotingScreenV1", "expect": "before/MapVotingScreen.lua"},
+    {"write": "code/MapVotingScreenV2.lua", "parent": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens",
+     "name": "MapVotingScreenV2", "class": "ModuleScript", "expect": "new"},
+    {"write": "code/MapVotingScreen.lua", "parent": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens",
+     "name": "MapVotingScreen", "class": "ModuleScript", "expect": "new"},
+    {"write": "code/VoterField.lua", "parent": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Models",
+     "name": "VoterField", "class": "ModuleScript", "expect": "new"},
+    {"write": "after/VoteModel.lua", "parent": "game.StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Models",
+     "name": "VoteModel", "expect": "before/VoteModel.lua"}
+  ]
+}

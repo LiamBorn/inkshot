@@ -1,0 +1,10 @@
+[
+{
+"old": "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\nlocal PlayerConfig = require(ReplicatedStorage.Shared.Config.PlayerConfig)\n",
+"new": "local ReplicatedStorage = game:GetService(\"ReplicatedStorage\")\n"
+},
+{
+"old": "\t\t\tif scene == \"Death\" then\n\t\t\t\t-- (Chat 40) 5 s; (2026-10-11, respawn grace) then RESPAWN NOW, the automatic respawn AutoGrace s later\n\t\t\t\tsetAttributes(record, {\n\t\t\t\t\t[ATTR.Alive] = false,\n\t\t\t\t\t[ATTR.HP] = 0,\n\t\t\t\t\t[ATTR.RespawnReadyAt] = now + 5,\n\t\t\t\t\t[ATTR.RespawnAt] = now + 5 + PlayerConfig.Respawn.RespawnNow.AutoGrace,\n\t\t\t\t})\n\t\t\tend",
+"new": "\t\t\tif scene == \"Death\" then\n\t\t\t\tsetAttributes(record, { [ATTR.Alive] = false, [ATTR.HP] = 0, [ATTR.RespawnAt] = now + 5 }) -- (Chat 40) 5 s\n\t\t\tend"
+}
+]

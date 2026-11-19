@@ -1,0 +1,38 @@
+[
+  {
+    "old": "\t    absent. The owner view carries it as ProfileView.Gems (0 when absent).\n",
+    "new": "\t    absent. The owner view carries it as ProfileView.Gems (0 when absent).\n(2026-11-04, Missions build ms-systems: ADDITIVE at v12 like Gems, no version bump and no migration, so a rolled-back server\nsimply drops it; reference/missions/build/ms-systems/CHANGES.md; MissionsService is its only writer)\n\t  Missions = the daily challenges, the specials' claims, RESET and the season track (Shared/Missions/MissionsStore: Day,\n\t    Daily, LastDay, ResetDay, Special, Track). A profile saved before it has none: reconcile keeps it absent WITHOUT a\n\t    repair (MissionsService draws the first day on load) and validate accepts it absent; reconcile / validate are\n\t    MissionsStore's. The owner view carries it as ProfileView.Missions (Shared/Missions/MissionsView; nil until drawn).\n"
+  },
+  {
+    "old": "lm-weapons, 2026-10-30; Gems: Shop build shop-systems, 2026-11-04).",
+    "new": "lm-weapons, 2026-10-30; Gems: Shop build shop-systems, 2026-11-04; Missions: Missions build ms-systems, 2026-11-04)."
+  },
+  {
+    "old": "local KeyBinds = require(ReplicatedStorage.Shared.Input.KeyBinds) -- (v12, key rebinding)\n",
+    "new": "local KeyBinds = require(ReplicatedStorage.Shared.Input.KeyBinds) -- (v12, key rebinding)\nlocal MissionsStore = require(ReplicatedStorage.Shared.Missions.MissionsStore) -- (2026-11-04, Missions build)\nlocal MissionsView = require(ReplicatedStorage.Shared.Missions.MissionsView) -- (2026-11-04, Missions build)\n"
+  },
+  {
+    "old": "\tGems: number?, -- (2026-11-04, Shop build; additive at v12) the gem balance, 0..MaxGems (DataService/Gems)\n",
+    "new": "\tGems: number?, -- (2026-11-04, Shop build; additive at v12) the gem balance, 0..MaxGems (DataService/Gems)\n\tMissions: any?, -- (2026-11-04, Missions build; additive at v12) dailies, specials, RESET, track (Shared/Missions/MissionsStore)\n"
+  },
+  {
+    "old": "\tGems = true, -- (2026-11-04, Shop build; additive at v12)\n",
+    "new": "\tGems = true, -- (2026-11-04, Shop build; additive at v12)\n\tMissions = true, -- (2026-11-04, Missions build; additive at v12)\n"
+  },
+  {
+    "old": "\tnote(\"Gems\", data.Gems ~= nil and gems ~= data.Gems)\n",
+    "new": "\tnote(\"Gems\", data.Gems ~= nil and gems ~= data.Gems)\n\t-- (2026-11-04, Missions build; additive at v12) the missions: absent (saved before Missions) stays absent without a repair\n\tlocal missions, missionsChanged = MissionsStore.reconcile(data.Missions)\n\tnote(\"Missions\", data.Missions ~= nil and missionsChanged)\n"
+  },
+  {
+    "old": "\t\tGems = gems, -- (2026-11-04, Shop build)\n",
+    "new": "\t\tGems = gems, -- (2026-11-04, Shop build)\n\t\tMissions = missions, -- (2026-11-04, Missions build)\n"
+  },
+  {
+    "old": "\t\treturn false, \"Gems must be a whole number in range\"\n\tend\n",
+    "new": "\t\treturn false, \"Gems must be a whole number in range\"\n\tend\n\t-- (2026-11-04, Missions build; additive at v12) Missions: absent (not drawn yet) or exactly MissionsStore's shape\n\tlocal missionsOk, missionsReason = MissionsStore.validate(data.Missions)\n\tif not missionsOk then\n\t\treturn false, missionsReason\n\tend\n"
+  },
+  {
+    "old": "\textended.Gems = if type(data.Gems) == \"number\" then data.Gems else 0\n",
+    "new": "\textended.Gems = if type(data.Gems) == \"number\" then data.Gems else 0\n\t-- (2026-11-04, Missions build; additive at v12) the Missions screen's data (Shared/Missions/MissionsView: nil until the first\n\t-- day is drawn). Types/Player.ProfileView does not declare it (the coordinator owns that file), hence the untyped alias.\n\textended.Missions = MissionsView.view(data.Missions, data.Quests, nil)\n"
+  }
+]

@@ -1,0 +1,389 @@
+{
+ "key": "MOVE",
+ "area": "MOVE: movement, squid and swim form, jumping, jump pads, Super Jump, camera (third and first person), and input on PC, gamepad and touch",
+ "now": [
+  "Client movement is predicted and velocity-driven. MovementController (1208 lines) runs Shared.Movement.MovementCore on every PreSimulation and covers kid run/jump, squid dry/swim/wall-swim, ledge pops, the enemy-ink slow, hard landings, jump pads, slide and admin fly. States go to the server through RequestCharacterState with correction backoff. A free F6 debug overlay works in live games too (MovementController:115, 981-986).",
+  "The INKWAVE numbers are ported (PlayerConfig:96-163): run 24, swim 47.2, dry squid 11.6, wall climb 30 studs/s, jump 33.6 and swim jump 37.6. The 2026-10-12 live fix steps slow frames in pieces, so movement keeps full speed below 24 fps (WorldConfig.MaxFrameDt 0.2, reference/live_fix_movement/CHANGES.md \u00a74).",
+  "Squid feedback already exists. VFX: form, dive and emerge splashes, swim wake rings and globs, wall wake, emerge drips, swim speed lines, the submerged tint and the enemy-ink HUD border (FXController:1200-1279, 1654-1684). SFX: SquidIn/Out, SwimSplash, Swim/Climb loops, Jump/Land, dry/ink/enemy footsteps and the EnemyInkSizzle loop (AudioConfig:211-222).",
+  "CameraController is the INKWAVE third-person rig. It has a 15-ray collision probe with a shoulder slide, a Hor+ FOV setting (65-100), recoil, trauma shake, FOV kicks, a death cam and the Super Jump flight camera. First person is Studio-only (CameraConfig.FirstPerson.StudioOnly = true). Since 2026-10-18 the lobby uses the match camera with a free mouse.",
+  "Input is defined in InputConfig. Keyboard: LMB fire, Shift squid, Space jump, G grenade, X special, R reload, RMB zoom, C/LCtrl slide, F melee, B emote, V inspect, M map (tap latch), 1-3 slots, Tab board, L lobby, K settings. Pad: RT fire, LT squid, A jump, B grenade, Y special, X reload, LB slide, RB slot cycle, L3 zoom toggle, R3 melee, View map, d-pad slots plus emote/inspect. Touch has 9 round buttons (TouchConfig:47-130) plus MAP, SETTINGS, INSPECT, EMOTE and BOARD. Only keyboard keys can be rebound (Shared.Input.KeyBinds).",
+  "Server checks run in MovementValidationService and MovementValidator: speed, rise, teleport, hover/flight and ink-state checks, with teleport and sustained over-speed pull-backs and 3 s stall tolerance (live fix 2026-10-12). Jump pads, slides, Super Jump hand-back and admin powers each get their own allowance. Base forcefields fence players out of enemy bases, and flag-drop rules apply (ShouldDropCarried).",
+  "SuperJumpService is server-authoritative: a 0.75 s vulnerable charge, then the arc flight, then the landing splat, with cancel rules. The map opens with a tap of M or View, pins 1-9 pick teammates and 0 is the base. Teleport VFX cover the launch, trail, ink-column landing marker and landing splash (memory teleport-vfx).",
+  "Extra moves. Jump pads exist only on TestingMap (6 parts in Interactables.JumpBoost, 40-stud launch; bots never use them). Slide: a 0.45 s burst at 1.6x speed with a 1.6 s cooldown (SlideConfig). Quick melee F: 70 damage, Range 2.6, 0.25 s wind-up, 0.9 s cooldown (MeleeConfig).",
+  "Comfort settings: FOV, Camera Shake 0-1 (it scales shake, the kill punch and speed lines), Toggle Squid, Toggle Aim, per-device sensitivity, Invert Y, and aim assist on pad/touch only (SettingsConfig, InkShotLayout:96-130). Roblox's own Reduce Motion is ignored game-wide on purpose (memory live-reduce-motion)."
+ ],
+ "findings": [
+  {
+   "id": "MOVE-1",
+   "kind": "add",
+   "title": "New testers are never taught squid, swim, refill, jump, slide or Super Jump",
+   "detail": "In the live rotation flow the first-time tips never open. Menus runs in settings-only mode while RotationConfig.Enabled is true, and in that mode dispatchSettingsOnly ignores the ProfileLoaded/FirstTime event. The live HUD (GameplayHUDNew) has key caps only for Board, Melee, Emote, Menu, Reload and Map. There is no cap for Squid, Jump, Slide or Zoom. The 'hold squid to refill' hint was planned (PlayerConfig.Ink.SwimHintThreshold 25) but nothing reads that value. The Onboarding tip text is also stale: it says 'Hold {key} to open the map' and 'THROW A BOMB', and has nothing on slide, melee, reload, zoom or slots. Fix: show device-aware contextual prompts during a player's first matches, using Glyphs for the key names: 'Hold SHIFT / LT / SQUID to swim in your ink and refill' (on low ink or after the first shots), 'Swim up inked walls', 'C / LB to slide', 'M to Super Jump to a teammate'. Also refresh the Onboarding tips and make HOW TO PLAY reachable from the lobby.",
+   "evidence": "UIController.Menus:303-325 (dispatchSettingsOnly ignores everything but Settings); Menus:825 (_settingsOnly defaults to RotationConfig.Enabled); RotationConfig:68 Enabled = true; a scan of StarterGui.UI.GameplayHUDScreen (Layout = GameplayHUDNew) found only Actions.ScoreboardKey/QuickMeleeKey/ReloadKey, Minimap.Keycap and KeyBar.BoardBtn/MeleeBtn/EmoteBtn/MenuBtn caps; PlayerConfig:36 SwimHintThreshold is referenced nowhere else (script_grep); Menus.Model.Onboarding:40-83",
+   "priority": "P0",
+   "effort": "M",
+   "why_testers": "Swimming in your own ink is the core mechanic. A first-time PC tester will never press Shift, so they run out of ink, cannot climb, and judge the game as a slow shooter."
+  },
+  {
+   "id": "MOVE-2",
+   "kind": "fix",
+   "title": "Movement.Flight reports in a normal CTF round: possible false positive that drops the flag",
+   "detail": "The latest Studio CTF round on TidewaterPlaza logged 4 Medium Movement.Flight reports for bots, for example 'airborne 3.9s, 5.7 studs up, no fall'; others were 5.6 s at 5.5 studs and 3.2 s at 8.6 studs. A bot is only logged. A human in the same spot is distrusted for 2 s (no flag pickups or captures), and under the 2026-10-12 rules a Flight report also drops a carried flag. Find where these bots hover. Likely candidates (a guess): standing on geometry the walkable 9-ray probe rejects (steep or edge tops), or squid air pressed against a wall that the 'WallSwim' profile exemption misses. Then fix the probe or exemption and run Security/Playtest/NoFalsePositive with a human route on all 3 rotation maps.",
+   "evidence": "Studio console, last playtest: '[Security] Medium Movement.Flight x1 from server: combatant 10: airborne 3.9s, 5.7 studs up, no fall' (also combatants 1, 5, 7); MovementValidator:1136-1160 (report + distrust); reference/live_fix_movement/CHANGES.md \u00a72 (Movement.Flight sets DropUntil)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A CTF carrier losing the flag for no visible reason feels like a bug or cheating, and is exactly what testers report.",
+   "verdict": {
+    "real": false,
+    "confidence": "medium",
+    "note": "The Flight reports did happen. The defect as claimed, a hover spot that would make a human tester lose the flag, is not supported by the code or the logs.\n\n1. **Bot reports change nothing in the game.** MovementValidationService:514-519 IsTrusted returns true for any combatant without a Player. :528-534 ShouldDropCarried returns false for them. ObjectiveService:276 drops a flag only through that service call. Flagged has no listeners outside the specs. Combatant 10 even captured Flag1 right after its own report. (The related BOTS-4 claim, that a bot's position goes untrusted, is wrong for the same reason.)\n\n2. **The reported durations rule out a steady hover.** The server samples at 30 Hz (WorldConfig.ServerTickRate = 30, Heartbeat in MovementValidationService:428-435). The check at MovementValidator:1148 runs on every sample, and on the first one at or past HoverTime (1.5 s) it either reports or restarts the clock (:1158). So a bot hovering continuously on a ledge, rail or wall would be reported at about 1.5-1.55 s, every 1.5 s. The logged values are 3.9, 5.6, 3.2 and 2.4 s. That means no sample was taken for about 1-4 s while the hover clock kept counting. The only early return that skips the hover check without clearing the clock is :978-980, a pending pull-back, which needs a Teleport report first, and there are none in the log.\n\n3. **The likely cause is Studio freezing for a few seconds** (a guess, but it fits). The server clock kept running while physics stood still, so the bot did not fall (bots carry an anti-gravity force, CharacterRig:28-30). The first sample afterwards sees movement, so LastMoveTime is reset (:1013) and the M2 frozen-root guard (:1138) does not apply. Three of the reports (combatants 10, 1 and 5) appear one after another in the console, which fits a single freeze catching several bots in the air at once.\n\n4. **No human has hit this.** The human (combatant 11) got no Flight report in this session. Earlier notes say the same: reference/live_audit_2026-10-12/FIXES.md lists \"No security reports for the player\", and gameplay_new_live/CHANGES.md:158 says \"only bots' ... not the player\". Bot Flight lines have shown up in nearly every playtest since 10-08. On a live server the tester's client keeps simulating during a server hitch, so the server catches up to where the player actually is (usually landed). A frozen client is already handled by M2. Only in Studio Play Solo, where client and server share one process, could the owner carrying a flag through a multi-second freeze lose it.\n\n5. **The claim's guesses do not hold up.** Bots run the same CharacterDriver probes as players (BotBody:6-16). A squid on a wall is in SquidWallSwimming, which has the WallSwim profile (CharacterState:142) and is skipped by the hover check.\n\n**What is worth doing (P2, about 2 hours):** make the hover clock ignore time the server did not sample. For example, restart AirSince when the gap since the previous sample is more than about 0.5 s, or skip the Flight check for bots (ServerDriven). Either would remove the bot noise that every playtest note currently filters out by hand, and would protect Studio-solo flag carriers. I did not run the NoFalsePositive playtest, because this audit is read-only.",
+    "corrected_priority": "P2",
+    "corrected_evidence": "MovementValidationService:514-519 and :528-534 (bots are always trusted and never drop a flag); ObjectiveService:276 (drops only via ShouldDropCarried); MovementValidator:1142-1160 (reports at the first sample at or past 1.5 s, so the 2.4-5.6 s values mean sampling gaps); :1013 and :1138 (the frozen-root guard is skipped after a stall); WorldConfig:23 (ServerTickRate 30); CharacterRig:28-30 (anti-gravity force on bots). Studio console 2026-10-18: four bot-only reports (combatants 10, 1, 5 and 7, three of them in a row), none for the human (combatant 11). reference/live_audit_2026-10-12/FIXES.md ('No security reports for the player'); reference/gameplay_new_live/CHANGES.md:158."
+   }
+  },
+  {
+   "id": "MOVE-3",
+   "kind": "fix",
+   "title": "Gamepad cannot open the scoreboard or leave to the lobby, and Start may also open the Roblox menu",
+   "detail": "The scoreboard is Tab only; the pad has no key (KeyHints FALLBACK gamepad ''), and ToggleBoard is wired only to the touch BOARD button. Lobby is L only, and the gamepad cannot click HUD rows during play. Start opens Settings, but the code itself notes the Roblox menu may open with it. Fix: give the pad a scoreboard (for example hold View = scoreboard, tap View = map) and add a Leave Match row to the Settings panel. Then check Start on real Xbox and PlayStation pads.",
+   "evidence": "UIController.MatchHud.KeyHints:36-37 and :47 (Scoreboard/Board/Lobby Gamepad = ''); InputController:668 ToggleBoard callers are MobileController only (script_grep); HudKeycaps:93 'keyboard only: every pad button is taken'; LobbyController:2138-2144 'never toggle: the Roblox menu may open with it'",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Pad testers cannot check the score or leave a round without the Roblox menu.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "note": "Confirmed from the code. Scoreboard: MatchHud.boardHeld (MatchHud:2101-2118) opens the board only in three ways. (1) _boardToggled, which is set only by a mouse click on the HUD's Score-Board button (gameplayNewActions.Board, MatchHud:716-718) or by the touch BOARD button (InputController:ToggleBoard:668, whose only caller is MobileController:553). (2) An InputConfig \"Scoreboard\" action, which does not exist (grep finds no Scoreboard in InputConfig). (3) KeyBinds.IsHeld(\"Leaderboard\"), which reads only keyboard keys and mouse buttons (KeyBinds:801-820). So a pad has no way to open the scoreboard mid-match. The KeyHints FALLBACK gives Scoreboard, Board and Lobby the gamepad text \"\" (KeyHints:36-37, :47), and HudKeycaps:93-95 says \"keyboard only: every pad button is taken\".\n\nLeave to lobby: the HUD row works only with L or a click. The old pause overlay's QUIT MATCH cannot be reached: Menus runs in Settings-only mode in rotation, with \"no pause overlay\" (Menus:28-34). The Settings panel has no leave row either: the only client senders of RequestLeaveMatch are Menus:537 (the pause overlay) and MatchHud:1388.\n\nStart: LobbyController:2138-2144 opens Settings and returns Pass, and its own comment says the Roblox menu may open with it.\n\nWhy P1 and not P0: nothing softlocks. Rounds end on their own and rotation brings the player back to the lobby. The results and MVP screens show the final standings. The Roblox menu's Leave still exits the game. But the tester bar includes gamepad, and a pad player has no mid-match scores and no way back to the lobby, so it should be fixed before testers.\n\nCaveat on the proposed fix: \"hold View = scoreboard, tap View = map\" collides with today's map input. View already latches the map on a tap and peeks it on a hold (InputConfig:153-163, TapLatch 0.3). The D-pad is used by slots 1-3, the Super Jump targets and the emote. A different scheme is needed, for example showing the scoreboard beside the open map, or a scoreboard / Leave Match row in the Start-opened Settings panel. Start still needs checking on real Xbox and PlayStation pads.",
+    "corrected_priority": "P1",
+    "corrected_evidence": "MatchHud:2101-2118 (boardHeld: _boardToggled / InputConfig \"Scoreboard\" (absent) / KeyBinds.IsHeld(\"Leaderboard\")); KeyBinds:801-820 (IsHeld checks only keyboard keys and mouse buttons); MatchHud:716-718 (Board is click only); InputController:668 + MobileController:553 (ToggleBoard is touch only); KeyHints:36-37, :47 (Gamepad = \"\"); HudKeycaps:93-95; Menus:28-34 (Settings-only mode: no pause overlay, so its QUIT MATCH (Menus:537) cannot be reached); MatchHud:1388 (the only other RequestLeaveMatch sender, the L key / row click); LobbyController:2138-2144 (Start opens Settings and returns Pass; the Roblox menu may open too); InputConfig:153-163 (View = Map with TapLatch: a tap latches, a hold peeks, so the proposed tap/hold split collides)"
+   }
+  },
+  {
+   "id": "MOVE-4",
+   "kind": "polish",
+   "title": "Touch: holding SQUID and jumping need the same thumb, so swim jumps are lost",
+   "detail": "SQUID (-441,-95) and JUMP (-91,-95) are both in the right-hand cluster, 350 design units apart, and SQUID is a hold. To jump, the player releases SQUID and turns back into a kid at once, so there are no swim jumps (37.6) and no squid hops. Toggle Squid fixes this but defaults to off on every device. Options: default ToggleSquid ON for touch (a per-device default), or treat a JUMP within ~0.2 s of releasing SQUID as a squid jump.",
+   "evidence": "TouchConfig:63-76 (Squid and Jump offsets, both Anchor (1,1)); SettingsConfig:37 ToggleSquid Default = false; Movement.SquidForm 'most recent press wins' (MovementController:256-273)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Phone testers get a weaker, clumsier version of the core movement than PC and pad players."
+  },
+  {
+   "id": "MOVE-5",
+   "kind": "polish",
+   "title": "Shift as squid can open the Windows Sticky Keys prompt mid-fight",
+   "detail": "Squid is LeftShift/RightShift and players tap it constantly (shoot, swim, shoot). On Windows, five Shift presses in a row opens the Sticky Keys dialog and takes focus away from the game. This is known Windows behaviour, not yet seen in this game. Mitigations: tell testers to turn off the shortcut, mention Toggle Squid in the CONTROLS hint, and consider a second default squid key (Q has been free since HudNew).",
+   "evidence": "InputConfig:113-119 (Squid Keys LeftShift, RightShift); InputConfig:49-50 ('4 and Q are free'); KeyBinds:9 (Squid LeftShift / RightShift)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Being thrown to the desktop in the middle of a fight is a session-ruining annoyance on the most common tester platform."
+  },
+  {
+   "id": "MOVE-6",
+   "kind": "polish",
+   "title": "Slide has no sound, other players don't see it, there is no HUD cooldown, and refusals are silent",
+   "detail": "The slide plays speed lines and an ink kick only for the local player. There is no slide cue in AudioConfig. The skid pose is played only on the local puppet, so other players see someone glide upright. The live GameplayHUDNew has no Slide key cap, so the cooldown is invisible. A refused slide (still, squid, air, enemy ink, cooldown) gives no feedback. Also, RequestSlide is not in SecurityConfig Ignore.Allowed, so slides of an Ignored player are not granted. Fix: add a skid/whoosh SFX, a replicated slide attribute so remote puppets play 'Slide' (like MeleeAt), a slide cap with a cooldown fill, and a soft deny tick.",
+   "evidence": "FXController:2403-2423 (PlayAction only for localId, no sound); reference/gameplay_new_live/slide/CHANGES.md follow-ups ('Pose for other players', 'Slide sound. None yet.', 'Ignored players'); GameplayHUDScreen has no Controls.SlideBtn (HudKeycaps:81 path missing); MovementController:1136-1139; SecurityConfig:282-291",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "A new action with no sound and no visible cooldown feels broken, and opponents can't read it."
+  },
+  {
+   "id": "MOVE-7",
+   "kind": "polish",
+   "title": "Quick melee reach is too short to land on moving targets, and its SFX is borrowed",
+   "detail": "Melee hits within Range 2.6 studs of the chest to the victim's hurtbox surface (about 0.65 m at 4 studs/m), after a 0.25 s wind-up. A running target covers 6 studs in that time, so swings mostly miss unless bodies touch. The swing sound reuses the roller whoosh (RollerFlick) and the hit reuses InkHitBody. My view (needs a tester playtest; notes say melee on a bot was never seen live): Range about 5-6 studs, a short forward lunge or magnet within ~8 studs, and a dedicated swing and thwack sound.",
+   "evidence": "MeleeConfig:45-49 (Damage 70, Range 2.6, HalfAngle 60, WindUp 0.25), MeleeConfig:74-79 (Sounds Swing = RollerFlick); PlayerConfig:67 PushSeparation 2.58; memory gameplay-new-plan 'Not seen live: melee on a bot'",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "F is advertised on the HUD key bar, so testers will try it and conclude it doesn't work."
+  },
+  {
+   "id": "MOVE-8",
+   "kind": "polish",
+   "title": "Motion-comfort settings miss the swim, takeoff and flight FOV pulses",
+   "detail": "Camera Shake scales shake, the kill FOV punch and speed lines. The automatic FOV kicks are not scaled: swim speed (up to 7 kick units, about 5.6\u00b0 vertical), takeoff and Super Jump flight. The landing dip and the slide camera dip are not scaled either. Roblox Reduce Motion is ignored by design. Fix: multiply output.AutoKick and the dips by the CameraShake value (or add a 'Reduce motion' toggle), and rename the row 'Camera Shake & Effects'.",
+   "evidence": "CameraController:531 (fovKick damps toward output.AutoKick + widen, unscaled) vs :696-697 (only shake uses CameraShake); CameraConfig:134-139 (SwimKickMax 7, FlightKick 6, TakeoffKick 1.2); FXController:1673 (speed lines scaled)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Fast swimming with FOV pumping is the most likely trigger of motion sickness, and turning Camera Shake to 0 doesn't stop it."
+  },
+  {
+   "id": "MOVE-9",
+   "kind": "add",
+   "title": "Record movement pull-backs and flags per player so rubber-band reports can be checked",
+   "detail": "Pull-backs (teleport, sustained over-speed, base field), catch-up distrust and Flight reports appear only as server log lines and in an in-memory AnalyticsService. On live servers the team won't see them. Count them per player per match and attach the counts to the tester feedback or match report (for example 'pull-backs 3, last: Movement.Speed sustained'). Optionally show a short 'connection hiccup' toast when a pull-back happens, so testers can tell lag from a bug.",
+   "evidence": "MovementValidationService:269-277 (pullBack is silent), :361-367 (reports go to SecurityService + Flagged only); ServerScriptService.Server.Services.AnalyticsService header 'Never gameplay-critical' (in-memory Track); memory live-audit-2026-10-12 (live logs need the owner's Creator Hub login)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "'I got teleported back' is the movement complaint most likely to come in, and without data the team can't tell lag, a validator bug and a map problem apart."
+  },
+  {
+   "id": "MOVE-10",
+   "kind": "add",
+   "title": "Do a real-device controls pass (phone, Xbox/PS pad, Windows and Mac) before testers",
+   "detail": "Touch and pad were only checked through overrides and specs. TouchLayout is checked by spec (25/0) against GameplayHUDNew, but no real phone or pad has played a round since GameplayNew and GameplayHUDNew. Write a checklist covering: every action on each device, squid toggle, swim jump, wall climb, slide, melee, the map with Super Jump pins (pad cursor for pins 4-9), d-pad hold vs tap (Emote vs Inspect), L3 zoom toggle, aim assist on pad, and touch button reach on a small phone.",
+   "evidence": "memory gameplay-new-plan ('Not seen live: ... real touch / pad'); reference/gameplay_hud_new/build/lead/CHANGES.md (CrossPlatform/TouchLayout 25/0, spec only); InputConfig:28-30 (pins 4-9 pad cursor only)",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "The test explicitly covers phone and gamepad; layout bugs there are invisible in Studio."
+  },
+  {
+   "id": "MOVE-11",
+   "kind": "polish",
+   "title": "Jump pad launch has no feedback of its own",
+   "detail": "A 40-stud pad launch fires Jumped(false), so it plays the ordinary hop 'Jump' cue and no VFX. The only marker is the pad's Beam column. Add a launch boing/whoosh, an ink geyser burst and a light trail. Pads exist only on TestingMap, and bots never route over them.",
+   "evidence": "MovementController:629-647 (tryPadLaunch -> Jumped:Fire(false)); FXController:1243-1249 (non-swim jump plays only 'Jump'); JumpPadConfig:7-10 (Beam = visual column only); ServerStorage.Maps.TestingMap.Interactables.JumpBoost (6 parts), no JumpPad tags elsewhere",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "The launch feels like a physics glitch instead of a designed feature."
+  },
+  {
+   "id": "MOVE-12",
+   "kind": "polish",
+   "title": "Camera close-ups: nothing fades your own character when the lens is pushed in",
+   "detail": "The boom can shrink to 1.8 studs (Boom.Min) against walls and during wall-swims. INKWAVE hid this with a see-through dither, which the port dropped, and nothing fades the local puppet when the camera is close. Ramp the local puppet's LocalTransparencyModifier when the boom is under about 5 studs. How often this shows up in play is a guess; check it on TestingMap's tight decks.",
+   "evidence": "CameraConfig:33-35 (comment on INKWAVE's dither, MaxPastHard 0), CameraConfig:32 Boom.Min 1.8; no near-camera fade found (script_grep LocalTransparencyModifier: only first-person/form hiding)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "A screen full of your own body next to a wall reads as a camera bug."
+  },
+  {
+   "id": "MOVE-13",
+   "kind": "fix",
+   "title": "Stale control labels and text",
+   "detail": "The CONTROLS row says 'Crouch / Slide' although there is no crouch. InkShotLayout.FALLBACK_BINDS still lists Special as 4 / Q (live: X). The Onboarding tips say hold M for the map (live: tap latches) and 'THROW A BOMB' (live: a grenade on G). LeftCtrl as the slide spare clashes with macOS, where Ctrl+click becomes a right click (zoom). Clean up the text and decide on the Mac spare key.",
+   "evidence": "InkShotLayout:66 and :70; KeyBinds:274; Menus.Model.Onboarding:63-81; InputConfig:342",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Wrong key names make the controls page untrustworthy."
+  }
+ ],
+ "assets": [
+  {
+   "type": "UI",
+   "name": "First-matches movement prompts (swim/refill, wall climb, slide, Super Jump)",
+   "trigger": "First 1-2 matches of a profile: on spawn, on ink below 25 %, near an inked wall, first time the map is opened",
+   "look_or_sound": "Small bottom-centre ink-blob card with the device glyph (SHIFT / LT / SQUID button) and one line, fades after the action is done",
+   "today": "missing",
+   "priority": "P0",
+   "evidence": "PlayerConfig:36 SwimHintThreshold unused; Menus:303-325 tips never open in rotation"
+  },
+  {
+   "type": "UI",
+   "name": "Squid / Jump / Slide key caps on the live HUD (with slide cooldown fill)",
+   "trigger": "Always in a match on keyboard and pad",
+   "look_or_sound": "Key caps in the GameplayHUDNew key bar style; the slide cap drains and refills over 1.6 s",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "GameplayHUDScreen scan: no Squid/Jump/Slide caps; HudKeycaps:81 Controls.SlideBtn absent"
+  },
+  {
+   "type": "SFX",
+   "name": "Slide skid / whoosh",
+   "trigger": "SlideChanged(true) for the local player and remote players",
+   "look_or_sound": "Short wet skid with a whoosh tail, about 0.4 s, on the Movement bus",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "AudioConfig has no slide cue; slide CHANGES 'Slide sound. None yet.'"
+  },
+  {
+   "type": "Animation",
+   "name": "Slide skid pose on remote puppets",
+   "trigger": "Another player slides (needs a replicated SlideAt attribute)",
+   "look_or_sound": "The same low skid as the local pose (Crouch 1, Lean -0.12)",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "FXController:2407-2410 plays it only for localId()"
+  },
+  {
+   "type": "VFX",
+   "name": "Slide ink kick + speed-line burst",
+   "trigger": "Slide start",
+   "look_or_sound": "JumpSplash recipe at 0.8 scale in the player's ink, plus a 0.6 speed-line burst",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "FXController:2414-2421, SlideConfig.Fx"
+  },
+  {
+   "type": "SFX",
+   "name": "Quick melee swing and body/wall thwack",
+   "trigger": "F / R3 / MELEE swing; a hit on a body or a wall",
+   "look_or_sound": "A short gun-butt whoosh plus a heavy wet thump on hit (distinct from shot hits)",
+   "today": "placeholder",
+   "priority": "P1",
+   "evidence": "MeleeConfig:74-79 (RollerFlick whoosh, InkHitBody, InkHitWall reused)"
+  },
+  {
+   "type": "VFX",
+   "name": "Melee smack splat / miss spray",
+   "trigger": "Melee hit or miss",
+   "look_or_sound": "Body splat + 5 globs on a hit, 3 globs on a miss, a wall splat",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "MeleeConfig.Vfx; reference/gameplay_new_live/melee/CHANGES.md"
+  },
+  {
+   "type": "VFX",
+   "name": "Squid form change / dive / emerge / ledge-pop splashes",
+   "trigger": "FormChanged, Dived, Emerged, LedgePopped (local and remote)",
+   "look_or_sound": "Lit ink-mesh globs, pale swirl rings, bubbles in team ink",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "FXController:1200-1241; memory squid-vfx"
+  },
+  {
+   "type": "VFX",
+   "name": "Swim wake + wall wake + swim speed lines + submerged tint",
+   "trigger": "Swimming or wall-swimming above 4 studs/s",
+   "look_or_sound": "Rings/globs on floor ink, teardrops on walls, white-ink streaks at screen edges, tinted screen",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "FXController:1072-1082, 1654-1675; FXController.SpeedLines"
+  },
+  {
+   "type": "SFX",
+   "name": "Squid in/out, swim splash, swim loop, climb loop",
+   "trigger": "Form change, dive/emerge, swimming, wall climbing",
+   "look_or_sound": "Kerplunk / pacifier pop / water impact / underwater movement loop (climb = the swim loop at pitch 1.1)",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "AudioConfig:113-117, 211-216 (public Roblox/PSE samples; climb loop is a re-pitched swim loop)"
+  },
+  {
+   "type": "SFX",
+   "name": "Jump, land, footsteps (dry/ink/enemy), enemy-ink sizzle loop",
+   "trigger": "Jumped/Landed/foot contacts; standing on enemy ink",
+   "look_or_sound": "Suction pop, foot stomp, wet steps, whipped-cream sizzle",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "AudioConfig:217-222; FXController:1686-1720"
+  },
+  {
+   "type": "UI",
+   "name": "Enemy-ink border on the HUD",
+   "trigger": "Standing in enemy ink (KidEnemyInk / SquidEnemyInk)",
+   "look_or_sound": "Gooey border in the enemy's ink with hit drips",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "GameplayScreen:1140-1143, 2957-2972"
+  },
+  {
+   "type": "VFX",
+   "name": "Jump pad launch geyser + light trail",
+   "trigger": "Pad launch (local and remote)",
+   "look_or_sound": "An upward ink geyser from the pad top in the jumper's ink, a short spiral trail for ~0.5 s",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MovementController:646 fires only Jumped(false); the pad Beam is a static column (JumpPadConfig:7-10)"
+  },
+  {
+   "type": "SFX",
+   "name": "Jump pad boing / launch whoosh",
+   "trigger": "Pad launch",
+   "look_or_sound": "Springy boing plus a rising whoosh, louder than the hop",
+   "today": "placeholder",
+   "priority": "P2",
+   "evidence": "Pad launches play the normal 'Jump' cue (FXController:1243-1249)"
+  },
+  {
+   "type": "Model",
+   "name": "Jump pad prop (readable pad with arrow/ring)",
+   "trigger": "Placed on maps with pads",
+   "look_or_sound": "A raised round pad with a glowing ring and up-arrow decal so testers know to step on it",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "TestingMap.Interactables.JumpBoost = 6 plain Parts + Beam; no pads on TidewaterPlaza/TestArena"
+  },
+  {
+   "type": "VFX",
+   "name": "Super Jump launch, flight trail, landing marker, landing splash",
+   "trigger": "SuperJumpEvent Charge / Launch / Land",
+   "look_or_sound": "Ink column marker with rising teardrops, dotted goo arc, big landing splat ring",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "memory teleport-vfx; FXController:1513-1527; MapController.JumpMarkers"
+  },
+  {
+   "type": "SFX",
+   "name": "Super Jump charge build-up",
+   "trigger": "The 0.75 s vulnerable charge",
+   "look_or_sound": "A rising charge loop that ends in the launch whoosh (today one 'Launch' whoosh plays at the charge)",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "AudioConfig:208 SuperJump = Launch sample; FXController:1510-1512 (MapController plays super_jump at the charge)"
+  },
+  {
+   "type": "Animation",
+   "name": "Super Jump charge pose / squid flight",
+   "trigger": "SuperJumpCharge and SuperJumpTravel states",
+   "look_or_sound": "Squid crouch while charging, flying squid along the arc",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "PuppetAnimator:1053 (SuperJumpCharge branch)"
+  },
+  {
+   "type": "UI",
+   "name": "Touch controls (FIRE, SQUID, JUMP, BOMB, SPECIAL, RELOAD, ZOOM, MELEE, SLIDE + MAP/SETTINGS/INSPECT/EMOTE/BOARD)",
+   "trigger": "Touch device in a match",
+   "look_or_sound": "Round code-built buttons, right cluster, dynamic move stick on the left",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "TouchConfig:47-222 (checked by spec only, not on a real phone)"
+  },
+  {
+   "type": "UI",
+   "name": "Gamepad scoreboard / leave-match access",
+   "trigger": "Pad player wants the score or the lobby mid-match",
+   "look_or_sound": "A View-hold scoreboard and a LEAVE MATCH row in the pad-navigable Settings panel",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "KeyHints:36-37, :47 (no pad key)"
+  },
+  {
+   "type": "UI",
+   "name": "Reduce motion / FOV-effects toggle",
+   "trigger": "Settings, GENERAL",
+   "look_or_sound": "Toggle that zeroes FOV kicks, camera dips and speed lines",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "CameraController:531 AutoKick not scaled by CameraShake"
+  },
+  {
+   "type": "UI",
+   "name": "Rubber-band / connection-hiccup toast",
+   "trigger": "The server pulls the local player back (teleport or sustained-speed correction)",
+   "look_or_sound": "Small grey 'Connection hiccup \u2014 position corrected' line for 2 s",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "MovementValidationService:269-277 pullBack is silent"
+  },
+  {
+   "type": "Other",
+   "name": "Near-camera fade of the local character",
+   "trigger": "Camera boom under about 5 studs (walls, wall swim)",
+   "look_or_sound": "Local puppet fades to ~70 % transparent, back when the camera pulls out",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "CameraConfig:33-35 (INKWAVE dither not ported)"
+  },
+  {
+   "type": "UI",
+   "name": "F6 movement debug overlay",
+   "trigger": "F6 (any player, live included)",
+   "look_or_sound": "Monospace text panel with state, form, speed, ink, timers",
+   "today": "exists",
+   "priority": "P2",
+   "evidence": "MovementController:115, 981-986; DebugOverlay has no IsStudio gate"
+  }
+ ],
+ "questions": [
+  "Touch: should Toggle Squid be ON by default on phones (or for everyone) so phone testers can swim-jump? Or should a quick SQUID release + JUMP count as a squid jump?",
+  "Gamepad: which input should open the scoreboard (for example hold View = scoreboard, tap View = map), and is a LEAVE MATCH row in Settings acceptable for pad players?",
+  "PC: keep Shift as the only default squid key despite Windows Sticky Keys, or add a second default (for example Q, which has been free since the GameplayHUDNew input change)?",
+  "Motion comfort: honour Roblox's Reduce Motion for testers, or add our own 'Reduce motion' toggle (FOV pulses, camera dips, speed lines)? It is ignored game-wide today by your earlier decision.",
+  "Quick melee: keep today's touching-distance reach (Range 2.6), or lengthen it to about 5-6 studs with a small lunge?",
+  "Should the F6 movement debug overlay stay available to testers (useful for bug-report screenshots) or become Studio-only?",
+  "Gamepad layout: keep LT = squid (Splatoon style) even though shooter players expect LT = aim, or offer an alternate pad preset?",
+  "Jump pads exist only on TestingMap. Should TidewaterPlaza and TestArena get pads for the test, and should bots learn to use them?"
+ ]
+}

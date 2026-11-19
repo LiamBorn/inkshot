@@ -1,0 +1,39 @@
+--- Rewards.before.lua	2026-10-07 16:54:37
++++ Rewards.lua	2026-10-07 16:54:37
+@@ -5,7 +5,8 @@
+ 
+ 	XP  = round(base * share) + round(turf * PerTurfPoint) + splats * PerSplat (+ assists/medals when configured)
+ 	base: Win 1200 | Draw round(1200 * 0.5) = 600 | Loss / no contest 500
+-	Coins = round(base coins * share + turf * 0.05 + splats * 5 + medals * 20 (+ assists when configured))
++	Coins = round(base coins * share + turf * 0.05 + splats * 5 + medals * 20 (+ assists when configured)
++	        + headshot splats * 3 + Dominating streaks * 5)   (2026-10-07, Gameplay Polishing: KillRewards)
+ 	share (Chat 49, rewards scaled by time played): the row's Participation (MatchService: the player's play
+ 	time / the round's play time, 0..1) with the floor ProgressionConfig.Participation (a partial round under
+ 	MinShare of the round or under MinSeconds of play: 0); 1 for a whole round or a row without Participation.
+@@ -33,6 +34,8 @@
+ 	Deaths: number,
+ 	Assists: number,
+ 	Medals: { string },
++	Headshots: number, -- (2026-10-07) splats whose finishing hit was a head hit
++	Dominations: number, -- (2026-10-07) "Dominating" streaks (ProgressionConfig.KillBonuses)
+ }
+ 
+ export type Reward = {
+@@ -97,6 +100,8 @@
+ 		Deaths = sanitizeCount(source.Deaths, caps.Deaths, true),
+ 		Assists = sanitizeCount(source.Assists, caps.Assists, true),
+ 		Medals = medals,
++		Headshots = sanitizeCount(source.Headshots, caps.Headshots, true),
++		Dominations = sanitizeCount(source.Dominations, caps.Dominations, true),
+ 	}
+ end
+ 
+@@ -233,6 +238,8 @@
+ 		+ stats.Kills * currencyRates.PerSplat
+ 		+ stats.Assists * currencyRates.PerAssist
+ 		+ medalCount * currencyRates.PerMedal
++		+ stats.Headshots * currencyRates.PerHeadshot
++		+ stats.Dominations * currencyRates.PerDominating
+ 
+ 	return {
+ 		Outcome = outcome,

@@ -1,0 +1,22 @@
+[
+ {
+  "file": "screen",
+  "old": "\t\tshrink = math.max(CARD.MinShrink, shrink * CARD.ShrinkStep)\n\tend\n\treturn size, lh, lines, shrink\nend\n",
+  "new": "\t\tshrink = math.max(CARD.MinShrink, shrink * CARD.ShrinkStep)\n\tend\n\treturn size, lh, lines, shrink\nend\n\n-- D4's \"…\" (lead fix 2026-11-12): Roblox's TextTruncate.AtEnd leaves the \"…\" out when the cut falls at the end of a full\n-- line, and under a UIScale (the hover grow), so a card cuts its description itself: the most whole words that fit in\n-- maxLines lines at this size and width, trailing punctuation dropped, then \"…\" (AtEnd stays on as a backstop).\nlocal ELLIPSIS = \"\\u{2026}\"\nlocal function clipText(text: string, size: number, widthPx: number, maxLines: number): string\n\tlocal w = math.max(1, math.floor(widthPx) - 1)\n\tlocal room = maxLines * lineHeight(size) + 0.5\n\tlocal function fits(s: string): boolean\n\t\treturn measure(s, size, w).Y <= room\n\tend\n\tif text == \"\" or fits(text) then\n\t\treturn text\n\tend\n\tlocal words = string.split(text, \" \")\n\tlocal lo, hi, best = 1, #words - 1, \"\"\n\twhile lo <= hi do\n\t\tlocal mid = (lo + hi) // 2\n\t\tlocal cand = string.gsub(table.concat(words, \" \", 1, mid), \"[%s%.,;:!%?%-]+$\", \"\") .. ELLIPSIS\n\t\tif fits(cand) then\n\t\t\tbest, lo = cand, mid + 1\n\t\telse\n\t\t\thi = mid - 1\n\t\tend\n\tend\n\treturn if best ~= \"\" then best else ELLIPSIS\nend\n"
+ },
+ {
+  "file": "screen",
+  "old": "\t\t\tc.Desc.TextSize = bsize\n\t\t\trect(c.Desc, CARD.Body.X, CARD.PanelY + top, CARD.Body.W, maxLines * blh + 1, CARD.W, CARD.H)\n",
+  "new": "\t\t\tc.Desc.TextSize = bsize\n\t\t\tc.Desc.Text = clipText(tostring(c.Entry.Description or \"\"), bsize, CARD.Body.W * px, maxLines)\n\t\t\trect(c.Desc, CARD.Body.X, CARD.PanelY + top, CARD.Body.W, maxLines * blh + 1, CARD.W, CARD.H)\n"
+ },
+ {
+  "file": "screen",
+  "old": "\t\tfull.Text = c.Desc.Text\n",
+  "new": "\t\tfull.Text = tostring(c.Entry.Description or \"\") -- the whole text (the card's own may end in \"…\")\n"
+ },
+ {
+  "file": "spec",
+  "old": "\t\t\t\tt.expect(descTop).toBeLessThanOrEqual(nameBottom + 1)\n\t\t\tend\n\t\t\tdestroy(w)\n\t\tend)\n\tend)\n",
+  "new": "\t\t\t\tt.expect(descTop).toBeLessThanOrEqual(nameBottom + 1)\n\t\t\tend\n\t\t\tdestroy(w)\n\t\tend)\n\n\t\tt.it(\"a description too long for its lines is cut at a whole word and ends in an ellipsis; the opened card keeps it whole\", function()\n\t\t\tlocal w = world()\n\t\t\topen(w)\n\t\t\tlocal text = card(w, 2).Inner.Description.Text -- PARTIES ARE HERE!: 5+ lines at 1080p, 4 fit\n\t\t\tt.expect(string.sub(text, -3)).toBe(\"\\u{2026}\")\n\t\t\tlocal cut = string.sub(text, 1, #text - 3)\n\t\t\tt.expect(#cut > 40 and #cut < #LOG[2][3]).toBe(true)\n\t\t\tt.expect(string.sub(LOG[2][3], 1, #cut)).toBe(cut) -- whole words of the original, in order\n\t\t\tt.expect(string.match(cut, \"[%s%.,;:!%?%-]$\")).toBeNil()\n\t\t\tt.expect(card(w, 3).Inner.Description.Text).toBe(LOG[3][3]) -- a short one stays whole\n\t\t\tw.Binder:OpenCard(1)\n\t\t\tstep(w, 0.9)\n\t\t\tt.expect(state(w).Detail.Full).toBe(LOG[2][3])\n\t\t\tdestroy(w)\n\t\tend)\n\tend)\n"
+ }
+]

@@ -1,0 +1,21 @@
+			local sent: { string } = {}
+			local screen = MapVotingScreen.new(gui, store, function(mapId: string)
+				table.insert(sent, mapId)
+			end, function() end)
+			screen:Step({ Now = 1, ServerNow = now })
+			local view = screen:Inspect()
+			t.expect(view.Phase).toBe("Open")
+			t.expect(view.Total).toBe(3)
+			t.expect(view.Options).toEqual({ "A=2", "B=1 (mine)" })
+			t.expect(view.Countdown).toBe("8s")
+			local first = screen:GetDefaultSelection()
+			t.expect(first ~= nil).toBe(true)
+			screen:_pick((screen :: any)._slots[1])
+			t.expect(sent).toEqual({ "A" })
+			screen:Step({ Now = 1.1, ServerNow = now })
+			t.expect(screen:Inspect().MyVote).toBe("A") -- shown at once, before the server confirms
+			vote.WinnerMapId = "A"
+			vote.EndsAt = now - 1
+			store:OnRotation({ Phase = "Loading", MapId = "X", ModeId = "TeamDeathmatch", Deployed = false, Vote = vote }, 0)
+			screen:Step({ Now = 2, ServerNow = now })
+			local revealed = screen:Inspect()

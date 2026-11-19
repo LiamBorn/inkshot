@@ -1,0 +1,32 @@
+--- before/RotationMachine.lua	2026-10-11 20:43:19
++++ after/RotationMachine.lua	2026-10-11 20:49:20
+@@ -23,9 +23,11 @@
+ 	  MatchService:AddParticipant spawns the human. After a deploy, a leave, and every few seconds, each
+ 	  team is brought back to the target (bots added, or rotation bots taken out; humans never).
+ 	* Round end -> MatchService Results: phase Results for ResultsDuration, then Voting for VoteDuration with
+-	  min(VoteOptions, #maps) options; one ballot per player, changeable until the lock. (Chat 39) Once every
+-	  human present has a ballot, the lock comes RotationConfig.VoteEarlyLock (1.5 s) later: Vote.EndsAt moves
+-	  up (never back), so clients count down to it and the reveal still reads. The lock takes the
++	  min(VoteOptions, #maps) options; one ballot per player, changeable until the lock. (2026-10-11, user
++	  request: the countdown skipped from 8 s to 1 s) The vote always runs its full VoteDuration: Vote.EndsAt
++	  never moves, so clients count down every second to 0, where it locks. (Chat 39's early lock stays behind
++	  RotationConfig.VoteLockWhenAllVoted = true: once every human present has a ballot, the lock comes
++	  VoteEarlyLock (1.5 s) later; Vote.EndsAt moves up, never back.) The lock takes the
+ 	  most voted map (ties and no votes: random among the tied) and a mode it hosts (not the previous one
+ 	  when it hosts another) -> phase Loading (MapId / ModeId already name the next round). MatchService's
+ 	  Results phase lasts ResultsDuration + VoteDuration; at its reset every human goes back to the lobby
+@@ -929,8 +931,14 @@
+ 	(Chat 39) Every human present has voted: the vote locks RotationConfig.VoteEarlyLock seconds from now.
+ 	EndsAt only ever moves up (a changed ballot, a joiner or a leaver never extends it); the regular lock in
+ 	Step does the rest. Called after each ballot and every Step (a leaver can complete the set).
++	(2026-10-11, user request: "when voting it skips the actuall time like from example 8 seconds goes to 1
++	second") Only with RotationConfig.VoteLockWhenAllVoted = true (off): a solo human's ballot moved EndsAt from
++	8 s away to 1.5 s away. Off, the vote runs its full VoteDuration and EndsAt never moves.
+ ]]
+ function RotationMachine._checkEarlyLock(self: RotationMachine, now: number)
++	if self._config.VoteLockWhenAllVoted ~= true then
++		return
++	end
+ 	local delay = self._config.VoteEarlyLock
+ 	local vote = self._vote
+ 	if type(delay) ~= "number" or delay < 0 or vote == nil or self._phase ~= "Voting" or vote.WinnerMapId ~= nil then

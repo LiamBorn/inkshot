@@ -1,0 +1,408 @@
+<title>Inventory Motion Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (videos wider), in the family of the Settings, Missions and Shop plan pages: the inventory's own
+   coral band, dark-on-light cards, green = ★ recommended. Display = Fredoka (the game's face), body = Nunito Sans, data = JetBrains Mono. */
+:root {
+  --bg: #fbf3f2; --surface: #ffffff; --row: #f8e9e8; --line: #efd6d4; --fg: #24151a; --fg2: #6a4a50; --fg3: #977078;
+  --band: #c23843; --band2: #ffe27a; --green: #1d9a3c; --green-bg: #e3f6e7; --ink: #170e11; --amber: #8f5200; --amber-bg: #fff0d6;
+  --red: #c22e45; --red-bg: #fde6ea; --link: #b02f3a; --shadow: 0 1px 2px rgba(36, 21, 26, .06), 0 6px 18px rgba(36, 21, 26, .08);
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #170e10; --surface: #21141a; --row: #2b1a20; --line: #45282f; --fg: #f8ecee; --fg2: #d3b8bd; --fg3: #a3838a;
+  --band: #7c2029; --band2: #ffe27a; --green: #5fe07a; --green-bg: #12301b; --ink: #0d0709; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #ff9aa4; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #170e10; --surface: #21141a; --row: #2b1a20; --line: #45282f; --fg: #f8ecee; --fg2: #d3b8bd; --fg3: #a3838a;
+  --band: #7c2029; --band2: #ffe27a; --green: #5fe07a; --green-bg: #12301b; --ink: #0d0709; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #ff9aa4; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+.band { background: var(--band); color: #fff; }
+.band .wrap { padding-block: 44px 40px; }
+.eyebrow { font: 700 13px/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+h1 { font: 700 clamp(34px, 6vw, 56px)/1.05 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 68ch; font-size: 18px; margin: 0 0 10px; opacity: .97; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.fact { background: rgba(0, 0, 0, .24); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; color: var(--band2); }
+section { margin-top: 56px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 72ch; margin: 0 0 18px; }
+p { max-width: 72ch; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+a { color: var(--link); }
+.hero-video { margin-top: 18px; border-radius: 14px 14px 0 0; overflow: hidden; box-shadow: var(--shadow); background: #000; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.vcard .meta { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.vcard.wide { grid-column: 1 / -1; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 6px; }
+.cap { padding: 10px 16px 14px; color: var(--fg2); font-size: 15px; background: var(--surface); border-radius: 0 0 14px 14px; box-shadow: var(--shadow); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, .tw { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+td.num { white-space: nowrap; }
+.grp td { background: var(--row); font: 600 15px var(--display); color: var(--fg); }
+.pill { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.ok { background: var(--green-bg); color: var(--green); }
+.new { background: var(--amber-bg); color: var(--amber); }
+.sys { background: var(--red-bg); color: var(--red); }
+.star { color: var(--green); font-weight: 800; }
+.kept { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.kept li { background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kept b { display: block; font: 600 16px var(--display); margin-bottom: 2px; }
+.kept .when { font: 600 12px var(--mono); color: var(--fg3); }
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.dev { background: var(--surface); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+.dev h3 { margin: 0 0 4px; }
+.dev .rule { font: 600 13px var(--mono); color: var(--link); margin-bottom: 8px; }
+.dev ul { margin: 0; padding-left: 18px; color: var(--fg2); font-size: 15px; }
+pre { background: var(--ink); color: #f6e9ec; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.55 var(--mono); }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps li { counter-increment: s; background: var(--surface); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; box-shadow: var(--shadow); }
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--band); color: #fff; font: 700 15px/28px var(--display); text-align: center; }
+.note { color: var(--fg2); font-size: 15px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.shot { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.wide { grid-column: 1 / -1; }
+.shot figcaption { padding: 12px 16px 14px; font-size: 15px; color: var(--fg2); }
+.shot figcaption b { color: var(--fg); font: 600 17px var(--display); display: block; margin-bottom: 2px; }
+.callout { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; margin-top: 16px; border-left: 5px solid var(--band); }
+.callout b { font-family: var(--display); font-weight: 600; }
+.flow { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; counter-reset: f; }
+.flow li { counter-increment: f; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.flow li::before { content: counter(f); width: 30px; height: 30px; border-radius: 50%; background: var(--green-bg); color: var(--green); font: 700 15px/30px var(--display); text-align: center; }
+.flow b { font: 600 17px var(--display); display: block; }
+.flow span { color: var(--fg2); font-size: 15px; }
+@media (max-width: 760px) { .shots, .vgrid { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · Inventory · plan, 4 Nov 2026 · the ★ picks applied</div>
+    <h1>The Inventory in Roblox</h1>
+    <p class="lede">Your Figma frame <b>FInalInventory</b>, planned the way Settings, Missions and Shop were. First it got the Missions texturing in Figma: green splats round the crate grid and on the pop-up's border, and the halftone on your Selected card and on the turned x1 / x5 / x10. The videos show it opening from the lobby, the crates dropping in, a crate's pop-up growing out of it, CONTENTS, an opening through today's crate frame and back, and a stack running out.</p>
+    <p class="lede"><b>New: every recommended pick is applied</b>, in your Figma frame, the preview and all seven videos. Your grid now holds the game's own seven items, each in one of your five colours, and the pop-up shows the Koi Crate at x7. See "Your screen, with the picks" below. Nothing in the game changed.</p>
+    <div class="facts">
+      <div class="fact"><b>7</b>videos</div>
+      <div class="fact"><b>0.6 s</b>to open after the wipe</div>
+      <div class="fact"><b>0.45 s</b>for a crate's pop-up</div>
+      <div class="fact"><b>≤ 0.3 s</b>every tween</div>
+      <div class="fact"><b>5</b>device layouts</div>
+      <div class="fact"><b>33</b>★ picks, all applied</div>
+      <div class="fact"><b>7</b>items in your grid</div>
+      <div class="fact"><b>26</b>texture layers added in Figma</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>Watch it</h2>
+  <p class="sub">1920 × 1080 at 30 fps, drawn from your Figma frame's own shapes, colours and pictures, in FredokaOne (what Fredoka becomes in Roblox). Every number in the plan is the value these videos use.</p>
+  <div class="hero-video"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video></div>
+  <div class="cap"><b>Tour</b> <span class="dur">13.2 s</span>: the lobby's INVENTORY tab, your SPAWN wipe, the items drop in, hovering lifts a card and shows your Selected look, a click on the Koi Crate grows its pop-up out of it, hovering CONTENTS / x1 / x5 / x7 shows your SelectedBuy, X closes it back into the crate, BACK closes.</div>
+  <div class="vgrid">
+    <div class="vcard wide"><video controls playsinline preload="metadata" poster="videos/open.jpg" src="videos/open.mp4"></video>
+      <div class="meta"><h3>Opening crates <span class="dur">21.1 s</span></h3><p>Open ×5 of your 7 Koi Crates (its green splat, today's spinner) → today's crate frame (from your Lobby Minimal round, unchanged) → Done → back on the pop-up at x2, the row closes up, the +2,500 refund counts up → your last Street Paint Crate → none left: the card leaves and the consumables slide back.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/popup.jpg" src="videos/popup.mp4"></video>
+      <div class="meta"><h3>The pop-up in detail <span class="dur">17.0 s</span></h3><p>Only what you can open: 3 Neon Arcade Crates → x1 x3 · CONTENTS (that crate's odds) and back · 5 Coin Boosts → the description + x1 x5 · a 6th arrives from a weekly quest and x6 pops up · 12 Cosmic Vault Crates → x1 x5 x10 · Backspace closes it.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+      <div class="meta"><h3>Tour at half speed <span class="dur">26.4 s</span></h3><p>The same tour, slowed down to study every tween and splat.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+      <div class="meta"><h3>Console / TV <span class="dur">13.4 s</span></h3><p>92 % inside the TV-safe area, the ring through the grid, A opens the Koi Crate's pop-up with the ring on x1, X = CONTENTS, B closes the pop-up, B closes the screen.</p></div></div>
+    <div class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+      <div class="meta"><h3>Phone <span class="dur">15.0 s</span></h3><p>One row that scrolls sideways (the consumables after the crates); tap the Koi Crate, the bigger pop-up, CONTENTS, X, BACK.</p></div></div>
+    <div class="vcard wide"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+      <div class="meta"><h3>Scaling <span class="dur">15.2 s</span></h3><p>The same screen and its pop-up on PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV.</p></div></div>
+  </div>
+</section>
+
+<section id="picks">
+  <h2>Your screen, with the picks</h2>
+  <p class="sub">Applied at your request (4 Nov): every ★ decision below, in your Figma frame FInalInventory, the preview and the videos. Your layer names are kept, nothing was deleted, and the group is still exactly 1920 × 1080.</p>
+  <figure class="shot wide"><img src="stills/figma_picks.jpg" alt="FInalInventory before and after the picks" loading="lazy"><figcaption><b>Before / after, in Figma</b>The first seven cards are the game's own items, in one of your five colours each; cards 8–10 are hidden (today there are seven item types). The pop-up shows the Koi Crate at x7, so its amounts are x1 x5 x7, and x1 rests plain.</figcaption></figure>
+  <ul class="kept" style="margin-top:18px">
+    <li><span class="when">D2 · D3</span><b>One card per item type</b>Crates by value (Cosmic Vault, Koi, Neon Arcade, Street Paint), then the consumables (2× XP Boost, 2× Coin Boost, Quest Reroll), with the game's own icons.</li>
+    <li><span class="when">D4 · D5</span><b>Your five colours, live counts</b>Cosmic Vault purple, Koi orange, Neon Arcade green, Street Paint grey, consumables blue; x12, x7, x3, x1, x2, x5, x1 (a demo profile).</li>
+    <li><span class="when">D27</span><b>Your Selected look on the Koi Crate</b>The crate whose pop-up is open wears the halftone.</li>
+    <li><span class="when">D7 · D8</span><b>The pop-up at rest</b>x1 shows its flat button (its SelectedBuy is the hover / click state); the third button is your max, x7.</li>
+    <li><span class="when">D3 · D13</span><b>Two hidden states</b>A consumable's description where CONTENTS is, and the empty inventory with a SHOP button.</li>
+    <li><span class="when">D31</span><b>The corner splats follow the grid</b>The bottom-right one moved behind the last card.</li>
+    <li><span class="when">yours to design</span><b>Not drawn</b>The contents list (D10), the consumables' card art (D3) and the crate frame's final look (D30).</li>
+  </ul>
+  <div class="shots">
+    <figure class="shot"><img src="stills/pop_use.jpg" alt="A consumable's pop-up" loading="lazy"><figcaption><b>A consumable's pop-up (D3)</b>5 Coin Boosts: its description where CONTENTS is, then x1 and x5.</figcaption></figure>
+    <figure class="shot"><img src="stills/contents_neon.jpg" alt="The Neon Arcade Crate's contents" loading="lazy"><figcaption><b>Each crate's own odds (D9)</b>Neon Arcade: Legendary 4 %, Epic 8 %, Rare 15 %, Uncommon 28 %, Common 45 %; the bars are relative to its commonest tier.</figcaption></figure>
+  </div>
+</section>
+
+<section id="crate-popup">
+  <h2>When a player wants to open a crate</h2>
+  <p class="sub">The frame you attached: your CrateOpening pop-up. This is what happens from the click to the crates opening, in order.</p>
+  <ol class="flow">
+    <li><div><b>Click a crate (M5, ★ D6)</b><span>Its pop-up grows out of that crate in 0.24 s (Cubic Out, no bounce) and lands on two ink splats in the crate's own colours that peek out of the Box. The title, crate and count stack in; the X stamps in; the buttons pop in 35 ms apart. The crate keeps its Selected look while its pop-up is open.</span></div></li>
+    <li><div><b>Only the amounts you can open (★ D8)</b><span>Your 11-04 "hide until usable" rule, which today's code already follows: 1 → x1 · 3 → x1 x3 · 5 → x1 x5 · 7 → x1 x5 x7 · 10 or more → x1 x5 x10, as your frame. The row stays centred where you centred it.</span></div></li>
+    <li><div><b>Hover or focus a button = your SelectedBuy (M6, ★ D7)</b><span>It turns 2° and its halftone fades in; it grows 5 %. No ink: its splat waits for a click.</span></div></li>
+    <li><div><b>CONTENTS (M7, ★ D9)</b><span>A toggle: the crate gives way to YOUR ODDS, best first (tier, skins, how many you own, the chance, a bar that fills). A second press brings the crate back. It's a stand-in until you design it (D10).</span></div></li>
+    <li><div><b>x1 / x5 / x10 (M9)</b><span>Its green splat lands at its left end with 10 drops; today's spinner shows while the server answers; then today's crate frame takes over and shows what you got (your 10-29 pick, kept, ★ D11).</span></div></li>
+    <li><div><b>Done (M10)</b><span>Back in the Inventory with no wipe, the pop-up still on that crate: the counts roll down, the buttons re-lay, a duplicate's refund counts up on your coins. If none are left, the pop-up closes and the card leaves (M11).</span></div></li>
+  </ol>
+  <div class="shots">
+    <figure class="shot wide"><img src="stills/pop_counts.jpg" alt="The pop-up when you own 1, 3, 7 and 12 Koi Crates" loading="lazy"><figcaption><b>The pop-up at 1, 3, 7 and 12</b>Only what you can open; the last button is your max under 10.</figcaption></figure>
+    <figure class="shot"><img src="stills/contents_crop.jpg" alt="The contents list in the pop-up" loading="lazy"><figcaption><b>CONTENTS (stand-in, ★ D10)</b>The Koi Crate's odds: Legendary 6 % (2 skins), Epic 11 % (1), Rare 18 % (2), Uncommon 30 % (3), Common 35 % (4), with how many you own.</figcaption></figure>
+    <figure class="shot"><img src="stills/select_click.jpg" alt="Hover and click looks on the pop-up's buttons" loading="lazy"><figcaption><b>Hover vs click</b>Hover: your SelectedBuy (turned 2°, halftone), no ink. Click: the button's own splat at its left end, in its own colour (blue CONTENTS, green amounts).</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>Your frame, textured first</h2>
+  <p class="sub">Added at your request (4 Nov), before the plan: the texturing Missions ended with, as the Shop got it. That means the bold halftone on what's selected, green Map Voting splats round the crate grid, and one on the pop-up's border. The panel halftone you removed from Missions stays off. The layers are grouped and named like Missions' and Shop's (<code>Splats Behind</code>, <code>Splats On Border</code>, <code>Card Texture</code>, <code>Buy Texture</code>); the group is still exactly 1920 × 1080.</p>
+  <div class="shots">
+    <figure class="shot wide"><img src="stills/figma_texturing.jpg" alt="FInalInventory before and after the texturing" loading="lazy"><figcaption><b>Before / after, in Figma</b>FInalInventory <code>1606:1144</code>. The grid's fourth corner already wears your first card's x1 splat, so three corner splats were added.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/texture_closeup.jpg" alt="Close-ups of the halftone on the Selected card and the x1 button" loading="lazy"><figcaption><b>Up close</b>Your Selected card with the halftone in its top-right corner, the pop-up's buttons (x1's selected state with its halftone and your splat), and the top-right corner splat.</figcaption></figure>
+  </div>
+  <div class="tbl" style="margin-top:18px"><table>
+    <tr><th>Layer</th><th>Where</th><th>Size</th><th>Figma</th></tr>
+    <tr><td>Splats Behind ×3</td><td>behind the first row's last card · your Selected card's bottom-right corner · the second row's first card (clear of BACK)</td><td class="num">120 · 159×150 · 130</td><td class="tw">1637:47</td></tr>
+    <tr><td>Splats On Border</td><td>the pop-up's bottom-left corner, above the Box, under its text and buttons</td><td class="num">104, −40°</td><td class="tw">1637:51</td></tr>
+    <tr><td>Card Texture</td><td>the bold halftone, 25 %, in the selected card's top-right corner (the tile at 1 : 1); since the picks on the Koi Crate, whose pop-up is open</td><td class="num">143×144.5</td><td class="tw">1637:54 · 1643:38</td></tr>
+    <tr><td>Buy Texture ×3</td><td>the halftone on the right end of the x1 / x5 / x10 BuySelected states, as your CONTENTS one</td><td class="num">55.4×69.9</td><td class="tw">1637:57 · 1637:60 · 1637:63</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Figma and the preview</h2>
+  <p class="sub">Your frame with the picks on the left, the preview the videos draw on the right, in the same state (the Koi Crate's pop-up, 999,999). They differ by 2.8 / 255 on average, almost all of it the font: Roblox draws FredokaOne, a little wider than Figma's Fredoka.</p>
+  <figure class="shot wide" style="margin-top:12px"><img src="stills/figma_vs_preview.jpg" alt="Figma frame and preview side by side" loading="lazy"></figure>
+</section>
+
+<section>
+  <h2>Every state</h2>
+  <div class="shots">
+    <figure class="shot"><img src="stills/hover_card.jpg" alt="A hovered crate" loading="lazy"><figcaption><b>A hovered card (M2)</b>The Street Paint Crate: it grows 4 %, the crate lifts 8 px, your Selected halftone fades in, its shadow deepens. No ink.</figcaption></figure>
+    <figure class="shot"><img src="stills/pop_dark.jpg" alt="The pop-up with unusable amounts shown dark" loading="lazy"><figcaption><b>The other option for D8</b>x1 x5 x10 always, the unusable ones dark (<code>HideUnusable = false</code>). The ★ hides them instead.</figcaption></figure>
+    <figure class="shot"><img src="stills/empty.jpg" alt="The empty inventory" loading="lazy"><figcaption><b>No crates yet (★ D13)</b>Today's copy and a green SHOP button; the corner splats only frame cards you have.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_tv.jpg" alt="TV layout" loading="lazy"><figcaption><b>TV</b>×0.92 inside the title-safe area (dashed), a B glyph on BACK.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_phone.jpg" alt="Phone layout" loading="lazy"><figcaption><b>Phone (★ D15)</b>One row that scrolls sideways; names 20 px ≈ 15 pt, subtitles ≈ 14 pt.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_phone_pop.jpg" alt="Phone layout with the pop-up" loading="lazy"><figcaption><b>Phone, a crate's pop-up</b>×1.14 and centred: buttons 57 px ≈ 44 pt.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_tablet.jpg" alt="Tablet layout" loading="lazy"><figcaption><b>Tablet</b>Your 2 × 5 grid at ×0.7; names ≈ 14 pt; no scroll for 10.</figcaption></figure>
+    <figure class="shot"><img src="stills/rest_tablet_pop.jpg" alt="Tablet layout with the pop-up" loading="lazy"><figcaption><b>Tablet, a crate's pop-up</b>×1.1, buttons ≈ 53 pt.</figcaption></figure>
+    <figure class="shot wide"><img src="stills/rest_ultra.jpg" alt="Ultrawide layout" loading="lazy"><figcaption><b>Ultrawide 21:9 (★ D16)</b>The grid stays centred; BACK and Roblox's top bar stick to the left edge, the coins and gems to the top right.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>What your recording does</h2>
+  <p class="sub">No new recording came with this ask. The Inventory is the same Mamba menu family as Settings, Missions and Shop, so the plan reuses your Mamba recording (2936 × 1834, 60 fps, 11.25 s), measured frame by frame.</p>
+  <div class="tbl"><table>
+    <tr><th>Moment</th><th>What happens</th><th>Measured</th></tr>
+    <tr><td>Switch to a screen of cards</td><td>The old content goes in 1–2 frames; the colour switches in the same frame</td><td class="num">≈ 33 ms</td></tr>
+    <tr><td></td><td>The cards fade in one by one, with a small rise</td><td class="num">33–66 ms apart, ≈ 150 ms each</td></tr>
+    <tr><td>Settings opens</td><td>Tabs slide in; the panel fades up; rows drop in; buttons come last</td><td class="num">50 ms; 200 ms; 35–50 ms; ≈ 0.6 s</td></tr>
+    <tr><td>Hover a button</td><td>It grows and its glow brightens</td><td class="num">≈ 5 %, ≈ 100 ms</td></tr>
+    <tr><td>Close the menu</td><td>The menu fades out</td><td class="num">≈ 100–150 ms</td></tr>
+  </table></div>
+  <p class="note">It never uses bounces on whole panels, loops or idle motion. <b>Pace rule:</b> every control tween ≤ 300 ms; the whole open ≈ 0.6 s after the SPAWN wipe; a crate's pop-up ≈ 0.45 s; the ink runs at its own quarter speed.</p>
+  <figure class="shot wide" style="margin-top:14px"><img src="stills/rank_sheet.jpg" alt="Frame sheet of the reference recording's card stagger" loading="lazy"><figcaption><b>The card stagger, 1/60 s steps</b>From the Rank screen (4.8–5.8 s), the closest thing in the recording to a grid of crate cards.</figcaption></figure>
+</section>
+
+<section>
+  <h2>Your earlier picks it keeps</h2>
+  <ul class="kept">
+    <li><span class="when">10-13</span><b>SPAWN wipe on every menu</b>Opening the Inventory plays it. The minimal inventory skips it since 10-30 (a rule for the temporary minimal frames); this final-look screen plays it, as Settings, Missions and Shop do. Closing has no wipe.</li>
+    <li><span class="when">10-14</span><b>x1 / x5 / x10, the last one your max</b>With fewer than 10 the third button is your max: today's code, kept.</li>
+    <li><span class="when">10-12</span><b>Skin crates</b>Lobby only, all crates in one opening together, no Mythic yet, no pity, duplicates refund half the value (Koi +2,500), the room sees the 3D show.</li>
+    <li><span class="when">10-29 / 10-30</span><b>Today's crate frame</b>After an opening the opener sees the plain crate frame (build-up, cards, summary, Open ×N again, Done), with no wipe and no automatic return. Kept exactly as it is; this plan starts again at Done.</li>
+    <li><span class="when">10-12</span><b>Reduce Motion ignored</b>Every motion plays for everyone.</li>
+    <li><span class="when">11-02 → 11-04</span><b>"The same texturing"</b>Ink at Size 0.6, only the bold halftone on what's selected, the green corner splats round the cards and one on the panel's border. No panel halftone (you removed it on 11-04), no stripes, no grunge, no gooey border.</li>
+    <li><span class="when">11-04 (Missions)</span><b>Splats only on a click, in the button's colour</b>At the button's left end. Hover and focus only grow it and light its glow. The Shop plan (earlier that day) still put the splat on hover; this plan uses the newer rule.</li>
+    <li><span class="when">11-04 (Missions)</span><b>Hide until usable</b>Amounts you can't open don't show; a new one pops up when it becomes usable.</li>
+    <li><span class="when">11-04 (Shop)</span><b>SelectedBuy = hover / focus</b>The turn and the halftone, now without the splat (above). "+" points at the Shop's CURRENCY PACKS once it exists.</li>
+    <li><span class="when">11-02</span><b>The lobby bar</b>INVENTORY keeps its art and red badge ("2" in the capture); the coin and gem bars too.</li>
+    <li><span class="when">no reversals</span><b>The one live change (D1)</b>INVENTORY opens this screen instead of the minimal inventory, which stays as the rollback.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>How it looks in Roblox</h2>
+  <ul>
+    <li><b>Text:</b> FredokaOne at TextSize 1.155 × the Figma size.</li>
+    <li><b>Cards:</b> the plate and face are two white pictures of your notched shapes, tinted with ImageColor3, so one pair serves all five colours; the Shade is a #151515 copy with a UIGradient (your stops); the face keeps its shadow.</li>
+    <li><b>The pop-up:</b> the Box is one picture with its shadow; CONTENTS and the amounts are your rough-edged shapes tinted blue / green.</li>
+    <li><b>SelectedBuy:</b> the same button with Rotation −2 (Roblox turns clockwise for plus values); its halftone is a white picture already cut to the button's right end, faded in with the turn; the splat is a child ImageLabel, hidden until a click.</li>
+    <li><b>Splats:</b> ImageLabels reusing MapVotingScreen's splat image with ImageColor3. Roblox draws its own top bar; the board keeps the top-left 240 × 64 clear.</li>
+  </ul>
+  <pre>InventoryScreen (ScreenGui, Menu layer DisplayOrder 42 as today, IgnoreGuiInset, ScreenInsets = DeviceSafeInsets)
+├ Minimal / Screen         today's looks, kept as the rollbacks
+└ Final
+  ├ Background             Base Color #FF5C5C + Pattern, fills the whole screen
+  └ Board                  1920 × 1080, centred, scaled, AnchorPoint 0.5, 0.5
+    ├ SplatsBehind         three corner splats, placed from the grid's corner cards
+    ├ Grid                 Card × N: Plate, Face, Shade, SelectedTexture, Crate, Name, Subtitle, Count
+    ├ Left / Right         Back · Coins, Gems (pinned to the edges)
+    ├ Popup                Flash, Box, BorderSplat, Close, Title, Art, Owned, List (5 rows),
+    │                      Contents, Open1, Open2, Open3 (Art, SelectedTexture, Splat, Label, Spinner)
+    ├ FlyLayer             ink droplets
+    └ FocusRing            gamepad only</pre>
+  <h3>Copy fixes (applied in Figma with the picks, 4 Nov)</h3>
+  <div class="tbl"><table>
+    <tr><th>In your frame</th><th>Becomes</th><th>Why</th></tr>
+    <tr><td>"Koi Crate" on all ten cards</td><td>One card per item type you own: today 4 crates (Street Paint, Neon Arcade, Cosmic Vault, Koi) + 3 consumables</td><td>At most 7 cards today; 10 is your grid's size (D2, D3)</td></tr>
+    <tr><td>"Weapon Skin Crate"</td><td>Stays on crates; consumables get their own line</td><td>A new copy field</td></tr>
+    <tr><td>"x1" on every card</td><td>Each stack's live count</td><td>Live</td></tr>
+    <tr><td>Your five card colours</td><td>Each item's own colour from your five (★ D4)</td><td>Crates have no card colour today</td></tr>
+    <tr><td>999,999 / 999,999</td><td>Your coins / gems</td><td>Live (gems are 0 until the Shop's gems exist)</td></tr>
+    <tr><td>The Koi picture on every card</td><td>Each crate's own icon (already uploaded)</td><td>✅</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Every element and what drives it</h2>
+  <p class="sub">From a read-only map of the newest local copies of the game's code (the 3 Nov client dump, the same as the 10-29 / 10-30 Lobby Minimal pushes for these modules).</p>
+  <div class="tbl"><table>
+    <tr><th>Element</th><th>Game field / system</th><th>Status</th></tr>
+    <tr><td>INVENTORY tab → this screen</td><td>Hotbar tab 2 → LobbyFlow <code>Inventory</code> → <code>InventoryScreen</code>; today the Minimal look</td><td><span class="pill ok">live</span> <span class="pill new">new look</span></td></tr>
+    <tr><td>Opening wipe</td><td><code>OpenWipe = true</code>; the minimal look skips it</td><td><span class="pill new">client</span></td></tr>
+    <tr><td>DisplayOrder</td><td>42 (Menu 40 + 2), exclusive, free cursor</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>INVENTORY badge</td><td>unopened crates + new consumables, "9+"</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>The grid, card order</td><td>one card per type; crates first (NEW, then by value), then consumables</td><td><span class="pill new">client</span></td></tr>
+    <tr><td>Card colour, subtitle</td><td>no tier or colour field; the meta line says "12 skins"</td><td><span class="pill new">data</span></td></tr>
+    <tr><td>Crate picture, name, count</td><td><code>CrateIcons</code>, <code>DisplayName</code>, "×N"</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>Card → pop-up</td><td>the parked v2 pop-up grows from its slot</td><td><span class="pill new">client</span></td></tr>
+    <tr><td>CONTENTS</td><td>today's YOUR ODDS data (<code>CrateConfig</code> + owned skins)</td><td><span class="pill ok">data</span> <span class="pill new">view</span></td></tr>
+    <tr><td>x1 / x5 / x10</td><td><code>useCounts</code>: 1 → x1 · 3 → x1 x3 · 7 → x1 x5 x7 · 10+ → x1 x5 x10</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>Opening, spinner, refusals</td><td><code>RequestOpenCrate</code>, MenuLead 1.6 s, lobby only, ≤ 10 per request</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>The crate frame and Done</td><td><code>CrateOpenScreen</code> (DisplayOrder 38); Done returns without a wipe</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>Back on the pop-up, a card leaving</td><td>—</td><td><span class="pill new">client</span></td></tr>
+    <tr><td>BACK / B / Backspace</td><td>closes the card first, then the screen; Esc is never bound</td><td><span class="pill ok">live</span></td></tr>
+    <tr><td>Coins · gems · "+"</td><td>refunds tick in on return · no gems field · "Soon!"</td><td><span class="pill ok">live</span> <span class="pill sys">system</span> <span class="pill new">client</span></td></tr>
+    <tr><td>Consumables</td><td>XP Boost, Coin Boost (30 min per use, up to 10 h), Quest Reroll</td><td><span class="pill ok">data</span> <span class="pill new">cards</span></td></tr>
+    <tr><td>Crate sources</td><td>only the admin <code>crate</code> command</td><td><span class="pill sys">system</span></td></tr>
+    <tr><td>Gamepad / touch</td><td>Modal SelectionGroup, phone mode under 500 pt</td><td><span class="pill new">client</span></td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Every tween</h2>
+  <p class="sub">Pace: every control ≤ 300 ms; cards 35 ms apart; the open is done by ≈ 0.6 s after the wipe, a pop-up by ≈ 0.45 s. "+0.10" is a delay from the start of the moment.</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Moment</th><th>What moves</th><th>TweenInfo</th></tr>
+    <tr><td>M1</td><td>Open</td><td>cards, row by row · count splats · their numbers · coins / gems · BACK</td><td class="tw">+0.10 + 0.035·i: Y −14 → 0, 0.15 Cubic Out + fade · stamp +0.08 · 0.6 → 1, 0.18 Back Out · Y −18, 0.16 · X −46, 0.15 at +0.30</td></tr>
+    <tr><td>M2</td><td>Hover / focus a crate</td><td>card · crate · your Selected halftone</td><td class="tw">UIScale 1.04, 0.10 Quad Out · Y −8, 0.12 Cubic Out · fade in 0.10</td></tr>
+    <tr><td>M3</td><td>Press</td><td>the button · its splat</td><td class="tw">UIScale 0.94 (cards 0.96), 0.06 Quad In → 0.14 Back Out · left end, own colour, hold 0.35, dry 0.20</td></tr>
+    <tr><td>M4</td><td>Touch</td><td>—</td><td class="tw">no hover; press on touch-down; a tap outside closes the pop-up</td></tr>
+    <tr><td>M5</td><td>Click a crate</td><td>pop-up · title / count · crate · buttons · ink</td><td class="tw">from the card, UIScale 0.4 → 1, 0.24 Cubic Out · +0.10 / +0.16 · +0.13 0.9 → 1, 0.20 Back Out · +0.20 + 0.035·j 0.8 → 1, 0.18 Back Out · I1 at +0.02</td></tr>
+    <tr><td>M6</td><td>Hover / focus a pop-up button</td><td>your SelectedBuy</td><td class="tw">Rotation −2, 0.14 Back Out · halftone 0.10 · +5 %, 0.10 Quad Out · no ink</td></tr>
+    <tr><td>M7</td><td>CONTENTS (toggle)</td><td>crate out · 5 rows · bars</td><td class="tw">fade 0.08 Linear · +0.06 + 0.035·j: Y −14, 0.15 Cubic Out · fill 0.30 Cubic Out</td></tr>
+    <tr><td>M8</td><td>Close the pop-up</td><td>X · the pop-up back into its crate</td><td class="tw">squash + red splat · +0.06: UIScale 1 → 0.4 + fade, 0.18 Cubic In</td></tr>
+    <tr><td>M9</td><td>Open ×N</td><td>green splat (10 drops) · spinner · hand-off</td><td class="tw">held · +0.06 0.12 Quad Out · at CrateResult Ok: fade 0.20 Cubic In → today's crate frame</td></tr>
+    <tr><td>M10</td><td>Back from the crate frame</td><td>screen · counts · buttons · refund</td><td class="tw">fade 0.20 Quad Out, UIScale 0.985 → 1 · +0.25 roll 0.18 Cubic Out · re-lay · coins 0.60 Cubic Out, "+2,500" 0.9 s</td></tr>
+    <tr><td>M11</td><td>A stack runs out</td><td>pop-up · card · the cards after it · corner splats</td><td class="tw">+0.75 close · +0.98: 0.85 + fade, 0.18 Cubic In · slide one place, 0.22 Cubic Out, 30 ms apart</td></tr>
+    <tr><td>M12</td><td>Crates arrive, the buttons re-lay</td><td>count · labels · a button out / in</td><td class="tw">roll 0.18 · shrink 0.16 Cubic In · row 0.22 Cubic Out · pop-up 0 → 1, 0.28 Back Out at +0.16</td></tr>
+    <tr><td>M13</td><td>Close the screen</td><td>cards fold up · everything</td><td class="tw">0.09 Quad In, 20 ms apart · fade + 0.985, 0.20 Cubic In</td></tr>
+    <tr><td>M14</td><td>Scroll (phone, past 10)</td><td>the row</td><td class="tw">momentum 0.45–0.75 Cubic Out, soft ends</td></tr>
+    <tr><td>M15</td><td>Focus ring (gamepad)</td><td>the ring</td><td class="tw">glides 0.12 Cubic Out</td></tr>
+  </table></div>
+  <h3>Ink and effects</h3>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>When</th><th>What</th></tr>
+    <tr><td>I1</td><td>A pop-up opens</td><td>Two splats in the crate's colours land under the Box (1.36 × 1.48 its size) and peek out of its edges</td></tr>
+    <tr><td>I2</td><td>The screen opens</td><td>Your green count splats stamp in as their cards land</td></tr>
+    <tr><td>I3</td><td>Any press</td><td>The button's own splat at its left end, in its colour, 6 drops; holds 0.35 s, dries 0.20</td></tr>
+    <tr><td>I4</td><td>Hover, focus</td><td>No ink (your 11-04 rule)</td></tr>
+    <tr><td>I5 · I6</td><td>The X · Open ×N</td><td>The red X stamps in, lands again on a click · the amount's green splat with 10 drops, held through the hand-off</td></tr>
+    <tr><td>I7 · I8 · I9</td><td>Crates arrive · a stack runs out · a refund</td><td>A green dot behind the count · its splat dries · a gold dot behind the coin icon</td></tr>
+    <tr><td>E1–E12</td><td>Effects</td><td>SPAWN wipe on open · the 2° turn · pop and squash · the pop-up growing out of its crate · deny shake · number rolls · coin count-up · soft row ends · focus ring · UI sounds · today's spinner · today's crate frame</td></tr>
+  </table></div>
+  <p class="note">Left out on purpose: idle loops (no bobbing crates, no pulsing counts), bounces on whole panels, drips, border animation, and a dim behind the pop-up (your frame has none).</p>
+</section>
+
+<section>
+  <h2>Console, PC and mobile</h2>
+  <div class="devices">
+    <div class="dev"><h3>PC 16:9</h3><div class="rule">board 1920 × 1080 at 100 %</div><ul><li>Your frame exactly; scale = min(W / 1920, H / 1080)</li></ul></div>
+    <div class="dev"><h3>Ultrawide 21:9</h3><div class="rule">edge pins (★ D16)</div><ul><li>The grid stays centred</li><li>BACK + Roblox's top bar left, coins / gems right</li></ul></div>
+    <div class="dev"><h3>Console / TV</h3><div class="rule">×0.92 title-safe</div><ul><li>Ring on the first crate; in the pop-up on x1</li><li>A opens / presses · X = CONTENTS · B closes the pop-up, then the screen</li></ul></div>
+    <div class="dev"><h3>Tablet</h3><div class="rule">your 2 × 5 grid ×0.7</div><ul><li>Cards 189 × 235; names ≈ 14 pt</li><li>The pop-up ×1.1, buttons ≈ 53 pt; no scroll for 10</li></ul></div>
+    <div class="dev"><h3>Phone</h3><div class="rule">one row that scrolls sideways</div><ul><li>Cards 243 × 302; names ≈ 15 pt, subtitles ≈ 14 pt</li><li>The pop-up ×1.14, buttons ≈ 44 pt; a tap outside closes it</li></ul></div>
+  </div>
+  <p class="note">The plain scaled board on a phone would leave the crate names at about 8.6 pt, so phones and tablets get touch layouts. Gamepad: ◀ ▶ ▲ ▼ through the grid (▲ from the first row to the gem "+", ▼ from the last row to BACK). Keyboard: no new key; Backspace closes the pop-up, then the screen.</p>
+</section>
+
+<section>
+  <h2>Decisions</h2>
+  <p class="sub"><span class="star">★</span> = chosen: all applied on 4 Nov; the videos show them.</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr>
+    <tr><td>D1</td><td>Where it opens</td><td>The lobby's INVENTORY tab, as today</td><td>an I key · a button on the plate</td></tr>
+    <tr><td>D2</td><td>What the grid shows</td><td>One card per item type (a stack), crates first, then consumables</td><td>one card per crate · crates only</td></tr>
+    <tr><td>D3</td><td>Consumables</td><td>The same grid after the crates; their pop-up has USE ×1 / ×5 / max and a description where CONTENTS is; design their art first</td><td>a second tab · not here</td></tr>
+    <tr><td>D4</td><td>Card colours</td><td>A colour per item from your five: Street Paint grey, Neon Arcade green, Cosmic Vault purple, Koi orange, consumables blue</td><td>the crates' accent colours · by value</td></tr>
+    <tr><td>D5</td><td>The count</td><td>Your green splat with "xN"</td><td>a plain number</td></tr>
+    <tr><td>D6</td><td>The pop-up</td><td>Grows out of the crate you clicked, shrinks back into it</td><td>drops in at the centre</td></tr>
+    <tr><td>D7</td><td>Your SelectedBuy</td><td>Hover / focus turns it 2° with its halftone; its splat only on a click, in its colour</td><td>all of it only on click · x1 rests selected · splat on hover too</td></tr>
+    <tr><td>D8</td><td>Which amounts show</td><td>Only the ones you can open (today's code); a new one pops up</td><td>x1 x5 x10 always, unusable ones dark</td></tr>
+    <tr><td>D9</td><td>CONTENTS</td><td>A toggle: the crate gives way to YOUR ODDS; again brings it back</td><td>a separate pop-up · today's odds panel</td></tr>
+    <tr><td>D10</td><td>The contents design</td><td>Design it in Figma before the build</td><td>build the stand-in</td></tr>
+    <tr><td>D11</td><td>After an opening</td><td>Today's crate frame (your 10-29 pick, kept); Done brings you back with the pop-up still on that crate</td><td>back to the grid · the 3D plate show behind a wipe (10-13 path)</td></tr>
+    <tr><td>D12</td><td>A stack that runs out</td><td>The card leaves, the rest slide back</td><td>stays at x0, dimmed</td></tr>
+    <tr><td>D13</td><td>No crates at all</td><td>Today's copy + a green SHOP button</td><td>the text only</td></tr>
+    <tr><td>D14</td><td>More than 10 stacks</td><td>The grid scrolls by rows</td><td>pages with arrows</td></tr>
+    <tr><td>D15</td><td>Phones and tablets</td><td>Touch layouts (phone one row, tablet your grid ×0.7)</td><td>the plain scaled board</td></tr>
+    <tr><td>D16</td><td>Wide screens</td><td>Edge pins</td><td>the whole board centred</td></tr>
+    <tr><td>D17</td><td>Gamepad</td><td>Ring on the first crate, on x1 in the pop-up; X = CONTENTS; B closes the pop-up first</td><td>ring on the newest crate</td></tr>
+    <tr><td>D18</td><td>Ink splats</td><td>On, Size 0.6, as Settings / Missions / Shop</td><td>Size 1 / 0.4 · off</td></tr>
+    <tr><td>D19</td><td>Textures</td><td>On: the halftone on the selected crate and buttons</td><td>stronger · off</td></tr>
+    <tr><td>D20</td><td>Splat colours</td><td>Green corners; the pop-up's ink in the crate's colours; clicks in each button's colour</td><td>all green</td></tr>
+    <tr><td>D21</td><td>INVENTORY badge</td><td>Today's red count</td><td>none</td></tr>
+    <tr><td>D22</td><td>Sounds</td><td>UI bus cues once your SFX plan has them</td><td>silent</td></tr>
+    <tr><td>D23</td><td>Keyboard</td><td>No new key; Backspace closes the pop-up, then the screen</td><td>I opens it</td></tr>
+    <tr><td>D24</td><td>The board for the import</td><td>From Base Color</td><td>a Screen Mask</td></tr>
+    <tr><td>D25</td><td>The fine panel halftone</td><td>Off (you removed it on 11-04)</td><td>on at 10 %</td></tr>
+    <tr><td>D26</td><td>Click splats</td><td>Left end, own colour, only on a click</td><td>from the middle · on hover too</td></tr>
+    <tr><td>D27</td><td>The Selected look on a crate</td><td>On the crate you point at and the one whose pop-up is open</td><td>always on one card · none</td></tr>
+    <tr><td>D28</td><td>A dim behind the pop-up</td><td>None, as your frame</td><td>35 % black</td></tr>
+    <tr><td>D29</td><td>Your hidden selected copies</td><td>CONTENTS's sits 48 px and x5's 35 px right of their buttons; the build turns each button in place, so it doesn't matter</td><td>line them up in Figma</td></tr>
+    <tr><td>D30</td><td>The crate frame's look</td><td>Keep today's minimal crate frame until you design its final look</td><td>restyle it now in the pop-up's style</td></tr>
+    <tr><td>D31</td><td>Corner splats when the grid isn't full</td><td>They follow the grid's corner cards</td><td>stay where you drew them</td></tr>
+    <tr><td>D32</td><td>A tap or click outside the pop-up</td><td>Closes it, like X</td><td>does nothing</td></tr>
+    <tr><td>D33</td><td>Which frame</td><td>FInalInventory <code>1606:1144</code></td><td>another copy</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Building it, when you say go</h2>
+  <ol class="steps">
+    <li><b>Import</b> FInalInventory with <code>figma-roblox-ui-import --board</code> (board from Base Color) as a third look, <code>Final</code>, inside today's <code>InventoryScreen</code>, so the name, DisplayOrder 42, the badge and every spec stay.</li>
+    <li><b>Dispatch</b> to it with a Version attribute; the SPAWN wipe plays for it. Setting the Version back is the rollback (the minimal inventory).</li>
+    <li><b>InventoryScreenV3 + InventoryMotion</b>: the same binder API, §5 as data, the switches (InkFx, Textures, CornerSplats, ClickSplatSide, SelectSplat, PopFrom, HideUnusable, PopupDim), in their own modules.</li>
+    <li><b>Client work:</b> the grid, the pop-up, CONTENTS on today's odds data, the amounts on today's rule, the return to the pop-up after Done, the card leaving, the gamepad graph, the touch layouts.</li>
+    <li><b>Data, each behind its decision:</b> card colours, subtitles, consumable art. Gems and crate sources come with the Shop plan; none of them blocks going live.</li>
+    <li><b>Go live</b> with <code>roblox-ui-go-live</code>, then check the 11 sizes, phone / tablet / gamepad, your own Player, and openings at 1, 3, 5, 7 and 12 crates through today's crate frame and back.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Files</h2>
+  <p class="note">Everything is in <code>reference/final_inventory/</code>: <code>PLAN.md</code> (the full plan), <code>preview/</code> (the engine that draws your frame and every motion), <code>videos/</code>, <code>page/</code>, <code>tools/render_videos.sh</code> and <code>tools/splice_open.sh</code> (the open video = the press + today's crate frame + the return). Recorder ports 9355 / 9356.</p>
+</section>
+
+</main>

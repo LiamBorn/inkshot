@@ -1,0 +1,29 @@
+@@@OLD
+	Workspace.ActiveMap, the two combatants' teams, the victim's root centre and the request's SourcePosition.
+@@@NEW
+	Workspace.ActiveMap, the two combatants' teams, the victim's root centre and the request's SourcePosition.
+	(2026-10-14, admin dashboard N10) OneShot asks AdminService.Powers whether the attacker has the OneShot power.
+@@@END
+@@@OLD
+local DamageModel = require(script.Parent.DamageModel)
+@@@NEW
+local DamageModel = require(script.Parent.DamageModel)
+local Powers = require(script.Parent.Parent.AdminService.Powers) -- (2026-10-14, admin dashboard N10) pure: requires only Players
+@@@END
+@@@OLD
+		HasGroundBelow = function(origin: Vector3, length: number): boolean
+			local map = activeMap()
+@@@NEW
+		-- (2026-10-14, admin dashboard N10) the attacker's admin One Shot power
+		OneShot = function(attackerId: CombatantId): boolean
+			return Powers.Has(attackerId, "OneShot")
+		end,
+		HasGroundBelow = function(origin: Vector3, length: number): boolean
+			local map = activeMap()
+@@@END
+@@@OLD
+	IsSheltered = true, -- (2026-10-11, base forcefields)
+@@@NEW
+	IsSheltered = true, -- (2026-10-11, base forcefields)
+	OneShot = true, -- (2026-10-14, admin dashboard N10)
+@@@END

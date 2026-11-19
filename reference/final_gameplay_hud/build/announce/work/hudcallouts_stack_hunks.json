@@ -1,0 +1,14 @@
+[
+ {
+  "old": "\t  - the countdown ring waits while a plate, a call-out or a kill-banner line is up, and lands again after\n]]",
+  "new": "\t  - the countdown ring waits while a plate, a call-out or a kill-banner line is up, and lands again after\n\t  - (2026-10-22, the user: the announcement takes the kill banner's look, in one stack) while the announcement stack\n\t    is bound (the Screen frame's AnnounceStack attribute) a kill-banner line goes to it, appended to the\n\t    AnnounceStackInbox attribute (\"kind \\t now \\t text\", one a line), instead of showing here\n]]"
+ },
+ {
+  "old": "local function plateFlag(self: HudCallouts): boolean\n\treturn self._final and self._root:GetAttribute(\"SpotPlateFlag\") == true\nend\n",
+  "new": "local function plateFlag(self: HudCallouts): boolean\n\treturn self._final and self._root:GetAttribute(\"SpotPlateFlag\") == true\nend\n\n-- (2026-10-22) The announcement stack draws the kill-banner lines (GameplayHUDNew.Final.Announce sets AnnounceStack on\n-- the Screen frame while it is bound): a line goes to its inbox (\"kind \\t now \\t text\", one a line). False without it.\nlocal function handOff(self: HudCallouts, text: string, kind: string, now: number): boolean\n\tlocal root = self._root\n\tif not self._final or root:GetAttribute(\"AnnounceStack\") ~= true then\n\t\treturn false\n\tend\n\tlocal entry = string.format(\"%s\\t%.3f\\t%s\", kind, now, (string.gsub(text, \"[\\t\\n]\", \" \")))\n\tlocal inbox = root:GetAttribute(\"AnnounceStackInbox\")\n\troot:SetAttribute(\"AnnounceStackInbox\", if type(inbox) == \"string\" and inbox ~= \"\" then inbox .. \"\\n\" .. entry else entry)\n\treturn true\nend\n"
+ },
+ {
+  "old": "\tif self._final and lineKind == \"Streak\" then\n\t\treturn -- (2026-10-21, FinalGameplayHUD D10) the announcement plate shows every streak, the viewer's too\n\tend\n\tlocal showing = self._bannerShowing",
+  "new": "\tif self._final and lineKind == \"Streak\" then\n\t\treturn -- (2026-10-21, FinalGameplayHUD D10) the announcement plate shows every streak, the viewer's too\n\tend\n\tif handOff(self, text, lineKind, now) then\n\t\treturn -- (2026-10-22) the announcement stack shows it\n\tend\n\tlocal showing = self._bannerShowing"
+ }
+]

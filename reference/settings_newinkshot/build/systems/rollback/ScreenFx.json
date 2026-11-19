@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "\t-- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) the edge flash x the player's vignette scale (1 = today)\n\tlocal alpha = self._kill * flash.Peak * (if SettingsReaders ~= nil then SettingsReaders.vignetteScale() else 1)\n",
+  "new_string": "\tlocal alpha = self._kill * flash.Peak\n"
+ },
+ {
+  "old_string": "local FXConfig = require(ReplicatedStorage.Shared.Config.FXConfig)\n-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:\n-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)\nlocal SettingsReaders: any = (function(): any\n\tlocal controllers = script:FindFirstAncestor(\"Controllers\")\n\tlocal holder = if controllers ~= nil then controllers:FindFirstChild(\"SettingsController\") else nil\n\tlocal module = if holder ~= nil then holder:FindFirstChild(\"Readers\") else nil\n\tif module == nil or not module:IsA(\"ModuleScript\") then\n\t\treturn nil\n\tend\n\tlocal ok, readers = pcall(require, module)\n\treturn if ok then readers else nil\nend)()\n",
+  "new_string": "local FXConfig = require(ReplicatedStorage.Shared.Config.FXConfig)\n"
+ },
+ {
+  "old_string": "\toff on low quality. Visual only.\n\t(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the kill-confirm edge flash (this\n\tmodule's vignette) is drawn x the player's vignette scale (SettingsController.Readers: 1 = today,\n\tREDUCED_VIGNETTE_SCALE with REDUCED VIGNETTES on); the grade, the swim tint and the blur are not vignettes.\n\tOwner: Chat 19.\n]]",
+  "new_string": "\toff on low quality. Visual only.\n\tOwner: Chat 19.\n]]"
+ }
+]

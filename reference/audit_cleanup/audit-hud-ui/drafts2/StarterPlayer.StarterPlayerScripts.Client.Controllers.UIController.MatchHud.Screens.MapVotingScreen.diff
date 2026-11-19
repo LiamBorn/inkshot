@@ -1,0 +1,18 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.MapVotingScreen
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.MatchHud.Screens.MapVotingScreen
+@@ -54,9 +54,15 @@
+ 	assert(module ~= nil and module:IsA("ModuleScript"), "MapVotingScreen: the binder " .. name .. " is missing")
+ 	return module
+ end
+ 
++-- (2026-11-12, audit client_ui_hud#32) the V1 fallback says so, once (a template edit that drops the vote's marks)
++local warnedFallback = false
+ function Dispatcher.new(gui: ScreenGui, ...: any): any
++	if not warnedFallback and Dispatcher.designOf(gui) == "V1" then
++		warnedFallback = true
++		warn("[MapVotingScreen] the screen is not the InkShot vote (Version = \"InkShotVote\" + a card's Picture): the V1 binder draws it")
++	end
+ 	local Binder = require(Dispatcher.moduleFor(gui)) :: any
+ 	return Binder.new(gui, ...)
+ end
+ 

@@ -1,0 +1,39 @@
+Template ready: StarterGui.UI.Drafts.SettingsScreen_Tabs (2026-11-18 23:5x EST, lead). Built from the raw import
+Drafts.SettingsScreen_TabsImport by build/lead/template_tabs.lua. Differences from CONTRACT §3 (trust this file):
+
+SettingsScreen_Tabs (ScreenGui, Enabled false; attributes Design="Tabs", Blur=12, LobbyButton=true, LobbyConfirm=true, Figma, Draft, Note,
+                     DesignWidth 1920, DesignHeight 1080; no Scaler script)
+  Screen (Frame, full screen)
+    Board (Frame, 16:9 fitted, UIAspectRatioConstraint; Scale layout like PartyScreen's)
+      ServerStatus (Frame) > Region, Pin, Ping, FPS, Version (PartyScreen's parts, fonts switched to Luckiest Guy; board spot 1449,38 392x22)
+      Squares (ImageLabel, tiled, Rotation 11.01, UIGradient) — PartyScreen's square overlay (E1)
+    Window (Frame) AnchorPoint .5 .5, Position {0.5,0},{0.5,0}, Size Offset 1149 x 820, ZIndex 2, UIScale "Fit" (0.59 placeholder)
+      Tabs > Tab1..Tab5 (ImageButton) > Shadow (ImageLabel), Plate (ImageLabel: white art; selected = ImageColor3 white,
+             ImageTransparency 0; others = #0A0514, 0.58), Label (Frame > Shadow, Text TextLabels), Pop (UIScale)
+             Default look = Tab1 selected (Shadow visible, navy Text, label Shadow hidden).
+      Close (ImageButton) > Rim, Face (ImageLabel), X (Frame > Shadow, Text), Pop (UIScale)
+      List (Frame 536 x 692) > Panel (Frame), Thumb (Frame #ADACB3, 8 x 328 at x 531.8), Rows (ScrollingFrame 528 x 692 at
+             centre 264, 346; ScrollBarThickness 0, CanvasSize 0: the binder fills it)
+             Rows go 11 px from the viewport's left, the first row's top 18 px down, 11.5 px between rows (Figma).
+      Divider (Frame)
+      Info (Frame 403 x 692) > Panel, Preview (Frame, hidden; > Box Frame white + UIStroke + UICorner: parent the live crosshair
+             preview into Box), Title (TextLabel, Luckiest Guy, TextScaled), Underline (Frame), Description (TextLabel, wraps,
+             TextSize 23, TextYAlignment Top, 367 x 360, top at y 72.6), Foot (Frame) > Lobby, ResetTab (ImageButton, hidden;
+             > Face, Rim (ImageLabel), Label (Frame > Shadow, Text), Pop (UIScale))
+             On CROSSHAIR the Figma board shows the preview box at the top (y 28..195) and the title at y 234.6 (Title centre
+             y 251.4 instead of 44.4): move Title / Underline / Description down by 206.7 there.
+    Prototypes (Folder) > SliderRow (514 x 108), ToggleRow (514 x 73), DropRow (514 x 73), KeyRow (514 x 72), SwatchRow
+             (514 x 72), Outline73 (527 x 88), Outline108 (527 x 124)
+      SliderRow > Face, Rim, Title (Frame > Shadow, Text), Caption (TextLabel), Minus (ImageButton > Shape, Glyph), Track,
+                  Fill (Frame, ClipsDescendants, 376 x 29 at the track's spot) > Art (ImageLabel 379 x 32, white) > Gradient
+                  (UIGradient: blue #02C3FE -> #A6F2FF over the last ~11 % of the VISIBLE fill: move its keypoints with the share),
+                  Plus (ImageButton > Shape, Glyph), ValueBox (Frame > Shadow, Box (ImageLabel), Value (TextLabel, centred))
+      ToggleRow > Face, Rim, Title, Caption, Toggle (ImageButton > Pill, KnobOn (green gradient art, right), KnobOff (pink, left))
+      DropRow   > Face, Rim, Title, Caption, Dropdown (ImageButton > Shadow, Box, Value (TextLabel), Arrow (ImageLabel))
+      KeyRow    > Face, Rim, Title, Trash (ImageButton > Art), Key1, Key2 (ImageButton 66 x 40 > Shadow, Text)
+      SwatchRow > Face, Rim, Title, Swatch (ImageButton > Shadow, Box (white: ImageColor3 = the colour))
+      Outline73 / Outline108: white 3 px outlines; lay them 4.6 px left / 4.3 px above the row's top-left (ZIndex above the row).
+
+Every GuiObject: AnchorPoint 0.5, 0.5; Position = the box centre in Offset design px relative to the parent's top-left; Size =
+the box in design px (whole px). One-line texts are TextScaled (a long title shrinks to its box). No Base* / FitLine attributes
+under the Window. Picture ids: reference/settings_tabs_figma_export/uploads.json.

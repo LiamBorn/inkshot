@@ -1,0 +1,32 @@
+--- code/new/GameplayScreen.lua	2026-10-06 17:15:16
++++ code/new2/GameplayScreen.lua	2026-10-06 19:52:07
+@@ -37,9 +37,10 @@
+ 	capitals stays in capitals; text copies of the gradient "+Np" label are plain.
+ 	(2026-10-06, Figma Gameplay Polishing, user request) The screen's extra pieces:
+ 	  Minimap          the map card (bottom left): the corner minimap (MapController's MinimapView, mounted with
+-	                   :MountMinimap) on its MapScreen; Keycap.Key = the key that holds the map (the designer's
+-	                   TAB while Tab is bound to Map, else the Map key; hidden on touch, where the card itself
+-	                   is the MAP button: MobileController)
++	                   :MountMinimap) on its MapScreen, filling the screen's rounded MapClip (the whole map,
++	                   user request) when the card has one; Keycap.Key = the key that holds the map (the
++	                   designer's TAB while Tab is bound to Map, else the Map key; hidden on touch, where the card
++	                   itself is the MAP button: MobileController)
+ 	  KillBanner, Countdown, Callout, SpecialPrompt   hidden here, driven by Screens/HudCallouts (MatchHud)
+ 	  EnemyHealthbar, IncomingShot                    looks only (hidden): Screens/EnemyBars copies the bar over
+ 	                                                  enemies, Screens/DamageArcs the arrow around the crosshair
+@@ -1419,10 +1420,13 @@
+ 	if content == nil or card == nil then
+ 		return
+ 	end
+-	local holder = Ui.gui(card, "MapScreen") or card
++	-- the screen's rounded clip (a CanvasGroup): the whole map over the whole screen; else inset on the screen
++	local clip = Ui.gui(card, "MapScreen.MapClip")
++	local holder = clip or Ui.gui(card, "MapScreen") or card
+ 	content.AnchorPoint = Vector2.new(0.5, 0.5)
+ 	content.Position = UDim2.fromScale(0.5, 0.5)
+-	content.Size = UDim2.fromScale(MINIMAP_INSET.X, MINIMAP_INSET.Y)
++	content.Size = if clip ~= nil then UDim2.fromScale(1, 1) else UDim2.fromScale(MINIMAP_INSET.X, MINIMAP_INSET.Y)
++	content:SetAttribute("Fill", clip ~= nil)
+ 	content.ZIndex = 1
+ 	content.Parent = holder
+ end

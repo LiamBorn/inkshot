@@ -1,0 +1,53 @@
+--- received/HudPolish.spec.lua	2026-10-07 22:20:50
++++ new/HudPolish.spec.lua	2026-10-07 22:22:31
+@@ -452,6 +452,50 @@
+ 			screen:Destroy()
+ 			t.expect(content.Parent).toBeNil()
+ 			content:Destroy()
++			host:Destroy()
++		end)
++
++		t.it("shows the gun's magazine in the gauge beside the reticle while firing, hidden 2 s after", function()
++			local host = Instance.new("Folder")
++			local gui = hudCopy(host)
++			if gui == nil then
++				t.fail("no GameplayHUDScreen template")
++				return
++			end
++			local root = gui:FindFirstChild("Screen") :: any
++			local store = world()
++			store:ApplyAttribute(1, ATTR.MagSize, 30)
++			store:ApplyAttribute(1, ATTR.Ammo, 30)
++			store:ApplyAttribute(1, ATTR.Ink, 100)
++			store:ApplyAttribute(1, ATTR.MaxInk, 100)
++			local screen = GameplayScreen.new({ Gui = gui, Store = store })
++			local tank = root.Crosshair.InkTank
++			local function step(now: number)
++				screen:Step({ Dt = 0.1, Now = now, ServerNow = Workspace:GetServerTimeNow(), Device = "KeyboardMouse" :: any, Camera = Workspace.CurrentCamera })
++			end
++			step(1)
++			step(1.1)
++			t.expect(tank.Visible).toBe(false) -- not shooting: no gauge
++			-- shots drain the magazine (the ink tank only pays on reload): the gauge pops up and drains
++			store:ApplyAttribute(1, ATTR.Ammo, 15)
++			for i = 1, 10 do
++				step(1.1 + i * 0.1)
++			end
++			t.expect(tank.Visible).toBe(true)
++			t.expect(screen:Inspect().InkTankShown).toBe(true)
++			t.expect(tank.Fill.Size.Y.Scale).toBeCloseTo(0.5, 0.02)
++			-- still up 1.5 s after the last shot, gone after 2 s (+ its 0.25 s shrink)
++			step(3.6)
++			t.expect(tank.Visible).toBe(true)
++			for i = 1, 8 do
++				step(3.6 + i * 0.1)
++			end
++			t.expect(tank.Visible).toBe(false)
++			-- a reload brings it back
++			store:ApplyAttribute(1, ATTR.Reloading, true)
++			step(4.5)
++			step(4.6)
++			t.expect(tank.Visible).toBe(true)
+ 			host:Destroy()
+ 		end)
+ 

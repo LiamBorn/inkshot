@@ -1,0 +1,39 @@
+--- HudPolish.spec.before.lua	2026-10-07 17:50:41
++++ HudPolish.spec.lua	2026-10-07 17:52:39
+@@ -407,23 +407,23 @@
+ 				t.expect(root[name].Visible).toBe(false)
+ 			end
+ 			t.expect(root.Minimap.Visible).toBe(true)
+-			local pcMap, pcStreak, pcPrompt = root.Minimap.Position, root.Killstreak.Position, root.SpecialPrompt.Position
++			local pcMap, pcPrompt = root.Minimap.Position, root.SpecialPrompt.Position
++			-- (2026-10-07, user request) the killstreak meter is gone (the ability slots show the special's charge)
++			t.expect(root:FindFirstChild("Killstreak")).toBeNil()
+ 			local function frameFor(device: string, now: number): GameplayScreen.FrameInfo
+ 				return { Dt = 1 / 60, Now = now, ServerNow = Workspace:GetServerTimeNow(), Device = device :: any, Camera = Workspace.CurrentCamera }
+ 			end
+ 			screen:Step(frameFor("KeyboardMouse", 1))
+ 			t.expect(screen:Inspect().MapKey).toBe("TAB")
+-			-- touch: the card is top left (the MAP button), the special's bar back down, the prompt above the slots
++			-- touch: the card is top left (the MAP button), the prompt above the slots
+ 			screen:Step(frameFor("Touch", 2))
+ 			t.expect(screen:Inspect().MapKey).toBeNil()
+ 			t.expect(root.Minimap.Position).toBe(root.Minimap:GetAttribute("TouchPosition"))
+ 			t.expect(root.Minimap.Size).toBe(root.Minimap:GetAttribute("TouchSize"))
+ 			t.expect(root.Minimap.Position.Y.Scale < 0.3).toBe(true)
+-			t.expect(root.Killstreak.Position.Y.Scale > pcStreak.Y.Scale).toBe(true)
+ 			t.expect(root.SpecialPrompt.Position.Y.Scale < pcPrompt.Y.Scale).toBe(true)
+ 			screen:Step(frameFor("Gamepad", 3))
+ 			t.expect(root.Minimap.Position).toBe(pcMap)
+-			t.expect(root.Killstreak.Position).toBe(pcStreak)
+ 			t.expect(screen:Inspect().MapKey ~= nil).toBe(true)
+ 			-- a slot that grows (the active one, 1.1) or shrinks (0.94) keeps its key cap where the designer put it
+ 			local button = root.Loadout.Item2Btn
+@@ -486,7 +486,7 @@
+ 			local shown = { "KillBanner", "Callout", "SpecialPrompt", "Minimap" }
+ 			-- (2026-10-06) the crosshair's visible parts: its 200 px box has empty margins the kill banner may use
+ 			local hud = {
+-				"Crosshair.Reticle", "Crosshair.InkTank", "Loadout", "HealthBar", "KillFeed", "ModeLabel", "Killstreak",
++				"Crosshair.Reticle", "Crosshair.InkTank", "Loadout", "HealthBar", "KillFeed", "ModeLabel",
+ 				"Top.TopBar", "Top.Roster", "Top.GoalLabel", "Controls", "Actions.ReloadKey", "Actions.MapKey",
+ 			}
+ 			for _, name in shown do

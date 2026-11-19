@@ -1,0 +1,106 @@
+--!strict
+--[[
+	Types/Player — per-player settings and the profile view sent to its owner.
+	Persistence (DataService, Chat 20) owns the stored schema; this is the replicated shape.
+	Owner: Chat 00 (frozen contract). Chat 27B and wave H (Chat 35) additions are marked (additive only).
+]]
+
+local Combat = require(script.Parent.Combat)
+
+export type GraphicsQuality = "Auto" | "Low" | "Medium" | "High"
+
+export type PlayerSettings = {
+	Version: number,
+	MouseSensitivity: number, -- multiplier, 1 = default
+	GamepadSensitivity: number,
+	TouchSensitivity: number,
+	InvertY: boolean,
+	FieldOfView: number, -- horizontal degrees
+	ToggleSquid: boolean, -- false = hold to swim (default), true = toggle
+	AimAssist: boolean, -- gamepad/touch only; never on mouse
+	CameraShake: number, -- 0..1
+	MasterVolume: number, -- 0..1
+	MusicVolume: number,
+	SfxVolume: number,
+	GraphicsQuality: GraphicsQuality, -- visuals only; gameplay is identical on every tier
+	ShowFps: boolean,
+	-- (Chat 27B, additive; ranges in Shared/Config/SettingsConfig)
+	UiVolume: number, -- 0..1, menu / interface sounds (AudioController's UI bus)
+	ColorblindInks: boolean, -- colour-blind-safe inks on this client (visual remap only)
+	OnboardingDone: boolean, -- the first-time tips were dismissed (hidden: not a menu option)
+}
+
+export type ProfileStats = {
+	Matches: number,
+	Wins: number,
+	Kills: number,
+	Deaths: number,
+	TurfInked: number, -- turf points
+}
+
+-- (Chat 27B, additive) One finished, rewarded match in ProfileView.RecentMatches (newest first).
+export type MatchSummary = {
+	MatchId: string,
+	ModeId: string,
+	MapId: string,
+	Result: "Win" | "Loss" | "Draw" | "NoContest",
+	Xp: number,
+	Currency: number,
+	Turf: number, -- turf points inked (rounded)
+	Kills: number,
+	Deaths: number,
+	EndedAt: number, -- unix seconds (server os.time())
+}
+
+-- (wave H, Chat 35, additive) One of the four loadouts (Documentation/WAVE_H.md §4.5). Item ids are
+-- ItemCatalog ids: Primary / Secondary / Utility are arsenal items of that slot, Special a special.
+-- Skins maps each slot name ("Primary" / "Secondary" / "Utility") to the skin id shown (every slot
+-- filled; "Default" = the free default skin, the model as authored, when none was chosen).
+export type LoadoutSlots = {
+	Primary: string,
+	Secondary: string,
+	Utility: string,
+	Special: string,
+	Skins: { [string]: string },
+}
+
+-- (wave H, Chat 35) One owned copy (an item instance) in InventoryView.Items.
+export type InventoryItemView = {
+	Id: string, -- instance id (stable within the profile)
+	ItemId: string, -- ItemCatalog.Items id
+	SkinId: string?, -- ItemCatalog.Skins id when this copy is a skin of ItemId
+	Serial: number, -- its number in the exists count of its key (skin id or item id); 0 = not numbered yet
+}
+
+-- (wave H, Chat 35) The owner's inventory, loadouts and shop numbers. Version bumps on shape changes.
+export type InventoryView = {
+	Version: number, -- 1
+	Coins: number, -- = ProfileView.Currency
+	NetWorth: number, -- sum of ItemCatalog.ValueOf(key) over Items (value = price until RAP exists)
+	SelectedLoadout: number, -- 1-4
+	Loadouts: { LoadoutSlots }, -- exactly 4
+	Items: { InventoryItemView }, -- catalog order (shop order, item before its skins)
+	Favorites: { string }, -- instance ids
+	Exists: { [string]: number }, -- latest known copies per ItemCatalog.CatalogKeys() key (premium skins included; cached server-side)
+}
+
+-- Sent to the owning client in PlayerDataSync. Never trusted when sent back.
+export type ProfileView = {
+	SchemaVersion: number,
+	Level: number,
+	Xp: number,
+	XpToNextLevel: number,
+	Currency: number,
+	-- (wave H) legacy view of the selected loadout (WeaponId = Primary) for code that predates slots
+	Loadout: Combat.Loadout,
+	OwnedWeapons: { Combat.WeaponId }, -- (wave H) owned weapon item ids (derived from Inventory.Items)
+	OwnedCosmetics: { string },
+	Settings: PlayerSettings,
+	Stats: ProfileStats,
+	RecentMatches: { MatchSummary }?, -- (Chat 27B) newest first, at most ProgressionConfig.RecentMatchesKept
+	Inventory: InventoryView?, -- (wave H, Chat 35) set from profile schema v4 on
+	-- (weapon showroom, 2026-10-08, schema v5) all-time splats per weapon item id (the showroom's KILLS chip)
+	WeaponKills: { [string]: number }?,
+}
+
+return {}

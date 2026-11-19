@@ -1,0 +1,123 @@
+--- original/MovementValidator.lua	2026-10-09 08:33:10
++++ new/MovementValidator.lua	2026-10-09 08:34:30
+@@ -50,6 +50,11 @@
+ 	exempt like a grace window (no Speed / Rise / Teleport / Flight reports, no pull-back, no ink-state
+ 	demotion, lenient grounded requests); the history follows the body. When the last reason ends,
+ 	the history resets at `position` with SecurityConfig HandBackGrace. IsExempt(id).
++	Launches (jump pads 2026-10-09): GrantLaunch(id, rise, speed, seconds, now) sanctions a launch the
++	service saw start on a jump pad (Shared/Movement/JumpPads). Until it lands back at the pad's height
++	(+ slack) the rise limit and the vertical teleport budget use the take-off speed `rise` when larger,
++	`speed` (the pad's horizontal push) is added to the speed envelope, and Flight is not judged. The other
++	checks still run. Reset ends it. IsLaunching(id, now).
+ 	Owner: Chat 03 (ink and wall-swim rules, latency fix: Chat 06).
+ ]]
+ 
+@@ -116,6 +121,9 @@
+ 	GroundedSince: number?, -- C: grounded (server sample) continuously since
+ 	ClientHold: boolean, -- (Chat 28) the spawn grace waits for the booting client (HoldForClient)
+ 	Exempt: { [string]: boolean }, -- (admin panel 2026-10-08) exemption reasons (SetExempt); empty = checked
++	LaunchUntil: number, -- (jump pads 2026-10-09) a sanctioned launch (GrantLaunch) is in the air until then
++	LaunchRise: number, -- ... its take-off speed (studs/s up)
++	LaunchSpeed: number, -- ... its horizontal push (studs/s), added to the speed envelope
+ }
+ 
+ local Id = CharacterState.Id
+@@ -209,6 +217,9 @@
+ 			GroundedSince = nil,
+ 			ClientHold = false,
+ 			Exempt = {},
++			LaunchUntil = -math.huge,
++			LaunchRise = 0,
++			LaunchSpeed = 0,
+ 		}
+ 		self._tracks[id] = track
+ 	end
+@@ -480,6 +491,7 @@
+ 	track.AirCarryUntil = -math.huge
+ 	track.GroundedSince = nil
+ 	track.Correction = nil -- a new life / a server teleport starts from a server-chosen position
++	track.LaunchUntil = -math.huge -- (jump pads) a new life / a server teleport is not in a launch
+ 	table.clear(track.RecentCaps)
+ 	track.LastFriendlyGround = -math.huge
+ 	track.LastFriendlyWall = -math.huge
+@@ -526,8 +538,41 @@
+ function MovementValidator.GrantGrace(self: Validator, id: CombatantId, seconds: number, now: number)
+ 	local track = self:_track(id, now)
+ 	track.GraceUntil = math.max(track.GraceUntil, now + seconds)
++end
++
++--[[
++	(Jump pads 2026-10-09) Sanctions a launch the service saw start on a jump pad: until `now + seconds`
++	the rise limit and the vertical teleport budget use `rise` (the take-off speed, studs/s) when larger,
++	`speed` (the pad's horizontal push) is added to the speed envelope, and the flight check is off (the
++	arc stays far above the ground for longer than HoverTime). A launch granted while another one is in
++	the air keeps the larger values. Invalid numbers are ignored.
++]]
++function MovementValidator.GrantLaunch(self: Validator, id: CombatantId, rise: number, speed: number, seconds: number, now: number)
++	if not (rise >= 0 and rise < math.huge and speed >= 0 and speed < math.huge and seconds > 0 and seconds < math.huge) then
++		return
++	end
++	local track = self:_track(id, now)
++	local active = now < track.LaunchUntil
++	track.LaunchRise = if active then math.max(track.LaunchRise, rise) else rise
++	track.LaunchSpeed = if active then math.max(track.LaunchSpeed, speed) else speed
++	track.LaunchUntil = math.max(track.LaunchUntil, now + seconds)
++	track.AirSince = nil
+ end
+ 
++-- (Jump pads 2026-10-09) Whether a sanctioned launch (GrantLaunch) is still in the air.
++function MovementValidator.IsLaunching(self: Validator, id: CombatantId, now: number): boolean
++	local track = self._tracks[id]
++	return track ~= nil and now < track.LaunchUntil
++end
++
++-- (Jump pads 2026-10-09) The upward speed the checks allow right now: MaxRiseSpeed, or a launch's take-off.
++local function riseCap(track: Track, now: number): number
++	if now < track.LaunchUntil then
++		return math.max(V.MaxRiseSpeed, track.LaunchRise)
++	end
++	return V.MaxRiseSpeed
++end
++
+ --[[
+ 	(Admin panel 2026-10-08, CONTRACT §6) Turns one exemption reason on or off. Returns true when the
+ 	exemption as a whole changed (the first reason began / the last one ended). Ending the last reason
+@@ -580,6 +625,10 @@
+ 	if CharacterState.GetInfo(track.State).Speed == "Air" and now <= track.AirCarryUntil then
+ 		allowed = math.max(allowed, track.AirCarry)
+ 	end
++	-- (Jump pads 2026-10-09) a launch's horizontal push comes on top of the run momentum.
++	if now < track.LaunchUntil then
++		allowed += track.LaunchSpeed
++	end
+ 	return allowed
+ end
+ 
+@@ -680,7 +729,7 @@
+ 	local elapsed = math.min(math.max(now - track.LastMoveTime, 0), V.MaxStall)
+ 	local speed = math.max(self:AllowedSpeed(id, now), FASTEST_LOCOMOTION)
+ 	local horizontalBudget = speed * V.SpeedTolerance * elapsed + V.TeleportSlack
+-	local upBudget = V.MaxRiseSpeed * V.SpeedTolerance * elapsed + V.TeleportSlack
++	local upBudget = riseCap(track, now) * V.SpeedTolerance * elapsed + V.TeleportSlack -- (jump pads) launches
+ 	local downBudget = MOVEMENT.TerminalVelocity * elapsed + V.TeleportSlack
+ 	local delta = to - from
+ 	local horizontal = Vector3.new(delta.X, 0, delta.Z).Magnitude
+@@ -830,7 +879,7 @@
+ 				track.SpeedStrikes = 0
+ 			end
+ 			local rise = delta.Y / span
+-			if rise > V.MaxRiseSpeed * V.SpeedTolerance + V.SpeedSlack and now >= track.NextSpeedReport then
++			if rise > riseCap(track, now) * V.SpeedTolerance + V.SpeedSlack and now >= track.NextSpeedReport then
+ 				self._report(id, "Movement.Speed", "Medium", string.format("rising %.1f studs/s", rise))
+ 				track.NextSpeedReport = now + V.SpeedWindow
+ 				distrust(track, now) -- M1
+@@ -844,7 +893,8 @@
+ 		-- M2 (Chat 24B): a root that has not moved at all is a frozen client (mobile backgrounding, a
+ 		-- stall), not a flying one: the hover clock restarts when it moves again.
+ 		track.AirSince = nil
+-	elseif not sample.Grounded and sample.Height > V.HoverMinHeight and profile ~= "WallSwim" then
++	elseif not sample.Grounded and sample.Height > V.HoverMinHeight and profile ~= "WallSwim" and now >= track.LaunchUntil then
++		-- (jump pads 2026-10-09: a sanctioned launch is not judged; its hover clock starts after it)
+ 		local since = track.AirSince
+ 		if since == nil then
+ 			track.AirSince = now

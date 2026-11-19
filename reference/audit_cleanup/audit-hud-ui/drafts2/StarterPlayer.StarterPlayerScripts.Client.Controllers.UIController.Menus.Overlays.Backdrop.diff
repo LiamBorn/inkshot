@@ -1,0 +1,17 @@
+--- live/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Overlays.Backdrop
++++ draft/StarterPlayer.StarterPlayerScripts.Client.Controllers.UIController.Menus.Overlays.Backdrop
+@@ -116,10 +116,12 @@
+ 	if blur ~= nil then
+ 		local target = if mode == "Menu" then BLUR_SIZE elseif mode == "Pause" then 6 else 0
+ 		blur.Enabled = true
+ 		local tween = TweenService:Create(blur, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = target })
+-		tween.Completed:Connect(function()
+-			if self._mode == nil and blur.Parent ~= nil then
++		tween.Completed:Connect(function(state: Enum.PlaybackState)
++			-- (2026-11-12, audit client_ui_hud#53) only a finished fade: one cancelled by the next Set (a close during the
++			-- open's fade) must not switch the blur off before the fade-out
++			if state == Enum.PlaybackState.Completed and self._mode == nil and blur.Parent ~= nil then
+ 				blur.Enabled = false
+ 			end
+ 		end)
+ 		tween:Play()

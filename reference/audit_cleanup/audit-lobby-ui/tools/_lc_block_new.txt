@@ -1,0 +1,61 @@
+	-- (2026-11-12, audit client_ui_lobby#12) one error opening the HUD or the room used to leave roomOpen set (the lobby
+	-- keys, PREVIEW and the bundle card blocked until rejoin): it is undone and the caller hears false
+	local opened, problem = pcall(function()
+		hud:Open({
+			Bundle = bundle,
+			Index = start,
+			View = Showroom.OpenView,
+			Kills = data.WeaponKills,
+			TryOut = tryHooks,
+		})
+		hud:SetDevice(device)
+		syncStore()
+		apply(true)
+		room:Open({
+			BundleId = if tryOut then nil else bundle.Id,
+			TryOut = tryOut,
+			TryOutHooks = tryHooks, -- (2026-11-04, Test Range R11) BUY in the range
+			Loadout = if tryOut then selectedLoadout() else nil, -- (Test Range) 1 / 2 / G / X
+			Items = bundle.Items,
+			Index = start,
+			InkColor = inkColor(),
+			ItemArea = function(): Showroom.Area?
+				return hudItemArea(hud)
+			end,
+			OnCovered = function()
+				-- dark: the card (and, the HUD being a menu screen, the lobby screen) leave; the HUD comes
+				closeCard(false, true)
+				UiScreens:SetDefaultSelection(Keys.UiScreens.GunPreviewScreen, nil)
+				UiScreens:Show(Keys.UiScreens.GunPreviewScreen, { Transition = "None", Sound = false })
+				-- no gamepad selection in the room: its own keys drive it (D-pad up is its View key, sunk by the room)
+				local selected = GuiService.SelectedObject
+				if selected ~= nil and not (giftPicker ~= nil and (giftPicker :: GiftPicker.Picker):IsOpen()) then
+					GuiService.SelectedObject = nil
+				end
+				-- the HUD's intro starts as the slit opens (stream D: covered at 0.12 s, the reveal from 0.33 s)
+				roomToken += 1
+				local token = roomToken
+				task.delay(HUD_INTRO_DELAY, function()
+					if roomOpen and roomToken == token then
+						hud:PlayIntro()
+					end
+				end)
+			end,
+			OnOpened = function()
+				if roomOpen and (mode == "Shoulder" or mode == "Front" or mode == "Item") then
+					room:SetView(mode)
+				end
+			end,
+		})
+	end)
+	if not opened then
+		log:Warn("opening the room failed: %s", tostring(problem))
+		roomOpen = false
+		roomBundle = nil
+		cardBundle = cardBefore
+		;(LobbyController :: any).RoomFromShop = nil
+		apply(true)
+		return false
+	end
+	return true
+end

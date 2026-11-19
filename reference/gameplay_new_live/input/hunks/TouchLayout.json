@@ -1,0 +1,38 @@
+[
+ {
+  "old_string": "\tINSPECT would cover the designer HUD's kill bar). findOverlaps checks it like SETTINGS (\"InspectButton x ...\").\n\tUnit-tested by Tests/CrossPlatform/TouchLayout.spec.\n",
+  "new_string": "\tINSPECT would cover the designer HUD's kill bar). findOverlaps checks it like SETTINGS (\"InspectButton x ...\").\n\t(2026-10-14, GameplayNew HUD; reference/gameplay_new_live/input) EMOTE and BOARD (TouchConfig.Emote / Board, when\n\tTouchConfig.HudExtras): below the HUD's live map card, EMOTE first; none without the card (the standalone MAP column\n\thas no room for them on a landscape phone under the Roblox top bar's inset, and it shows while the map is open,\n\twhen they hide like INSPECT). findOverlaps checks them like INSPECT. Chat 14's HUD\n\t(InkHud) is gone, so the right-hand zones mirror the designer HUD: KillFeed is its top-right feed (the live one and\n\tGameplayNew's, 82 px lower, 4 rows) and the special orb column is dropped (the designer HUD has none); MELEE and\n\tSLIDE sit where the old 3-line feed band was.\n\tUnit-tested by Tests/CrossPlatform/TouchLayout.spec.\n"
+ },
+ {
+  "old_string": "\tInspectButton: Rect,\n\tModeLabel: Rect?, -- (Chat 41) the designer HUD's mode label as passed in (layer pixels), nil = unknown\n",
+  "new_string": "\tInspectButton: Rect,\n\t-- (2026-10-14, GameplayNew) the in-round EMOTE and BOARD buttons (nil when TouchConfig.HudExtras is off)\n\tEmoteButton: Rect?,\n\tBoardButton: Rect?,\n\tModeLabel: Rect?, -- (Chat 41) the designer HUD's mode label as passed in (layer pixels), nil = unknown\n"
+ },
+ {
+  "old_string": "\t-- Orb 140 at y 24, READY! pill, points pill; column 190 wide, 26 from the right; follows TopInset.\n\tSpecialOrb = zone(Vector2.new(1, 0), Vector2.new(-216, 0), Vector2.new(1, 0), Vector2.new(-20, 300), true),\n\t-- Feed pills (<= 440 wide, 40 tall, gap 8) from y 300; three lines on touch (see the handoff).\n\tKillFeed = zone(Vector2.new(1, 0), Vector2.new(-466, 300), Vector2.new(1, 0), Vector2.new(-20, 436)),\n",
+  "new_string": "\t-- (2026-10-14, GameplayNew) Chat 14's special orb column (x -216..-20, y 0..300 + TopInset) is gone with its HUD: the\n\t-- designer HUD has no orb (its Special is the SPECIAL button). Its feed band (x -466..-20, y 300..436) neither: the\n\t-- designer HUD's kill feed is a scale-placed column at the top right (Screen.KillFeed, 1080p x 1508-1888: the live\n\t-- feed at y 96 and GameplayNew's 82 px lower, 4 rows to y 394), so the zone is that, in scale of the layer.\n\tKillFeed = zone(Vector2.new(0.78, 0.08), Vector2.zero, Vector2.new(0.99, 0.37), Vector2.zero),\n"
+ },
+ {
+  "old_string": "\t\"SpecialOrb\",\n",
+  "new_string": ""
+ },
+ {
+  "old_string": "\tlocal inspectSize = inspectSpec.Size * hudScale\n\t-- (Chat 41) below the designer HUD's mode label (+ LabelGap) when the label shares the MAP column (the\n",
+  "new_string": "\tlocal inspectSize = inspectSpec.Size * hudScale\n\t-- (2026-10-14, GameplayNew) EMOTE and BOARD\n\tlocal extras = TouchConfig.HudExtras == true\n\tlocal emoteGap = TouchConfig.Emote.Gap * hudScale\n\tlocal emoteSize = TouchConfig.Emote.Size * hudScale\n\tlocal boardGap = TouchConfig.Board.Gap * hudScale\n\tlocal boardSize = TouchConfig.Board.Size * hudScale\n\t-- (Chat 41) below the designer HUD's mode label (+ LabelGap) when the label shares the MAP column (the\n"
+ },
+ {
+  "old_string": "\tlocal inspectButton = rectFrom(inspectMin, Vector2.new(inspectSize, inspectSize))\n\tlocal stick = TouchConfig.Stick\n",
+  "new_string": "\tlocal inspectButton = rectFrom(inspectMin, Vector2.new(inspectSize, inspectSize))\n\t-- (2026-10-14, GameplayNew) EMOTE then BOARD below a live minimap, left-aligned with it (beside it, the SETTINGS /\n\t-- INSPECT column would reach the resting move stick on phones); none without one\n\tlocal emoteButton: Rect? = nil\n\tlocal boardButton: Rect? = nil\n\tif extras and minimap ~= nil then\n\t\tlocal emote = rectFrom(Vector2.new(minimap.Min.X, minimap.Max.Y + emoteGap), Vector2.new(emoteSize, emoteSize))\n\t\temoteButton = emote\n\t\tboardButton = rectFrom(Vector2.new(emote.Min.X, emote.Max.Y + boardGap), Vector2.new(boardSize, boardSize))\n\tend\n\tlocal stick = TouchConfig.Stick\n"
+ },
+ {
+  "old_string": "\t\tInspectButton = inspectButton, -- (2026-10-10, gun inspect)\n\t\tModeLabel = label,\n",
+  "new_string": "\t\tInspectButton = inspectButton, -- (2026-10-10, gun inspect)\n\t\tEmoteButton = emoteButton, -- (2026-10-14, GameplayNew)\n\t\tBoardButton = boardButton,\n\t\tModeLabel = label,\n"
+ },
+ {
+  "old_string": "\tend\n\t-- (Chat 41) the designer HUD's mode label (live rect, when known), with the same margin as the zones\n",
+  "new_string": "\tend\n\t-- (2026-10-14, GameplayNew) EMOTE and BOARD: INSPECT's checks, and never on SETTINGS, INSPECT or each other\n\tlocal extras: { { Name: string, Rect: Rect } } = {}\n\tlocal emoteRect, boardRect = layout.EmoteButton, layout.BoardButton\n\tif emoteRect ~= nil then\n\t\ttable.insert(extras, { Name = \"EmoteButton\", Rect = emoteRect })\n\tend\n\tif boardRect ~= nil then\n\t\ttable.insert(extras, { Name = \"BoardButton\", Rect = boardRect })\n\tend\n\tfor index, extra in extras do\n\t\tlocal name, rect = extra.Name, extra.Rect\n\t\tfor _, zoneName in zoneNames do\n\t\t\tif zoneName ~= \"Minimap\" and TouchMath.rectsOverlap(rect, zones[zoneName], gap) then\n\t\t\t\ttable.insert(problems, name .. \" x \" .. zoneName)\n\t\t\tend\n\t\tend\n\t\tif TouchMath.rectsOverlap(rect, settings, 0) then\n\t\t\ttable.insert(problems, name .. \" x SettingsButton\")\n\t\tend\n\t\tif TouchMath.rectsOverlap(rect, inspect, 0) then\n\t\t\ttable.insert(problems, name .. \" x InspectButton\")\n\t\tend\n\t\tfor other = index + 1, #extras do\n\t\t\tif TouchMath.rectsOverlap(rect, extras[other].Rect, 0) then\n\t\t\t\ttable.insert(problems, name .. \" x \" .. extras[other].Name)\n\t\t\tend\n\t\tend\n\t\tif layout.MapStandalone and TouchMath.rectsOverlap(rect, layout.MapButton, 0) then\n\t\t\ttable.insert(problems, name .. \" x MapButton\")\n\t\telseif not layout.MapStandalone and TouchMath.rectsOverlap(rect, layout.Map, 0) then\n\t\t\ttable.insert(problems, name .. \" x Map\")\n\t\tend\n\t\tfor _, circle in circles do\n\t\t\tif TouchMath.circleOverlapsRect(circle.Center, circle.Radius, rect, 0) then\n\t\t\t\ttable.insert(problems, circle.Name .. \" x \" .. name)\n\t\t\tend\n\t\tend\n\t\tif rect.Min.X < 0 or rect.Min.Y < 0 or rect.Max.X > layout.Size.X or rect.Max.Y > layout.Size.Y then\n\t\t\ttable.insert(problems, name .. \" x Screen\")\n\t\tend\n\tend\n\t-- (Chat 41) the designer HUD's mode label (live rect, when known), with the same margin as the zones\n"
+ },
+ {
+  "old_string": "\t\t\ttable.insert(problems, \"InspectButton x ModeLabel\")\n\t\tend\n\tend\n\treturn problems\n",
+  "new_string": "\t\t\ttable.insert(problems, \"InspectButton x ModeLabel\")\n\t\tend\n\t\tfor _, extra in extras do -- (2026-10-14, GameplayNew)\n\t\t\tif TouchMath.rectsOverlap(extra.Rect, label, gap) then\n\t\t\t\ttable.insert(problems, extra.Name .. \" x ModeLabel\")\n\t\t\tend\n\t\tend\n\tend\n\treturn problems\n"
+ }
+]

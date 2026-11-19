@@ -1,0 +1,475 @@
+--- before/FlagConfig.lua	2026-10-11 21:30:35
++++ after/FlagConfig.lua	2026-10-11 21:36:13
+@@ -3,6 +3,10 @@
+ 	FlagConfig — Capture the Flag objective tunables (FlagRules, ObjectiveService). Studs and
+ 	seconds; 1 m = 4 studs. INKWAVE has no flags: these are Chat 15's standard CTF values
+ 	(Documentation/handoffs/15-modes.md).
++	(2026-10-11, user request: "make it so that they are able to do this even if there flag is gone")
++	RequireOwnFlagHome = false: a carrier scores at its own stand whether its own flag is home or not
++	(FlagRules capture rule; the bots' UtilityAI.FlagObjective follows the same switch). true = the
++	classic rule (score only while the own flag is home), the rollback.
+ 	Owner: Chat 15.
+ ]]
+ 
+@@ -16,6 +20,7 @@
+ 	TouchHeight: number,
+ 	ReturnTime: number,
+ 	PickupCooldown: number,
++	RequireOwnFlagHome: boolean,
+ 	TickRate: number,
+ 	FallbackForward: number,
+ 	GroundProbeUp: number,
+@@ -41,6 +46,10 @@
+ 	ReturnTime = 15,
+ 	-- A carrier who lets go of the flag (squid form, a drop request) cannot retake it this long.
+ 	PickupCooldown = 1.5,
++	-- (2026-10-11, user request: "make it so that they are able to do this even if there flag is gone")
++	-- false: a carrier touching its own team's stand scores even while its own flag is carried or dropped
++	-- (that flag stays where it is). true: the classic rule, only while the own flag is home (rollback).
++	RequireOwnFlagHome = false,
+ 	-- Rule evaluations per second (touches, captures, returns).
+ 	TickRate = 20,
+ 	-- No FlagBase marker: the base stands this far in front of the team's spawn pad, outside the
+--- before/FlagRules.lua	2026-10-11 21:30:35
++++ after/FlagRules.lua	2026-10-11 21:36:13
+@@ -23,9 +23,15 @@
+ 	  * Return: a Dropped flag goes home when a living member of its own team touches it ("Touch",
+ 	    CombatantId = the returner; this wins over an enemy touching it on the same tick) or after
+ 	    ReturnTime seconds ("Timeout"). The owning team never carries its own flag.
+-	  * Capture: a carrier touching its OWN team's base while its own flag is Home scores
+-	    ("FlagCaptured", TeamId = the carrier's team); the captured flag goes home. With its own flag
+-	    away, the carrier has to wait (or its team has to return it) first.
++	  * Capture: a carrier touching its OWN team's base (its own flag's stand, HomePosition) scores
++	    ("FlagCaptured", TeamId = the carrier's team); the captured flag goes home.
++	    (2026-10-11, user request: "make it so that they are able to do this even if there flag is gone")
++	    It scores whether its own flag is home, carried by an enemy or dropped: that flag is left as it
++	    is (still carried / still on the ground with its return timer). Settings.RequireOwnFlagHome =
++	    true (FlagConfig.RequireOwnFlagHome, the rollback) brings back the classic rule: with its own
++	    flag away the carrier has to wait (or its team has to return it) first.
++	    A capture happens once: the captured flag is home again at once, so later ticks at the stand
++	    find no carrier. Nothing is evaluated outside the live phases (ObjectiveService ticks only then).
+ 	Event shape: Types/Match.ObjectiveEvent { ObjectiveId, Kind, CombatantId?, TeamId?, Position?,
+ 	Data = { FlagTeamId, FromBase? | Reason? | ReturnAt? } }.
+ 	Owner: Chat 15.
+@@ -67,6 +73,8 @@
+ 	TouchHeight: number,
+ 	ReturnTime: number,
+ 	PickupCooldown: number,
++	-- (2026-10-11) nil = FlagConfig.RequireOwnFlagHome; true = a capture needs the own flag home
++	RequireOwnFlagHome: boolean?,
+ }
+ 
+ type FlagData = Flag & {
+@@ -75,6 +83,7 @@
+ 
+ type RulesData = {
+ 	_settings: Settings,
++	_requireOwnFlagHome: boolean, -- (2026-10-11) the resolved capture rule switch
+ 	_flags: { [string]: FlagData },
+ 	_order: { string },
+ 	_cooldowns: { [number]: number },
+@@ -130,15 +139,24 @@
+ 			TouchHeight = FlagConfig.TouchHeight,
+ 			ReturnTime = FlagConfig.ReturnTime,
+ 			PickupCooldown = FlagConfig.PickupCooldown,
++			RequireOwnFlagHome = FlagConfig.RequireOwnFlagHome,
+ 		}
+ 	for _, field in { "TouchRadius", "TouchHeight", "ReturnTime", "PickupCooldown" } do
+ 		local value = (resolved :: any)[field]
+ 		if not isFinite(value) or value < 0 then
+ 			error("FlagRules.new: settings." .. field .. " must be a finite number >= 0", 2)
+ 		end
++	end
++	-- (2026-10-11) settings without the switch follow FlagConfig
++	local requireHome: any = resolved.RequireOwnFlagHome
++	if requireHome == nil then
++		requireHome = FlagConfig.RequireOwnFlagHome
++	elseif type(requireHome) ~= "boolean" then
++		error("FlagRules.new: settings.RequireOwnFlagHome must be a boolean or nil", 2)
+ 	end
+ 	local data: RulesData = {
+ 		_settings = table.clone(resolved),
++		_requireOwnFlagHome = requireHome == true,
+ 		_flags = {},
+ 		_order = {},
+ 		_cooldowns = {},
+@@ -223,6 +241,11 @@
+ 		end
+ 	end
+ 	return nil
++end
++
++-- (2026-10-11) Whether a capture needs the carrier's own flag at home (Settings / FlagConfig.RequireOwnFlagHome).
++function FlagRules.RequiresOwnFlagHome(self: FlagRules): boolean
++	return self._requireOwnFlagHome
+ end
+ 
+ -- Every flag back home, carriers and cooldowns forgotten (no events).
+@@ -452,7 +475,12 @@
+ 		end
+ 	end
+ 
+-	-- 3. Captures: a carrier at its own base while its own flag is home.
++	-- 3. Captures: a carrier at its own base (the own flag's stand, HomePosition).
++	-- (2026-10-11, user request: "make it so that they are able to do this even if there flag is gone") With
++	-- RequireOwnFlagHome off (the default) the own flag may be home, carried by an enemy or dropped, and is left
++	-- as it is; on (the classic rule, rollback) it must be home. The captured flag is home again at once, so
++	-- one arrival scores exactly once (this loop visits each flag once; later ticks find no carrier).
++	local requireHome = self._requireOwnFlagHome
+ 	for _, id in self._order do
+ 		local flag = self._flags[id]
+ 		local carrierId = flag.CarrierId
+@@ -462,7 +490,7 @@
+ 			if
+ 				carrier ~= nil
+ 				and own ~= nil
+-				and own.Status == "Home"
++				and (own.Status == "Home" or not requireHome)
+ 				and carrier.Position ~= nil
+ 				and self:_touches(carrier.Position :: Vector3, own.HomePosition)
+ 			then
+--- before/UtilityAI.lua	2026-10-11 21:30:35
++++ after/UtilityAI.lua	2026-10-11 21:36:13
+@@ -26,6 +26,7 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ 
+ local BotConfig = require(ReplicatedStorage.Shared.Config.BotConfig)
++local FlagConfig = require(ReplicatedStorage.Shared.Objectives.FlagConfig)
+ local BotMath = require(script.Parent.BotMath)
+ 
+ local MODES = BotConfig.Modes
+@@ -193,7 +194,9 @@
+ 	Utility: number,
+ 	Target: Vector3,
+ 	Carrying: boolean, -- carriers stay in kid form (Capture the Flag)
+-	-- (Chat 45) a carrier whose own flag is away: it cannot capture yet, so it keeps moving near home (BotBrain)
++	-- (Chat 45) a carrier whose own flag is away: it cannot capture yet, so it keeps moving near home (BotBrain).
++	-- (2026-10-11) only under the classic rule (FlagConfig.RequireOwnFlagHome = true); by default a carrier scores
++	-- with its own flag away, so it is never waiting and runs straight onto its stand.
+ 	Waiting: boolean?,
+ }
+ 
+@@ -202,9 +205,20 @@
+ 	attackers go for the enemy flag or escort the teammate carrying it (utilities: BotConfig.Objectives). nil
+ 	when nothing applies. (Chat 45) Attackers leave the hunt to the defenders and keep attacking, except while
+ 	their team also carries the enemy flag: then everyone hunts (the carrier waits at home for its own flag).
++	(2026-10-11, user request: "make it so that they are able to do this even if there flag is gone") That wait
++	and the standoff hunt belong to the classic rule only (`requireOwnFlagHome`, default
++	FlagConfig.RequireOwnFlagHome). Without it a carrier never waits (straight to its stand, it scores there) and
++	in a standoff the attackers escort their carrier while the defenders hunt the enemy one.
+ ]]
+-function UtilityAI.FlagObjective(objectives: { ObjectiveView }, selfId: number, teamId: number, attacker: boolean): ObjectivePlan?
++function UtilityAI.FlagObjective(
++	objectives: { ObjectiveView },
++	selfId: number,
++	teamId: number,
++	attacker: boolean,
++	requireOwnFlagHome: boolean?
++): ObjectivePlan?
+ 	local OBJ = BotConfig.Objectives
++	local requireHome = if requireOwnFlagHome == nil then FlagConfig.RequireOwnFlagHome else requireOwnFlagHome
+ 	local own: ObjectiveView? = nil
+ 	local enemy: ObjectiveView? = nil
+ 	for _, objective in objectives do
+@@ -226,14 +240,14 @@
+ 			Utility = OBJ.CarryUtility,
+ 			Target = own.HomePosition,
+ 			Carrying = true,
+-			Waiting = own.Status ~= "Home",
++			Waiting = requireHome and own.Status ~= "Home",
+ 		}
+ 	end
+ 	if own ~= nil and own.Status == "Dropped" then
+ 		return { Kind = "Return", Utility = OBJ.ReturnUtility, Target = own.Position, Carrying = false }
+ 	end
+ 	if own ~= nil and own.Status == "Carried" then
+-		local standoff = enemy ~= nil and enemy.Status == "Carried"
++		local standoff = requireHome and enemy ~= nil and enemy.Status == "Carried"
+ 		if not attacker or standoff or enemy == nil then
+ 			return { Kind = "Hunt", Utility = OBJ.HuntUtility, Target = own.Position, Carrying = false }
+ 		end
+--- before/BotBrain.lua	2026-10-11 21:30:35
++++ after/BotBrain.lua	2026-10-11 21:36:13
+@@ -755,6 +755,8 @@
+ 			-- (Chat 45, CTF tuning) A carrier home while its own flag is away cannot capture: instead of standing on
+ 			-- the base (measured: carriers still for up to 64 s, easy targets) it keeps moving between points around it
+ 			-- (it captures on the base as soon as its flag is back: the plan then stops waiting).
++			-- (2026-10-11) Only under the classic rule (FlagConfig.RequireOwnFlagHome = true): by default a carrier
++			-- scores with its own flag away, UtilityAI.FlagObjective never sets Waiting and it runs onto its stand.
+ 			brain.WaitShuffleAt = now + BotMath.Uniform(rng, OBJECTIVES.WaitShuffle)
+ 			local angle = rng:NextNumber() * math.pi * 2
+ 			local radius = BotMath.Uniform(rng, OBJECTIVES.WaitSpread)
+--- before/BotConfig.lua	2026-10-11 21:30:35
++++ after/BotConfig.lua	2026-10-11 21:36:13
+@@ -393,6 +393,10 @@
+ 		longer means running past enemies unarmed): attack / hunt / return outrank fights, escorts fight what they see,
+ 		a carrier never retreats (only a refill-free run home), 70 % attack, and attackers leave the own flag to the
+ 		defenders unless both flags are out (then everyone hunts: a carrier waiting at home needs its own flag back).
++		(2026-10-11, user request: "make it so that they are able to do this even if there flag is gone") A carrier now
++		scores with its own flag away (FlagConfig.RequireOwnFlagHome = false): it never waits, and with both flags out
++		the attackers escort their carrier while the defenders hunt. The wait / standoff hunt (Wait* below) return with
++		RequireOwnFlagHome = true.
+ 	]]
+ 	Objectives = {
+ 		CarryUtility = 1.05, -- carrying the enemy flag home (kid form; above Retreat 1.0: a hurt carrier runs home)
+@@ -405,7 +409,8 @@
+ 		RepathMove = 8, -- ... that moved this far
+ 		StaticRepathInterval = 3, -- (Chat 45) a resting target: re-planned this much later again (or when pathless)
+ 		-- (Chat 45) a carrier at home while its own flag is away moves between spots WaitSpread studs around the base,
+-		-- a new one every WaitShuffle seconds, while it is within WaitRadius of it
++		-- a new one every WaitShuffle seconds, while it is within WaitRadius of it ((2026-10-11) classic rule only:
++		-- FlagConfig.RequireOwnFlagHome = true)
+ 		WaitRadius = 24,
+ 		WaitSpread = { 6, 14 },
+ 		WaitShuffle = { 1.5, 3 },
+--- before/CaptureTheFlagMode.lua	2026-10-11 21:30:35
++++ after/CaptureTheFlagMode.lua	2026-10-11 21:36:13
+@@ -1,7 +1,9 @@
+ --!strict
+ --[[
+-	CaptureTheFlagMode — steal the enemy flag and bring it to your own base while your flag is home
+-	(Documentation/MODE_API.md §6).
++	CaptureTheFlagMode — steal the enemy flag and bring it to your own base (Documentation/MODE_API.md §6).
++	(2026-10-11, user request: "make it so that they are able to do this even if there flag is gone") The
++	capture counts even while your own flag is carried or dropped (FlagRules, FlagConfig.RequireOwnFlagHome =
++	false; true = the classic "your flag must be home" rule).
+ 
+ 	The flags themselves are ObjectiveService's (UsesObjectives = true: MatchService calls
+ 	ObjectiveService:Setup(map, "CaptureTheFlag") in Loading and Clear() at Resetting); the rules of
+@@ -13,7 +15,9 @@
+ 	  * 4v4, 5:00 (Playing 4:50 + FinalPhase 10 s), 3 captures win. MatchSettings.Duration /
+ 	    ScoreLimit override.
+ 	  * "FlagCaptured" scores 1 for the capturing team and the capturer. The first team to ScoreLimit
+-	    wins at once ("Capture limit").
++	    wins at once ("Capture limit"). (2026-10-11) A capturer's own flag may be away (FlagRules).
++	    Captures outside the live phases are never scored (ObjectiveService ticks the rules only while
++	    live; MatchMachine.HandleObjectiveEvent drops events outside them or with frozen scores).
+ 	  * At time, more captures wins ("Most captures"). A tie goes to sudden-death overtime: the next
+ 	    capture wins ("Sudden death"); if MatchConfig.Overtime.MaxDuration runs out still tied, the
+ 	    match is a draw ("Tie").
+@@ -191,7 +195,7 @@
+ local CaptureTheFlagMode: Match.ModeDefinition = {
+ 	Id = MODE_ID,
+ 	DisplayName = if catalogEntry then catalogEntry.DisplayName else "Capture the Flag",
+-	Description = if catalogEntry then catalogEntry.Description else "Steal the enemy flag and bring it home while yours is safe at base.",
++	Description = if catalogEntry then catalogEntry.Description else "Steal the enemy flag and bring it to your base to score.",
+ 	TeamType = "Teams",
+ 	TeamCount = #TEAM_IDS,
+ 	MinPlayers = 1, -- 4v4 target; 1 lets a lone tester (and bot fill) start a match
+--- before/ModeCatalog.lua	2026-10-11 21:30:35
++++ after/ModeCatalog.lua	2026-10-11 21:36:13
+@@ -60,7 +60,8 @@
+ 		Id = "CaptureTheFlag",
+ 		DisplayName = "Capture the Flag",
+ 		ShortName = "CTF",
+-		Description = "Steal the enemy flag and bring it home while yours is safe at base.",
++		-- (2026-10-11) a capture no longer needs the own flag at home (FlagConfig.RequireOwnFlagHome)
++		Description = "Steal the enemy flag and bring it to your base to score.",
+ 		TeamType = "Teams",
+ 		TeamCount = 2,
+ 		PlayersLabel = "4v4",
+--- before/FlagRules.spec.lua	2026-10-11 21:30:35
++++ after/FlagRules.spec.lua	2026-10-11 21:36:13
+@@ -1,9 +1,12 @@
+ --!strict
+ -- FlagRules (Shared/Objectives): the Capture the Flag state machine with hand-made participant
+ -- snapshots — pickup, carrier restrictions, drops, returns, captures and their events.
++-- (2026-10-11) Captures with the carrier's own flag away (RequireOwnFlagHome = false, the default) and the
++-- classic rule (true, the rollback) are both pinned with explicit settings, so the suite holds either way.
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+ 
++local FlagConfig = require(ReplicatedStorage.Shared.Objectives.FlagConfig)
+ local FlagRules = require(ReplicatedStorage.Shared.Objectives.FlagRules)
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+ 
+@@ -12,8 +15,10 @@
+ local HOME2 = Vector3.new(0, 0, 60) -- team 2's flag and base
+ local KINDS = FlagRules.Kinds
+ 
+-local function newRules(): FlagRules.FlagRules
+-	local rules = FlagRules.new(SETTINGS)
++local function newRules(requireOwnFlagHome: boolean?): FlagRules.FlagRules
++	local settings: any = table.clone(SETTINGS)
++	settings.RequireOwnFlagHome = requireOwnFlagHome
++	local rules = FlagRules.new(settings)
+ 	rules:AddFlag("Flag2", 2, HOME2)
+ 	rules:AddFlag("Flag1", 1, HOME1)
+ 	return rules
+@@ -253,8 +258,84 @@
+ 			t.expect(rules:GetCarried(7)).toBeNil()
+ 		end)
+ 
+-		t.it("waits while the carrier's own flag is away, and scores once it is returned", function()
+-			local rules = newRules()
++		t.it("(2026-10-11) follows FlagConfig.RequireOwnFlagHome unless the settings say otherwise", function()
++			t.expect(FlagConfig.RequireOwnFlagHome).toBe(false) -- the user's rule (true = rollback)
++			t.expect(newRules():RequiresOwnFlagHome()).toBe(FlagConfig.RequireOwnFlagHome)
++			t.expect(FlagRules.new():RequiresOwnFlagHome()).toBe(FlagConfig.RequireOwnFlagHome)
++			t.expect(newRules(true):RequiresOwnFlagHome()).toBe(true)
++			t.expect(newRules(false):RequiresOwnFlagHome()).toBe(false)
++			t.expect(function()
++				FlagRules.new({ TouchRadius = 5, TouchHeight = 8, ReturnTime = 15, PickupCooldown = 1, RequireOwnFlagHome = 1 :: any })
++			end).toThrow("RequireOwnFlagHome")
++		end)
++
++		t.it("(2026-10-11) scores while the own flag is carried by an enemy, who keeps carrying it", function()
++			local rules = newRules(false)
++			rules:Step(1, { kid(7, 1, HOME2), kid(8, 2, HOME1) })
++			t.expect(rules:GetCarried(7)).toBe("Flag2")
++			t.expect(rules:GetCarried(8)).toBe("Flag1")
++			local away = Vector3.new(0, 0, 10)
++			-- just outside the stand: nothing yet
++			t.expect(rules:Step(2, { kid(7, 1, HOME1 + Vector3.new(5.1, 0, 0)), kid(8, 2, away) })).toEqual({})
++			local events = rules:Step(3, { kid(7, 1, HOME1 + Vector3.new(0, 3, 0)), kid(8, 2, away) })
++			t.expect(events).toEqual({
++				{
++					ObjectiveId = "Flag2",
++					Kind = KINDS.Captured,
++					CombatantId = 7,
++					TeamId = 1,
++					Position = HOME1,
++					Data = { FlagTeamId = 2 },
++				},
++			})
++			-- the captured flag is home; the carrier's own flag stays with its enemy carrier
++			t.expect((rules:GetFlag("Flag2") :: FlagRules.Flag).Status).toBe("Home")
++			t.expect(rules:GetCarried(7)).toBeNil()
++			local own = rules:GetFlag("Flag1") :: FlagRules.Flag
++			t.expect(own.Status).toBe("Carried")
++			t.expect(own.CarrierId).toBe(8)
++			t.expect(own.Position).toBe(away)
++		end)
++
++		t.it("(2026-10-11) scores while the own flag lies dropped, which keeps its spot and return timer", function()
++			local rules = newRules(false)
++			rules:Step(1, { kid(7, 1, HOME2), kid(8, 2, HOME1) })
++			local spot = Vector3.new(0, 0, -20)
++			local dropped = rules:Step(2, { kid(7, 1, Vector3.new(0, 0, 20)), { Id = 8, TeamId = 2, Position = spot, Alive = false, CanCarry = false } })
++			t.expect(kinds(dropped)).toEqual({ KINDS.Dropped })
++			local events = rules:Step(3, { kid(7, 1, HOME1) })
++			t.expect(kinds(events)).toEqual({ KINDS.Captured })
++			t.expect(events[1].CombatantId).toBe(7)
++			local own = rules:GetFlag("Flag1") :: FlagRules.Flag
++			t.expect(own.Status).toBe("Dropped")
++			t.expect(own.Position).toBe(spot)
++			t.expect(own.ReturnAt).toBe(2 + SETTINGS.ReturnTime)
++			-- and it still goes home by itself on time
++			t.expect(kinds(rules:Step(2 + SETTINGS.ReturnTime, {}))).toEqual({ KINDS.Returned })
++		end)
++
++		t.it("(2026-10-11) one arrival scores exactly once; both carriers of a standoff score on the same tick", function()
++			local rules = newRules(false)
++			rules:Step(1, { kid(7, 1, HOME2), kid(8, 2, HOME1) })
++			local both = rules:Step(2, { kid(7, 1, HOME1), kid(8, 2, HOME2) })
++			t.expect(kinds(both)).toEqual({ KINDS.Captured, KINDS.Captured })
++			t.expect(both[1].ObjectiveId).toBe("Flag1")
++			t.expect(both[1].CombatantId).toBe(8)
++			t.expect(both[1].TeamId).toBe(2)
++			t.expect(both[2].ObjectiveId).toBe("Flag2")
++			t.expect(both[2].CombatantId).toBe(7)
++			t.expect(both[2].TeamId).toBe(1)
++			-- still standing on their stands: the same tick again and later ticks add nothing
++			t.expect(rules:Step(2, { kid(7, 1, HOME1), kid(8, 2, HOME2) })).toEqual({})
++			for step = 1, 5 do
++				t.expect(rules:Step(2 + step * 0.05, { kid(7, 1, HOME1), kid(8, 2, HOME2) })).toEqual({})
++			end
++			t.expect((rules:GetFlag("Flag1") :: FlagRules.Flag).Status).toBe("Home")
++			t.expect((rules:GetFlag("Flag2") :: FlagRules.Flag).Status).toBe("Home")
++		end)
++
++		t.it("classic rule (RequireOwnFlagHome = true): waits while the carrier's own flag is away, and scores once it is returned", function()
++			local rules = newRules(true)
+ 			-- Both flags stolen at once.
+ 			rules:Step(1, { kid(7, 1, HOME2), kid(8, 2, HOME1) })
+ 			t.expect(rules:GetCarried(7)).toBe("Flag2")
+--- before/UtilityAI.spec.lua	2026-10-11 21:30:35
++++ after/UtilityAI.spec.lua	2026-10-11 21:36:13
+@@ -6,6 +6,7 @@
+ local ServerScriptService = game:GetService("ServerScriptService")
+ 
+ local BotConfig = require(ReplicatedStorage.Shared.Config.BotConfig)
++local FlagConfig = require(ReplicatedStorage.Shared.Objectives.FlagConfig)
+ local SpecialConfig = require(ReplicatedStorage.Shared.Config.SpecialConfig)
+ local SubWeaponConfig = require(ReplicatedStorage.Shared.Config.SubWeaponConfig)
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+@@ -136,8 +137,20 @@
+ 			t.expect(carry.Carrying).toBe(true)
+ 			t.expect(carry.Target).toEqual(Vector3.new(0, 0, -70))
+ 			t.expect(carry.Waiting).toBe(false)
+-			-- (Chat 45) the own flag away: the carrier cannot capture yet and waits (moving) near home
+-			local waiting = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Carried", 7) }, 7, 1, false)
++			-- (2026-10-11) the own flag away (carried or dropped): the carrier still scores at its stand, so it
++			-- runs straight home (RequireOwnFlagHome = false)
++			local away = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Carried", 7) }, 7, 1, false, false)
++			t.expect(away.Kind).toBe("Carry")
++			t.expect(away.Target).toEqual(Vector3.new(0, 0, -70))
++			t.expect(away.Waiting).toBe(false)
++			local dropped = UtilityAI.FlagObjective({ flag(1, "Dropped"), flag(2, "Carried", 7) }, 7, 1, true, false)
++			t.expect(dropped.Kind).toBe("Carry")
++			t.expect(dropped.Waiting).toBe(false)
++			-- without the argument it follows FlagConfig.RequireOwnFlagHome (what BotBrain passes)
++			local default = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Carried", 7) }, 7, 1, false)
++			t.expect(default.Waiting).toBe(FlagConfig.RequireOwnFlagHome)
++			-- (Chat 45, classic rule RequireOwnFlagHome = true) the carrier cannot capture yet and waits (moving) near home
++			local waiting = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Carried", 7) }, 7, 1, false, true)
+ 			t.expect(waiting.Kind).toBe("Carry")
+ 			t.expect(waiting.Waiting).toBe(true)
+ 			local back = UtilityAI.FlagObjective({ flag(1, "Dropped"), flag(2, "Home") }, 7, 1, false)
+@@ -148,9 +161,14 @@
+ 			-- (Chat 45) attackers leave that hunt to the defenders and keep attacking ...
+ 			local pressing = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Home") }, 7, 1, true)
+ 			t.expect(pressing.Kind).toBe("Attack")
+-			-- ... except in a standoff (both flags out): the carrier waits at home for its own flag
+-			local standoff = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Carried", 8) }, 7, 1, true)
++			-- ... except in a standoff (both flags out) under the classic rule: the carrier waits at home for its own flag
++			local standoff = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Carried", 8) }, 7, 1, true, true)
+ 			t.expect(standoff.Kind).toBe("Hunt")
++			-- (2026-10-11) without the wait the attackers escort their carrier to the stand; the defenders still hunt
++			local escort = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Carried", 8) }, 7, 1, true, false)
++			t.expect(escort.Kind).toBe("Escort")
++			local defender = UtilityAI.FlagObjective({ flag(1, "Carried", 3), flag(2, "Carried", 8) }, 7, 1, false, false)
++			t.expect(defender.Kind).toBe("Hunt")
+ 		end)
+ 
+ 		t.it("sends attackers for the enemy flag or after its carrier; defenders keep painting", function()
+--- before/BotBrainTactics.spec.lua	2026-10-11 21:30:35
++++ after/BotBrainTactics.spec.lua	2026-10-11 21:36:13
+@@ -8,6 +8,7 @@
+ local ServerScriptService = game:GetService("ServerScriptService")
+ 
+ local BotConfig = require(ReplicatedStorage.Shared.Config.BotConfig)
++local FlagConfig = require(ReplicatedStorage.Shared.Objectives.FlagConfig)
+ local MapGeometry = require(ReplicatedStorage.Shared.Maps.MapGeometry)
+ local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+ 
+@@ -340,14 +341,27 @@
+ 		t.expect((NavGrid.Position(graph, last) - Vector3.new(0, 0, 48)).Magnitude < 6).toBe(true)
+ 	end)
+ 
+-	t.it("Capture the Flag: a carrier home while its own flag is away keeps moving around the base", function()
++	-- (2026-10-11) A carrier scores with its own flag away (FlagConfig.RequireOwnFlagHome = false, the default): it
++	-- runs straight onto its stand. Under the classic rule (true, the rollback) the Chat 45 wait around the base holds.
++	t.it("Capture the Flag: a carrier whose own flag is away runs onto its stand (classic rule: keeps moving around the base)", function()
++		local classic = FlagConfig.RequireOwnFlagHome
+ 		local brain = BotBrain.new(FRESH, 95, 0)
+-		local me = makeSelf({ Feet = Vector3.new(0, 0, -47) })
++		local me = makeSelf({ Feet = if classic then Vector3.new(0, 0, -47) else Vector3.new(0, 0, -10) })
+ 		local world = makeWorld("Flag")
+ 		world.Objectives = {
+ 			{ Id = "A", Kind = "Flag", TeamId = 1, Status = "Carried", Position = Vector3.new(0, 0, 40), HomePosition = Vector3.new(0, 0, -48), CarrierId = 9 },
+ 			{ Id = "B", Kind = "Flag", TeamId = 2, Status = "Carried", Position = me.Feet, HomePosition = Vector3.new(0, 0, 48), CarrierId = me.Id },
+ 		}
++		if not classic then
++			simulate(brain, me, world, 0, 4, function()
++				world.Objectives[2].Position = me.Feet
++			end)
++			t.expect(brain.Plan ~= nil and brain.Plan.Kind == "Carry").toBe(true)
++			t.expect(brain.Plan.Waiting).toBe(false)
++			t.expect(brain.Counters.CarrierShuffles or 0).toBe(0)
++			t.expect(Vector3.new(me.Feet.X, 0, me.Feet.Z + 48).Magnitude < 4).toBe(true) -- on the stand (touch radius 5)
++			return
++		end
+ 		local moving = 0
+ 		simulate(brain, me, world, 0, 8, function(intent: any)
+ 			world.Objectives[2].Position = me.Feet

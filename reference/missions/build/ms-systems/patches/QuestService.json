@@ -1,0 +1,14 @@
+[
+  {
+    "old": "\tAdditive: :Ensure(player) -> (ok, why?), :GetTracker() (specs), :DevCommand(options) (Studio DevBridge \"Quests\").\n",
+    "new": "\tAdditive: :Ensure(player) -> (ok, why?), :GetTracker() (specs), :DevCommand(options) (Studio DevBridge \"Quests\").\n\t(2026-11-04, Missions build, ms-systems) Events: Signal<(Player, { QuestEvent })> fires for every batch the tracker counts\n\t(QuestTracker deps.OnEvents: live events, damage flushes, the round end and the round's coins, after every check here):\n\tMissionsService counts the daily missions from the same events.\n"
+  },
+  {
+    "old": "\tCompleted = Signal.new() :: Signal.Signal<Player, number, Slot>,\n",
+    "new": "\tCompleted = Signal.new() :: Signal.Signal<Player, number, Slot>,\n\t-- (2026-11-04, Missions build) every batch of quest events the tracker counts: (player, { QuestEvent })\n\tEvents = Signal.new() :: Signal.Signal<Player, { QuestEvent }>,\n"
+  },
+  {
+    "old": "\t\tLog = log,\n\t})\n",
+    "new": "\t\t-- (2026-11-04, Missions build) the daily missions count the same events (MissionsService)\n\t\tOnEvents = function(player: any, events: { QuestEvent })\n\t\t\tQuestService.Events:Fire(player, events)\n\t\tend,\n\t\tLog = log,\n\t})\n"
+  }
+]

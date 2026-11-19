@@ -1,0 +1,122 @@
+[
+ {
+  "old_string": "-- server helper; v6 -> v7: titles build, helper A; v7 -> v8: skin crates build, helper A; v8 -> v9: weapons screen build,\n-- helper S). v1 -> v2 (Chat 27B): Data/RecentMatches.spec.\n\n",
+  "new_string": "-- server helper; v6 -> v7: titles build, helper A; v7 -> v8: skin crates build, helper A; v8 -> v9: weapons screen build,\n-- helper S; v9 -> v10: InkShot Inventory build, helper S, 2026-10-13: Consumables and Boosts, golden v10 profile, their\n-- repair and validation). v1 -> v2 (Chat 27B): Data/RecentMatches.spec.\n\n"
+ },
+ {
+  "old_string": "local ProfileV9 = require(script.Parent.Fixtures.ProfileV9)\nlocal Support = require(script.Parent.Support)\n",
+  "new_string": "local ProfileV9 = require(script.Parent.Fixtures.ProfileV9)\nlocal ProfileV10 = require(script.Parent.Fixtures.ProfileV10)\nlocal Support = require(script.Parent.Support)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(Migrations.getVersion({ SchemaVersion = 9 })).toBe(9)\n\t\t\tt.expect(Migrations.getVersion(\"x\")).toBeNil()\n",
+  "new_string": "\t\t\tt.expect(Migrations.getVersion({ SchemaVersion = 9 })).toBe(9)\n\t\t\tt.expect(Migrations.getVersion({ SchemaVersion = 10 })).toBe(10)\n\t\t\tt.expect(Migrations.getVersion(\"x\")).toBeNil()\n"
+ },
+ {
+  "old_string": "\n\t\tt.it(\"has a step for every version below the current one (v4: wave H; v5: weapon showroom store; v6: quests; v7: titles; v8: crates; v9: weapons screen)\", function()\n\t\t\tt.expect(Migrations.CurrentVersion).toBe(9)\n\t\t\tfor version = 0, Migrations.CurrentVersion - 1 do\n",
+  "new_string": "\n\t\tt.it(\"has a step for every version below the current one (v4: wave H; v5: weapon showroom store; v6: quests; v7: titles; v8: crates; v9: weapons screen; v10: the Inventory)\", function()\n\t\t\tt.expect(Migrations.CurrentVersion).toBe(10)\n\t\t\tfor version = 0, Migrations.CurrentVersion - 1 do\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(ok).toBe(true)\n\t\t\tt.expect(data.SchemaVersion).toBe(9)\n\t\t\tt.expect(data.WeaponKills).toEqual({}) -- (v5) counting starts at v5\n",
+  "new_string": "\t\t\tt.expect(ok).toBe(true)\n\t\t\tt.expect(data.SchemaVersion).toBe(10)\n\t\t\tt.expect(data.WeaponKills).toEqual({}) -- (v5) counting starts at v5\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(data.Seen).toEqual({}) -- (v9) no skin copies to mark seen\n\t\t\tt.expect(data.Settings.TouchSensitivity).toBe(1)\n",
+  "new_string": "\t\t\tt.expect(data.Seen).toEqual({}) -- (v9) no skin copies to mark seen\n\t\t\tt.expect(data.Consumables).toEqual({}) -- (v10) no consumables, no boost\n\t\t\tt.expect(data.Boosts).toEqual({})\n\t\t\tt.expect(data.Settings.TouchSensitivity).toBe(1)\n"
+ },
+ {
+  "old_string": "\t\t\t-- v3 -> v4 -> v5 (weapon showroom) -> v6 (weekly quests) -> v7 (titles) -> v8 (crates) -> v9 (weapons screen)\n\t\t\tt.expect(result.ToVersion).toBe(9)\n\t\t\tlocal data = result.Data\n\t\t\tt.expect(data.SchemaVersion).toBe(9)\n\t\t\tfor _, key in {\n",
+  "new_string": "\t\t\t-- v3 -> v4 -> v5 (weapon showroom) -> v6 (weekly quests) -> v7 (titles) -> v8 (crates) -> v9 (weapons screen)\n\t\t\t-- -> v10 (the Inventory)\n\t\t\tt.expect(result.ToVersion).toBe(10)\n\t\t\tlocal data = result.Data\n\t\t\tt.expect(data.SchemaVersion).toBe(10)\n\t\t\tfor _, key in {\n"
+ },
+ {
+  "old_string": "\t\t\t}).Data\n\t\t\tt.expect(data.SchemaVersion).toBe(9)\n\t\t\tt.expect(data.Currency).toBe(50)\n",
+  "new_string": "\t\t\t}).Data\n\t\t\tt.expect(data.SchemaVersion).toBe(10)\n\t\t\tt.expect(data.Currency).toBe(50)\n"
+ },
+ {
+  "old_string": "\t\t\t-- (weekly quests) v5 -> v6 only adds Quests; (titles) v6 -> v7 EquippedTitle; (crates) v7 -> v8; (weapons screen)\n\t\t\t-- v8 -> v9 Passives and Seen (the Koi skins marked seen)\n\t\t\tt.expect(result.ToVersion).toBe(9)\n\t\t\tlocal expected = ProfileV5()\n\t\t\texpected.SchemaVersion = 9\n\t\t\texpected.Quests = emptyQuests()\n",
+  "new_string": "\t\t\t-- (weekly quests) v5 -> v6 only adds Quests; (titles) v6 -> v7 EquippedTitle; (crates) v7 -> v8; (weapons screen)\n\t\t\t-- v8 -> v9 Passives and Seen (the Koi skins marked seen); (Inventory) v9 -> v10 Consumables, Boosts\n\t\t\tt.expect(result.ToVersion).toBe(10)\n\t\t\tlocal expected = ProfileV5()\n\t\t\texpected.SchemaVersion = 10\n\t\t\texpected.Consumables = {}\n\t\t\texpected.Boosts = {}\n\t\t\texpected.Quests = emptyQuests()\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(result.FromVersion).toBe(6)\n\t\t\t-- (titles) v6 -> v7 only adds EquippedTitle; (crates) v7 -> v8 Crates, CrateLog; (weapons screen) v8 -> v9 Passives, Seen\n\t\t\tt.expect(result.ToVersion).toBe(9)\n\t\t\tlocal expected = ProfileV6()\n\t\t\texpected.SchemaVersion = 9\n\t\t\texpected.EquippedTitle = \"\"\n",
+  "new_string": "\t\t\tt.expect(result.FromVersion).toBe(6)\n\t\t\t-- (titles) v6 -> v7 only adds EquippedTitle; (crates) v7 -> v8 Crates, CrateLog; (weapons screen) v8 -> v9 Passives, Seen;\n\t\t\t-- (Inventory) v9 -> v10 Consumables, Boosts\n\t\t\tt.expect(result.ToVersion).toBe(10)\n\t\t\tlocal expected = ProfileV6()\n\t\t\texpected.SchemaVersion = 10\n\t\t\texpected.Consumables = {}\n\t\t\texpected.Boosts = {}\n\t\t\texpected.EquippedTitle = \"\"\n"
+ },
+ {
+  "old_string": "\t\tt.it(\"repairs a broken Quests slot by slot (bad slots dropped) and never wipes the profile\", function()\n\t\t\tlocal broken = ProfileV9() -- (weapons screen) the current golden profile, so only Quests needs repairs\n\t\t\tlocal slots = broken.Quests.Slots\n",
+  "new_string": "\t\tt.it(\"repairs a broken Quests slot by slot (bad slots dropped) and never wipes the profile\", function()\n\t\t\tlocal broken = ProfileV10() -- (Inventory) the current golden profile, so only Quests needs repairs\n\t\t\tlocal slots = broken.Quests.Slots\n"
+ },
+ {
+  "old_string": "\t\t\t-- the rest of the profile is untouched\n\t\t\tt.expect(data.Currency).toBe(ProfileV9().Currency)\n\t\t\tt.expect(data.Inventory).toEqual(ProfileV9().Inventory)\n\t\t\tt.expect(data.EquippedTitle).toBe(ProfileV9().EquippedTitle)\n\t\t\tt.expect(data.Crates).toEqual(ProfileV9().Crates)\n\t\t\tt.expect(data.Passives).toEqual(ProfileV9().Passives)\n\t\t\tt.expect(table.find(repairs, \"Currency\")).toBeNil()\n",
+  "new_string": "\t\t\t-- the rest of the profile is untouched\n\t\t\tt.expect(data.Currency).toBe(ProfileV10().Currency)\n\t\t\tt.expect(data.Inventory).toEqual(ProfileV10().Inventory)\n\t\t\tt.expect(data.EquippedTitle).toBe(ProfileV10().EquippedTitle)\n\t\t\tt.expect(data.Crates).toEqual(ProfileV10().Crates)\n\t\t\tt.expect(data.Passives).toEqual(ProfileV10().Passives)\n\t\t\tt.expect(data.Consumables).toEqual(ProfileV10().Consumables)\n\t\t\tt.expect(table.find(repairs, \"Currency\")).toBeNil()\n"
+ },
+ {
+  "old_string": "\t\t\t-- not a table at all: an empty Quests (QuestService draws again), nothing else lost\n\t\t\tlocal garbage = ProfileV9()\n\t\t\tgarbage.Quests = \"garbage\" :: any\n",
+  "new_string": "\t\t\t-- not a table at all: an empty Quests (QuestService draws again), nothing else lost\n\t\t\tlocal garbage = ProfileV10()\n\t\t\tgarbage.Quests = \"garbage\" :: any\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(garbageRepairs).toEqual({ \"Quests\" })\n\t\t\tt.expect(fixed.Currency).toBe(ProfileV9().Currency)\n\t\tend)\n",
+  "new_string": "\t\t\tt.expect(garbageRepairs).toEqual({ \"Quests\" })\n\t\t\tt.expect(fixed.Currency).toBe(ProfileV10().Currency)\n\t\tend)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(result.FromVersion).toBe(7)\n\t\t\tt.expect(result.ToVersion).toBe(9) -- (crates) v7 -> v8 only adds Crates and CrateLog; (weapons screen) v8 -> v9\n\t\t\tlocal expected = ProfileV7()\n\t\t\texpected.SchemaVersion = 9\n\t\t\texpected.Crates = {}\n",
+  "new_string": "\t\t\tt.expect(result.FromVersion).toBe(7)\n\t\t\tt.expect(result.ToVersion).toBe(10) -- (crates) v7 -> v8 only adds Crates and CrateLog; (weapons screen) v8 -> v9; (Inventory) v9 -> v10\n\t\t\tlocal expected = ProfileV7()\n\t\t\texpected.SchemaVersion = 10\n\t\t\texpected.Consumables = {}\n\t\t\texpected.Boosts = {}\n\t\t\texpected.Crates = {}\n"
+ },
+ {
+  "old_string": "\t\t\tlocal function worn(value: any, extraOwned: { string }?): (string, { string })\n\t\t\t\tlocal profile = ProfileV9() -- (weapons screen) the current golden profile\n\t\t\t\tfor _, id in extraOwned or {} do\n",
+  "new_string": "\t\t\tlocal function worn(value: any, extraOwned: { string }?): (string, { string })\n\t\t\t\tlocal profile = ProfileV10() -- (Inventory) the current golden profile\n\t\t\t\tfor _, id in extraOwned or {} do\n"
+ },
+ {
+  "old_string": "\t\t\t-- an unowned worn title never takes anything else with it\n\t\t\tlocal profile = ProfileV9()\n\t\t\tprofile.EquippedTitle = \"ShadowAura\"\n\t\t\tlocal data = ProfileSchema.reconcile(profile, NOW)\n\t\t\tt.expect(data.OwnedCosmetics).toEqual(ProfileV9().OwnedCosmetics)\n\t\t\tt.expect(data.Currency).toBe(ProfileV9().Currency)\n\t\tend)\n",
+  "new_string": "\t\t\t-- an unowned worn title never takes anything else with it\n\t\t\tlocal profile = ProfileV10()\n\t\t\tprofile.EquippedTitle = \"ShadowAura\"\n\t\t\tlocal data = ProfileSchema.reconcile(profile, NOW)\n\t\t\tt.expect(data.OwnedCosmetics).toEqual(ProfileV10().OwnedCosmetics)\n\t\t\tt.expect(data.Currency).toBe(ProfileV10().Currency)\n\t\tend)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(result.FromVersion).toBe(8)\n\t\t\tt.expect(result.ToVersion).toBe(9) -- (weapons screen) v8 -> v9 only adds Passives and Seen\n\t\t\tlocal expected = ProfileV8()\n\t\t\texpected.SchemaVersion = 9\n\t\t\texpected.Passives = {}\n",
+  "new_string": "\t\t\tt.expect(result.FromVersion).toBe(8)\n\t\t\tt.expect(result.ToVersion).toBe(10) -- (weapons screen) v8 -> v9 only adds Passives and Seen; (Inventory) v9 -> v10\n\t\t\tlocal expected = ProfileV8()\n\t\t\texpected.SchemaVersion = 10\n\t\t\texpected.Consumables = {}\n\t\t\texpected.Boosts = {}\n\t\t\texpected.Passives = {}\n"
+ },
+ {
+  "old_string": "\t\tt.it(\"reconcile drops unknown crates, zeroes bad counts, drops unreadable log entries and keeps the rest\", function()\n\t\t\tlocal broken = ProfileV9() -- (weapons screen) the current golden profile\n\t\t\tbroken.Crates = { StreetPaint = -4, NeonArcade = 0 / 0, CosmicVault = 2.9, MysteryBox = 5, [7] = 1 } :: any\n",
+  "new_string": "\t\tt.it(\"reconcile drops unknown crates, zeroes bad counts, drops unreadable log entries and keeps the rest\", function()\n\t\t\tlocal broken = ProfileV10() -- (Inventory) the current golden profile\n\t\t\tbroken.Crates = { StreetPaint = -4, NeonArcade = 0 / 0, CosmicVault = 2.9, MysteryBox = 5, [7] = 1 } :: any\n"
+ },
+ {
+  "old_string": "\t\t\t-- counts over the cap are clamped; a log over the cap keeps the newest entries (oldest first)\n\t\t\tlocal full = ProfileV9()\n\t\t\tfull.Crates = { StreetPaint = CrateConfig.MaxOwned + 50 }\n",
+  "new_string": "\t\t\t-- counts over the cap are clamped; a log over the cap keeps the newest entries (oldest first)\n\t\t\tlocal full = ProfileV10()\n\t\t\tfull.Crates = { StreetPaint = CrateConfig.MaxOwned + 50 }\n"
+ },
+ {
+  "old_string": "\t\t\t-- not tables at all: empty, nothing else lost\n\t\t\tlocal garbage = ProfileV9()\n\t\t\tgarbage.Crates = \"lots\" :: any\n",
+  "new_string": "\t\t\t-- not tables at all: empty, nothing else lost\n\t\t\tlocal garbage = ProfileV10()\n\t\t\tgarbage.Crates = \"lots\" :: any\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(result.FromVersion).toBe(9)\n\t\t\tt.expect(result.ToVersion).toBe(9)\n\t\t\tt.expect(result.Data).toEqual(ProfileV9())\n\t\t\tlocal loaded = ProfileSchema.load(golden, NOW)\n\t\t\tt.expect(loaded.Error).toBeNil()\n\t\t\tt.expect(loaded.Migrated).toBe(false)\n\t\t\tt.expect(loaded.Repairs).toEqual({})\n",
+  "new_string": "\t\t\tt.expect(result.FromVersion).toBe(9)\n\t\t\tt.expect(result.ToVersion).toBe(10) -- (Inventory) v9 -> v10 only adds Consumables and Boosts\n\t\t\tlocal expected = ProfileV9()\n\t\t\texpected.SchemaVersion = 10\n\t\t\texpected.Consumables = {}\n\t\t\texpected.Boosts = {}\n\t\t\tt.expect(result.Data).toEqual(expected)\n\t\t\tlocal loaded = ProfileSchema.load(golden, NOW)\n\t\t\tt.expect(loaded.Error).toBeNil()\n\t\t\tt.expect(loaded.Migrated).toBe(true)\n\t\t\tt.expect(loaded.Repairs).toEqual({})\n"
+ },
+ {
+  "old_string": "\t\tt.it(\"reconcile keeps only known weapons' own passives (no duplicates, at most Slots) and the newest unique Seen keys\", function()\n\t\t\tlocal broken = ProfileV9()\n\t\t\tbroken.Passives = {\n",
+  "new_string": "\t\tt.it(\"reconcile keeps only known weapons' own passives (no duplicates, at most Slots) and the newest unique Seen keys\", function()\n\t\t\tlocal broken = ProfileV10() -- (Inventory) the current golden profile\n\t\t\tbroken.Passives = {\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(repairs).toEqual({ \"Passives\", \"Seen\" })\n\t\t\tt.expect(data.Inventory).toEqual(ProfileV9().Inventory)\n\t\t\tt.expect((ProfileSchema.validate(data))).toBe(true)\n\t\t\t-- a locked passive is kept (unlocks are InventoryService's check; kills only grow)\n\t\t\tlocal locked = ProfileV9()\n\t\t\tlocked.Passives = { InkSniper = { \"BoltOil\" } }\n",
+  "new_string": "\t\t\tt.expect(repairs).toEqual({ \"Passives\", \"Seen\" })\n\t\t\tt.expect(data.Inventory).toEqual(ProfileV10().Inventory)\n\t\t\tt.expect((ProfileSchema.validate(data))).toBe(true)\n\t\t\t-- a locked passive is kept (unlocks are InventoryService's check; kills only grow)\n\t\t\tlocal locked = ProfileV10()\n\t\t\tlocked.Passives = { InkSniper = { \"BoltOil\" } }\n"
+ },
+ {
+  "old_string": "\t\t\t-- Seen over the cap keeps the newest keys, oldest first\n\t\t\tlocal full = ProfileV9()\n\t\t\tfull.Seen = {}\n",
+  "new_string": "\t\t\t-- Seen over the cap keeps the newest keys, oldest first\n\t\t\tlocal full = ProfileV10()\n\t\t\tfull.Seen = {}\n"
+ },
+ {
+  "old_string": "\t\t\t-- not tables at all: empty, nothing else lost\n\t\t\tlocal garbage = ProfileV9()\n\t\t\tgarbage.Passives = \"lots\" :: any\n",
+  "new_string": "\t\t\t-- not tables at all: empty, nothing else lost\n\t\t\tlocal garbage = ProfileV10()\n\t\t\tgarbage.Passives = \"lots\" :: any\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(garbageRepairs).toEqual({ \"Passives\", \"Seen\" })\n\t\t\tt.expect(fixed.Currency).toBe(ProfileV9().Currency)\n\t\t\tt.expect(fixed.WeaponKills).toEqual(ProfileV9().WeaponKills)\n\t\tend)\n",
+  "new_string": "\t\t\tt.expect(garbageRepairs).toEqual({ \"Passives\", \"Seen\" })\n\t\t\tt.expect(fixed.Currency).toBe(ProfileV10().Currency)\n\t\t\tt.expect(fixed.WeaponKills).toEqual(ProfileV10().WeaponKills)\n\t\tend)\n"
+ },
+ {
+  "old_string": "\n\tt.describe(\"other versions\", function()\n",
+  "new_string": "\n\tt.describe(\"v9 -> v10 (the Inventory)\", function()\n\t\tt.it(\"adds no consumables and no boosts and keeps everything else\", function()\n\t\t\tlocal data = step(9, ProfileV9())\n\t\t\tt.expect(data.SchemaVersion).toBe(10)\n\t\t\tt.expect(data.Consumables).toEqual({})\n\t\t\tt.expect(data.Boosts).toEqual({})\n\t\t\tfor key, value in ProfileV9() do\n\t\t\t\tif key ~= \"SchemaVersion\" then\n\t\t\t\t\tt.expect(data[key]).toEqual(value)\n\t\t\t\tend\n\t\t\tend\n\t\tend)\n\n\t\tt.it(\"only adds what is missing (additive like v7 -> v8): stored tables are kept, anything else becomes empty\", function()\n\t\t\tlocal v9 = ProfileV9()\n\t\t\tv9.Consumables = { XpBoost = 1 }\n\t\t\tv9.Boosts = { Xp = 5 }\n\t\t\tlocal data = step(9, v9)\n\t\t\tt.expect(data.Consumables).toEqual({ XpBoost = 1 })\n\t\t\tt.expect(data.Boosts).toEqual({ Xp = 5 })\n\t\t\tlocal odd = ProfileV9()\n\t\t\todd.Consumables = \"lots\" :: any\n\t\t\todd.Boosts = 7 :: any\n\t\t\tlocal fixed = step(9, odd)\n\t\t\tt.expect(fixed.Consumables).toEqual({})\n\t\t\tt.expect(fixed.Boosts).toEqual({})\n\t\tend)\n\n\t\tt.it(\"migrates a stored v9 profile on load into a valid v10 profile, without repairs\", function()\n\t\t\tlocal loaded = ProfileSchema.load(ProfileV9(), NOW)\n\t\t\tt.expect(loaded.Error).toBeNil()\n\t\t\tt.expect(loaded.Migrated).toBe(true)\n\t\t\tt.expect(loaded.FromVersion).toBe(9)\n\t\t\tt.expect(loaded.Repairs).toEqual({})\n\t\t\tlocal data = loaded.Data :: any\n\t\t\tlocal ok, why = ProfileSchema.validate(data)\n\t\t\tt.expect(why).toBeNil()\n\t\t\tt.expect(ok).toBe(true)\n\t\t\tt.expect(data.Consumables).toEqual({})\n\t\t\tt.expect(data.Boosts).toEqual({})\n\t\t\tt.expect(data.Passives).toEqual(ProfileV9().Passives)\n\t\t\tt.expect(data.Seen).toEqual(ProfileV9().Seen)\n\t\tend)\n\n\t\tt.it(\"loads the golden v10 profile untouched: three consumables held, a used-up reroll, a running and an ended boost\", function()\n\t\t\tlocal golden = ProfileV10()\n\t\t\tlocal result = Migrations.run(golden, { Now = NOW })\n\t\t\tt.expect(result.FromVersion).toBe(10)\n\t\t\tt.expect(result.ToVersion).toBe(10)\n\t\t\tt.expect(result.Data).toEqual(ProfileV10())\n\t\t\tlocal loaded = ProfileSchema.load(golden, NOW)\n\t\t\tt.expect(loaded.Error).toBeNil()\n\t\t\tt.expect(loaded.Migrated).toBe(false)\n\t\t\tt.expect(loaded.Repairs).toEqual({})\n\t\t\tlocal data = loaded.Data :: any\n\t\t\tt.expect(data.Consumables).toEqual({ XpBoost = 2, CoinBoost = 1, QuestReroll = 0 })\n\t\t\tt.expect(data.Boosts).toEqual({ Xp = 1791700000, Coins = 1791600000 })\n\t\t\tt.expect((ProfileSchema.validate(data))).toBe(true)\n\t\t\tlocal view = ProfileSchema.toView(data) :: any\n\t\t\tt.expect(view.Consumables).toEqual({ XpBoost = 2, CoinBoost = 1, QuestReroll = 0 })\n\t\t\tt.expect(view.Boosts).toEqual({ Xp = 1791700000, Coins = 1791600000 })\n\t\t\tview.Consumables.XpBoost = 50\n\t\t\tview.Boosts.Xp = 0\n\t\t\tt.expect(data.Consumables.XpBoost).toBe(2) -- copies\n\t\t\tt.expect(data.Boosts.Xp).toBe(1791700000)\n\t\t\tt.expect(golden).toEqual(ProfileV10()) -- never modified\n\t\tend)\n\n\t\tt.it(\"reconcile keeps known items and boost kinds with readable numbers, clamped, and nothing else\", function()\n\t\t\tlocal broken = ProfileV10()\n\t\t\tbroken.Consumables = { XpBoost = 3.9, CoinBoost = -2, QuestReroll = 1e9, Mystery = 4, [1] = 2 } :: any\n\t\t\tbroken.Boosts = { Xp = 1791700000.7, Coins = 0 / 0, Speed = 1 } :: any\n\t\t\tlocal data, repairs = ProfileSchema.reconcile(broken, NOW)\n\t\t\tt.expect(data.Consumables).toEqual({ XpBoost = 3, CoinBoost = 0, QuestReroll = ProfileSchema.MaxConsumablesOwned })\n\t\t\tt.expect(data.Boosts).toEqual({ Xp = 1791700000 })\n\t\t\tt.expect(repairs).toEqual({ \"Consumables\", \"Boosts\" })\n\t\t\tt.expect(data.Passives).toEqual(ProfileV10().Passives)\n\t\t\tt.expect((ProfileSchema.validate(data))).toBe(true)\n\t\t\tlocal garbage = ProfileV10()\n\t\t\tgarbage.Consumables = \"lots\" :: any\n\t\t\tgarbage.Boosts = 5 :: any\n\t\t\tlocal fixed, garbageRepairs = ProfileSchema.reconcile(garbage, NOW)\n\t\t\tt.expect(fixed.Consumables).toEqual({})\n\t\t\tt.expect(fixed.Boosts).toEqual({})\n\t\t\tt.expect(garbageRepairs).toEqual({ \"Consumables\", \"Boosts\" })\n\t\t\tt.expect(fixed.Currency).toBe(ProfileV10().Currency)\n\t\tend)\n\n\t\tt.it(\"validates Consumables and Boosts strictly\", function()\n\t\t\tlocal function accepts(change: (any) -> ()): boolean\n\t\t\t\tlocal profile: any = ProfileSchema.new(NOW)\n\t\t\t\tchange(profile)\n\t\t\t\treturn (ProfileSchema.validate(profile))\n\t\t\tend\n\t\t\tt.expect(accepts(function(_p) end)).toBe(true)\n\t\t\tt.expect(accepts(function(p)\n\t\t\t\tp.Consumables = ProfileV10().Consumables\n\t\t\t\tp.Boosts = ProfileV10().Boosts\n\t\t\tend)).toBe(true)\n\t\t\tt.expect(accepts(function(p)\n\t\t\t\tp.Consumables = { XpBoost = ProfileSchema.MaxConsumablesOwned, CoinBoost = 0 }\n\t\t\t\tp.Boosts = { Xp = 0, Coins = ProfileSchema.MaxBoostUntil }\n\t\t\tend)).toBe(true)\n\t\t\tlocal bad: { (any) -> () } = {\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Consumables = nil\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Consumables = { Mystery = 1 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Consumables = { 3 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Consumables = { XpBoost = -1 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Consumables = { XpBoost = ProfileSchema.MaxConsumablesOwned + 1 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Consumables = { XpBoost = 0.5 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Consumables = { XpBoost = \"2\" }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Boosts = nil\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Boosts = { Speed = 1 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Boosts = { 1791700000 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Boosts = { Xp = -1 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Boosts = { Xp = 1.5 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Boosts = { Xp = ProfileSchema.MaxBoostUntil + 1 }\n\t\t\t\tend,\n\t\t\t\tfunction(p)\n\t\t\t\t\tp.Boosts = { Coins = \"soon\" }\n\t\t\t\tend,\n\t\t\t}\n\t\t\tfor index, change in bad do\n\t\t\t\tif accepts(change) then\n\t\t\t\t\tt.fail(\"bad v10 case \" .. index .. \" was accepted\")\n\t\t\t\tend\n\t\t\tend\n\t\tend)\n\tend)\n\n\tt.describe(\"other versions\", function()\n"
+ },
+ {
+  "old_string": "\t\t\tlocal record = harness.Store:Peek(\"Player_2353\")\n\t\t\tt.expect(record.Profile.SchemaVersion).toBe(9)\n\t\t\tt.expect(record.Profile.WeaponKills).toEqual({})\n",
+  "new_string": "\t\t\tlocal record = harness.Store:Peek(\"Player_2353\")\n\t\t\tt.expect(record.Profile.SchemaVersion).toBe(10)\n\t\t\tt.expect(record.Profile.WeaponKills).toEqual({})\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(record.Profile.Seen).toEqual({})\n\t\t\tt.expect(record.Profile.OwnedWeapons).toBeNil()\n",
+  "new_string": "\t\t\tt.expect(record.Profile.Seen).toEqual({})\n\t\t\tt.expect(record.Profile.Consumables).toEqual({}) -- (v10) no consumables, no boost\n\t\t\tt.expect(record.Profile.Boosts).toEqual({})\n\t\t\tt.expect(record.Profile.OwnedWeapons).toBeNil()\n"
+ }
+]

@@ -1,0 +1,308 @@
+--- before/SplattedScreen.lua	2026-10-11 20:44:42
++++ after/SplattedScreen.lua	2026-10-11 21:05:57
+@@ -17,8 +17,8 @@
+ 	  without a model); the name and weapon come from the elimination; the splat and the badge take the
+ 	  killer's ink; the badge counts the respawn down with a bump each second.
+ 	* RESPAWN NOW (SplatBanner.RespawnPrompt; Chat 40): GREYED OUT with the countdown ("RESPAWN IN 4") until
+-	  PlayerConfig.Respawn.RespawnNow.MinDelay seconds after the splat (2.5 s: 2-3 s left of the 5 s timer),
+-	  then GREEN "RESPAWN NOW" with a pop and the ready cue; the bar fills toward the automatic respawn. A
++	  the countdown ends ((2026-10-11) the ready time; it was PlayerConfig.Respawn.RespawnNow.MinDelay = 2.5 s after
++	  the splat), then GREEN "RESPAWN NOW" with a pop and the ready cue; the bar fills toward the ready time. A
+ 	  click / tap (UiFx handle; an early click gets the error cue) or the Jump input (Space / gamepad A, the key
+ 	  cap; TryRespawnNow) calls host.RequestRespawnNow while host.CanRespawn allows it (MatchHud sends the
+ 	  RequestRespawnNow message — MatchService decides — and starts the respawn splatter). The screen frees the
+@@ -37,7 +37,7 @@
+ 	    painted with the killer's ink, their Shine children stay white); AvatarWell.AvatarClip.Photo shows the
+ 	    killer's avatar headshot (DeathInfo.KillerUserId; the Glyph person icon without one); Countdown.Well
+ 	    .Seconds counts the respawn down; RespawnLabel + the countdown are RESPAWN NOW: "Respawn" (dimmed) until
+-	    MinDelay, then green "Respawn Now" with a pop, the ready cue and the Jump key on a key cap (a copy of the
++	    the countdown ends, then green "Respawn Now" with a pop, the ready cue and the Jump key on a key cap (a copy of the
+ 	    hint's TabKey) at the countdown's corner; a click / tap on the countdown or the Jump input respawns;
+ 	    "Respawning..." once asked.
+ 	  * Screen.SuperJumpHint: Pill.Outline.HoldLabel ("Hold" / "Tap") and TabKey.Keycap.Key.
+@@ -64,6 +64,13 @@
+ the drop lets go and falls down the screen, the stem snaps back and a new drop swells at its tip, on the drip's own
+ rhythm (its tint and Shine pictures share it). The countdown stamps each second; RESPAWN NOW's ready pop is a punch
+ with a few green droplets. Reduced motion: fades, no droplets, the drips hang as drawn.
++(2026-10-11, user request: "it should auto respawn you when you didn't click respawn after the timer reached 0
++seconds ... after 5 seconds") The countdown counts to the READY time (DeathInfo.ReadyAt, the record's RespawnReadyAt;
++"GO" at 0) and RESPAWN NOW turns ready exactly then (the server allows it from then: MatchService RespawnNowRules).
++A player who doesn't press it is respawned automatically at RespawnAt, PlayerConfig.Respawn.RespawnNow.AutoGrace s
++later: meanwhile a small "Auto respawn in 5" line under "Respawn Now" counts that down (SplatCard.AutoRespawn, made
++by the binder in the label's font and outline; autoRespawnText). Chat 40's early window (MinDelay) is gone. Without
++a ReadyAt (an older server, a preview without one) the ready time is RespawnAt, as for bots: no grace, no button.
+ ]]
+ 
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+@@ -112,6 +119,11 @@
+ local BUMP_TIME = 0.32 -- INKWAVE BUMP (countdown number 1.5 -> 1)
+ local PRESS_TIME = 0.3
+ local PENDING_TIMEOUT = 2 -- an unanswered RESPAWN NOW re-arms after this long
++-- (2026-10-11, respawn grace) the "Auto respawn in n" line: under "Respawn Now" (card scale units, clear of the Super
++-- Jump hint), its outline, and its fade-in once the button turns ready
++local AUTO_LINE_Y, AUTO_LINE_W, AUTO_LINE_H = 1.05, 0.32, 0.1
++local AUTO_LINE_STROKE = 2.5
++local AUTO_LINE_IN = 0.3
+ -- Drips: length (design px) = speed * (t - start); speed scales with the authored drip length.
+ local DRIP_SPEED = 0.38 -- authored lengths per second
+ local DRIP_MIN_SPEED, DRIP_MAX_SPEED = 22, 90 -- design px per second
+@@ -174,7 +186,7 @@
+ local DRIP_REST = { 0.3, 1.1 }
+ local DROP_SPEED, DROP_GRAVITY = 0.05, 1.3 -- screen heights per s as it lets go / per s^2
+ 
+-export type RespawnNowRules = { Enabled: boolean, MinDelay: number, MinRemaining: number }
++export type RespawnNowRules = { Enabled: boolean, MinRemaining: number, AutoGrace: number? }
+ 
+ local RESPAWN_NOW: RespawnNowRules = PlayerConfig.Respawn.RespawnNow
+ 
+@@ -185,7 +197,8 @@
+ 	SpecialId: string?,
+ 	SourceKind: string?,
+ 	Color: Color3,
+-	RespawnAt: number?, -- server time
++	RespawnAt: number?, -- server time (the automatic respawn)
++	ReadyAt: number?, -- (2026-10-11) server time the countdown ends and RESPAWN NOW turns ready (nil: = RespawnAt)
+ 	DiedAt: number, -- server time
+ 	KillerUserId: number?, -- (2026-10-06) the killer's avatar (headshot on the Deathscreen layout's AvatarWell)
+ }
+@@ -261,6 +274,7 @@
+ 	Glyph: GuiObject?, -- the person icon shown without a headshot
+ 	RespawnLabel: GuiObject?, -- "Respawn" / "Respawn Now" / "Respawning..."
+ 	RespawnLabelScale: UIScale?,
++	AutoLabel: TextLabel?, -- (2026-10-11) "Auto respawn in n" under the label (Deathscreen layout)
+ 	-- (2026-10-08) the Deathscreen card's entrance: each part's role and authored place
+ 	Entrance: { EntrancePart },
+ 	SplatCentre: Vector2, -- the splat's authored centre (card scale units): the splat group turns and scales about it
+@@ -307,6 +321,7 @@
+ 	Hit: number?, -- (2026-10-09) the hit's opacity (0 = gone)
+ 	Falling: number?, -- (2026-10-09) border drops falling right now
+ 	Droplets: number?, -- (2026-10-09) droplets in the air or sitting
++	AutoText: string?, -- (2026-10-11) the "Auto respawn in n" line ("" while hidden; nil: no such line, Group 310)
+ }
+ 
+ export type DeathScreen = {
+@@ -348,6 +363,7 @@
+ 	_hintKey: string,
+ 	_respawnKey: string,
+ 	_promptShown: boolean,
++	_autoText: string, -- (2026-10-11) the "Auto respawn in n" line shown ("" = none)
+ }
+ 
+ local DeathScreenModule = {}
+@@ -627,19 +643,54 @@
+ 	return math.clamp(speed * (t - start) / length, 0, maxStretch)
+ end
+ 
+--- What RESPAWN NOW shows for `info` at server time `serverNow` (the server decides on its own).
++-- (2026-10-11, respawn grace) Server time the countdown ends and RESPAWN NOW turns ready: DeathInfo.ReadyAt (the
++-- record's RespawnReadyAt), else RespawnAt (no grace: an older server, a preview without one); nil without a pending
++-- respawn.
++function DeathScreenModule.readyTime(info: DeathInfo?): number?
++	if info == nil or info.RespawnAt == nil then
++		return nil
++	end
++	local respawnAt = info.RespawnAt :: number
++	local readyAt = info.ReadyAt
++	if readyAt == nil or readyAt ~= readyAt or readyAt > respawnAt then
++		return respawnAt
++	end
++	return readyAt
++end
++
++-- What RESPAWN NOW shows for `info` at server time `serverNow` (the server decides on its own). (2026-10-11) Waiting
++-- while the countdown runs, Ready from its end (the ready time) until the automatic respawn's last MinRemaining s.
+ function DeathScreenModule.respawnNowState(info: DeathInfo?, serverNow: number, rules: RespawnNowRules?): RespawnNowState
+ 	local config = rules or RESPAWN_NOW
+-	if info == nil or not config.Enabled or info.RespawnAt == nil then
++	local readyAt = DeathScreenModule.readyTime(info)
++	if info == nil or not config.Enabled or readyAt == nil then
+ 		return "Hidden"
+ 	end
+ 	if (info.RespawnAt :: number) - serverNow <= config.MinRemaining then
+ 		return "Hidden" -- the automatic respawn is about to happen anyway
+ 	end
+-	if serverNow - info.DiedAt < config.MinDelay then
++	if serverNow < readyAt then
+ 		return "Waiting"
+ 	end
+ 	return "Ready"
++end
++
++--[[
++	(2026-10-11, respawn grace) The line under "Respawn Now" while the player may respawn: "Auto respawn in 5" counting
++	down to the automatic respawn (RespawnAt). "" before the countdown ends, without a grace (bots, RESPAWN NOW off),
++	once the respawn is asked for or under way (`pending`), and whenever the button isn't usable.
++]]
++function DeathScreenModule.autoRespawnText(info: DeathInfo?, serverNow: number, state: RespawnNowState, pending: boolean): string
++	local readyAt = DeathScreenModule.readyTime(info)
++	if info == nil or readyAt == nil or pending or state ~= "Ready" or serverNow < readyAt then
++		return ""
++	end
++	local respawnAt = info.RespawnAt :: number
++	local left = respawnAt - serverNow
++	if respawnAt - readyAt < 0.5 or left <= 0 then
++		return ""
++	end
++	return string.format("Auto respawn in %d", math.max(1, math.ceil(left)))
+ end
+ 
+ -- (Chat 40) The button's words: the automatic respawn's countdown while greyed out ("RESPAWN IN 3").
+@@ -1238,6 +1289,37 @@
+ 		end
+ 	end
+ 
++	-- (2026-10-11, respawn grace) Deathscreen: the "Auto respawn in n" line under "Respawn Now", in the label's font
++	-- with a black outline, smaller and white; made after the entrance list, so stepPrompt alone shows and fades it
++	local autoLabel: TextLabel? = nil
++	if deathscreen and banner ~= nil and respawnLabel ~= nil and respawnLabel:IsA("TextLabel") then
++		local old = banner:FindFirstChild("AutoRespawn")
++		if old ~= nil then
++			old:Destroy() -- (a screen built twice keeps one line)
++		end
++		local made = Instance.new("TextLabel")
++		made.Name = "AutoRespawn"
++		made.Archivable = false
++		made.BackgroundTransparency = 1
++		made.BorderSizePixel = 0
++		made.AnchorPoint = Vector2.new(0.5, 0.5)
++		made.Position = UDim2.fromScale(respawnLabel.Position.X.Scale, AUTO_LINE_Y)
++		made.Size = UDim2.fromScale(AUTO_LINE_W, AUTO_LINE_H)
++		made.FontFace = respawnLabel.FontFace
++		made.TextScaled = true
++		made.TextColor3 = WHITE
++		made.Text = ""
++		made.ZIndex = respawnLabel.ZIndex
++		made.Visible = false
++		local outline = Instance.new("UIStroke")
++		outline.Color = Color3.new(0, 0, 0)
++		outline.Thickness = AUTO_LINE_STROKE
++		outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
++		outline.Parent = made
++		made.Parent = banner
++		autoLabel = made
++	end
++
+ 	-- (2026-10-09) the Splat motion's runtime parts: the hit over everything, the droplets between the border and
+ 	-- the card (where the flood panels sit)
+ 	local motionStyle = if gui:GetAttribute("MotionStyle") == "Goo" then "Goo" else "Splat"
+@@ -1304,6 +1386,7 @@
+ 		Glyph = guiChild(avatarClip, "Glyph"),
+ 		RespawnLabel = respawnLabel,
+ 		RespawnLabelScale = if respawnLabel ~= nil then uiScale(respawnLabel, "PromptScale") else nil,
++		AutoLabel = autoLabel,
+ 		Entrance = entrance,
+ 		SplatCentre = splatCentre,
+ 		CardAspect = cardAspect,
+@@ -1317,7 +1400,7 @@
+ 	for _, part in bannerParts do
+ 		Fade.capture(part)
+ 	end
+-	for _, part in { bar, button, hint, respawnLabel } :: { GuiObject? } do
++	for _, part in { bar, button, hint, respawnLabel, autoLabel } :: { GuiObject? } do
+ 		if part ~= nil then
+ 			Fade.capture(part)
+ 		end
+@@ -1645,6 +1728,7 @@
+ 		_hintKey = Catalog.key("KeyboardMouse", "Map"),
+ 		_respawnKey = Catalog.key("KeyboardMouse", "Jump"),
+ 		_promptShown = false,
++		_autoText = "",
+ 	}
+ 	ensureView(self)
+ 	return self
+@@ -1664,9 +1748,13 @@
+ 	self._respawnState = "Hidden"
+ 	self._readyAt = nil
+ 	self._promptShown = false
++	self._autoText = ""
+ 	local view = ensureView(self)
+ 	if view ~= nil then
+ 		setFlood(view, OFF_SCREEN)
++		if view.AutoLabel ~= nil then
++			(view.AutoLabel :: TextLabel).Visible = false -- (2026-10-11) until this death's countdown ends
++		end
+ 		for _, drip in view.Drips do
+ 			placeDrip(drip, 0)
+ 		end
+@@ -1693,6 +1781,7 @@
+ 	self._respawnState = "Hidden"
+ 	self._readyAt = nil
+ 	self._promptShown = false
++	self._autoText = ""
+ 	setShown(self, false, instant)
+ 	local view = self._view
+ 	if view ~= nil then
+@@ -1785,6 +1874,7 @@
+ 			else (if view ~= nil and view.Hit ~= nil then 0 else nil),
+ 		Falling = if view ~= nil and view.Layout == "Deathscreen" then fallingCount(view) else nil,
+ 		Droplets = if view ~= nil and view.Spray ~= nil then (view.Spray :: InkSplat.Spray):Count() else nil,
++		AutoText = if view ~= nil and view.AutoLabel ~= nil then self._autoText else nil,
+ 	}
+ end
+ 
+@@ -1797,7 +1887,8 @@
+ 	t: number,
+ 	now: number,
+ 	remaining: number,
+-	progress: number
++	progress: number,
++	autoText: string -- (2026-10-11) the "Auto respawn in n" line ("" = hidden)
+ )
+ 	local prompt = view.Prompt
+ 	local shown = state ~= "Hidden"
+@@ -1843,6 +1934,23 @@
+ 		if view.RespawnLabelScale ~= nil then
+ 			view.RespawnLabelScale.Scale = pop
+ 		end
++		-- (2026-10-11, respawn grace) "Auto respawn in n" under the label while the button is ready: it fades in as the
++		-- button turns green and goes once the respawn is asked for or the timer's cover starts
++		local auto = view.AutoLabel
++		self._autoText = if auto ~= nil then autoText else ""
++		if auto ~= nil then
++			local showAuto = autoText ~= ""
++			if auto.Visible ~= showAuto then
++				auto.Visible = showAuto
++			end
++			if showAuto then
++				if auto.Text ~= autoText then
++					auto.Text = autoText
++				end
++				local appear = if readyAt ~= nil then Easing.progress(now, readyAt, AUTO_LINE_IN) else 1
++				fade(view, auto, 1 - (1 - cardAmount) * appear)
++			end
++		end
+ 		if view.Button ~= nil then
+ 			(view.Button :: GuiButton).Active = state == "Ready" and not respawning
+ 		end
+@@ -1985,9 +2093,10 @@
+ 		self._respawnState = state
+ 	end
+ 
+-	-- Countdown (same clock as the respawn timer).
++	-- Countdown (same clock as the respawn timer). (2026-10-11, respawn grace) It counts to the ready time: at 0 RESPAWN
++	-- NOW turns ready, and the automatic respawn (RespawnAt) comes AutoGrace s later for a player.
+ 	local total = PlayerConfig.Respawn.Time
+-	local target = info.RespawnAt
++	local target = DeathScreenModule.readyTime(info)
+ 	if target ~= nil then
+ 		total = math.max(0.5, target - info.DiedAt)
+ 	else
+@@ -2071,7 +2180,17 @@
+ 		end
+ 	end
+ 
+-	stepPrompt(self, view, state, respawning, t, now, remaining, 1 - remaining / total)
++	stepPrompt(
++		self,
++		view,
++		state,
++		respawning,
++		t,
++		now,
++		remaining,
++		1 - remaining / total,
++		DeathScreenModule.autoRespawnText(info, frame.ServerNow, state, respawning)
++	)
+ 
+ 	-- Super Jump hint (2026-10-08: on the Deathscreen it slides up after the card)
+ 	local hintIn = Easing.progress(t, HINT_IN, HINT_TIME)

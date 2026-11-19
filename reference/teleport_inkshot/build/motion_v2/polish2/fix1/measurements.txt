@@ -1,0 +1,70 @@
+motion v2 polish 2 fix round 1 (2026-10-17): Edit-mode numbers in Studio with the real modules (MapCursor, PlayerConfig
+SuperJump.Map, CameraConfig via FreshRequire; MapCamera from source: "live" = polish fix round 2 = polish2/fix1/before/,
+"work" = this round = the live module after the push). Harnesses: sim/measure3.lua (the spec's framing and turns-once loops),
+polish/fix2/sim/mid.lua (MapController's launch frame order), polish/fix2/sim/compare2.lua, sim/spec_harness.lua.
+The Python sims (sim/up.py on polish2/sim's framedBlend port) matched Studio to the digit for both modules.
+Outputs: xfer/framing.txt, xfer/turns.txt, xfer/launch.txt, xfer/compare.txt, xfer/spec_harness.txt; candidates in sim/candidates.txt.
+
+== The change (MapCamera only): a gameplay view looking up (weight smooth(UpFrom -15, UpTo +30, its pitch), unchanged) no
+longer blends to craneWeight's even tip over the whole crane. It blends to a TIP from its pitch to the stage pose's pitch by
+TipBy 0.45 of open factor (smoothstep; x swing / TipSpan 90 deg when the swing is bigger), and that blend hands back to the
+look-at pitch from TipBackFrom 0.7 to TipBackTo 1.2 x the tip's open factor. MapController, V1 and Lean are untouched.
+
+== Framing (the spec's loop: 16:9, Down +Z, 3 spots, cursors (0,0) and (1,0), the open, k >= 0.25; centre from k 0.4)
+whole box in view, the stage's way / sideways          live (polish 2)          work (this round)
+Tidewater  -12                                          73.0 / 67.1              72.3 / 66.2
+           -6.9 (CameraConfig Pitch.Respawn)            72.1 / 64.9              73.0 / 67.1
+            0                                           61.2 / 51.8              73.5 / 67.1
+           +10                                          29.3 / 28.9 (2 off)      73.5 / 66.7
+           +20                                          21.1 / 21.1 (150/66 off) 73.3 / 67.5
+           +30                                          20.7 / 19.3 (208/83 off) 73.0 / 67.5
+           +45                                          15.8 / 15.8 (235/94 off) 71.8 / 65.4
+           +66                                          15.8 / 15.8 (255/105)    64.9 / 61.0 (3 sideways frames off)
+TestArena  -12 / -6.9 / 0 / +10 / +20 / +30             73.2/66.7 69.8/63.2 57.5/50.9 28.9/28.1 21.1/21.1 19.3/18.4
+                                                 work:  73.9/66.7 73.0/66.7 72.1/66.7 71.8/65.4 71.1/64.9 70.9/64.5
+           +45 / +66                             work:  70.0/64.0, 64.9/59.6 (3 off)
+The look-at crane with no up handling at all: 72.3-74.0 / 66.2-67.1 (Tidewater), 69.5-73.9 / 64.0-66.7 (TestArena), -12..+45.
+Stage centre off screen from k 0.4, the stage's way + sideways, -12..+45: work 0 at every pitch on both stages.
+
+== Crane motion (the spec's turns-once loop: Tidewater, 16 facings x 3 spots x 3 cursors, open + hold + close, turn fed back)
+peak deg/s (deg per frame) / peak accel        live (polish 2)                 work
+ 30 fps  over pitch -60..+66 (17 pitches)       1052 (35.1) / 16.7k             1222 (40.7) / 19.2k
+ 60 fps                                         1060 (17.7) / 23.9k             1244 (20.7) / 24.2k
+144 fps                                         1084 (7.5)  / 25.2k             1256 (8.7)  / 25.4k
+work at 60 fps by pitch: -60 990 | -30 977 | -12 972 | -6.9 974 | 0 986 | +10 1023 | +20 1085 | +30 1144 | +45 1197 | +66 1244
+facing the stage's way at -12 (the spec's 800 bound): 514 / 564 / 571 (live 511 / 560 / 567)
+The peaks are in the close (k 0.31-0.36), facing 112.5 / 247.5: the heading's return (about 900 deg/s) plus the pitch's tip-up.
+Dense sweep (headings 0..180 x pitch -60, -12, 0, +10, +20, +30, +45, +66): worst neighbour jump 2.23 % of the peak, the
+step across e 0.85 within 2.1 % (x0.98-1.02; live the same).
+For scale, the look-at elevation with no up handling: +10 1166 / 32.1k, +20 1325 / 37.8k, +30 1543 / 45.4k, +66 2901 (48.4 deg
+a frame) / 107k at 60 fps.
+
+== Polish fix round 2 verified (blocking issue 4): launches at k 0.2..1 (closing 0.2/0.35/0.5/0.65/0.8/0.9/0.97, the top,
+opening 0.2/0.35/0.5/0.65/0.8/0.95), 24 facings x 12 landings x 2 cursors = 8064 launches per frame rate (live = work):
+                                30 fps        60 fps        144 fps
+worst frame                     54.4 deg      28.7 deg      12.1 deg      (1632 / 1722 / 1742 deg/s; round 1's seed: 180 deg)
+frames over 30 deg at 60 fps    -             0             -
+launches with a frame > 25 deg  -             25 (0.3 %)    -             (round 1: 322 of 2880)
+past the flight camera          1047 deg/s    1143          1166
+seeded: worst extra path        65.8 deg      61.6          61.5
+seeded: over direct + 60        3             1             1             (out-and-backs, landing straight behind; below)
+kept (the crane's own way)      576           696           718
+kept: over direct + 60          21            79            105           (worst extra 124 / 167 / 192; fix round 2's trade-off)
+- The worst frame (closing at k 0.50, facing 240, landing 60, seeded): 26.3 / 28.7 / 22.3 deg in the first three frames, of which
+  the flight camera itself turned 10.2 / 9.6 / 9.1 deg (3.5 x pi = 630 deg/s toward a landing straight behind).
+- The 4 seeded closes over +60 at 30 / 60 fps (facing 120 / landing 300 and facing 150 / landing 330): path 61.7-67.1 deg for a
+  direct turn of 0.1-6.7 deg, i.e. the view swings about 31-34 deg out and comes back; none goes the long way round.
+- The fine band (fix round 2's own measurements) and the spec's mid-crane test still pass.
+
+== V1 / Lean (compare2.lua, == on every number and CFrame component, MapController's look path per source, blend with the turn
+fed back): LookTuning=V1, LookStyle=Lean and both: 2,125,426 comparisons each, 0 differences. V2: 381,213 differences (the
+pitch handling, expected; compare2's gameplay views look 11.3 deg down, up weight 0.019).
+
+== The new spec tests standalone (sim/spec_harness.lua + sim/spec_tests.lua):
+work 2 / 2 pass (2.7 s); polish 2's crane (knob pins dropped) fails the framing at pitch 0, +10 and +20 (61 / 52 %, 29 %, centre off
+at k 0.44-0.48); the work module with the up handling switched off fails the turns-once test (1637 deg/s, 54.6 deg a frame at
+30 fps, 37.7k deg/s^2 at +66); V1 / Lean pass (the LookAt branch).
+
+== Specs (filtered, Edit mode, after the last edit)
+SuperJump/Map/MapDiorama 32 / 0 / 0 (10.1 s) | SuperJump/Map 85 / 0 / 0 | with LookTuning=V1 85 / 0 / 0 | with LookStyle=Lean
+85 / 0 / 0 | SuperJump 136 / 0 / 2 skipped | InputCamera 195 / 0 / 0 | CrossPlatform 92 / 0 / 1 skipped | Weapons/InspectGate 23 / 0 / 0

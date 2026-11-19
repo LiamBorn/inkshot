@@ -1,0 +1,343 @@
+{
+  "_meta": {
+    "what": "Layout of the Figma HUD mock behind the weapon-inspect preview overlays (hud_plate / hud_crosshair / hud_keyhints / pill_*.png in this folder).",
+    "figmaFileKey": "6bTQxv11dp3IMSu63qjgwm",
+    "page": "InkShot",
+    "frame": { "name": "GameplayShowcase", "id": "1785:38", "type": "GROUP", "absX": 133, "absY": 15904, "w": 1920, "h": 1080 },
+    "readOn": "2026-11-10",
+    "coordinates": "All x / y / w / h are px in frame coordinates: the node's absoluteTransform translation minus the GameplayShowcase translation, so the frame's top-left is 0,0. For a rotated node x / y / w / h is its axis-aligned bounding box, and 'rotation' (degrees, Figma sign), 'origin' (the transform origin in frame px) and 'size' (unrotated w / h) are given next to it.",
+    "renderBounds": "renderBounds = what Figma actually paints (glyph ink, outside strokes, shadows), in frame px. A text's x / y / w / h is its text box, which is taller than the ink.",
+    "paints": "fillHex / fillOpacity = a single solid fill. 'fills' = other paints; gradient stops are [position 0-1, hex, alpha] and 'opacity' is the paint's own opacity. Effects: 'hex' + 'a' = colour and alpha.",
+    "verified": "Every id / rect / text / colour value below was re-read from the live file after writing and matched (99 of 99 nodes).",
+    "findings": [
+      "Key Hints 1785:452 is NOT inside GameplayShowcase 1785:38. It is a page-level group that floats on top of the frame (a get_screenshot of 1785:38 does not draw it). The frame's own 'Key Hints' 1785:74 (inside FinalGameplayHUD 1785:39) is an empty frame: no children, no fill.",
+      "Key Hints holds TWO pills, not four: 'S Settings' (layer name 'Quick Utility') and 'L Lobby' (layer name 'Quick Melee'). There is no 'TAB Leaderboard' pill and no 'G Grenade' pill, and the Settings key letter is S, not K. G is the key on the middle ability card.",
+      "The frame has NO health bar and NO top-10 roster row. Nothing in 1785:38 is named or shaped like either. Roster / health layers exist only in older frames of the page (for example Group 504 1181:12 PinkRoster / GreenRoster, GameplayHUDNew 965:1066 'HP bar').",
+      "There are two crosshair layers, both visible: NewCrossHair 1903:136 (ring, centre dot, 4 spread lines) and Crosshair 1903:129 (the ink arc gauge right of the ring). Both are in hud_crosshair.png; they do not overlap, so either can be cropped out with the rects below.",
+      "The three ability cards are groups named 'WeaponSlot1', each rotated 90 degrees. Keys X, G, Z; cooldown numbers 7, 10, 4.",
+      "No layer in the frame uses a blend mode other than normal / pass-through and none has a background blur, so the transparent exports composite over any background the same way Figma draws them over the mock screenshot.",
+      "get_screenshot does not upscale (maxDimension only caps the size), so the 2x pill pictures were exported from temporary frames holding clones rescaled 2x. The clone's text was flattened to outlines before the rescale so the glyphs sit exactly where the 1x design has them (a plain text rescale moved them about 0.5 px)."
+    ]
+  },
+
+  "exports": {
+    "folder": "reference/weapon_inspect/preview/art",
+    "format": "px = [width, height] of the PNG. covers = the frame rect the picture shows (frame px); a 2x picture has twice that many pixels. alphaBBox = [x0, y0, x1, y1] of the non-transparent pixels, x1 / y1 exclusive.",
+    "hud_plate.png": {
+      "px": [1920, 1080], "alpha": true, "scale": 1, "covers": { "x": 0, "y": 0, "w": 1920, "h": 1080 },
+      "alphaBBox": [22, 9, 1854, 1023],
+      "includes": ["1791:706", "1894:778", "1894:794", "1894:810", "1903:40", "1903:54", "1903:76", "1903:156", "1905:136", "1903:166", "1903:189", "1903:212"],
+      "check": "128,431 fully opaque px; 37 of them (0.03 %) differ from the full-frame Figma render by more than 12 / 255"
+    },
+    "hud_crosshair.png": {
+      "px": [1920, 1080], "alpha": true, "scale": 1, "covers": { "x": 0, "y": 0, "w": 1920, "h": 1080 },
+      "alphaBBox": [769, 469, 1151, 610],
+      "includes": ["1903:129", "1903:136"]
+    },
+    "hud_keyhints.png": {
+      "px": [1920, 1080], "alpha": true, "scale": 1, "covers": { "x": 0, "y": 0, "w": 1920, "h": 1080 },
+      "alphaBBox": [1593, 1024, 1851, 1055],
+      "includes": ["1785:452"]
+    },
+    "pill_settings.png": {
+      "px": [246, 82], "alpha": true, "scale": 2, "source": "1785:453", "key": "S", "label": "Settings",
+      "covers": { "x": 1592, "y": 1018, "w": 123, "h": 41 },
+      "note": "covers = the pill group's render bounds snapped outward to whole frame px. The pill group itself is at x 1595, so the picture starts 3 px left of it (the outline of the S sticks out 2 px)."
+    },
+    "pill_lobby.png": {
+      "px": [242, 82], "alpha": true, "scale": 2, "source": "1785:457", "key": "L", "label": "Lobby",
+      "covers": { "x": 1730, "y": 1018, "w": 121, "h": 41 },
+      "note": "The pill group itself is at x 1731, so the picture starts 1 px left of it."
+    },
+    "pill_blank.png": {
+      "px": [240, 52], "alpha": true, "scale": 2, "source": "1785:454",
+      "covers": { "x": 1595, "y": 1028, "w": 120, "h": 26 },
+      "note": "The dark 'Pill' rectangle alone, no text. Both pills use the same rectangle (120 x 26, same fill, stroke and radius)."
+    }
+  },
+
+  "children": [
+    { "name": "FinalGameplayHUD", "id": "1785:39", "type": "GROUP", "x": 0, "y": 0, "w": 1920, "h": 1080, "visible": true, "export": "excluded: holds the mock screenshot (Background 1785:40, a 1920 x 1080 rectangle with an image fill) and the empty Key Hints frame 1785:74" },
+    { "name": "Rarities", "id": "1791:706", "type": "GROUP", "x": 1292, "y": 983, "w": 172, "h": 29, "visible": true, "export": "hud_plate.png (weapon name)" },
+    { "name": "Announcement/notication", "id": "1874:392", "type": "GROUP", "x": 527, "y": 113, "w": 866.32, "h": 348.01, "rotation": 4.24, "origin": { "x": 527, "y": 175.6 }, "size": { "w": 847.5, "h": 286.19 }, "visible": true, "export": "excluded: announcement band (DOUBLE SPLAT)" },
+    { "name": "Group 548", "id": "1894:778", "type": "GROUP", "x": 1613, "y": 94, "w": 240.96, "h": 73.07, "visible": true, "export": "hud_plate.png (kill counter + streak)" },
+    { "name": "Map", "id": "1894:794", "type": "FRAME", "x": 22.08, "y": 20.16, "w": 224.64, "h": 224.64, "visible": true, "export": "hud_plate.png (minimap)" },
+    { "name": "Group 518", "id": "1894:810", "type": "GROUP", "x": 51, "y": 218, "w": 165, "h": 55, "visible": true, "export": "hud_plate.png (MAP label)" },
+    { "name": "Timer", "id": "1903:40", "type": "FRAME", "x": 825.68, "y": 10, "w": 268.8, "h": 124.8, "visible": true, "export": "hud_plate.png (timer)" },
+    { "name": "Group 492", "id": "1903:54", "type": "GROUP", "x": 611, "y": 16, "w": 214.69, "h": 148, "visible": true, "export": "hud_plate.png (team points, left, green)" },
+    { "name": "Group 493", "id": "1903:76", "type": "GROUP", "x": 1094, "y": 16, "w": 214.69, "h": 148, "visible": true, "export": "hud_plate.png (team points, right, pink)" },
+    { "name": "Kill Feed", "id": "1903:99", "type": "FRAME", "x": 51, "y": 860, "w": 301.44, "h": 151.68, "visible": true, "export": "excluded: kill feed lines" },
+    { "name": "Crosshair", "id": "1903:129", "type": "FRAME", "x": 897.84, "y": 488.84, "w": 130.56, "h": 103.68, "visible": true, "export": "hud_crosshair.png (ink arc gauge)" },
+    { "name": "NewCrossHair", "id": "1903:136", "type": "GROUP", "x": 774, "y": 475, "w": 371.68, "h": 129.68, "visible": true, "export": "hud_crosshair.png (ring, centre dot, 4 spread lines)" },
+    { "name": "XP Feed", "id": "1903:144", "type": "FRAME", "x": 831, "y": 814, "w": 257.28, "h": 70.08, "visible": true, "export": "excluded: XP feed lines" },
+    { "name": "Server Status", "id": "1903:156", "type": "GROUP", "x": 1435, "y": 46, "w": 418.74, "h": 26.04, "visible": true, "export": "hud_plate.png (server status row)" },
+    { "name": "Weapon Cards", "id": "1905:136", "type": "GROUP", "x": 1479, "y": 895, "w": 372, "h": 123, "visible": true, "export": "hud_plate.png (3 weapon cards + key badges)" },
+    { "name": "WeaponSlot1", "id": "1903:166", "type": "GROUP", "x": 778, "y": 906, "w": 110, "h": 110, "rotation": 90, "origin": { "x": 778, "y": 1016 }, "size": { "w": 110, "h": 110 }, "visible": true, "export": "hud_plate.png (ability card, key X)" },
+    { "name": "WeaponSlot1", "id": "1903:189", "type": "GROUP", "x": 905, "y": 906, "w": 110, "h": 110, "rotation": 90, "origin": { "x": 905, "y": 1016 }, "size": { "w": 110, "h": 110 }, "visible": true, "export": "hud_plate.png (ability card, key G)" },
+    { "name": "WeaponSlot1", "id": "1903:212", "type": "GROUP", "x": 1032, "y": 906, "w": 110, "h": 110, "rotation": 90, "origin": { "x": 1032, "y": 1016 }, "size": { "w": 110, "h": 110 }, "visible": true, "export": "hud_plate.png (ability card, key Z)" }
+  ],
+
+  "keyHints": {
+    "name": "Key Hints", "id": "1785:452", "type": "GROUP", "x": 1595, "y": 1018, "w": 256, "h": 41, "visible": true,
+    "parent": "PAGE (a sibling of 1785:38 that sits on top of it, not a child of it)",
+    "renderBounds": { "x": 1592.97, "y": 1018, "w": 258.03, "h": 41 },
+    "export": "hud_keyhints.png",
+    "gaps": [16],
+    "pitch": 136,
+    "pillRule": "Every pill is a 120 x 26 rectangle. The key letter's text box starts at the pill's left edge and 10 px above its top (box height 41). The label's text box starts 5 px right of the key's text box and 5 px below the pill's top (box height 18). The pill width does not follow the label: both pills are 120 wide.",
+    "pills": [
+      {
+        "name": "Quick Utility", "id": "1785:453", "type": "GROUP", "x": 1595, "y": 1018, "w": 120, "h": 41, "visible": true,
+        "renderBounds": { "x": 1592.97, "y": 1018, "w": 122.03, "h": 41 },
+        "key": "S", "label": "Settings", "file": "pill_settings.png",
+        "background": {
+          "name": "Pill", "id": "1785:454", "type": "RECTANGLE", "x": 1595, "y": 1028, "w": 120, "h": 26, "visible": true,
+          "fillHex": "#050507", "fillOpacity": 1, "nodeOpacity": 1, "cornerRadius": 13,
+          "stroke": { "hex": "#2B2E35", "opacity": 1, "weight": 1, "align": "INSIDE" }
+        },
+        "texts": [
+          {
+            "name": "Key", "id": "1785:455", "type": "TEXT", "x": 1595, "y": 1018, "w": 19, "h": 41,
+            "characters": "S", "fontFamily": "Fredoka", "fontStyle": "Bold", "fontWeight": 700, "fontSize": 34.286,
+            "fillHex": "#FFFFFF", "fillOpacity": 1,
+            "letterSpacing": { "unit": "PERCENT", "value": 0 }, "lineHeight": "AUTO", "align": "LEFT/TOP", "autoResize": "WIDTH_AND_HEIGHT",
+            "stroke": { "hex": "#050507", "opacity": 1, "weight": 2.5, "align": "OUTSIDE" },
+            "renderBounds": { "x": 1592.97, "y": 1024.43, "w": 22.63, "h": 29.72 }
+          },
+          {
+            "name": "Label", "id": "1785:456", "type": "TEXT", "x": 1619, "y": 1033, "w": 55, "h": 18,
+            "characters": "Settings", "fontFamily": "Fredoka", "fontStyle": "Bold", "fontWeight": 700, "fontSize": 15,
+            "fillHex": "#FFFFFF", "fillOpacity": 1,
+            "letterSpacing": { "unit": "PIXELS", "value": 0 }, "lineHeight": "AUTO", "align": "LEFT/CENTER", "autoResize": "WIDTH_AND_HEIGHT",
+            "renderBounds": { "x": 1619.17, "y": 1037.08, "w": 54.15, "h": 14.22 }
+          }
+        ],
+        "layerOrder": ["Pill [1785:454 RECTANGLE]", "Key [1785:455 TEXT]", "Label [1785:456 TEXT]"]
+      },
+      {
+        "name": "Quick Melee", "id": "1785:457", "type": "GROUP", "x": 1731, "y": 1018, "w": 120, "h": 41, "visible": true,
+        "renderBounds": { "x": 1730.21, "y": 1018, "w": 120.79, "h": 41 },
+        "key": "L", "label": "Lobby", "file": "pill_lobby.png",
+        "background": {
+          "name": "Pill", "id": "1785:458", "type": "RECTANGLE", "x": 1731, "y": 1028, "w": 120, "h": 26, "visible": true,
+          "fillHex": "#050507", "fillOpacity": 1, "nodeOpacity": 1, "cornerRadius": 13,
+          "stroke": { "hex": "#2B2E35", "opacity": 1, "weight": 1, "align": "INSIDE" }
+        },
+        "texts": [
+          {
+            "name": "Key", "id": "1785:459", "type": "TEXT", "x": 1731, "y": 1018, "w": 20, "h": 41,
+            "characters": "L", "fontFamily": "Fredoka", "fontStyle": "Bold", "fontWeight": 700, "fontSize": 34.286,
+            "fillHex": "#FFFFFF", "fillOpacity": 1,
+            "letterSpacing": { "unit": "PERCENT", "value": 0 }, "lineHeight": "AUTO", "align": "LEFT/TOP", "autoResize": "WIDTH_AND_HEIGHT",
+            "stroke": { "hex": "#050507", "opacity": 1, "weight": 2.5, "align": "OUTSIDE" },
+            "renderBounds": { "x": 1730.21, "y": 1024.81, "w": 22.28, "h": 29 }
+          },
+          {
+            "name": "Label", "id": "1785:460", "type": "TEXT", "x": 1756, "y": 1033, "w": 43, "h": 18,
+            "characters": "Lobby", "fontFamily": "Fredoka", "fontStyle": "Bold", "fontWeight": 700, "fontSize": 15,
+            "fillHex": "#FFFFFF", "fillOpacity": 1,
+            "letterSpacing": { "unit": "PIXELS", "value": 0 }, "lineHeight": "AUTO", "align": "LEFT/CENTER", "autoResize": "WIDTH_AND_HEIGHT",
+            "renderBounds": { "x": 1756.75, "y": 1037.08, "w": 41.35, "h": 14.46 }
+          }
+        ],
+        "layerOrder": ["Pill [1785:458 RECTANGLE]", "Key [1785:459 TEXT]", "Label [1785:460 TEXT]"]
+      }
+    ]
+  },
+
+  "weaponCardsGroup": { "name": "Weapon Cards", "id": "1905:136", "type": "GROUP", "x": 1479, "y": 895, "w": 372, "h": 123, "renderBounds": { "x": 1476, "y": 891.9, "w": 378.05, "h": 131.1 } },
+  "weaponCards": [
+    {
+      "name": "NonSelected · Common", "id": "1905:38", "type": "GROUP", "x": 1479, "y": 908, "w": 110, "h": 110,
+      "renderBounds": { "x": 1476, "y": 907, "w": 116, "h": 116 }, "selected": false,
+      "keyBadge": { "id": "1905:69", "x": 1567, "y": 910.91, "w": 19.26, "h": 19.45, "fillHex": "#050507", "fillOpacity": 1,
+        "text": { "id": "1905:71", "characters": "1", "x": 1567.26, "y": 910.91, "w": 19, "h": 19.36, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 17, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" } }
+    },
+    {
+      "name": "NonSelected · Rare", "id": "1905:75", "type": "GROUP", "x": 1605, "y": 908, "w": 110, "h": 110,
+      "renderBounds": { "x": 1602, "y": 907, "w": 116, "h": 116 }, "selected": false,
+      "keyBadge": { "id": "1905:100", "x": 1693, "y": 911, "w": 19, "h": 19.36, "fillHex": "#050507", "fillOpacity": 1,
+        "text": { "id": "1905:102", "characters": "2", "x": 1693, "y": 911, "w": 19, "h": 19.36, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 17, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" } }
+    },
+    {
+      "name": "Selected · Legendary", "id": "1905:106", "type": "GROUP", "x": 1731, "y": 895, "w": 120, "h": 120,
+      "renderBounds": { "x": 1727.83, "y": 891.9, "w": 126.23, "h": 128.21 }, "selected": true,
+      "keyBadge": { "id": "1905:133", "x": 1826.67, "y": 898.15, "w": 21.36, "h": 22.51, "fillHex": "#050507", "fillOpacity": 1,
+        "text": { "id": "1905:135", "characters": "3", "x": 1826.74, "y": 898.71, "w": 21.14, "h": 21.2, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 17, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" } }
+    }
+  ],
+
+  "weaponName": {
+    "name": "Rarities", "id": "1791:706", "type": "GROUP", "x": 1292, "y": 983, "w": 172, "h": 29,
+    "renderBounds": { "x": 1277, "y": 983, "w": 202, "h": 37 },
+    "note": "Five rarity variants are stacked in this group; only 'Legendary' is visible. Each variant = the name text over a blurred glow bar.",
+    "visibleVariant": "Legendary", "visibleVariantId": "1791:707",
+    "rarityColours": {
+      "Legendary": ["#F58F01", "#C58C3C", "#F58F01"],
+      "Epic": ["#BC01F5", "#7844BE", "#BC01F5"],
+      "Rare": ["#0192F5", "#4467BE", "#0192F5"],
+      "Uncommon": ["#01F511", "#44BE5A", "#01F511"],
+      "Common": ["#E9E9E9", "#4D4D4D", "#E9E9E9"]
+    },
+    "text": {
+      "name": "Uncommon", "id": "1791:709", "type": "TEXT", "x": 1292, "y": 983, "w": 172, "h": 29,
+      "characters": "Assassin's Talon", "fontFamily": "Fredoka", "fontStyle": "Bold", "fontWeight": 700, "fontSize": 23.7,
+      "fills": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#F58F01", 1], [0.5, "#C58C3C", 1], [1, "#F58F01", 1]], "opacity": 1 }],
+      "gradientDirection": "horizontal: from the left edge to the right edge of the text box",
+      "letterSpacing": { "unit": "PIXELS", "value": 0 }, "lineHeight": "AUTO", "align": "CENTER/TOP", "autoResize": "WIDTH_AND_HEIGHT",
+      "stroke": { "hex": "#000000", "opacity": 0.28, "weight": 1.1, "align": "OUTSIDE" },
+      "effects": [{ "type": "DROP_SHADOW", "radius": 0, "offset": { "x": 0, "y": 2 }, "hex": "#000000", "a": 0.42 }],
+      "renderBounds": { "x": 1291.41, "y": 987.6, "w": 172.63, "h": 21.94 }
+    },
+    "bar": {
+      "name": "Rectangle 13", "id": "1791:708", "type": "RECTANGLE", "x": 1292, "y": 998, "w": 172, "h": 7,
+      "fills": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#F58F01", 1], [0.495, "#C58C3C", 1], [1, "#F58F01", 1]], "opacity": 1 }],
+      "gradientDirection": "horizontal: from 21.84 px right of the bar's left edge to its right edge",
+      "effects": [{ "type": "LAYER_BLUR", "radius": 15 }]
+    }
+  },
+
+  "abilityCardsNote": "Three 110 x 110 cards, 127 px apart (17 px gaps). On screen the card fill, the card stroke and the cooldown overlay gradients all run top to bottom (first stop at the top). 'cooldown.overlay' is the dark sheet over the card: it sits on the card's bottom edge and is 81 / 110 / 46 px tall for the numbers 7 / 10 / 4. 'label' is a small placeholder name line at the card's bottom.",
+  "abilityCards": [
+    {
+      "name": "WeaponSlot1", "id": "1903:166", "type": "GROUP", "x": 778, "y": 906, "w": 110, "h": 110,
+      "rotation": 90, "origin": { "x": 778, "y": 1016 }, "size": { "w": 110, "h": 110 },
+      "renderBounds": { "x": 774, "y": 906, "w": 117, "h": 110 },
+      "key": { "id": "1903:185", "characters": "X", "x": 869, "y": 911, "w": 11, "h": 19, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 20, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" },
+      "card": { "name": "Rectangle 9757", "id": "1903:168", "type": "RECTANGLE", "x": 778, "y": 906, "w": 110, "h": 110, "rotation": 90, "origin": { "x": 778, "y": 1016 }, "size": { "w": 110, "h": 110 },
+        "fills": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#262626", 1], [1, "#0B0B0B", 1]], "opacity": 0.75 }],
+        "stroke": { "paints": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#666666", 0], [1, "#666666", 1]], "opacity": 0.75 }], "weight": 3, "align": "INSIDE" }, "cornerRadius": 5 },
+      "label": { "id": "1903:169", "x": 789, "y": 988, "w": 87, "h": 15, "visibleVariant": "Common", "characters": "Assassin's Talon", "fontSize": 12 },
+      "cooldown": { "id": "1903:186", "x": 778, "y": 935, "w": 110, "h": 81, "rotation": 90, "origin": { "x": 778, "y": 1016 }, "size": { "w": 81, "h": 110 },
+        "overlay": { "name": "Rectangle 9758", "id": "1903:187", "type": "RECTANGLE", "x": 778, "y": 935, "w": 110, "h": 81, "rotation": 90, "origin": { "x": 778, "y": 1016 }, "size": { "w": 81, "h": 110 },
+          "fills": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#262626", 1], [1, "#0B0B0B", 1]], "opacity": 0.75 }], "cornerRadius": 5 },
+        "number": { "id": "1903:188", "characters": "7", "x": 827, "y": 951, "w": 11, "h": 19, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 35, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" } }
+    },
+    {
+      "name": "WeaponSlot1", "id": "1903:189", "type": "GROUP", "x": 905, "y": 906, "w": 110, "h": 110,
+      "rotation": 90, "origin": { "x": 905, "y": 1016 }, "size": { "w": 110, "h": 110 },
+      "renderBounds": { "x": 901, "y": 906, "w": 117, "h": 110 },
+      "key": { "id": "1903:208", "characters": "G", "x": 996, "y": 911, "w": 11, "h": 19, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 20, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" },
+      "card": { "name": "Rectangle 9757", "id": "1903:191", "type": "RECTANGLE", "x": 905, "y": 906, "w": 110, "h": 110, "rotation": 90, "origin": { "x": 905, "y": 1016 }, "size": { "w": 110, "h": 110 },
+        "fills": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#262626", 1], [1, "#0B0B0B", 1]], "opacity": 0.75 }],
+        "stroke": { "paints": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#666666", 0], [1, "#666666", 1]], "opacity": 0.75 }], "weight": 3, "align": "INSIDE" }, "cornerRadius": 5 },
+      "label": { "id": "1903:192", "x": 916, "y": 988, "w": 87, "h": 15, "visibleVariant": "Common", "characters": "Assassin's Talon", "fontSize": 12 },
+      "cooldown": { "id": "1903:209", "x": 905, "y": 906, "w": 110, "h": 110, "rotation": 90, "origin": { "x": 905, "y": 1016 }, "size": { "w": 110, "h": 110 },
+        "overlay": { "name": "Rectangle 9758", "id": "1903:210", "type": "RECTANGLE", "x": 905, "y": 906, "w": 110, "h": 110, "rotation": 90, "origin": { "x": 905, "y": 1016 }, "size": { "w": 110, "h": 110 },
+          "fills": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#262626", 1], [1, "#0B0B0B", 1]], "opacity": 0.75 }], "cornerRadius": 5 },
+        "number": { "id": "1903:211", "characters": "10", "x": 943, "y": 940, "w": 34, "h": 42, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 35, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" } }
+    },
+    {
+      "name": "WeaponSlot1", "id": "1903:212", "type": "GROUP", "x": 1032, "y": 906, "w": 110, "h": 110,
+      "rotation": 90, "origin": { "x": 1032, "y": 1016 }, "size": { "w": 110, "h": 110 },
+      "renderBounds": { "x": 1028, "y": 906, "w": 117, "h": 110 },
+      "key": { "id": "1903:231", "characters": "Z", "x": 1123, "y": 911, "w": 11, "h": 19, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 20, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" },
+      "card": { "name": "Rectangle 9757", "id": "1903:214", "type": "RECTANGLE", "x": 1032, "y": 906, "w": 110, "h": 110, "rotation": 90, "origin": { "x": 1032, "y": 1016 }, "size": { "w": 110, "h": 110 },
+        "fills": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#262626", 1], [1, "#0B0B0B", 1]], "opacity": 0.75 }],
+        "stroke": { "paints": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#666666", 0], [1, "#666666", 1]], "opacity": 0.75 }], "weight": 3, "align": "INSIDE" }, "cornerRadius": 5 },
+      "label": { "id": "1903:215", "x": 1043, "y": 988, "w": 87, "h": 15, "visibleVariant": "Common", "characters": "Assassin's Talon", "fontSize": 12 },
+      "cooldown": { "id": "1903:232", "x": 1032, "y": 951, "w": 110, "h": 65, "rotation": 90, "origin": { "x": 1032, "y": 1016 }, "size": { "w": 65, "h": 110 },
+        "overlay": { "name": "Rectangle 9758", "id": "1903:233", "type": "RECTANGLE", "x": 1032, "y": 970, "w": 110, "h": 46, "rotation": 90, "origin": { "x": 1032, "y": 1016 }, "size": { "w": 46, "h": 110 },
+          "fills": [{ "type": "GRADIENT_LINEAR", "stops": [[0, "#262626", 1], [1, "#0B0B0B", 1]], "opacity": 0.75 }], "cornerRadius": 5 },
+        "number": { "id": "1903:234", "characters": "4", "x": 1081, "y": 951, "w": 11, "h": 19, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 35, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" } }
+    }
+  ],
+
+  "healthBar": null,
+  "healthBarNote": "No health bar exists in GameplayShowcase 1785:38.",
+  "roster": null,
+  "rosterNote": "No top-10 roster row exists in GameplayShowcase 1785:38.",
+
+  "minimap": {
+    "name": "Map", "id": "1894:794", "type": "FRAME", "x": 22.08, "y": 20.16, "w": 224.64, "h": 224.64,
+    "fillHex": "#D93CC6", "fillOpacity": 1, "stroke": { "hex": "#EBEFFA", "opacity": 1, "weight": 3, "align": "INSIDE" },
+    "cornerRadius": 112.32, "clipsContent": true,
+    "renderBounds": { "x": 22.08, "y": 20.16, "w": 224.64, "h": 224.64 }
+  },
+  "mapLabel": {
+    "name": "Group 518", "id": "1894:810", "type": "GROUP", "x": 51, "y": 218, "w": 165, "h": 55,
+    "renderBounds": { "x": 51, "y": 218, "w": 165, "h": 55 },
+    "texts": [
+      { "id": "1894:815", "characters": "M", "x": 65, "y": 224, "w": 28, "h": 42, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 34.3, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "CENTER/CENTER" },
+      { "id": "1894:816", "characters": "MAP", "x": 116, "y": 224, "w": 72, "h": 42, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 34.3, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "LEFT/CENTER" }
+    ]
+  },
+
+  "timer": {
+    "name": "Timer", "id": "1903:40", "type": "FRAME", "x": 825.68, "y": 10, "w": 268.8, "h": 124.8,
+    "renderBounds": { "x": 825.68, "y": 9.5, "w": 268.8, "h": 125.3 },
+    "parts": [
+      { "name": "Panel", "id": "1903:41", "type": "VECTOR", "x": 831.44, "y": 10, "w": 256.32, "h": 122.88, "fillHex": "#08080B", "fillOpacity": 0.94, "stroke": { "hex": "#000000", "opacity": 1, "weight": 1, "align": "CENTER" }, "cornerRadius": 10 },
+      { "name": "Time", "id": "1903:42", "type": "TEXT", "x": 905, "y": 23, "w": 110, "h": 65, "characters": "01:51", "fontFamily": "Fredoka", "fontStyle": "Bold", "fontWeight": 700, "fontSize": 53.6, "fillHex": "#FFFFFF", "fillOpacity": 1,
+        "letterSpacing": { "unit": "PIXELS", "value": 0 }, "lineHeight": "AUTO", "align": "LEFT/TOP", "autoResize": "WIDTH_AND_HEIGHT", "renderBounds": { "x": 905.75, "y": 37.43, "w": 106.89, "h": 38.75 } },
+      { "name": "Mode", "id": "1903:43", "type": "TEXT", "x": 923.96, "y": 90.98, "w": 54, "h": 31, "characters": "TDM", "fontFamily": "Fredoka", "fontStyle": "Bold", "fontWeight": 700, "fontSize": 25.4, "fillHex": "#FFFFFF", "fillOpacity": 1,
+        "letterSpacing": { "unit": "PIXELS", "value": 0 }, "lineHeight": "AUTO", "align": "LEFT/TOP", "autoResize": "WIDTH_AND_HEIGHT", "renderBounds": { "x": 924.34, "y": 98.4, "w": 52.35, "h": 17.81 } },
+      { "name": "Mode Icon", "id": "1903:44", "type": "FRAME", "x": 982.4, "y": 97.47, "w": 23.04, "h": 23.04 }
+    ]
+  },
+
+  "crosshair": {
+    "export": "hud_crosshair.png",
+    "x": 774, "y": 475, "w": 371.68, "h": 129.68,
+    "renderBounds": { "x": 768.5, "y": 469.5, "w": 382.68, "h": 140.68 },
+    "note": "x / y / w / h here = NewCrossHair, which also encloses the ink arc. The ring's centre is 959.84, 539.84 (the screen centre is 960, 540).",
+    "newCrossHair": {
+      "name": "NewCrossHair", "id": "1903:136", "type": "GROUP", "x": 774, "y": 475, "w": 371.68, "h": 129.68,
+      "renderBounds": { "x": 768.5, "y": 469.5, "w": 382.68, "h": 140.68 },
+      "parts": [
+        { "name": "Ring", "id": "1903:137", "type": "ELLIPSE", "x": 930.64, "y": 510.64, "w": 58.4, "h": 58.4, "stroke": { "hex": "#FFFFFF", "opacity": 0.48, "weight": 2, "align": "CENTER" },
+          "effects": [{ "type": "DROP_SHADOW", "radius": 3, "offset": { "x": 0, "y": 0 }, "hex": "#FFFFFF", "a": 0.3 }, { "type": "DROP_SHADOW", "radius": 2.5, "offset": { "x": 0, "y": 0 }, "hex": "#000000", "a": 0.18 }] },
+        { "name": "Center Dot", "id": "1903:138", "type": "ELLIPSE", "x": 955.64, "y": 535.64, "w": 8.4, "h": 8.4, "fillHex": "#FFFFFF", "fillOpacity": 1,
+          "effects": [{ "type": "DROP_SHADOW", "radius": 4, "offset": { "x": 0, "y": 0 }, "hex": "#FFFFFF", "a": 0.6 }, { "type": "DROP_SHADOW", "radius": 2, "offset": { "x": 0, "y": 0 }, "hex": "#000000", "a": 0.2 }] },
+        { "name": "Spread Line TL", "id": "1903:139", "type": "VECTOR", "x": 774, "y": 475, "w": 17.68, "h": 17.68, "stroke": { "hex": "#FFFFFF", "opacity": 1, "weight": 5, "align": "CENTER" },
+          "effects": [{ "type": "DROP_SHADOW", "radius": 3, "offset": { "x": 0, "y": 0 }, "hex": "#FFFFFF", "a": 0.35 }, { "type": "DROP_SHADOW", "radius": 2.5, "offset": { "x": 0, "y": 0 }, "hex": "#000000", "a": 0.22 }] },
+        { "name": "Spread Line TR", "id": "1903:140", "type": "VECTOR", "x": 1128, "y": 475, "w": 17.68, "h": 17.68, "stroke": { "hex": "#FFFFFF", "opacity": 1, "weight": 5, "align": "CENTER" },
+          "effects": [{ "type": "DROP_SHADOW", "radius": 3, "offset": { "x": 0, "y": 0 }, "hex": "#FFFFFF", "a": 0.35 }, { "type": "DROP_SHADOW", "radius": 2.5, "offset": { "x": 0, "y": 0 }, "hex": "#000000", "a": 0.22 }] },
+        { "name": "Spread Line BL", "id": "1903:141", "type": "VECTOR", "x": 774, "y": 587, "w": 17.68, "h": 17.68, "stroke": { "hex": "#FFFFFF", "opacity": 1, "weight": 5, "align": "CENTER" },
+          "effects": [{ "type": "DROP_SHADOW", "radius": 3, "offset": { "x": 0, "y": 0 }, "hex": "#FFFFFF", "a": 0.35 }, { "type": "DROP_SHADOW", "radius": 2.5, "offset": { "x": 0, "y": 0 }, "hex": "#000000", "a": 0.22 }] },
+        { "name": "Spread Line BR", "id": "1903:142", "type": "VECTOR", "x": 1128, "y": 587, "w": 17.68, "h": 17.68, "stroke": { "hex": "#FFFFFF", "opacity": 1, "weight": 5, "align": "CENTER" },
+          "effects": [{ "type": "DROP_SHADOW", "radius": 3, "offset": { "x": 0, "y": 0 }, "hex": "#FFFFFF", "a": 0.35 }, { "type": "DROP_SHADOW", "radius": 2.5, "offset": { "x": 0, "y": 0 }, "hex": "#000000", "a": 0.22 }] }
+      ]
+    },
+    "inkArc": {
+      "name": "Crosshair", "id": "1903:129", "type": "FRAME", "x": 897.84, "y": 488.84, "w": 130.56, "h": 103.68,
+      "renderBounds": { "x": 897.84, "y": 488.84, "w": 131.2, "h": 103.68 },
+      "arcFrame": { "id": "1903:130", "name": "Ink Arc", "x": 985.84, "y": 492.84, "w": 43.2, "h": 96 },
+      "arc": {
+        "id": "1903:131", "x": 1000.95, "y": 500.14, "w": 13.3, "h": 79.47,
+        "renderBounds": { "x": 995.19, "y": 494.38, "w": 23.29, "h": 90.99 },
+        "strokes": [
+          { "id": "1903:132", "x": 1000.95, "y": 500.14, "w": 11.77, "h": 79.47, "stroke": { "hex": "#0A0712", "opacity": 1, "weight": 11.52, "align": "CENTER" } },
+          { "id": "1903:133", "x": 1000.95, "y": 500.14, "w": 11.77, "h": 79.47, "stroke": { "hex": "#2A2440", "opacity": 1, "weight": 6.72, "align": "CENTER" } },
+          { "id": "1903:134", "x": 1000.95, "y": 529.72, "w": 11.77, "h": 49.89, "stroke": { "hex": "#FD3AE4", "opacity": 1, "weight": 6.72, "align": "CENTER" } },
+          { "id": "1903:135", "x": 1003.62, "y": 532.09, "w": 10.63, "h": 46.16, "stroke": { "hex": "#FF8DF2", "opacity": 1, "weight": 2.112, "align": "CENTER" } }
+        ]
+      }
+    }
+  },
+
+  "killCounter": {
+    "name": "Group 548", "id": "1894:778", "type": "GROUP", "x": 1613, "y": 94, "w": 240.96, "h": 73.07,
+    "renderBounds": { "x": 1609.29, "y": 90.29, "w": 244.67, "h": 76.78 },
+    "texts": [
+      { "id": "1894:791", "characters": "19", "x": 1727.19, "y": 98.23, "w": 36, "h": 48, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 39.7, "fillHex": "#FFFFFF", "fillOpacity": 1, "align": "LEFT/TOP" },
+      { "id": "1894:792", "characters": "2 Streak", "x": 1701.39, "y": 139.07, "w": 87, "h": 28, "fontFamily": "Fredoka", "fontStyle": "Bold", "fontSize": 22.9, "fillHex": "#FFDE36", "fillOpacity": 1, "align": "LEFT/TOP" }
+    ]
+  },
+  "serverStatus": {
+    "name": "Server Status", "id": "1903:156", "type": "GROUP", "x": 1435, "y": 46, "w": 418.74, "h": 26.04,
+    "renderBounds": { "x": 1435, "y": 46, "w": 418.74, "h": 26.04 },
+    "texts": [
+      { "id": "1903:157", "characters": "Los Angeles", "x": 1435, "y": 48.01, "w": 106, "h": 20, "fontFamily": "Montserrat", "fontStyle": "ExtraBold", "fontSize": 16.3, "fillHex": "#C9CBCF", "fillOpacity": 0.55, "align": "LEFT/TOP" },
+      { "id": "1903:162", "characters": "62ms", "x": 1589.02, "y": 46, "w": 60, "h": 26, "fontFamily": "Montserrat", "fontStyle": "ExtraBold", "fontSize": 21.1, "fillHex": "#C9CBCF", "fillOpacity": 0.55, "align": "LEFT/TOP" },
+      { "id": "1903:163", "characters": "60 FPS", "x": 1654.3, "y": 46, "w": 78, "h": 26, "fontFamily": "Montserrat", "fontStyle": "ExtraBold", "fontSize": 21.1, "fillHex": "#1FB24A", "fillOpacity": 0.75, "align": "LEFT/TOP" },
+      { "id": "1903:164", "characters": "Version 0.41", "x": 1733.74, "y": 49.04, "w": 120, "h": 23, "fontFamily": "Montserrat", "fontStyle": "ExtraBold", "fontSize": 18.8, "fillHex": "#C9CBCF", "fillOpacity": 0.55, "align": "LEFT/TOP" }
+    ]
+  },
+  "teamPoints": [
+    { "name": "Group 492", "id": "1903:54", "type": "GROUP", "x": 611, "y": 16, "w": 214.69, "h": 148, "renderBounds": { "x": 610, "y": 14, "w": 217.7, "h": 152 }, "side": "left (green)",
+      "texts": [{ "id": "1903:58", "characters": "75" }, { "id": "1903:59", "characters": "Points" }] },
+    { "name": "Group 493", "id": "1903:76", "type": "GROUP", "x": 1094, "y": 16, "w": 214.69, "h": 148, "renderBounds": { "x": 1093, "y": 14, "w": 217.7, "h": 152 }, "side": "right (pink)",
+      "texts": [{ "id": "1903:80", "characters": "75" }, { "id": "1903:81", "characters": "Points" }] }
+  ]
+}

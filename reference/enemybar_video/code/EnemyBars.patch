@@ -1,0 +1,209 @@
+--- code/received/EnemyBars.lua	2026-10-07 23:16:55
++++ code/new/EnemyBars.lua	2026-10-07 23:17:58
+@@ -12,6 +12,11 @@
+ 	MaxDistance or off screen; walls hide it (not AlwaysOnTop). The fill follows HP / MaxHP (eased) with a white
+ 	damage ghost that catches up a moment later; the bar grows in and shrinks away. The bar's outline and shadow
+ 	follow its size on screen (UiScale's rule, the bar's design height = its "DH" attribute). At most Max bars.
++	(2026-10-07, user request with a reference video) The look follows the video: the enemy's name above a thin
++	square bar (dark see-through track, salmon fill). A hit drains the fill fast, leaves the lost part as a
++	near-white "Ghost" that catches up a moment later, and flashes a bright line ("Flash": Core + pink Glow) at the
++	fill's edge that fades out. The template supplies PlayerName / Ghost / Flash (edit them there); without them
++	the bar still works (a runtime ghost, no name, no flash).
+ 
+ 		EnemyBars.new(options) -> EnemyBars
+ 		  options = { Store, Template: GuiObject?, Parent: Instance?, Attachment: ((id, name) -> Attachment?)? }
+@@ -44,7 +49,11 @@
+ 	Gui: BillboardGui,
+ 	Root: GuiObject,
+ 	Fill: GuiObject?,
+-	Ghost: Frame?,
++	Ghost: GuiObject?,
++	Name: TextLabel?, -- (2026-10-07) the enemy's name above the bar
++	Flash: GuiObject?, -- (2026-10-07) the bright line at the fill's edge on a hit
++	FlashLooks: { { Object: GuiObject, Base: number } },
++	FlashAt: number,
+ 	Scale: UIScale,
+ 	Strokes: { UIStroke },
+ 	Shadows: { UIShadow },
+@@ -75,6 +84,8 @@
+ local GHOST_RATE = 4
+ local GHOST_DELAY = 0.35
+ local MIN_STROKE = 0.75
++local FLASH_TIME = 0.45 -- (2026-10-07) seconds the hit line takes to fade
++local GHOST_COLOR = Color3.fromRGB(236, 233, 228) -- (2026-10-07) the lost part (the video's near-white)
+ 
+ type Fields = {
+ 	_options: Options,
+@@ -84,6 +95,7 @@
+ 	_bars: { Bar },
+ 	_hp: { [number]: number },
+ 	_hurtAt: { [number]: number },
++	_before: { [number]: number }, -- (2026-10-07) the HP fraction before the latest loss (a new bar starts there)
+ 	_aimed: number?,
+ 	_designHeight: number,
+ }
+@@ -116,6 +128,7 @@
+ 		_bars = {},
+ 		_hp = {},
+ 		_hurtAt = {},
++		_before = {},
+ 		_aimed = nil,
+ 		_designHeight = if type(designHeight) == "number" and designHeight > 0 then designHeight else DESIGN_HEIGHT,
+ 	}
+@@ -173,15 +186,18 @@
+ 	if found ~= nil and found:IsA("GuiObject") then
+ 		fill = found
+ 	end
+-	local ghost: Frame? = nil
+-	if fill ~= nil then
++	local ghost: GuiObject? = nil
++	local authored = root:FindFirstChild("Ghost", true)
++	if authored ~= nil and authored:IsA("GuiObject") then
++		ghost = authored
++	elseif fill ~= nil then
+ 		local fillObject = fill :: GuiObject
+ 		fillObject.ZIndex = 2
+ 		local frame = Instance.new("Frame")
+ 		frame.Name = "Ghost"
+ 		frame.BorderSizePixel = 0
+-		frame.BackgroundColor3 = Color3.new(1, 1, 1)
+-		frame.BackgroundTransparency = 0.25
++		frame.BackgroundColor3 = GHOST_COLOR
++		frame.BackgroundTransparency = 0.05
+ 		frame.AnchorPoint = fillObject.AnchorPoint
+ 		frame.Position = fillObject.Position
+ 		frame.Size = fillObject.Size
+@@ -193,6 +209,23 @@
+ 		frame.Parent = fillObject.Parent
+ 		ghost = frame
+ 	end
++	local nameLabel: TextLabel? = nil
++	local foundName = root:FindFirstChild("PlayerName", true)
++	if foundName ~= nil and foundName:IsA("TextLabel") then
++		nameLabel = foundName
++	end
++	local flash: GuiObject? = nil
++	local flashLooks: { { Object: GuiObject, Base: number } } = {}
++	local foundFlash = root:FindFirstChild("Flash", true)
++	if foundFlash ~= nil and foundFlash:IsA("GuiObject") then
++		flash = foundFlash
++		for _, part in { foundFlash :: Instance, table.unpack(foundFlash:GetDescendants()) } do
++			if part:IsA("GuiObject") and part.BackgroundTransparency < 1 then
++				table.insert(flashLooks, { Object = part, Base = part.BackgroundTransparency })
++			end
++		end
++		foundFlash.Visible = false
++	end
+ 	local strokes: { UIStroke } = {}
+ 	local shadows: { UIShadow } = {}
+ 	for _, descendant in root:GetDescendants() do
+@@ -208,6 +241,10 @@
+ 		Root = root,
+ 		Fill = fill,
+ 		Ghost = ghost,
++		Name = nameLabel,
++		Flash = flash,
++		FlashLooks = flashLooks,
++		FlashAt = -math.huge,
+ 		Scale = scale,
+ 		Strokes = strokes,
+ 		Shadows = shadows,
+@@ -238,7 +275,32 @@
+ 	local visible = fraction > 0.005
+ 	if fill.Visible ~= visible then
+ 		fill.Visible = visible
++	end
++end
++
++-- (2026-10-07) The hit line: at the fill's edge, bright at the hit, fading out over FLASH_TIME.
++local function placeFlash(bar: Bar, now: number)
++	local flash = bar.Flash
++	if flash == nil then
++		return
+ 	end
++	local age = now - bar.FlashAt
++	local alpha = if age >= 0 and age < FLASH_TIME then 1 - age / FLASH_TIME else 0
++	alpha = alpha * alpha * (3 - 2 * alpha) -- smoothstep: a bright hold, then a soft fade
++	local visible = alpha > 0.01
++	if flash.Visible ~= visible then
++		flash.Visible = visible
++	end
++	if not visible then
++		return
++	end
++	local position = UDim2.new(bar.Fraction, 0, flash.Position.Y.Scale, flash.Position.Y.Offset)
++	if flash.Position ~= position then
++		flash.Position = position
++	end
++	for _, look in bar.FlashLooks do
++		look.Object.BackgroundTransparency = 1 - (1 - look.Base) * alpha
++	end
+ end
+ 
+ -- The outline and drop shadow follow the bar's size on screen (UiScale's rule for the design pixels).
+@@ -286,6 +348,7 @@
+ 		local last = self._hp[id]
+ 		if last ~= nil and entry.HP < last - 0.5 then
+ 			self._hurtAt[id] = now
++			self._before[id] = clamp01(last / math.max(entry.MaxHP, 1))
+ 		end
+ 		self._hp[id] = entry.HP
+ 	end
+@@ -383,8 +446,18 @@
+ 			end
+ 			if free ~= nil then
+ 				free.Id = id
+-				free.Fraction = candidate.Fraction
+-				free.GhostFraction = candidate.Fraction
++				free.FlashAt = -math.huge
++				-- (2026-10-07) a bar that shows for a fresh hit starts from the health before it, so the first hit
++				-- drains, ghosts and flashes like the others
++				local hurt = self._hurtAt[id]
++				local before = self._before[id]
++				local start = if hurt ~= nil and before ~= nil and now - hurt < 0.5 then math.max(before, candidate.Fraction) else candidate.Fraction
++				if free.Name ~= nil then
++					local name = store:Name(id)
++					;(free.Name :: TextLabel).Text = if type(name) == "string" then name else ""
++				end
++				free.Fraction = start
++				free.GhostFraction = start
+ 				free.GhostHoldUntil = 0
+ 				held[id] = free
+ 			end
+@@ -409,6 +482,9 @@
+ 				bar.GhostFraction = bar.Fraction -- a new loss: the ghost holds the old value a moment
+ 				bar.GhostHoldUntil = now + GHOST_DELAY
+ 			end
++			if target < bar.Fraction - 1e-3 then
++				bar.FlashAt = now -- (2026-10-07) every hit flashes the line
++			end
+ 			bar.Fraction = approach(bar.Fraction, target, FILL_RATE * math.max(math.abs(target - bar.Fraction), 0.05), dt)
+ 			if now >= bar.GhostHoldUntil then
+ 				bar.GhostFraction = approach(bar.GhostFraction, bar.Fraction, GHOST_RATE * math.max(bar.GhostFraction - bar.Fraction, 0.05), dt)
+@@ -431,6 +507,7 @@
+ 			bar.Scale.Scale = grow
+ 			placeFill(bar.Fill, bar.Fraction)
+ 			placeFill(bar.Ghost, bar.GhostFraction)
++			placeFlash(bar, now)
+ 			scaleLooks(bar, self._designHeight)
+ 		end
+ 	end
+@@ -451,7 +528,7 @@
+ end
+ 
+ export type Inspection = {
+-	Bars: { { Id: number, Fill: number, Shown: number } },
++	Bars: { { Id: number, Fill: number, Shown: number, Ghost: number, Flash: boolean, Name: string? } },
+ 	Aimed: number?,
+ }
+ 
+@@ -463,6 +540,9 @@
+ 				Id = bar.Id :: number,
+ 				Fill = math.floor(bar.Fraction * 100 + 0.5) / 100,
+ 				Shown = math.floor(bar.Shown * 100 + 0.5) / 100,
++				Ghost = math.floor(bar.GhostFraction * 100 + 0.5) / 100, -- (2026-10-07)
++				Flash = bar.Flash ~= nil and (bar.Flash :: GuiObject).Visible,
++				Name = if bar.Name ~= nil then (bar.Name :: TextLabel).Text else nil,
+ 			})
+ 		end
+ 	end

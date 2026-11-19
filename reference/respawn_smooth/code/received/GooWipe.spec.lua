@@ -1,0 +1,152 @@
+--!strict
+-- UIKit/GooWipe (2026-10-07, user request: the respawn transition of their reference video): the wipe's timing (the
+-- glow dot while covered, the reveal that speeds up until the hole is past the corners), the driver on a detached
+-- copy of the live InkSplatterScreen (the player's ink, the splats hidden then restored) and RespawnFlow's
+-- CoverLead option (the instant cover starts just before the timer's respawn).
+
+local StarterGui = game:GetService("StarterGui")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+local Controllers = StarterPlayer.StarterPlayerScripts.Client.Controllers
+local GooWipe = require(StarterPlayer.StarterPlayerScripts.Client.UI.GooWipe)
+local RespawnFlow = require(Controllers.UIController.MatchHud.RespawnFlow)
+local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
+
+local LIME = Color3.fromRGB(178, 240, 44)
+
+local function template(): ScreenGui?
+	local folder = StarterGui:FindFirstChild("UI")
+	local found = if folder ~= nil then folder:FindFirstChild("InkSplatterScreen") else nil
+	return if found ~= nil and found:IsA("ScreenGui") then found else nil
+end
+
+return function(t: TestKit.Context)
+	t.describe("GooWipe timing", function()
+		t.it("covers with a small glow dot that swells a little while the respawn is awaited", function()
+			t.expect(GooWipe.coverDiameter(0)).toBeCloseTo(GooWipe.StartDiameter, 1e-9)
+			t.expect(GooWipe.coverDiameter(GooWipe.WaitGrow / 2)).toBeGreaterThan(GooWipe.StartDiameter)
+			t.expect(GooWipe.coverDiameter(GooWipe.WaitGrow)).toBeCloseTo(GooWipe.WaitDiameter, 1e-9)
+			t.expect(GooWipe.coverDiameter(5)).toBeCloseTo(GooWipe.WaitDiameter, 1e-9)
+		end)
+
+		t.it("opens steadily, then faster, and ends with the hole past the screen's corners", function()
+			local to = GooWipe.clearDiameter(1920, 1080)
+			t.expect(GooWipe.revealDiameter(0, 0.06, to)).toBeCloseTo(0.06, 1e-9)
+			t.expect(GooWipe.revealDiameter(1, 0.06, to)).toBeCloseTo(to, 1e-9)
+			local previous, previousStep = 0.06, 0
+			for i = 1, 20 do
+				local value = GooWipe.revealDiameter(i / 20, 0.06, to)
+				t.expect(value > previous).toBe(true)
+				if i > 10 then
+					t.expect(value - previous >= previousStep - 1e-9).toBe(true) -- it speeds up
+				end
+				previousStep = value - previous
+				previous = value
+			end
+			-- the reference video: about a third of the screen wide halfway through
+			local half = GooWipe.revealDiameter(0.5, 0.06, to)
+			t.expect(half > 0.28 and half < 0.45).toBe(true)
+			-- cleared: the hole's narrowest radius (soft edge included) reaches past the corners
+			for _, size in { Vector2.new(1920, 1080), Vector2.new(2532, 1170), Vector2.new(1024, 768) } do
+				local diameter = GooWipe.clearDiameter(size.X, size.Y)
+				local picture = diameter * size.X / GooWipe.HoleRadius
+				local narrowest = picture / 2 * (GooWipe.HoleRadius * GooWipe.MinFactor - GooWipe.Edge)
+				t.expect(narrowest >= size.Magnitude / 2).toBe(true)
+			end
+		end)
+	end)
+
+	t.describe("GooWipe on the InkSplatterScreen", function()
+		t.it("covers in the player's ink at once, hides the splats, opens after the release and restores the screen", function()
+			local authored = template()
+			t.expect(authored).never.toBeNil()
+			t.expect(GooWipe.Supports(authored)).toBe(true)
+			if authored == nil then
+				return
+			end
+			local host = Instance.new("Folder")
+			local gui = ScreenCloner.CloneScreen(authored, host, 70)
+			local root = gui:FindFirstChild("Screen") :: Frame
+			local wipe = root:FindFirstChild("GooWipe") :: Frame
+			local hole = wipe:FindFirstChild("Hole") :: ImageLabel
+			local splat = root:FindFirstChild("Splat1") :: ImageLabel
+			t.expect(wipe.Visible).toBe(false)
+			t.expect(wipe.AnchorPoint).toBe(Vector2.new(0.5, 0.5))
+			local handle = GooWipe.Play({ Color = LIME, Screen = gui, Manual = true, Sound = false, Hold = 0.12 })
+			t.expect(handle:IsCovered()).toBe(true)
+			t.expect(handle:GetPhase()).toBe("Covered")
+			t.expect(gui.Enabled).toBe(true)
+			t.expect(wipe.Visible).toBe(true)
+			t.expect(splat.Visible).toBe(false)
+			t.expect(hole.ImageColor3).toBe(LIME)
+			t.expect((wipe:FindFirstChild("GooPanelTop") :: Frame).BackgroundColor3).toBe(LIME)
+			local glowColor = (wipe:FindFirstChild("Glow") :: ImageLabel).ImageColor3
+			t.expect(glowColor.R > 0.8 and glowColor.G > 0.8 and glowColor.B > 0.8).toBe(true) -- near white
+			-- waiting for the respawn: still covered, the dot a little bigger
+			handle:StepAt(0.3)
+			t.expect(handle:IsDone()).toBe(false)
+			t.expect(handle:GetDiameter()).toBeCloseTo(GooWipe.coverDiameter(0.3), 1e-9)
+			-- released: the hole opens, then the wipe is done and the screen is as authored
+			handle:Release(0.3)
+			t.expect(handle:GetPhase()).toBe("Clearing")
+			local before = handle:GetDiameter()
+			handle:StepAt(0.3 + GooWipe.Reveal / 2)
+			t.expect(handle:GetDiameter()).toBeGreaterThan(before)
+			handle:StepAt(0.3 + GooWipe.Reveal + 0.01)
+			t.expect(handle:IsDone()).toBe(true)
+			t.expect(wipe.Visible).toBe(false)
+			t.expect(splat.Visible).toBe(true)
+			t.expect(gui.Enabled).toBe(false)
+			host:Destroy()
+		end)
+
+		t.it("holds the cover for Hold even when released at once; no screen: done at once", function()
+			local authored = template()
+			if authored == nil then
+				return
+			end
+			local host = Instance.new("Folder")
+			local gui = ScreenCloner.CloneScreen(authored, host, 70)
+			local handle = GooWipe.Play({ Color = LIME, Screen = gui, Manual = true, Sound = false, Hold = 0.12 })
+			handle:Release(0)
+			handle:StepAt(0.05)
+			t.expect(handle:GetDiameter()).toBeCloseTo(GooWipe.coverDiameter(0.05), 1e-9) -- still the dot
+			handle:Cancel()
+			t.expect(handle:IsDone()).toBe(true)
+			host:Destroy()
+			local missing = GooWipe.Play({ Color = LIME, Manual = true, Sound = false })
+			t.expect(missing:IsCovered()).toBe(true)
+			t.expect(missing:IsDone()).toBe(true)
+			t.expect(GooWipe.Supports(nil)).toBe(false)
+		end)
+	end)
+
+	t.describe("RespawnFlow CoverLead", function()
+		t.it("starts the timer cover CoverLead seconds before the respawn (the option, else the splatter's)", function()
+			local function flow(lead: number?): RespawnFlow.RespawnFlow
+				return RespawnFlow.new({
+					Play = nil,
+					OnSwap = function() end,
+					CoverLead = if lead ~= nil then function(): number
+						return lead
+					end else nil,
+				})
+			end
+			local respawnAt = 100
+			local function stepAt(f: RespawnFlow.RespawnFlow, serverNow: number)
+				f:Step({ Now = serverNow, ServerNow = serverNow, Alive = false, RespawnAt = respawnAt, LivePhase = true, CharacterReady = false })
+			end
+			local goo = flow(GooWipe.CoverLead)
+			goo:Died(95, true)
+			stepAt(goo, respawnAt - RespawnFlow.CoverLead + 0.01)
+			t.expect(goo:GetPhase()).toBe("Dead") -- the splatter's lead is too early for the instant wipe
+			stepAt(goo, respawnAt - GooWipe.CoverLead + 0.01)
+			t.expect(goo:GetPhase() ~= "Dead").toBe(true)
+			local splatter = flow(nil)
+			splatter:Died(95, true)
+			stepAt(splatter, respawnAt - RespawnFlow.CoverLead + 0.01)
+			t.expect(splatter:GetPhase() ~= "Dead").toBe(true)
+		end)
+	end)
+end

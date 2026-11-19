@@ -1,0 +1,46 @@
+[
+ {
+  "Path": "ServerStorage.Tests.Hud.FinalRoster.spec",
+  "Base": 3071720391,
+  "After": 2695670187,
+  "Bytes": 45609,
+  "Swaps": [
+   [
+    "-- the Final template: the live GameplayHUDScreen once it says Design = \"Final\", else the draft\nlocal function finalTemplate(): ScreenGui?\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n\tlocal live = if ui ~= nil then ui:FindFirstChild(\"GameplayHUDScreen\") else nil\n\tif live ~= nil and live:IsA(\"ScreenGui\") and live:GetAttribute(\"Design\") == \"Final\" then\n\t\treturn live\n\tend\n\tlocal drafts = if ui ~= nil then ui:FindFirstChild(\"Drafts\") else nil\n\tlocal draft = if drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_Final\") else nil\n\treturn if draft ~= nil and draft:IsA(\"ScreenGui\") then draft else nil\nend",
+    "-- the Final template: the live GameplayHUDScreen once it says Design = \"Final\" (FinalV4 today; FinalV3 / FinalV2 after\n-- their rollbacks). (2026-11-13, audit dead specs) no fallback to Drafts.GameplayHUDScreen_Final any more: that import\n-- went live on 10-21 and no rollback that can still run parks a screen under that name.\nlocal function finalTemplate(): ScreenGui?\n\tlocal ui = StarterGui:FindFirstChild(\"UI\")\n\tlocal live = if ui ~= nil then ui:FindFirstChild(\"GameplayHUDScreen\") else nil\n\tif live ~= nil and live:IsA(\"ScreenGui\") and live:GetAttribute(\"Design\") == \"Final\" then\n\t\treturn live\n\tend\n\treturn nil\nend"
+   ],
+   [
+    "t.fail(\"no Final template (live GameplayHUDScreen with Design = Final, or Drafts.GameplayHUDScreen_Final)\")",
+    "t.fail(\"no Final template (live GameplayHUDScreen with Design = Final)\")"
+   ]
+  ]
+ },
+ {
+  "Path": "ServerStorage.Tests.Hud.FinalAnnounce.spec",
+  "Base": 346327284,
+  "After": 3057624805,
+  "Bytes": 81407,
+  "Swaps": [
+   [
+    "-- The live HUD (Layout GameplayHUDNew) or the lead's Final draft, for HudCallouts' cases.\nlocal function hudTemplate(): (ScreenGui?, string)",
+    "-- The parked FinalV3, else the live HUD (Layout GameplayHUDNew), for HudCallouts' cases. (2026-11-13, audit dead\n-- specs) no Drafts.GameplayHUDScreen_Final any more: that import went live on 10-21 and nothing parks a screen under it.\nlocal function hudTemplate(): (ScreenGui?, string)"
+   ],
+   [
+    "\tlocal drafts = folder:FindFirstChild(\"Drafts\")\n\tlocal final = if drafts ~= nil then drafts:FindFirstChild(\"GameplayHUDScreen_Final\") else nil\n\tif final ~= nil and final:IsA(\"ScreenGui\") then\n\t\treturn final, \"Drafts.GameplayHUDScreen_Final\"\n\tend\n\tlocal live = folder:FindFirstChild(\"GameplayHUDScreen\")",
+    "\tlocal live = folder:FindFirstChild(\"GameplayHUDScreen\")"
+   ],
+   [
+    "\t-- the Final template once Announce is baked into it: the lead's draft before the swap, the live one after",
+    "\t-- the Final template once Announce is baked into it: the parked FinalV3 (below), else the live one"
+   ],
+   [
+    "\tlocal draft: Instance? = if draftsFolder ~= nil then (draftsFolder:FindFirstChild(\"GameplayHUDScreen_FinalV3\") or draftsFolder:FindFirstChild(\"GameplayHUDScreen_Final\")) else nil",
+    "\tlocal draft: Instance? = if draftsFolder ~= nil then draftsFolder:FindFirstChild(\"GameplayHUDScreen_FinalV3\") else nil"
+   ],
+   [
+    "[skipped: no Final template (Drafts.GameplayHUDScreen_Final or a live Design = Final) with a baked Screen.Announce]",
+    "[skipped: no Final template (Drafts.GameplayHUDScreen_FinalV3 or a live Design = Final) with a baked Screen.Announce]"
+   ]
+  ]
+ }
+]

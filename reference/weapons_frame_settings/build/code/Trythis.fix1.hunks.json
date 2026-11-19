@@ -1,0 +1,22 @@
+[
+ {
+  "old_string": "local KEY_TEXT: { [string]: string } = { Settings = \"K\", Scoreboard = \"TAB\", SubWeapon = \"G\", Lobby = \"L\" }\n-- (2026-11-07) the pill hints (KeyBar HintLook = \"Pills\"), in Figma px of one hint's box (the key letter's box, 41 tall:\n-- Figma 1785:452): the pill (centre y, height), the key letter (centre y, FredokaOne size = Fredoka Bold 34.3), the label\n-- (centre y, size = Fredoka Bold 15) starting KeyGap after the key's words; a pill is MinW wide, or its words + PadR;\n-- Gap between pills; K = design px per Figma px (the pill takes the old row's 31 px height)\nTrythis.Pills = {",
+  "new_string": "local KEY_TEXT: { [string]: string } = { Settings = \"K\", Scoreboard = \"TAB\", SubWeapon = \"G\", Lobby = \"L\" }\n-- (2026-11-07) the pill hints (KeyBar HintLook = \"Pills\"), in Figma px of one hint (Figma 1785:452, its key letter's box 41\n-- tall): the pill (centre y, height), the key letter (centre y, FredokaOne size = Fredoka Bold 34.3), the label (centre y,\n-- size = Fredoka Bold 15) starting KeyGap after the key's words; a pill is MinW wide, or its words + PadR; Gap between\n-- pills; K = design px per Figma px. A hint button is its pill's box, so the KeyBar keeps the old row's box (31 px tall,\n-- right edge x 1883): the key letter and label sit at their place relative to the pill (the letter rises above it)\nTrythis.Pills = {"
+ },
+ {
+  "old_string": "\tend\n\tlocal cap = hint.Cap\n\tif cap ~= nil then\n\t\tlocal cs = UDim2.fromScale(box.KeyW / w, P.KeyTs / P.Height)\n\t\thint.CapSize = cs",
+  "new_string": "\tend\n\t-- the button is the pill's box: the letter and the label in pill heights from its centre line\n\tlocal cap = hint.Cap\n\tif cap ~= nil then\n\t\tlocal cs = UDim2.fromScale(box.KeyW / w, P.KeyTs / P.PillH)\n\t\thint.CapSize = cs"
+ },
+ {
+  "old_string": "\t\tlocal p = cap.Position\n\t\tlocal want = UDim2.new(box.KeyW / 2 / w, 0, P.KeyY / P.Height, p.Y.Offset)\n\t\tif p ~= want then",
+  "new_string": "\t\tlocal p = cap.Position\n\t\tlocal want = UDim2.new(box.KeyW / 2 / w, 0, 0.5 + (P.KeyY - P.PillY) / P.PillH, p.Y.Offset)\n\t\tif p ~= want then"
+ },
+ {
+  "old_string": "\tif label ~= nil and label:IsA(\"GuiObject\") then\n\t\tlocal ls = UDim2.fromScale(box.LabelW / w, P.LabelTs / P.Height)\n\t\tif label.Size ~= ls then",
+  "new_string": "\tif label ~= nil and label:IsA(\"GuiObject\") then\n\t\tlocal ls = UDim2.fromScale(box.LabelW / w, P.LabelTs / P.PillH)\n\t\tif label.Size ~= ls then"
+ },
+ {
+  "old_string": "\t\tend\n\t\tsetPos(label, UDim2.fromScale((box.LabelX + box.LabelW / 2) / w, P.LabelY / P.Height))\n\tend",
+  "new_string": "\t\tend\n\t\tsetPos(label, UDim2.fromScale((box.LabelX + box.LabelW / 2) / w, 0.5 + (P.LabelY - P.PillY) / P.PillH))\n\tend"
+ }
+]

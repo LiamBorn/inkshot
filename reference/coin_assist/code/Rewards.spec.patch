@@ -1,0 +1,31 @@
+--- Rewards.spec.before.lua	2026-10-08 18:17:17
++++ new/Rewards.spec.lua	2026-10-08 18:17:25
+@@ -18,7 +18,7 @@
+ 		Score = 0,
+ 		Kills = 3,
+ 		Deaths = 2,
+-		Assists = 1,
++		Assists = 0, -- (2026-10-08) assists pay coins now (PerAssist); the totals below leave them out
+ 		TurfPoints = 812.4,
+ 		Medals = {},
+ 	}
+@@ -137,6 +137,19 @@
+ 			t.expect(draw.Currency).toBe(156) -- 100 + 40.62 + 15
+ 		end)
+ 
++		t.it("(2026-10-08) pays PerAssist coins per assist, never scaled, and no XP line for them", function()
++			local rate = ProgressionConfig.Currency.PerAssist
++			t.expect(rate).toBeGreaterThan(0)
++			local none = Rewards.compute(result(), TEAM_ALPHA_WINS)
++			local two = Rewards.compute(result({ Assists = 2 }), TEAM_ALPHA_WINS)
++			t.expect(two.Currency - none.Currency).toBe(2 * rate)
++			t.expect(two.Xp).toBe(none.Xp)
++			t.expect(two.Lines).toEqual(none.Lines)
++			local late = Rewards.compute(result({ Assists = 2, Participation = 0.2, PlayedSeconds = 120 }), TEAM_ALPHA_WINS)
++			local lateNone = Rewards.compute(result({ Participation = 0.2, PlayedSeconds = 120 }), TEAM_ALPHA_WINS)
++			t.expect(late.Currency - lateNone.Currency).toBe(2 * rate)
++		end)
++
+ 		t.it("(2026-10-07, Gameplay Polishing) adds the kill bonuses: head-hit splats and Dominating streaks", function()
+ 			local rates = ProgressionConfig.Currency
+ 			local plain = Rewards.compute(result(), TEAM_ALPHA_WINS)

@@ -1,0 +1,14 @@
+polish 2 Super Jump launch close (the spec's replay): the map open and settled, then the close while the flight camera damps
+its yaw toward the landing (CameraConfig.Flight YawRate, PitchStart / PitchRate, rising 60 studs/s); 24 facings x 12 landings x 2
+cursors; seeded = MapController's closeTurn(flightTurn) on the first close frame. extra = the rendered heading's path minus the
+direct turn (deg); worst frame includes the flight camera's own turn
+
+turn    60fps unseeded: closes 576, extra worst 220.4 deg (facing 165 landing 0 cursor 2), over +60: 56, over +120: 25, worst frame 22.5 deg
+arc     30fps seeded  : closes 576, extra worst 29.3 deg (facing 210 landing 30 cursor 2), over +60: 0, over +120: 0, worst frame 34.4 deg
+arc     60fps unseeded: closes 576, extra worst 220.4 deg (facing 165 landing 0 cursor 2), over +60: 56, over +120: 25, worst frame 23.2 deg
+arc     60fps seeded  : closes 576, extra worst 26.7 deg (facing 210 landing 30 cursor 2), over +60: 0, over +120: 0, worst frame 17.3 deg
+arc    144fps seeded  : closes 576, extra worst 24.2 deg (facing 225 landing 30 cursor 2), over +60: 0, over +120: 0, worst frame 7.2 deg
+after   30fps seeded  : closes 576, extra worst 37.8 deg (facing 180 landing 0 cursor 1), over +60: 0, over +120: 0, worst frame 43.7 deg
+after   60fps unseeded: closes 576, extra worst 220.4 deg (facing 165 landing 0 cursor 2), over +60: 56, over +120: 25, worst frame 22.9 deg
+after   60fps seeded  : closes 576, extra worst 34.7 deg (facing 150 landing 330 cursor 2), over +60: 0, over +120: 0, worst frame 22.2 deg
+after  144fps seeded  : closes 576, extra worst 32.1 deg (facing 150 landing 330 cursor 2), over +60: 0, over +120: 0, worst frame 9.5 deg

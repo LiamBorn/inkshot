@@ -1,0 +1,23 @@
+		-- (2026-11-12, on-screen pass) seen live: after every form change on bare floor the eye sank 0.66 studs under the
+		-- dry squid's height and took a second to come back (the surface hold ran as if the squid had just left the ink)
+		t.it("turning into a squid on bare floor: the eye stays at the dry squid's height (no plunge)", function()
+			if not partOn() then
+				return
+			end
+			for _, first in { "Kid", "" } do
+				local state = FirstPerson.new()
+				if first ~= "" then
+					FirstPerson.stepHeight(state, DT, first)
+				end
+				local low, high = math.huge, -math.huge
+				for _ = 1, 120 do
+					local height = FirstPerson.stepHeight(state, DT, "Squid")
+					low, high = math.min(low, height), math.max(high, height)
+				end
+				print(string.format("[SquidEye] a %s turning into a squid on bare floor: the eye %.3f .. %.3f (dry squid %.3f)", if first == "" then "fresh view" else "kid", low, high, DRY))
+				t.expect(low).toBeCloseTo(DRY, 1e-4)
+				t.expect(high).toBeCloseTo(DRY, 1e-4)
+			end
+		end)
+
+		t.it("diving in: a quick plunge with a small dip under and back", function()

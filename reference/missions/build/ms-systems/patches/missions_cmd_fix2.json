@@ -1,0 +1,10 @@
+[
+ {
+  "old": "\t(or the Studio mock), and the result says so.\n]]\n",
+  "new": "\t(or the Studio mock), and the result says so.\n\tRun gets the ACTIVE args only, in order (AdminService: Shared/Admin/ArgWalk, then Run(ctx, ...)), so xp's amount\n\tcomes where set's slot does (fixed 2026-11-05: \"xp v\" always failed with \"Pick an amount of XP\").\n]]\n"
+ },
+ {
+  "old": "local function run(ctx: any, target: any, action: any, slot: any, value: any): any\n\tif type(target) ~= \"table\" or target.Kind ~= \"Player\" or target.Player == nil then\n",
+  "new": "-- `first` / `second` are the values after the action: \"complete 3\" -> (3), \"set 4 5\" -> (4, 5), \"xp 100\" -> (100).\n-- A caller that passes every arg (nil for xp's inactive slot) works too.\nlocal function run(ctx: any, target: any, action: any, first: any, second: any): any\n\tlocal slot: any = nil\n\tlocal value: any = nil\n\tif action == \"complete\" or action == \"set\" then\n\t\tslot, value = first, second\n\telseif action == \"xp\" then\n\t\tvalue = if first ~= nil then first else second\n\tend\n\tif type(target) ~= \"table\" or target.Kind ~= \"Player\" or target.Player == nil then\n"
+ }
+]

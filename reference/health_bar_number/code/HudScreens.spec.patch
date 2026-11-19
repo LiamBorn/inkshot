@@ -1,0 +1,32 @@
+--- received/HudScreens.spec.lua	2026-10-10 09:36:23
++++ new/HudScreens.spec.lua	2026-10-10 09:38:57
+@@ -718,9 +718,27 @@
+ 			local bar = root:FindFirstChild("HealthBar") or root.Loadout:FindFirstChild("HealthBar")
+ 			local number = bar:FindFirstChild("Value") :: GuiObject
+ 			t.expect(number ~= nil).toBe(true)
+-			t.expect(number.Size.Y.Scale <= 0.8).toBe(true)
+-			t.expect(number.Size.X.Scale <= 0.12).toBe(true)
++			t.expect(number.Size.Y.Scale <= 0.9).toBe(true)
++			t.expect(number.Size.X.Scale <= 0.14).toBe(true)
+ 			t.expect(number.Position.X.Scale <= 1 and number.Position.X.Scale - number.Size.X.Scale >= 0.8).toBe(true)
++			-- (2026-10-10, user request) a little bigger than 0.11 x 0.72; plain see-through digits: no outline, no shadow
++			t.expect(number.Size.Y.Scale > 0.72 and number.Size.X.Scale > 0.11).toBe(true)
++			local digits = number:FindFirstChild("Text") :: TextLabel
++			t.expect(digits ~= nil).toBe(true)
++			t.expect(digits.TextTransparency).toBeCloseTo(GameplayScreen.HealthTextTransparency, 1e-6)
++			t.expect(GameplayScreen.HealthTextTransparency > 0.1 and GameplayScreen.HealthTextTransparency < 0.5).toBe(true)
++			for _, label in number:GetChildren() do
++				if label:IsA("TextLabel") then
++					for _, stroke in label:GetChildren() do
++						if stroke:IsA("UIStroke") then
++							t.expect(stroke.Enabled).toBe(false)
++						end
++					end
++					if label.Name == "Shadow" then
++						t.expect(label.Visible).toBe(false)
++					end
++				end
++			end
+ 			screen:Destroy()
+ 			host:Destroy()
+ 		end)

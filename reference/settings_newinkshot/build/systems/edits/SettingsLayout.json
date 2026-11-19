@@ -1,0 +1,34 @@
+[
+ {
+  "old_string": "\tCameraView row stays unlisted while forced.\n]]",
+  "new_string": "\tCameraView row stays unlisted while forced.\n\t(2026-11-18, NewInkShot Settings, systems helper; reference/settings_newinkshot/build/systems) rows for the eight new\n\tfields (Optional: listed once SettingsConfig has them): ACCESSIBILITY Toggle match info / Scroll wheel equip (mouse) /\n\tController deadzone (pad; Format Decimal: 0.00-0.50 in 0.01 steps, \"0.11\") / Reduced vignettes, GRAPHICS Show death\n\teffects / Show nametags / Damage marker type (STACKED / STATIC / OFF) / Override special crosshairs. The Controls and\n\tCamera groups keep their lists (Tests/Menus/SettingsVisibility pins them).\n]]"
+ },
+ {
+  "old_string": "export type Format = \"Multiplier\" | \"Percent\" | \"Degrees\" | \"Number\" -- (2026-10-15) Number: whole steps (crosshair)\n",
+  "new_string": "export type Format = \"Multiplier\" | \"Percent\" | \"Degrees\" | \"Number\" | \"Decimal\" -- (2026-10-15) Number: whole steps (crosshair); (2026-11-18) Decimal: 0.01 steps, two places\n"
+ },
+ {
+  "old_string": "\tNumber = 1,\n}",
+  "new_string": "\tNumber = 1,\n\tDecimal = 0.01, -- (2026-11-18, NewInkShot Settings) Controller deadzone: 0.00-0.50\n}"
+ },
+ {
+  "old_string": "\t\t\t{ Key = \"UiScale\", Label = \"UI scale\", Hint = \"Make menus and the HUD bigger or smaller\", Format = \"Percent\" },\n",
+  "new_string": "\t\t\t{ Key = \"UiScale\", Label = \"UI scale\", Hint = \"Make menus and the HUD bigger or smaller\", Format = \"Percent\" },\n\t\t\t-- (2026-11-18, NewInkShot Settings) the 5-tab screen's VISUALS rows\n\t\t\t{ Key = \"ShowDeathEffects\", Label = \"Show death effects\", Hint = \"The ink burst when a player is splatted\", Optional = true },\n\t\t\t{ Key = \"ShowNametags\", Label = \"Show nametags\", Hint = \"Names and titles over other players' heads\", Optional = true },\n\t\t\t{\n\t\t\t\tKey = \"DamageMarkerType\",\n\t\t\t\tLabel = \"Damage marker type\",\n\t\t\t\tHint = \"Your damage numbers: as they are, one running total per enemy, or none\",\n\t\t\t\tValueLabels = { Stacked = \"STACKED\", Static = \"STATIC\", Off = \"OFF\" },\n\t\t\t\tOptional = true,\n\t\t\t},\n"
+ },
+ {
+  "old_string": "\t\t\t{ Key = \"CrosshairOutlineT\", Label = \"Outline transparency\", Hint = \"How see-through the outline is\", Format = \"Percent\" },\n",
+  "new_string": "\t\t\t{ Key = \"CrosshairOutlineT\", Label = \"Outline transparency\", Hint = \"How see-through the outline is\", Format = \"Percent\" },\n\t\t\t-- (2026-11-18, NewInkShot Settings) CROSSHAIR > OVERRIDE SPECIAL\n\t\t\t{ Key = \"OverrideSpecial\", Label = \"Override special crosshairs\", Hint = \"Every gun uses the default crosshair\", Optional = true },\n"
+ },
+ {
+  "old_string": "\t\t\t{ Key = \"ToggleSquid\", Label = \"Toggle squid form\", Hint = \"Tap to swap forms instead of holding\" },\n",
+  "new_string": "\t\t\t{ Key = \"ToggleSquid\", Label = \"Toggle squid form\", Hint = \"Tap to swap forms instead of holding\" },\n\t\t\t-- (2026-11-18, NewInkShot Settings) the 5-tab screen's GENERAL rows (Controls / Camera keep their pinned lists)\n\t\t\t{\n\t\t\t\tKey = \"ToggleMatchInfo\",\n\t\t\t\tLabel = \"Toggle match info\",\n\t\t\t\tHint = \"Press the Match Info key to open or close the score-board\",\n\t\t\t\tDevices = { \"KeyboardMouse\" },\n\t\t\t\tOptional = true,\n\t\t\t},\n\t\t\t{ Key = \"ScrollWheelEquip\", Label = \"Scroll wheel equip\", Hint = \"The mouse wheel switches weapons\", Devices = { \"KeyboardMouse\" }, Optional = true },\n\t\t\t{\n\t\t\t\tKey = \"ControllerDeadzone\",\n\t\t\t\tLabel = \"Controller deadzone\",\n\t\t\t\tHint = \"How far the right stick moves before the camera turns\",\n\t\t\t\tFormat = \"Decimal\",\n\t\t\t\tDevices = { \"Gamepad\" },\n\t\t\t\tOptional = true,\n\t\t\t},\n"
+ },
+ {
+  "old_string": "\t\t\t{ Key = \"CameraShake\", Label = \"Camera shake\", Hint = \"Shake from blasts, landings and big hits\", Format = \"Percent\" },\n",
+  "new_string": "\t\t\t{ Key = \"CameraShake\", Label = \"Camera shake\", Hint = \"Shake from blasts, landings and big hits\", Format = \"Percent\" },\n\t\t\t-- (2026-11-18, NewInkShot Settings) VISUALS > REDUCED VIGNETTES\n\t\t\t{ Key = \"ReducedVignettes\", Label = \"Reduced vignettes\", Hint = \"Softer darkening and colour at the screen's edges\", Optional = true },\n"
+ },
+ {
+  "old_string": "\telseif format == \"Number\" then\n\t\treturn string.format(\"%d\", math.floor(number + 0.5))\n\tend\n\treturn string.format(\"%.2fx\", number)",
+  "new_string": "\telseif format == \"Number\" then\n\t\treturn string.format(\"%d\", math.floor(number + 0.5))\n\telseif format == \"Decimal\" then\n\t\treturn string.format(\"%.2f\", number) -- (2026-11-18) Controller deadzone: \"0.11\"\n\tend\n\treturn string.format(\"%.2fx\", number)"
+ }
+]

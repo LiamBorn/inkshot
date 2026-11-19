@@ -1,0 +1,21 @@
+--- before/RespawnFlow.lua	2026-10-11 20:44:42
++++ after/RespawnFlow.lua	2026-10-11 21:05:57
+@@ -21,6 +21,9 @@
+ 	soon as the respawn is seen.
+ 	(2026-10-07) Options.CoverLead: the timer's cover lead for the transition Play makes (MatchHud's goo wipe covers
+ 	at once, so it starts just before the respawn); default RespawnFlow.CoverLead (the splatter's).
++	(2026-10-11, respawn grace) RespawnAt is the AUTOMATIC respawn: for a player it comes
++	PlayerConfig.Respawn.RespawnNow.AutoGrace s after the death screen's countdown ends (RespawnReadyAt), so the timer's
++	cover leads that, and a RESPAWN NOW pressed during the grace covers at the press, as before.
+ 	Owner: Chat 40.
+ ]]
+ 
+@@ -32,7 +35,7 @@
+ 	Now: number, -- MatchHud clock (seconds)
+ 	ServerNow: number,
+ 	Alive: boolean, -- the viewer's record
+-	RespawnAt: number?, -- ServerTime of the pending respawn (record attribute)
++	RespawnAt: number?, -- ServerTime of the pending (automatic) respawn (record attribute)
+ 	LivePhase: boolean, -- respawns run in this match phase (Playing / FinalPhase)
+ 	CharacterReady: boolean, -- the respawned character is in the world (the camera can follow it)
+ }

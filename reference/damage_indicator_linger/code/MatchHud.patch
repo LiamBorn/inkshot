@@ -1,0 +1,26 @@
+--- received/MatchHud.lua	2026-10-08 21:26:40
++++ new/MatchHud.lua	2026-10-08 21:26:48
+@@ -25,7 +25,8 @@
+ 	the viewer's record is on a team while the match is live.
+ 	(Chat 38) Overlays on the GameplayHUDScreen clone: damage-direction arcs from DamageTaken
+ 	(Screens/DamageArcs: one per source, toward the attacker's live position, recomputed from the camera
+-	every frame) and the ink warning beside the crosshair's gauge (Screens/InkWarning: LOW INK / NO INK /
++	every frame; (2026-10-08) they stay on screen after the hits, and fade out when the attacker is splatted)
++	and the ink warning beside the crosshair's gauge (Screens/InkWarning: LOW INK / NO INK /
+ 	RELOAD + key; a reload refused for ink — R / the reload button / a trigger pull with nothing to fire —
+ 	shows NO INK with the error cue).
+ 	(2026-10-06, Figma Gameplay Polishing, user request) More overlays on the GameplayHUDScreen clone:
+@@ -1408,6 +1409,13 @@
+ 				Camera = Workspace.CurrentCamera,
+ 				Origin = origin,
+ 				Locate = if live then self._options.Locate else nil,
++				-- (2026-10-08) an attacker splatted is no threat any more: their arrow fades out
++				Alive = if live
++					then function(combatantId: number): boolean?
++						local attacker = store:Get(combatantId)
++						return if attacker ~= nil then attacker.Alive else nil
++					end
++					else nil,
+ 			})
+ 		end)
+ 	end

@@ -1,0 +1,976 @@
+--!strict
+-- Ink shot VFX (Rendering/ProjectileRenderer/ShotVfx, 2026-10-08, the user's commSplats2 pack): the config copied
+-- from the pack, the pure helpers, and a whole life on DETACHED instances: impact slots (one per impact per
+-- frame: Emit places particles where the emitter is at render), the surface splat / body burst sets, the
+-- texture fallbacks, the round trail (prepare -> start -> retire -> fade -> released), drips, globs, the charger
+-- ribbon, tiers, culling and cleanup. (teleport, 2026-10-09) the Super Jump presets, PlaySet, Field (the landing
+-- marker's ink column) and the jumper's goo drips.
+-- (VFX audit, 2026-10-09) glob sprays, the FX recipes' sets, the slam's swirl ripple and the tempest's teardrop rain.
+-- (paint match, 2026-10-09) the paint tint (ShotVfxConfig.PaintLook) on particles, trails and ribbons.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+local ShotVfxConfig = require(ReplicatedStorage.Shared.Config.ShotVfxConfig)
+local TestKit = require(script.Parent.Parent.Parent.DevTools.TestKit)
+
+local ShotVfx = require(StarterPlayer.StarterPlayerScripts.Client.Rendering.ProjectileRenderer.ShotVfx)
+
+local CFG = ShotVfxConfig
+local DT = 1 / 60
+local INK = Color3.fromHex("#a6f01a")
+local SPLAT = CFG.Emitters.SplatFlat.Texture -- the splat flipbook (a group copy of the pack's)
+local GLOW = CFG.Emitters.SparksLinger.Texture
+
+type Harness = {
+	Vfx: ShotVfx.ShotVfx,
+	Holder: Folder,
+	Released: { BasePart },
+	Parts: { BasePart },
+	CFrames: { CFrame },
+}
+
+local function new(options: { [string]: any }?): Harness
+	local holder = Instance.new("Folder")
+	local released: { BasePart } = {}
+	local opts: { [string]: any } = {
+		Parent = holder,
+		ReleaseRound = function(part: BasePart)
+			table.insert(released, part)
+		end,
+		Random = Random.new(5),
+		Tier = "High",
+		Preload = false,
+	}
+	for key, value in options or {} do
+		opts[key] = value
+	end
+	return { Vfx = ShotVfx.new(opts :: any), Holder = holder, Released = released, Parts = {}, CFrames = {} }
+end
+
+local function step(h: Harness, frames: number?)
+	for _ = 1, frames or 1 do
+		table.clear(h.Parts)
+		table.clear(h.CFrames)
+		h.Vfx:Step(DT, h.Parts, h.CFrames)
+	end
+end
+
+-- Every ParticleEmitter under the harness, by slot attachment.
+local function slots(h: Harness): { Attachment }
+	local list = {}
+	for _, d in h.Holder:GetDescendants() do
+		if d:IsA("Attachment") and string.sub(d.Name, 1, 5) == "Bank_" then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+local function emitterNames(attachment: Attachment): { [string]: ParticleEmitter }
+	local map = {}
+	for _, child in attachment:GetChildren() do
+		if child:IsA("ParticleEmitter") then
+			map[child.Name] = child
+		end
+	end
+	return map
+end
+
+-- A round part as ProjectileRenderer pools them (client-only, never collides).
+local function roundPart(h: Harness): BasePart
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = part
+	part.Parent = h.Holder
+	h.Vfx:DecorateRound(part)
+	return part
+end
+
+local function validPoints(t: TestKit.Context, points: { { number } }, label: string)
+	t.expect(points[1][1]).toBe(0)
+	t.expect(points[#points][1]).toBe(1)
+	for index = 2, #points do
+		if points[index][1] < points[index - 1][1] then
+			t.fail(label .. ": keypoint times go back")
+		end
+	end
+end
+
+return function(t: TestKit.Context)
+	t.describe("ShotVfxConfig", function()
+		t.it("keeps the pack's emitters intact and every set / tier names a real one", function()
+			for name, spec in CFG.Emitters :: { [string]: any } do
+				validPoints(t, spec.Size, name .. ".Size")
+				validPoints(t, spec.Transparency, name .. ".Transparency")
+				if spec.Squash then
+					validPoints(t, spec.Squash, name .. ".Squash")
+				end
+				t.expect(spec.EmitCount >= 1).toBe(true)
+				t.expect(spec.Lifetime[1] <= spec.Lifetime[2]).toBe(true)
+				t.expect(spec.Speed[1] <= spec.Speed[2]).toBe(true)
+				t.expect(string.sub(spec.Texture, 1, 13)).toBe("rbxassetid://")
+				t.expect((Enum.ParticleOrientation :: any)[spec.Orientation]).never.toBeNil()
+				t.expect((Enum.NormalId :: any)[spec.EmissionDirection]).never.toBeNil()
+				if spec.Flipbook then
+					t.expect((Enum.ParticleFlipbookLayout :: any)[spec.Flipbook.Layout]).never.toBeNil()
+					t.expect((Enum.ParticleFlipbookMode :: any)[spec.Flipbook.Mode]).never.toBeNil()
+				end
+			end
+			for _, set in CFG.Sets do
+				for _, name in set do
+					t.expect((CFG.Emitters :: any)[name]).never.toBeNil()
+				end
+			end
+			for _, tier in CFG.Quality do
+				for _, name in tier.BodyBurst do
+					t.expect((CFG.Emitters :: any)[name]).never.toBeNil()
+				end
+			end
+			-- the pack's numbers (commSplats2.rbxm): the ground splat's EmitCounts and the trail's curves
+			t.expect(CFG.Emitters.SplatFlat.EmitCount).toBe(1)
+			t.expect(CFG.Emitters.PuddleDrops.EmitCount).toBe(6)
+			t.expect(CFG.Emitters.SparksLinger.EmitCount).toBe(15)
+			t.expect(CFG.Emitters.Specs.EmitCount).toBe(8)
+			t.expect(CFG.Emitters.SplatFlat.Orientation).toBe("VelocityPerpendicular")
+			t.expect(CFG.Emitters.SplatFlat.Size[#CFG.Emitters.SplatFlat.Size][2]).toBeCloseTo(9.35479, 1e-6)
+			validPoints(t, CFG.Trail.Transparency, "Trail.Transparency")
+			validPoints(t, CFG.Trail.WidthScale, "Trail.WidthScale")
+			t.expect(CFG.Trail.WidthPerRadius * 0.6).toBeCloseTo(0.65167, 1e-6)
+		end)
+
+		t.it("has a fallback for each pack texture that may not load, tiers that only grow, ascending buckets", function()
+			t.expect(CFG.Fallbacks[SPLAT]).never.toBeNil()
+			t.expect(CFG.Fallbacks[GLOW]).never.toBeNil()
+			for texture, fallback in CFG.Fallbacks do
+				t.expect(string.sub(fallback.Texture, 1, 13)).toBe("rbxassetid://")
+				t.expect(fallback.Texture).never.toBe(texture)
+			end
+			local low, medium, high = CFG.Quality.Low, CFG.Quality.Medium, CFG.Quality.High
+			for _, key in { "CountScale", "MaxDistance", "MaxImpactsPerFrame", "Blobs", "DripDistance", "MaxBanks" } do
+				t.expect((medium :: any)[key] >= (low :: any)[key]).toBe(true)
+				t.expect((high :: any)[key] >= (medium :: any)[key]).toBe(true)
+			end
+			t.expect(low.Drips).toBe(false)
+			for index = 2, #CFG.Impact.Buckets do
+				t.expect(CFG.Impact.Buckets[index]).toBeGreaterThan(CFG.Impact.Buckets[index - 1])
+			end
+		end)
+	end)
+
+	t.describe("ShotVfx helpers", function()
+		t.it("builds sequences with values and envelopes scaled", function()
+			local sequence = ShotVfx.sequence({ { 0, 0 }, { 0.5, 2, 0.5 }, { 1, 1 } }, 3)
+			local keys = sequence.Keypoints
+			t.expect(#keys).toBe(3)
+			t.expect(keys[2].Value).toBeCloseTo(6, 1e-6)
+			t.expect(keys[2].Envelope).toBeCloseTo(1.5, 1e-6)
+			t.expect(ShotVfx.sequence({ { 0, 4 }, { 1, 4 } }).Keypoints[1].Value).toBeCloseTo(4, 1e-6)
+		end)
+
+		t.it("tints the ink toward white and scales its value per key", function()
+			local sequence = ShotVfx.inkSequence(Color3.new(1, 0, 0), { { 0, 0.5, 1 }, { 1, 0, 0.5 } })
+			local first, last = sequence.Keypoints[1].Value, sequence.Keypoints[2].Value
+			t.expect(first.R).toBeCloseTo(1, 1e-3)
+			t.expect(first.G).toBeCloseTo(0.5, 1e-3)
+			t.expect(last.R).toBeCloseTo(0.5, 1e-3)
+			t.expect(last.G).toBeCloseTo(0, 1e-3)
+		end)
+
+		t.it("maps an impact size to the pack's scale and the nearest bank size", function()
+			t.expect(ShotVfx.scaleFor(CFG.Impact.ReferenceSize)).toBeCloseTo(CFG.Impact.ShotScale, 1e-9)
+			t.expect(ShotVfx.scaleFor(0.01)).toBe(CFG.Impact.MinScale)
+			t.expect(ShotVfx.scaleFor(1e6)).toBe(CFG.Impact.MaxScale)
+			t.expect(ShotVfx.scaleFor(0 / 0)).toBe(CFG.Impact.ShotScale)
+			for index, bucket in CFG.Impact.Buckets do
+				local found, scale = ShotVfx.bucketFor(bucket * 1.05)
+				t.expect(found).toBe(index)
+				t.expect(scale).toBe(bucket)
+			end
+			local _, shot = ShotVfx.bucketFor(ShotVfx.scaleFor(3.4))
+			t.expect(shot).toBe(CFG.Impact.ShotScale) -- every rifle / pistol impact shares one bank size
+		end)
+
+		t.it("aims globs inside their cone", function()
+			local axis = Vector3.new(0, 0, -1)
+			for _, u in { { 0, 0 }, { 1, 0 }, { 1, 0.5 }, { 0.37, 0.81 } } do
+				local direction = ShotVfx.coneDirection(axis, 60, u[1], u[2])
+				t.expect(direction.Magnitude).toBeCloseTo(1, 1e-6)
+				t.expect(math.deg(math.acos(math.clamp(direction:Dot(axis), -1, 1)))).toBeLessThanOrEqual(60 + 1e-4)
+			end
+			t.expect(ShotVfx.coneDirection(Vector3.yAxis, 30, 0, 0):Dot(Vector3.yAxis)).toBeCloseTo(1, 1e-6)
+			t.expect(ShotVfx.coneDirection(Vector3.zero, 0, 0.5, 0.5)).toBe(Vector3.yAxis)
+		end)
+
+		t.it("scales counts with at least one particle, trail widths with the round", function()
+			t.expect(ShotVfx.scaleCount(6, 0.5)).toBe(3)
+			t.expect(ShotVfx.scaleCount(1, 0.1)).toBe(1)
+			t.expect(ShotVfx.scaleCount(0, 1)).toBe(0)
+			t.expect(ShotVfx.scaleCount(4, 0 / 0)).toBe(0)
+			t.expect(ShotVfx.trailWidth(0.6)).toBeCloseTo(0.65167, 1e-4)
+			t.expect(ShotVfx.trailWidth(0.01)).toBe(CFG.Trail.MinWidth)
+			t.expect(ShotVfx.trailWidth(100)).toBe(CFG.Trail.MaxWidth)
+		end)
+	end)
+
+	t.describe("ShotVfx impacts", function()
+		t.it("lays the pack's ground splat on the surface, emits its counts and throws ink globs", function()
+			local h = new()
+			local wallNormal = Vector3.new(1, 0, 0)
+			t.expect(h.Vfx:Impact(Vector3.new(4, 10, 2), wallNormal, INK, 3.4, false)).toBe(true)
+			local list = slots(h)
+			t.expect(#list).toBe(1)
+			local emitters = emitterNames(list[1])
+			for _, name in CFG.Sets.Surface do
+				t.expect(emitters[name]).never.toBeNil()
+			end
+			t.expect(emitters.Swirl).toBeNil()
+			-- +Y of the slot is the surface normal, lifted off it
+			t.expect(list[1].WorldCFrame.UpVector:Dot(wallNormal)).toBeCloseTo(1, 1e-5)
+			t.expect((list[1].WorldPosition - (Vector3.new(4, 10, 2) + wallNormal * CFG.Impact.Lift)).Magnitude).toBeLessThan(1e-4)
+			-- particles live in the world; colour = the ink; size = the pack's x the bank's scale
+			t.expect(emitters.SplatFlat.LockedToPart).toBe(false)
+			local bucketScale = select(2, ShotVfx.bucketFor(ShotVfx.scaleFor(3.4)))
+			local packEnd = CFG.Emitters.PuddleDrops.Size[2][2]
+			t.expect(emitters.PuddleDrops.Size.Keypoints[2].Value).toBeCloseTo(packEnd * bucketScale, 1e-4)
+			local stats = h.Vfx:GetStats()
+			local expected = 0
+			for _, name in CFG.Sets.Surface do
+				expected += ShotVfx.scaleCount((CFG.Emitters :: any)[name].EmitCount, CFG.Quality.High.CountScale)
+			end
+			t.expect(stats.Emitted).toBe(expected)
+			t.expect(stats.Impacts).toBe(1)
+			t.expect(stats.Blobs).toBe(CFG.Quality.High.Blobs)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("gives each impact of a frame its own slot and reuses them the next frame", function()
+			local h = new()
+			for index = 1, 3 do
+				h.Vfx:Impact(Vector3.new(index * 6, 0, 0), Vector3.yAxis, INK, 3.4, false)
+			end
+			local list = slots(h)
+			t.expect(#list).toBe(3)
+			local spots = {}
+			for _, attachment in list do
+				spots[math.floor(attachment.WorldPosition.X + 0.5)] = true
+			end
+			t.expect(spots[6] and spots[12] and spots[18]).toBe(true)
+			step(h)
+			for index = 1, 3 do
+				h.Vfx:Impact(Vector3.new(0, 0, index * 6), Vector3.yAxis, INK, 3.4, false)
+			end
+			t.expect(#slots(h)).toBe(3) -- the same three, moved
+			-- another colour is another bank
+			h.Vfx:Impact(Vector3.zero, Vector3.yAxis, Color3.fromHex("#e02cd8"), 3.4, false)
+			t.expect(h.Vfx:GetStats().Banks).toBe(2)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("plays the burst set where a round hit a body, its globs thrown back toward the shooter", function()
+			local h = new()
+			local back = Vector3.new(0, 0, 1) -- the round flew toward -Z
+			h.Vfx:Impact(Vector3.new(0, 3, 0), back, INK, 3.4, true)
+			local emitters = emitterNames(slots(h)[1])
+			for _, name in CFG.Quality.High.BodyBurst do
+				t.expect(emitters[name]).never.toBeNil()
+			end
+			t.expect(emitters.SplatFlat).toBeNil()
+			step(h, 2)
+			local away = 0
+			for _, cframe in h.CFrames do
+				if cframe.Position.Z > 0 then
+					away += 1
+				end
+			end
+			t.expect(away).toBeGreaterThan(0)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("only lays the flat splat past the frame's budget, culls far impacts and keeps big ones big", function()
+			local h = new({ Tier = "Low" })
+			local budget = CFG.Quality.Low.MaxImpactsPerFrame
+			for _ = 1, budget + 2 do
+				h.Vfx:Impact(Vector3.zero, Vector3.yAxis, INK, 3.4, false)
+			end
+			local stats = h.Vfx:GetStats()
+			t.expect(stats.Lite).toBe(2)
+			t.expect(stats.Impacts).toBe(budget)
+			h.Vfx:Destroy()
+
+			local far = new({
+				Camera = function(): Vector3?
+					return Vector3.zero
+				end,
+			})
+			t.expect(far.Vfx:Impact(Vector3.new(0, 0, CFG.Quality.High.MaxDistance + 5), Vector3.yAxis, INK, 3.4, false)).toBe(false)
+			t.expect(far.Vfx:Impact(Vector3.new(0, 0, 20), Vector3.yAxis, INK, 3.4, false)).toBe(true)
+			t.expect(far.Vfx:GetStats().Culled).toBe(1)
+			far.Vfx:Destroy()
+
+			local big = new()
+			big.Vfx:Impact(Vector3.zero, Vector3.yAxis, INK, 12, false)
+			local bigStats = big.Vfx:GetStats()
+			t.expect(bigStats.Blobs).toBe(math.floor(CFG.Quality.High.Blobs * CFG.Impact.Big.BlobScale + 0.5))
+			local drops = emitterNames(slots(big)[1]).PuddleDrops
+			local _, bigScale = ShotVfx.bucketFor(ShotVfx.scaleFor(12))
+			t.expect(bigScale).toBeGreaterThan(CFG.Impact.ShotScale)
+			t.expect(drops.Speed.Max).toBeCloseTo(CFG.Emitters.PuddleDrops.Speed[2] * bigScale, 1e-3)
+			big.Vfx:Destroy()
+		end)
+
+		t.it("draws the pack's texture unless it is known to fail, then its fallback", function()
+			local h = new()
+			h.Vfx:Impact(Vector3.zero, Vector3.yAxis, INK, 3.4, false)
+			local flat = emitterNames(slots(h)[1]).SplatFlat
+			t.expect(flat.Texture).toBe(SPLAT) -- unknown status: the pack's art (never the fallback by default)
+			t.expect(flat.FlipbookLayout).toBe(Enum.ParticleFlipbookLayout.Grid4x4)
+			t.expect(h.Vfx:GetStats().Fallbacks).never.toContain(SPLAT)
+			h.Vfx:SetTextureOk(SPLAT, false)
+			t.expect(flat.Texture).toBe(CFG.Fallbacks[SPLAT].Texture)
+			t.expect(flat.FlipbookLayout).toBe(Enum.ParticleFlipbookLayout.None)
+			t.expect(h.Vfx:GetStats().Fallbacks).toContain(SPLAT)
+			h.Vfx:SetTextureOk(SPLAT, true)
+			t.expect(flat.Texture).toBe(SPLAT)
+			local _, scale = ShotVfx.bucketFor(ShotVfx.scaleFor(3.4))
+			t.expect(flat.Size.Keypoints[#flat.Size.Keypoints].Value).toBeCloseTo(9.35479 * scale, 1e-3)
+			-- textures without a fallback always draw the pack's
+			t.expect(emitterNames(slots(h)[1]).PuddleDrops.Texture).toBe(CFG.Emitters.PuddleDrops.Texture)
+			h.Vfx:Destroy()
+		end)
+	end)
+
+	t.describe("ShotVfx rounds", function()
+		t.it("trails a round from its first frame and fades the trail out where it ended", function()
+			local h = new()
+			local part = roundPart(h)
+			local trail = part:FindFirstChild("InkTrail") :: Trail
+			t.expect(trail).never.toBeNil()
+			t.expect(trail.Enabled).toBe(false)
+			t.expect(trail.FaceCamera).toBe(true)
+			h.Vfx:PrepareRound(part, 0.6, INK)
+			local a, b = trail.Attachment0 :: Attachment, trail.Attachment1 :: Attachment
+			t.expect((a.Position - b.Position).Magnitude).toBeCloseTo(ShotVfx.trailWidth(0.6), 1e-4)
+			t.expect(trail.Lifetime).toBeCloseTo(CFG.Trail.Lifetime, 1e-6) -- float32
+			t.expect(trail.Enabled).toBe(false)
+			h.Vfx:StartTrail(part, CFrame.new(0, 5, 0))
+			t.expect(trail.Enabled).toBe(true)
+			t.expect(part.Position).toBe(Vector3.new(0, 5, 0))
+			-- the round hits: head hidden at the impact, trail still drawing this frame
+			h.Vfx:RetireRound(part, Vector3.new(0, 5, -40))
+			t.expect(part.Transparency).toBe(1)
+			t.expect(part.Position).toBe(Vector3.new(0, 5, -40))
+			step(h)
+			t.expect(trail.Enabled).toBe(true)
+			t.expect(h.Vfx:GetStats().Retiring).toBe(1)
+			step(h)
+			t.expect(trail.Enabled).toBe(false) -- no new segments; the drawn ones fade
+			t.expect(#h.Released).toBe(0)
+			step(h, math.ceil((CFG.Trail.Lifetime + 0.06) / DT))
+			t.expect(#h.Released).toBe(1)
+			t.expect(h.Released[1]).toBe(part)
+			t.expect(part.Transparency).toBe(0)
+			t.expect(h.Vfx:GetStats().Retiring).toBe(0)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("releases a round that never drew at once", function()
+			local h = new()
+			local part = roundPart(h)
+			h.Vfx:PrepareRound(part, 0.6, INK)
+			h.Vfx:RetireRound(part, Vector3.zero)
+			t.expect(#h.Released).toBe(1)
+			t.expect(h.Vfx:GetStats().Retiring).toBe(0)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("drips fall off a flying round, shrink and pop on the floor", function()
+			local floorY = 0
+			local h = new({
+				Ground = function(origin: Vector3, displacement: Vector3): Vector3?
+					local finish = origin + displacement
+					if origin.Y >= floorY and finish.Y < floorY then
+						return Vector3.new(origin.X, floorY, origin.Z)
+					end
+					return nil
+				end,
+			})
+			t.expect(h.Vfx:Drip(Vector3.new(0, 3, 0), Vector3.new(0, 0, -160), INK, 0.74)).toBe(true)
+			t.expect(h.Vfx:GetStats().Drips).toBe(1)
+			step(h)
+			t.expect(#h.Parts).toBe(1)
+			local first = h.CFrames[1].Position
+			t.expect(first.Y).toBeLessThan(3)
+			t.expect(first.Z).toBeLessThan(0) -- carried a little along the shot
+			local frames = 0
+			while h.Vfx:GetStats().Drips > 0 and frames < 120 do
+				step(h)
+				frames += 1
+			end
+			t.expect(h.Vfx:GetStats().Drips).toBe(0)
+			t.expect(frames * DT).toBeLessThanOrEqual(CFG.Drip.Life[2] + DT)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("caps live drips and has none on the low tier", function()
+			local h = new()
+			for _ = 1, CFG.Drip.MaxLive + 5 do
+				h.Vfx:Drip(Vector3.new(0, 50, 0), Vector3.zero, INK, 0.7)
+			end
+			t.expect(h.Vfx:GetStats().Drips).toBe(CFG.Drip.MaxLive)
+			h.Vfx:Destroy()
+			local low = new({ Tier = "Low" })
+			t.expect(low.Vfx:Drip(Vector3.zero, Vector3.zero, INK, 0.7)).toBe(false)
+			low.Vfx:Destroy()
+		end)
+	end)
+
+	t.describe("ShotVfx charger ribbon", function()
+		t.it("draws the shot as a ribbon that thins, fades and drips along its length", function()
+			local h = new()
+			h.Vfx:Beam(Vector3.new(0, 4, 0), Vector3.new(0, 4, -60), INK, 0.35)
+			local beam: Beam? = nil
+			for _, d in h.Holder:GetDescendants() do
+				if d:IsA("Beam") then
+					beam = d
+				end
+			end
+			t.expect(beam).never.toBeNil()
+			local ribbon = beam :: Beam
+			t.expect(ribbon.Enabled).toBe(true)
+			t.expect(ribbon.Width0).toBeCloseTo(0.35 * CFG.Beam.WidthScale, 1e-4)
+			t.expect(ribbon.Width1).toBeCloseTo(0.35 * CFG.Beam.WidthScale * CFG.Beam.TailWidth, 1e-4)
+			t.expect((ribbon.Attachment0 :: Attachment).WorldPosition).toBe(Vector3.new(0, 4, -60)) -- head at the target
+			t.expect(h.Vfx:GetStats().Drips).toBe(math.min(CFG.Beam.MaxDrips, math.floor(60 / CFG.Beam.DripEvery)))
+			local width = ribbon.Width0
+			step(h, 3)
+			t.expect(ribbon.Width0).toBeLessThan(width)
+			step(h, math.ceil(CFG.Beam.Duration / DT))
+			t.expect(ribbon.Enabled).toBe(false)
+			t.expect(h.Vfx:GetStats().Beams).toBe(0)
+			h.Vfx:Destroy()
+		end)
+	end)
+
+	t.describe("ShotVfx guns and utilities", function()
+		t.it("plays a muzzle splash along the shot, bigger for more rounds, with globs spat forward", function()
+			local h = new()
+			local forward = Vector3.new(0, 0, -1)
+			t.expect(h.Vfx:Muzzle(Vector3.new(0, 4, 0), forward, INK, 1)).toBe(true)
+			local list = slots(h)
+			t.expect(#list).toBe(1)
+			local emitters = emitterNames(list[1])
+			for _, name in CFG.Sets.Muzzle do
+				t.expect(emitters[name]).never.toBeNil()
+			end
+			t.expect(list[1].WorldCFrame.UpVector:Dot(forward)).toBeCloseTo(1, 1e-5) -- +Y = the shot's direction
+			t.expect(h.Vfx:GetStats().Blobs).toBe(CFG.Muzzle.Globs)
+			step(h, 2)
+			for _, cframe in h.CFrames do
+				t.expect(cframe.Position.Z).toBeLessThan(0) -- the globs fly with the shot
+			end
+			-- an 8-pellet blast: one splash, a bigger bank, more globs
+			h.Vfx:Muzzle(Vector3.new(20, 4, 0), forward, INK, 8)
+			t.expect(h.Vfx:GetStats().Banks).toBe(2)
+			t.expect(h.Vfx:Muzzle(Vector3.zero, Vector3.zero, INK, 1)).toBe(false)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("adds the burst's swirl, specks and sparks to a big impact's splat", function()
+			local h = new()
+			h.Vfx:Impact(Vector3.zero, Vector3.yAxis, INK, CFG.Impact.BigSize + 4, false)
+			local emitters = emitterNames(slots(h)[1])
+			for _, name in CFG.Sets.Surface do
+				t.expect(emitters[name]).never.toBeNil()
+			end
+			for _, name in CFG.Sets.Big do
+				t.expect(emitters[name]).never.toBeNil()
+			end
+			local small = new()
+			small.Vfx:Impact(Vector3.zero, Vector3.yAxis, INK, 3.4, false)
+			t.expect(emitterNames(slots(small)[1]).Swirl).toBeNil()
+			h.Vfx:Destroy()
+			small.Vfx:Destroy()
+		end)
+
+		t.it("carries an ink trail with a thrown thing and lets it fade after the drop", function()
+			local h = new()
+			h.Vfx:Carry("bomb:1", Vector3.new(0, 5, 0), INK, "Grenade")
+			t.expect(h.Vfx:GetStats().Carried).toBe(1)
+			local carrier: BasePart? = nil
+			for _, d in h.Holder:GetDescendants() do
+				if d:IsA("BasePart") and d.Name == "InkTrailCarrier" then
+					carrier = d
+				end
+			end
+			t.expect(carrier).never.toBeNil()
+			local trail = (carrier :: BasePart):FindFirstChild("InkTrail") :: Trail
+			t.expect(trail.Enabled).toBe(true)
+			t.expect((trail.Attachment0 :: Attachment).Position.X * 2).toBeCloseTo(CFG.Trails.Grenade.Width, 1e-4)
+			h.Vfx:Carry("bomb:1", Vector3.new(0, 6, -3), INK, "Grenade")
+			t.expect((carrier :: BasePart).Position).toBe(Vector3.new(0, 6, -3))
+			h.Vfx:Drop("bomb:1")
+			t.expect(trail.Enabled).toBe(false)
+			t.expect(h.Vfx:GetStats().Carried).toBe(0)
+			step(h, math.ceil((CFG.Trails.Grenade.Lifetime + 0.06) / DT))
+			-- pooled, and the next carry reuses it
+			h.Vfx:Carry("bomb:2", Vector3.zero, INK, "Canister")
+			t.expect((trail.Attachment0 :: Attachment).Position.X * 2).toBeCloseTo(CFG.Trails.Canister.Width, 1e-4)
+			-- a carry that is never dropped goes by itself
+			step(h, 40)
+			t.expect(h.Vfx:GetStats().Carried).toBe(0)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("shows a charge orb while it is refreshed every frame, sized by the charge", function()
+			local h = new()
+			h.Vfx:Orb("laser:a", Vector3.new(0, 3, 0), 0.5, INK)
+			t.expect(h.Vfx:GetStats().Orbs).toBe(1)
+			step(h)
+			h.Vfx:Orb("laser:a", Vector3.new(0, 3, 0), 100, INK)
+			local orb: BasePart? = nil
+			for _, d in h.Holder:GetDescendants() do
+				if d:IsA("BasePart") and d.Name == "InkOrb" then
+					orb = d
+				end
+			end
+			local scale = ((orb :: BasePart):FindFirstChildOfClass("SpecialMesh") :: SpecialMesh).Scale.X
+			t.expect(scale).toBeLessThanOrEqual(CFG.Orb.MaxSize * (1 + CFG.Orb.Pulse) + 1e-6)
+			step(h)
+			step(h)
+			t.expect(h.Vfx:GetStats().Orbs).toBe(0) -- not refreshed: gone
+		end)
+
+		t.it("throws a ring of globs outward along the ground", function()
+			local h = new()
+			t.expect(h.Vfx:Ring(Vector3.new(0, 1, 0), 20, INK)).toBe(true)
+			local count = h.Vfx:GetStats().Blobs
+			t.expect(count).toBe(math.max(4, math.floor(CFG.Ring.Count * CFG.Quality.High.CountScale + 0.5)))
+			step(h, 2)
+			local outward = 0
+			for _, cframe in h.CFrames do
+				local flat = Vector3.new(cframe.Position.X, 0, cframe.Position.Z)
+				if flat.Magnitude > 0.5 then
+					outward += 1
+				end
+			end
+			t.expect(outward).toBe(count)
+			h.Vfx:Destroy()
+		end)
+	end)
+
+	t.describe("ink hooks of the grenade and the specials", function()
+		local Controllers = StarterPlayer.StarterPlayerScripts.Client.Controllers
+		local BombVisuals = require(Controllers.SubSpecialController.BombVisuals) :: any
+		local SpecialVisuals = require(Controllers.SubSpecialController.SpecialVisuals) :: any
+		-- the plane y = 0 as the world
+		local world = {
+			Raycast = function(origin: Vector3, displacement: Vector3): any
+				local finish = origin + displacement
+				if origin.Y >= 0 and finish.Y < 0 then
+					local k = origin.Y / (origin.Y - finish.Y)
+					return { Position = origin:Lerp(finish, k), Normal = Vector3.yAxis, Instance = nil, Fraction = k }
+				end
+				return nil
+			end,
+		}
+		local function recorder(): ({ [string]: number }, any)
+			local calls = { Carry = 0, Drop = 0, Drip = 0, Splat = 0, Ring = 0 }
+			return calls, {
+				Carry = function()
+					calls.Carry += 1
+				end,
+				Drop = function()
+					calls.Drop += 1
+				end,
+				Drip = function()
+					calls.Drip += 1
+				end,
+				Splat = function()
+					calls.Splat += 1
+				end,
+				Ring = function()
+					calls.Ring += 1
+				end,
+			}
+		end
+
+		t.it("a thrown grenade trails ink, drips, splats on its bounces and drops its trail once it rests", function()
+			local calls, effects = recorder()
+			local folder = Instance.new("Folder")
+			local bombs = BombVisuals.new(folder, world, effects)
+			local now = 1000
+			bombs:SpawnPredicted(1, "InkGrenade", Vector3.new(0, 5, 0), Vector3.new(0, 20, -45), INK, now)
+			for _ = 1, 150 do
+				now += DT
+				bombs:Step(now, DT)
+			end
+			t.expect(calls.Carry).toBeGreaterThan(10)
+			t.expect(calls.Drip).toBeGreaterThan(0)
+			t.expect(calls.Splat).toBeGreaterThan(0)
+			t.expect(calls.Drop).toBeGreaterThan(0)
+			bombs:Destroy()
+			folder:Destroy()
+		end)
+
+		t.it("the slam throws its ring; the tempest canister trails and drips until its cloud forms", function()
+			local calls, effects = recorder()
+			local folder = Instance.new("Folder")
+			local specials = SpecialVisuals.new(folder, world, effects)
+			local now = 1000
+			specials:OnEvent({ Phase = "Impact", Position = Vector3.new(0, 1, 0), Data = { Radius = 20 }, ServerTime = now, CombatantId = 1, SpecialId = "TidalSlam" }, INK, now)
+			t.expect(calls.Ring).toBe(1)
+			specials:OnEvent({ Phase = "Throw", Position = Vector3.new(0, 4, 0), Data = { StormId = 7, Velocity = Vector3.new(0, 30, -40) }, ServerTime = now, CombatantId = 1, SpecialId = "InkTempest" }, INK, now)
+			for _ = 1, 30 do
+				now += DT
+				specials:Step(now, DT)
+			end
+			t.expect(calls.Carry).toBe(30)
+			t.expect(calls.Drip).toBeGreaterThan(0)
+			specials:OnEvent({ Phase = "Cloud", Position = Vector3.new(0, 40, -30), Data = { StormId = 7, Direction = Vector3.new(0, 0, -1), Elapsed = 1 }, ServerTime = now, CombatantId = 1, SpecialId = "InkTempest" }, INK, now)
+			t.expect(calls.Drop).toBe(1)
+			specials:Step(now + DT, DT) -- the cloud's first frame (rain splats follow its own clock)
+			specials:Destroy()
+			folder:Destroy()
+		end)
+
+		t.it("still works without effects (the hooks are optional)", function()
+			local folder = Instance.new("Folder")
+			local bombs = BombVisuals.new(folder, world)
+			bombs:SpawnPredicted(1, "InkGrenade", Vector3.new(0, 5, 0), Vector3.new(0, 20, -45), INK, 1000)
+			bombs:Step(1000.1, 0.1)
+			bombs:Destroy()
+			local specials = SpecialVisuals.new(folder, world)
+			specials:OnEvent({ Phase = "Impact", Position = Vector3.new(0, 1, 0), Data = { Radius = 20 }, ServerTime = 1000, CombatantId = 1, SpecialId = "TidalSlam" }, INK, 1000)
+			specials:Step(1000.1, 0.1)
+			specials:Destroy()
+			folder:Destroy()
+		end)
+	end)
+
+	t.describe("ShotVfx super jump (teleport)", function()
+		t.it("has every Super Jump preset it names", function()
+			local jump = CFG.SuperJump
+			t.expect((CFG.Trails :: any)[jump.Trail]).never.toBeNil()
+			t.expect((CFG.Trails :: any)[jump.SelfTrail]).never.toBeNil()
+			t.expect(CFG.Trails.SuperJumpSelf.Width).toBeLessThan(CFG.Trails.SuperJump.Width)
+			t.expect((CFG.Fields :: any)[jump.Field]).never.toBeNil()
+			t.expect(CFG.DripStyles.JumpGoo).never.toBeNil()
+			t.expect(jump.LandSize >= CFG.Impact.BigSize).toBe(true)
+			for _, field in CFG.Fields :: { [string]: any } do
+				for _, entry in field.Emitters do
+					t.expect((CFG.Emitters :: any)[entry.Name]).never.toBeNil()
+					t.expect(entry.Rate > 0).toBe(true)
+				end
+				for _, beam in field.Column.Beams do
+					validPoints(t, beam.Transparency, "Column.Transparency")
+				end
+			end
+			t.expect(CFG.Emitters.SwirlFlat.Orientation).toBe("VelocityPerpendicular") -- lies on the ground
+			t.expect(CFG.Emitters.SwirlFlat.Texture).toBe(CFG.Emitters.Swirl.Texture)
+		end)
+
+		t.it("plays any set at a spot, +Y along the direction, within its range", function()
+			local h = new({
+				Camera = function(): Vector3?
+					return Vector3.zero
+				end,
+			})
+			local down = Vector3.new(0, -1, 0)
+			t.expect(h.Vfx:PlaySet(Vector3.new(0, 30, 0), down, INK, "JumpTrail", 1, 400)).toBe(true)
+			local list = slots(h)
+			t.expect(#list).toBe(1)
+			t.expect(emitterNames(list[1]).TrailDrops).never.toBeNil()
+			t.expect(list[1].WorldCFrame.UpVector:Dot(down)).toBeCloseTo(1, 1e-5)
+			-- the ripple: the flat swirl in the bank nearest its scale
+			h.Vfx:PlaySet(Vector3.zero, Vector3.yAxis, INK, "JumpRipple", CFG.SuperJump.RippleScale)
+			local ripple: ParticleEmitter? = nil
+			for _, slot in slots(h) do
+				ripple = ripple or emitterNames(slot).SwirlFlat
+			end
+			t.expect(ripple).never.toBeNil()
+			local _, bucket = ShotVfx.bucketFor(CFG.SuperJump.RippleScale)
+			local keypoints = (ripple :: ParticleEmitter).Size.Keypoints
+			t.expect(keypoints[#keypoints].Value).toBeCloseTo(5.32519 * bucket, 1e-3)
+			-- past the tier's distance only with a longer range
+			local far = Vector3.new(0, 0, CFG.Quality.High.MaxDistance + 50)
+			t.expect(h.Vfx:PlaySet(far, Vector3.yAxis, INK, "JumpRipple", 1)).toBe(false)
+			t.expect(h.Vfx:PlaySet(far, Vector3.yAxis, INK, "JumpRipple", 1, CFG.SuperJump.Range)).toBe(true)
+			t.expect(h.Vfx:PlaySet(Vector3.zero, Vector3.yAxis, INK, "NoSuchSet")).toBe(false)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("raises an ink column with rising drops while a field is refreshed, then fades and pools it", function()
+			local h = new()
+			local look = CFG.Fields.JumpMarker
+			h.Vfx:Field("jumpmarker:7", Vector3.new(10, 2, 0), 6.4, INK, "JumpMarker")
+			t.expect(h.Vfx:GetStats().Fields).toBe(1)
+			local found: BasePart? = nil
+			for _, d in h.Holder:GetDescendants() do
+				if d:IsA("BasePart") and d.Name == "InkField" then
+					found = d
+				end
+			end
+			t.expect(found).never.toBeNil()
+			local part = found :: BasePart
+			t.expect(part.Position).toBe(Vector3.new(10, 2, 0))
+			local emitters: { ParticleEmitter } = {}
+			local beams: { Beam } = {}
+			local points = 0
+			for _, d in part:GetDescendants() do
+				if d:IsA("ParticleEmitter") then
+					table.insert(emitters, d)
+				elseif d:IsA("Beam") then
+					table.insert(beams, d)
+				elseif d:IsA("Attachment") and string.sub(d.Name, 1, 10) == "FieldPoint" then
+					points += 1
+				end
+			end
+			t.expect(points).toBe(look.Points + 1)
+			t.expect(#emitters).toBe((look.Points + 1) * #look.Emitters)
+			t.expect(#beams).toBe(#look.Column.Beams)
+			for _, emitter in emitters do
+				t.expect(emitter.Enabled).toBe(true)
+				t.expect(emitter.LockedToPart).toBe(false)
+			end
+			t.expect((part:FindFirstChild("FieldPoint0") :: Attachment):FindFirstChild("RiseDrops")).never.toBeNil()
+			t.expect(((part:FindFirstChild("FieldPoint0") :: Attachment):FindFirstChild("RiseDrops") :: ParticleEmitter).Rate)
+				.toBeCloseTo(look.Emitters[1].Rate * CFG.Quality.High.CountScale, 1e-4)
+			t.expect((part:FindFirstChild("FieldPoint1") :: Attachment).Position.Magnitude).toBeCloseTo(6.4 * look.RingAt, 1e-4)
+			for _, beam in beams do
+				t.expect(beam.Enabled).toBe(true)
+				t.expect(beam.FaceCamera).toBe(true)
+			end
+			-- refreshed every frame it stays, following its spot
+			step(h)
+			h.Vfx:Field("jumpmarker:7", Vector3.new(12, 2, 0), 6.4, INK, "JumpMarker")
+			step(h)
+			t.expect(h.Vfx:GetStats().Fields).toBe(1)
+			t.expect(part.Position).toBe(Vector3.new(12, 2, 0))
+			-- not refreshed: it stops emitting, the column fades, then the part pools
+			step(h)
+			t.expect(h.Vfx:GetStats().Fields).toBe(0)
+			t.expect(emitters[1].Enabled).toBe(false)
+			t.expect(beams[1].Enabled).toBe(true) -- fading
+			step(h, math.ceil((look.Column.FadeTime + 0.02) / DT))
+			t.expect(beams[1].Enabled).toBe(false)
+			step(h, math.ceil(1.2 / DT))
+			t.expect(part.Position.Y).toBeLessThan(-1000)
+			-- the next field reuses it
+			h.Vfx:Field("jumpmarker:8", Vector3.new(0, 2, 0), 6.4, INK, "JumpMarker")
+			t.expect(part.Position).toBe(Vector3.new(0, 2, 0))
+			t.expect(emitters[1].Enabled).toBe(true)
+			h.Vfx:Clear()
+			t.expect(h.Vfx:GetStats().Fields).toBe(0)
+			t.expect(part.Position.Y).toBeLessThan(-1000)
+			h.Vfx:Destroy()
+			t.expect(part.Parent).toBeNil()
+		end)
+
+		t.it("drips goo off a super jumper in its own style", function()
+			local h = new()
+			local style = CFG.DripStyles.JumpGoo
+			local width = CFG.SuperJump.GooWidth
+			t.expect(h.Vfx:Drip(Vector3.new(0, 40, 0), Vector3.new(100, 0, 0), INK, width, "JumpGoo")).toBe(true)
+			step(h)
+			t.expect(#h.CFrames).toBe(1)
+			-- it keeps Carry of the jumper's velocity (+- the jitter)
+			t.expect(h.CFrames[1].Position.X).toBeCloseTo(100 * style.Carry * DT, style.Jitter * DT + 1e-3)
+			local bit: SpecialMesh? = nil
+			for _, d in h.Holder:GetDescendants() do
+				if d:IsA("SpecialMesh") and d.Parent ~= nil and d.Parent.Name == "InkBit" then
+					bit = d
+				end
+			end
+			local size = (bit :: SpecialMesh).Scale.X
+			t.expect(size >= style.Size[1] * width - 1e-4 and size <= style.Size[2] * width + 1e-4).toBe(true)
+			-- it hangs longer than a round's drip
+			step(h, math.ceil((CFG.Drip.Life[2] + 0.05) / DT))
+			t.expect(h.Vfx:GetStats().Drips).toBe(1)
+			step(h, math.ceil(style.Life[2] / DT))
+			t.expect(h.Vfx:GetStats().Drips).toBe(0)
+			-- an unknown style is a round's drip
+			t.expect(h.Vfx:Drip(Vector3.new(0, 40, 0), Vector3.zero, INK, 0.7, "NoSuchStyle")).toBe(true)
+			h.Vfx:Destroy()
+		end)
+	end)
+
+	t.describe("ShotVfx for the rest of the game (VFX audit)", function()
+		t.it("throws a spray of ink-mesh globs in a cone (death bursts)", function()
+			local h = new()
+			t.expect(h.Vfx:Globs(Vector3.new(0, 3, 0), Vector3.yAxis, INK, 6, 1.3, { 10, 20 }, 30)).toBe(6)
+			t.expect(h.Vfx:GetStats().Blobs).toBe(6)
+			step(h, 2)
+			for _, cframe in h.CFrames do
+				t.expect(cframe.Position.Y).toBeGreaterThan(3) -- thrown up
+			end
+			t.expect(h.Vfx:Globs(Vector3.new(0 / 0, 0, 0), Vector3.yAxis, INK, 3)).toBe(0)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("has the sets the FX recipes play, and ripples as wide as a slam", function()
+			for _, name in { "Hit", "Sparks", "Drops", "Glint", "Shimmer", "Wake", "Sputter" } do
+				t.expect((CFG.Sets :: any)[name]).never.toBeNil()
+			end
+			local h = new()
+			t.expect(h.Vfx:PlaySet(Vector3.zero, Vector3.yAxis, INK, "JumpRipple", 20.8 * 2 / CFG.Slam.SwirlSpan)).toBe(true)
+			local ripple: ParticleEmitter? = nil
+			for _, slot in slots(h) do
+				ripple = ripple or emitterNames(slot).SwirlFlat
+			end
+			local keypoints = (ripple :: ParticleEmitter).Size.Keypoints
+			t.expect(keypoints[#keypoints].Value).toBeGreaterThan(30) -- ~ the slam's 41.6-stud blast
+			-- impacts still stop at the 1.8 bank
+			local _, biggest = ShotVfx.bucketFor(ShotVfx.scaleFor(1000))
+			t.expect(biggest).toBe(1.8)
+			h.Vfx:Destroy()
+		end)
+
+		t.it("the slam's shockwave is the swirl ripple and the tempest rains the pack's teardrops", function()
+			local Controllers = StarterPlayer.StarterPlayerScripts.Client.Controllers
+			local SpecialVisuals = require(Controllers.SubSpecialController.SpecialVisuals) :: any
+			local sprays: { { any } } = {}
+			local effects = {
+				Carry = function() end,
+				Drop = function() end,
+				Drip = function() end,
+				Splat = function() end,
+				Ring = function() end,
+				Spray = function(...: any)
+					table.insert(sprays, table.pack(...))
+				end,
+			}
+			local world = {
+				Raycast = function(): any
+					return nil
+				end,
+			}
+			local folder = Instance.new("Folder")
+			local specials = SpecialVisuals.new(folder, world, effects)
+			specials:OnEvent({ Phase = "Impact", Position = Vector3.new(0, 1, 0), Data = { Radius = 20 }, ServerTime = 1000, CombatantId = 1, SpecialId = "TidalSlam" }, INK, 1000)
+			t.expect(#sprays).toBe(1)
+			t.expect(sprays[1][4]).toBe("JumpRipple")
+			t.expect(sprays[1][5]).toBeCloseTo(40 / CFG.Slam.SwirlSpan, 1e-6)
+			t.expect(folder:FindFirstChild("SlamShockwave", true)).toBeNil()
+			specials:OnEvent({ Phase = "Cloud", Position = Vector3.new(0, 40, -30), Data = { StormId = 3, Direction = Vector3.new(0, 0, -1), Elapsed = 1 }, ServerTime = 1000, CombatantId = 1, SpecialId = "InkTempest" }, INK, 1000)
+			local rain = folder:FindFirstChild("RainStreaks", true) :: ParticleEmitter
+			t.expect(rain).never.toBeNil()
+			t.expect(rain.Texture).toBe(CFG.Emitters.RainDrops.Texture)
+			t.expect(rain.Orientation).toBe(Enum.ParticleOrientation.VelocityParallel)
+			specials:Destroy()
+			-- without Spray the old shockwave ring stays
+			local plain = SpecialVisuals.new(folder, world)
+			plain:OnEvent({ Phase = "Impact", Position = Vector3.new(0, 1, 0), Data = { Radius = 20 }, ServerTime = 1000, CombatantId = 1, SpecialId = "TidalSlam" }, INK, 1000)
+			t.expect(folder:FindFirstChild("SlamShockwave", true)).never.toBeNil()
+			plain:Destroy()
+			folder:Destroy()
+		end)
+	end)
+
+	t.describe("ShotVfx paint match (2026-10-09)", function()
+		local function toLinear(v: number): number
+			return if v <= 0.04045 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4
+		end
+
+		t.it("tints every team ink so that tint x Scale = Gain x ink + Lift in linear light", function()
+			local paint = CFG.PaintLook
+			for _, hex in { "ff8a14", "2f5bff", "ff3f9e", "18d48c", "f2e312", "8a3cff", "10d2e6", "ff4150", "a6f01a", "e02cd8" } do
+				local ink = Color3.fromHex(hex)
+				local tint = ShotVfx.paintTint(ink)
+				local inkChannels = { ink.R, ink.G, ink.B }
+				local tintChannels = { tint.R, tint.G, tint.B }
+				for index = 1, 3 do
+					t.expect(tintChannels[index] <= 1 and tintChannels[index] >= 0).toBe(true)
+					local want = toLinear(inkChannels[index]) * paint.Gain[index] + paint.Lift[index]
+					t.expect(toLinear(tintChannels[index]) * paint.Scale).toBeCloseTo(want, 1e-3)
+				end
+			end
+			-- the sky lifts blue most, so a blue ink's paint is bluer than the ink, never whiter
+			local blue = ShotVfx.paintTint(Color3.fromHex("2f5bff"))
+			t.expect(blue.B).toBeGreaterThan(blue.G)
+			t.expect(blue.G).toBeGreaterThan(blue.R)
+		end)
+
+		t.it("draws particles, round trails and ribbons in the paint tint, unlit, at Brightness x Scale", function()
+			local h = new()
+			h.Vfx:Impact(Vector3.zero, Vector3.yAxis, INK, 3.4, false)
+			local splat = emitterNames(slots(h)[1]).SplatFlat
+			t.expect(splat.Brightness).toBeCloseTo(CFG.Emitters.SplatFlat.Brightness * CFG.PaintLook.Scale, 1e-4)
+			local tint = ShotVfx.paintTint(INK)
+			local first = splat.Color.Keypoints[1].Value
+			t.expect(first.R).toBeCloseTo(tint.R, 1e-3)
+			t.expect(first.G).toBeCloseTo(tint.G, 1e-3)
+			t.expect(first.B).toBeCloseTo(tint.B, 1e-3)
+			local part = roundPart(h)
+			h.Vfx:PrepareRound(part, 0.6, INK)
+			local trail = part:FindFirstChild("InkTrail") :: Trail
+			t.expect(trail.Brightness).toBeCloseTo(CFG.Trail.Brightness * CFG.PaintLook.Scale, 1e-4)
+			t.expect(trail.LightInfluence).toBe(0)
+			t.expect(trail.LightEmission).toBe(0)
+			t.expect(trail.Color.Keypoints[1].Value.G).toBeCloseTo(tint.G, 1e-3)
+			h.Vfx:Beam(Vector3.zero, Vector3.new(0, 0, -20), INK, 0.3)
+			local ribbon: Beam? = nil
+			for _, d in h.Holder:GetDescendants() do
+				if d:IsA("Beam") and d.Name == "InkBeam" then
+					ribbon = d
+				end
+			end
+			t.expect((ribbon :: Beam).Brightness).toBeCloseTo(CFG.Beam.Brightness * CFG.PaintLook.Scale, 1e-4)
+			t.expect((ribbon :: Beam).LightInfluence).toBe(0)
+			h.Vfx:Destroy()
+		end)
+	end)
+
+	t.describe("ShotVfx tiers and cleanup", function()
+		t.it("drops the least recently used banks past the tier's limit", function()
+			local h = new({ Tier = "High" })
+			for index = 1, CFG.Quality.High.MaxBanks + 3 do
+				h.Vfx:Impact(Vector3.zero, Vector3.yAxis, Color3.fromRGB(index * 10, 40, 90), 3.4, false)
+			end
+			t.expect(h.Vfx:GetStats().Banks).toBe(CFG.Quality.High.MaxBanks)
+			h.Vfx:SetTier("Low")
+			t.expect(h.Vfx:GetStats().Banks).toBe(CFG.Quality.Low.MaxBanks)
+			t.expect(h.Vfx:GetStats().Tier).toBe("Low")
+			h.Vfx:SetTier("nonsense")
+			t.expect(h.Vfx:GetStats().Tier).toBe("Medium")
+			h.Vfx:Destroy()
+		end)
+
+		t.it("Clear lets go of everything; Destroy removes its instances; parts never collide", function()
+			local h = new()
+			local part = roundPart(h)
+			h.Vfx:PrepareRound(part, 0.6, INK)
+			h.Vfx:StartTrail(part, CFrame.new())
+			h.Vfx:RetireRound(part, Vector3.zero)
+			h.Vfx:Impact(Vector3.zero, Vector3.yAxis, INK, 3.4, false)
+			h.Vfx:Drip(Vector3.new(0, 9, 0), Vector3.zero, INK, 0.7)
+			h.Vfx:Beam(Vector3.zero, Vector3.new(0, 0, -20), INK, 0.3)
+			for _, d in h.Holder:GetDescendants() do
+				if d:IsA("BasePart") then
+					t.expect(d.Anchored).toBe(true)
+					t.expect(d.CanCollide).toBe(false)
+					t.expect(d.CanQuery).toBe(false)
+					t.expect(d.CanTouch).toBe(false)
+				end
+			end
+			h.Vfx:Clear()
+			local stats = h.Vfx:GetStats()
+			t.expect(stats.Retiring).toBe(0)
+			t.expect(stats.Drips).toBe(0)
+			t.expect(stats.Blobs).toBe(0)
+			t.expect(stats.Beams).toBe(0)
+			t.expect(#h.Released).toBe(1)
+			h.Vfx:Destroy()
+			t.expect(h.Holder:FindFirstChild("ShotVfxAnchor")).toBeNil()
+			t.expect(h.Vfx:Impact(Vector3.zero, Vector3.yAxis, INK, 3.4, false)).toBe(false)
+			t.expect(function()
+				ShotVfx.new({} :: any)
+			end).toThrow("Parent")
+		end)
+	end)
+end

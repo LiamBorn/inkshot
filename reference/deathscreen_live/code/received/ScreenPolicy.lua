@@ -1,0 +1,124 @@
+--!strict
+--[[
+	ScreenPolicy — z-order, transitions and behaviour flags of the designer's screens (UiScreens).
+
+	Layers (DisplayOrder base; the old code-built UI sits at FX 2-4, HUD 6, touch 7, map 20, judge /
+	results overlay 30, menu backdrop 38, menus 40, status 45, ranked 50, menu transition 60, debug 1000):
+	  Hud 8         GameplayHUDScreen                                   above the old HUD and touch controls
+	  HudText 9     CombatTextScreen                                    hit / kill text over the HUD
+	  Overlay 22    SplattedScreen, StageMapScreen                      over the HUD, under menus
+	  Menu 40       LobbyScreen, LoadoutScreen, LoadoutEditScreen,      exclusive: one menu screen at a time
+	                WeaponShopScreen
+	  Results 47    JudgingScreen, ResultsScreen, MapVotingScreen      over menus
+	  Transition 70 InkSplatterScreen                                   over everything (InkSplatter drives it)
+	A screen's DisplayOrder = its layer's base + Order (later screens of a layer sit above earlier ones).
+	Flags: Exclusive (showing it hides the other shown screens of its layer), FreeCursor (frees the mouse
+	in gameplay while shown: InputController:SetCursorFree), Modal (gamepad selection is kept inside it:
+	SelectionGroup on its root frames), OpenSound / CloseSound (UiFx cues, false = none).
+	Transitions: "Fade" (transparency), "Pop" (fade + scale 0.94 -> 1), "Slide" (fade + rise from 6 %
+	lower), "None". Reduced motion turns Pop / Slide into Fade.
+	Owner: Chat 30.
+]]
+
+export type LayerName = "Hud" | "HudText" | "Overlay" | "Menu" | "Results" | "Transition"
+export type TransitionName = "Fade" | "Pop" | "Slide" | "None"
+
+export type Layer = {
+	DisplayOrder: number,
+	Exclusive: boolean,
+	FreeCursor: boolean,
+	Modal: boolean,
+}
+
+export type ScreenRule = {
+	Layer: LayerName,
+	Order: number,
+	Transition: TransitionName,
+	OpenSound: (string | false)?,
+	CloseSound: (string | false)?,
+	FreeCursor: boolean?, -- overrides the layer
+}
+
+export type TransitionTiming = { In: number, Out: number }
+
+local ScreenPolicy = {}
+
+local LAYERS: { [LayerName]: Layer } = {
+	Hud = { DisplayOrder = 8, Exclusive = false, FreeCursor = false, Modal = false },
+	HudText = { DisplayOrder = 9, Exclusive = false, FreeCursor = false, Modal = false },
+	Overlay = { DisplayOrder = 22, Exclusive = false, FreeCursor = false, Modal = false },
+	Menu = { DisplayOrder = 40, Exclusive = true, FreeCursor = true, Modal = true },
+	Results = { DisplayOrder = 47, Exclusive = false, FreeCursor = true, Modal = true },
+	Transition = { DisplayOrder = 70, Exclusive = false, FreeCursor = false, Modal = false },
+}
+
+local OPEN: string = "UiOpen"
+local CLOSE: string = "UiClose"
+
+-- stylua: ignore
+local SCREENS: { [string]: ScreenRule } = {
+	GameplayHUDScreen = { Layer = "Hud", Order = 0, Transition = "Fade" },
+	CombatTextScreen  = { Layer = "HudText", Order = 0, Transition = "None" },
+	SplattedScreen    = { Layer = "Overlay", Order = 0, Transition = "Fade", FreeCursor = true },
+	StageMapScreen    = { Layer = "Overlay", Order = 1, Transition = "Pop", FreeCursor = true, OpenSound = OPEN, CloseSound = CLOSE },
+	LobbyScreen       = { Layer = "Menu", Order = 0, Transition = "Fade" },
+	LoadoutScreen     = { Layer = "Menu", Order = 1, Transition = "Pop", OpenSound = OPEN, CloseSound = CLOSE },
+	LoadoutEditScreen = { Layer = "Menu", Order = 2, Transition = "Pop", OpenSound = OPEN, CloseSound = CLOSE },
+	WeaponShopScreen  = { Layer = "Menu", Order = 3, Transition = "Pop", OpenSound = OPEN, CloseSound = CLOSE },
+	JudgingScreen     = { Layer = "Results", Order = 0, Transition = "Fade" },
+	ResultsScreen     = { Layer = "Results", Order = 1, Transition = "Slide", OpenSound = OPEN },
+	MapVotingScreen   = { Layer = "Results", Order = 2, Transition = "Pop", OpenSound = OPEN, CloseSound = CLOSE },
+	InkSplatterScreen = { Layer = "Transition", Order = 0, Transition = "None" },
+}
+
+-- Seconds per preset (In = show, Out = hide).
+local TRANSITIONS: { [TransitionName]: TransitionTiming } = {
+	Fade = { In = 0.18, Out = 0.14 },
+	Pop = { In = 0.24, Out = 0.16 },
+	Slide = { In = 0.3, Out = 0.2 },
+	None = { In = 0, Out = 0 },
+}
+
+for _, list in { LAYERS :: any, SCREENS :: any, TRANSITIONS :: any } do
+	for _, item in list do
+		table.freeze(item)
+	end
+	table.freeze(list)
+end
+
+ScreenPolicy.Layers = LAYERS
+ScreenPolicy.Screens = SCREENS
+ScreenPolicy.Transitions = TRANSITIONS
+
+-- The rule of a screen (unknown screens: an Overlay screen with a Fade).
+function ScreenPolicy.rule(name: string): ScreenRule
+	return ScreenPolicy.Screens[name] or { Layer = "Overlay", Order = 9, Transition = "Fade" }
+end
+
+function ScreenPolicy.layer(name: string): Layer
+	return ScreenPolicy.Layers[ScreenPolicy.rule(name).Layer]
+end
+
+function ScreenPolicy.displayOrder(name: string): number
+	local rule = ScreenPolicy.rule(name)
+	return ScreenPolicy.Layers[rule.Layer].DisplayOrder + rule.Order
+end
+
+function ScreenPolicy.freesCursor(name: string): boolean
+	local rule = ScreenPolicy.rule(name)
+	if rule.FreeCursor ~= nil then
+		return rule.FreeCursor
+	end
+	return ScreenPolicy.Layers[rule.Layer].FreeCursor
+end
+
+-- The transition actually used (reduced motion: Pop / Slide -> Fade).
+function ScreenPolicy.transitionFor(name: string, requested: TransitionName?, reducedMotion: boolean): TransitionName
+	local transition: TransitionName = requested or ScreenPolicy.rule(name).Transition
+	if reducedMotion and (transition == "Pop" or transition == "Slide") then
+		return "Fade"
+	end
+	return transition
+end
+
+return ScreenPolicy

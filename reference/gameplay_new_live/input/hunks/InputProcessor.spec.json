@@ -1,0 +1,14 @@
+[
+ {
+  "old_string": "\t{ -- special\n\t\tKeyboard = function(p, now)\n\t\t\tkey(p, Enum.KeyCode.F, true, now)\n\t\t\tkey(p, Enum.KeyCode.F, false, now)\n",
+  "new_string": "\t{ -- special (2026-10-14, GameplayNew: Q / 4 / pad Y; F and R3 are the quick melee's now)\n\t\tKeyboard = function(p, now)\n\t\t\tkey(p, Enum.KeyCode.Q, true, now)\n\t\t\tkey(p, Enum.KeyCode.Q, false, now)\n"
+ },
+ {
+  "old_string": "\t\t\tt.expect(InputBindings.Actions).toEqual(expected)\n\t\t\tlocal _, special = InputBindings.Resolve(KEYBOARD, Enum.KeyCode.Q)\n\t\t\tt.expect(special).toBe(\"Special\")\n\t\t\tlocal _, specialPad = InputBindings.Resolve(PAD, Enum.KeyCode.ButtonR3)\n",
+  "new_string": "\t\t\tif InputConfig.GameplayNew then -- (2026-10-14) the emote, the slide and the quick melee\n\t\t\t\ttable.insert(expected, \"Emote\")\n\t\t\t\ttable.insert(expected, \"Slide\")\n\t\t\t\ttable.insert(expected, \"Melee\")\n\t\t\tend\n\t\t\tt.expect(InputBindings.Actions).toEqual(expected)\n\t\t\tlocal _, special = InputBindings.Resolve(KEYBOARD, Enum.KeyCode.Q)\n\t\t\tt.expect(special).toBe(\"Special\")\n\t\t\t-- (2026-10-14, GameplayNew) R3 is the quick melee's; the Special keeps pad Y\n\t\t\tlocal _, specialPad = InputBindings.Resolve(PAD, if InputConfig.GameplayNew then Enum.KeyCode.ButtonY else Enum.KeyCode.ButtonR3)\n"
+ },
+ {
+  "old_string": "\t\t\tkey(processor, Enum.KeyCode.F, true, 3) -- ignored in menus\n",
+  "new_string": "\t\t\tkey(processor, Enum.KeyCode.Q, true, 3) -- ignored in menus (2026-10-14: Q, the Special's key in both layouts)\n"
+ }
+]

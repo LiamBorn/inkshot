@@ -1,0 +1,323 @@
+{
+ "key": "BOTS",
+ "area": "BOTS: fill, navigation, aim, tactics, difficulty, behaviour per mode and map (ServerScriptService.Server.Bots/*, Services.BotService)",
+ "now": [
+  "One fixed 30 Hz bot tick with a 4 ms CPU budget (BotService.lua:1025-1133, BotConfig.lua:113-129). Each bot's brain runs every 2nd tick, staggered across bots, and all bots share an A* budget of 900 expansions per tick, 300 of them guaranteed. Bots go through the same paths players use: WeaponService:SubmitFire, BombService:SubmitThrow, SpecialService:SubmitUse, SuperJumpService and MovementValidation (BotWeapon.lua:1-39, BotActions.lua:1-20, BotBody.lua:1-19).",
+  "Rotation fill: each team is filled with bots up to RotationConfig.MinTeamSize. That is 5 per team, except TestingMap, which has 10, so 10v10 (RotationConfig.lua:72,86). Every rotation bot is spawned at BotConfig.DefaultDifficulty, which is \"Fresh\" (RotationService.lua:338-341). A human who deploys replaces a bot, and a dead bot is picked first (RotationRules.lua:116-137). Friends land on the same team (RotationRules.lua:80-104), and a leaver's slot is backfilled.",
+  "The brain is a port of INKWAVE's. Perception: awareness range of 64/84/104 studs by difficulty, line-of-sight checks against map geometry and base-field panels, and players swimming submerged are hidden beyond 12 studs. UtilityAI ranks modes Retreat > Refill > Objective > Fight > Paint. AimModel uses a spring with wander error plus a first-look error, and fires on the actual aim ray. There are three difficulties: Chill, Fresh and Fierce (BotConfig.lua:70-110, Perception.lua, AimModel.lua, UtilityAI.lua).",
+  "TDM and CTF use mode tactics (Tactics.lua, BotConfig.lua:445-501). Bots never pick goals near the enemy pad (CampRadius 40 in TDM, 20 in CTF), leave the enemy spawn zone after 3 s, never shoot spawn-protected players, roam toward the front line, hunt a target's last sighting and regroup with fighting teammates. In CTF they attack, escort, hunt the carrier, return their own flag and carry home, with 70% of bots attacking (UtilityAI.lua:213-262). Today's console shows several bot captures in one CTF round on TidewaterPlaza. Turf War keeps INKWAVE's paint AI.",
+  "Squid and abilities: bots swim through own ink to travel, refill, retreat and close distance. They climb walls via climb edges (they ink the wall, then swim up it). They throw the Ink Grenade at 24-80 studs when they have 58+ ink, and use kit specials: Tidal Slam within 18 studs, Ink Tempest within 64. After 50% of respawns they super jump to the teammate nearest the action (BotBrain.lua:583-605, 941-1111; SubWeaponConfig.lua:127-133; SpecialConfig.lua:87,138).",
+  "Navigation: a NavGrid is built per map from geometry and prebuilt for the rotation maps. TidewaterPlaza has 4,224 nodes, TestArena 1,692 and TestingMap 13,291. The grid keeps a Core and a WalkCore (the strongly connected parts the bot can reach and leave), A* is ink-aware, and the BotJumpMax map attribute raises the jump limit per map. Stuck recovery goes hop \u2192 skip a waypoint \u2192 full replan, plus idle and search rescue walks (BotBrain.lua:834-907, 1225-1249; reference/map_bots/CHANGES.md).",
+  "Identity: bots get made-up Roblox-style usernames on purpose (BotIdentity.lua:3-6). They wear real Roblox avatars, and 40% of them wear the avatars of friends of the humans in the server, with that user's AvatarUserId used for HUD headshots (AvatarService.lua:16-38, AvatarConfig.lua:91). No client code checks Kind == \"Bot\" (a grep finds none outside the admin dashboard), so nothing in the UI marks a bot.",
+  "Admin and diagnostics: `bots <perTeam>` (max 8) and `freezebots` exist. BotService:GetBotInfo / GetStats report mode, target, path, Counters and StuckSpots, and DevBridge has a BotStats command. Spec folders: Tests/Bots (BotLive, BotMatch, BotObjectives, BotWeapons, BotClimb, BotSpawnZoneLive), Perf/BotProgressLive and QA/BotSoak. On 2026-10-09 the Bots suite ran 114 passed / 0 failed in Edit mode.",
+  "Measured on TestingMap with 20 bots in Studio: bot tick averages 3.4 ms, p95 is 4.5 ms, and 14% of ticks go over the 4 ms budget. There were 108 stuck hops in 90 s across all bots (reference/map_bots/CHANGES.md). Movement.Flight security reports against bots still show up: four in today's console, and 90 in one session on 2026-10-12."
+ ],
+ "findings": [
+  {
+   "id": "BOTS-1",
+   "kind": "add",
+   "title": "Bots can't be told apart from real players (made-up usernames, friends' avatars, friends' headshots)",
+   "detail": "This was decided on 2026-10-03 (\"Bots must look like real players\"). BotIdentity makes up realistic usernames such as Matt0860 or carlos; these are very likely real Roblox accounts. AvatarService dresses 40% of bots in the avatars of the humans' friends and sets AvatarUserId, so the death screen and HUD headshots can show a tester's friend's face as the killer. No client screen checks Kind == \"Bot\". For the closed test: (a) add a small BOT chip or robot glyph next to bot names on the roster/kill bar, the TAB leaderboard, the kill feed, the death-screen killer card and the results / top-5 line-up. The record attribute Kind already replicates (Keys.CombatantAttributes.Kind). (b) Set AvatarConfig.Friends.Share = 0 for the test build. (c) Show \"playing with bots (difficulty)\" on the lobby round card. This may also be a Roblox policy risk (bots posing as players and wearing real users' avatars). That is a guess; the owner should check the rules.",
+   "evidence": "ServerScriptService.Server.Bots.BotIdentity:3-6; ServerScriptService.Server.Services.AvatarService:16-38; ReplicatedStorage.Shared.Config.AvatarConfig:91 (Share = 0.4); ServerScriptService.Server.Services.BotService:1199-1200; grep 'Kind == \"Bot\"' finds no client UI hits",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Testers will report bot behaviour as other players cheating, lagging or being AFK, or think a friend was in their game. That makes feedback unreliable and the team can't tell bot difficulty apart from human skill."
+  },
+  {
+   "id": "BOTS-2",
+   "kind": "polish",
+   "title": "Rotation bots are always Fresh, with a near-instant first shot and 360\u00b0 awareness: likely too sharp for first-time testers",
+   "detail": "Every rotation bot spawns at DefaultDifficulty \"Fresh\". Fresh Reaction is 0.32 \u00d7 U(0.7, 1.3), minus a 0.2 s ReactionCredit, so the first allowed shot comes 0.02-0.22 s after the bot spots you. Fierce is effectively 0. Perception has no field-of-view check: a bot notices any enemy in line of sight within 84 studs, including one directly behind it, so flanking doesn't pay off. The aim spring (10 rad/s turn cap) is the only delay. An earlier session already noted \"bots splat a walking player fast\". Suggested changes: a RotationConfig.BotDifficulty knob, default Chill for the first test; a reaction floor (\u22650.25 s on Fresh); and a rear-awareness rule, for example +0.35 s reaction for targets outside \u00b175\u00b0 of the bot's facing, or no notice beyond ~20 studs from behind unless the target fires. This is a tuning finding, not measured with testers.",
+   "evidence": "ServerScriptService.Server.Services.RotationService:340; ReplicatedStorage.Shared.Config.BotConfig:88-98,143-144; ServerScriptService.Server.Bots.AimModel:137-145; ServerScriptService.Server.Bots.Perception:85-101 (distance + submerge only, no facing); memory crosshair-redesign-plan.md line 24",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "New players who get splatted by bots they never saw, from behind, read the game as unfair and quit before they learn movement or squid play."
+  },
+  {
+   "id": "BOTS-3",
+   "kind": "add",
+   "title": "No way to change bot difficulty live during a test session",
+   "detail": "BotService:SetDifficulty exists, but nothing calls it. The admin `bots` command and the rotation both hard-code DefaultDifficulty. Add an admin command `botdifficulty <Chill|Fresh|Fierce>` that re-tunes every live bot (agent.Brain.Profile) and sets the difficulty the next spawns use. Add a 3-way switch on the admin dashboard's Match page so the host can adjust it mid-session based on how testers are doing.",
+   "evidence": "ServerScriptService.Server.Services.BotService:1506-1514 (no callers per grep 'BotService:SetDifficulty'); ServerScriptService.Server.Services.AdminService.Commands.bots:99; ServerScriptService.Server.Services.RotationService:340",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Lets the team ease off when beginners get stomped, or raise the challenge for veterans, without republishing."
+  },
+  {
+   "id": "BOTS-4",
+   "kind": "fix",
+   "title": "Bots wedge in mid-air and trigger Movement.Flight security reports (and lose position trust)",
+   "detail": "The server reports bots as \"airborne 2.4-5.6 s, 5.5-8.6 studs up, no fall\". The likely cause is bots caught on a rail, lip or ledge where they are neither grounded nor falling (a guess; the spots haven't been logged). Every report calls distrust(), so for DistrustSeconds the bot's position is ignored by consumers such as flag touches. Steps: add the feet position to the report (or to BotBrain.StuckSpots), collect the spots over a soak run, then fix the nav edges or map collision at those spots. In the meantime, treat a bot Flight report as a stuck signal (see BOTS-5).",
+   "evidence": "Studio console 2026-10-18: '[Security] Medium Movement.Flight x1 from server: combatant 10: airborne 3.9s, 5.7 studs up, no fall' (also combatants 1, 5, 7; the human was 11); reference/live_audit_2026-10-12/FIXES.md:37 ('90 of them in an earlier session'); ServerScriptService.Server.Services.MovementValidationService.MovementValidator:1142-1157,1167-1170",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Bots hovering or stuck on geometry look broken and become free kills. In CTF a distrusted bot can't take or score the flag, which stalls rounds.",
+   "verdict": {
+    "real": false,
+    "confidence": "high",
+    "corrected_priority": "P2",
+    "note": "The reports are real, but the defect as claimed is not. Bots do produce Movement.Flight reports: today's console shows 5 of them (combatants 10, 1, 5, 7). The flight check at MovementValidator:1136-1163 has no ServerDriven guard, while the sustained-speed check at :1085 does. The rest of the claim does not hold up.\n\n(1) \"Lose position trust\" is refuted. Every consumer-facing method short-circuits for bots: MovementValidationService:IsTrusted (514-520) returns true when Player == nil, GetTrustedPosition (540-552) returns the bot's root, and ShouldDropCarried (528-534) returns false. ObjectiveService reaches the validator only through GetTrustedPosition (lines 129 and 459), and IsTrusted has no other callers. The console agrees: right after its Flight report, combatant 10 captured Flag1. A report with player == nil only adds to a server counter and writes a throttled log line (SecurityService:393-397). It never scores, throttles or kicks anyone.\n\n(2) \"Wedged on a lip\" is a guess, and the evidence points the other way. The hover clock restarts every time HoverTime (1.5 s) passes (MovementValidator:1148-1159), and validation runs at 30 Hz. A bot wedged in one spot would therefore report about \"airborne 1.5s\" every 1.5 s. A reported 2.4-5.6 s is only possible when sampling stalled for 0.9-4.1 s. The heights also match normal jump apexes in PlayerConfig. A kid jump with JumpVelocity 33.6, Gravity 100 and apex multiplier 0.82 peaks at about 5.69 studs, and the reports say 5.7 and 5.5. A swim jump with SwimJumpVelocity 37.6 peaks at about 7.11 studs, and the report says 7.1. The most likely cause is a frame hitch while a bot is mid-jump. In Studio Play Solo the client and server share one process, and the notes often say Studio was \"not drawing\". After the hitch the bot has barely fallen. It moved a little, so LastMoveTime is refreshed (:1013) before the frozen-root guard at :1138, and the check reports \"no fall\". A wedge is not ruled out for the 90-report session on 2026-10-12, but nothing in the code or today's logs shows one.\n\nImpact for testers: none on gameplay. It is console noise that every CHANGES.md already filters out, and it could hide real reports. Fix (S): skip the Flight check when track.ServerDriven is set, the same way :1085 does. Optionally, also clear AirSince when the gap since the last sample is longer than about 0.25 s, so a server hitch cannot cause a Flight report for anyone. Add the feet position to the report detail only if a stuck-bot hunt is still wanted.\n\nMOVE-2 is built on the same wedge guess. A human is affected differently because the client keeps simulating through a server stall, so its \"human in the same spot gets distrusted\" risk is also unproven.",
+    "corrected_evidence": "Bots skip trust checks: ServerScriptService.Server.Services.MovementValidationService:514-520 (IsTrusted returns true for Player == nil), :528-534 (ShouldDropCarried returns false), :540-552 (GetTrustedPosition returns the bot's root). Only consumer: ServerScriptService.Server.Services.ObjectiveService:129 and :459, via GetTrustedPosition. Bot reports never score: ServerScriptService.Server.Services.SecurityService:393-397 (nil player: counter and log only) and :270 (Logging.Interval 5 s, SecurityConfig:303). Flight check without a ServerDriven guard: MovementValidator:1136-1163; compare :1085. The hover clock restarts every HoverTime (:1148-1159), with HoverTime 1.5 at PlayerConfig:216 and ServerTickRate 30 at WorldConfig:23, so durations above about 1.53 s need a sampling gap. Jump apexes from PlayerConfig:144-150 (JumpVelocity 33.6 gives about 5.69 studs, SwimJumpVelocity 37.6 about 7.11) match the reported 5.7 and 7.1 studs. Studio console 2026-10-18: Flight reports for combatants 10, 1, 5 and 7, then '[ObjectiveService] flag Flag1 captured by combatant 10'. reference/admin_dashboard/build/live/movement/RESULTS.md:139 ('Bots on TestingMap raise Movement.Flight flags while airborne'). ServerStorage.Tests.Bots.Integration.BotMatch.spec:127-131 and :293-295 only print bot flags; it never fails on them."
+   }
+  },
+  {
+   "id": "BOTS-5",
+   "kind": "add",
+   "title": "No last-resort unstick for a bot that is physically wedged",
+   "detail": "Recovery stops at hop \u2192 skip a waypoint \u2192 replan, plus idle and search rescue walks. All of these steer the same body, so a bot that is caught (BOTS-4) or hop-looping at a corner stays there. TestingMap still logged 108 stuck hops in 90 s. Add a watchdog: if a living, active bot outside Fight mode has moved less than ~4 studs in ~8 s while asking to move, teleport it to the nearest WalkCore node with a small ink puff, or respawn it quietly. Count these as 'Unsticks' in GetStats and log the spot so the map can be fixed.",
+   "evidence": "ServerScriptService.Server.Bots.BotBrain:834-907 (rescue walks), 1225-1249 (hop/skip/replan); reference/map_bots/CHANGES.md 'Stuck hops (all bots) 108 in 90 s'",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "A visibly stuck or bouncing bot is the most common 'this game is broken' moment in a bot-filled playtest."
+  },
+  {
+   "id": "BOTS-6",
+   "kind": "fix",
+   "title": "10v10 bot load (TestingMap) has never been measured on a live server with humans",
+   "detail": "In Studio, 20 bots already average 3.4 ms (p95 4.5 ms) against the 4 ms bot budget, and 14% of ticks go over (optional work is then deferred, so bots react and path later). The server-wide cost of 20 bots' shots, paint, damage and character replication was never measured on a Roblox live server, and neither was client FPS on phones with 20 avatars in view. TestingMap is the biggest graph (13,291 nodes; full-map searches cost up to ~7,700 expansions). Before the test: run a live soak with 4 humans, one of them on a phone, and read AnalyticsService:GetServerHealth and BotStats. Fallback: set TestingMap MinTeamSize to 6-8, or use BrainEvery 3 above 14 bots.",
+   "evidence": "reference/map_bots/CHANGES.md (Live check table, 'Not done' tick-budget note); ReplicatedStorage.Shared.Config.BotConfig:113-129; ReplicatedStorage.Shared.Config.RotationConfig:72",
+   "priority": "P1",
+   "effort": "M",
+   "why_testers": "Server hitches or phone frame drops in the 10v10 map would swamp every other piece of gameplay feedback.",
+   "verdict": {
+    "real": true,
+    "confidence": "high",
+    "corrected_priority": "P1",
+    "note": "Confirmed as a real gap, not a code bug. Nobody has checked yet whether the 20-player setup holds up on a real server. The cited facts match the code and notes.\n- RotationConfig:72 gives TestingMap MinTeamSize 10 (20 bots), and the map is in the live rotation.\n- BotConfig:113-129 sets a 4 ms budget and BrainEvery 2.\n- reference/map_bots/CHANGES.md:71 and :87-88 hold only Studio playtest numbers (avg 3.4 ms, p95 4.5 ms, 14% of ticks over budget).\n- No note in memory/ or reference/ records a live-server or phone measurement on TestingMap.\n- The open question at tester_build/audit/DIGEST.md:94 asks the same thing.\n\nTwo more facts strengthen the claim. Nothing scales back bot work as the bot count rises: BrainEvery comes only from config or a dev A/B override (BotService:1061, BotService:1684-1686, PerfBridge:91). And AnalyticsService:GetServerHealth (line 135, filled at line 225) has no callers anywhere. No admin readout, soak or report shows server FPS, so a live slowdown would go unseen unless someone runs it by hand in the server console.\n\nWhy P1 and not P0:\n- Going over budget only slows the bots, and the server keeps running. Scheduler:71 defers optional work (perception, look-ahead, search) past 75% of the budget, while driving, aiming and firing always run.\n- 3.4 ms per 33 ms tick is about 10% of a server frame, far from collapse.\n- The 20-avatar load can happen on any map once 20 humans join (MaxPlayers 20). Only the 20 bots are specific to TestingMap.\n\nPhone FPS with 20 avatars in view, and live replication of 20 characters to several clients, are truly unmeasured. Treat this as one short pre-test soak, not a fix.\n\nThe fallback is a one-line config change: lower TestingMap MinTeamSize, or BrainEvery 3. Effort S-M. A small add would be to show GetServerHealth Fps/WorstFrameMs and the bot tick stats in the admin dashboard, so testers' sessions can be watched live.\n\nThe proposed soak tools exist. ServerStorage.DevTools.Perf.SoakProbe takes a MinTeamSize=10 override, ServerStorage.Tests.QA.Scenario.BotSoak.spec logs tick avg/p95, and DevBridge has BotStats. All of them are Studio-only and don't read server health.",
+    "corrected_evidence": "reference/map_bots/CHANGES.md:62-71 (Studio-only live check table), :87-88 (Not done: 4 ms budget sized for 10 bots); ReplicatedStorage.Shared.Config.BotConfig:113-129 (BudgetMs 4, OptionalWorkShare 0.75, BrainEvery 2); ReplicatedStorage.Shared.Config.RotationConfig:72 (TestingMap MinTeamSize 10), :87 (MaxPlayers 20); ServerScriptService.Server.Bots.Scheduler:71 (optional work deferred past 75% of budget, so overruns degrade bots gracefully); ServerScriptService.Server.Services.BotService:1061, :1684-1686 (BrainEvery only from config or a dev override, no scaling by bot count); ServerScriptService.Server.Services.AnalyticsService:135/225 (GetServerHealth exists but no script calls it, so live server FPS is not shown anywhere); ServerStorage.DevTools.Perf.SoakProbe:41 + ServerStorage.Tests.QA.Scenario.BotSoak.spec:171 (Studio soak tools that can run 10v10); reference/tester_build/audit/DIGEST.md:94 (owner question on keeping 10v10)"
+   }
+  },
+  {
+   "id": "BOTS-7",
+   "kind": "add",
+   "title": "No bot or round telemetry to tune difficulty from the test",
+   "detail": "AnalyticsService only keeps events in memory, and there are no bot events. Add a round-end Track('Round.Bots', ...) with: difficulty, map/mode, kills and deaths of humans vs bots, each human's K/D against bots, bot stuck hops, unsticks, bot Flight reports, and bot tick avg/p95. Then export or print it so it can sit next to the testers' feedback forms.",
+   "evidence": "ServerScriptService.Server.Services.AnalyticsService:1-23 (Track only, in-memory); grep 'AnalyticsService:Log' and no bot events; BotService:GetStats/GetBotInfo exist (BotService:1551-1648)",
+   "priority": "P1",
+   "effort": "S",
+   "why_testers": "Without numbers the team can't tell whether \"too hard\" came from one player or from everyone, or which map has stuck bots."
+  },
+  {
+   "id": "BOTS-8",
+   "kind": "polish",
+   "title": "A live bot vanishes mid-fight when a human deploys and no bot is dead",
+   "detail": "RotationRules removes a dead bot first. If none is dead, it removes the newest living bot instantly, with no effect. A tester shooting that bot sees it disappear. Add a short ink 'poof' plus a sound at its position, or wait up to ~6 s for a bot that is out of combat or dead before removing one.",
+   "evidence": "ServerScriptService.Server.Services.RotationService.RotationRules:116-137; ServerScriptService.Server.Services.BotService:1217-1224 (removeManaged: unregister at once)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "An enemy blinking out of existence looks like a bug or a teleport cheat."
+  },
+  {
+   "id": "BOTS-9",
+   "kind": "polish",
+   "title": "Bots spray-paint the floor while roaming in TDM/CTF (constant gunfire, empty magazines)",
+   "detail": "The Paint branch runs in every mode, tactic modes included. Bots sweep-fire whenever the area 16 studs ahead is under 75% own ink. In a gun shooter this means near-constant gunfire noise across the map, bots reloading at bad moments, and bots shooting at nothing. Suggestion: in tactic modes, paint only to lay swim lanes toward the goal or when low on ink, and stay quiet otherwise. This is from reading the code (BotBrain.lua:1152-1179); not yet observed live.",
+   "evidence": "ServerScriptService.Server.Bots.BotBrain:1152-1179; ReplicatedStorage.Shared.Config.BotConfig:232-235 (NeedPaintAhead 16, NeedPaintOwnBelow 0.75)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Constant bot gunfire masks real threats' audio, and bots firing at the floor look dumb."
+  },
+  {
+   "id": "BOTS-10",
+   "kind": "polish",
+   "title": "About 27% of bot shots skip the barrel-tip muzzle VFX",
+   "detail": "The muzzle shot rides the visible barrel for players. For bots, ~27% of shots fall back to the old chest-height muzzle splash, either because there is no barrel hint or because the barrel is beyond MaxGap 6. Undiagnosed. A possible cause (guess): bots don't face their aim while painting or strafing (FaceAim false), so the barrel is far from the gameplay origin.",
+   "evidence": "memory muzzle-shot.md ('bots fall back ~27 % of shots ... undiagnosed'); ServerScriptService.Server.Bots.BotBrain:1268 (FaceAim only when fighting/firing)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Shots that appear from a bot's chest instead of its gun make hits and misses harder to read."
+  },
+  {
+   "id": "BOTS-11",
+   "kind": "add",
+   "title": "Bots never use jump pads; TestingMap's upper decks are a safe perch for humans",
+   "detail": "Bots don't plan routes over the JumpBoost pads, and the upper decks (y 152-183) are only reachable by pad. A human there can only be shot at from below. Bots fighting them snap their paths to the ground beside the deck, so this doesn't starve the A* budget, but it is cheese. Options: add launch edges for the pads to NavGrid, or have bots break line of sight from targets they can't reach and retreat.",
+   "evidence": "reference/map_bots/CHANGES.md 'Not done' (pads); memory jump-pads.md ('Bots never launch', 'Bots don't route over the pads'); ServerScriptService.Server.Bots.Navigator:130-134",
+   "priority": "P2",
+   "effort": "L",
+   "why_testers": "Testers will find the perch and farm bots, which skews feedback on balance and fun."
+  },
+  {
+   "id": "BOTS-12",
+   "kind": "polish",
+   "title": "Bot loadouts are a uniform pick of 4 primaries, with no composition rules",
+   "detail": "Bots draw InkAK, InkBurstRifle, InkShotgun or InkSniper uniformly at random, and get the default Pistol and Ink Grenade plus the kit special. One team can roll several snipers, which charge and stand still, while the other gets none. Bots never use the RPG or the abilities players pick in LoadoutSelect. Suggestion: weight the draw and cap snipers at 1-2 per team so testers meet every gun.",
+   "evidence": "ReplicatedStorage.Shared.Config.BotConfig:585-590; ServerScriptService.Server.Services.BotService:1175-1195 (pickWeapon uniform)",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Lopsided bot teams make a round feel random and hide how each gun plays against people."
+  },
+  {
+   "id": "BOTS-13",
+   "kind": "fix",
+   "title": "Admin `bots` command caps at 8 per team, but TestingMap's default is 10",
+   "detail": "The command's Max is 8, so an admin who changes the fill on TestingMap can't restore 10v10. The override also applies to every map, replacing the per-map MinTeamSize. Raise Max to 10 and add a 'clear override' option.",
+   "evidence": "ServerScriptService.Server.Services.AdminService.Commands.bots:88 (Max = 8), 94-96; ReplicatedStorage.Shared.Config.RotationConfig:72",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Hosts adjusting bot counts during the session can't get back to the intended 10v10."
+  },
+  {
+   "id": "BOTS-14",
+   "kind": "polish",
+   "title": "Bots respawn faster than humans who don't press RESPAWN NOW",
+   "detail": "Humans respawn automatically 5 s after the ready time unless they press RESPAWN NOW. Bots respawn at the ready time. A tester who doesn't notice the prompt is always 5 s behind. Make the prompt very visible in the tester build, or give bots the same grace.",
+   "evidence": "memory bugfix-batch-2026-10-11.md:33 ('RespawnAt = ready + AutoGrace 5, for humans only; bots respawn at the ready time')",
+   "priority": "P2",
+   "effort": "S",
+   "why_testers": "Teams with more humans quietly lose tempo against bot-heavy teams."
+  },
+  {
+   "id": "BOTS-15",
+   "kind": "fix",
+   "title": "Off-rotation modes (FFA, Duel, Gun Game) fall back to the Turf War paint AI",
+   "detail": "Tactics.ByMode only maps TeamDeathmatch and CaptureTheFlag. In other modes bots use INKWAVE's paint goals, and in free-for-all there is no enemy pad, so progress is 0.5 everywhere. That's harmless today because RotationConfig only runs TDM and CTF. If the owner adds another mode for testers, it needs a tactic profile first.",
+   "evidence": "ReplicatedStorage.Shared.Config.BotConfig:446; ServerScriptService.Server.Bots.Tactics:58-71; ServerScriptService.Server.Services.BotService:816-818",
+   "priority": "P2",
+   "effort": "M",
+   "why_testers": "Bots wandering aimlessly in a newly enabled mode would make that mode look unfinished."
+  }
+ ],
+ "assets": [
+  {
+   "type": "UI",
+   "name": "BOT chip / robot glyph on bot names",
+   "trigger": "Wherever a bot's name shows: roster/kill bar, TAB leaderboard, kill feed, death-screen killer card, results and top-5 line-up, nameplate",
+   "look_or_sound": "A small rounded pill in neutral grey or the team's ink with the word BOT or a robot glyph, sitting left of the name, the same height as the text",
+   "today": "missing",
+   "priority": "P1",
+   "evidence": "No client UI checks Kind == \"Bot\" (grep); the record attribute Keys.CombatantAttributes.Kind replicates"
+  },
+  {
+   "type": "UI",
+   "name": "Admin bot controls (difficulty switch, count, freeze, unstick all)",
+   "trigger": "Admin dashboard Match page during a test session",
+   "look_or_sound": "A 3-way segmented switch (Chill / Fresh / Fierce) next to the existing bots-per-team stepper and Freeze toggle, plus an 'Unstick all' button",
+   "today": "partial",
+   "priority": "P1",
+   "evidence": "Commands.bots and Commands.freezebots exist; no difficulty command (BotService:SetDifficulty has no callers)"
+  },
+  {
+   "type": "UI",
+   "name": "Round card note: playing with bots + difficulty",
+   "trigger": "Lobby SPAWN plate or round card before deploying; match intro",
+   "look_or_sound": "One line, e.g. \"5v5 \u00b7 bots fill empty slots \u00b7 Difficulty: Chill\"",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "UI",
+   "name": "Bot debug overlay (admin only)",
+   "trigger": "Admin toggle during a session",
+   "look_or_sound": "Small billboard above each bot showing mode (Paint/Fight/Objective/Refill/Retreat), target name and stuck counter, plus a thin path line to its goal",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "GetBotInfo is only reachable from DevBridge / specs (ServerStorage.DevTools.Perf.PerfBridge:22)"
+  },
+  {
+   "type": "VFX",
+   "name": "Bot leave poof",
+   "trigger": "A living bot is removed because a human deployed or an admin lowered the fill",
+   "look_or_sound": "A quick team-ink splash burst with a few droplets and a 0.2 s squash of the puppet before it disappears",
+   "today": "missing",
+   "priority": "P2",
+   "evidence": "RotationRules:116-137 removes the newest living bot when none is dead"
+  },
+  {
+   "type": "SFX",
+   "name": "Bot leave pop",
+   "trigger": "Same moment as the leave poof",
+   "look_or_sound": "Soft wet 'bloop', short and quieter than a splat so it doesn't read as a kill",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "VFX",
+   "name": "Unstick teleport puff",
+   "trigger": "The stuck watchdog (BOTS-5) moves a wedged bot",
+   "look_or_sound": "A small ink puff where the bot was and where it lands, reusing the super-jump landing splash at 40% size",
+   "today": "missing",
+   "priority": "P2"
+  },
+  {
+   "type": "VFX",
+   "name": "Bot muzzle shot on the visible barrel",
+   "trigger": "Every bot shot",
+   "look_or_sound": "Same rig as players: splat-flipbook flash, teardrop spikes, swirl ring and a short streak from the barrel tip",
+   "today": "partial",
+   "priority": "P2",
+   "evidence": "memory muzzle-shot.md: about 27% of bot shots fall back to the chest-height splash"
+  },
+  {
+   "type": "VFX",
+   "name": "Bot charger laser-sight telegraph",
+   "trigger": "A bot with the Ink Sniper charges",
+   "look_or_sound": "Team-ink laser line, 0.08-0.2 studs wide, refreshed every 0.5 s",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ServerScriptService.Server.Services.WeaponService.Archetypes.Charger:16,232 (server-driven, so bots included)"
+  },
+  {
+   "type": "VFX",
+   "name": "Bot grenade arc, beeps and danger ring",
+   "trigger": "A bot throws an Ink Grenade (24-80 studs, ink \u226558)",
+   "look_or_sound": "Grenade mesh with ink band, beeps every 0.3 \u2192 0.1 s, a ground ring filling with the fuse, then the blast splat",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "SubWeaponConfig.lua:110-133; BotActions.ThrowBomb uses BombService:SubmitThrow"
+  },
+  {
+   "type": "VFX",
+   "name": "Bot spawn pop, super jump trail and landing marker, death goo burst, coin drop to the killer",
+   "trigger": "Bot spawns, super jumps after 50% of respawns, gets splatted",
+   "look_or_sound": "Shared player effects: spawn pop, ink-column landing marker and splash, two-tone goo burst, gold coin fountain for the killer",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "memory teleport-vfx.md, death-vfx-plan.md, coin-drop-vfx.md (all fire for any combatant)"
+  },
+  {
+   "type": "SFX",
+   "name": "Bot gunfire, footsteps, swim and squid sounds (positional)",
+   "trigger": "Any bot action within earshot",
+   "look_or_sound": "Shared remote cues: footsteps heard within 56-72 studs (max 3-4 sources), swim wake, shot sounds per weapon",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ReplicatedStorage.Shared.Config.FXConfig:151-168 (FootstepDistance / MaxFootstepSources); FXController.lua:1686-1794"
+  },
+  {
+   "type": "Model",
+   "name": "Bot avatars",
+   "trigger": "Every bot from the round intro on (prebuilt looks)",
+   "look_or_sound": "Random real Roblox avatars, 40% of them the present humans' friends' looks; generated R15 or a mannequin as fallback",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "ServerScriptService.Server.Services.AvatarService:16-38; AvatarConfig.lua:91. The friends-share needs an owner decision (BOTS-1)"
+  },
+  {
+   "type": "Animation",
+   "name": "Bot puppet locomotion, aim, squid, wall swim and dodge hop",
+   "trigger": "Always while a bot is alive",
+   "look_or_sound": "Same CharacterVisualController puppet as players: run cycle with gun, upper-body aim from WeaponService:SetAim, squid swim, wall swim, hop",
+   "today": "exists",
+   "priority": "P1",
+   "evidence": "BotWeapon publishes aim (BotService.lua:850-852); bots are combatants rendered by CharacterVisualController"
+  },
+  {
+   "type": "UI",
+   "name": "Kill feed line when a bot fills or leaves a slot",
+   "trigger": "A bot backfills a leaver, or a human takes a bot's place",
+   "look_or_sound": "Grey system line, e.g. \"BOT Matt0860 joined Team 1\" or \"LiamBorn replaced a bot\"",
+   "today": "missing",
+   "priority": "P2"
+  }
+ ],
+ "questions": [
+  "For the closed test, should bots be visibly labelled as bots (BOT chip on names, a 'playing with bots' note) and stop wearing testers' friends' avatars? This reverses the 2026-10-03 decision that bots must look like real players.",
+  "Which difficulty should testers face first (Chill, Fresh or Fierce), and should bots be given a rear-awareness / reaction-floor handicap so being flanked or surprised feels fair?",
+  "Keep TestingMap at 10v10 for the tester build, or drop it to 5v5 like the other maps until it has been measured on a live server?",
+  "Should bots learn to use the jump pads on TestingMap, or should the pad-only upper decks be closed off or limited for the test?",
+  "In TDM/CTF, should bots keep painting the floor the way Turf War bots do (swim lanes, more noise), or mostly hold fire until they see an enemy?",
+  "Should bots get the same loadout variety players have (Pistol, RPG, abilities), with a cap on snipers per team, or stay on the four primaries?",
+  "Should a human who deploys mid-round wait for a bot to die before taking its slot, or replace a living bot at once with a visible leave effect?"
+ ]
+}

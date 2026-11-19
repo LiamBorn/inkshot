@@ -1,0 +1,530 @@
+<title>Missions Motion Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (videos wider), the Missions menu's own look: dark cards on the orange band, green = ★
+   recommended, as on the FinalSettings plan page. Display = Fredoka (the game's face), body = Nunito Sans, data = JetBrains Mono. */
+:root {
+  --bg: #fbf4ea; --surface: #ffffff; --row: #f8efe2; --line: #ead9c2; --fg: #1d1710; --fg2: #5a4c3b; --fg3: #8a7862;
+  --band: #b85a14; --band2: #ffb85f; --green: #1d9a3c; --green-bg: #e3f6e7; --ink: #17130e; --amber: #9a5600; --amber-bg: #fff0d6;
+  --red: #c22e45; --red-bg: #fde6ea; --link: #a04d0f; --shadow: 0 1px 2px rgba(29, 23, 16, .06), 0 6px 18px rgba(29, 23, 16, .07);
+  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif; --body: "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15110c; --surface: #1e1912; --row: #251f16; --line: #3a3022; --fg: #f4ece0; --fg2: #c9b9a2; --fg3: #9a8a73;
+  --band: #8f430c; --band2: #ffb85f; --green: #5fe07a; --green-bg: #12301b; --ink: #0d0a07; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #ffb85f; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #15110c; --surface: #1e1912; --row: #251f16; --line: #3a3022; --fg: #f4ece0; --fg2: #c9b9a2; --fg3: #9a8a73;
+  --band: #8f430c; --band2: #ffb85f; --green: #5fe07a; --green-bg: #12301b; --ink: #0d0a07; --amber: #f2b45a; --amber-bg: #33240d;
+  --red: #ff7d90; --red-bg: #3a1720; --link: #ffb85f; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+.band { background: var(--band); color: #fff; }
+.band .wrap { padding-block: 44px 40px; }
+.eyebrow { font: 700 13px/1.4 var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .88; }
+h1 { font: 700 clamp(34px, 6vw, 56px)/1.05 var(--display); margin: 14px 0 12px; text-wrap: balance; }
+.lede { max-width: 66ch; font-size: 18px; margin: 0 0 10px; opacity: .96; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.fact { background: rgba(0, 0, 0, .22); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+.fact b { font-family: var(--display); font-size: 20px; margin-right: 6px; }
+section { margin-top: 56px; }
+h2 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 600 20px/1.25 var(--display); margin: 26px 0 8px; }
+.sub { color: var(--fg2); max-width: 72ch; margin: 0 0 18px; }
+p { max-width: 72ch; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+a { color: var(--link); }
+.hero-video { margin-top: 18px; border-radius: 14px 14px 0 0; overflow: hidden; box-shadow: var(--shadow); background: #000; }
+video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 22px; }
+.vcard { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.vcard .meta { padding: 12px 16px 16px; }
+.vcard h3 { margin: 0 0 4px; font-size: 18px; }
+.vcard p { margin: 0; color: var(--fg2); font-size: 15px; }
+.dur { font: 600 13px var(--mono); color: var(--fg3); margin-left: 6px; }
+.cap { padding: 10px 16px 14px; color: var(--fg2); font-size: 15px; background: var(--surface); border-radius: 0 0 14px 14px; box-shadow: var(--shadow); }
+.tbl { overflow-x: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font: 800 12px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); background: var(--row); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, .tw { font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+td.num { white-space: nowrap; }
+.grp td { background: var(--row); font: 600 15px var(--display); color: var(--fg); }
+.pill { display: inline-block; font: 800 11.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.ok { background: var(--green-bg); color: var(--green); }
+.new { background: var(--amber-bg); color: var(--amber); }
+.sys { background: var(--red-bg); color: var(--red); }
+.star { color: var(--green); font-weight: 800; }
+.kept { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.kept li { background: var(--surface); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kept b { display: block; font: 600 16px var(--display); margin-bottom: 2px; }
+.kept .when { font: 600 12px var(--mono); color: var(--fg3); }
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.dev { background: var(--surface); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+.dev h3 { margin: 0 0 4px; }
+.dev .rule { font: 600 13px var(--mono); color: var(--link); margin-bottom: 8px; }
+.dev ul { margin: 0; padding-left: 18px; color: var(--fg2); font-size: 15px; }
+pre { background: var(--ink); color: #f0e6d6; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.55 var(--mono); }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps li { counter-increment: s; background: var(--surface); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; box-shadow: var(--shadow); }
+.steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--band); color: #fff; font: 700 15px/28px var(--display); text-align: center; }
+.note { color: var(--fg2); font-size: 15px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.shot { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.wide { grid-column: 1 / -1; }
+.shot figcaption { padding: 12px 16px 14px; font-size: 15px; color: var(--fg2); }
+.shot figcaption b { color: var(--fg); font: 600 17px var(--display); display: block; margin-bottom: 2px; }
+.callout { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; margin-top: 16px; }
+.callout b { font-family: var(--display); font-weight: 600; }
+@media (max-width: 760px) { .shots, .vgrid { grid-template-columns: minmax(0, 1fr); } h2 { font-size: 25px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">InkShot · Missions · plan, 3 Nov 2026 · ★ picks applied · FinalChallenges reimported, 4 Nov · click splats on the left · selection splats · a CLAIM on every bar · CLAIM pops up when a mission is done · splats only on click, in the button's colour · CLAIM's splat only on click · CLAIM's splat when selected · green Special bars</div>
+    <h1>Missions in Roblox</h1>
+    <p class="lede"><b>New (4 Nov): your FinalChallenges frame is now the design.</b> It is reimported exactly as you made it: the new background, the inset DAILY / RESET tabs, the splats moved round the card list, and the splat on CLAIM. Every video is re-rendered from it, and the new parts got motion of their own. All 20 ★ picks still apply. Earlier rounds are kept, so going back is a folder away.</p>
+    <p class="lede"><b>Also new (4 Nov):</b> when you click a button, its splat now bursts from the left end of the bar instead of its middle, like your selected-tab and CLAIM splats.</p>
+    <p class="lede"><b>And:</b> a selected button (mouse over it, or the gamepad's focus on it) wears its splat at its left end, and every Challenges bar has a CLAIM.</p>
+    <p class="lede"><b>Latest (4 Nov):</b> a CLAIM stays hidden until its mission is done. Then the reward chips make room and CLAIM pops up with its splat. This replaces the dark CLAIM.</p>
+    <p class="lede"><b>Newest (4 Nov):</b> a button's splat now appears only when you click it, in the button's own colour. Hovering just grows the button and lights its glow. The splat you drew on CLAIM waits for a click too. CLAIM is the one exception on hover: it wears a green splat while it's selected (mouse over it, or the gamepad's focus on it).</p>
+    <p class="lede"><b>And:</b> the Special Challenges bars are now green, like the Daily ones, in your Figma frame too.</p>
+    <p class="lede">How your Missions screen (the <b>FinalChallenges</b> frame on the InkShot page) will look, animate and scale in the game. Every button is tweened, with ink effects. There are layouts for PC, console, tablet and phone. It carries the Settings texturing as you kept it: the tab halftones, the green splats round the list and on CLAIM, and the splat behind the open tab.</p>
+    <p class="lede">Nothing in the game has changed. Most of the screen runs on today's quest data. A few parts (a daily set, CLAIM, the reward track, gems) need small new systems, and each one is a decision below.</p>
+    <div class="facts">
+      <span class="fact"><b>6</b>videos</span>
+      <span class="fact"><b>0.65 s</b>open after the wipe</span>
+      <span class="fact"><b>≤ 0.3 s</b>every control tween</span>
+      <span class="fact"><b>11</b>motions</span>
+      <span class="fact"><b>11</b>ink moments</span>
+      <span class="fact"><b>5</b>device layouts</span>
+      <span class="fact"><b>27</b>decisions</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="specialgreen">
+    <h2>Special Challenges bars in green (4 Nov, your ask)</h2>
+    <p class="sub">The two Special Challenges progress bars now use the same green as the Daily Challenges bars (#AEFFBB → #49F365), replacing the yellow. They're changed in your FinalChallanges frame too, and nothing else moved.</p>
+    <div class="shots">
+      <figure class="shot wide"><img src="stills/special_bars.jpg" alt="The Special Challenges bars before (yellow) and now (green)" loading="lazy"><figcaption><b>Before and now</b>Here after a claim, when "Complete 3 daily challenges" has moved to 1/3. They fill and count exactly like the Daily bars.</figcaption></figure>
+    </div>
+    <ul class="note">
+      <li><b>In Figma:</b> the <code>Fill</code> layers <code>1598:584</code> and <code>1598:595</code> got the Daily bar's gradient, copied from <code>1598:641</code>.</li>
+      <li><b>Unchanged:</b> the SPECIAL CHALLENGES tag, and the REWARDS tab's tier bars, which stay a gold stand-in until you design that tab.</li>
+      <li>The yellow version is kept in <code>videos/v9_gold_special/</code>.</li>
+    </ul>
+  </section>
+
+  <section id="claimselect">
+    <h2>CLAIM's splat when selected (4 Nov, your ask)</h2>
+    <p class="sub">When a CLAIM is selected (the mouse over it on PC, or the gamepad's focus on it), a green splat lands behind its left end and stays until you move off. Clicking it still lands the splat you drew, and CLAIM turns ✓ CLAIMED.</p>
+    <div class="shots">
+      <figure class="shot wide"><img src="stills/claim_selected.jpg" alt="CLAIM at rest, selected by the mouse, selected by the gamepad, and clicked" loading="lazy"><figcaption><b>CLAIM at rest, selected, and clicked</b>At rest: no splat. Mouse over it, or the pad's focus: the green splat lands behind its left end (3 drops) and stays. Click: your drawn splat lands on top with 10 drops, then both dry as it turns ✓ CLAIMED.</figcaption></figure>
+    </div>
+    <ul class="note">
+      <li><b>Only CLAIM.</b> Every other button stays click-only. Hidden and claimed CLAIMs can't be selected.</li>
+      <li><b>Gamepad:</b> the focus ring starts on the first CLAIM, so on a pad it wears its splat as soon as the screen opens.</li>
+      <li><b>Phones and tablets</b> have no selected state, so a tap shows the click splat.</li>
+      <li>It lands like the other splats (×1.6 → 0.96 → 1) and dries in 0.2 s when the mouse leaves or the focus moves on. Switch: <code>ClaimSelectSplat = true</code>.</li>
+    </ul>
+  </section>
+
+  <section id="clickcolor">
+    <h2>Splats only on click, in the button's colour (4 Nov, your ask)</h2>
+    <p class="sub">Hovering a button, or the gamepad's focus on it, no longer puts a splat on it: it just grows and its glow lights up. When you click it, its splat lands at its left end in the button's own colour, holds for a moment and dries. CLAIM's own splat (the one you drew) now follows the same rule: hidden at rest, it appears when you click CLAIM.</p>
+    <div class="shots">
+      <figure class="shot wide"><img src="stills/click_colors.jpg" alt="Before and now: every button hovered (top) and clicked (bottom)" loading="lazy"><figcaption><b>Every button at once: before (left) and now (right)</b>Top, hovering: before, each button got a green or red splat; now there's no ink, only the grow and the glow, except CLAIM, which wears its selected splat. Bottom, clicking: before, a green or red ink burst; now each button's own splat lands in its colour (RESET's first press shows red because it turns red: SURE?).</figcaption></figure>
+      <figure class="shot wide"><img src="stills/click_colors_strip.jpg" alt="Each button's click splat next to its colour" loading="lazy"><figcaption><b>Each button's click splat and its colour</b>The colours come from your Figma art. RESET is dark, so its splat is dark and quiet on the dark panel. Its first press is red because the button turns red (SURE?).</figcaption></figure>
+    </div>
+    <div class="tbl" style="margin-top:18px"><table>
+      <tr><th>Button</th><th>Its colour</th><th>When you click it</th></tr>
+      <tr><td>CLAIM</td><td class="num">#49F365</td><td>The splat you drew on it, hidden until now, lands with 10 drops. As it turns ✓ CLAIMED, the splat takes CLAIMED's dark while it dries</td></tr>
+      <tr><td>DAILY, the open tab</td><td class="num">#49F365</td><td>Its selected-tab splat lands again</td></tr>
+      <tr><td>REWARDS / CHALLENGES, closed</td><td class="num">#262626 → green</td><td>It opens green, and the tab splat lands on it</td></tr>
+      <tr><td>RESET</td><td class="num">#262626</td><td>First press: red, like SURE?. The confirm and the used-up press: its own dark</td></tr>
+      <tr><td>BACK</td><td class="num">#FF3D5E</td><td>Red, then the screen closes</td></tr>
+      <tr><td>"+" coins / gems</td><td class="num">#FCC604 / #2E95FA</td><td>Yellow / blue, centred on the square</td></tr>
+    </table></div>
+    <ul class="note">
+      <li><b>One splat per click.</b> The old ink burst is folded in, so two splats never stack. It still starts at the bar's left end (D23), lands with 6 drops in the same colour, holds 0.35 s and dries in 0.2 s.</li>
+      <li><b>CLAIM's splat waits for a click too</b> (your answer, 4 Nov). It's hidden at rest, also in your Figma frame: the 8 <code>Splat Bottom Right</code> layers are hidden there, kept as the click state. Switch: <code>ClaimSplat = "OnClick"</code> (<code>"Rest"</code> shows it at rest again).</li>
+      <li><b>The open tabs' and corner splats</b> stay as you drew them.</li>
+      <li><b>Phones and gamepads:</b> a tap, or A / B / X / LB / RB, lands the same splat. The focus ring still glides; only a focused CLAIM wears a splat.</li>
+      <li><b>Switches:</b> <code>SelectSplat = "Click"</code> (<code>"Hover"</code> brings back the hover splat) and <code>ClickBurst = false</code>. The hover-splat videos are kept in <code>videos/v6_hover_splats/</code>.</li>
+    </ul>
+  </section>
+
+  <section id="popup">
+    <h2>CLAIM pops up when a mission is done (4 Nov, your ask)</h2>
+    <p class="sub">A bar whose mission isn't done has no CLAIM. Its rewards sit at the right end, where you first drew them. When the mission is done, the chips slide over to make room and CLAIM pops up. This replaces the dark CLAIM.</p>
+    <div class="shots">
+      <figure class="shot wide"><img src="stills/claim_popup.jpg" alt="GET 5 HEAD-HIT SPLATS finishing frame by frame: no CLAIM, the bar fills, the chips slide, CLAIM pops up" loading="lazy"><figcaption><b>One bar finishing, frame by frame</b>4/5 and no CLAIM. The bar fills to 5/5. The chips slide left as CLAIM pops (scale 0 → 1) and overshoots a little. Then it settles with no splat until it's selected (hovering lands its selected splat) or clicked.</figcaption></figure>
+    </div>
+    <div class="vgrid">
+      <div class="vcard" style="grid-column: 1 / -1"><video controls playsinline preload="metadata" poster="videos/claim.jpg" src="videos/claim.mp4#t=4.8"></video>
+        <div class="meta"><h3>In the claim video, from 5.0 s <span class="dur">M11</span></h3><p>The HEAD-HIT bar finishes while the screen is open. Its CLAIM pops up, and the mouse moves over it: it grows and its selected splat lands.</p></div></div>
+    </div>
+    <h3>M11: a mission is done</h3>
+    <div class="tbl"><table>
+      <tr><th>When</th><th>What</th><th>Tween</th></tr>
+      <tr><td class="num">+0.00 s</td><td>The bar fills to the end and the count counts up</td><td class="tw">Size.X → 1, 0.30 Cubic Out</td></tr>
+      <tr><td class="num">+0.30 s</td><td>The chips slide left, to where the finished bar's sit</td><td class="tw">Position, 0.22 Cubic Out</td></tr>
+      <tr><td class="num">+0.36 s</td><td>The green ready stripe grows</td><td class="tw">ScaleY 0 → 1, 0.15 Cubic Out</td></tr>
+      <tr><td class="num">+0.38 s</td><td><b>CLAIM pops up</b></td><td class="tw">Visible; UIScale 0 → 1, 0.28 Back Out (overshoots to ≈ 1.1); fade-in 0.12 Quad Out</td></tr>
+    </table></div>
+    <ul class="note">
+      <li><b>Unchanged:</b> the green CLAIM and the claim itself. Once it's up, hover or focus selects it (its selected splat lands), and a click claims it.</li>
+      <li><b>The "Rewards Claimable!" tag</b> doesn't change when a mission is done. It counts track tiers, and only a CLAIM press moves the track.</li>
+      <li><b>Opening the screen:</b> a finished bar's CLAIM pops up from nothing along with the cards. If a mission was done during a match, its CLAIM is already there when you next open Missions.</li>
+      <li><b>RESET</b> only redraws unfinished bars, so a CLAIM that's up stays.</li>
+      <li><b>Gamepad:</b> a hidden CLAIM can't take focus. <b>Phones:</b> the same pop-up, with the chips sliding from the bar's end.</li>
+      <li><b>Your Figma frame:</b> the 7 extra ClaimButtons are hidden, with the green look inside. The dark Non Selected states are deleted, and the unfinished bars' chips are back where you first drew them.</li>
+      <li><b>Switch:</b> <code>ClaimReveal = "PopUp"</code>. <code>"Dark"</code> brings back the dark CLAIM; its videos are kept in <code>videos/v5_dark_claims/</code>.</li>
+    </ul>
+  </section>
+
+  <section id="final">
+    <h2>Your new frame: FinalChallenges</h2>
+    <p class="sub">FinalChallenges <code>1598:407</code> replaces Challenges as the plan's design. Your frame was not edited: the preview reads it position for position, and the videos now show it.</p>
+    <div class="shots">
+      <figure class="shot wide"><img src="stills/figma_vs_preview.jpg" alt="FinalChallenges in Figma next to the preview" loading="lazy"><figcaption><b>FinalChallenges in Figma (left) and the preview (right)</b>The same art in the same places. Only the finished bar shows its CLAIM; the others stay hidden until their missions are done. CLAIM's splat is hidden at rest in both, and the Special bars are green in both. The counters differ: they show your live coins and gems instead of 999,999.</figcaption></figure>
+      <figure class="shot wide"><img src="stills/figma_old_vs_final.jpg" alt="The old Challenges frame next to FinalChallenges" loading="lazy"><figcaption><b>What changed: Challenges, 3 Nov (left) and FinalChallenges, 4 Nov (right)</b>A new background, the tabs inset, the splats moved round the list, a splat on CLAIM, and no Roblox top bar.</figcaption></figure>
+    </div>
+    <div class="tbl" style="margin-top:18px"><table>
+      <tr><th>Part</th><th>Before</th><th>FinalChallenges</th></tr>
+      <tr><td>Background</td><td>The picture from the reference video</td><td>Base Color #FFC85C + Pattern (the recolourable menu pattern)</td></tr>
+      <tr><td>Reward Panel halftone</td><td>10 % in its top-right corner</td><td>Removed. Only the two tab halftones remain</td></tr>
+      <tr><td>DAILY, RESET</td><td>Flush with the screen edge</td><td>Inset 27 px; the DAILY splat moved with it</td></tr>
+      <tr><td>CHALLENGES tab</td><td>x 1231</td><td>x 1244, its splat with it</td></tr>
+      <tr><td>Corner splats</td><td>On the panel's edge and border, and under the last card</td><td>All four round the card list (the bottom-right one smaller, 159 × 150)</td></tr>
+      <tr><td>CLAIM</td><td>Banner + label</td><td>A splat on top of its left end (60 × 57, 29°), shown only on a click since 4 Nov</td></tr>
+      <tr><td>Claimable card's chips</td><td>Next to CLAIM</td><td>39 px further left, to make room for that splat</td></tr>
+      <tr><td>Roblox top bar, Screen Mask</td><td>In the frame</td><td>Removed. The group is 1922 × 1106, since the panel's art reaches past the board (D21)</td></tr>
+    </table></div>
+    <h3>Motion for the new parts</h3>
+    <ul class="note">
+      <li><b>I11, the CLAIM splat (D22, your call 4 Nov):</b> hidden at rest. It lands when you click CLAIM, then takes CLAIMED's dark and dries. Every CLAIM carries it, the REWARDS tiers' too.</li>
+      <li><b>The background</b> arrives with your SPAWN wipe and stays still. There is no pattern drift, since the reference never idles.</li>
+      <li><b>DAILY / RESET</b> still slide in from the left and stop 27 px from the edge. On a TV they are no longer stretched to the edge.</li>
+      <li><b>The moved splats</b> stay static. On 21:9 they travel with the centred list they now frame.</li>
+    </ul>
+  </section>
+
+  <section id="selected">
+    <h2>A CLAIM on every bar (4 Nov, your asks)</h2>
+    <p class="sub">Every Challenges bar has a CLAIM, hidden until its mission is done (see above). Your Figma frame has the CLAIMs too. The splat that first showed on a hovered or focused button now shows only on a click (the top section).</p>
+    <ul class="note">
+      <li><b>A hidden CLAIM</b> (mission not done) can't be hovered or focused. A dark CLAIM that shook when clicked was tried first on 4 Nov; at your ask it's now hidden until the mission is done.</li>
+    </ul>
+  </section>
+
+  <section id="clicks">
+    <h2>Click splats on the left (4 Nov, your ask)</h2>
+    <p class="sub">Every bar button's click splat starts at the bar's left end instead of its middle: REWARDS, CHALLENGES, DAILY, RESET (and SURE?), BACK and CLAIM. Since the newest change it is the button's own splat, in the button's colour (the top section).</p>
+    <ul class="note">
+      <li>The small square "+" tiles keep a centred splat, since they aren't bars.</li>
+      <li>It's one switch: <code>ClickSplatSide = "Left"</code>. "Center" brings back the middle (D23).</li>
+    </ul>
+  </section>
+
+  <section id="picks">
+    <h2>Your screen, with the picks</h2>
+    <p class="sub">What changed when the ★ picks went in: your Figma frame first, then the moments the picks add.</p>
+    <div class="shots">
+      <figure class="shot wide"><img src="stills/figma_picks.jpg" alt="The Challenges frame in Figma before and after the picks" loading="lazy"><figcaption><b>The first frame, Challenges (3 Nov): before the picks (left) and after (right)</b>KOI CRATE with its picture in the ring, and the game's own quest lines with the reward amounts (D2, D5, D8, D9). The coin and gem counters keep 999,999 as the widest value; the game fills in your real numbers.</figcaption></figure>
+      <figure class="shot"><img src="stills/picks_lobby_badge.jpg" alt="The lobby with a red 3 on PASS" loading="lazy"><figcaption><b>PASS badge (D18)</b>A red 3 on PASS: one challenge and two tiers to claim. It's the same badge your other tabs use.</figcaption></figure>
+      <figure class="shot"><img src="stills/picks_claimed.jpg" alt="A claimed challenge" loading="lazy"><figcaption><b>After a claim (D3, D7, D17)</b>The card reads ✓ CLAIMED and stays in place, dimmed. The ring is full at 19/19, the tag says 3 Rewards Claimable!, and SPECIAL is at 1/3.</figcaption></figure>
+      <figure class="shot"><img src="stills/picks_sure.jpg" alt="RESET asking SURE?" loading="lazy"><figcaption><b>RESET → SURE? (D4)</b>The first press turns it red; the second redraws your unfinished challenges. A third press that day just shakes (E5).</figcaption></figure>
+      <figure class="shot"><img src="stills/picks_soon.jpg" alt="The Soon! bubble on the coin plus" loading="lazy"><figcaption><b>REWARDS and "+" (D6, D16)</b>The REWARDS stand-in (yours to design) after claiming tier 17, and the "Soon!" bubble on the coin "+".</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="watch">
+    <h2>Watch it</h2>
+    <p class="sub">Rendered frame by frame from your Figma art, in FredokaOne (what Fredoka becomes in Roblox), with every ★ pick. The captions name each motion (M#) and effect (E#) so you can find it in the tables below.</p>
+    <div class="hero-video"><video controls playsinline preload="metadata" poster="videos/tour.jpg" src="videos/tour.mp4"></video></div>
+    <div class="cap"><b>Tour</b> <span class="dur">12.6 s</span>: the lobby's PASS tab → your SPAWN wipe → the screen drops in → hover the cards and CLAIM → REWARDS ⇄ CHALLENGES → BACK closes it.</div>
+    <div class="vgrid">
+      <div class="vcard"><video controls playsinline preload="metadata" poster="videos/claim.jpg" src="videos/claim.mp4"></video>
+        <div class="meta"><h3>Claim, RESET, timers <span class="dur">16.8 s</span></h3><p>CLAIM's green splat lands again and the gems and coins fly to your counters. The ring fills to 19/19 and the tag reads 3 Rewards Claimable!, then SPECIAL counts the claim. Another mission is done and its CLAIM pops up (M11). RESET asks SURE? and flips your unfinished challenges, leaving the finished one; a third press just shakes. The timers roll, a REWARDS tier is claimed, and "+" shows "Soon!".</p></div></div>
+      <div class="vcard"><video controls playsinline preload="metadata" poster="videos/tour_halfspeed.jpg" src="videos/tour_halfspeed.mp4"></video>
+        <div class="meta"><h3>Tour at half speed <span class="dur">25.2 s</span></h3><p>The same tour slowed down, to study the open, the tab switch and the close.</p></div></div>
+      <div class="vcard"><video controls playsinline preload="metadata" poster="videos/console.jpg" src="videos/console.mp4"></video>
+        <div class="meta"><h3>Console / TV <span class="dur">13.8 s</span></h3><p>The 92 % safe area, A on PASS, and the focus ring starting on CLAIM. Then the D-pad, A to claim, LB / RB for tabs, X X to reset and B to close.</p></div></div>
+      <div class="vcard"><video controls playsinline preload="metadata" poster="videos/phone.jpg" src="videos/phone.mp4"></video>
+        <div class="meta"><h3>Phone <span class="dur">15.6 s</span></h3><p>The touch layout: tap PASS, tap CLAIM, swipe to scroll, tabs, RESET, BACK.</p></div></div>
+      <div class="vcard" style="grid-column: 1 / -1"><video controls playsinline preload="metadata" poster="videos/scaling.jpg" src="videos/scaling.mp4"></video>
+        <div class="meta"><h3>Scaling <span class="dur">15.2 s</span></h3><p>The same screen on PC 16:9, ultrawide 21:9, tablet 4:3, phone 19.5:9 and TV.</p></div></div>
+    </div>
+  </section>
+
+  <section id="texturing">
+    <h2>Step one: the Settings texturing, now on your frame</h2>
+    <p class="sub">First added to <code>Challenges</code> <code>1572:2115</code> on 3 Nov: exactly the set Settings ended with, without the stripes and grunge you removed. Your FinalChallenges frame keeps it with your changes: no panel halftone, the splats moved round the list, and a new splat on CLAIM. The table shows FinalChallenges as it is now.</p>
+    <div class="shots">
+      <figure class="shot wide"><img src="stills/figma_texturing.jpg" alt="The Challenges frame in Figma before and after the texturing" loading="lazy"><figcaption><b>The first frame in Figma, 3 Nov: before (left) and after (right) the texturing</b>The fine halftone sits in the Reward Panel's top-right corner. The bold halftone sits on the open DAILY and CHALLENGES tabs. Three green splats peek from behind the panel's slanted edge and the card list, one sits over the panel's edge, and the selected-tab splats sit behind DAILY and CHALLENGES.</figcaption></figure>
+    </div>
+    <div class="tbl" style="margin-top:18px"><table>
+      <tr><th>Layer (Figma group)</th><th>Where</th><th>Size · turn</th><th>Strength / colour</th></tr>
+      <tr><td><s>Panel Texture</s></td><td>Fine halftone on the Reward Panel: removed by you in FinalChallenges</td><td class="num">—</td><td>—</td></tr>
+      <tr><td><code>Tab Texture</code> <span class="mono">1598:538 / 1598:567</span></td><td>Bold halftone (amz), right end of DAILY and of CHALLENGES</td><td class="num">143 × 144</td><td>white 25 %</td></tr>
+      <tr><td><code>Splats Behind</code> <span class="mono">1598:498</span></td><td>Top left (behind the SPECIAL tag) · top right (above the first card) · bottom right (behind the last card's right end)</td><td class="num">190 · −18° / 130 · 75° / 159 × 150 · 28.6°</td><td>#49F365</td></tr>
+      <tr><td><code>Splats On Border</code> <span class="mono">1598:511</span></td><td>Now behind the last card's left end</td><td class="num">120 · −40°</td><td>#49F365</td></tr>
+      <tr><td><code>Splats Rail</code> <span class="mono">1598:515</span></td><td>Selected-tab splat behind DAILY's left end, clipped by a <code>Board Clip</code></td><td class="num">147 · 9°</td><td>#49F365</td></tr>
+      <tr><td><code>Splats Sub Tabs</code> <span class="mono">1598:561</span></td><td>Selected-tab splat behind CHALLENGES' left end (it moves to REWARDS when you switch)</td><td class="num">120 · 9°</td><td>#49F365</td></tr>
+      <tr><td><code>Splat Bottom Right</code> <span class="mono">1598:734</span></td><td>New: on top of CLAIM's left end, part of the button (I11)</td><td class="num">60 × 57 · 29.2°</td><td>#49F365</td></tr>
+    </table></div>
+    <p class="note">FinalChallenges has no Screen Mask, so its group is 1922 × 1106; the import takes the board from Base Color (★ D21), and your frame stays as it is. In Roblox, the tab halftones are baked into the tab pictures, as on Settings. The splats are ImageLabels that reuse Map Voting's splat image with ImageColor3.</p>
+  </section>
+
+  <section id="screens">
+    <h2>Your screen, as Roblox will draw it</h2>
+    <p class="sub">The preview matches your frame position for position; only the copy changed. The reference game's lines and its crystal-creature portrait became the game's own quests and the Koi Crate.</p>
+    <div class="shots">
+      <figure class="shot wide"><img src="stills/figma_vs_preview.jpg" alt="Figma frame next to the preview" loading="lazy"><figcaption><b>FinalChallenges (left) vs the preview (right)</b>Same art, same positions: real QuestCatalog lines at their Easy targets, your bar fractions, your splats.</figcaption></figure>
+      <figure class="shot"><img src="stills/rest_pc.jpg" alt="CHALLENGES tab at rest" loading="lazy"><figcaption><b>CHALLENGES</b>SPECIAL (2 meta rows) and DAILY (6 challenges, one ready to claim).</figcaption></figure>
+      <figure class="shot"><img src="stills/rest_rewards.jpg" alt="REWARDS tab stand-in" loading="lazy"><figcaption><b>REWARDS (a stand-in)</b>Not designed in Figma yet, so the videos draw season-track tiers in your card style (★ D6: design it before the build).</figcaption></figure>
+      <figure class="shot"><img src="stills/rest_noink.jpg" alt="Without textures and splats" loading="lazy"><figcaption><b>The switches off</b><code>Textures</code> and <code>CornerSplats</code> = false: the frame as it was before today.</figcaption></figure>
+      <figure class="shot"><img src="stills/rest_tv.jpg" alt="TV layout" loading="lazy"><figcaption><b>TV</b>×0.92 inside the title-safe area, glyphs on LB / RB / X / B, the focus ring on CLAIM.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="reference">
+    <h2>What your recording does</h2>
+    <p class="sub">No new recording came with this ask. Missions is the same Mamba menu family as Settings, so the plan reuses your Mamba recording (2936 × 1834, 60 fps, 11.25 s). It measures the Rank screen's cards and list, the nearest thing in it to a list of challenge cards.</p>
+    <div class="tbl"><table>
+      <tr><th>Moment</th><th>What happens</th><th>Measured</th></tr>
+      <tr><td>Switch to a screen of cards</td><td>The old content goes in 1–2 frames; the background colour switches in the same frame</td><td class="num">≈ 33 ms</td></tr>
+      <tr><td></td><td>The cards fade in one by one (2ND, 3RD, 1ST) with a small rise</td><td class="num">33–66 ms apart, ≈ 150 ms each</td></tr>
+      <tr><td></td><td>The list rows come in top to bottom</td><td class="num">≈ 33 ms apart, ≈ 130 ms each</td></tr>
+      <tr><td>Settings opens</td><td>Tabs, panel, rows, buttons last</td><td class="num">≈ 0.6 s in all</td></tr>
+      <tr><td>Hover a button</td><td>Grows, glow brightens</td><td class="num">≈ 5 %, ≈ 100 ms</td></tr>
+      <tr><td>Close</td><td>Fades out, the lobby panels slide back in from the edges</td><td class="num">≈ 100–150 ms</td></tr>
+    </table></div>
+    <p class="note">It never bounces whole panels, loops or idles. <b>The pace rule:</b> every control ≤ 300 ms, cards 35 ms apart, the open done 0.65 s after the wipe.</p>
+    <div class="shots"><figure class="shot wide"><img src="stills/rank_sheet.jpg" alt="Frame sheet of the Rank screen switch" loading="lazy"><figcaption><b>4.80–5.80 s at 1/30 s steps</b>Settings out, the Rank cards and list in, then the close back to the lobby.</figcaption></figure></div>
+  </section>
+
+  <section id="kept">
+    <h2>Your earlier picks it keeps</h2>
+    <ul class="kept">
+      <li><span class="when">10-13</span><b>SPAWN wipe on open</b>Opening plays your splat wipe; closing has none.</li>
+      <li><span class="when">10-15</span><b>The list drops in</b>Cards drop in from above, 35 ms apart.</li>
+      <li><span class="when">10-15 D11</span><b>RESET → SURE?</b>RESET acts on the second press, as in Settings.</li>
+      <li><span class="when">10-10 / 10-11</span><b>Weekly quests as they are</b>The TAB board in rounds, the reward eruption, and the Quest Completed banner with no glow.</li>
+      <li><span class="when">10-12</span><b>Reduce Motion ignored</b>Every motion plays for everyone.</li>
+      <li><span class="when">11-02</span><b>The Settings texturing</b>Ink at size 0.6, the two halftones only (no stripes or grunge), the green corner splats and the selected-tab splat.</li>
+      <li><span class="when">11-02</span><b>No animated border</b>The gooey border was undone on Settings, so panel edges stay still here.</li>
+      <li><span class="when">11-02</span><b>Your lobby bar</b>The PASS tab keeps its art and label; the "+" tiles keep their "Soon!" bubble.</li>
+    </ul>
+    <p class="note">No reversals. The only live thing that changes is PASS: it opens Missions instead of its "The Pass is on its way" frame (D1).</p>
+  </section>
+
+  <section id="look">
+    <h2>How it looks in Roblox</h2>
+    <p class="sub">Text is FredokaOne at TextSize 1.155 × the Figma size (Roblox measures the line, not the letter), which draws the letters you see in the videos. The rough tabs, tags, CLAIM and BACK are uploaded pictures (9-slice where they stretch). The cards are Frames with one clipped-corner picture. Each glow is its own picture so it can tween. The ring is two half-ring ImageLabels with gradients.</p>
+<pre>MissionsScreen (ScreenGui, Menu layer DisplayOrder 39 = PassScreen's slot, IgnoreGuiInset, DeviceSafeInsets)
+├ Background            the orange pattern art, fills the whole screen
+├ SplatsBehind          three corner splats
+└ Board                 1920 × 1080, centred, scaled, AnchorPoint 0.5, 0.5
+  ├ Left (pinned left)  RewardPanel (+ PanelTexture), SplatsOnBorder, SelectedSplat, NextReward,
+  │                     Ring, CountPill, ClaimableTag, Daily, Reset, Back
+  ├ Centre              SubTabs (+ SelectedSplat), List (a ScrollingFrame per tab: tags + cards)
+  ├ Right (pinned right) Coins, Gems (icon, holder, number, +)
+  ├ FlyLayer            reward icons in flight, ink droplets
+  └ FocusRing           gamepad only</pre>
+    <div class="tbl"><table>
+      <tr><th>In your frame</th><th>In the videos</th><th>Why</th></tr>
+      <tr><td>5 CHAOS SHARDS + the crystal creature</td><td>KOI CRATE + its picture</td><td>The game's own reward; the portrait is the reference game's art (D9)</td></tr>
+      <tr><td>Checkpoints, story mode, glider, double jump, shards, 1,000 meters</td><td>Splat 15 enemies · Ink 1,000p of turf · 5 head-hit splats · 2,500 damage · 500 coins from rounds · a jump pad 10 times</td><td>Real QuestCatalog lines, Easy targets</td></tr>
+      <tr><td>Complete 5 weekly challenges 1/5</td><td>Complete all 3 weekly quests 1/3</td><td>The live weekly set has 3 quests (D5)</td></tr>
+      <tr><td>1.5K gems + 1.5K coins everywhere</td><td>10 gems + 250 coins (daily) · 500 coins · 25 gems + 1K coins</td><td>An Easy quest pays 250 coins today</td></tr>
+      <tr><td>999,999 / 999,999</td><td>143,879 coins / 0 gems</td><td>Your live counters, as on the lobby (D8)</td></tr>
+    </table></div>
+  </section>
+
+  <section id="elements">
+    <h2>Every element and what feeds it</h2>
+    <p class="sub"><span class="pill ok">live</span> works today · <span class="pill new">small</span> small client work · <span class="pill sys">system</span> needs a new system. From a read-only map of the game code (mirrors of 29 Oct – 2 Nov).</p>
+    <div class="tbl"><table>
+      <tr><th>Element</th><th>Feeds it today</th><th>Status</th></tr>
+      <tr><td>Opening + SPAWN wipe</td><td><code>UiScreens:Show</code> + <code>OpenWipe</code>, Menu layer</td><td><span class="pill ok">live</span> <span class="pill new">small</span> a Missions screen rule</td></tr>
+      <tr><td>PASS tab → Missions</td><td>Today it opens the "on its way" frame</td><td><span class="pill new">small</span> reroute + a MissionsController</td></tr>
+      <tr><td>DAILY + timer</td><td>Quests are weekly only; <code>timeLeftText</code> already prints "19H 14M"</td><td><span class="pill sys">system</span> a daily set (D2)</td></tr>
+      <tr><td>RESET + timer</td><td>Nearest: the Quest Reroll item</td><td><span class="pill sys">system</span> one free redraw a day (D4)</td></tr>
+      <tr><td>REWARDS / CHALLENGES tabs</td><td>—</td><td><span class="pill new">small</span> tabs; REWARDS needs D6 / D7</td></tr>
+      <tr><td>SPECIAL: all 3 weekly quests</td><td>The live weekly slots' Done flags</td><td><span class="pill new">small</span></td></tr>
+      <tr><td>SPECIAL: 3 daily challenges</td><td>—</td><td><span class="pill sys">system</span> counts claims (D5)</td></tr>
+      <tr><td>Card: title, bar, x/y</td><td>QuestCatalog lines; <code>countText</code> "1,250/5,000"</td><td><span class="pill ok">live</span> lines · <span class="pill sys">system</span> 6 daily slots</td></tr>
+      <tr><td>Reward chips</td><td>Coins 250 / 500 / 1000 per tier; "1.5K" formatting</td><td><span class="pill ok">live</span> coins · <span class="pill sys">system</span> gems (D8)</td></tr>
+      <tr><td>CLAIM / ✓ CLAIMED</td><td>Paid at completion today; no claim remote</td><td><span class="pill sys">system</span> claim step (D3)</td></tr>
+      <tr><td>NEXT REWARD · ring · 18/19 · claimable</td><td>No track (nearest: Level / XP)</td><td><span class="pill sys">system</span> a season track (D7)</td></tr>
+      <tr><td>Coins counter</td><td><code>ProfileView.Currency</code>, today's count-up</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Gems counter</td><td>Placeholder, always 0</td><td><span class="pill sys">system</span> (D8)</td></tr>
+      <tr><td>"+" tiles</td><td>"Soon!" bubble</td><td><span class="pill ok">live</span> (D16)</td></tr>
+      <tr><td>BACK / B / Backspace</td><td>Lobby Back routing (Pass already allowed)</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>LB / RB, Q / E</td><td>TabPrev / TabNext on other lobby screens</td><td><span class="pill new">small</span> add Missions</td></tr>
+      <tr><td>PASS badge</td><td>Shop has one, Pass none</td><td><span class="pill new">small</span> (D18)</td></tr>
+    </table></div>
+  </section>
+
+  <section id="motion">
+    <h2>Every tween</h2>
+    <p class="sub">Times in seconds from the start of the moment; "+0.10" is a delay. Every number is the one the videos use.</p>
+    <div class="tbl"><table>
+      <tr><th>#</th><th>Moment</th><th>What moves</th><th>Tween</th></tr>
+      <tr class="grp"><td colspan="4">M1 · Open (at the wipe's reveal + 0.05 s)</td></tr>
+      <tr><td></td><td>Reward Panel</td><td>slides in from the left</td><td class="tw">X −70 → 0, 0.22 Cubic Out; fade 0.16</td></tr>
+      <tr><td></td><td>NEXT REWARD</td><td>drops in</td><td class="tw">+0.06: Y −10 → 0, 0.15 Cubic Out</td></tr>
+      <tr><td></td><td>Ring</td><td>pops, then the arc sweeps to 18/19</td><td class="tw">+0.10: UIScale 0.86 → 1, 0.22 Back Out; +0.14: arc 0 → 18/19, 0.45 Cubic Out</td></tr>
+      <tr><td></td><td>18/19 pill, claimable tag</td><td>pop in</td><td class="tw">+0.22 / +0.27: UIScale 0.8 → 1, 0.18 / 0.20 Back Out</td></tr>
+      <tr><td></td><td>DAILY, RESET, BACK</td><td>slide in from the left</td><td class="tw">+0.16 / +0.21 / +0.30: X −46 → 0, 0.15 Cubic Out</td></tr>
+      <tr><td></td><td>Sub tabs, coins, gems</td><td>drop in</td><td class="tw">+0.08 / +0.13 and +0.10 / +0.15: Y −18 → 0, 0.16 Cubic Out</td></tr>
+      <tr><td></td><td>Tags + cards (10)</td><td>drop in (your "list dropdown")</td><td class="tw">+0.18 + 0.035·i: Y −14 → 0, 0.15 Cubic Out</td></tr>
+      <tr><td></td><td>Bars + counts</td><td>fill and count</td><td class="tw">+0.08 after its card: 0 → value, 0.30 Cubic Out</td></tr>
+      <tr><td></td><td>CLAIM, green stripe</td><td>pop / grow</td><td class="tw">+0.16: UIScale 0 → 1, 0.28 Back Out (finished bars only); stripe +0.12, 0.15</td></tr>
+      <tr><td></td><td>CLAIM's splat (4 Nov)</td><td>not on open: it shows only when you click CLAIM</td><td class="tw">—</td></tr>
+      <tr class="grp"><td colspan="4">M2 · REWARDS ⇄ CHALLENGES</td></tr>
+      <tr><td></td><td>Old list</td><td>gone at once, as in your recording</td><td class="tw">fade 0.08 Linear</td></tr>
+      <tr><td></td><td>Tabs</td><td>green ⇄ dark, the new tab pops</td><td class="tw">cross-fade 0.12 Quad Out; UIScale 1 → 1.08 → 1, 0.16</td></tr>
+      <tr><td></td><td>New list</td><td>drops in, bars refill</td><td class="tw">+0.06 + 0.035·i: 0.15 Cubic Out; bars 0.30 at +0.14</td></tr>
+      <tr class="grp"><td colspan="4">M3 – M10</td></tr>
+      <tr><td>M3</td><td>Press (every button)</td><td>squash</td><td class="tw">UIScale 1 → 0.94, 0.06 Quad In; back 0.14 Back Out; its splat lands at its left end in its colour, holds 0.35, dries 0.20</td></tr>
+      <tr><td>M4</td><td>Hover / pad select</td><td>buttons grow, glow brightens; cards lighten</td><td class="tw">+5 %, glow 0.61 → 0.21, 0.10 Quad Out; card #282828 → #343434; no ink, except CLAIM's selected splat</td></tr>
+      <tr><td>M5</td><td>RESET</td><td>1st press: red + SURE? (2 s); 2nd: unfinished cards flip, RESET dims to 55 %</td><td class="tw">0.12 Quad Out; flip ScaleY 1 → 0 (0.09) → 1 (0.16 Back Out), 35 ms apart</td></tr>
+      <tr><td>M6</td><td>Claim</td><td>squash, its splat lands again → ✓ CLAIMED, the splat takes CLAIMED's dark and dries; 5 icons per chip fly to the counters; counters count and bump; ring, pill and tag move; SPECIAL 0/3 → 1/3</td><td class="tw">+0.08: 0.14; flights 0.52 InOut Cubic, 40 ms apart; bump 0.16; ring +0.75 (0.30); pill / tag +1.0; SPECIAL +1.15</td></tr>
+      <tr><td>M7</td><td>Timer roll</td><td>old time slides up and out, new one in</td><td class="tw">0.18 Cubic Out, once a minute</td></tr>
+      <tr><td>M8</td><td>Scroll (touch)</td><td>momentum, soft edges</td><td class="tw">0.45–0.70 Cubic Out</td></tr>
+      <tr><td>M9</td><td>Close</td><td>cards fold up bottom-first, then everything fades and shrinks, the ink dries</td><td class="tw">0.09 Quad In, 20 ms apart; then 0.20 Cubic In to UIScale 0.985 (≈ 0.44 s)</td></tr>
+      <tr><td>M10</td><td>Touch</td><td>no hover; the press starts on touch-down</td><td class="tw">M3</td></tr>
+      <tr><td>M11</td><td>A mission is done (new)</td><td>the bar fills, the chips slide left, CLAIM pops up from hidden (its splat waits for a click); the ready stripe grows</td><td class="tw">fill 0.30; chips +0.30, 0.22 Cubic Out; CLAIM +0.38: UIScale 0 → 1, 0.28 Back Out + fade 0.12</td></tr>
+    </table></div>
+<pre>-- One MissionsMotion module holds this table as data (the same shape as FinalSettings' SettingsMotion)
+-- MissionsMotion.T.Open.Cards = { Time = 0.15, Style = "Cubic", Dir = "Out", Delay = 0.18, Stagger = 0.035, From = -14 }
+local function tween(obj, spec, goal, delay)
+	local info = TweenInfo.new(spec.Time, Enum.EasingStyle[spec.Style], Enum.EasingDirection[spec.Dir], 0, false, delay or 0)
+	local tw = TweenService:Create(obj, info, goal); tw:Play(); return tw
+end</pre>
+  </section>
+
+  <section id="ink">
+    <h2>Ink and effects</h2>
+    <p class="sub">The Settings ink, unchanged: the game's InkSplat language at <b>size 0.6</b>, with the ink at quarter speed while controls stay fast (<code>InkFx</code>). Green, red for BACK and SURE?, the ring's own pink, gold and blue for coins and gems.</p>
+    <div class="tbl"><table>
+      <tr><th>#</th><th>When</th><th>The splat</th></tr>
+      <tr><td>I1</td><td>Open</td><td>Two splats land behind the Reward Panel (darker green, then green) and peek out of its slanted edge. The selected-tab splats land on DAILY and CHALLENGES with 6 droplets each.</td></tr>
+      <tr><td>I2</td><td>REWARDS ⇄ CHALLENGES</td><td>The sub-tab splat jumps to the new tab and lands (×1.6 → 0.96 → 1) with 6 droplets.</td></tr>
+      <tr><td>I3</td><td>Any press</td><td>The button's splat lands at its left end in the button's colour, with 6 drops of that colour; it holds 0.35 s and dries (4 Nov). The "+" squares wear theirs centred.</td></tr>
+      <tr><td>I4</td><td>Hover, pad select</td><td>No ink, except CLAIM (4 Nov): its selected splat lands behind its left end and stays while it's selected. Other buttons only grow and light their glow.</td></tr>
+      <tr><td>I5</td><td>CLAIM</td><td>The splat you drew on CLAIM, hidden until the click, lands with 10 drops, then takes CLAIMED's dark as it dries.</td></tr>
+      <tr><td>I6</td><td>The ring moves</td><td>A pink splat lands behind the ring.</td></tr>
+      <tr><td>I7</td><td>Coins / gems land</td><td>A gold / blue dot behind the counter icon.</td></tr>
+      <tr><td>I8</td><td>RESET flip</td><td>A dot on each new challenge line.</td></tr>
+      <tr><td>I9</td><td>Claimable tag changes</td><td>It lands like a stamp.</td></tr>
+      <tr><td>I10</td><td>Close</td><td>The ink fades and dries with the screen.</td></tr>
+      <tr><td>I11</td><td>CLAIM clicked (4 Nov)</td><td>The splat on CLAIM shows only when you click it: it lands, then takes CLAIMED's dark and dries away.</td></tr>
+    </table></div>
+    <div class="tbl" style="margin-top:18px"><table>
+      <tr><th>#</th><th>Effect</th><th>Where</th></tr>
+      <tr><td>E1</td><td>SPAWN splat wipe (kept)</td><td>Opening from the lobby</td></tr>
+      <tr><td>E2</td><td>Green glow (red on BACK)</td><td>Open tabs, CLAIM, tags; brightens on hover</td></tr>
+      <tr><td>E3</td><td>Pop and squash</td><td>Tabs, pill, tag, CLAIM, every press</td></tr>
+      <tr><td>E4</td><td>Bars fill + counts count</td><td>Every card</td></tr>
+      <tr><td>E5</td><td>Deny shake (±7 px, 3 swings)</td><td>RESET when already used today, with its own dark splat</td></tr>
+      <tr><td>E6</td><td>Rewards fly</td><td>CLAIM → counters</td></tr>
+      <tr><td>E7</td><td>Counter count-up + bump</td><td>Coins, gems</td></tr>
+      <tr><td>E8</td><td>Soft list edges + scroll bar</td><td>Phone / tablet</td></tr>
+      <tr><td>E9</td><td>Focus ring (white + green glow, glides 0.12 s)</td><td>Gamepad; a focused CLAIM also wears its selected splat</td></tr>
+      <tr><td>E10</td><td>UI sounds (D19)</td><td>Hover, click, coins landing, flip, deny</td></tr>
+    </table></div>
+    <p class="note">Left out on purpose: idle loops (no breathing CLAIM), bounces on whole panels, drips, and any border animation.</p>
+  </section>
+
+  <section id="devices">
+    <h2>PC, console, tablet and phone</h2>
+    <p class="sub">The board is your frame at 1920 × 1080, centred, scaled to fit. The background fills the whole screen. The Reward Panel always reaches the screen's left, top and bottom edges.</p>
+    <div class="devices">
+      <div class="dev"><h3>PC 16:9</h3><div class="rule">board 100 %</div><ul><li>Your frame exactly</li></ul></div>
+      <div class="dev"><h3>Ultrawide 21:9</h3><div class="rule">edge pins · ★ D11</div><ul><li>The left column sticks to the left edge</li><li>Coins / gems stick to the top right</li><li>The list stays centred</li></ul></div>
+      <div class="dev"><h3>Console / TV</h3><div class="rule">board × 0.92</div><ul><li>Inside the title-safe area</li><li>Glyphs: LB / RB tabs, X RESET, B BACK</li><li>The focus ring; DAILY / RESET float in from the edge, as in your frame</li></ul></div>
+      <div class="dev"><h3>Tablet</h3><div class="rule">touch layout · 1067 × 800</div><ul><li>Panel 430 px, ring 168 px</li><li>Cards 92 px, text 17–34 px</li></ul></div>
+      <div class="dev"><h3>Phone</h3><div class="rule">touch layout · 844 × 390 pt · ★ D10</div><ul><li>Cards ≈ 63 pt tall, titles ≈ 14.6 pt</li><li>CLAIM ≈ 43 pt, "+" get 44 pt touch areas</li><li>The list scrolls with soft edges</li><li>Roblox's top bar keeps the top-left corner</li></ul></div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><img src="stills/rest_phone.jpg" alt="Phone layout" loading="lazy"><figcaption><b>Phone</b>The plain scaled board would leave card titles at about 6.5 pt.</figcaption></figure>
+      <figure class="shot"><img src="stills/rest_tablet.jpg" alt="Tablet layout" loading="lazy"><figcaption><b>Tablet</b>The same touch layout with more room.</figcaption></figure>
+      <figure class="shot wide"><img src="stills/rest_ultra.jpg" alt="Ultrawide layout" loading="lazy"><figcaption><b>Ultrawide</b>Edge pins: the panel left, the counters right, the list centred.</figcaption></figure>
+    </div>
+    <h3>Gamepad (★ D12)</h3>
+    <ul class="note">
+      <li>On open the ring sits on the first CLAIM; with nothing to claim, on the first daily card.</li>
+      <li>▲ ▼ move through the cards (tags are skipped); A on a ready card claims; the others are read-only.</li>
+      <li>◀ goes to the left column (DAILY → RESET → BACK); ▶ comes back to the card you left.</li>
+      <li>LB / RB switch tabs; X = RESET (twice); B = BACK from anywhere.</li>
+      <li>Keyboard: Q / E switch tabs, Backspace closes. Touch: the press starts on touch-down.</li>
+    </ul>
+  </section>
+
+  <section id="decisions">
+    <h2>Decisions</h2>
+    <p class="sub"><span class="star">★</span> is the pick: all 20 were applied on 3 Nov, in Figma and in the videos. Each one is still a switch or a small swap if you'd rather have another option.</p>
+    <div class="tbl"><table>
+      <tr><th>#</th><th>Question</th><th>★ Recommendation</th><th>Other options</th></tr>
+      <tr><td>D1</td><td>Where Missions opens</td><td><span class="star">★</span> The lobby's PASS tab: it only says "on its way" today, and Missions is your pass (REWARDS + CHALLENGES)</td><td>Daily Rewards in the top bar · a 6th tab · a J key</td></tr>
+      <tr><td>D2</td><td>The daily challenges</td><td><span class="star">★</span> 6 a day from the live catalog, Easy targets, reset 00:00 UTC</td><td>Show the live 3 weekly quests here (client only)</td></tr>
+      <tr><td>D3</td><td>CLAIM</td><td><span class="star">★</span> Rewards wait for CLAIM; finishing mid-match still shows your banner ("claim it in Missions") and the PASS badge</td><td>Pay at once as today; rows just show ✓ CLAIMED</td></tr>
+      <tr><td>D4</td><td>RESET (your label)</td><td><span class="star">★</span> Redraws your unfinished daily challenges once a day after SURE?; its timer is the daily reset; dimmed when used</td><td>A Quest Reroll item per challenge · a plain "resets in" plate · a WEEKLY tab</td></tr>
+      <tr><td>D5</td><td>SPECIAL rows</td><td><span class="star">★</span> "Complete 3 daily challenges" (counts claims, as your 0/3 beside a 10/10 shows) + "Complete all 3 weekly quests"</td><td>Hide SPECIAL for now</td></tr>
+      <tr><td>D6</td><td>REWARDS tab</td><td><span class="star">★</span> Design it in Figma first; until then, the stand-in in the videos</td><td>Build the stand-in · hide REWARDS</td></tr>
+      <tr><td>D7</td><td>NEXT REWARD, ring, 18/19, claimable</td><td><span class="star">★</span> A 19-tier season track fed by claimed challenges</td><td>Client-only Level / XP (ring = XP, pill = level)</td></tr>
+      <tr><td>D8</td><td>Gems</td><td><span class="star">★</span> Keep them: Missions is where gems come from</td><td>Coins only, with the live boosts as chips</td></tr>
+      <tr><td>D9</td><td>Reference copy and art</td><td><span class="star">★</span> The game's own lines and the Koi Crate. Your new Base Color + Pattern background replaces the video picture; its pattern shapes were rebuilt from that same video, so give it the game's own shapes before release</td><td>Keep the placeholders for now</td></tr>
+      <tr><td>D10</td><td>Phones and tablets</td><td><span class="star">★</span> The touch layout</td><td>The plain scaled board (≈ 6.5 pt text)</td></tr>
+      <tr><td>D11</td><td>Wide screens</td><td><span class="star">★</span> Edge pins</td><td>The whole board centred</td></tr>
+      <tr><td>D12</td><td>Gamepad focus on open</td><td><span class="star">★</span> The first CLAIM, else the first daily card</td><td>The CHALLENGES tab</td></tr>
+      <tr><td>D13</td><td>Ink splats</td><td><span class="star">★</span> On, as Settings (size 0.6, quarter speed)</td><td>Size 1 / 0.4 · off</td></tr>
+      <tr><td>D14</td><td>Textures</td><td><span class="star">★</span> On: the two tab halftones (FinalChallenges dropped the panel's one)</td><td>Stronger · off</td></tr>
+      <tr><td>D15</td><td>Splats' colour</td><td><span class="star">★</span> The settings green, four corners + both selected-tab splats</td><td>A darker orange · the player's ink · corners only · off</td></tr>
+      <tr><td>D16</td><td>"+" tiles</td><td><span class="star">★</span> Today's "Soon!" bubble until a store exists</td><td>Open the Shop tab</td></tr>
+      <tr><td>D17</td><td>Claimed cards</td><td><span class="star">★</span> Stay in place, dimmed, ✓ CLAIMED</td><td>Sink to the bottom · disappear</td></tr>
+      <tr><td>D18</td><td>PASS badge</td><td><span class="star">★</span> A red count of what you can claim, like Shop's</td><td>None</td></tr>
+      <tr><td>D19</td><td>Sounds</td><td><span class="star">★</span> UI cues from your SFX plan once they exist</td><td>Silent for now</td></tr>
+      <tr><td>D20</td><td>Keyboard</td><td><span class="star">★</span> No new key: PASS, Q / E for tabs, Backspace closes</td><td>J opens Missions</td></tr>
+      <tr><td>D21</td><td>The board for the import (new)</td><td><span class="star">★</span> Take it from Base Color (1920 × 1080), so your frame stays as it is</td><td>Put a Screen Mask back as the first layer</td></tr>
+      <tr><td>D22</td><td>The CLAIM splat (new)</td><td><span class="star">★</span> Your call (4 Nov): only when CLAIM is clicked; hidden at rest (also in Figma), then it dries as CLAIM turns CLAIMED</td><td>On the button at rest, landing with it (earlier) · stays green after claiming</td></tr>
+      <tr><td>D23</td><td>Where a click's splat appears</td><td><span class="star">★</span> Your call (4 Nov): at the left end of the bar you clicked</td><td>The middle, as before · the "+" squares on their left too</td></tr>
+      <tr><td>D24</td><td>When a button's splat shows</td><td><span class="star">★</span> Your call (4 Nov, newest): only when it's clicked; hover and focus just grow it and light its glow. It holds 0.35 s, then dries</td><td>While hovered / focused (earlier on 4 Nov) · stays after the click until another button is clicked</td></tr>
+      <tr><td>D26</td><td>The splat's colour</td><td><span class="star">★</span> Your call (4 Nov): the button's own colour, from its Figma art; it takes the colour the button shows once clicked (RESET's first press is red, like SURE?). The ink burst is folded in</td><td>The fixed green / red of earlier · keep the ink burst too</td></tr>
+      <tr><td>D27</td><td>CLAIM when selected</td><td><span class="star">★</span> Your call (4 Nov): CLAIM buttons wear a green splat while selected (mouse over / gamepad focus); the splat you drew still waits for the click</td><td>Click-only like the other buttons · use the drawn splat for the selected state too</td></tr>
+      <tr><td>D25</td><td>CLAIM on every bar</td><td><span class="star">★</span> Your call (4 Nov): hidden until the mission is done, then it pops up (M11, <code>ClaimReveal = "PopUp"</code>). Replaces the dark CLAIM tried first that day</td><td>A dark CLAIM on unfinished bars (<code>"Dark"</code>) · fade in without the pop</td></tr>
+    </table></div>
+  </section>
+
+  <section id="build">
+    <h2>Building it, when you say go</h2>
+    <ol class="steps">
+      <li><b>Import</b> FinalChallenges <code>1598:407</code> with the Figma → Roblox import (board mode, the board taken from Base Color, D21) into Drafts, then the runtime <code>UI.MissionsScreen</code>.</li>
+      <li><b>Route PASS here</b> (D1); the "on its way" frame stays as the rollback.</li>
+      <li><b>MissionsController + MissionsMotion</b>: its own module (the lobby controller is nearly full), the tween table as data, and the <code>InkFx</code> / <code>Textures</code> / <code>CornerSplats</code> switches.</li>
+      <li><b>Small client work:</b> tabs, the weekly SPECIAL row, the PASS badge, back / tab routing, the gamepad graph, the touch layout.</li>
+      <li><b>New systems, one at a time:</b> the daily set, the claim step, the daily RESET, the season track, gems. The screen can go live first on today's data and gain each system after.</li>
+      <li><b>Go live</b> with the go-live route: rollback, swap, specs, a live playtest, CHANGES.md.</li>
+      <li><b>Checks:</b> the importer's 11 screen sizes, Studio's phone / tablet emulation and a gamepad, and your own Player (Reduce Motion on must change nothing).</li>
+    </ol>
+  </section>
+
+  <section id="files">
+    <h2>Files</h2>
+    <p class="note">Everything is in <code>reference/missions/</code>. <code>PLAN.md</code> is this page in full. <code>preview/missions.js</code> and <code>demos.js</code> are the preview engine (switches <code>MS.INK</code>, <code>MS.TEX</code>, <code>MS.SPLATS</code>). <code>videos/</code> holds the six videos (the yellow Special bars in <code>videos/v9_gold_special/</code>, before CLAIM's selected splat in <code>videos/v8_claim_click_only/</code>, with CLAIM's splat at rest in <code>videos/v7_claim_splat_drawn/</code>, hover splats in <code>videos/v6_hover_splats/</code>, the dark CLAIMs in <code>videos/v5_dark_claims/</code>, before the selection splats and extra CLAIMs in <code>videos/v4_no_select_splats/</code>, with centred click splats in <code>videos/v3_centred_clicks/</code>, the picks on the old Challenges frame in <code>videos/v2_picks_old_frame/</code>, the first round in <code>videos/v1_before_picks/</code>), <code>tools/render_videos.sh</code> re-renders them, and <code>source/</code> holds the Mamba recording and its frame sheet. Recorder ports: 9347 (videos) and 9348 (stills).</p>
+  </section>
+</main>

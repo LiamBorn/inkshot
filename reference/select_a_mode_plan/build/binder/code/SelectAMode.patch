@@ -1,0 +1,542 @@
+@@ ALL GamemodesSelector => SelectAMode
+@@ RANGE
+--[[
+	GamemodesController.SelectAMode - the binder
+@@ TO
+	Owner: Gamemode Selector build, gs-binder, 2026-11-13.
+]]
+@@ WITH
+--[[
+	GamemodesController.SelectAMode - the binder of the user's Figma SELECT A MODE frame (Splatoon UI > NewInkShot 2214:918 >
+	"Teleporting" 2242:3129): the title and underline, the Capture the Flag / Team Deathmatch / Free For All cards (your
+	regular plate at rest, your tilted Selected plate on hover / pad focus), your red X, your party column and your square
+	overlay over the blurred lobby (Select A Mode build, 2026-11-17; plan reference/select_a_mode_plan/PLAN.md, every *
+	pick; record build/binder/CHANGES.md). A fork of GamemodesSelector (the live picker until 11-17, kept as the rollback):
+	the same API and the same search, party, pad and close behaviour on this frame's parts; motion = SelectModeMotion
+	(GamemodesMotion's engine), device maths = SelectModeLayout. GamemodesController's dispatcher binds it for gui
+	Version = "SelectAMode".
+
+	  SelectAMode.bind(gui, actions) -> Binder     actions = { Queue(card, queueId), Cancel(), Join(card), Soon(button),
+	                                               Back() } (GamemodesController's)
+	  binder.Design = "SelectAMode"   binder.StayOpen = true (a click searches ON the card, the screen stays up)
+	  The controller's calls, the specs' / previews' calls (SetDevice, Hover, Focus, Press incl. "CloseX" and "Backdrop",
+	  SetParty, Refit, Inspect) and the switches are GamemodesSelector's; here Backdrop "Squares" (the lobby blurred + your
+	  square overlay sweeping in, E2 / E3), CloseX "All" (D7: on every device and in the pad graph), ClickSplat false (D8:
+	  no ink), the picture's settle (E10) and your party column (D12: PartyRow's heads re-placed above you).
+	The user's rules kept: no ink (11-17); hover / focus = the Selected plate, never a recolour; not-usable = hidden, never
+	grey ("+" at 4 / 4); nothing moves at rest (the SEARCHING clock only); Reduce Motion is ignored.
+	Owner: Select A Mode build, 2026-11-17.
+]]
+@@ END
+@@ FIND
+local Kit = require(script.SelectorKit) :: any
+local Fly = require(script.SelectorFly) :: any
+local Motion = require(script.Parent.GamemodesMotion) :: any
+local Layout = require(script.Parent.GamemodesLayout) :: any
+@@ WITH
+local Selector: any = (script.Parent :: any).GamemodesSelector -- the live selector's helpers, shared as they are
+local Kit = require(Selector.SelectorKit) :: any
+local Fly = require(Selector.SelectorFly) :: any
+local Motion = require((script.Parent :: any).SelectModeMotion) :: any
+local Layout = require((script.Parent :: any).SelectModeLayout) :: any
+@@ END
+@@ FIND
+SelectAMode.Design = "GamemodeSelector"
+@@ WITH
+SelectAMode.Design = "SelectAMode"
+@@ END
+@@ FIND
+local SWITCH_DEFAULTS: { [string]: any } = { Backdrop = "Purple", HoverStyle = "Outline", OpenShine = true, ClickSplat = true,
+	FlyIn = true, SearchChip = true, CloseX = "Touch", Copy = "Fixed", Matchmaking = true }
+@@ WITH
+local SWITCH_DEFAULTS: { [string]: any } = { Backdrop = "Squares", HoverStyle = "Outline", OpenShine = true, ClickSplat = false,
+	FlyIn = true, SearchChip = true, CloseX = "All", Copy = "Fixed", Matchmaking = true }
+@@ END
+@@ FIND
+	local figma = find(backdrop, "FigmaBackdrop") :: GuiObject?
+@@ WITH
+	local figma = find(backdrop, "FigmaBackdrop") :: GuiObject?
+	local overlay = find(backdrop, "Squares") :: GuiObject? -- E3 your square overlay (Backdrop "Squares")
+	local overlayFit = Kit.scaleOf(overlay, "Scale", true)
+	local grid = find(overlay, "Grid") :: GuiObject?
+	local gridFade = if grid ~= nil then grid:FindFirstChildOfClass("UIGradient") else nil
+@@ END
+@@ FIND
+	local party = find(content, "Party") :: GuiObject?
+@@ WITH
+	local party = find(screen, "Party") :: GuiObject? -- your column (D12), in the safe area
+@@ END
+@@ FIND
+	local figmaFader = Kit.fader(W, figma)
+@@ WITH
+	local figmaFader = Kit.fader(W, figma)
+	local gridFader = Kit.fader(W, grid)
+@@ END
+@@ FIND
+		local label = header:FindFirstChild("Label") :: GuiObject?
+@@ WITH
+		local label = header:FindFirstChild("Title") :: GuiObject?
+@@ END
+@@ FIND
+		H.LabelFader = Kit.fader(W, label)
+@@ WITH
+		H.LabelFader = Kit.fader(W, label)
+		local under = header:FindFirstChild("Underline") :: GuiObject?
+		H.Under = under
+		H.UnderSize = if under ~= nil then under.Size else nil
+		H.UnderFader = Kit.fader(W, under)
+@@ END
+@@ FIND
+	local VH = { A = clock:val(1), LabelA = clock:val(1), LabelDy = clock:val(0), StarS = clock:val(1), StarR = clock:val(0), Lines = clock:val(1) }
+@@ WITH
+	local VH = { A = clock:val(1), LabelA = clock:val(1), LabelDy = clock:val(0), StarS = clock:val(1), StarR = clock:val(0), Lines = clock:val(1),
+		UnderA = clock:val(1) }
+@@ END
+@@ FIND
+			Shine = find(body, "Shine") :: GuiObject?,
+@@ WITH
+			Shine = find(body, "Art.Shine") :: GuiObject?,
+			Pic = find(body, "Art.Picture") :: GuiObject?,
+@@ END
+@@ FIND
+		c.Lift, c.Deep = clock:val(0), clock:val(0)
+@@ WITH
+		c.Lift, c.Deep = clock:val(0), clock:val(0)
+		c.PicScale = Kit.scaleOf(c.Pic, "Scale", true) -- E10 the picture's settle
+		c.PicS = clock:val(1)
+@@ END
+@@ FIND
+		closeX.Selectable = false -- B closes on a pad; the X is for touch
+	end
+	local closeScale = Kit.scaleOf(closeX, "Scale", true)
+	Kit.first(closeX, closeScale)
+	local CX = { A = clock:val(1), Dx = clock:val(0), S = clock:val(1), Shown = false }
+	local BD = { A = clock:val(1), Glow = clock:val(1) }
+@@ WITH
+		closeX.Selectable = true -- D7: your X on every device, and in the pad graph (^ from the cards)
+	end
+	local closeScale = Kit.scaleOf(closeX, "Scale", true)
+	Kit.first(closeX, closeScale)
+	local CX = { A = clock:val(1), Dx = clock:val(0), S = clock:val(1), H = clock:val(1), Pop = clock:val(1), Shown = false,
+		Rest = if closeX ~= nil then closeX.Position else nil }
+	local BD = { A = clock:val(1), Glow = clock:val(1), Blur = clock:val(1), Sweep = clock:val(1) }
+	local partyScale = Kit.scaleOf(party, "Scale", true)
+@@ END
+@@ FIND
+		if fill ~= nil then
+			fill.Visible = mode == "Purple"
+		end
+@@ WITH
+		if fill ~= nil then
+			fill.Visible = mode == "Purple"
+		end
+		if overlay ~= nil then
+			overlay.Visible = mode == "Squares"
+		end
+@@ END
+@@ FIND
+		if mode == "Dim" and running and blur == nil then
+@@ WITH
+		if (mode == "Dim" or mode == "Squares") and running and blur == nil then
+@@ END
+@@ RANGE
+		-- the X (D3: touch only by default), top-right of the safe area
+@@ TO
+			closeX.Visible = CX.Shown
+		end
+@@ WITH
+		-- your X (D7: every device; "Touch" / "None" stay switches) keeps its Figma spot in the content block
+		local mode = switch("CloseX")
+		CX.Shown = closeX ~= nil and (mode == "All" or (mode == "Touch" and fit.Touch))
+		if closeX ~= nil then
+			closeX.Visible = CX.Shown
+		end
+		-- your square overlay keeps the board's scale; your party column has its own place and scale (PLAN S6)
+		if overlayFit ~= nil then
+			overlayFit.Scale = fit.Overlay
+		end
+		if party ~= nil then
+			if partyScale ~= nil then
+				partyScale.Scale = fit.Party
+			end
+			partyRest = UDim2.fromOffset(fit.PartyCenter.X, fit.PartyCenter.Y)
+		end
+@@ END
+@@ FIND
+		W.Force = true
+		self.Dirty = true
+	end
+
+	-- ============================================================ the party squares (PartyController.PartyRow, D12)
+@@ WITH
+		relink()
+		W.Force = true
+		self.Dirty = true
+	end
+
+	-- ============================================================ the party squares (PartyController.PartyRow, D12)
+@@ END
+@@ FIND
+	local function rebuildSquares()
+@@ WITH
+	-- the column (D12): PartyRow lays heads out in a row (an X pitch only), so they are placed here after every Set: a
+	-- friend takes the next 85 px slot above you (the "+" square's look), "+" moves up a slot (0.20 s Cubic Out) and hides
+	-- at 4 / 4 (PartyRow); your crown sits on your square's top-left, leaning (the plan's look)
+	local plusRest: UDim2? = if plus ~= nil then plus.Position else nil
+	local function stack(list: { any })
+		if plus == nil or plusRest == nil then
+			return
+		end
+		local pitch = T.Party.Pitch
+		local n = 0
+		for _, sq in list do
+			if sq.Kind == "Member" then
+				local child = sq.Inst :: GuiObject
+				if not sq.Styled then
+					sq.Styled = true
+					child.Size = plus.Size
+					for _, part in { "Panel", "Selected" } do
+						local mine, theirs = child:FindFirstChild(part), plus:FindFirstChild(part)
+						if mine ~= nil and theirs ~= nil and mine:IsA("GuiObject") and theirs:IsA("GuiObject") then
+							mine.Size, mine.Position = theirs.Size, theirs.Position
+							if part == "Panel" and mine:IsA("ImageLabel") and theirs:IsA("ImageLabel") then
+								mine.Image = theirs.Image
+							end
+						end
+					end
+				end
+				child.Position = UDim2.new(plusRest.X, UDim.new(plusRest.Y.Scale, plusRest.Y.Offset - pitch * n))
+				sq.RestY = child.Position.Y
+				n += 1
+			end
+		end
+		local y = UDim.new(plusRest.Y.Scale, plusRest.Y.Offset - pitch * n)
+		local psq = sqByInst[plus]
+		if psq ~= nil and psq.RestY ~= y then
+			local from = if psq.RestY ~= nil then psq.RestY.Offset else y.Offset
+			psq.RestY = y
+			if self.Phase == "Open" or self.Phase == "Opening" then
+				psq.Dy:set(psq.Dy.v + (from - y.Offset))
+				psq.Dy:to(0, T.Party.Slot)
+			end
+		end
+		plus.Position = UDim2.new(plusRest.X, y)
+		for _, sq in list do
+			local crown = sq.Inst:FindFirstChild("PartyCrown")
+			if crown ~= nil and crown:IsA("GuiObject") then
+				crown.AnchorPoint = Vector2.new(0.5, 0.5)
+				crown.Position = UDim2.fromScale(0.2, -0.03)
+				crown.Size = UDim2.fromScale(0.5, 0.34)
+				crown.Rotation = -18
+			end
+		end
+	end
+	local function rebuildSquares()
+@@ END
+@@ FIND
+		table.sort(list, function(a: any, b: any): boolean
+			if a.Kind == "Plus" or b.Kind == "Plus" then
+				return b.Kind == "Plus" and a.Kind ~= "Plus"
+			end
+			local pa, pb = a.Inst.Position.X, b.Inst.Position.X
+			return pa.Scale * 1000 + pa.Offset < pb.Scale * 1000 + pb.Offset
+		end)
+		squares = list
+@@ WITH
+		-- D12: a column, you at the bottom, your friends above you in PartyRow's order, "+" on top
+		local function rank(sq: any): number
+			if sq.Kind == "Me" then
+				return 0
+			elseif sq.Kind == "Plus" then
+				return 9
+			end
+			return tonumber(string.sub(sq.Name, 12)) or 5
+		end
+		table.sort(list, function(a: any, b: any): boolean
+			return rank(a) < rank(b)
+		end)
+		squares = list
+		stack(list)
+@@ END
+@@ FIND
+		-- D12: keep the row centred (0.20 s Cubic Out) as heads come and go
+		local n = #list
+		local target = if n > 0 then Layout.rowX(n, 0) - Layout.rowX(2, 0) else 0
+@@ WITH
+		-- (a column: nothing to centre)
+		local target = 0
+@@ END
+@@ RANGE
+	relink = function()
+@@ TO
+			h.NextSelectionDown = h
+		end
+	end
+@@ WITH
+	relink = function()
+		-- PLAN S6: < > between the cards, ^ from any card to your X (v back to the card you left), < from the first card to
+		-- your column (^ v inside it, "+" on top; > back to the first card)
+		local hits = {}
+		for _, sq in squares do
+			if sq.Hit ~= nil then
+				table.insert(hits, sq.Hit)
+			end
+		end
+		local back = (cards[self.LastCard] or cards[DEFAULT_CARD]).Inst
+		local xOn = closeX ~= nil and CX.Shown
+		for i, c in cardList do
+			local inst = c.Inst :: any
+			inst.NextSelectionLeft = if i > 1 then cardList[i - 1].Inst else (hits[1] or inst)
+			inst.NextSelectionRight = if i < #cardList then cardList[i + 1].Inst else inst
+			inst.NextSelectionUp = if xOn then closeX else inst
+			inst.NextSelectionDown = inst
+		end
+		if closeX ~= nil then
+			local x = closeX :: any
+			x.NextSelectionDown = back
+			x.NextSelectionLeft = back
+			x.NextSelectionUp = x
+			x.NextSelectionRight = x
+		end
+		local firstCard = cardList[1].Inst
+		for i, hit in hits do
+			local h = hit :: any
+			h.NextSelectionUp = if i < #hits then hits[i + 1] else h
+			h.NextSelectionDown = if i > 1 then hits[i - 1] else h
+			h.NextSelectionRight = firstCard
+			h.NextSelectionLeft = h
+		end
+	end
+@@ END
+@@ FIND
+	local function light(target: any, on: boolean)
+		if target == nil then
+			return
+		end
+@@ WITH
+	local function light(target: any, on: boolean)
+		if target == nil then
+			return
+		end
+		if target == "CloseX" then
+			-- M8 / M11: your X grows 8 % on hover and on the pad's focus
+			CX.H:to(if on then T.CloseXHover.To else T.CloseXLeave.To, if on then T.CloseXHover else T.CloseXLeave)
+			return
+		end
+@@ END
+@@ FIND
+		if name == nil or cards[name] ~= nil then
+			return name
+		end
+@@ WITH
+		if name == nil or cards[name] ~= nil or name == "CloseX" then
+			return name
+		end
+@@ END
+@@ FIND
+		local c = if type(target) == "string" then cards[target] else nil
+		if c ~= nil then
+			return c.Inst
+		end
+		local sq = sqOf(target)
+		return if sq ~= nil then sq.Hit else nil
+@@ WITH
+		if target == "CloseX" then
+			return closeX
+		end
+		local c = if type(target) == "string" then cards[target] else nil
+		if c ~= nil then
+			return c.Inst
+		end
+		local sq = sqOf(target)
+		return if sq ~= nil then sq.Hit else nil
+@@ END
+@@ FIND
+			for _, c in cardList do
+				if c.Inst == obj then
+					setFocus(c.Name, false)
+					return
+				end
+			end
+@@ WITH
+			if obj == closeX then
+				setFocus("CloseX", false)
+				return
+			end
+			for _, c in cardList do
+				if c.Inst == obj then
+					setFocus(c.Name, false)
+					return
+				end
+			end
+@@ END
+@@ FIND
+		BD.A:set(1)
+		BD.Glow:set(1)
+@@ WITH
+		BD.A:set(1)
+		BD.Glow:set(1)
+		BD.Blur:set(1)
+		BD.Sweep:set(1)
+		VH.UnderA:set(1)
+		CX.H:set(1)
+		CX.Pop:set(1)
+@@ END
+@@ FIND
+			c.ShineX:set(-200)
+@@ WITH
+			c.ShineX:set(-200)
+			c.PicS:set(1)
+@@ END
+@@ FIND
+			local base = if mode == "Figma" then 1 elseif mode == "Dim" then 0.2 else bdBase
+@@ WITH
+			local base = if mode == "Figma" or mode == "Squares" then 1 elseif mode == "Dim" then 0.2 else bdBase
+@@ END
+@@ FIND
+		if blur ~= nil then
+			W:put(blur, "Size", if mode == "Dim" and self.Phase ~= "Hidden" then px(12 * bd) else 0)
+		end
+@@ WITH
+		if blur ~= nil then
+			local on = (mode == "Dim" or mode == "Squares") and self.Phase ~= "Hidden"
+			W:put(blur, "Size", if on then px(T.Open.Blur.To * bd * BD.Blur.v) else 0)
+		end
+		-- E3: your squares sweep in from the bottom-left (the overlay's UIGradient slides home) and fade with the backdrop
+		if mode == "Squares" then
+			gridFader:Apply(bd)
+			if gridFade ~= nil then
+				local k = 1 - BD.Sweep.v
+				W:put(gridFade, "Offset", Vector2.new(px(Layout.SWEEP.X * k), px(Layout.SWEEP.Y * k)))
+			end
+		end
+@@ END
+@@ FIND
+			local f = math.clamp(VH.Lines.v, 0, 1)
+@@ WITH
+			local f = math.clamp(VH.Lines.v, 0, 1)
+			if H.Under ~= nil and H.UnderSize ~= nil then
+				-- the underline grows from its centre (AnchorPoint 0.5) and fades in (M1)
+				H.UnderFader:Apply(h * VH.UnderA.v)
+				local us = H.UnderSize :: UDim2
+				W:put(H.Under, "Size", UDim2.new(us.X.Scale * f, px(us.X.Offset * f), us.Y.Scale, us.Y.Offset))
+			end
+@@ END
+@@ FIND
+			local bodyVis = a * (1 - c.BodyHide.v)
+@@ WITH
+			local bodyVis = a * (1 - c.BodyHide.v)
+			if c.PicScale ~= nil then
+				W:put(c.PicScale, "Scale", px(c.PicS.v))
+			end
+@@ END
+@@ FIND
+				-- it grows from its right corner (M6a): the right edge stays where it is at rest
+				W:put(chip.Inst, "Position", chip.Rest + UDim2.fromOffset(px((1 - chip.Anchor.X) * chip.W * (1 - s)), 0))
+@@ WITH
+				-- your pill pops from its centre at the card's bottom (M4)
+				W:put(chip.Inst, "Position", chip.Rest)
+@@ END
+@@ FIND
+			W:put(closeScale, "Scale", px(CX.S.v))
+@@ WITH
+			W:put(closeScale, "Scale", px(CX.S.v * CX.H.v * CX.Pop.v))
+@@ END
+@@ FIND
+	if closeX ~= nil then
+		local function hit()
+@@ WITH
+	if closeX ~= nil then
+		table.insert(conns, closeX.MouseEnter:Connect(function()
+			hoverSet("CloseX", true)
+		end))
+		table.insert(conns, closeX.MouseLeave:Connect(function()
+			hoverSet("CloseX", false)
+		end))
+		local function hit()
+@@ END
+@@ FIND
+		BD.A:set(1)
+		BD.Glow:set(0)
+@@ WITH
+		BD.A:set(1)
+		BD.Glow:set(0)
+		-- E2 / E3: the lobby blurs under the wipe now; your squares wait for the reveal
+		BD.Blur:set(0)
+		BD.Blur:to(1, T.Open.Blur)
+		BD.Sweep:set(0)
+		VH.UnderA:set(0)
+		CX.Pop:set(T.Open.CloseXPop.From)
+@@ END
+@@ FIND
+			c.TitleA:set(0)
+@@ WITH
+			c.TitleA:set(0)
+			c.PicS:set(T.Open.Picture.From)
+@@ END
+@@ FIND
+		VH.Lines:to(1, O.Lines)
+@@ WITH
+		VH.Lines:to(1, O.Lines)
+		VH.UnderA:to(1, O.UnderFade)
+		BD.Sweep:to(1, O.Overlay)
+		CX.Pop:to(1, O.CloseXPop)
+@@ END
+@@ FIND
+			c.TitleA:to(1, O.TitleFade, d)
+@@ WITH
+			c.TitleA:to(1, O.TitleFade, d)
+			c.PicS:to(1, O.Picture, d)
+@@ END
+@@ FIND
+			if type(target) == "string" and cards[target] ~= nil then
+				return pressCard(target, "key")
+			end
+@@ WITH
+			if target == "CloseX" then
+				return interactive() and startClose("x")
+			end
+			if type(target) == "string" and cards[target] ~= nil then
+				return pressCard(target, "key")
+			end
+@@ END
+@@ FIND
+				Chip = if kind == "Searching" then "SEARCHING" elseif kind == "Found" then "FOUND" else "ARCADE",
+@@ WITH
+				Chip = if kind == "Searching" then "SEARCHING" elseif kind == "Found" then "FOUND" else "NONE",
+				Picture = c.PicS.v,
+@@ END
+@@ FIND
+			CloseX = CX.Shown,
+@@ WITH
+			CloseX = CX.Shown,
+			CloseXScale = CX.S.v * CX.H.v * CX.Pop.v,
+			Overlay = BD.Sweep.v,
+			Blur = if blur ~= nil then blur.Size else nil,
+			PartyScale = if partyScale ~= nil then partyScale.Scale else nil,
+@@ END
+@@ FIND
+		CX.Shown = closeX ~= nil and (mode == "All" or (mode == "Touch" and fit.Touch))
+@@ WITH
+		CX.Shown = closeX ~= nil and (mode == "All" or (mode == "Touch" and fit.Touch))
+		-- (11-17 device check) touch: your X at least 54 pt; every device: the pills' text at least 14 pt (SelectModeLayout)
+		CX.Touch = fit.CloseXScale or 1
+		self.PillScale = fit.PillScale or 1
+@@ END
+@@ FIND
+			W:put(closeScale, "Scale", px(CX.S.v * CX.H.v * CX.Pop.v))
+@@ WITH
+			W:put(closeScale, "Scale", px(CX.S.v * CX.H.v * CX.Pop.v * (CX.Touch or 1)))
+@@ END
+@@ FIND
+				W:put(chip.Scale, "Scale", px(s))
+@@ WITH
+				W:put(chip.Scale, "Scale", px(s * (self.PillScale or 1)))
+@@ END
+@@ FIND
+			CloseXScale = CX.S.v * CX.H.v * CX.Pop.v,
+@@ WITH
+			CloseXScale = CX.S.v * CX.H.v * CX.Pop.v,
+			CloseXTouch = CX.Touch or 1,
+			PillScale = self.PillScale or 1,
+@@ END

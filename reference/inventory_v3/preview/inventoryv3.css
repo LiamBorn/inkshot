@@ -1,0 +1,60 @@
+/* INVENTORY (tabs: ALL · CRATES · EFFECTS · EMOTES · NAME TAG) preview: the user's Figma frame "Teleporting" 2214:1093 on the
+   NewInkShot page, drawn the way Roblox will draw it: the frame's art as exported pictures (art/*.png), the text live in
+   Luckiest Guy (Enum.Font.LuckiestGuy) and Builder Sans Bold (what Roblox has for the frame's Rubik Bold). Every motion is
+   a K.val read by a render callback (kit.css turns CSS transitions off), so a recorded frame is a pure function of time. */
+@font-face { font-family: "LuckiestGuy"; src: url("../kit/fonts/LuckiestGuy-Regular.ttf"); }
+@font-face { font-family: "MontserratX"; font-weight: 800; src: url("../kit/fonts/Montserrat-Bold.ttf"); }
+
+.iv-screen { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.iv-abs { position: absolute; left: 0; top: 0; }
+.iv-grp { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.iv-img { position: absolute; display: block; pointer-events: none; user-select: none; max-width: none; }
+.iv-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.iv-scrim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(6, 6, 26, .22); }
+.iv-txt { position: absolute; font-family: "LuckiestGuy"; white-space: nowrap; line-height: 1; color: #fff; }
+.iv-txt.c { text-align: center; }
+.iv-txt.r { text-align: right; }
+.iv-sans { font-family: "Builder Sans"; font-weight: 700; }
+.iv-clip { position: absolute; overflow: hidden; }
+.iv-tile { position: absolute; background: linear-gradient(#fcfcfc, #c8c8cb); }
+.iv-strip { position: absolute; background: #fff; }
+.iv-shade { position: absolute; background: #000; }
+.iv-art { position: absolute; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.iv-pic { position: absolute; object-fit: contain; }
+.iv-card { position: absolute; transform-origin: 0 0; }
+.iv-focus { position: absolute; border: 4px solid #fff; border-radius: 10px; pointer-events: none;
+  box-shadow: 0 0 20px rgba(255, 255, 255, .85), inset 0 0 10px rgba(255, 255, 255, .35); }
+.iv-glyph { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-family: "Builder Sans"; font-weight: 800; color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+.iv-glyph.sq { border-radius: 8px; }
+.iv-toast { position: absolute; display: flex; align-items: center; justify-content: center; font-family: "LuckiestGuy"; line-height: 1;
+  white-space: nowrap; color: #fff; background: rgba(6, 6, 26, .86); border: 3px solid #fff; border-radius: 12px; }
+.iv-hit { position: absolute; outline: 3px dashed rgba(255, 220, 90, .95); outline-offset: -3px; pointer-events: none; }
+.iv-device { position: absolute; background: #0a0a0d; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), inset 0 0 0 3px #2b2c33; }
+.iv-backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse at 50% 40%, #232a3a, #0b0d13 75%); }
+.iv-devlabel { position: absolute; font-family: "Builder Sans"; font-weight: 800; font-size: 22px; letter-spacing: .08em; color: #8a93a8; text-transform: uppercase; }
+/* the avatar stand-in (the player's own R6 character in a ViewportFrame in Roblox) */
+.iv-part { position: absolute; border-radius: 6px; box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .12); }
+.iv-head { position: absolute; border-radius: 34px; box-shadow: inset 0 -10px 0 rgba(0, 0, 0, .10); }
+.iv-eye { position: absolute; width: 11px; height: 22px; border-radius: 50%; background: #1a1a1a; }
+.iv-mouth { position: absolute; width: 40px; height: 20px; border: 5px solid #1a1a1a; border-top: 0; border-radius: 0 0 26px 26px; }
+.iv-shadow { position: absolute; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 70%); }
+.iv-plate { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-family: "LuckiestGuy";
+  line-height: 1; white-space: nowrap; color: #fff; }
+.iv-confetti { position: absolute; border-radius: 2px; }
+
+/* demo chrome: captions centred under the tabs, clear of the grid and the item info */
+#caption { left: 610px; width: 760px; top: 236px; bottom: auto; max-width: none; text-align: center; background: rgba(8, 10, 16, .86); }
+#tag { left: 280px; top: 26px; bottom: auto; }
+/* added with the code map (11-17): count splats, the shine band, pills, amount chips, the odds panel, the wallet */
+.iv-count { position: absolute; pointer-events: none; background: #49f365;
+  -webkit-mask: url(art/splat_vote.png) center / cover no-repeat; mask: url(art/splat_vote.png) center / cover no-repeat; }
+.iv-shine { position: absolute; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.9), rgba(255,255,255,0)); }
+.iv-pill { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-family: "LuckiestGuy"; line-height: 1;
+  white-space: nowrap; color: #fff; background: #5ab2ff; box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), 0 3px 0 rgba(0,0,0,.35);
+  text-shadow: 2px 2px 0 rgba(11,30,74,.7); }
+.iv-pill.on { background: #ffffff; color: #080b4a; text-shadow: none; }
+.iv-pill.iv-chip { background: rgba(6, 6, 26, .62); box-shadow: inset 0 0 0 3px rgba(255,255,255,.55); }
+.iv-pill.iv-chip.on { background: #ffffff; color: #080b4a; box-shadow: inset 0 0 0 3px #04ff98; }
+.iv-odds { position: absolute; background: rgba(6, 6, 26, .88); border: 3px solid #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.iv-wallet { position: absolute; background: rgba(14, 14, 18, .9); border-radius: 12px; }
