@@ -78,7 +78,8 @@ local function playTemplate(): ScreenGui?
 		return live
 	end
 	local drafts = folder:FindFirstChild("Drafts")
-	local draft = if drafts ~= nil then drafts:FindFirstChild("LobbyScreen_PolishedPlay") else nil
+	-- (2026-11-18, build/newlobby) once the green PLAY is live, the white PLAY lobby is parked as LobbyScreen_PolishedMissions
+	local draft = if drafts ~= nil then (drafts:FindFirstChild("LobbyScreen_PolishedPlay") or drafts:FindFirstChild("LobbyScreen_PolishedMissions")) else nil
 	return if draft ~= nil and draft:IsA("ScreenGui") then draft else nil
 end
 

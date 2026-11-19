@@ -30,6 +30,20 @@ local UiFx = require(StarterPlayer.StarterPlayerScripts.Client.UI.UiFx)
 local KillFeats = require(MatchHudFolder.Models.KillFeats)
 local Store = require(MatchHudFolder.Store)
 local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
+-- (2026-11-18) FinalV5 is live: this spec keeps testing the FinalV4 template, its parked rollback
+-- Drafts.GameplayHUDScreen_FinalV4 (reference/gameplay_ui_build/CHANGES.md; the Hud/FinalV5* specs test FinalV5)
+local function v4Hud(folder: Instance): Instance?
+	local g = folder:FindFirstChild("GameplayHUDScreen")
+	if g ~= nil and g:GetAttribute("Version") == "FinalV5" then
+		local drafts = folder:FindFirstChild("Drafts")
+		local parked = if drafts ~= nil then drafts:FindFirstChild("GameplayHUDScreen_FinalV4") else nil
+		if parked ~= nil then
+			return parked
+		end
+	end
+	return g
+end
+
 local MinimapView = require(Controllers.MapController.MinimapView)
 local MapProjection = require(Controllers.MapController.MapProjection)
 
@@ -38,7 +52,7 @@ local MAGENTA = Color3.fromHex("#e02cd8")
 
 local function hudCopy(host: Instance): ScreenGui?
 	local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
-	local source = if folder ~= nil then folder:FindFirstChild("GameplayHUDScreen") else nil
+	local source = if folder ~= nil then v4Hud(folder) else nil
 	if source == nil or not source:IsA("ScreenGui") then
 		return nil
 	end

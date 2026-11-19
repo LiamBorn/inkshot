@@ -70,6 +70,13 @@
 	Final.Announce bound; else nowhere). The notifications show only in a Final template's call-out: elsewhere
 	:HasPrompt() is false and MatchHud keeps them on its toast line, as it does "1 MINUTE LEFT!" when :HasCallout() is
 	false.
+	(2026-11-18, the FinalV5 build piece E: reference/gameplay_ui_build/round/CHANGES.md) On a Final template:
+	  - the font is the template's own (the Callout's labels: FinalV5 Luckiest Guy, else FredokaOne), for the call-out's
+	    measured line and the quest call-out's labels
+	  - a Duel round banner that GameplayHUDNew.RoundEnd took (ROUND WON / LOST / DRAW, MATCH POINT: the Screen frame's
+	    RoundEndTook / RoundEndTookAt) is not shown again as a band row (:Notify skips that toast)
+	  - while the round-end words show (the Screen's RoundEndSpot) SpotCallout is on: the band's rows give way as for a
+	    call-out; the countdown ring and a quest call-out wait
 ]]
 
 local TextService = game:GetService("TextService")
@@ -142,7 +149,7 @@ HudCallouts.QuestHold = 2.6 -- seconds the quest call-out holds at least (after 
 
 local CALLOUT_IN = 0.38 -- (the 10-06 slide's way in: only the quest call-out's QUEST_MAX still counts from it)
 local MARK_LATE = 3 -- a mark crossed more than this long ago (a late join) is skipped
-local PROMPT_FONT = Enum.Font.FredokaOne -- (the call-out line's TextService font)
+local PROMPT_FONT = Enum.Font.FredokaOne -- (the call-out line's TextService font; (2026-11-18) the template's: fontOf)
 -- (weekly quests, 2026-10-10) the quest call-out
 local QUEST_AFTER = 0.7 -- it stays this long after the last coin is in
 local QUEST_MAX = 5.5 -- seconds it shows at most
@@ -151,6 +158,9 @@ local QUEST_QUEUE = 4
 local QUEST_GOLD = Color3.fromRGB(255, 212, 70)
 local QUEST_INK = Color3.fromRGB(10, 7, 18)
 local QUEST_FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
+-- (2026-11-18, FinalV5 D29) the template fonts this measures with (TextService takes an Enum.Font)
+local FONT_ENUMS: { [string]: Enum.Font } = { LuckiestGuy = Enum.Font.LuckiestGuy, FredokaOne = Enum.Font.FredokaOne }
+local ROUND_TOOK_WINDOW = 1 -- s a banner's toast may follow GameplayHUDNew.RoundEnd taking it
 local HIDDEN = 0.001
 local WHITE = Color3.new(1, 1, 1)
 -- (2026-10-16, GameplayHUDNew; the preview's hud.js, real seconds at 1x) the countdown
@@ -218,6 +228,9 @@ type Fields = {
 	_final: boolean, -- the screen's Design is "Final" (read when it bound): the plate shares the spot, no pill
 	_calloutPending: Showing?, -- a call-out waiting for a flag plate to go
 	_countdownHeld: boolean, -- the ring waited for the spot (it lands again when it comes back)
+	-- (2026-11-18, FinalV5 D29) the template's font: TextService's (the call-out's line) and the labels' (quest call-out)
+	_font: Enum.Font,
+	_face: Font,
 }
 
 export type HudCallouts = typeof(setmetatable({} :: Fields, HudCallouts))
@@ -256,8 +269,9 @@ function HudCallouts.questRewardText(counted: number, kind: string?): string
 	return "+" .. commas(math.max(0, counted)) .. " " .. word
 end
 
--- (weekly quests) A label of the quest call-out, built under Screen.Callout (hidden until a quest shows).
-local function questLabel(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3, stroke: number, rotation: number): TextLabel
+-- (weekly quests) A label of the quest call-out, built under Screen.Callout (hidden until a quest shows). (2026-11-18)
+-- `face`: the template's font (default FredokaOne).
+local function questLabel(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3, stroke: number, rotation: number, face: Font?): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -265,7 +279,7 @@ local function questLabel(parent: Instance, name: string, position: UDim2, size:
 	label.Size = size
 	label.Rotation = rotation
 	label.BackgroundTransparency = 1
-	label.FontFace = QUEST_FONT
+	label.FontFace = face or QUEST_FONT
 	label.TextScaled = true
 	label.TextColor3 = color
 	label.Text = ""
@@ -281,28 +295,57 @@ local function questLabel(parent: Instance, name: string, position: UDim2, size:
 	return label
 end
 
--- The width of `text` in FredokaOne at 100 px (the call-out's line).
-local function textWidth(text: string): number
+-- The width of `text` in FredokaOne at 100 px (the call-out's line). (2026-11-18) `font`: the template's (default
+-- FredokaOne).
+local function textWidth(text: string, font: Enum.Font?): number
 	local ok, size = pcall(function(): Vector2
-		return TextService:GetTextSize(text, 100, PROMPT_FONT, Vector2.new(100000, 1000))
+		return TextService:GetTextSize(text, 100, font or PROMPT_FONT, Vector2.new(100000, 1000))
 	end)
 	return if ok then size.X else 50 * #text
+end
+
+-- (2026-11-18, FinalV5 D29) The template's font: the call-out's first label (Rest, else Team) names it (Luckiest Guy on
+-- FinalV5); FredokaOne for any other or none. Returns TextService's font and the labels' Font.
+function HudCallouts.fontOf(callout: Instance?): (Enum.Font, Font)
+	local found: TextLabel? = nil
+	for _, name in { "Rest", "Team" } do
+		local part = if callout ~= nil then callout:FindFirstChild(name) else nil
+		if part ~= nil then
+			local label = if part:IsA("TextLabel") then part else part:FindFirstChildWhichIsA("TextLabel", true)
+			if label ~= nil then
+				found = label :: TextLabel
+				break
+			end
+		end
+	end
+	if found ~= nil then
+		local family = found.FontFace.Family
+		local name = string.match(family, "([^/]+)%.json$")
+		local enum = if name ~= nil then FONT_ENUMS[name] else nil
+		if enum ~= nil and enum ~= PROMPT_FONT then
+			return enum, Font.new(family)
+		end
+	end
+	return PROMPT_FONT, QUEST_FONT
 end
 
 ------------------------------------------------------------------------------------------------
 -- (2026-10-16, GameplayHUDNew) the call-out's line and the new looks (pure)
 ------------------------------------------------------------------------------------------------
 
--- FredokaOne's line height per point of text size (TextService; ~1.2 on Roblox).
-local lineFactor: number? = nil
-local function lineHeight(): number
-	if lineFactor == nil then
+-- FredokaOne's line height per point of text size (TextService; ~1.2 on Roblox). (2026-11-18) per font.
+local lineFactors: { [Enum.Font]: number } = {}
+local function lineHeight(font: Enum.Font?): number
+	local key = font or PROMPT_FONT
+	local factor = lineFactors[key]
+	if factor == nil then
 		local ok, size = pcall(function(): Vector2
-			return TextService:GetTextSize("Hg", 100, PROMPT_FONT, Vector2.new(100000, 1000))
+			return TextService:GetTextSize("Hg", 100, key, Vector2.new(100000, 1000))
 		end)
-		lineFactor = if ok and size.Y > 0 then size.Y / 100 else 1
+		factor = if ok and size.Y > 0 then size.Y / 100 else 1
+		lineFactors[key] = factor
 	end
-	return lineFactor :: number
+	return factor :: number
 end
 
 export type CalloutLine = {
@@ -315,12 +358,13 @@ export type CalloutLine = {
 
 -- The call-out's one line, centred on the frame, in its width units: `word` (may be "") then " " .. `rest`, both drawn
 -- `height` high (the labels' share of the frame's height) on a frame `aspect` (width / height) wide. The widths are the
--- FredokaOne line at that height (what the labels' TextBounds read once drawn).
-function HudCallouts.calloutLine(word: string, rest: string, height: number, aspect: number): CalloutLine
-	local perPoint = height / math.max(aspect, 1e-3) / lineHeight() / 100 -- width units per TextService px at 100
-	local teamWidth = if word ~= "" then textWidth(word) * perPoint else 0
-	local space = if word ~= "" and rest ~= "" then textWidth(" ") * perPoint else 0
-	local restWidth = if rest ~= "" then textWidth(rest) * perPoint else 0
+-- FredokaOne line at that height (what the labels' TextBounds read once drawn). (2026-11-18) `font`: the template's
+-- (HudCallouts.fontOf; default FredokaOne).
+function HudCallouts.calloutLine(word: string, rest: string, height: number, aspect: number, font: Enum.Font?): CalloutLine
+	local perPoint = height / math.max(aspect, 1e-3) / lineHeight(font) / 100 -- width units per TextService px at 100
+	local teamWidth = if word ~= "" then textWidth(word, font) * perPoint else 0
+	local space = if word ~= "" and rest ~= "" then textWidth(" ", font) * perPoint else 0
+	local restWidth = if rest ~= "" then textWidth(rest, font) * perPoint else 0
 	local left = 0.5 - (teamWidth + space + restWidth) / 2
 	return {
 		TeamRight = left + teamWidth,
@@ -563,7 +607,7 @@ local function layoutCallout(self: HudCallouts, rest: string)
 	end
 	local teamHome, restHome = self._teamHome, self._restHome
 	local height = if teamHome.Size.Y.Scale > 0 then teamHome.Size.Y.Scale else restHome.Size.Y.Scale
-	local line = HudCallouts.calloutLine("", rest, height, self._calloutAspect)
+	local line = HudCallouts.calloutLine("", rest, height, self._calloutAspect, self._font)
 	Ui.setText(restNode, rest)
 	local restWidth = math.max(restHome.Size.X.Scale, line.RestWidth * 1.15)
 	local restSize = UDim2.new(restWidth, 0, restHome.Size.Y.Scale, restHome.Size.Y.Offset)
@@ -591,6 +635,23 @@ local function plateFlag(self: HudCallouts): boolean
 	return self._final and self._root:GetAttribute("SpotPlateFlag") == true
 end
 
+-- (2026-11-18, FinalV5) The round-end words show (GameplayHUDNew.RoundEnd: ROUND WON / LOST / DRAW, MATCH POINT).
+local function roundEndUp(self: HudCallouts): boolean
+	return self._final and self._root:GetAttribute("RoundEndSpot") == true
+end
+
+-- (2026-11-18, FinalV5) GameplayHUDNew.RoundEnd took this banner just now (its words replace the band row): forgets it.
+local function roundEndTook(self: HudCallouts, text: string, now: number): boolean
+	local root = self._root
+	local took, at = root:GetAttribute("RoundEndTook"), root:GetAttribute("RoundEndTookAt")
+	if not self._final or took ~= text or type(at) ~= "number" or math.abs(now - at) > ROUND_TOOK_WINDOW then
+		return false
+	end
+	root:SetAttribute("RoundEndTook", nil)
+	root:SetAttribute("RoundEndTookAt", nil)
+	return true
+end
+
 -- (2026-10-22) The announcement stack draws the kill-banner lines (GameplayHUDNew.Final.Announce sets AnnounceStack on
 -- the Screen frame while it is bound): a line goes to its inbox ("kind \t now \t text", one a line). False without it.
 local function handOff(self: HudCallouts, text: string, kind: string, now: number): boolean
@@ -616,7 +677,7 @@ local function writeSpot(self: HudCallouts)
 	if not self._final then
 		return
 	end
-	setSpot(self, "SpotCallout", self._calloutShowing ~= nil or self._calloutPending ~= nil)
+	setSpot(self, "SpotCallout", self._calloutShowing ~= nil or self._calloutPending ~= nil or roundEndUp(self)) -- (2026-11-18) + the round-end words
 	setSpot(self, "SpotBanner", false)
 	setSpot(self, "SpotCountdown", self._countdownValue ~= nil)
 end
@@ -644,6 +705,7 @@ function HudCallouts.new(screenRoot: Instance): HudCallouts?
 	end
 	local number = Ui.gui(countdown, "Number") or Ui.gui(countdown, "Count") -- (2026-10-16) the Figma import's name
 	local numberLabel = Ui.textLabel(number)
+	local font, face = HudCallouts.fontOf(callout) -- (2026-11-18, FinalV5 D29) the template's own
 	local fields: Fields = {
 		_root = screenRoot,
 		_banner = banner,
@@ -685,6 +747,8 @@ function HudCallouts.new(screenRoot: Instance): HudCallouts?
 		_final = false,
 		_calloutPending = nil,
 		_countdownHeld = false,
+		_font = font,
+		_face = face,
 	}
 	local self = setmetatable(fields, HudCallouts)
 	-- (weekly quests, 2026-10-10) the quest call-out's lines under / on the call-out's pill, and its moments
@@ -692,9 +756,9 @@ function HudCallouts.new(screenRoot: Instance): HudCallouts?
 		local text = callout:FindFirstChild("QuestText")
 		local reward = callout:FindFirstChild("QuestReward")
 		self._questText = if text ~= nil and text:IsA("TextLabel") then text
-			else questLabel(callout, "QuestText", UDim2.fromScale(0.5, 1.13), UDim2.fromScale(1.15, 0.36), Color3.new(1, 1, 1), 3, 0)
+			else questLabel(callout, "QuestText", UDim2.fromScale(0.5, 1.13), UDim2.fromScale(1.15, 0.36), Color3.new(1, 1, 1), 3, 0, self._face)
 		self._questReward = if reward ~= nil and reward:IsA("TextLabel") then reward
-			else questLabel(callout, "QuestReward", UDim2.fromScale(0.93, 0.02), UDim2.fromScale(0.45, 0.46), QUEST_GOLD, 4, -6)
+			else questLabel(callout, "QuestReward", UDim2.fromScale(0.93, 0.02), UDim2.fromScale(0.45, 0.46), QUEST_GOLD, 4, -6, self._face)
 		setVisible(self._questText, false)
 		setVisible(self._questReward, false)
 	end
@@ -788,8 +852,9 @@ end
 -- it grows while it fades and the white ink ring bursts out (InkSplat.burst at x1.2).
 local function stepCountdownNew(self: HudCallouts, countdown: GuiObject, value: number?, now: number)
 	-- (2026-10-21, FinalGameplayHUD D23) the ring waits while the plate or a call-out is up (no burst meanwhile), and
-	-- lands again when it comes back ((2026-10-29) a kill-banner line held it too: none shows here any more)
-	if self._final and (plateUp(self) or self._calloutShowing ~= nil) then
+	-- lands again when it comes back ((2026-10-29) a kill-banner line held it too: none shows here any more).
+	-- (2026-11-18, FinalV5) and while the round-end words show
+	if self._final and (plateUp(self) or self._calloutShowing ~= nil or roundEndUp(self)) then
 		self._countdownHeld = value ~= nil
 		setVisible(countdown, false)
 		self._fades[countdown] = nil
@@ -1044,7 +1109,7 @@ local function stepQuest(self: HudCallouts, now: number)
 	end
 	-- (2026-11-12, audit client_ui_hud#20) a waiting quest call-out starts only while the HUD shows: under the map, a
 	-- menu or the death screen it waits instead of running its clock out unseen (QUEST_STALE still drops a late one)
-	if showing == nil and now >= self._calloutFreeAt and not plateUp(self) and self._visible then -- (2026-10-21) not over a plate
+	if showing == nil and now >= self._calloutFreeAt and not plateUp(self) and not roundEndUp(self) and self._visible then -- (2026-10-21) not over a plate; (2026-11-18) nor the round-end words
 		while #self._questQueue > 0 do
 			local item = table.remove(self._questQueue, 1) :: QuestItem
 			local doneAt = item.DoneAt
@@ -1190,6 +1255,10 @@ end
 ]]
 function HudCallouts.Notify(self: HudCallouts, text: string, now: number, hold: number?, priority: number?)
 	if self._final then
+		-- (2026-11-18, FinalV5 D14 / D15) a Duel round banner the round-end words took is not a band row too
+		if roundEndTook(self, text, now) then
+			return
+		end
 		-- (2026-10-21, FinalGameplayHUD D14) no pill: the special's prompt is the announcements' lane B; the other
 		-- notifications show in the call-out
 		if (priority or 0) < 2 and text ~= "" then

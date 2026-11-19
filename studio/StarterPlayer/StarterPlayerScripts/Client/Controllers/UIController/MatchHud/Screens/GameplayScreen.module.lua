@@ -122,6 +122,23 @@ local HudMotion = require(script.Parent.Parent.HudMotion)
 local CrosshairRig = require(script.Parent.CrosshairRig) -- (2026-10-12, crosshair redesign)
 local HitInk = require(script.HitInk) -- (2026-10-16, GameplayHUDNew D26) the hit goo and the dropping ink
 local StripFeed = require(script.StripFeed) -- (2026-10-19, Trythis K1-K6) the strip kill feed (2026-10-29: on every KillFeed)
+-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:
+-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)
+local SettingsReaders: any = (function(): any
+	local controllers = script:FindFirstAncestor("Controllers")
+	local holder = if controllers ~= nil then controllers:FindFirstChild("SettingsController") else nil
+	local module = if holder ~= nil then holder:FindFirstChild("Readers") else nil
+	if module == nil or not module:IsA("ModuleScript") then
+		return nil
+	end
+	local ok, readers = pcall(require, module)
+	return if ok then readers else nil
+end)()
+-- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) the low-health edges' and the enemy-ink border's opacity x this:
+-- 1 = today, SettingsController.Readers.REDUCED_VIGNETTE_SCALE while the player's ReducedVignettes is on
+local function vignetteScale(): number
+	return if SettingsReaders ~= nil then SettingsReaders.vignetteScale() else 1
+end
 local RotationConfig = require(ReplicatedStorage.Shared.Config.RotationConfig)
 local InputConfig = require(ReplicatedStorage.Shared.Config.InputConfig)
 local CombatTypes = require(ReplicatedStorage.Shared.Types.Combat)
@@ -454,8 +471,9 @@ function GameplayScreen.new(options: Options): GameplayScreen
 		_modeKey = "",
 		_feedFrame = Ui.gui(root, "KillFeed"),
 		-- (2026-10-11) R5: 4 rows; (2026-10-16, GameplayHUDNew §7) that layout's feed: 5 rows for 8 s. (2026-10-29, old HUD
-		-- cleanup stage 8a) every kill feed is the strip feed: 5 rows, each for 8 s
-		_feed = FeedModel.new(StripFeed.Rows, StripFeed.Life),
+		-- cleanup stage 8a) every kill feed is the strip feed: 5 rows, each for 8 s. (2026-11-18, FinalV5 D7) KillFeed's Rows
+		-- attribute when it has one (FinalV5: 4)
+		_feed = FeedModel.new(if type((StripFeed :: any).rowsFor) == "function" then (StripFeed :: any).rowsFor(Ui.gui(root, "KillFeed")) else StripFeed.Rows, StripFeed.Life),
 		_reticle = Ui.image(root, "Crosshair.Reticle"),
 		_rig = nil,
 		_inkFill = Ui.gui(root, "Crosshair.InkTank.Fill") or Ui.gui(root, "InkTank.Bar.Fill"),
@@ -1130,8 +1148,9 @@ function GameplayScreen._stepEnemyBorder(self: GameplayScreen, frame: FrameInfo,
 			image.ImageColor3 = ink
 		end
 	end
+	local edge = alpha * vignetteScale() -- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) its opacity x the setting
 	for _, look in self._enemyLooks do
-		local value = 1 - (1 - look.Base) * alpha
+		local value = 1 - (1 - look.Base) * edge
 		local object = look.Object :: any
 		if math.abs(object[look.Property] - value) > 1e-3 then
 			object[look.Property] = value
@@ -1201,6 +1220,11 @@ function GameplayScreen._stepCrosshair(self: GameplayScreen, frame: FrameInfo, e
 			YawRate = if move ~= nil then finite(move.YawRate) or 0 else 0,
 			Reloading = entry ~= nil and entry.Reloading == true,
 			Ammo = if entry ~= nil then entry.Ammo else nil,
+			-- (2026-11-18, FinalV5 C) the ammo bar (CrosshairRig): the magazine's size, the reload's end (server time), the
+			-- server's clock; a FinalV4 box ignores them
+			MagSize = if entry ~= nil then entry.MagSize else nil,
+			ReloadEndsAt = if entry ~= nil then entry.ReloadEndsAt else nil,
+			ServerNow = frame.ServerNow,
 			Reduced = UiFx.IsReducedMotion(),
 		})
 	end
@@ -1851,7 +1875,8 @@ local function stepAimHealth(aim: Aim, now: number, entry: Combatant?, reduced: 
 	-- (R6) the red edges: written every frame they show (a fade's write-back never leaves them stale)
 	local edge = aim.Edge
 	if edge ~= nil then
-		local alpha = if alive then GameplayScreen.lowHealthAlpha(fraction, now, reduced) else 0
+		-- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) x the player's vignette scale (1 = today)
+		local alpha = if alive then GameplayScreen.lowHealthAlpha(fraction, now, reduced) * vignetteScale() else 0
 		aim.EdgeAlpha = alpha
 		local shown = alpha > 0
 		if edge.Visible ~= shown then
@@ -1964,8 +1989,9 @@ function GameplayScreen._aimBorder(self: GameplayScreen, frame: FrameInfo, entry
 			image.ImageColor3 = ink
 		end
 	end
+	local edge = alpha * vignetteScale() -- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) its opacity x the setting
 	for _, look in self._enemyLooks do
-		local value = 1 - (1 - look.Base) * alpha
+		local value = 1 - (1 - look.Base) * edge
 		local object = look.Object :: any
 		if math.abs(object[look.Property] - value) > 1e-3 then
 			object[look.Property] = value
@@ -2145,6 +2171,11 @@ end
 -- damage): the enemy-ink goo splashes in on the screen edge facing the shooter (the damage arcs' angle), in their ink, and
 -- drops run off it. Nothing for a hit without an attacker, while the map is open, or without a camera.
 function GameplayScreen.OnDamaged(self: GameplayScreen, attackerId: number?, source: Vector3?, amount: number, now: number)
+	-- (2026-11-18, FinalV5 E1) the red edge flash on every hit (HitInk draws it only on a screen with Screen.HitFlash)
+	local flashInk = self._hitInk :: any
+	if flashInk ~= nil and type(flashInk.Flash) == "function" and not self._mapOpen and type(amount) == "number" and amount > 0 then
+		hitCall(self, "Flash", now)
+	end
 	if self._hitInk == nil or attackerId == nil or typeof(source) ~= "Vector3" or self._mapOpen then
 		return
 	end

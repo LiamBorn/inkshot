@@ -18,6 +18,8 @@
 	(2026-11-10) PlayerSettings MatchView (additive SettingsConfig field; reference/camera_view_setting).
 	(2026-11-11) PlayerSettings LastSeenUpdate (additive Hidden SettingsConfig field; reference/update_list/build).
 	(2026-11-12) PlayerSettings MissionsPanel (additive Hidden SettingsConfig field; reference/lobby_hud_polished/build/missions).
+	(2026-11-18) PlayerSettings ControllerDeadzone / ScrollWheelEquip / ToggleMatchInfo / ReducedVignettes / ShowDeathEffects /
+	ShowNametags / DamageMarkerType / OverrideSpecial (additive SettingsConfig fields; reference/settings_newinkshot/build/systems).
 ]]
 
 local Combat = require(script.Parent.Combat)
@@ -26,6 +28,7 @@ export type GraphicsQuality = "Auto" | "Low" | "Medium" | "High"
 export type CameraView = "Third" | "First" -- (2026-10-10) third / first person
 export type ParticleLevel = "Low" | "Medium" | "High" -- (2026-11-02) the Particles setting
 export type PartyInvitePrivacy = "Everyone" | "Friends" | "Nobody" -- (2026-11-08, PartyUI D18) the PartyInvites setting
+export type DamageMarkerType = "Stacked" | "Static" | "Off" -- (2026-11-18, NewInkShot Settings) the DamageMarkerType setting
 
 export type PlayerSettings = {
 	Version: number,
@@ -72,6 +75,15 @@ export type PlayerSettings = {
 	AvatarRig: "R6" | "R15", -- (2026-11-08, reference/avatar_r6) the body you wear
 	LastSeenUpdate: number, -- (2026-11-11, Update List, additive) the newest UpdateLog Update seen (hidden, not an option)
 	MissionsPanel: "Open" | "Tucked", -- (2026-11-12, Missions Panel D42, additive) the lobby panel open or tucked away (hidden)
+	-- (2026-11-18, NewInkShot Settings, additive; ranges in SettingsConfig)
+	ControllerDeadzone: number, -- 0..0.5, the look stick's inner dead zone (0.11 = InputConfig's LookDeadZone)
+	ScrollWheelEquip: boolean, -- the mouse wheel cycles the weapon slots
+	ToggleMatchInfo: boolean, -- a Match Info key press opens / closes the score-board (false = hold to show)
+	ReducedVignettes: boolean, -- the screen-edge vignettes weaker
+	ShowDeathEffects: boolean, -- the goo burst when someone is splatted
+	ShowNametags: boolean, -- names and titles over other players' heads
+	DamageMarkerType: DamageMarkerType, -- Stacked (today) / Static (one running total per enemy) / Off
+	OverrideSpecial: boolean, -- every gun draws the default crosshair class
 }
 
 export type ProfileStats = {

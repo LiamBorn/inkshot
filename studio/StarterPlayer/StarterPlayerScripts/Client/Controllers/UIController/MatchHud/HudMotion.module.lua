@@ -7,6 +7,7 @@
 	  HudMotion.new() -> HudMotion
 	  :Intro(at)               the match-start assembly, from `at` (MatchHud: the HUD shows, not after a respawn)
 	  :Reland(at)              the player's own parts land again (MatchHud: the respawn's reveal)
+	  :SetRelandHold(hold?)    (2026-11-18, FinalV5 D1) while hold() says true, :Reland keeps the HUD as it is (Duels)
 	  :Clear()                 no cue: every part at rest
 	  :Pose(key, now) -> Pose  { Scale, Rotation, Shown, Busy } of one part (keys: HudMotion.Keys)
 	  :Pour(key, now) -> number   0..1: how full a filling part is (Health pours in after it lands)
@@ -138,6 +139,7 @@ type Fields = {
 	_introAt: number?,
 	_relandAt: number?,
 	_reduced: (() -> boolean)?,
+	_relandHold: (() -> boolean)?, -- (2026-11-18, FinalV5 D1)
 }
 export type HudMotion = typeof(setmetatable({} :: Fields, HudMotion))
 
@@ -146,6 +148,7 @@ function HudMotion.new(options: { Reduced: (() -> boolean)? }?): HudMotion
 	self._introAt = nil
 	self._relandAt = nil
 	self._reduced = if options ~= nil then options.Reduced else nil
+	self._relandHold = nil
 	return self
 end
 
@@ -155,7 +158,22 @@ function HudMotion.Intro(self: HudMotion, at: number)
 end
 
 function HudMotion.Reland(self: HudMotion, at: number)
+	-- (2026-11-18, FinalV5 D1) a hold that says true keeps the HUD as it is (a Duel's rounds: it stays on between them)
+	local hold = self._relandHold
+	if hold ~= nil then
+		local ok, held = pcall(hold)
+		if ok and held == true then
+			self._relandAt = nil
+			return
+		end
+	end
 	self._relandAt = at
+end
+
+-- (2026-11-18, FinalV5 D1; reference/gameplay_ui_build/hud/CHANGES.md) :Reland plays nothing while `hold` () says true (the
+-- FinalV5 HUD sets one for Duels and clears it when it goes); nil = the re-land always plays (FinalV4 never sets one)
+function HudMotion.SetRelandHold(self: HudMotion, hold: (() -> boolean)?)
+	self._relandHold = hold
 end
 
 function HudMotion.Clear(self: HudMotion)
@@ -243,7 +261,7 @@ function HudMotion.Busy(self: HudMotion, now: number): boolean
 end
 
 function HudMotion.Inspect(self: HudMotion): { [string]: any }
-	return { IntroAt = self._introAt, RelandAt = self._relandAt, IntroLength = INTRO_END, RelandLength = RELAND_END }
+	return { IntroAt = self._introAt, RelandAt = self._relandAt, IntroLength = INTRO_END, RelandLength = RELAND_END, RelandHold = self._relandHold ~= nil }
 end
 
 ------------------------------------------------------------------------------------------------

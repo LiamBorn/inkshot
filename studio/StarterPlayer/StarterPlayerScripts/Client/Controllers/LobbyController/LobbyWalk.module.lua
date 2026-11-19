@@ -26,6 +26,8 @@
 	same shape here (the local walking puppet; the pedestal's in pedestal mode), LobbyWalk.current() is the running walk
 	view and view:GetWalkers() lists every walker's { UserId, Local, Puppet, Root } (other players' titles). A player
 	with a title (Player attribute TitleId, not nil / "") gets no name tag here: their title is their label.
+	(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) nor while the player's SHOW NAMETAGS is
+	off (LobbyWalk.tagShown; SettingsController.Readers): turning it on / off shows / hides every tag at once.
 	(admin dashboard 2026-10-14, movement helper) The admin Movement Speed / Super Jump powers (Player attributes AdminSpeed /
 	AdminJump, Shared/Movement/AdminScale) also drive the local walker: walk speed x AdminSpeed, jump height x AdminJump
 	(applyAdminScale, every steer; cosmetic, the walker is a display puppet). Without them the config values stand.
@@ -214,6 +216,18 @@ end
 
 -- (titles build, 2026-10-12) a player wearing a title shows it instead of the name tag
 local TITLE_ATTRIBUTE: string = (Keys.PlayerAttributes :: any).TitleId or "TitleId"
+-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:
+-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)
+local SettingsReaders: any = (function(): any
+	local controllers = script:FindFirstAncestor("Controllers")
+	local holder = if controllers ~= nil then controllers:FindFirstChild("SettingsController") else nil
+	local module = if holder ~= nil then holder:FindFirstChild("Readers") else nil
+	if module == nil or not module:IsA("ModuleScript") then
+		return nil
+	end
+	local ok, readers = pcall(require, module)
+	return if ok then readers else nil
+end)()
 
 local FORWARD_KEYS = { Enum.KeyCode.W, Enum.KeyCode.Up }
 local BACK_KEYS = { Enum.KeyCode.S, Enum.KeyCode.Down }
@@ -295,6 +309,12 @@ local function hasTitle(userId: number?): boolean
 	local player = if userId ~= nil then Players:GetPlayerByUserId(userId) else nil
 	local value = if player ~= nil then player:GetAttribute(TITLE_ATTRIBUTE) else nil
 	return value ~= nil and value ~= ""
+end
+
+-- (2026-11-18, NewInkShot Settings: SHOW NAMETAGS) Whether the walker of `userId` shows its name tag: no title (above)
+-- and the player's ShowNametags on (SettingsController.Readers; on when it can't be read).
+function LobbyWalk.tagShown(userId: number?): boolean
+	return not hasTitle(userId) and (SettingsReaders == nil or SettingsReaders.flag("ShowNametags", true) == true)
 end
 
 local function anyDown(keys: { Enum.KeyCode }): boolean
@@ -698,7 +718,7 @@ function LobbyWalk.new(deps: Deps): View
 		stroke.Thickness = 2
 		stroke.Parent = label
 		label.Parent = tag
-		tag.Enabled = not hasTitle(entry.UserId)
+		tag.Enabled = LobbyWalk.tagShown(entry.UserId)
 		tag.Parent = folder
 		entry.Tag = tag
 	end
@@ -815,7 +835,7 @@ function LobbyWalk.new(deps: Deps): View
 			table.insert(entry.Connections, player:GetAttributeChangedSignal(TITLE_ATTRIBUTE):Connect(function()
 				local tag = entry.Tag
 				if tag ~= nil then
-					tag.Enabled = not hasTitle(entry.UserId)
+					tag.Enabled = LobbyWalk.tagShown(entry.UserId)
 				end
 			end))
 		end
@@ -874,6 +894,17 @@ function LobbyWalk.new(deps: Deps): View
 			for _, child in walkers:GetChildren() do
 				addEntry(child)
 			end
+		end
+		-- (2026-11-18, NewInkShot Settings: SHOW NAMETAGS) the setting shows / hides every tag at once
+		if SettingsReaders ~= nil then
+			table.insert(plateConnections, SettingsReaders.changed("ShowNametags", function()
+				for _, entry in entries do
+					local tag = entry.Tag
+					if tag ~= nil then
+						tag.Enabled = LobbyWalk.tagShown(entry.UserId)
+					end
+				end
+			end) :: any)
 		end
 	end
 

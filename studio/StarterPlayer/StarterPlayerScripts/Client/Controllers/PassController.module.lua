@@ -236,6 +236,19 @@ local function missionsModule(): any
 	end)
 end
 
+-- (2026-11-19, TASKS build; reference/tasks_plan/build/CHANGES.md) the TASKS binder PassController.Tasks, bound instead of
+-- PassController.Missions when the gui's Version is "Tasks" (the new look of this page; Missions = the rollback), and the
+-- InventoryController it asks for SKIP TASK (a Quest Reroll on one weekly quest) and the rerolls owned
+local function tasksModule(): any
+	return lazy("Tasks", function(): Instance?
+		return script:FindFirstChild("Tasks")
+	end)
+end
+
+local function inventoryController(): any
+	return lazy("InventoryController", childOf("InventoryController"))
+end
+
 local missionsController: any = nil
 local missionsLookedAt = -math.huge
 
@@ -712,9 +725,10 @@ local function bindMissions(gui: ScreenGui): any
 	if gui:FindFirstChild("Missions") == nil then
 		return nil
 	end
-	local M = missionsModule()
+	local tasks = gui:GetAttribute("Version") == "Tasks" -- (2026-11-19, TASKS build)
+	local M = if tasks then tasksModule() else missionsModule()
 	if M == nil or type(M.bind) ~= "function" or M.Stub == true then
-		warnOnce("MissionsModule", PassController.ScreenName .. " has a Missions frame but PassController.Missions is not built: it stays inert")
+		warnOnce("MissionsModule", PassController.ScreenName .. " has a Missions frame but PassController." .. (if tasks then "Tasks" else "Missions") .. " is not built: it stays inert")
 		return nil
 	end
 	local function send(method: string, ...: any): (boolean, string?)
@@ -756,6 +770,43 @@ local function bindMissions(gui: ScreenGui): any
 		end,
 		ServerNow = function(): number
 			return env.ServerNow()
+		end,
+		-- (2026-11-19, TASKS build) the weekly quests, SKIP TASK and its answer, the Quest Rerolls owned (the Missions
+		-- binder never asks for them)
+		Quests = function(): any
+			return env.Quests()
+		end,
+		Skip = function(slot: number): (boolean, string?)
+			local inventory = inventoryController()
+			if inventory == nil or type(inventory.RequestUse) ~= "function" then
+				return false, "NoController"
+			end
+			local okUse, sentUse, reason = pcall(inventory.RequestUse, inventory, "QuestReroll", slot)
+			if not okUse then
+				return false, tostring(sentUse)
+			end
+			return sentUse == true, reason
+		end,
+		SkipState = function(): (any, any)
+			local inventory = inventoryController()
+			if inventory == nil or type(inventory.Inspect) ~= "function" then
+				return nil, nil
+			end
+			local okState, state = pcall(inventory.Inspect, inventory)
+			if not okState or type(state) ~= "table" then
+				return nil, nil
+			end
+			return state.PendingUse, state.LastUse
+		end,
+		Rerolls = function(): number
+			local inventory = inventoryController()
+			if inventory == nil or type(inventory.GetState) ~= "function" then
+				return 0
+			end
+			local okState, state = pcall(inventory.GetState, inventory)
+			local consumables = if okState and type(state) == "table" then state.Consumables else nil
+			local n = if type(consumables) == "table" then consumables.QuestReroll else nil
+			return if type(n) == "number" then n else 0
 		end,
 	})
 	if not ok then
@@ -1380,6 +1431,16 @@ function PassController:Open(): boolean
 	return false
 end
 
+-- (2026-11-19, TASKS build) D28: a lobby quest row opens TASKS on that quest (kind "Weekly" | "Daily" | "Special", slot);
+-- the Missions binder has no Focus, so it just opens
+function PassController:OpenTask(kind: string, slot: number): boolean
+	local b = bound
+	if b ~= nil and b.Missions ~= nil then
+		missionsCall("Focus", kind, slot)
+	end
+	return PassController:Open()
+end
+
 -- Specs: a press, the same as a click (refuses a missing or hidden button).
 function PassController:Press(name: string): boolean
 	local b = bound
@@ -1515,7 +1576,7 @@ function PassController:Inspect(): { [string]: any }
 		Registered = UiScreens:Get(PassController.ScreenName) ~= nil,
 		Bound = b ~= nil,
 		Gui = if b ~= nil then b.Gui.Name else nil,
-		Design = if b ~= nil and b.Missions ~= nil then "Missions" elseif b ~= nil and b.Soon ~= nil then "SoonMinimal" elseif b ~= nil then b.Gui:GetAttribute("Version") else nil,
+		Design = if b ~= nil and b.Missions ~= nil then (if b.Gui:GetAttribute("Version") == "Tasks" then "Tasks" else "Missions") elseif b ~= nil and b.Soon ~= nil then "SoonMinimal" elseif b ~= nil then b.Gui:GetAttribute("Version") else nil,
 		Active = if b ~= nil then topicOf(b) else nil, -- (2026-11-04) "Missions" | "Soon" | "Quests"
 		Topic = if b ~= nil then b.Gui:GetAttribute("Topic") else nil,
 		Missions = if b ~= nil and b.Missions ~= nil then missionsCall("Inspect") else nil,

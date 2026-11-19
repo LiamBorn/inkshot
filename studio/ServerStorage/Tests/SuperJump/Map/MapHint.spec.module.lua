@@ -44,6 +44,11 @@ local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
 -- layout keep the row's right edge and bottom), on a copy whose template still has the Figma's Edit-view sizes;
 -- withName also puts the weapon name 8 px left of Slot1 on the cards' bottom line (the binder's rule)
 local function layoutCards(gunSlots: Instance, withName: boolean)
+	-- (2026-11-18, FinalV5: reference/gameplay_ui_build/lead/NOTES.md) the Showcase cards never resize the Slot buttons
+	-- (only each card's CardPose UIScale): the template's Slot boxes already are the binder's rest boxes
+	if gunSlots:GetAttribute("CardLook") == "Showcase" then
+		return
+	end
 	local module = Controllers.UIController.MatchHud.Screens.GameplayHUDNew:FindFirstChild("Cards")
 	local ok, Cards = false, nil :: any
 	if module ~= nil and module:IsA("ModuleScript") then

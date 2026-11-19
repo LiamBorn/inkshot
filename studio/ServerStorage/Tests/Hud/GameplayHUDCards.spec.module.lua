@@ -107,7 +107,11 @@ end
 -- look), the parked classic template Drafts.GameplayHUDScreen_FinalV2 (the rollback)
 local function cardTemplate(): ScreenGui?
 	local live = liveHud()
-	if live ~= nil and slotStyle(live) == "Cards" and find(live, "Screen.GunSlots"):GetAttribute("CardLook") ~= "Frames" then
+	-- (2026-11-18, FinalV5: reference/gameplay_ui_build/lead/NOTES.md) only a live template with the classic look (no
+	-- CardLook, or "Classic"): FinalV4's "Frames" and FinalV5's "Showcase" have their own specs
+	local liveSlots = if live ~= nil then find(live, "Screen.GunSlots") else nil
+	local look = if liveSlots ~= nil then liveSlots:GetAttribute("CardLook") else nil
+	if live ~= nil and slotStyle(live) == "Cards" and (look == nil or look == "Classic") then
 		return live
 	end
 	local templates = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)

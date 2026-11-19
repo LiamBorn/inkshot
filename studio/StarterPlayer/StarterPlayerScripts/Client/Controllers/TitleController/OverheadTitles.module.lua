@@ -13,7 +13,8 @@
 	    another team, or with no viewer team: "Submerged"); a teammate swimming keeps it, on SquidTop;
 	  * no puppet anchor ("NoPuppet": not streamed in, or the match-end show's SetLiveHidden, when GetAttachment
 	    gives nil);
-	  * while the lobby view is up (options.Suppressed: the pedestal shows your own title, "Lobby").
+	  * while the lobby view is up (options.Suppressed: the pedestal shows your own title, "Lobby");
+	  * (2026-11-18, NewInkShot Settings) while the player's SHOW NAMETAGS is off (options.Unnamed: "Nametags").
 	LOD (OverheadTitles.assignLod, pure): Full = the nearest FullStandard (6) Standard / FullShowcase (3) Showcase
 	on-screen titles within FullRange (60) studs (+ Hysteresis to stay Full); Lite = the other on-screen ones within
 	LiteRange (120); Off = the rest. Graphics quality 1-3 (options.Quality: the saved Roblox level) turns Full into
@@ -52,6 +53,7 @@ export type Options = {
 	SizeClass: ((id: string) -> string?)?,
 	Quality: (() -> number?)?, -- the saved graphics level 1..10 (nil: Automatic)
 	Suppressed: (() -> boolean)?, -- the lobby view is up
+	Unnamed: (() -> boolean)?, -- (2026-11-18, NewInkShot Settings) SHOW NAMETAGS is off: no titles over heads
 	Attribute: string?, -- the record attribute (Keys.CombatantAttributes.TitleId)
 }
 
@@ -303,6 +305,7 @@ function OverheadTitles.Refresh(self: OverheadTitles)
 	local eye: Vector3? = if camera ~= nil then camera.CFrame.Position else nil
 	local viewport: Vector2 = if camera ~= nil then camera.ViewportSize else Vector2.zero
 	local suppressed = options.Suppressed ~= nil and options.Suppressed() == true
+	local unnamed = options.Unnamed ~= nil and options.Unnamed() == true -- (2026-11-18) SHOW NAMETAGS off
 	local viewerId = self:_viewerId()
 	local viewerTeam = 0
 	if records ~= nil and viewerId ~= nil then
@@ -338,6 +341,8 @@ function OverheadTitles.Refresh(self: OverheadTitles)
 			local reason = "Shown"
 			if suppressed then
 				reason = "Lobby"
+			elseif unnamed then
+				reason = "Nametags" -- (2026-11-18, NewInkShot Settings) SHOW NAMETAGS off
 			elseif id == viewerId then
 				reason = "Self"
 			elseif not alive then

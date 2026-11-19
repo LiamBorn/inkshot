@@ -58,6 +58,15 @@ type Rig = { Host: Folder, Root: Instance, Store: any, Hud: any, Calls: { string
 local function rig(utility: string): Rig?
 	local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
 	local source = if folder ~= nil then folder:FindFirstChild("GameplayHUDScreen") else nil
+	-- (2026-11-18, FinalV5: reference/gameplay_ui_build/lead/NOTES.md) FinalV5 hides the key hints (D18), so the G hint
+	-- these cases press lives on the parked FinalV4 template (the rollback)
+	if source ~= nil and source:GetAttribute("Version") == "FinalV5" and folder ~= nil then
+		local drafts = folder:FindFirstChild("Drafts")
+		local parked = if drafts ~= nil then drafts:FindFirstChild("GameplayHUDScreen_FinalV4") else nil
+		if parked ~= nil then
+			source = parked
+		end
+	end
 	if source == nil or not source:IsA("ScreenGui") or source:GetAttribute("Layout") ~= "GameplayHUDNew" then
 		return nil
 	end

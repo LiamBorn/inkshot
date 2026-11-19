@@ -238,6 +238,8 @@ local function hudCopy(host: Instance, classic: boolean): ScreenGui?
 	local crosshair = if screen ~= nil then screen:FindFirstChild("Crosshair") else nil
 	if crosshair ~= nil then
 		crosshair:SetAttribute("CrosshairStyle", if classic then "Classic" else "Rig")
+		-- (2026-11-18, FinalV5) the ink arc's checks on a FinalV5 copy too (Hud/FinalV5Crosshair checks the ammo bar)
+		crosshair:SetAttribute("ArcLook", nil)
 	end
 	return gui
 end

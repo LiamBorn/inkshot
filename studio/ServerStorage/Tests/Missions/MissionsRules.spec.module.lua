@@ -457,6 +457,7 @@ return function(t: TestKit.Context)
 				Slot = 1,
 				Id = "Splats",
 				Title = "SPLAT 15 ENEMIES",
+				Text = "Splat 15 enemies", -- (2026-11-19, TASKS build) the plain text TASKS draws
 				Progress = 15,
 				Target = 15,
 				Coins = 250,

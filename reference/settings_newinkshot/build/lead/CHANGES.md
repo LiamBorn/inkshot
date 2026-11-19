@@ -134,3 +134,31 @@ was short of memory); it passed on the rerun (Menus/SettingsFinal 31 / 0) and in
 
 Studio: its MCP transport hung at 13:09 UTC (found by the TASKS session); the user restarted Studio (new id 63973b75-…). `.playtest_lock`
 held 13:25:45–13:30:40 UTC; the Edit preview closed (no `SettingsTabsPreview`, no `SettingsTabsBlur`, `_G.TabsPreview` cleared).
+
+## Round 5 — OVERRIDE SPECIAL only swaps the special crosshairs (2026-11-19 13:38–13:40 UTC, the user: "Fix the OVERRIDE SPECIAL default crosshair issue")
+
+**The issue:** OVERRIDE SPECIAL ("When enabled, the special crosshairs will be overridden with the default one") was built to give
+EVERY gun the default class (Rifle) while on (systems record, PLAN §4a). Since 10-28 every gun draws the same NewCrossHair; only two
+classes draw something of their own: the sniper (kind Brackets: its lines close with the charge and ticks fill the ring) and the
+rocket (kind Blast: its ring at 45 % until loaded, then re-arming ticks and a pop). The pistol, SMG and shotgun draw the default
+crosshair at their own rest spread and bloom (×0.85 / ×1.1 / ×1.3 and per-class PerDeg / Kick: how accurate the gun is), so the
+override also shrank e.g. the shotgun's crosshair to a rifle's, showing it as more accurate than it is.
+
+**Fix (CrosshairRig only; OVERRIDE SPECIAL off = unchanged):** `Sim.step` swaps a gun's class for `CrosshairConfig.Default` only when
+that class is special: new `isSpecial(style)` (its `Kind` is Brackets or Blast; `CrosshairRig.isSpecial` exported for specs). A forced
+class (the Settings preview) still wins; `styleFor` is unchanged. With it on: InkSniper and InkRPG draw the plain default crosshair (no
+charge ticks / closing lines, no 45 % ring or re-arming ticks); InkShotgun, InkPistol, the SMGs and the rifles keep their own.
+
+| Script | Before | After |
+|---|---|---|
+| `…MatchHud.Screens.CrosshairRig` | 114914 / 3763275019 | **116200 / 3980800162** |
+| `Tests.SettingsSystems["SettingsTabsReaders.spec"]` | 20773 / 4140817144 | **21419 / 2419244787** |
+
+Pushed with one checksum-guarded execute_luau (befores checked, both compile; `lead/edits_r5.py` / `edits_r5.json`; local copies
+`lead/before/*_r5.lua`, `lead/after/CrosshairRig_r5.lua`, `lead/after/SettingsTabsReaders.spec_r5.lua`). The spec's OVERRIDE SPECIAL case 1
+now checks the sniper and the rocket take the default while the shotgun and the pistol keep theirs, and `isSpecial` for all six classes.
+
+**Specs (Edit, from the Studio log):** SettingsSystems **75 / 0**, Hud/Crosshair 76 / 0, Hud/FinalV5Crosshair 21 / 0,
+CrossPlatform/TouchLayout 25 / 0, Menus/SettingsTabs 13 / 0. Checked by specs only: not on screen, not in a live match (the
+visible difference is in a match: the shotgun / pistol keep their spread with the setting on; the sniper's charge ticks and the
+RPG's re-arm ring go). `.playtest_lock` held 13:38:13–13:40 UTC.

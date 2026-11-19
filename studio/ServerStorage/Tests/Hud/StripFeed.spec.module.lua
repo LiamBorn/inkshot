@@ -44,6 +44,20 @@ local StripFeed = require(MatchHudFolder.Screens.GameplayScreen.StripFeed)
 local MatchHud = require(MatchHudFolder)
 local Store = require(MatchHudFolder.Store)
 local ScreenCloner = require(Client.Controllers.UiScreens.ScreenCloner)
+-- (2026-11-18) FinalV5 is live: this spec keeps testing the FinalV4 template, its parked rollback
+-- Drafts.GameplayHUDScreen_FinalV4 (reference/gameplay_ui_build/CHANGES.md; the Hud/FinalV5* specs test FinalV5)
+local function v4Hud(folder: Instance): Instance?
+	local g = folder:FindFirstChild("GameplayHUDScreen")
+	if g ~= nil and g:GetAttribute("Version") == "FinalV5" then
+		local drafts = folder:FindFirstChild("Drafts")
+		local parked = if drafts ~= nil then drafts:FindFirstChild("GameplayHUDScreen_FinalV4") else nil
+		if parked ~= nil then
+			return parked
+		end
+	end
+	return g
+end
+
 local UiFx = require(Client.UI.UiFx)
 
 local ATTR = Keys.CombatantAttributes
@@ -60,7 +74,7 @@ end
 -- no FeedAnchor (2026-10-29: read by nothing since the top-right rows went, so this is the bottom-left feed too).
 local function stripCopy(host: Instance): ScreenGui?
 	local folder = templates()
-	local source = if folder ~= nil then folder:FindFirstChild("GameplayHUDScreen") else nil
+	local source = if folder ~= nil then v4Hud(folder) else nil
 	if source == nil or not source:IsA("ScreenGui") then
 		return nil
 	end
@@ -734,7 +748,7 @@ return function(t: TestKit.Context)
 			if folder == nil then
 				return
 			end
-			local live = folder:FindFirstChild("GameplayHUDScreen")
+			local live = v4Hud(folder)
 			local source: Instance? = if live ~= nil and live:GetAttribute("Design") == "Final" then live else nil
 			local screenPart = if source ~= nil then source:FindFirstChild("Screen") else nil
 			local feed = if screenPart ~= nil then screenPart:FindFirstChild("KillFeed") else nil
@@ -800,7 +814,7 @@ return function(t: TestKit.Context)
 		t.it("MapStyle = Round: no pose parts or shine on the map card (GameplayHUDNew moves it); (2026-10-29) no KeyBar pose on any template", function()
 			local host = Instance.new("Folder")
 			local folder = templates()
-			local source = if folder ~= nil then folder:FindFirstChild("GameplayHUDScreen") else nil
+			local source = if folder ~= nil then v4Hud(folder) else nil
 			if source == nil or not source:IsA("ScreenGui") then
 				t.fail("no GameplayHUDScreen template")
 				return
@@ -876,7 +890,7 @@ return function(t: TestKit.Context)
 
 		t.it("event rows reach the strip feed; NO INK / RELOAD shakes the rig; Lobby / SubWeapon actions; the Lobby row's state", function()
 			local folder = templates()
-			local source = if folder ~= nil then folder:FindFirstChild(SCREENS.GameplayHUDScreen) else nil
+			local source = if folder ~= nil then v4Hud(folder) else nil
 			if source == nil or not source:IsA("ScreenGui") then
 				t.fail("no GameplayHUDScreen template")
 				return

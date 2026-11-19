@@ -111,9 +111,12 @@ local PIVOT = table.freeze({
 	Status = Vector2.new(928.84, 152.38), -- the status's left edge (the stamp grows to the right)
 })
 local SIZE = table.freeze({ Mode = 69.3, Status = 34.65, Clock = 46.2 }) -- FredokaOne px (Figma 60 / 30 / 40 x 1.155)
+-- (2026-11-18, LobbyHUD new lobby build/newlobby) gui TextFont = "Luckiest": Luckiest Guy at Figma's own sizes (Roblox's
+-- Luckiest Guy measures as Figma's, so no x1.155)
+local SIZE_LUCKIEST = table.freeze({ Mode = 60, Status = 30, Clock = 40 })
 local REF = table.freeze({ -- Figma's glyph widths, to turn design px of ink into FredokaOne advances
-	Mode = { Text = "1v1", Ink = 76.8 },
-	Status = { Text = "Matching...", Ink = 145.47 },
+	Mode = { Text = "1v1", Ink = 76.8, LgSize = 60 },
+	Status = { Text = "Matching...", Ink = 145.47, LgSize = 30 },
 })
 local STROKE = 10 -- the mode's white outline, design px (centred on the letter edge: 5 px shows)
 local MIX = 0.52 -- the mode's fill: black at 52 % over what is behind it
@@ -275,27 +278,29 @@ end
 
 -- FredokaOne advance of `text` per px of TextSize (TextService works anywhere, Edit and specs included)
 local widths: { [string]: number } = {}
-function MatchingBar.advance(text: string): number
-	local cached = widths[text]
+function MatchingBar.advance(text: string, font: string?): number
+	local key = (font or "") .. "|" .. text
+	local cached = widths[key]
 	if cached ~= nil then
 		return cached
 	end
 	local ok, size = pcall(function(): Vector2
-		return TextService:GetTextSize(text, 100, Enum.Font.FredokaOne, Vector2.new(1e5, 1e5))
+		return TextService:GetTextSize(text, 100, if font == "Luckiest" then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne, Vector2.new(1e5, 1e5))
 	end)
 	local value = if ok then size.X / 100 else #text * 0.55
-	widths[text] = value
+	widths[key] = value
 	return value
 end
 
 -- D27 / the status fit: the TextSize (design px) for `text` so its advance stays within `fit` design px of Figma ink
 -- (measured on the reference string, "1v1" / "Matching...")
-function MatchingBar.fitSize(text: string, size: number, fit: number?, ref: { Text: string, Ink: number }?): number
+function MatchingBar.fitSize(text: string, size: number, fit: number?, ref: { Text: string, Ink: number, LgSize: number? }?, font: string?): number
 	if fit == nil or ref == nil or text == "" then
 		return size
 	end
-	local limit = fit * MatchingBar.advance(ref.Text) * size / ref.Ink -- the fit in advance px
-	local width = MatchingBar.advance(text) * size
+	-- (2026-11-18) Luckiest Guy draws as Figma does: the fit is advance px at the size the reference is drawn at
+	local limit = if font == "Luckiest" then fit * size / (ref.LgSize or size) else fit * MatchingBar.advance(ref.Text) * size / ref.Ink -- the fit in advance px
+	local width = MatchingBar.advance(text, font) * size
 	if width <= limit then
 		return size
 	end
@@ -462,6 +467,7 @@ function MatchingBar.bind(gui: ScreenGui, actions: any): any
 	end
 	local self = setmetatable({}, MatchingBar) :: any
 	self.Gui = gui
+	self.Font = if gui:GetAttribute("TextFont") == "Luckiest" then "Luckiest" else nil -- (2026-11-18) the new lobby's Luckiest Guy
 	self.Screen = screen
 	self.Section = section
 	self.FitScale = scaleOf(section, "Fit")
@@ -1119,7 +1125,8 @@ function MatchingBar.Render(self: any)
 	if reduced then
 		modeScale = 1
 	end
-	local modeSize = MatchingBar.fitSize(text, SIZE.Mode, self.ModeFitPx, REF.Mode)
+	local sizes = if self.Font == "Luckiest" then SIZE_LUCKIEST else SIZE -- (2026-11-18)
+	local modeSize = MatchingBar.fitSize(text, sizes.Mode, self.ModeFitPx, REF.Mode, self.Font)
 	local big = sizeText(self, "Mode", text, modeSize, modeScale, PIVOT.Mode, 0, 0)
 	if self.ModeStroke ~= nil then
 		put(self, "ModeStroke", self.ModeStroke, "Thickness", math.max(1, STROKE * self.Unit / big), 1e-3)
@@ -1135,7 +1142,7 @@ function MatchingBar.Render(self: any)
 	elseif not reduced then
 		statusScale = MatchingBar.pop(t - self.StatusAt, 0.28, 1.18, 0.97)
 	end
-	local statusSize = MatchingBar.fitSize(line, SIZE.Status, MatchingBar.StatusFit, REF.Status)
+	local statusSize = MatchingBar.fitSize(line, sizes.Status, MatchingBar.StatusFit, REF.Status, self.Font)
 	sizeText(self, "Status", line, statusSize, statusScale, PIVOT.Status, slide, 0)
 	put(self, "StatusColor", self.StatusLabel, "TextColor3", self.StatusColor)
 	place(self, "Hourglass", 1, slide, 0)
@@ -1147,7 +1154,7 @@ function MatchingBar.Render(self: any)
 		clockScale *= MatchingBar.punch(t - self.SecondAt, 1.12, 1.5, reduced)
 	end
 	clockScale *= MatchingBar.punch(t - self.ModeAt, 1.2, 1.2, reduced)
-	sizeText(self, "Clock", clock(self.Seconds), SIZE.Clock, clockScale, nil, 0, 0)
+	sizeText(self, "Clock", clock(self.Seconds), sizes.Clock, clockScale, nil, 0, 0)
 	fadeGroup(self, "Clock", fade(u) * alpha)
 	-- the ✖: pops in (+0.48, 0 -> 1.15 -> 1, 0.3 s) while its X spins in from -90° (Back Out 1.4); hover x1.06 + a
 	-- wobble + 12 % brighter + the X turns 90°; the press dip; Match found!: punch x1.1, the X spins out (0.16 s), the

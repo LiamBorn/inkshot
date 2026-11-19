@@ -19,7 +19,8 @@
 		                                          it; Result = { Changed, Moved = { Action, Slot }?, Restored = { Action,
 		                                          Key }?, NoKey = actionId?, Error = "ReadOnly" | "UnknownAction" |
 		                                          "BadSlot" | "BadKey" | "Reserved" | "MainRequired"? }
-		:Clear(actionId, slot?) -> Result         empties the spare (slot 2, the default); slot 1 -> "MainRequired"
+		:Clear(actionId, slot?) -> Result         empties the spare (slot 2, the default); slot 1 empties the whole row
+		                                          (2026-11-18, NewInkShot Settings D24: the trash; no key, "—")
 		:Reset(actionId) -> Result  :ResetAll() -> Result
 		:Capture(onKey: (keyName: string?) -> ()) -> cancel: () -> ()
 		                                          listens for the next keyboard key or mouse button 1-3 for

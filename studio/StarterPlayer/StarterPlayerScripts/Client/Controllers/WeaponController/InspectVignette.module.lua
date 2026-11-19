@@ -10,10 +10,27 @@
 
 		InspectVignette.set(amount)     0..1 = how dark the very edge is (0 hides it)
 		InspectVignette.get(): number   the amount on screen
+		InspectVignette.amountFor(value): number   (2026-11-18) what set(value) draws (REDUCED VIGNETTES)
+	(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the amount drawn is x the player's
+	vignette scale (SettingsController.Readers: 1 = today, REDUCED_VIGNETTE_SCALE while ReducedVignettes is on); set() is
+	called every frame of an inspect, so a change of the setting shows at once.
 	Owner: weapon inspect build (lead).
 ]]
 
 local Players = game:GetService("Players")
+
+-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:
+-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)
+local SettingsReaders: any = (function(): any
+	local controllers = script:FindFirstAncestor("Controllers")
+	local holder = if controllers ~= nil then controllers:FindFirstChild("SettingsController") else nil
+	local module = if holder ~= nil then holder:FindFirstChild("Readers") else nil
+	if module == nil or not module:IsA("ModuleScript") then
+		return nil
+	end
+	local ok, readers = pcall(require, module)
+	return if ok then readers else nil
+end)()
 
 local InspectVignette = {}
 
@@ -78,10 +95,19 @@ local function build(): boolean
 	return true
 end
 
+-- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) The amount drawn for `value`: clamped to 0..1, x the player's
+-- vignette scale (1 = today), rounded to 1 / STEP.
+function InspectVignette.amountFor(value: number): number
+	local v = if value == value then math.clamp(value, 0, 1) else 0
+	if SettingsReaders ~= nil then
+		v *= SettingsReaders.vignetteScale()
+	end
+	return math.floor(v * STEP + 0.5) / STEP
+end
+
 -- How dark the very edge of the screen is, 0..1 (0 hides the strips).
 function InspectVignette.set(value: number)
-	local v = if value == value then math.clamp(value, 0, 1) else 0
-	v = math.floor(v * STEP + 0.5) / STEP
+	local v = InspectVignette.amountFor(value)
 	if v == amount then
 		return
 	end

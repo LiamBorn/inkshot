@@ -31,6 +31,8 @@
 	(2026-10-15, InkShot Settings; reference/settings_inkshot/build/zoom) The ToggleAim setting lets a right click toggle
 	Zoom like the pad's stick click and the touch ZOOM button (InputProcessor settings.ToggleAim), applied live on
 	SettingsController.Changed; WeaponController.AimSettings' attribute AimSettingsEnabled = false turns it off at once.
+	(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) ControllerDeadzone (the look stick's dead
+	zone) and ScrollWheelEquip (the wheel cycles the slots) reach the processor the same way, live on Changed.
 	(2026-10-15, key rebinding; reference/settings_inkshot/build/rebind/CHANGES.md) The keyboard / mouse keys in force come
 	from Shared/Input/KeyBinds (KeyBindsController sets them): on KeyBinds.Changed held inputs are let go, InputBindings is
 	rebuilt from KeyBinds.InputOverrides() and every Inkwave.<Action> ContextActionService binding is bound again with its
@@ -173,6 +175,8 @@ local INPUT_SETTING_KEYS: { [string]: boolean } = {
 	InvertY = true,
 	ToggleSquid = true,
 	ToggleAim = true, -- (2026-10-15, InkShot Settings) a right click toggles Zoom
+	ControllerDeadzone = true, -- (2026-11-18, NewInkShot Settings) the look stick's dead zone
+	ScrollWheelEquip = true, -- (2026-11-18) the mouse wheel cycles the slots
 }
 
 local InputController = {
@@ -414,6 +418,9 @@ local function applySettings()
 		ToggleAim = select(3, AimSettings.Read(function(key: string): any
 			return (settings :: any)[key]
 		end, AimSettings.IsEnabled())),
+		-- (2026-11-18, NewInkShot Settings) nil when SettingsConfig lacks them: the processor keeps today's behaviour
+		ControllerDeadzone = settings.ControllerDeadzone,
+		ScrollWheelEquip = settings.ScrollWheelEquip,
 	}, os.clock())
 end
 

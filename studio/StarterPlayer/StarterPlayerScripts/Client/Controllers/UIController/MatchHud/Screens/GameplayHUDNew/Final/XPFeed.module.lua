@@ -186,23 +186,32 @@ local function tableWidth(text: string): number
 end
 
 local widths: { [string]: number } = {}
--- `text`'s width in px drawn at `px` px (FredokaOne, at the whole size a TextLabel draws: TextService, kerning in)
-function XPFeed.textWidth(text: string, px: number): number
+-- `text`'s width in px drawn at `px` px (FredokaOne, at the whole size a TextLabel draws: TextService, kerning in).
+-- (2026-11-18, FinalV5) in `font` when given: the template line's own (XPFeed.fontOf; Luckiest Guy on FinalV5)
+function XPFeed.textWidth(text: string, px: number, font: Enum.Font?): number
 	if text == "" then
 		return 0
 	end
+	local face = font or Enum.Font.FredokaOne
 	local size = clamp(math.round(px), 1, 100)
-	local key = tostring(size) .. "|" .. text
+	local key = tostring(size) .. "|" .. face.Name .. "|" .. text
 	local known = widths[key]
 	if known ~= nil then
 		return known
 	end
 	local ok, bounds = pcall(function()
-		return TextService:GetTextSize(text, size, Enum.Font.FredokaOne, Vector2.new(100000, 1000))
+		return TextService:GetTextSize(text, size, face, Vector2.new(100000, 1000))
 	end)
 	local width = if ok and typeof(bounds) == "Vector2" and bounds.X > 0 then bounds.X else tableWidth(text) * size / 100
 	widths[key] = width
 	return width
+end
+-- (2026-11-18, FinalV5) a label's font for measuring: its Enum.Font when it has one (Luckiest Guy on FinalV5), else FredokaOne
+function XPFeed.fontOf(label: Instance?): Enum.Font
+	if label ~= nil and label:IsA("TextLabel") and label.Font ~= Enum.Font.Unknown then
+		return label.Font
+	end
+	return Enum.Font.FredokaOne
 end
 
 -- (D34) a line's words "[+5 Coins] Kill" around the number: "[+", "5", " Coins] Kill" (and the word)
@@ -607,6 +616,7 @@ function XPFeed.new(ctx: any): XPFeed?
 		_last = nil :: number?,
 		_k = 1,
 		_textPx = clamp(math.round(XPFeed.FontPx), 1, 100),
+		_font = XPFeed.fontOf(text), -- (2026-11-18, FinalV5) the lines' font for measuring
 		_phone = false,
 		_dy = 0,
 		_mapOpen = false,
@@ -897,8 +907,8 @@ end
 -- a line's widths in design px (the words at the whole size the labels draw): line, words, "[+", the number
 local function layoutOf(self: any, line: any): (number, number, number, number)
 	local px, k = self._textPx, self._k
-	local textW = XPFeed.textWidth(line.Full, px) / k
-	return self._wordsLeft + textW, textW, XPFeed.textWidth(line.Pre, px) / k, XPFeed.textWidth(line.Num, px) / k
+	local textW = XPFeed.textWidth(line.Full, px, self._font) / k
+	return self._wordsLeft + textW, textW, XPFeed.textWidth(line.Pre, px, self._font) / k, XPFeed.textWidth(line.Num, px, self._font) / k
 end
 
 local function state(self: any, now: number, dt: number)

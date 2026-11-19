@@ -1274,13 +1274,22 @@ local function refreshStatus(self: Menus)
 	bindCancel(self, visible and QueueModel.view(self._app.Queue, 0).CanCancel)
 end
 
+-- (2026-11-19, NewInkShot Settings build) The Settings template may ask for its backdrop: Backdrop = "Clear" (no dim: the
+-- screen blurs the world itself, PLAN D18), else the pause dim as before.
+local function settingsBackdrop(): any
+	local player = Players.LocalPlayer
+	local playerGui = if player ~= nil then player:FindFirstChildOfClass("PlayerGui") else nil
+	local screen = if playerGui ~= nil then playerGui:FindFirstChild("SettingsScreen") else nil
+	return if screen ~= nil and screen:GetAttribute("Backdrop") == "Clear" then "Clear" else "Pause"
+end
+
 -- (Chat 33) The settings-only presentation: the SETTINGS screen over a dim, or nothing. The input
 -- context, HUD and camera are never touched (LobbyController owns them).
 local function settingsOnlyPresentation(open: boolean): Presentation
 	return {
 		Flow = if open then "Paused" else "Match",
 		Screen = if open then "Settings" else nil,
-		Backdrop = if open then "Pause" else nil,
+		Backdrop = if open then settingsBackdrop() else nil,
 		Transition = nil,
 		InputContext = "Menu",
 		HudVisible = false,

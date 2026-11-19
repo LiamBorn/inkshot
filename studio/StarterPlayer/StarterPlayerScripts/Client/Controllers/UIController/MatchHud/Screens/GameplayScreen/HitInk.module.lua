@@ -21,16 +21,24 @@
 	Design px = the 1920 x 1080 screen (the border stretches with the screen); sizes in 1080 p px. Real time (feedback,
 	not decoration). Reduced motion: no drops, droplets, squeeze, breathing, ooze or landing; the hit goo fades in place.
 	Nothing shows while the map is open. Switches (attributes on Screen.EnemyInkBorder, read live, absent = on):
-	HitGoo = false (no hit goo, droplets or squeeze), InkDrops = false (no drops, ooze or breathing).
+	HitGoo = false (no hit goo, droplets or squeeze; (2026-11-18) nor the drops a hit sends down the side it splashed),
+	InkDrops = false (no drops, ooze or breathing).
+	(2026-11-18, the FinalV5 build E1 / D4: reference/gameplay_ui_build/round/CHANGES.md; plan reference/gameplay_ui_plan/PLAN.md
+	§5a E1) Flash: on a screen with Screen.HitFlash (FinalV5: the video's red edge flash, the white radial picture tinted
+	#FF283C, over the whole HUD) every hit on the viewer (:Flash, from GameplayScreen:OnDamaged) takes it from where it is
+	to full in 0.05 s Quad Out, holds 0.12 s and lets it go in 0.26 s Quad Out; a new hit starts it again. Hidden while the
+	map is open; Clear hides it. The FinalV5 template turns the goo off (EnemyInkBorder HitGoo = false, D4): the damage
+	arrows, the low-HP edges and the contrast pulse stay. Without Screen.HitFlash nothing changes.
 
 	HitInk.new(border, options?) -> HitInk     options = { Seed: number? }
 	  :Hit(now, angle, damage, ink, reduced?)   angle: radians, 0 = ahead (the top edge), + = clockwise
+	  :Flash(now)                               (2026-11-18) the red edge flash (only with Screen.HitFlash)
 	  :Step(state)                              state = { Now, InInk, BorderAlpha, MapOpen, Reduced, Ink }
 	  :Pulse(now, inInk, reduced?) -> number    breath x squeeze (the Redesign border's size)
 	  :Squeeze(now, reduced?) -> number         the squeeze alone (the classic border, which breathes on its own)
 	  :Clear()  :Inspect()  :Destroy()
 	Pure: angleOf, edgePoint, sideOf, mask, tileRamp, envelope, strength, landScale, squeeze, breath, ooze, dropPose,
-	flingPose, dropCount, hitDrops.
+	flingPose, dropCount, hitDrops, flashAlpha.
 ]]
 
 local Players = game:GetService("Players")
@@ -60,6 +68,8 @@ HitInk.FlingCount, HitInk.FlingGap, HitInk.FlingLife = 8, 0.2, 0.85
 HitInk.FlingRadius = 160 -- design px
 HitInk.MaxDrops = 28
 HitInk.RampSteps = 6
+-- (2026-11-18, FinalV5 E1) the red edge flash: in (Quad Out), held, out (Quad Out), s
+HitInk.FlashIn, HitInk.FlashHold, HitInk.FlashOut = 0.05, 0.12, 0.26
 
 -- (2026-10-16, measured from the live tiles with EditableImage) the 9 drips of the border art: x and the goo's inner edge
 -- below it in the border's own scale, and the drip's width: where drops leave the goo when the border has no Drips.
@@ -128,6 +138,12 @@ type Fields = {
 	_ooze: number,
 	_oozing: boolean,
 	_spawned: number,
+	-- (2026-11-18, FinalV5 E1) Screen.HitFlash and its clock
+	_flash: ImageLabel?,
+	_flashAt: number,
+	_flashFrom: number, -- its alpha when the latest hit restarted it
+	_flashAlpha: number,
+	_flashes: number,
 }
 
 export type HitInk = typeof(setmetatable({} :: Fields, HitInk))
@@ -226,6 +242,25 @@ function HitInk.envelope(age: number): number
 		return 1
 	end
 	return 1 - math.clamp((age - HitInk.In - HitInk.Hold) / HitInk.Out, 0, 1)
+end
+
+-- (2026-11-18, FinalV5 E1) The red edge flash's alpha `age` s after a hit that found it at `from` (0 .. 1): up to full in
+-- FlashIn (Quad Out), held FlashHold, gone over FlashOut (Quad Out).
+function HitInk.flashAlpha(age: number, from: number?): number
+	if age ~= age or age < 0 then
+		return 0
+	end
+	local start = math.clamp(if from ~= nil and from == from then from else 0, 0, 1)
+	if age < HitInk.FlashIn then
+		local u = age / HitInk.FlashIn
+		return start + (1 - start) * (1 - (1 - u) * (1 - u))
+	end
+	local out = age - HitInk.FlashIn - HitInk.FlashHold
+	if out <= 0 then
+		return 1
+	end
+	local u = math.clamp(out / HitInk.FlashOut, 0, 1)
+	return 1 - (1 - (1 - u) * (1 - u))
 end
 
 -- How strong a hit's goo is: 55 % + damage / 90, at most 1.
@@ -427,6 +462,12 @@ function HitInk.new(border: GuiObject, options: { Seed: number? }?): HitInk
 		end
 	end
 	local seed = if options ~= nil then options.Seed else nil
+	-- (2026-11-18, FinalV5 E1) the red edge flash, when the screen has one (hidden until a hit)
+	local found = if parent ~= nil then parent:FindFirstChild("HitFlash") else nil
+	local flash: ImageLabel? = if found ~= nil and found:IsA("ImageLabel") then found else nil
+	if flash ~= nil then
+		flash.Visible = false
+	end
 	local fields: Fields = {
 		_border = border,
 		_home = border.Size,
@@ -453,6 +494,11 @@ function HitInk.new(border: GuiObject, options: { Seed: number? }?): HitInk
 		_ooze = 1,
 		_oozing = false,
 		_spawned = 0,
+		_flash = flash,
+		_flashAt = -math.huge,
+		_flashFrom = 0,
+		_flashAlpha = 0,
+		_flashes = 0,
 	}
 	return setmetatable(fields, HitInk)
 end
@@ -566,8 +612,8 @@ function HitInk.Hit(self: HitInk, now: number, angle: number, damage: number, in
 			end
 		end
 	end
-	-- drops run down / off the splashed side
-	if on(border, "InkDrops") and not reduced and now - self._batchAt >= HitInk.BatchGap then
+	-- drops run down / off the splashed side ((2026-11-18) only with the goo they run off: HitGoo off, none)
+	if on(border, "HitGoo") and on(border, "InkDrops") and not reduced and now - self._batchAt >= HitInk.BatchGap then
 		self._batchAt = now
 		local random = self._random
 		local placed = HitInk.hitDrops(px, py, damage, function(): number
@@ -577,6 +623,17 @@ function HitInk.Hit(self: HitInk, now: number, angle: number, damage: number, in
 			spawn(self, if item.Slide then "Slide" else "Drop", now + item.Delay, item.X, item.Y, item.Size, ink)
 		end
 	end
+end
+
+-- (2026-11-18, FinalV5 E1) A hit on the viewer: the red edge flash starts again from where it is (nothing without
+-- Screen.HitFlash).
+function HitInk.Flash(self: HitInk, now: number)
+	if self._flash == nil or now ~= now then
+		return
+	end
+	self._flashFrom = HitInk.flashAlpha(now - self._flashAt, self._flashFrom)
+	self._flashAt = now
+	self._flashes += 1
 end
 
 -- The Redesign border's extra scale: it breathes while in ink (InkDrops) and squeezes in on a hit (HitGoo).
@@ -618,6 +675,19 @@ end
 function HitInk.Step(self: HitInk, state: State)
 	local now = state.Now
 	local border = self._border
+	-- (2026-11-18, FinalV5 E1) the red edge flash over the HUD (not under the open map)
+	local flash = self._flash
+	if flash ~= nil then
+		local alpha = if state.MapOpen then 0 else HitInk.flashAlpha(now - self._flashAt, self._flashFrom)
+		self._flashAlpha = alpha
+		local shown = alpha > 0.002
+		if shown and math.abs(flash.ImageTransparency - (1 - alpha)) > 1e-3 then
+			flash.ImageTransparency = 1 - alpha
+		end
+		if flash.Visible ~= shown then
+			flash.Visible = shown
+		end
+	end
 	local hitOn, dropsOn = on(border, "HitGoo"), on(border, "InkDrops")
 	local reduced = state.Reduced
 	-- the hit goo
@@ -724,6 +794,13 @@ function HitInk.Clear(self: HitInk)
 	self._hitAt = -math.huge
 	self._alpha = 0
 	self._copy.Visible = false
+	-- (2026-11-18, FinalV5 E1) no flash left over
+	self._flashAt = -math.huge
+	self._flashFrom = 0
+	self._flashAlpha = 0
+	if self._flash ~= nil then
+		(self._flash :: ImageLabel).Visible = false
+	end
 	self._inkSince = nil
 	for index = #self._live, 1, -1 do
 		release(self, index)
@@ -761,10 +838,22 @@ function HitInk.Inspect(self: HitInk): { [string]: any }
 		Drips = #self._drips,
 		Tips = #self._tips,
 		Ooze = self._ooze,
+		-- (2026-11-18, FinalV5 E1) the red edge flash: nil without Screen.HitFlash
+		Flash = if self._flash ~= nil
+			then {
+				Shown = (self._flash :: ImageLabel).Visible,
+				Alpha = math.floor(self._flashAlpha * 1000 + 0.5) / 1000,
+				Count = self._flashes,
+				At = self._flashAt,
+			}
+			else nil,
 	}
 end
 
 function HitInk.Destroy(self: HitInk)
+	if self._flash ~= nil then
+		(self._flash :: ImageLabel).Visible = false -- (2026-11-18) the template's own part stays, hidden
+	end
 	self._copy:Destroy()
 	self._layer:Destroy()
 	table.clear(self._live)

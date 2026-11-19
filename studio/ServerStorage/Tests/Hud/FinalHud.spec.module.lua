@@ -292,7 +292,7 @@ return function(t: TestKit.Context)
 			local version = gui:GetAttribute("Version")
 			-- (2026-11-07) FinalV3 = the Weapons Frame & Settings cards / name / pill hints (reference/weapons_frame_settings), FinalV2
 			-- its parked rollback (Drafts.GameplayHUDScreen_FinalV2)
-			t.expect(if version == "FinalV1" or version == "FinalV2" or version == "FinalV3" or version == "FinalV4" then "FinalV1 / FinalV2 / FinalV3" else tostring(version)).toBe("FinalV1 / FinalV2 / FinalV3") -- (2026-11-09) FinalV4 = GameplayShowcase
+			t.expect(if version == "FinalV1" or version == "FinalV2" or version == "FinalV3" or version == "FinalV4" or version == "FinalV5" then "FinalV1 / FinalV2 / FinalV3" else tostring(version)).toBe("FinalV1 / FinalV2 / FinalV3") -- (2026-11-09) FinalV4 = GameplayShowcase
 			t.expect(gui:GetAttribute("Layout")).toBe("GameplayHUDNew")
 			t.expect(gui:GetAttribute("Redesign")).toBe(true) -- MatchHud's hudFeedback (crosshair tint) needs it
 			local screen = gui:FindFirstChild("Screen") :: Instance
@@ -393,6 +393,14 @@ return function(t: TestKit.Context)
 			if not (cx < DW / 2 and cy > DH / 2 and f.y + f.h <= hp.y + 0.5) then
 				t.fail(string.format("KillFeed's centre is (%.1f, %.1f), bottom %.1f: not bottom left above the HP bar (top %.1f)", cx, cy, f.y + f.h, hp.y))
 			end
+			-- (2026-11-18, FinalV5) above the slanted health bar too, where the template has one
+			local bar = Ui.find(screen, "HealthBar")
+			if bar ~= nil then
+				local b = rectOf(bar :: Instance, screen)
+				if f.y + f.h > b.y + 0.5 then
+					t.fail(string.format("KillFeed's bottom %.1f is below the HealthBar's top %.1f", f.y + f.h, b.y))
+				end
+			end
 			local touch = feed:GetAttribute("TouchPosition")
 			if typeof(touch) ~= "UDim2" then
 				t.fail("KillFeed has no TouchPosition attribute (UDim2): on touch the feed would stay bottom left (D29)")
@@ -402,7 +410,9 @@ return function(t: TestKit.Context)
 			local left: any = if StripFeed ~= nil then StripFeed.LeftFrame else nil
 			if type(left) == "table" and typeof(left.Position) == "UDim2" and typeof(touch) == "UDim2" then
 				-- (2026-11-09) GameplayShowcase: the kill counter moved 45 px down, the touch feed with it (TouchPositionV3 = its old spot)
-				for _, pair in { { "Position", feed.Position, left.Position }, { "TouchPosition", feed:GetAttribute("TouchPositionV3") or touch, left.TouchPosition } } do
+				-- (2026-11-18, FinalV5: reference/gameplay_ui_build/round/CHANGES.md) FinalV5's feed sits at the board's spot above
+				-- the slanted health bar; its PositionV4 keeps the spot StripFeed.LeftFrame names
+				for _, pair in { { "Position", feed:GetAttribute("PositionV4") or feed.Position, left.Position }, { "TouchPosition", feed:GetAttribute("TouchPositionV3") or touch, left.TouchPosition } } do
 					local got, want = pair[2] :: UDim2, pair[3] :: UDim2
 					if math.abs(got.X.Scale - want.X.Scale) > 1e-4 or math.abs(got.Y.Scale - want.Y.Scale) > 1e-4 then
 						t.fail("KillFeed " .. pair[1] .. " " .. tostring(got) .. " is not StripFeed.LeftFrame's " .. tostring(want))

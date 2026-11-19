@@ -10,7 +10,7 @@ on 11-12 your **[Arrow]** `2079:337` was added: ◀ tucks the panel away, ▶ br
 `build/newlobby/rollback_newlobby.lua`; its specs pass, the full suite's one failure is an unrelated death-screen timing flake
 that passes alone; **seen on screen on 2026-11-19** (PC playtest: rows, hover, click → Missions page → BACK, PLAY → SELECT A MODE,
 the Matching Bar in Luckiest Guy, back from a duel), captures in `build/newlobby/captures/`). Every lobby text is Luckiest Guy (§15.0). Only the lobby HUD was built: the TASKS
-page and Settings waited, as you asked, and went live later on 2026-11-19 in their own builds (a quest row now opens TASKS at the top; TASKS D28, opening it on the clicked quest, is not built in the lobby). Your NewInkShot frame `2214:2094`: Quest Progress
+page and Settings waited, as you asked, and went live later on 2026-11-19 in their own builds (a quest row now opens TASKS with that quest selected: TASKS D28, built in the lobby the same day). Your NewInkShot frame `2214:2094`: Quest Progress
 (3 rows: 2 dailies + 1 weekly) replaces the Missions Panel, a green PLAY, new coin / gem counters and Luckiest Guy text.
 Videos: `newlobby.mp4`, `newlobby_halfspeed.mp4`, `newlobby_quests.mp4`, `newlobby_devices.mp4`. Built from
 `build/newlobby/`; every ★ (Q-D1–Q-D12) was built.

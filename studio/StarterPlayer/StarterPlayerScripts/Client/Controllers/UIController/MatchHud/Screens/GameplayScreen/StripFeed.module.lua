@@ -34,7 +34,20 @@
 	templates' top right, still gets its rows bottom left). Each row keeps the 10-19 row's unused parts (Gun, Pictogram,
 	Splat, Shine: built hidden), so the runtime tree is as before.
 
+	(2026-11-18, the FinalV5 build D7 / D19 / M15 / D29: reference/gameplay_ui_build/round/CHANGES.md; plan
+	reference/gameplay_ui_plan/PLAN.md §5 M15) Screen.KillFeed's switches, read at bind (absent = the feed above):
+	  Enter = "Slide"    the whole row slides 40 px in from the left while it fades in (0.3 s Cubic Out): no strip wipe, »
+	                     pop, stamp, shine or shimmer; the older rows step up in 0.2 s Cubic Out; a row leaves 40.5 px to the
+	                     left (Quad In) while it fades (Quad Out) over 0.3 s (on-screen px)
+	  Rows = n           the rows shown (StripFeed.rowsFor: GameplayScreen's FeedModel queue; FinalV5 4)
+	  YouStrips = false  your splats on the dark strip like every row, your name yellow (#FFDE36): no gold / red strip
+	  RowsScale = s      the rows at s of their Figma size (the live x0.92 otherwise) with their bottom-left corner on the
+	                     KillFeed frame's (FinalV5: 1, the frame's corner where the board draws the newest row, (33, 907.3))
+	The rows' font is the template's own: its hidden Kill1 row's labels (FinalV5 Luckiest Guy, else FredokaOne).
+
 	StripFeed.enabled(feedFrame?) -> boolean                 the switch (FeedStyle = "Strip")
+	StripFeed.rowsFor(feedFrame?) -> number                  (2026-11-18) the rows shown (Rows, else StripFeed.Rows)
+	StripFeed.fontOf(feedFrame?) -> (Font, string)           (2026-11-18) the rows' font and its name
 	StripFeed.new({ Feed, Gui, Store, Root? }) -> StripFeed   rows built at once (Pool, hidden, zero-sized)
 	feed:Layout(items, now, animate)                          the FeedModel queue's items, oldest first (kills + events)
 	feed:Step(now, dt, still, mapOpen)
@@ -98,6 +111,14 @@ StripFeed.Motion = table.freeze({
 	ExitHide = 0.35,
 	StepRate = 16, -- 1/s: the step spring (critically damped, the preview's k 260 / c 32)
 	Settle = 1, -- s after its arrival every part of a row is at rest
+})
+-- (2026-11-18, FinalV5 M15) Enter = "Slide": on-screen design px and s (the preview's ui.killRow)
+StripFeed.Slide = table.freeze({
+	In = 40, -- the row comes in from this far left (Cubic Out, with its fade in)
+	InTime = 0.3,
+	Step = 0.2, -- an older row steps up a slot (Cubic Out)
+	Out = 40.5, -- a leaving row goes this far left (Quad In) while it fades (Quad Out)
+	OutTime = 0.3,
 })
 
 local function rgb(hex: string): Color3
@@ -264,17 +285,31 @@ local ADVANCE: { number } = {
 	48.5, 48.5, 38, 40.5, 37.5, 50.5, 53, 66, 47, 50, 48.5, 31.5, 18, 31.5, 54,
 }
 local AVERAGE = 51.5 -- a letter outside ASCII
+-- (2026-11-18, FinalV5 D29) Luckiest Guy's, measured the same way (TextService:GetTextSize at 100 px, "H" .. 20 x c .. "H"
+-- minus "HH", / 20); a name's sum is within ~1.5 % of its bounds
+local ADVANCE_LG: { number } = {
+	19.5, 28, 48, 61, 44, 73, 63.5, 23.5, 39, 38.6, 54.3, 46, 22.5, 38.5, 22.5, 39.9,
+	63.5, 40, 51, 53, 54, 53.5, 57.5, 51, 57.5, 56, 25, 25, 45.5, 39.5, 45.5, 55.5,
+	67, 63, 59.5, 51.5, 58.5, 48, 49, 63, 63, 30, 50, 61.5, 45.5, 79.5, 70.5, 64,
+	60, 69.5, 61, 53, 55.5, 62.5, 61.5, 91, 59, 61, 49, 37, 50.8, 36.5, 49, 30.5,
+	28.5, 63, 59.5, 51.5, 58.5, 58, 49, 63, 63, 29.5, 50, 60.5, 45.5, 90, 65.5, 64,
+	60, 69.5, 61, 53, 55.5, 61.5, 61.5, 91.5, 60, 61, 50, 41, 29, 40.6, 58,
+}
+local AVERAGE_LG = 55
 
--- `text`'s width in design px at `size` (pure).
-function StripFeed.textWidth(text: string, size: number): number
+-- `text`'s width in design px at `size` (pure). (2026-11-18) `font` "LuckiestGuy" measures in its advances (else
+-- FredokaOne's).
+function StripFeed.textWidth(text: string, size: number, font: string?): number
+	local advances = if font == "LuckiestGuy" then ADVANCE_LG else ADVANCE
+	local average = if font == "LuckiestGuy" then AVERAGE_LG else AVERAGE
 	local total = 0
 	local ok = pcall(function()
 		for _, code in utf8.codes(text) do
-			total += if code >= 32 and code <= 126 then ADVANCE[code - 31] else AVERAGE
+			total += if code >= 32 and code <= 126 then advances[code - 31] else average
 		end
 	end)
 	if not ok then
-		total = #text * AVERAGE
+		total = #text * average
 	end
 	return total * size / 100
 end
@@ -553,6 +588,9 @@ type Row = {
 	Slot: number,
 	Y: number, -- its top (design px)
 	VY: number,
+	StepFrom: number, -- (2026-11-18, Enter = "Slide") its step up: from, since, to (design px, s)
+	StepAt: number,
+	StepTo: number,
 	LeaveAt: number?,
 	Resting: boolean, -- written at rest (skipped until something moves)
 	AlphaDirty: boolean, -- transparencies to write again (a UiScreens fade held them)
@@ -774,6 +812,9 @@ local function buildRow(index: number, parent: Instance, face: Font): Row
 		Slot = 0,
 		Y = StripFeed.leftRowTop(0),
 		VY = 0,
+		StepFrom = StripFeed.leftRowTop(0),
+		StepAt = -math.huge,
+		StepTo = StripFeed.leftRowTop(0),
 		LeaveAt = nil,
 		Resting = false,
 		AlphaDirty = true,
@@ -793,7 +834,8 @@ end
 
 -- (2026-10-21, BottomLeft) A row's left-hand parts: its strip pictures move into a clip that wipes in from the left
 -- (LeftArt's pictures), a shine on the strip's fill, the » arrow; the gun, its pictogram and the splat stay hidden (D5).
-local function buildLeftParts(row: Row, face: Font)
+-- (2026-11-18) `zoom`: the rows' RowsScale over the live x0.92 (the names' outline grows with them)
+local function buildLeftParts(row: Row, face: Font, zoom: number)
 	local left = StripFeed.BottomLeft
 	local strip = StripFeed.leftArt("Strip") :: { [string]: any }
 	local fill = StripFeed.leftArt("Fill") :: { [string]: any }
@@ -859,8 +901,8 @@ local function buildLeftParts(row: Row, face: Font)
 	arrow.Parent = row.Frame
 	for _, set in { row.Killer, row.Victim } do
 		for _, stroke in { set.Stroke, set.ShadowStroke } do
-			stroke.Thickness = left.Outline
-			stroke:SetAttribute("BaseThickness", left.Outline) -- UiScale keeps it at the screen's scale
+			stroke.Thickness = left.Outline * zoom
+			stroke:SetAttribute("BaseThickness", left.Outline * zoom) -- UiScale keeps it at the screen's scale
 		end
 	end
 	row.Clip, row.Sheen, row.SheenGradient = clip, sheen, sheenGradient
@@ -894,6 +936,12 @@ type Fields = {
 	-- (2026-10-21) the screen's root and design size (Inspect's Frame: where KillFeed is now, e.g. at its touch place)
 	_root: Instance,
 	_design: Vector2,
+	-- (2026-11-18, FinalV5) KillFeed's switches (read at bind): Enter = "Slide", Rows, YouStrips, RowsScale (as zoom: the
+	-- rows' scale over the live x0.92; _rect is then the box that draws them there)
+	_slide: boolean,
+	_rowCount: number,
+	_youStrips: boolean,
+	_zoom: number,
 }
 
 export type StripFeed = typeof(setmetatable({} :: Fields, StripFeed))
@@ -901,6 +949,36 @@ export type StripFeed = typeof(setmetatable({} :: Fields, StripFeed))
 -- The switch: Screen.KillFeed's FeedStyle is "Strip".
 function StripFeed.enabled(feedFrame: Instance?): boolean
 	return feedFrame ~= nil and feedFrame:GetAttribute("FeedStyle") == StripFeed.Style
+end
+
+-- (2026-11-18, FinalV5 D7) The rows shown: KillFeed's Rows (1 .. Pool), else StripFeed.Rows. GameplayScreen sizes its
+-- FeedModel queue with it.
+function StripFeed.rowsFor(feedFrame: Instance?): number
+	local rows = if feedFrame ~= nil then feedFrame:GetAttribute("Rows") else nil
+	if type(rows) == "number" and rows >= 1 and rows == math.floor(rows) then
+		return math.min(rows, StripFeed.Pool)
+	end
+	return StripFeed.Rows
+end
+
+-- (2026-11-18, FinalV5 D29) The rows' font: the template's own, from the first label of its hidden Kill1 (or Kill2) row
+-- (FinalV5 Luckiest Guy); FredokaOne without one. The name is the family's file ("LuckiestGuy", "FredokaOne").
+function StripFeed.fontOf(feedFrame: Instance?): (Font, string)
+	for _, rowName in { "Kill1", "Kill2" } do
+		local row = if feedFrame ~= nil then feedFrame:FindFirstChild(rowName) else nil
+		if row ~= nil then
+			for _, node in row:GetDescendants() do
+				if node:IsA("TextLabel") then
+					local family = node.FontFace.Family
+					local name = string.match(family, "([^/]+)%.json$")
+					if name ~= nil and name ~= "" then
+						return Font.new(family), name
+					end
+				end
+			end
+		end
+	end
+	return Font.fromName("FredokaOne"), "FredokaOne"
 end
 
 local function axis(dim: UDim, parent: number): number
@@ -936,10 +1014,24 @@ function StripFeed.new(options: Options): StripFeed
 	if not (rect.W > 1 and rect.H > 1) then
 		rect = { X = 0, Y = 0, W = width, H = height } -- a degenerate box: rows placed as if it were the frame
 	end
+	-- (2026-11-18, FinalV5) RowsScale: the rows at that scale (of their Figma size) with their bottom-left corner on the
+	-- frame's. The rows keep their live design px; the box they are laid out in is the one that draws them there
+	-- (zoom = RowsScale / x0.92 about that corner), so the names, outlines and 9-slices grow with the screen scale.
+	local zoom = 1
+	local rowsScale = feedFrame:GetAttribute("RowsScale")
+	if type(rowsScale) == "number" and rowsScale > 0 and rowsScale == rowsScale and rowsScale < math.huge then
+		zoom = rowsScale / LEFT_SCALE
+		rect = {
+			X = StripFeed.BottomLeft.Left,
+			Y = LEFT_BOTTOM - rect.H / zoom,
+			W = rect.W / zoom,
+			H = rect.H / zoom,
+		}
+	end
 	-- (2026-10-29, old HUD cleanup stage 6) every strip feed is the bottom-left one: KillFeed's FeedAnchor is not read any
-	-- more (the top-right rows went). (D2) Its names are FredokaOne, the HUD's font
-	local font = "FredokaOne"
-	local face = Font.fromName(font)
+	-- more (the top-right rows went). (D2) Its names are FredokaOne, the HUD's font. (2026-11-18, D29) the template's own
+	-- (StripFeed.fontOf: FinalV5 Luckiest Guy)
+	local face, font = StripFeed.fontOf(feedFrame)
 	local fields: Fields = {
 		_feed = feedFrame,
 		_gui = gui,
@@ -948,12 +1040,16 @@ function StripFeed.new(options: Options): StripFeed
 		_rows = {},
 		_font = font,
 		_slice = 1, -- (leftSlices: each picture at its own px, written at 1080 p when built)
-		_scale = UiScale.FactorOf(gui),
+		_scale = UiScale.FactorOf(gui) * zoom,
 		_mapOpen = false,
 		_destroyed = false,
 		_hidden = {},
 		_root = root,
 		_design = Vector2.new(width, height),
+		_slide = feedFrame:GetAttribute("Enter") == "Slide",
+		_rowCount = StripFeed.rowsFor(feedFrame),
+		_youStrips = feedFrame:GetAttribute("YouStrips") ~= false,
+		_zoom = zoom,
 	}
 	local self = setmetatable(fields, StripFeed)
 	-- the template rows of the pills (a template that kept them) stay hidden: rows are built here
@@ -966,7 +1062,7 @@ function StripFeed.new(options: Options): StripFeed
 	end
 	for index = 1, StripFeed.Pool do
 		local row = buildRow(index, feedFrame, face)
-		buildLeftParts(row, face)
+		buildLeftParts(row, face, zoom)
 		table.insert(self._rows, row)
 	end
 	return self
@@ -1050,7 +1146,7 @@ local function layoutLeft(self: StripFeed, row: Row)
 		if bounds > 0 and set.Text.TextSize == px then
 			return bounds / scale
 		end
-		return StripFeed.textWidth(set.Text.Text, px / scale)
+		return StripFeed.textWidth(set.Text.Text, px / scale, self._font)
 	end
 	local event = row.Kind == "Event"
 	local first = width(row.Killer, left.NameSize)
@@ -1069,6 +1165,9 @@ local function drawLeftRow(self: StripFeed, row: Row, item: { [string]: any })
 	local store = self._store
 	local localId = if store ~= nil and type(store.Player) == "table" then store.Player.CombatantId else nil
 	local look = StripFeed.kindOf(item, localId)
+	if not self._youStrips and (look == "Mine" or look == "Died") then
+		look = "Normal" -- (2026-11-18, FinalV5 D19) your splats on the dark strip: the names in their inks, yours yellow
+	end
 	row.Look = look
 	local left = StripFeed.BottomLeft
 	local function inkName(set: NameSet, id: number?, teamId: number?, hasTeam: boolean)
@@ -1163,7 +1262,9 @@ function StripFeed.Layout(self: StripFeed, items: { { [string]: any } }, now: nu
 	local count = #items
 	local used: { [Row]: boolean } = {}
 	local added = 0
-	for order = count, 1, -1 do
+	-- (2026-11-18, FinalV5 D7) the newest Rows items (an older one leaves as if pushed out)
+	local first = math.max(1, count - self._rowCount + 1)
+	for order = count, first, -1 do
 		local item = items[order]
 		local slot = count - order
 		local row = rowFor(self, item.Id)
@@ -1190,6 +1291,7 @@ function StripFeed.Layout(self: StripFeed, items: { { [string]: any } }, now: nu
 			fresh.LeaveAt = nil
 			fresh.Slot = slot
 			fresh.Y, fresh.VY = StripFeed.leftRowTop(slot), 0 -- a new row lands at its slot (the others step on)
+			fresh.StepFrom, fresh.StepAt, fresh.StepTo = fresh.Y, -math.huge, fresh.Y -- (2026-11-18) no step of its own
 			fresh.Frame.Visible = true
 		else
 			(row :: Row).Slot = slot
@@ -1284,15 +1386,27 @@ end
 local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, still: boolean, reduced: boolean): boolean
 	local m = StripFeed.Motion
 	local left = StripFeed.BottomLeft
+	local slide = self._slide -- (2026-11-18, FinalV5 M15) Enter = "Slide"
 	local target = StripFeed.leftRowTop(row.Slot)
 	local out = 0
+	local exitSlide = 0 -- design px it has gone left (leaving)
+	local leaveAlpha = 1
 	if row.LeaveAt ~= nil then
 		local age = now - (row.LeaveAt :: number)
 		if reduced or age >= m.ExitHide then
 			hideRow(row)
 			return false
 		end
-		out = StripFeed.exit(age)
+		if slide then
+			-- (FinalV5 M15) 40.5 px left (Quad In) while it fades (Quad Out)
+			local u = clamp01(age / StripFeed.Slide.OutTime)
+			exitSlide = StripFeed.Slide.Out / self._zoom * u * u
+			leaveAlpha = (1 - u) * (1 - u)
+			out = 1 - leaveAlpha
+		else
+			out = StripFeed.exit(age)
+			exitSlide = left.ExitSlide * out
+		end
 	end
 	local et = now - row.At
 	local moving = row.Y ~= target or row.VY ~= 0
@@ -1302,6 +1416,14 @@ local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, s
 	if moving then
 		if reduced then
 			row.Y, row.VY = target, 0
+		elseif slide then
+			-- (FinalV5 M15) a step up: from where it was to its new slot in Slide.Step (Cubic Out)
+			if row.StepTo ~= target then
+				row.StepFrom, row.StepAt, row.StepTo = row.Y, now, target
+			end
+			local u = clamp01((now - row.StepAt) / StripFeed.Slide.Step)
+			row.Y = if u >= 1 then target else lerp(row.StepFrom, target, outCubic(u))
+			row.VY = 0
 		else
 			row.Y, row.VY = spring(row.Y, row.VY, target, m.StepRate, dt)
 			if math.abs(row.Y - target) < 1e-3 and math.abs(row.VY) < 1e-2 then
@@ -1314,8 +1436,15 @@ local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, s
 	local rect = self._rect
 	local pop = if row.Look == "Mine" or row.Look == "Died" then FeedLook.pop(et, row.Look, reduced) else 1
 	setScale(row.Pop, pop)
+	-- (FinalV5 M15) the whole row comes in from Slide.In px left while it fades in (Cubic Out)
+	local inAlpha, enterSlide = 1, 0
+	if slide then
+		local e = outCubic(clamp01(et / StripFeed.Slide.InTime))
+		inAlpha = e
+		enterSlide = StripFeed.Slide.In / self._zoom * (1 - e)
+	end
 	-- the row's box: its left edge at Left (- the exit slide), scaled about that edge by the pop
-	local cx = left.Left - left.ExitSlide * out + pop * w / 2
+	local cx = left.Left - exitSlide - enterSlide + pop * w / 2
 	local cy = row.Y + h / 2
 	local position = UDim2.fromScale((cx - rect.X) / rect.W, (cy - rect.Y) / rect.H)
 	local size = UDim2.fromScale(w / rect.W, h / rect.H)
@@ -1327,7 +1456,7 @@ local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, s
 	end
 	-- the strip wipes in from its left edge: the clip shows [0, w x wipe] (and LeftClipPad above and below it, for the
 	-- pictures' edges); the pictures in it keep their boxes around the whole strip
-	local wipe = if et == math.huge then 1 else StripFeed.wipe(et)
+	local wipe = if et == math.huge or slide then 1 else StripFeed.wipe(et) -- (FinalV5: no wipe, the row slides in whole)
 	local clip = row.Clip :: Frame
 	local sheen = row.Sheen :: ImageLabel
 	local shown = wipe > 1e-3
@@ -1352,7 +1481,7 @@ local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, s
 		end
 		-- one shine across the new row, on the strip's fill
 		local us = (et - m.ShineDelay) / m.ShineTime
-		if us > 0 and us < 1 and not reduced then
+		if us > 0 and us < 1 and not reduced and not slide then -- (FinalV5: no shine)
 			shineOn = true
 			local x0, x1 = art(sheen, "Fill")
 			local band = lerp(-left.ShineWidth, w, us) - x0
@@ -1367,14 +1496,15 @@ local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, s
 	-- the parts
 	local parts = row.Parts
 	local motion = left.Motion
-	local fade = 1 - out
+	local fade = if slide then inAlpha * leaveAlpha else 1 - out
+	local stripTransparency = if slide then 1 - fade else out -- (FinalV5: the strip fades in and out with its words)
 	local killerAlpha, victimAlpha, arrowAlpha = 1, 1, 0
 	local arrow = row.Arrow :: Frame
 	if row.Kind == "Kill" then
 		local ka, kdx = StripFeed.slideLeft(et - motion.KillerAt)
 		local scale, _, arrowShown = StripFeed.splatPop(et - motion.ArrowAt) -- the »: 0 -> 1.3 -> 1, no turn
 		local va, stamp = StripFeed.stamp(et - motion.VictimAt)
-		if et == math.huge then
+		if et == math.huge or slide then -- (FinalV5: no slide of its own, » pop or stamp)
 			ka, kdx, scale, arrowShown, va, stamp = 1, 0, 1, true, 1, 1
 		end
 		killerAlpha, victimAlpha, arrowAlpha = ka, va, if arrowShown then 1 else 0
@@ -1397,7 +1527,7 @@ local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, s
 	else
 		local na, ndx = StripFeed.slideLeft(et - motion.KillerAt)
 		local wa, wdx = StripFeed.slideLeft(et - motion.WordsAt)
-		if et == math.huge then
+		if et == math.huge or slide then
 			na, ndx, wa, wdx = 1, 0, 1, 0
 		end
 		killerAlpha, victimAlpha = na, wa
@@ -1412,7 +1542,7 @@ local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, s
 		local shimmer, gradient = words.Shimmer, words.ShimmerGradient
 		if shimmer ~= nil and gradient ~= nil then
 			local u = (et - motion.WordsAt - m.ShimmerDelay) / m.ShimmerTime
-			local on = u > 0 and u < 1 and not reduced
+			local on = u > 0 and u < 1 and not reduced and not slide -- (FinalV5: no shimmer)
 			setVisible(shimmer, on)
 			if on then
 				gradient.Offset = Vector2.new(lerp(-1, 1, u), 0)
@@ -1424,10 +1554,10 @@ local function stepLeftRow(self: StripFeed, row: Row, now: number, dt: number, s
 		row.AlphaDirty = true
 	else
 		row.AlphaDirty = false
-		imageAlpha(row.Body, out)
-		imageAlpha(row.Gloss, out)
-		imageAlpha(row.Glow, out)
-		imageAlpha(sheen, out)
+		imageAlpha(row.Body, stripTransparency)
+		imageAlpha(row.Gloss, stripTransparency)
+		imageAlpha(row.Glow, stripTransparency)
+		imageAlpha(sheen, stripTransparency)
 		nameAlpha(row.Killer, killerAlpha * fade)
 		nameAlpha(row.Victim, victimAlpha * fade)
 		local mark = row.ArrowMark
@@ -1524,6 +1654,10 @@ function StripFeed.Inspect(self: StripFeed): { [string]: any }
 				Gun = row.ModelId,
 				Glow = row.Glow.Visible,
 				Font = self._font,
+				-- (2026-11-18, FinalV5) the strip's colour (its left end) and how see-through it is now
+				Strip = row.BodyGradient.Color.Keypoints[1].Value,
+				StripTransparency = row.Body.ImageTransparency,
+				KillerAlpha = 1 - row.Killer.Text.TextTransparency,
 			}
 			local mark = row.ArrowMark
 			entry.Left = centreX - pop * width / 2
@@ -1553,6 +1687,11 @@ function StripFeed.Inspect(self: StripFeed): { [string]: any }
 		Anchor = StripFeed.BottomLeftAnchor,
 		Frame = frame,
 		Scale = self._scale,
+		-- (2026-11-18, FinalV5) KillFeed's switches as bound
+		Enter = if self._slide then "Slide" else "Wipe",
+		RowsShown = self._rowCount,
+		YouStrips = self._youStrips,
+		Zoom = self._zoom,
 	}
 end
 

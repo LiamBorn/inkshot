@@ -233,6 +233,12 @@ end
 local function onTemplate(source: Instance): (any, any, () -> ())
 	local host = Instance.new("Folder")
 	local gui = ScreenCloner.CloneScreen(source :: any, host)
+	-- (2026-11-18, FinalV5) the ink arc's checks on a FinalV5 copy too (Hud/FinalV5Crosshair checks the ammo bar)
+	local copiedScreen = gui:FindFirstChild("Screen")
+	local copiedCrosshair = if copiedScreen ~= nil then copiedScreen:FindFirstChild("Crosshair") else nil
+	if copiedCrosshair ~= nil then
+		copiedCrosshair:SetAttribute("ArcLook", nil)
+	end
 	local store = world()
 	local screen = GameplayScreen.new({ Gui = gui, Store = store })
 	for i = 1, 20 do

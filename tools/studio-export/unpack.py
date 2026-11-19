@@ -9,15 +9,20 @@ suffixes; a script with script children keeps its file next to a folder of the s
 import glob, json, os, re, shutil, sys
 
 dump, out = sys.argv[1], sys.argv[2]
-rows = json.load(open(os.path.join(dump, "tree.json"), "rb"))
-sources = {}
-for p in sorted(glob.glob(os.path.join(dump, "sources_*.bin")), key=lambda p: int(re.findall(r"(\d+)", os.path.basename(p))[0])):
-    data, i = open(p, "rb").read(), 0
-    while i < len(data):
-        nl = data.index(b"\n", i)
-        sid, n = (int(x) for x in data[i:nl].split())
-        sources[sid] = data[nl + 1 : nl + 1 + n]
-        i = nl + 1 + n + 1
+def ordered(pattern):
+    return sorted(glob.glob(os.path.join(dump, pattern)), key=lambda p: int(re.findall(r"(\d+)", os.path.basename(p))[-1]))
+
+if glob.glob(os.path.join(dump, "tree_*.json")):
+    rows = json.loads(b"".join(open(p, "rb").read() for p in ordered("tree_*.json")))
+else:
+    rows = json.load(open(os.path.join(dump, "tree.json"), "rb"))
+data = b"".join(open(p, "rb").read() for p in (ordered("stream_*.bin") or ordered("sources_*.bin")))
+sources, i = {}, 0
+while i < len(data):
+    nl = data.index(b"\n", i)
+    sid, n = (int(x) for x in data[i:nl].split())
+    sources[sid] = data[nl + 1 : nl + 1 + n]
+    i = nl + 1 + n + 1
 
 def clean(name):
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", name).strip() or "_"

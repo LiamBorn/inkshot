@@ -53,6 +53,20 @@ local Store = require(MatchHudFolder.Store)
 local Ui = require(MatchHudFolder.Ui)
 local GameplayScreen = require(MatchHudFolder.Screens.GameplayScreen) -- (2026-10-28) the no-Design case's map rule
 local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
+-- (2026-11-18) FinalV5 is live: this spec keeps testing the FinalV4 template, its parked rollback
+-- Drafts.GameplayHUDScreen_FinalV4 (reference/gameplay_ui_build/CHANGES.md; the Hud/FinalV5* specs test FinalV5)
+local function v4Hud(folder: Instance): Instance?
+	local g = folder:FindFirstChild("GameplayHUDScreen")
+	if g ~= nil and g:GetAttribute("Version") == "FinalV5" then
+		local drafts = folder:FindFirstChild("Drafts")
+		local parked = if drafts ~= nil then drafts:FindFirstChild("GameplayHUDScreen_FinalV4") else nil
+		if parked ~= nil then
+			return parked
+		end
+	end
+	return g
+end
+
 
 local ATTR = Keys.CombatantAttributes
 local LIME = Color3.fromHex("#a6f01a")
@@ -63,7 +77,7 @@ local DW, DH = 1920, 1080
 -- says Design = "Final"): the parked HUDNew and Trythis templates are gone.
 local function template(): ScreenGui?
 	local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
-	local live = if folder ~= nil then folder:FindFirstChild("GameplayHUDScreen") else nil
+	local live = if folder ~= nil then v4Hud(folder) else nil
 	if live ~= nil and live:IsA("ScreenGui") and live:GetAttribute("Layout") == "GameplayHUDNew" then
 		return live
 	end

@@ -185,6 +185,10 @@ local KEY_DROP = Color3.fromRGB(93, 86, 126) -- #5D567E
 local KEY_LOW = Color3.fromRGB(222, 218, 240) -- #DEDAF0
 local GOO_LIGHT, GOO_DEEP = Color3.fromRGB(255, 196, 58), Color3.fromRGB(255, 120, 18) -- the stand-in's orange
 local FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
+-- (2026-11-18, FinalV5 D29; reference/gameplay_ui_build/hud/CHANGES.md) the font the parts built here take: the template's
+-- own (its KillBanner title's, read by build / bakeSplat), FONT without one. The words are measured in the bound row's font
+-- (Announce.fontOf): a Luckiest Guy template (FinalV5) lays its rows out in Luckiest Guy, FinalV4 in FredokaOne
+local buildFont = FONT
 local FIGMA_TEXT = 1.155 -- Roblox FredokaOne TextSize per Figma Fredoka Bold px (measured 2026-10-02)
 local RUNTIME = "AnnounceRuntime" -- every instance built here carries it
 
@@ -457,6 +461,7 @@ type Fields = {
 	_dots: boolean, -- (2026-10-29) Screen.Announce's Dots: the dotted slash and the rows' spray
 	_look: string, -- (2026-11-09) "Splat" (Screen.Announce's Look) / "Slash"
 	_giggle: boolean, -- (2026-11-10) Screen.Announce's Giggle (not false): the Splat rows giggle as they hit
+	_font: Enum.Font, -- (2026-11-18, FinalV5) the words' font for measuring (the bound row's: Announce.fontOf)
 	_matchId: string?,
 	_matchSeen: number,
 	_streaks: { [number]: number },
@@ -479,15 +484,24 @@ local function u01(t: number, d: number): number
 	return math.clamp(t / d, 0, 1)
 end
 
--- The width of `text` in FredokaOne at TextSize `size`.
-local function textWidth(text: string, size: number): number
+-- The width of `text` in FredokaOne at TextSize `size`. (2026-11-18, FinalV5) in `font` when given (the bound row's).
+local function textWidth(text: string, size: number, font: Enum.Font?): number
 	if text == "" then
 		return 0
 	end
 	local ok, bounds = pcall(function(): Vector2
-		return TextService:GetTextSize(text, 100, Enum.Font.FredokaOne, Vector2.new(100000, 1000))
+		return TextService:GetTextSize(text, 100, font or Enum.Font.FredokaOne, Vector2.new(100000, 1000))
 	end)
 	return (if ok then bounds.X else 62 * #text) * size / 100
+end
+
+-- (2026-11-18, FinalV5) the font a label's words are measured in: its own Enum.Font (Luckiest Guy on FinalV5), else
+-- FredokaOne
+function Announce.fontOf(label: Instance?): Enum.Font
+	if label ~= nil and label:IsA("TextLabel") and label.Font ~= Enum.Font.Unknown then
+		return label.Font
+	end
+	return Enum.Font.FredokaOne
 end
 
 type Word = { Text: string, Color: Color3? }
@@ -550,25 +564,25 @@ end
 
 -- The line's TextSize (design px), its width and its row's stretch (width / ROW_W): A_SIZE (30.5 px) on the band's
 -- straight run, A_PAD clear of its ends; a longer line stretches the slash's middle; a row past A_MAX_W shrinks its
--- words instead (A_MIN at the least).
-function Announce.fitLine(plain: string, look: string?): (number, number, number)
+-- words instead (A_MIN at the least). (2026-11-18, FinalV5) measured in `font` when given (the bound row's).
+function Announce.fitLine(plain: string, look: string?, font: Enum.Font?): (number, number, number)
 	if look == "Splat" then -- (2026-11-09) the words on the band, Pad clear of its ends; the band stretches, past MaxW the words shrink
 		local S = Announce.Splat
 		local splatSize = S.Size * FIGMA_TEXT
-		local splatWidth = textWidth(plain, splatSize)
+		local splatWidth = textWidth(plain, splatSize, font)
 		local around = S.RowW - S.PanelW + 2 * S.Pad
 		if splatWidth + around > S.MaxW then
 			splatSize = math.max(S.MinSize * FIGMA_TEXT, splatSize * (S.MaxW - around) / splatWidth)
-			splatWidth = textWidth(plain, splatSize)
+			splatWidth = textWidth(plain, splatSize, font)
 		end
 		return splatSize, splatWidth, math.max(1, (splatWidth + around) / S.RowW)
 	end
 	local size = A_SIZE * FIGMA_TEXT
-	local width = textWidth(plain, size)
+	local width = textWidth(plain, size, font)
 	local beside = ROW_ENDS + 2 * A_PAD
 	if width + beside > A_MAX_W then
 		size = math.max(A_MIN * FIGMA_TEXT, size * (A_MAX_W - beside) / width)
-		width = textWidth(plain, size)
+		width = textWidth(plain, size, font)
 	end
 	return size, width, math.max(1, (width + beside) / ROW_W)
 end
@@ -657,9 +671,9 @@ end
 
 -- The banner's row in the plate's 354 x 89 box: icon, gap, "<Name> ready!", gap, key cap (none when `keyText` is "");
 -- a row wider than the bar stretches the plate (the preview's renderAnn lane B).
-function Announce.bannerLayout(name: string, rest: string, keyText: string): BannerLayout
+function Announce.bannerLayout(name: string, rest: string, keyText: string, font: Enum.Font?): BannerLayout
 	local size = B_SIZE * FIGMA_TEXT
-	local nameWidth, restWidth = textWidth(name, size), textWidth(rest, size)
+	local nameWidth, restWidth = textWidth(name, size, font), textWidth(rest, size, font) -- (2026-11-18, FinalV5) the bound font
 	local row = B_ICON + B_GAP + nameWidth + restWidth + (if keyText ~= "" then B_KEY_GAP + B_KEY else 0)
 	return {
 		Size = size,
@@ -776,7 +790,7 @@ local function label(name: string, parent: Instance, z: number, rich: boolean): 
 		Size = UDim2.fromScale(0.5, 0.3),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		FontFace = FONT,
+		FontFace = buildFont, -- (2026-11-18, FinalV5) the template's own font (FONT without one)
 		RichText = rich,
 		Text = "",
 		TextColor3 = WHITE,
@@ -1003,6 +1017,7 @@ local function build(screen: Instance, lookFrom: Instance?): GuiObject
 	-- lane A: the stack's main spot, a row as drawn (ROW_W x ROW_H) under the top 10; the rows sit in it by slot. Every
 	-- part is anchored at 0.5 (CONTRACT.md)
 	local look = killLook(lookFrom or screen)
+	buildFont = look.Font -- (2026-11-18, FinalV5) the parts built here take the template's own font
 	local laneA = make("Frame", "LaneA", root, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(A_X / DESIGN.X, (A_TOP + ROW_H / 2) / DESIGN.Y),
@@ -1401,6 +1416,7 @@ function Announce.new(options: Options): Announce
 		_dots = root:GetAttribute(DOTS) == true,
 		_giggle = root:GetAttribute(GIGGLE) ~= false,
 		_look = if a.Rows[1].Splat ~= nil and root:GetAttribute("Look") == "Splat" then "Splat" else "Slash",
+		_font = Announce.fontOf(a.Rows[1].Line), -- (2026-11-18, FinalV5) the row's own font
 		_matchId = nil,
 		_matchSeen = -math.huge,
 		_streaks = {},
@@ -1456,7 +1472,7 @@ local function reword(self: Announce, line: Line, plain: string, rich: string)
 		plain = string.upper(plain)
 		rich = string.gsub(string.upper(rich), "%b<>", string.lower)
 	end
-	local size, width, stretch = Announce.fitLine(plain, self._look)
+	local size, width, stretch = Announce.fitLine(plain, self._look, self._font) -- (2026-11-18, FinalV5) in the row's own font
 	line.Plain, line.Rich = plain, Announce.onPlate(rich, self._a.Ink)
 	line.Size, line.Width, line.Stretch = size, width, stretch
 	local row = line.Row
@@ -1592,12 +1608,21 @@ local function stepStack(self: Announce, now: number, dt: number)
 		end
 	end
 	local callout, countdown = spot(self, "SpotCallout"), spot(self, "SpotCountdown")
+	-- (2026-11-18, the lead, after the live Duel) the Duel's round-end words (GameplayHUDNew.RoundEnd's RoundEndSpot, which
+	-- HudCallouts adds to SpotCallout) take the spot at once: a row they cut goes now, without its dry-away (0.64 s under
+	-- WON) and without coming back after them
+	local roundEnd = spot(self, "RoundEndSpot")
 	for _, line in rows do
 		if not line.Leaving and line.Kind ~= "Flag" and (callout or countdown) then
-			if callout and now - line.At < Announce.MinShow then
-				push(self, line.Kind, line.Priority, line.Plain, line.Rich, now, true, line.Feat)
+			if roundEnd then
+				leave(line, now)
+				line.ExitAt = now - InkSplat.dryEnd() - 1e-3
+			else
+				if callout and now - line.At < Announce.MinShow then
+					push(self, line.Kind, line.Priority, line.Plain, line.Rich, now, true, line.Feat)
+				end
+				leave(line, now)
 			end
-			leave(line, now)
 		elseif not line.Leaving and now >= line.ExitAt then
 			line.Leaving = true
 		end
@@ -1873,7 +1898,7 @@ function Announce.AbilityReady(self: Announce, key: string, abilityId: string?, 
 		KeyText = keyText,
 		At = now,
 		ExitAt = now + Announce.BannerHold,
-		Layout = Announce.bannerLayout(name, " ready!", keyText),
+		Layout = Announce.bannerLayout(name, " ready!", keyText, self._font), -- (2026-11-18, FinalV5) the bound font
 	}
 	local showing = self._banner
 	if showing ~= nil and now < showing.ExitAt + 0.3 then
@@ -2524,6 +2549,7 @@ function Announce.bakeSplat(screen: Instance): GuiObject
 	local root = screen:FindFirstChild("Announce")
 	assert(root ~= nil and root:GetAttribute("BakedBy") == Announce.BakedBy, "Announce.bakeSplat: no baked Screen.Announce")
 	local S = Announce.Splat
+	buildFont = killLook(screen).Font -- (2026-11-18, FinalV5) the band's words in the template's own font
 	authoring = true
 	local ok, built = pcall(function(): GuiObject
 		local lane = make("Frame", "LaneA", nil, {

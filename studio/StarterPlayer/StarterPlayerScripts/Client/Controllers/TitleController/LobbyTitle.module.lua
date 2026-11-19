@@ -18,6 +18,8 @@
 
 		LobbyTitle.new(options) -> LobbyTitle
 		:Refresh()   :Step(dt)   :Inspect()   :Destroy()
+	(2026-11-18, NewInkShot Settings) options.Unnamed (the player's SHOW NAMETAGS is off): no title over other players'
+	walkers; your own (the pedestal, your walker) stays.
 	Nothing yields; requiring has no side effects.
 ]]
 
@@ -41,6 +43,7 @@ export type Options = {
 	IsTitle: ((id: any) -> boolean)?,
 	SizeClass: ((id: string) -> string?)?,
 	Quality: (() -> number?)?,
+	Unnamed: (() -> boolean)?, -- (2026-11-18, NewInkShot Settings) SHOW NAMETAGS is off
 }
 
 type Entry = {
@@ -259,8 +262,9 @@ function LobbyTitle.Refresh(self: LobbyTitle)
 	local viewport: Vector2 = if camera ~= nil then camera.ViewportSize else Vector2.zero
 	local seen: { [string]: boolean } = {}
 	local shown: { Entry } = {}
+	local unnamed = options.Unnamed ~= nil and options.Unnamed() == true -- (2026-11-18) SHOW NAMETAGS off
 	for _, walker in walkers do
-		if seen[walker.Key] then
+		if seen[walker.Key] or (unnamed and walker.Local ~= true) then
 			continue
 		end
 		local titleId = if options.TitleOf ~= nil then options.TitleOf(walker.UserId, walker.Local) else nil

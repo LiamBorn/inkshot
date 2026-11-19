@@ -25,6 +25,8 @@
 	  TitleController:Inspect()   TitleController:Stop()   (specs)
 	Studio only (running): TitleController.DevBridge (BindableFunction): "State" -> :Inspect().
 	Reads Keys.CombatantAttributes.TitleId / Keys.PlayerAttributes.TitleId ("TitleId" until Keys has them).
+	(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's SHOW NAMETAGS off: no titles
+	over other players' heads (OverheadTitles and LobbyTitle's Unnamed; SettingsController.Readers), within a refresh.
 	Nothing yields in require, Init or Start; requiring has no side effects.
 ]]
 
@@ -39,6 +41,18 @@ local LobbyTitle = require(script.LobbyTitle)
 local OverheadTitles = require(script.OverheadTitles)
 local RowTitles = require(script.RowTitles)
 local TitleMount = require(script.TitleMount)
+-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:
+-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)
+local SettingsReaders: any = (function(): any
+	local controllers = script:FindFirstAncestor("Controllers")
+	local holder = if controllers ~= nil then controllers:FindFirstChild("SettingsController") else nil
+	local module = if holder ~= nil then holder:FindFirstChild("Readers") else nil
+	if module == nil or not module:IsA("ModuleScript") then
+		return nil
+	end
+	local ok, readers = pcall(require, module)
+	return if ok then readers else nil
+end)()
 
 type Handle = TitleMount.Handle
 
@@ -357,6 +371,10 @@ function TitleController:Start()
 		local ok, found = pcall(Players.GetPlayerByUserId, Players, userId)
 		return if ok then found else nil
 	end
+	-- (2026-11-18, NewInkShot Settings: SHOW NAMETAGS) the player turned names over heads off
+	local function unnamed(): boolean
+		return SettingsReaders ~= nil and SettingsReaders.flag("ShowNametags", true) == false
+	end
 	overhead = OverheadTitles.new({
 		Attachment = function(id: number, name: string): Attachment?
 			return CharacterVisualController:GetAttachment(id, name)
@@ -373,6 +391,7 @@ function TitleController:Start()
 		Suppressed = function(): boolean
 			return lobbyView() ~= nil
 		end,
+		Unnamed = unnamed, -- (2026-11-18) SHOW NAMETAGS
 		Attribute = TitleController.TitleAttribute,
 	})
 	lobby = LobbyTitle.new({
@@ -390,6 +409,7 @@ function TitleController:Start()
 		IsTitle = TitleController.IsTitle,
 		SizeClass = sizeClass,
 		Quality = qualityLevel,
+		Unnamed = unnamed, -- (2026-11-18) SHOW NAMETAGS: other walkers' titles
 	})
 	connection = RunService.RenderStepped:Connect(PerfProbe.Wrap("TitleController", function(dt: number)
 		TitleController:Step(dt)

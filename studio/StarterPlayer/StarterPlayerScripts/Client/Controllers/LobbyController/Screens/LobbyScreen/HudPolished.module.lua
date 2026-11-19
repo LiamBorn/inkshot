@@ -31,6 +31,9 @@
 	                    PlayIntro / QuickPop / PlayExit / SetFocus / Inspect / Destroy forwarded, pcall-guarded.
 	  Screen.Missions   (2026-11-12, Missions Panel build; build/missions/CHANGES.md) hosted LobbyScreen.HudMissions the same
 	                    way when the template has it (Layout also gets { CoinsTop, Play, CoinsAdd }; Step gets AlphaOk).
+	  Screen.Quests     (2026-11-18, New lobby build; build/newlobby/CHANGES.md) the new lobby's Quest Progress: hosted
+	                    LobbyScreen.HudQuests the same way (it wins over Screen.Missions); gui LabelFont "Luckiest" sets
+	                    Luckiest Guy on all five tab labels; the green PLAY's plate (a picture) carries a ShineMask.
 	Devices (PLAN §8): TV = GuiService:IsTenFootInterface() (x1.12 = gui TvScale inside the gui TvSafe 90 % title-safe
 	area); touch under gui PhoneHeight (500) px = Phone: the touch layout (bottom row x1.5 from the bottom centre, coins
 	x1.4 of their x0.8, the coins row moves up until the two + touch areas clear; gui PhoneLayout = "Scale": everything
@@ -186,8 +189,10 @@ function HudPolished.showLeaderBubble(S: any, button: GuiObject, now: number)
 		return
 	end
 	local text = HudPolished.LeaderStartsText
+	-- (2026-11-18, build/newlobby) gui TextFont "Luckiest": Luckiest Guy, like every other lobby text
+	local lg = layer:GetAttribute("TextFont") == "Luckiest"
 	local okSize, size = pcall(function(): Vector2
-		return game:GetService("TextService"):GetTextSize(text, SoonBubble.TextSize, Enum.Font.FredokaOne, Vector2.new(1000, 200))
+		return game:GetService("TextService"):GetTextSize(text, SoonBubble.TextSize, if lg then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne, Vector2.new(1000, 200))
 	end)
 	local holder = Instance.new("Frame")
 	holder.Name = "LeaderBubble"
@@ -230,7 +235,7 @@ function HudPolished.showLeaderBubble(S: any, button: GuiObject, now: number)
 	label.Position = UDim2.fromScale(0.5, 0.47)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	label.FontFace = if lg then Font.fromEnum(Enum.Font.LuckiestGuy) else Font.new("rbxasset://fonts/families/FredokaOne.json")
 	label.Text = text
 	label.TextColor3 = SoonBubble.TextColor
 	label.ZIndex = SoonBubble.ZIndex + 2
@@ -1009,10 +1014,12 @@ function HudPolished.new(gui: ScreenGui, actions: any, _closeArt: GuiButton?, op
 				tab.TitleBase = label.TextTransparency
 			end
 			setColor(label, mixColor(restLabel(), HudPolished.LabelLit, lit))
-			-- (D4) FredokaOne on all five; gui LabelFont "Figma" = the frame's Luckiest Guy on SHOP / GAMEMODES / PASS
+			-- (D4) FredokaOne on all five; gui LabelFont "Figma" = the frame's Luckiest Guy on SHOP / GAMEMODES / PASS;
+			-- (2026-11-18, build/newlobby) "Luckiest" = the new lobby's Luckiest Guy on all five
 			local inner = if label:IsA("TextLabel") then label else label:FindFirstChild("Text")
 			if inner ~= nil and inner:IsA("TextLabel") then
-				if switch("LabelFont") == "Figma" and (tab.Name == "Shop" or tab.Name == "Gamemodes" or tab.Name == "Pass") then
+				local labelFont = switch("LabelFont")
+				if labelFont == "Luckiest" or (labelFont == "Figma" and (tab.Name == "Shop" or tab.Name == "Gamemodes" or tab.Name == "Pass")) then
 					inner.Font = Enum.Font.LuckiestGuy
 				elseif inner.FontFace.Family ~= Common.Font.Family then
 					inner.FontFace = Common.Font
@@ -1057,9 +1064,16 @@ function HudPolished.new(gui: ScreenGui, actions: any, _closeArt: GuiButton?, op
 		end
 	end
 	if spawnShine == nil and S.PlayFill ~= nil and S.PlayFill:IsA("GuiObject") then
-		-- (2026-11-06) the PLAY button: a soft band across its dark fill
-		local band = bandOverlay(S.PlayFill, "SweepShine", nil, 0)
-		band.BackgroundTransparency = 1 - Motion.Play.Shine
+		-- (2026-11-06) the PLAY button: a soft band across its dark fill; (2026-11-18, build/newlobby) the green PLAY's
+		-- plate is a picture: the band runs through its ShineMask (a white silhouette), so it stays inside the slant
+		local mask = S.PlayFill:GetAttribute("ShineMask")
+		local masked = type(mask) == "string" and mask ~= ""
+		local band = bandOverlay(S.PlayFill, "SweepShine", if masked then mask else nil, 0)
+		if masked and band:IsA("ImageLabel") then
+			band.ImageTransparency = 1 - Motion.Play.Shine
+		else
+			band.BackgroundTransparency = 1 - Motion.Play.Shine
+		end
 		spawnShine = band
 		table.insert(runtime, band)
 	end
@@ -1160,7 +1174,7 @@ function HudPolished.new(gui: ScreenGui, actions: any, _closeArt: GuiButton?, op
 		local top = p.Centre.Y - p.DSize.Y / 2
 		label.Position = UDim2.fromScale((PLUS_LEFT + 60 - left) / p.DSize.X, (cy - top) / p.DSize.Y)
 		label.Size = UDim2.fromScale(120 / p.DSize.X, 36 / p.DSize.Y)
-		label.FontFace = Common.Font
+		label.FontFace = if switch("TextFont") == "Luckiest" then Font.fromEnum(Enum.Font.LuckiestGuy) else Common.Font -- (2026-11-18)
 		label.Text = "+" .. ShopModel.formatCoins(amount)
 		label.TextColor3 = HudPolished.PlusColors[row.Name] or HudPolished.PlusColors.Coins
 		label.TextScaled = true
@@ -1387,12 +1401,15 @@ function HudPolished.new(gui: ScreenGui, actions: any, _closeArt: GuiButton?, op
 		return result[2]
 	end
 
-	-- ------------------------------------------------------------------ (2026-11-12) the Missions Panel (HudMissions)
+	-- ------------------------------------------------------------------ (2026-11-12) the Missions Panel (HudMissions);
+	-- (2026-11-18, build/newlobby) the new lobby's Quest Progress (HudQuests) when the template has Screen.Quests
 	local missions: any = nil
+	local panelName: string? = if screen:FindFirstChild("Quests") ~= nil then "Quests" elseif screen:FindFirstChild("Missions") ~= nil then "Missions" else nil
+	local panelModule = if panelName == "Quests" then "HudQuests" else "HudMissions"
 	do
 		local module: any = opts.MissionsModule
-		if module == nil and opts.Missions ~= false and screen:FindFirstChild("Missions") ~= nil then
-			local found = script.Parent:FindFirstChild("HudMissions")
+		if module == nil and opts.Missions ~= false and panelName ~= nil then
+			local found = script.Parent:FindFirstChild(panelModule)
 			if found ~= nil and found:IsA("ModuleScript") then
 				local ok, loaded = pcall(require, found)
 				if ok then
@@ -1426,7 +1443,7 @@ function HudPolished.new(gui: ScreenGui, actions: any, _closeArt: GuiButton?, op
 			S.MissionsError = method .. ": " .. tostring(result[2])
 			if not missionsWarned[method] then
 				missionsWarned[method] = true
-				warn("[LobbyScreen.HudPolished] HudMissions:" .. method .. " failed: " .. tostring(result[2]))
+				warn("[LobbyScreen.HudPolished] " .. panelModule .. ":" .. method .. " failed: " .. tostring(result[2]))
 			end
 			return nil
 		end
@@ -2787,11 +2804,12 @@ function HudPolished.new(gui: ScreenGui, actions: any, _closeArt: GuiButton?, op
 				row.EventAt = t
 				floatGain(row, value - from)
 				if name == "Coins" then
-					local point = Vector2.new(55, 928 - S.CoinShift)
+					-- (2026-11-18, build/newlobby) at the coin icon's own centre (the new counters sit 42 px higher)
+					local point = (if rows.Coins.Icon ~= nil then (rows.Coins.Icon :: any).Centre else Vector2.new(55, 928)) - Vector2.new(0, S.CoinShift)
 					ring(currencySec, point, 46, HudPolished.Inks.Coins, t + 0.02, 1.3, 8)
 					spray(currencySec, point, 40, HudPolished.Inks.Coins, t + 0.02, 7, 5, { Ts = 1.3, Size = { 7, 13 } })
 				else
-					ring(currencySec, Vector2.new(56, 1004), 46, HudPolished.Inks.Gems, t + 0.02, 1.3, 8)
+					ring(currencySec, if rows.Gems.Icon ~= nil then (rows.Gems.Icon :: any).Centre else Vector2.new(56, 1004), 46, HudPolished.Inks.Gems, t + 0.02, 1.3, 8)
 				end
 			end
 			row.Count = { From = from, To = value, At = t }
@@ -3015,6 +3033,7 @@ function HudPolished.new(gui: ScreenGui, actions: any, _closeArt: GuiButton?, op
 			Corner = cornerInfo,
 			HasCorner = corner ~= nil,
 			HasMissions = missions ~= nil, -- (2026-11-12) the Missions Panel
+			Panel = if missions ~= nil then panelName else nil, -- (2026-11-18) "Quests" (HudQuests) | "Missions" (HudMissions)
 			MissionsError = S.MissionsError,
 			Missions = missionsCall("Inspect"),
 			CornerError = S.CornerError,

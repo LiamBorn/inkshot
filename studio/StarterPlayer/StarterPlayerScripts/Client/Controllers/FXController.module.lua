@@ -704,20 +704,28 @@ end
 -- (death goo, 2026-10-09) `altColor`: the victim's own ink, a third of the goo strings (when someone splatted them).
 -- The burst finds the floor or wall the victim was on: the goo bursts out of it and the ripple lies on it (none: a
 -- death in the air, the strings spread every way); the victim's own view keeps the goo off the lens.
+-- (2026-11-18, NewInkShot Settings: SHOW DEATH EFFECTS; reference/settings_newinkshot/build/systems) the player's
+-- ShowDeathEffects off: no goo burst for anyone's splat (the coins still drop); on (the default) = the burst as before.
 local function playDeathBurst(victimId: number, position: Vector3, color: Color3, event: any?, altColor: Color3?)
 	table.insert(recentBursts, { Position = position, At = os.clock() })
-	local isLocal = victimId == localId()
-	local surface, normal = squidSurface(position, nil, true, DEATH_FLOOR_REACH)
-	playRecipe("DeathBurst", position, {
-		Color = color,
-		Critical = true,
-		Local = isLocal,
-		Normal = normal,
-		GroundAt = surface,
-		Airborne = surface == nil,
-		AltColor = if altColor ~= nil and altColor ~= color then altColor else nil,
-		CameraSafe = isLocal,
-	})
+	local settings = SettingsController :: any
+	local okShow, shown = pcall(settings.GetValue, settings, "ShowDeathEffects")
+	if not okShow or shown ~= false then
+		local isLocal = victimId == localId()
+		local surface, normal = squidSurface(position, nil, true, DEATH_FLOOR_REACH)
+		playRecipe("DeathBurst", position, {
+			Color = color,
+			Critical = true,
+			Local = isLocal,
+			Normal = normal,
+			GroundAt = surface,
+			Airborne = surface == nil,
+			AltColor = if altColor ~= nil and altColor ~= color then altColor else nil,
+			CameraSafe = isLocal,
+		})
+	else
+		recordTrace("DeathBurstOff", nil) -- (2026-11-18) the DevBridge trace shows the skip
+	end
 	if type(event) == "table" and not coinEvents[event] then
 		local earned = coinEarned[event]
 		if earned ~= nil then

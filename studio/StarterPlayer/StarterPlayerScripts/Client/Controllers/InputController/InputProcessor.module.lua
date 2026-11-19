@@ -65,6 +65,9 @@
 	  rules). GetHardware() returns what SetHardware set. SetHudAction(action, down, now): a HUD button's hold of an
 	  action from its own "Hud" source, the device unchanged (InputController:TapAction: the Ink Grenade icon, which
 	  used to fire the signals around the processor, so the grenade's aim, re-checked against IsDown, never threw).
+	* (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems/CHANGES.md) settings.ControllerDeadzone
+	  (optional; nil = InputConfig's LookDeadZone) is the right stick's inner dead zone (Processor.lookDeadZone), and
+	  settings.ScrollWheelEquip = false stops HandleWheel: the mouse wheel no longer cycles the slots (nil / true: it does).
 	Owner: Chat 02 (private helper of InputController).
 ]]
 
@@ -98,6 +101,8 @@ export type ProcessorSettings = {
 	InvertY: boolean,
 	ToggleSquid: boolean,
 	ToggleAim: boolean?, -- (2026-10-15, InkShot Settings) mouse / keyboard presses toggle Zoom (nil = they hold it)
+	ControllerDeadzone: number?, -- (2026-11-18, NewInkShot Settings) the look stick's inner dead zone (nil = LookDeadZone)
+	ScrollWheelEquip: boolean?, -- (2026-11-18) false = the mouse wheel never cycles the slots (nil = it does)
 }
 
 type ActionState = {
@@ -571,6 +576,8 @@ function Processor.SetSettings(self: InputProcessor, settings: ProcessorSettings
 		InvertY = settings.InvertY,
 		ToggleSquid = settings.ToggleSquid,
 		ToggleAim = toggleAim,
+		ControllerDeadzone = settings.ControllerDeadzone, -- (2026-11-18, NewInkShot Settings) read by Update
+		ScrollWheelEquip = settings.ScrollWheelEquip, -- (2026-11-18) read by HandleWheel
 	}
 	if toggleChanged then
 		-- Switching hold <-> toggle starts from "not swimming"; a held key counts again under hold.
@@ -727,7 +734,8 @@ end
 	InputConfig.Mouse.WheelInterval. Returns the action pressed, if any.
 ]]
 function Processor.HandleWheel(self: InputProcessor, delta: number, now: number): string?
-	if not isFiniteNumber(delta) or delta == 0 or not InputConfig.Mouse.WheelCyclesSlots then
+	-- (2026-11-18, NewInkShot Settings: SCROLL WHEEL EQUIP) the player's switch: off = the wheel never cycles the slots
+	if not isFiniteNumber(delta) or delta == 0 or not InputConfig.Mouse.WheelCyclesSlots or self._settings.ScrollWheelEquip == false then
 		return nil
 	end
 	setDevice(self, deviceFor(self, Enum.UserInputType.MouseWheel, now)) -- (2026-11-03) KeyboardMouse where a mouse counts
@@ -886,12 +894,27 @@ function Processor.AddVirtualLook(self: InputProcessor, delta: Vector2)
 	self._lookPitch -= delta.Y * scale * lookSign(self)
 end
 
+--[[
+	(2026-11-18, NewInkShot Settings: CONTROLLER DEADZONE; reference/settings_newinkshot/build/systems) The right stick's
+	inner dead zone for `settings`: its ControllerDeadzone (SettingsConfig 0-0.5; the default 0.11 = InputConfig's
+	LookDeadZone, today's), kept 0.05 under the outer edge; nil or not a number = InputConfig's LookDeadZone. The move stick
+	and the menus' sticks keep their own dead zones. Pure.
+]]
+function Processor.lookDeadZone(settings: ProcessorSettings?): number
+	local value = if settings ~= nil then settings.ControllerDeadzone else nil
+	if type(value) ~= "number" or value ~= value then
+		return GAMEPAD.LookDeadZone
+	end
+	return math.clamp(value, 0, GAMEPAD.LookOuterDeadZone - 0.05)
+end
+
 -- Per frame: integrates the right stick (dead zone, response curve, low-pass, edge boost) into look.
 function Processor.Update(self: InputProcessor, dt: number)
 	if not (dt > 0) or not isFiniteNumber(dt) then
 		return
 	end
-	local stick, magnitude = InputMath.radialDeadZone(self._rightStick, GAMEPAD.LookDeadZone, GAMEPAD.LookOuterDeadZone)
+	-- (2026-11-18) the dead zone: the player's CONTROLLER DEADZONE (Processor.lookDeadZone)
+	local stick, magnitude = InputMath.radialDeadZone(self._rightStick, Processor.lookDeadZone(self._settings), GAMEPAD.LookOuterDeadZone)
 	local boost: number
 	self._edgeTimer, boost = InputMath.stepEdgeBoost(
 		self._edgeTimer,

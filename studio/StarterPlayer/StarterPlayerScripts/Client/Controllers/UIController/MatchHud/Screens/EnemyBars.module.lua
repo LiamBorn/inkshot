@@ -37,6 +37,8 @@
 	lime -> yellow -> orange -> red) of the shown fill, so the colour sweeps along the ramp while the bar drains; the
 	same low-health glow at 30 % and below, and the hit line's glow in the bar's colour. Enemies keep the salmon.
 
+	(2026-11-18, NewInkShot Settings: SHOW NAMETAGS; reference/settings_newinkshot/build/systems) the player's
+	ShowNametags off hides the name above every bar (enemies' and teammates'); the bars stay. Live: read each Step.
 		EnemyBars.new(options) -> EnemyBars
 		  options = { Store, Template: GuiObject?, Parent: Instance?, Attachment: ((id, name) -> Attachment?)? }
 		:OnHit(victimId, now)    :Step(frame)    frame = { Now, Dt, Camera: Camera?, Aiming: boolean? }
@@ -50,6 +52,18 @@ local CharacterState = require(ReplicatedStorage.Shared.Types.CharacterState)
 local Keys = require(ReplicatedStorage.Shared.Types.Keys) -- (2026-11-13, Modular) the map's instance name
 local GameplayScreen = require(script.Parent.GameplayScreen) -- (2026-10-11) the player's health colours
 local Store = require(script.Parent.Parent.Store)
+-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:
+-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)
+local SettingsReaders: any = (function(): any
+	local controllers = script:FindFirstAncestor("Controllers")
+	local holder = if controllers ~= nil then controllers:FindFirstChild("SettingsController") else nil
+	local module = if holder ~= nil then holder:FindFirstChild("Readers") else nil
+	if module == nil or not module:IsA("ModuleScript") then
+		return nil
+	end
+	local ok, readers = pcall(require, module)
+	return if ok then readers else nil
+end)()
 
 type Store = Store.Store
 
@@ -589,6 +603,8 @@ end
 ]]
 function stepBars(self: EnemyBars, bars: { Bar }, wanted: { [number]: Candidate }, max: number, kind: string, now: number, dt: number)
 	local store = self._store
+	-- (2026-11-18, NewInkShot Settings: SHOW NAMETAGS) off: the bars without the names above them
+	local names = SettingsReaders == nil or SettingsReaders.flag("ShowNametags", true) == true
 	-- bars keep their combatant; free bars take new ones
 	local held: { [number]: Bar } = {}
 	for _, bar in bars do
@@ -672,6 +688,10 @@ function stepBars(self: EnemyBars, bars: { Bar }, wanted: { [number]: Candidate 
 		if shown then
 			local grow = 1 - (1 - bar.Shown) ^ 3
 			bar.Scale.Scale = grow
+			local label = bar.Name -- (2026-11-18) SHOW NAMETAGS
+			if label ~= nil and label.Visible ~= names then
+				label.Visible = names
+			end
 			placeFill(bar.Fill, bar.Fraction)
 			placeFill(bar.Ghost, bar.GhostFraction)
 			if kind == "Team" then

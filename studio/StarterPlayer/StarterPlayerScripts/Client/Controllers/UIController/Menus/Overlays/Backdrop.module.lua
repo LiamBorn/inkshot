@@ -4,6 +4,8 @@
 	lobby scrim (dark on the left where the buttons are, clearing towards the right so the lobby
 	camera shows through, with two ink splats) or the pause dim over the running match. A camera
 	BlurEffect is added while the lobby menu is up (client-local, runtime only).
+	(2026-11-19, NewInkShot Settings build) "Clear": the pause layer stays up, fully transparent (it still takes the clicks),
+	and no blur of its own: the Tabs Settings screen blurs the world itself (PLAN D18).
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -18,7 +20,7 @@ local COLOR = MenuTheme.Color
 local BLUR_NAME = "InkMenuBlur"
 local BLUR_SIZE = 14
 
-export type Mode = "Menu" | "Pause"
+export type Mode = "Menu" | "Pause" | "Clear"
 
 export type Backdrop = {
 	Gui: ScreenGui,
@@ -111,7 +113,8 @@ function Backdrop.Set(self: Backdrop, mode: Mode?)
 	end
 	self._mode = mode
 	self._menu.Visible = mode == "Menu"
-	self._pause.Visible = mode == "Pause"
+	self._pause.Visible = mode == "Pause" or mode == "Clear"
+	self._pause.BackgroundTransparency = if mode == "Clear" then 1 else 0.42
 	local blur = ensureBlur(self)
 	if blur ~= nil then
 		local target = if mode == "Menu" then BLUR_SIZE elseif mode == "Pause" then 6 else 0

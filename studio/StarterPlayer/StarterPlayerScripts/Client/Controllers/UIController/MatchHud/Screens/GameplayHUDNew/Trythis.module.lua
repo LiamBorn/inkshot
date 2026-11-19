@@ -59,6 +59,9 @@
 	  :Reset() / :Inspect() / :Destroy()   (2026-10-29) Inspect's CardCount / BadgeCount stay, always 0
 	Pure (specs): Trythis.strokeText (Final's clock outline too), pop, bump, shake, sweep, spring; (2026-11-07) pillRow,
 textWidth, Trythis.Pills
+	(2026-11-18, FinalV5 D18 / D29; reference/gameplay_ui_build/hud/CHANGES.md) KeyBar attribute Hidden = true: the key hints
+	stay hidden (GameplayScreen keeps the bar's own Visible: touch, the open map). The pills' words are measured in their
+	labels' own font (Trythis.fontOf: Luckiest Guy on FinalV5, FredokaOne on FinalV4).
 ]]
 
 local UserInputService = game:GetService("UserInputService")
@@ -241,15 +244,25 @@ function Trythis.spring(x: number, v: number, target: number, k: number, c: numb
 	return x, v
 end
 
--- (2026-11-07) a word's width in FredokaOne at `size` (px; 0 for no word)
-function Trythis.textWidth(text: string, size: number): number
+-- (2026-11-07) a word's width in FredokaOne at `size` (px; 0 for no word). (2026-11-18, FinalV5) in `font` when given: the
+-- measured label's own (Trythis.fontOf)
+function Trythis.textWidth(text: string, size: number, font: Enum.Font?): number
 	if text == "" then
 		return 0
 	end
 	local ok, bounds = pcall(function()
-		return TextService:GetTextSize(text, math.ceil(size), Enum.Font.FredokaOne, Vector2.new(4096, 4096))
+		return TextService:GetTextSize(text, math.ceil(size), font or Enum.Font.FredokaOne, Vector2.new(4096, 4096))
 	end)
 	return if ok then bounds.X else #text * size * 0.6
+end
+-- (2026-11-18, FinalV5) a text's font for measuring: its label's Enum.Font (a TextLabel, or a frame's Text child) when it
+-- has one (Luckiest Guy on FinalV5), else FredokaOne (the 11-07 pills')
+function Trythis.fontOf(node: Instance?): Enum.Font
+	local label = if node ~= nil and node:IsA("TextLabel") then node elseif node ~= nil then node:FindFirstChild("Text") else nil
+	if label ~= nil and label:IsA("TextLabel") and label.Font ~= Enum.Font.Unknown then
+		return label.Font
+	end
+	return Enum.Font.FredokaOne
 end
 export type PillBox = { Centre: number, W: number, KeyW: number, LabelX: number, LabelW: number }
 -- (2026-11-07) the pill row: each hint's measured key and label words (Figma px) -> its box in the bar (design px: Centre
@@ -521,6 +534,7 @@ type Fields = {
 	_lit: number, -- 0..1: the Inspect pill's light (H3)
 	_settingsDown: boolean,
 	_pills: boolean, -- (2026-11-07) KeyBar HintLook = "Pills"
+	_keysHidden: boolean, -- (2026-11-18, FinalV5 D18) KeyBar Hidden = true: the key hints stay hidden
 	_barW: number, -- the KeyBar's design size (px)
 	_barH: number,
 	_inspect: { [string]: any },
@@ -573,12 +587,14 @@ function Trythis.new(ctx: Context): Trythis
 		_lit = 0,
 		_settingsDown = false,
 		_pills = false,
+		_keysHidden = false,
 		_barW = 600,
 		_barH = 31,
 		_inspect = {},
 	} :: Fields, Trythis)
 	-- (2026-11-07) the pill hints
 	local keyBar = gui(root, "KeyBar")
+	self._keysHidden = keyBar ~= nil and keyBar:GetAttribute("Hidden") == true -- (2026-11-18, FinalV5 D18)
 	if keyBar ~= nil and keyBar:GetAttribute("HintLook") == "Pills" then
 		self._pills = true
 		self._barW = tonumber(keyBar:GetAttribute("DesignW")) or 600
@@ -751,9 +767,10 @@ function Trythis._layoutPills(self: Trythis)
 		local kb, pad = hintWords(self, hint)
 		hint.LayKb, hint.LayPad = kb, pad
 		local text = mainLabel(hint.Label)
-		local labelW = Trythis.textWidth(if text ~= nil then text.Text else "", P.LabelTs)
-		kbRows[index] = { Key = Trythis.textWidth(kb, P.KeyTs), Label = labelW, On = true }
-		padRows[index] = { Key = Trythis.textWidth(if pad ~= "" then pad else kb, P.KeyTs), Label = labelW, On = not hint.Fold }
+		local labelW = Trythis.textWidth(if text ~= nil then text.Text else "", P.LabelTs, Trythis.fontOf(text))
+		local keyFont = Trythis.fontOf(hint.Key) -- (2026-11-18, FinalV5) the words in their labels' own font
+		kbRows[index] = { Key = Trythis.textWidth(kb, P.KeyTs, keyFont), Label = labelW, On = true }
+		padRows[index] = { Key = Trythis.textWidth(if pad ~= "" then pad else kb, P.KeyTs, keyFont), Label = labelW, On = not hint.Fold }
 	end
 	local kb, pad = Trythis.pillRow(kbRows, self._barW), Trythis.pillRow(padRows, self._barW)
 	for index, hint in self._hints do
@@ -1229,6 +1246,14 @@ function Trythis.LastPill(self: Trythis): string
 	return self._lastPill
 end
 
+-- (2026-11-18, FinalV5 D18) KeyBar Hidden = true: no hint shows (the slot keys use the space); GameplayScreen keeps the bar's
+-- own Visible (touch, the open map), so the hints themselves stay hidden
+local function hideKeys(self: Trythis)
+	for _, hint in self._hints do
+		setVisible(hint.Button, false)
+	end
+end
+
 function Trythis.Step(self: Trythis, frame: FrameInfo, info: StepInfo, entry: any)
 	local now = frame.Now
 	self._now = now
@@ -1238,7 +1263,13 @@ function Trythis.Step(self: Trythis, frame: FrameInfo, info: StepInfo, entry: an
 	-- stages went with the top bar (on Final they never ran: its MapAndKeys mode)
 	for _, stage in {
 		{ "map", function() stepMap(self, frame, now, it, mapOpen) end },
-		{ "keys", function() stepKeys(self, frame, now, info, entry) end },
+		{ "keys", function()
+			if self._keysHidden then
+				hideKeys(self) -- (2026-11-18, FinalV5 D18)
+			else
+				stepKeys(self, frame, now, info, entry)
+			end
+		end },
 	} :: { any } do
 		local ok, err = pcall(stage[2])
 		if not ok then
@@ -1265,6 +1296,7 @@ function Trythis.Inspect(self: Trythis): { [string]: any }
 	out.HintCount = #self._hints
 	out.LastPill = self._lastPill -- (2026-11-10, weapon inspect) "Inspect" | "Lobby"
 	out.MapRound = self._mapRound
+	out.KeysHidden = self._keysHidden -- (2026-11-18, FinalV5 D18)
 	return out
 end
 

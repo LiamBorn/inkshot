@@ -3,8 +3,8 @@
 Every script in the WIP Roblox place (placeId 116196356143708), one file per script.
 CoreGui is left out because it holds Roblox's own scripts.
 
-**Current copy:** Studio's auto-recovery save from **2026-11-18 09:02** (2,024 scripts, 33.7 MB).
-Edits made in Studio after that time are not in it yet. Live Studio had 2,055 scripts on 2026-11-19.
+**Current copy:** exported from live Studio on **2026-11-19 at 08:39 EST** (2,055 scripts, 34.5 MB).
+Every file's size was checked against Studio. Edits made in Studio after that time are not in it.
 
 ## Layout
 
@@ -18,6 +18,8 @@ Edits made in Studio after that time are not in it yet. Live Studio had 2,055 sc
 1. Studio: Assistant Settings → MCP Permissions → Connect to the internet → add `127.0.0.1:8897` to the HTTP domain allow list.
 2. `python3 -I tools/studio-export/serve.py 8897 <dumpDir>`
 3. Run `tools/studio-export/export.lua` in Studio (Edit) through the Studio MCP `execute_luau`.
-4. `python3 -I tools/studio-export/unpack.py <dumpDir>/live studio`, then commit and push.
+4. `python3 -I tools/studio-export/unpack.py <dumpDir>/live studio` (keep this README: unpack empties `studio/`), then commit and push.
+
+Studio refuses any single upload over 1024 KB, so `export.lua` sends 900 KB pieces.
 
 These files are a copy. Editing them does not change the game.

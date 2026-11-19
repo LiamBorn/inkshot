@@ -27,6 +27,8 @@
 		:Step(frame)                                  frame { Now, Dt, Device }
 		:SetStats({ PingMs?, Fps?, Region? })         :Frame() -> GuiObject      :Inspect()
 	Pure (specs): fpsLevel, pingLevel, fpsText, pingText, versionText, regionText, layout, deviceScale, popCurve, Gaps, W, H
+	(2026-11-18, FinalV5 D29; reference/gameplay_ui_build/hud/CHANGES.md) the words are measured in their labels' own font
+	when it has an Enum.Font (Luckiest Guy on FinalV5); Montserrat ExtraBold (FinalV4) has none: MontserratBold, as before.
 ]]
 
 local Players = game:GetService("Players")
@@ -202,9 +204,17 @@ function ServerStatus.popCurve(age: number): number
 	return 1 + (LEVEL_POP - 1) * math.sin(math.pi * age / LEVEL_POP_LENGTH)
 end
 
-local function textWidth(text: string, size: number): number
-	-- MontserratBold is within 1 px of Figma's Montserrat ExtraBold over these words (measured 2026-11-09)
-	return TextService:GetTextSize(text, size, Enum.Font.MontserratBold, Vector2.new(4096, 4096)).X + 2
+local function textWidth(text: string, size: number, font: Enum.Font?): number
+	-- MontserratBold is within 1 px of Figma's Montserrat ExtraBold over these words (measured 2026-11-09). (2026-11-18,
+	-- FinalV5) in `font` when given: the label's own (fontOf)
+	return TextService:GetTextSize(text, size, font or Enum.Font.MontserratBold, Vector2.new(4096, 4096)).X + 2
+end
+-- (2026-11-18, FinalV5) a label's font for measuring: its Enum.Font when it has one (Luckiest Guy on FinalV5), else nil
+local function fontOf(label: TextLabel?): Enum.Font?
+	if label ~= nil and label.Font ~= Enum.Font.Unknown then
+		return label.Font
+	end
+	return nil
 end
 
 local function uiScale(parent: Instance, name: string): UIScale
@@ -448,7 +458,7 @@ local function step(self: ServerStatus, frame: any)
 		for key, item in items do
 			if item.Label ~= nil then
 				-- (digits measured as 0s: the row doesn't jitter each second as 59 becomes 60)
-				widths[key] = textWidth((string.gsub(item.Text, "%d", "0")), item.Ts)
+				widths[key] = textWidth((string.gsub(item.Text, "%d", "0")), item.Ts, fontOf(item.Label)) -- (2026-11-18, FinalV5) its own font
 			end
 		end
 		for _, key in { "Version", "Fps", "Ping", "Region" } do

@@ -341,7 +341,9 @@ return function(t: TestKit.Context)
 			local found = label:FindFirstChild("Text")
 			t.expect(found ~= nil and found:IsA("TextLabel")).toBe(true)
 			local text = found :: TextLabel
-			t.expect(string.find(text.FontFace.Family, "Fredoka") ~= nil).toBe(true)
+			-- (2026-11-18, FinalV5 D29) FinalV5's HUD texts are Luckiest Guy; FinalV4 keeps FredokaOne
+			local family = if gui:GetAttribute("Version") == "FinalV5" then "LuckiestGuy" else "Fredoka"
+			t.expect(string.find(text.FontFace.Family, family) ~= nil).toBe(true)
 			shown:Show("Low", { Now = 1, Device = "KeyboardMouse" })
 			t.expect(shown:Inspect().Text).toBeNil() -- (2026-10-12, user request) low ink shows no text
 			t.expect(shown:Inspect().Key).toBeNil()

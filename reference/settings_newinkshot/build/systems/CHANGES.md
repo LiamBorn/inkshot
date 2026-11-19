@@ -133,7 +133,9 @@ unlocked in the lead's full suite.
   wants STATIC to differ on FinalV5 (e.g. no per-hit pop, the number just changes in place), that is a small follow-up in
   the Video branch; not done (default must stay today's).
 - **OVERRIDE SPECIAL** follows PLAN §4a / code_map ("`styleFor` returns the default class"): every gun's special crosshair
-  → the default one. The contract's wording "while a special is out" has no separate meaning in this code (the specials
+  → the default one. **(Changed 2026-11-19, lead round 5, the user: "Fix the OVERRIDE SPECIAL default crosshair issue": only the
+  special classes — kind Brackets, the sniper; kind Blast, the rocket — take the default; the pistol, SMG and shotgun keep their
+  own spread. `CrosshairRig` 116200 / 3980800162, `SettingsTabsReaders.spec` 21419 / 2419244787; see `../lead/CHANGES.md`.)** The contract's wording "while a special is out" has no separate meaning in this code (the specials
   have no crosshair class of their own; the InkRPG is a Utility with the "Explosive" class), so this covers them too.
 - **SHOW NAMETAGS** also hides teammates' names on their bars and other walkers' lobby titles (titles replace name tags
   there); your own lobby title stays (OverheadTitles never shows your own).

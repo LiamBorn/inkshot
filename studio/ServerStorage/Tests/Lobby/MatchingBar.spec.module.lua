@@ -381,7 +381,9 @@ return function(t: TestKit.Context)
 			for _, path in { "Card.Mode", "Panel.Status", "Panel.Clock" } do
 				local label = find(gui, P .. path) :: TextLabel
 				t.expect(label:IsA("TextLabel")).toBe(true)
-				t.expect(label.FontFace.Family).toBe(Font.fromEnum(Enum.Font.FredokaOne).Family)
+				-- (2026-11-18, the new lobby's all-Luckiest Guy round) TextFont "Luckiest" = Luckiest Guy; the rollback restores FredokaOne
+				local face = if gui:GetAttribute("TextFont") == "Luckiest" then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne
+				t.expect(label.FontFace.Family).toBe(Font.fromEnum(face).Family)
 				t.expect(label.TextScaled).toBe(false) -- sized by the binder
 				t.expect(label:GetAttribute("FitLine")).toBeNil() -- the Scaler leaves them alone
 				t.expect(hasPose(label)).toBe(true)
@@ -489,18 +491,23 @@ return function(t: TestKit.Context)
 			b:Destroy()
 		end)
 
-		t.it("sizes the texts itself: screen px = design px x height / 1080, the outline 10 design px", function()
-			local gui = clone()
-			local b = landed(gui)
-			local u = unit(gui)
-			t.expect(math.abs(find(gui, P .. "Card.Mode").TextSize - 69.3 * u) <= 1).toBe(true)
-			t.expect(math.abs(find(gui, P .. "Panel.Status").TextSize - 34.65 * u) <= 1).toBe(true)
-			t.expect(math.abs(find(gui, P .. "Panel.Clock").TextSize - 46.2 * u) <= 1).toBe(true)
-			t.expect(find(gui, P .. "Card.Mode.UIStroke").Thickness).toBeCloseTo(math.max(1, 10 * u / bigOf(69.3, u)), 0.01)
-			-- the "1v1" look: an opaque fill, black 52 % over the card's grey
-			t.expect(find(gui, P .. "Card.Mode").TextTransparency).toBeCloseTo(0, 1e-3)
-			t.expect(same(find(gui, P .. "Card.Mode").TextColor3, CARD_GREY:Lerp(Color3.new(), 0.52))).toBe(true)
-			b:Destroy()
+		t.it("sizes the texts itself: screen px = design px x height / 1080, the outline 10 design px (FredokaOne and Luckiest Guy)", function()
+			-- FredokaOne px = Figma x 1.155; Luckiest Guy (2026-11-18, the new lobby: TextFont "Luckiest") measures as Figma: 60 / 30 / 40
+			for _, lg in { true, false } do
+				local gui = clone()
+				gui:SetAttribute("TextFont", if lg then "Luckiest" else nil)
+				local b = landed(gui)
+				local u = unit(gui)
+				local modePx, statusPx, clockPx = if lg then 60 else 69.3, if lg then 30 else 34.65, if lg then 40 else 46.2
+				t.expect(math.abs(find(gui, P .. "Card.Mode").TextSize - modePx * u) <= 1).toBe(true)
+				t.expect(math.abs(find(gui, P .. "Panel.Status").TextSize - statusPx * u) <= 1).toBe(true)
+				t.expect(math.abs(find(gui, P .. "Panel.Clock").TextSize - clockPx * u) <= 1).toBe(true)
+				t.expect(find(gui, P .. "Card.Mode.UIStroke").Thickness).toBeCloseTo(math.max(1, 10 * u / bigOf(modePx, u)), 0.01)
+				-- the "1v1" look: an opaque fill, black 52 % over the card's grey
+				t.expect(find(gui, P .. "Card.Mode").TextTransparency).toBeCloseTo(0, 1e-3)
+				t.expect(same(find(gui, P .. "Card.Mode").TextColor3, CARD_GREY:Lerp(Color3.new(), 0.52))).toBe(true)
+				b:Destroy()
+			end
 		end)
 
 		t.it("B2: the searching line's dots cycle 3x a second, the clock punches each new second; Teleporting... stays still", function()

@@ -53,6 +53,11 @@ SoonBubble.Manual = false
 
 local DESIGN_HEIGHT = 1080
 local FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
+-- (2026-11-18, LobbyHUD new lobby build/newlobby) a screen whose gui says TextFont = "Luckiest" gets Luckiest Guy bubbles
+local FONT_LUCKIEST = Font.fromEnum(Enum.Font.LuckiestGuy)
+local function luckiest(layer: Instance?): boolean
+	return layer ~= nil and layer:GetAttribute("TextFont") == "Luckiest"
+end
 local ROTATION_ATTRIBUTE = "SoonRotation"
 
 export type Pose = { Scale: number, Alpha: number }
@@ -126,9 +131,9 @@ local function layerOf(button: GuiObject, options: Options?): Instance?
 	return button:FindFirstAncestorWhichIsA("LayerCollector")
 end
 
-local function textWidth(text: string): number
+local function textWidth(text: string, lg: boolean?): number
 	local ok, size = pcall(function(): Vector2
-		return TextService:GetTextSize(text, SoonBubble.TextSize, Enum.Font.FredokaOne, Vector2.new(1000, 200))
+		return TextService:GetTextSize(text, SoonBubble.TextSize, if lg then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne, Vector2.new(1000, 200))
 	end)
 	return if ok then size.X else #text * SoonBubble.TextSize * 0.62
 end
@@ -177,7 +182,7 @@ local function build(layer: Instance, text: string): (Frame, UIScale, Frame, Fra
 	label.Position = UDim2.fromScale(0.5, 0.47)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.FontFace = FONT
+	label.FontFace = if luckiest(layer) then FONT_LUCKIEST else FONT
 	label.Text = text
 	label.TextColor3 = SoonBubble.TextColor
 	label.TextScaled = false
@@ -327,7 +332,7 @@ function SoonBubble.show(button: GuiObject, options: Options?): boolean
 		Label = label,
 		Strokes = strokes,
 		Layer = layer,
-		Width = textWidth(text) + SoonBubble.PadX * 2,
+		Width = textWidth(text, luckiest(layer)) + SoonBubble.PadX * 2,
 		Side = if options ~= nil and options.Side == "Right" then "Right" else "Above",
 	}
 	if entry.Shake then

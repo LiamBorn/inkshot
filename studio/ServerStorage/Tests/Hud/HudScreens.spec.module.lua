@@ -136,10 +136,13 @@ return function(t: TestKit.Context)
 			end
 			local feed = (gui:FindFirstChild("Screen") :: Instance):FindFirstChild("KillFeed") :: GuiObject
 			feed:SetAttribute("FeedStyle", nil) -- (2026-10-29) as the pill templates had it
+			-- (2026-11-18, FinalV5 D7) the template's Rows (FinalV5: 4), else the strip feed's 5
+			local rowsAttr = feed:GetAttribute("Rows")
+			local rows = if type(rowsAttr) == "number" then rowsAttr else 5
 			local screen = GameplayScreen.new({ Gui = gui, Store = world(3) })
 			fill(screen)
 			screen:Step(frame(1.1))
-			t.expect(#screen:Inspect().Feed).toBe(5)
+			t.expect(#screen:Inspect().Feed).toBe(rows)
 			-- (2026-10-29) the strip feed draws them: no Line1 .. clones of Kill1; Kill1 / Kill2 hidden
 			t.expect(screen:Inspect().StripFeed ~= nil).toBe(true)
 			t.expect(feed:FindFirstChild("Line1")).toBeNil()
@@ -148,7 +151,7 @@ return function(t: TestKit.Context)
 				t.expect(pill == nil or not (pill :: GuiObject).Visible).toBe(true)
 			end
 			screen:Step(frame(8.9)) -- 7.9 s on
-			t.expect(#screen:Inspect().Feed).toBe(5)
+			t.expect(#screen:Inspect().Feed).toBe(rows)
 			screen:Step(frame(9.05)) -- 8.05 s
 			t.expect(#screen:Inspect().Feed).toBe(0)
 			screen:Destroy()

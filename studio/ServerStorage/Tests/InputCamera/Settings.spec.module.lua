@@ -20,6 +20,7 @@ local CONTRACT_KEYS = {
 	"CameraShake",
 	"CameraView", -- 2026-10-10 (additive): third / first person
 	"ColorblindInks", -- Chat 27B (additive)
+	"ControllerDeadzone", -- 2026-11-18 (additive): NewInkShot Settings
 	"CrosshairB", -- 2026-10-15
 	"CrosshairDot", -- 2026-10-15
 	"CrosshairG", -- 2026-10-15
@@ -28,6 +29,7 @@ local CONTRACT_KEYS = {
 	"CrosshairOutlineT", -- 2026-10-15
 	"CrosshairR", -- 2026-10-15
 	"CrosshairWidth", -- 2026-10-15
+	"DamageMarkerType", -- 2026-11-18 (additive): NewInkShot Settings
 	"FieldOfView",
 	"GamepadSensitivity",
 	"GraphicsQuality",
@@ -42,12 +44,18 @@ local CONTRACT_KEYS = {
 	"MusicVolume",
 	"MuteInBackground", -- 2026-11-02
 	"OnboardingDone", -- Chat 27B (additive)
+	"OverrideSpecial", -- 2026-11-18 (additive): NewInkShot Settings
 	"Particles", -- 2026-11-02
 	"PartyInvites", -- 2026-11-08 (additive): PartyUI round 2
+	"ReducedVignettes", -- 2026-11-18 (additive): NewInkShot Settings
+	"ScrollWheelEquip", -- 2026-11-18 (additive): NewInkShot Settings
 	"SfxVolume",
 	"Shadows", -- 2026-11-02
+	"ShowDeathEffects", -- 2026-11-18 (additive): NewInkShot Settings
 	"ShowFps",
+	"ShowNametags", -- 2026-11-18 (additive): NewInkShot Settings
 	"ToggleAim", -- 2026-10-15
+	"ToggleMatchInfo", -- 2026-11-18 (additive): NewInkShot Settings
 	"ToggleSquid",
 	"TouchSensitivity",
 	"UiScale", -- 2026-11-02

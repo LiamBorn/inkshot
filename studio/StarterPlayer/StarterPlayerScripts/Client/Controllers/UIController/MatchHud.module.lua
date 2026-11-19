@@ -256,6 +256,18 @@ for _, key in { "MVPWinnerScreen", "JudgingMeterScreen", "Top5PlayersScreen" } d
 end
 -- (2026-10-10) the leaderboard's screen (nil while Keys has none)
 local BOARD_SCREEN: string? = (SCREENS :: any).LeaderboardQuestsScreen
+-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:
+-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)
+local SettingsReaders: any = (function(): any
+	local controllers = script:FindFirstAncestor("Controllers")
+	local holder = if controllers ~= nil then controllers:FindFirstChild("SettingsController") else nil
+	local module = if holder ~= nil then holder:FindFirstChild("Readers") else nil
+	if module == nil or not module:IsA("ModuleScript") then
+		return nil
+	end
+	local ok, readers = pcall(require, module)
+	return if ok then readers else nil
+end)()
 local HISTORY_SIZE = 80
 local DEATH_EVENT_WINDOW = 3 -- seconds an elimination of the viewer stays the cause of the next death
 local TOAST_HOLD = 2.6
@@ -2717,14 +2729,9 @@ end
 	chat, the admin bar's own Tab completion). A "Scoreboard" action bound later in InputConfig takes over.
 	(2026-10-15, key rebinding) The key is Shared/Input/KeyBinds' "Leaderboard" (Tab unless rebound).
 ]]
-local function boardHeld(self: MatchHud): boolean
-	if self._sourceKind ~= "Live" then
-		return self._previewBoard or (self :: any)._boardToggled == true
-	end
-	-- (2026-10-14, GameplayNew) a click on Score-Board / the touch BOARD button toggles the board open
-	if (self :: any)._boardToggled then
-		return true
-	end
+-- (2026-11-18, NewInkShot Settings: TOGGLE MATCH INFO) The Match Info key is down: the "Scoreboard" input action once
+-- InputConfig binds one, else KeyBinds' "Leaderboard" (Tab unless rebound; never while a TextBox has focus).
+local function boardKeyDown(self: MatchHud): boolean
 	if KeyHints.isBound("Scoreboard") then
 		local input = self._options.Input
 		if input ~= nil and type(input.IsDown) == "function" then
@@ -2734,6 +2741,43 @@ local function boardHeld(self: MatchHud): boolean
 		return false
 	end
 	return KeyBinds.IsHeld("Leaderboard") and UserInputService:GetFocusedTextBox() == nil
+end
+
+--[[
+	(2026-11-18, NewInkShot Settings: TOGGLE MATCH INFO; reference/settings_newinkshot/build/systems/CHANGES.md) One frame
+	of the board's key, pure: `toggles` = the player's ToggleMatchInfo, `down` / `wasDown` = the key now and the frame
+	before, `latched` = the key's latch so far. Off (the default): no latch, the board shows while the key is held, as
+	before. On: each press flips the latch and the board shows while it is set. Returns (latch, shown by the key).
+]]
+function MatchHud.boardKeyStep(toggles: boolean, down: boolean, wasDown: boolean, latched: boolean): (boolean, boolean)
+	if not toggles then
+		return false, down
+	end
+	if down and not wasDown then
+		latched = not latched
+	end
+	return latched, latched
+end
+
+local function boardHeld(self: MatchHud): boolean
+	if self._sourceKind ~= "Live" then
+		return self._previewBoard or (self :: any)._boardToggled == true
+	end
+	-- (2026-11-18) the key: held (as before) or, with TOGGLE MATCH INFO on, a press latches the board open / closed. The
+	-- latch is the key's own (a splat clears the click toggle below, not this one); it clears while the round HUD may not
+	-- show (the last frame's _hudAllowed: results, the vote, the lobby, a menu).
+	local state = self :: any
+	local down = boardKeyDown(self)
+	local toggles = SettingsReaders ~= nil and SettingsReaders.flag("ToggleMatchInfo", false) == true
+	local carried = state._boardKeyLatch == true and self._hudAllowed == true
+	local latched, keyShown = MatchHud.boardKeyStep(toggles, down, state._boardKeyWas == true, carried)
+	state._boardKeyWas = down
+	state._boardKeyLatch = latched
+	-- (2026-10-14, GameplayNew) a click on Score-Board / the touch BOARD button toggles the board open
+	if state._boardToggled then
+		return true
+	end
+	return keyShown
 end
 
 --[[
@@ -3613,6 +3657,7 @@ function MatchHud.Inspect(self: MatchHud): { [string]: any }
 		InkWarning = if screens.InkWarning ~= nil then screens.InkWarning:Inspect() else nil,
 		-- (Chat 40) the death flow
 		HudAllowed = self._hudAllowed,
+		BoardKeyLatch = (self :: any)._boardKeyLatch == true, -- (2026-11-18, NewInkShot Settings) TOGGLE MATCH INFO's latch
 		HudHidden = self._respawn:HidesHud(),
 		Respawn = self._respawn:Inspect(),
 		DeathCam = self._deathCam:Inspect(),

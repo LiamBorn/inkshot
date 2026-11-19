@@ -33,6 +33,20 @@ local HitInk = require(MatchHudFolder.Screens.GameplayScreen.HitInk) -- (2026-10
 local Store = require(MatchHudFolder.Store)
 local WeaponIcon = require(MatchHudFolder.WeaponIcon)
 local ScreenCloner = require(Controllers.UiScreens.ScreenCloner)
+-- (2026-11-18) FinalV5 is live: this spec keeps testing the FinalV4 template, its parked rollback
+-- Drafts.GameplayHUDScreen_FinalV4 (reference/gameplay_ui_build/CHANGES.md; the Hud/FinalV5* specs test FinalV5)
+local function v4Hud(folder: Instance): Instance?
+	local g = folder:FindFirstChild("GameplayHUDScreen")
+	if g ~= nil and g:GetAttribute("Version") == "FinalV5" then
+		local drafts = folder:FindFirstChild("Drafts")
+		local parked = if drafts ~= nil then drafts:FindFirstChild("GameplayHUDScreen_FinalV4") else nil
+		if parked ~= nil then
+			return parked
+		end
+	end
+	return g
+end
+
 local UiFx = require(StarterPlayer.StarterPlayerScripts.Client.UI.UiFx)
 local InkSplat = require(StarterPlayer.StarterPlayerScripts.Client.UI.InkSplat)
 local hudMotionModule = MatchHudFolder:FindFirstChild("HudMotion")
@@ -48,7 +62,7 @@ local RED = Color3.fromRGB(238, 42, 70)
 -- one only: the parked V1 HUD and the redesign draft are gone.
 local function redesignTemplate(): (ScreenGui?, string)
 	local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
-	local live = if folder ~= nil then folder:FindFirstChild("GameplayHUDScreen") else nil
+	local live = if folder ~= nil then v4Hud(folder) else nil
 	if live ~= nil and live:IsA("ScreenGui") and live:GetAttribute("Redesign") == true then
 		return live, "the live GameplayHUDScreen"
 	end

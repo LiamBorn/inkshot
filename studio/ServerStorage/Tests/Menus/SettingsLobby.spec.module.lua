@@ -41,6 +41,12 @@ local function template(): ScreenGui
 	if live ~= nil and live:IsA("ScreenGui") and live:GetAttribute("Design") == "Final" then
 		return live
 	end
+	-- (2026-11-19, NewInkShot Settings build) parked as Drafts.SettingsScreen_Final once the live SettingsScreen is the Tabs design
+	local drafts = if ui ~= nil then ui:FindFirstChild("Drafts") else nil
+	local parked = if drafts ~= nil then drafts:FindFirstChild("SettingsScreen_Final") else nil
+	if parked ~= nil and parked:IsA("ScreenGui") then
+		return parked
+	end
 	return StandIn.template()
 end
 

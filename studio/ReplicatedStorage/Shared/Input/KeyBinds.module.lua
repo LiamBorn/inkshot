@@ -19,7 +19,9 @@
 
 	The clash rule (D8 A): a key belongs to one action. Setting a key that another action holds moves it: that action
 	loses it (its spare moves up when it was its main). If that leaves it with no key, its default keys come back when
-	they are free ("Restored"), otherwise it has none ("NoKey"). A main key can't be emptied; the spare can.
+	they are free ("Restored"), otherwise it has none ("NoKey"). (2026-11-18, NewInkShot Settings D24, the trash; reference/
+	settings_newinkshot/build/systems) Clear(id, 1) empties the whole row: the action has no keyboard / mouse key ("—"),
+	stored as {}, until a key is set or the row is reset; Clear(id, 2) empties the spare.
 
 	Pure part (server and client)
 	  KeyBinds.Version                         the RequestSaveKeyBinds payload version (1)
@@ -43,10 +45,10 @@
 	  KeyBinds.validateBinds(value)            strict Net / profile check: (ok, reason)
 	  KeyBinds.validateRequest(payload)        RequestSaveKeyBinds' Net validator: { Version = 1, Binds }
 	  KeyBinds.Set(overrides, id, slot, key)   -> (newOverrides, Result)   the D8 rule
-	  KeyBinds.Clear(overrides, id, slot)      -> (newOverrides, Result)   only slot 2 (the spare)
+	  KeyBinds.Clear(overrides, id, slot)      -> (newOverrides, Result)   slot 2 = the spare; slot 1 = the whole row (D24)
 	  KeyBinds.Reset(overrides, id)            -> (newOverrides, Result)   the row's defaults (D8 for their keys)
 	    Result = { Changed: { id }, Moved: { Action, Slot }?, Restored: { Action, Key }?, NoKey: id?, Error: string? }
-	    Error: "UnknownAction" | "BadSlot" | "BadKey" | "Reserved" | "MainRequired"
+	    Error: "UnknownAction" | "BadSlot" | "BadKey" | "Reserved" ("MainRequired": never since 2026-11-18, D24)
 	Live part (client; the server never sets it and reads the defaults)
 	  KeyBinds.SetOverrides(overrides?)        the stored rows in force (sanitised); fires Changed with the ids whose
 	                                           keys changed. KeyBindsController is the only caller in the game.
@@ -668,20 +670,24 @@ function KeyBinds.Set(overrides: any, id: string, slot: number, name: string): (
 	return finish(before, binds, result)
 end
 
--- Empties the spare (slot 2) of `id`; the main key can't be emptied ("MainRequired").
+--[[
+	Empties keys of `id`: slot 2 (the default) = its spare. Slot 1 = (2026-11-18, NewInkShot Settings D24: the trash) the
+	whole row: the action has no keyboard / mouse key at all (stored as {}, shown "—"; its fixed pad button stays) until a
+	key is set or the row is reset (Reset gives its defaults back). The freed keys stay free: nobody else takes them.
+]]
 function KeyBinds.Clear(overrides: any, id: string, slot: number?): (Binds, Result)
 	if byId[id] == nil then
 		return failed(overrides, "UnknownAction")
 	end
 	local which = slot or 2
-	if which == 1 then
-		return failed(overrides, "MainRequired")
-	elseif which ~= 2 then
+	if which ~= 1 and which ~= 2 then
 		return failed(overrides, "BadSlot")
 	end
 	local before = KeyBinds.Resolve(overrides)
 	local binds = copy(before)
-	if binds[id][2] ~= nil then
+	if which == 1 then
+		binds[id] = {}
+	elseif binds[id][2] ~= nil then
 		table.remove(binds[id], 2)
 	end
 	return finish(before, binds, emptyResult())

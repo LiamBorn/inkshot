@@ -1,0 +1,38 @@
+{
+ "CrosshairRig": [
+  {
+   "old_string": "\tOverrideSpecial on: every gun draws the default class (CrosshairConfig.Default) instead of its special one (the\n\tsniper's brackets and charge ticks, the rocket's re-arming ring, the shotgun's ring); the Settings preview's forced\n\tclass still wins. Followed like the look (BindSettings), off with UseSettings; on the Sim as SimState.OverrideSpecial.",
+   "new_string": "\tOverrideSpecial on: every gun draws the default class (CrosshairConfig.Default) instead of its special one (the\n\tsniper's brackets and charge ticks, the rocket's re-arming ring, the shotgun's ring); the Settings preview's forced\n\tclass still wins. Followed like the look (BindSettings), off with UseSettings; on the Sim as SimState.OverrideSpecial.\n\t(2026-11-19, the user: \"Fix the OVERRIDE SPECIAL default crosshair issue\"; build/lead/CHANGES.md round 5) Only a gun\n\twhose class draws something of its own takes the default (isSpecial: kind Brackets, the sniper's charge; kind Blast,\n\tthe rocket's re-arming ring). The pistol, SMG and shotgun keep their class: NewCrossHair at their own spread and bloom,\n\twhich shows how accurate they are (the override had drawn the shotgun's crosshair as small as a rifle's)."
+  },
+  {
+   "old_string": "\tOverrideSpecial: boolean, -- (2026-11-18, NewInkShot Settings) the default class for every gun (ApplySettings)",
+   "new_string": "\tOverrideSpecial: boolean, -- (2026-11-18, NewInkShot Settings) the default class for a special crosshair (ApplySettings)"
+  },
+  {
+   "old_string": "-- Advances the state to `now` (dt seconds since the last step).\nfunction Sim.step(s: SimState, now: number, dt: number, input: StepInput)",
+   "new_string": "-- (2026-11-19) OVERRIDE SPECIAL: the crosshair kinds that draw something of their own on NewCrossHair (Brackets: the\n-- sniper's lines close with the charge and ticks fill the ring; Blast: the rocket's ring at 45 % until loaded, then its\n-- re-arming ticks). Every other class draws the default crosshair at its own spread already.\nlocal SPECIAL_KINDS: { [string]: boolean } = { Brackets = true, Blast = true }\nlocal function isSpecial(style: string?): boolean\n\tlocal st = if style ~= nil then STYLES[style] else nil\n\treturn type(st) == \"table\" and SPECIAL_KINDS[st.Kind] == true\nend\n\n-- Advances the state to `now` (dt seconds since the last step).\nfunction Sim.step(s: SimState, now: number, dt: number, input: StepInput)"
+  },
+  {
+   "old_string": "\t-- (2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL) the default class for every gun (a forced class still wins)\n\tlocal style = if forced ~= nil and STYLES[forced] ~= nil then forced\n\t\telseif s.OverrideSpecial == true then CrosshairConfig.Default\n\t\telse styleFor(weaponId)",
+   "new_string": "\t-- (2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL) the default class (a forced class still wins); (2026-11-19) only\n\t-- for a special crosshair (isSpecial): the other guns keep their own spread\n\tlocal own = styleFor(weaponId)\n\tlocal style = if forced ~= nil and STYLES[forced] ~= nil then forced\n\t\telseif s.OverrideSpecial == true and isSpecial(own) then CrosshairConfig.Default\n\t\telse own"
+  },
+  {
+   "old_string": "CrosshairRig.styleFor = styleFor",
+   "new_string": "CrosshairRig.styleFor = styleFor\nCrosshairRig.isSpecial = isSpecial -- (2026-11-19) OVERRIDE SPECIAL's classes (the sniper's, the rocket's)"
+  }
+ ],
+ "SettingsTabsReaders.spec": [
+  {
+   "old_string": "\t\tt.it(\"the Sim draws the default class for every gun while on (a forced class still wins); off = each gun's own\", function()",
+   "new_string": "\t\t-- (2026-11-19, the user: \"Fix the OVERRIDE SPECIAL default crosshair issue\") only the special crosshairs take the default\n\t\tt.it(\"the Sim draws the default class for a special crosshair while on, the other guns keep theirs (a forced class still wins); off = each gun's own\", function()"
+  },
+  {
+   "old_string": "\t\t\tSim.step(s, 1.2, 1 / 60, { WeaponId = \"InkShotgun\" })\n\t\t\tt.expect(s.Style).toBe(CrosshairConfig.Default)\n\t\t\tSim.step(s, 1.3, 1 / 60, { WeaponId = \"InkShotgun\", Style = \"Sniper\" }) -- the Settings preview forces a class",
+   "new_string": "\t\t\tSim.step(s, 1.2, 1 / 60, { WeaponId = \"InkRPG\" })\n\t\t\tt.expect(s.Style).toBe(CrosshairConfig.Default)\n\t\t\t-- the shotgun and the pistol draw the default crosshair at their own spread already: they keep their class\n\t\t\tSim.step(s, 1.25, 1 / 60, { WeaponId = \"InkShotgun\" })\n\t\t\tt.expect(s.Style).toBe(\"Shotgun\")\n\t\t\tSim.step(s, 1.27, 1 / 60, { WeaponId = \"InkPistol\" })\n\t\t\tt.expect(s.Style).toBe(\"Pistol\")\n\t\t\tSim.step(s, 1.3, 1 / 60, { WeaponId = \"InkShotgun\", Style = \"Sniper\" }) -- the Settings preview forces a class"
+  },
+  {
+   "old_string": "\t\t\tt.expect(CrosshairRig.styleFor(\"InkSniper\")).toBe(\"Sniper\") -- the pure class picker is unchanged",
+   "new_string": "\t\t\tt.expect(CrosshairRig.styleFor(\"InkSniper\")).toBe(\"Sniper\") -- the pure class picker is unchanged\n\t\t\tfor name, special in { Sniper = true, Explosive = true, Rifle = false, SMG = false, Shotgun = false, Pistol = false } do\n\t\t\t\tt.expect(CrosshairRig.isSpecial(name)).toBe(special)\n\t\t\tend"
+  }
+ ]
+}

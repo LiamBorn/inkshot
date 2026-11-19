@@ -11,6 +11,9 @@
 	DeathScreen. Post effects (ColorCorrectionEffect "InkFxGrade", BlurEffect "InkFxBlur") live under
 	the current camera and are disabled whenever idle; the tier flags (ScreenGrade / Blur) turn them
 	off on low quality. Visual only.
+	(2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the kill-confirm edge flash (this
+	module's vignette) is drawn x the player's vignette scale (SettingsController.Readers: 1 = today,
+	REDUCED_VIGNETTE_SCALE with REDUCED VIGNETTES on); the grade, the swim tint and the blur are not vignettes.
 	Owner: Chat 19.
 ]]
 
@@ -18,6 +21,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local FXConfig = require(ReplicatedStorage.Shared.Config.FXConfig)
+-- (2026-11-18, NewInkShot Settings; reference/settings_newinkshot/build/systems) the player's settings, nil-safe:
+-- SettingsController.Readers (nil off the client tree: every setting then reads as today's game)
+local SettingsReaders: any = (function(): any
+	local controllers = script:FindFirstAncestor("Controllers")
+	local holder = if controllers ~= nil then controllers:FindFirstChild("SettingsController") else nil
+	local module = if holder ~= nil then holder:FindFirstChild("Readers") else nil
+	if module == nil or not module:IsA("ModuleScript") then
+		return nil
+	end
+	local ok, readers = pcall(require, module)
+	return if ok then readers else nil
+end)()
 
 local CFG = FXConfig.Screen
 local WHITE = Color3.new(1, 1, 1)
@@ -205,7 +220,8 @@ function ScreenFx.Step(self: ScreenFx, dt: number)
 	else
 		self._kill = decay(self._kill, flash.Decay, dt)
 	end
-	local alpha = self._kill * flash.Peak
+	-- (2026-11-18, NewInkShot Settings: REDUCED VIGNETTES) the edge flash x the player's vignette scale (1 = today)
+	local alpha = self._kill * flash.Peak * (if SettingsReaders ~= nil then SettingsReaders.vignetteScale() else 1)
 	local visible = alpha > EPSILON
 	if self._gui.Enabled ~= visible then
 		self._gui.Enabled = visible

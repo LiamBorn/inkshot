@@ -55,6 +55,13 @@ local INF = math.huge
 local WHITE = Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 222, 54) -- #FFDE36 (Goo.Gold)
 local FONT = Font.fromName("FredokaOne")
+-- (2026-11-18, FinalV5 D29; reference/gameplay_ui_build/hud/CHANGES.md) a label made here (the pill's number when the
+-- template has none) takes the template's own text font, its screen's first label's (Luckiest Guy on FinalV5), else FONT
+local function fontLike(node: Instance): Font
+	local screen = node:FindFirstAncestor("Screen") or node
+	local sample = screen:FindFirstChildWhichIsA("TextLabel", true)
+	return if sample ~= nil then sample.FontFace else FONT
+end
 
 -- motion (s): the preview's numbers
 Coins.Fly = 0.55 -- (M5) one coin's flight; a line's coins leave FlyGap apart (the first Clear + XPFlyAfter after the line)
@@ -362,7 +369,7 @@ local function newLabel(self: any, name: string, parent: Instance, z: number, co
 	l.BorderSizePixel = 0
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.ZIndex = z
-	l.FontFace = FONT
+	l.FontFace = fontLike(parent) -- (2026-11-18, FinalV5) the template's own font
 	l.TextColor3 = color
 	l.TextScaled = false
 	l.TextSize = 14

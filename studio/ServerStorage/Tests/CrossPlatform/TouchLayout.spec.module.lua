@@ -271,6 +271,11 @@ end
 -- layout keep the row's right edge and bottom), on a copy whose template still has the Figma's Edit-view sizes;
 -- withName also puts the weapon name 8 px left of Slot1 on the cards' bottom line (the binder's rule)
 local function layoutCards(gunSlots: Instance, withName: boolean)
+	-- (2026-11-18, FinalV5: reference/gameplay_ui_build/lead/NOTES.md) the Showcase cards never resize the Slot buttons
+	-- (only each card's CardPose UIScale): the template's Slot boxes already are the binder's rest boxes
+	if gunSlots:GetAttribute("CardLook") == "Showcase" then
+		return
+	end
 	local module = Controllers.UIController.MatchHud.Screens.GameplayHUDNew:FindFirstChild("Cards")
 	local ok, Cards = false, nil :: any
 	if module ~= nil and module:IsA("ModuleScript") then
@@ -715,6 +720,11 @@ return function(t: TestKit.Context)
 							local rect = HudGeometry.bounds(part, size)
 							if rect ~= nil and TouchMath.rectsOverlap(inspect, rect, GAP) then
 								table.insert(failures, string.format("%s: INSPECT x %s %s", where, name, tostring(rect)))
+							end
+							-- (2026-11-18, FinalV5: reference/gameplay_ui_build/lead/NOTES.md) SETTINGS too: the first FinalV5 health bar
+							-- touch spot covered it on every screen and only INSPECT was checked
+							if rect ~= nil and TouchMath.rectsOverlap(settings, rect, GAP) then
+								table.insert(failures, string.format("%s: SETTINGS x %s %s", where, name, tostring(rect)))
 							end
 						end
 						-- the round buttons and the resting stick never reach it

@@ -158,6 +158,6 @@ names QuestCatalog can draw (every template × tier × gun), 68 shrank on the ca
   Lobby/PassScreen. The 6 = UIKit/UiFx ×2, UIKit/UiFxOoze, Lobby/LobbyDrips, Lobby/LobbySpawnShine ×2: the draw-dependent
   specs, which all passed at 12:30 with the display on (above).
 - ~~Long quest names shrink to fit~~ — fixed 2026-11-19 (two lines; section above).
-- D28's lobby side: the new lobby's quest rows still open PASS at the top; they can call `PassController:OpenTask("Weekly", slot)`
-  (the lobby HUD's code belongs to the lobby build).
+- ~~D28's lobby side~~ - built 2026-11-19 by the lobby build (`reference/lobby_hud_polished/build/newlobby/CHANGES.md`,
+  "TASKS D28"): a quest row calls `PassController:OpenTask(kind, slot)`; playtested on a daily and a weekly.
 - Publish (the user's call).

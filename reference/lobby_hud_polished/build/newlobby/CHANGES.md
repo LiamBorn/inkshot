@@ -43,7 +43,8 @@ The motion is §15.6 as data in `HudQuests.Motion`:
 - **Q6:** the rows glide to new slots.
 - **Q7:** a new day dries the dailies and drops the new ones in.
 - **Hover / pad focus:** up 2 px, ×1.03, one shine pass through the row's own shape. Figma's colours stay.
-- **Click:** a press pop, the pink splat at the row's left end, then the Missions page.
+- **Click:** a press pop, the pink splat at the row's left end, then the quests page: TASKS since 11-19, with the
+  clicked quest selected (TASKS D28, section below).
 - **PLAY:** today's PLAY motion, with the shine running through the plate's own shape and the press ink in its green
   #04FF98. A press opens SELECT A MODE.
 
@@ -51,7 +52,7 @@ The motion is §15.6 as data in `HudQuests.Motion`:
 
 | Module (Studio) | Bytes | Checksum | What |
 |---|---|---|---|
-| `LobbyController.Screens.LobbyScreen.HudQuests` | 39657 | 4164688465 | NEW: the Quest Progress binder, same interface as HudMissions (Step, Inspect, Pad, Destroy) |
+| `LobbyController.Screens.LobbyScreen.HudQuests` | 42934 | 3174393258 | NEW: the Quest Progress binder, same interface as HudMissions (Step, Inspect, Pad, Destroy). 11-19: TASKS D28 (section below), was 39657 / 4164688465 |
 | `…LobbyScreen.HudPolished` | 119089 | 1509388510 | was 117133 / 2898045874. 11 edits: hosts HudQuests when the template has `Screen.Quests` (else HudMissions), Inspect `Panel`, LabelFont "Luckiest", PLAY's Fill ShineMask band, coin / gem points from the new rows, "+250" and the leader bubble in Luckiest Guy |
 | `…LobbyScreen.HudCorner` | 96640 | 3107356766 | was 95626 / 2084974259: Luckiest Guy advances; the status line and the top bar's tips measure with the label's own font |
 | `MatchmakingController.Banner.MatchingBar` | 56296 | 251145602 | was 55458 / 3993987339: gui `TextFont = "Luckiest"` → Luckiest Guy advances, fit and Figma's sizes 60 / 30 / 40 |
@@ -86,7 +87,7 @@ and `before/` (as they were).
 
 | Spec | Bytes | Checksum | Change |
 |---|---|---|---|
-| `LobbyHudQuests.spec` | 22846 | 3363957413 | NEW. 19 cases: the pick rule + property loop, counts / bar / fit, the template, Q1 / Q4–Q7, click / hover, pad, every screen, rollback, green PLAY (press opens Gamemodes, nothing deployed), counters + an all-Luckiest Guy scan, Destroy |
+| `LobbyHudQuests.spec` | 26247 | 1549378785 | NEW. 21 cases (11-19: +2 for TASKS D28; was 22846 / 3363957413): the pick rule + property loop, counts / bar / fit, the template, Q1 / Q4–Q7, click / hover, pad, every screen, rollback, green PLAY (press opens Gamemodes, nothing deployed), counters + an all-Luckiest Guy scan, Destroy |
 | `LobbyHudPolished.spec` | 70620 | 3942278620 | was 70436 / 1212131092: its template falls back to `Drafts.LobbyScreen_PolishedMissions`, so the parked lobby stays tested |
 | `MatchingBar.spec` | 38126 | 2121564248 | was 37495 / 1791125860 (`tools/spec_fix2.py`): expects the font the gui's TextFont names, and checks the text sizes in both looks (Luckiest Guy 60 / 30 / 40, FredokaOne ×1.155) |
 
@@ -149,6 +150,42 @@ Results:
   arrived after "Match found!" (Play-mode captures and clicks each lag a few seconds), so a 1v1 duel ran.
   - The bot won it 0–3 while I was idle; the profile got +80 coins, and its quests were saved unchanged.
 
+## TASKS D28: a quest row opens TASKS on that quest (2026-11-19)
+
+You (the box "Should a lobby quest row open TASKS on the quest you clicked?"): "Yes, do it here". TASKS' plan D28 ★
+(approved there with "Go with all the recommendations and make it live") asked for it; the TASKS build added
+`PassController:OpenTask(kind, slot)` and left the lobby side to this build. Generator `tools/d28_rows.py` -> splice
+`tools/d28_rows.lua` (before / after checksums, single-match edits, compile check); `before/HudQuests_r2.lua` and
+`before/LobbyHudQuests.spec_r2.lua` are the files as they were.
+
+- **HudQuests** (39657 / 4164688465 -> 42934 / 3174393258):
+  - every quest carries its TASKS task by TasksLayout.rows' own rule: dailies and the two specials by the view row's
+    `Slot` (else its place), weeklies by their place in `Slots` (`Daily.3`, `Special.1` = COMPLETE 3 DAILY CHALLENGES,
+    `Special.2` = COMPLETE ALL 3 WEEKLY QUESTS, `Weekly.2`);
+  - a row click calls `PassController:OpenTask(kind, slot)` in a running game. Its `LobbyController:OpenScreen("Pass")`
+    is the route `actions.Open("Pass")` took, so the press pop, the splat and the SPAWN wipe are unchanged; TASKS
+    selects the quest and scrolls it into view when it shows (`_focusAsk`);
+  - a lobby hook `actions.OpenTask` wins (the specs use it); in Edit, with no hook, or on an error the click opens the
+    page at the top as before (`actions.Open("Pass")`; one warning on an error);
+  - Inspect: `Rows[i].Task`, `LastTask`, `Stats.Tasks`.
+- **LobbyHudQuests.spec** (22846 / 3363957413 -> 26247 / 1549378785, 21 cases): the task mapping, cross-checked against
+  `TasksLayout.rows` on the same data (so the two rules can't drift apart); a row click -> OpenTask with the row's task
+  and no second open, then without the hook -> `Open("Pass")`.
+- **Tests** (13:32Z, the display on): Lobby/LobbyHudQuests 21 / 0, Lobby 1293 / 0 / 10 skipped (TasksScreen and the
+  drip / shine specs included), Audit/Lobby 93 / 0.
+- **Playtest** (13:33-13:35Z, PC, the Studio test profile; ~10 fps, the Mac short of memory). The rows: `Daily.1` "GET
+  REVENGE 3 TIMES" 1/3, `Daily.2` "WIN A ROUND" 0/1, `Weekly.3` "Splat 50 enemies with the Ink Sniper" 3/50.
+  - A real click on row 2 -> TASKS open on "Win a round", selected and scrolled to it (494 of 3683), the task card
+    "DAILY / Win a round" (`captures/12_d28_daily_row_opens_tasks.jpg`).
+  - Closed (PassController DevBridge Back, 0.43 s), then a real click on row 3 -> TASKS on "Splat 50 enemies with the
+    Ink Sniper", WEEKLY, SKIP TASK shown (`captures/13_d28_weekly_row_opens_tasks.jpg`).
+  - Logs: nothing from HudQuests, PassController or TASKS; only the known asset warnings. Nothing spent.
+- **On the way:** my one `script_grep` (13:09Z, mapping the route) froze Studio's MCP link for every session until you
+  restarted Studio (the shared CONTRACT forbids it; now in memory and the go-live skill). A lock race with the Settings
+  lead (13:25:45 vs :47Z): I gave Studio back and a background loop took both locks once free (13:30:47Z).
+- **Rollback:** TASKS' own rollback needs nothing here (the Missions page has no Focus: OpenTask just opens it). To undo
+  D28 alone, put `before/HudQuests_r2.lua` back (a code revert).
+
 ## Rollback
 
 `rollback_newlobby.lua` (2489 / 3813206500; set `DRY = false` to apply) does two things, with no code change:
@@ -171,12 +208,11 @@ Results:
   - Neither edited this build's modules or specs: their records list no HudQuests / HudPolished / HudCorner /
     MatchingBar / SoonBubble / lobby spec push, so the checksums above stand. (Checked from the records at 12:40Z
     on 11-19; Studio was not re-read while the Settings build's full suite held it.)
-  - What changed for the lobby: a quest row (HudQuests `openPage` -> `actions.Open("Pass")`) and PASS now open TASKS
-    at the top; TASKS' playtest opened it from PASS (12:15-12:31Z). Settings hides the lobby HUD while it is up and
+  - What changed for the lobby: PASS opens TASKS at the top, and so did a quest row until TASKS D28 (built the same day,
+    section above); TASKS' playtest opened it from PASS (12:15-12:31Z). Settings hides the lobby HUD while it is up and
     brings it back on close (`SettingsTabs._lobbyHud`; its on-screen check is owed in that session).
-  - **Open, lobby side: TASKS D28 ★**, a quest row opens TASKS with that quest selected. TASKS added
-    `PassController:OpenTask(kind "Weekly" | "Daily" | "Special", slot)`; HudQuests would pass each row's kind
-    and slot. Not built; offered to the user on 11-19.
+  - ~~Open, lobby side: TASKS D28~~ - built 2026-11-19 (section "TASKS D28" above): a quest row opens TASKS with
+    that quest selected.
 - **Not published:** WIP only.
 - **SoonBubble** was edited in Studio only. If a sync ever drops the edit, re-add the 5 lines:
   - `FONT_LUCKIEST = Font.fromEnum(Enum.Font.LuckiestGuy)`;

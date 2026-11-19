@@ -64,7 +64,16 @@ local function find(root: Instance?, path: string): any
 end
 -- the live HUD template
 local function liveHud(): ScreenGui?
-	local live = find(ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui), SCREENS.GameplayHUDScreen)
+	local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
+	local live = find(folder, SCREENS.GameplayHUDScreen)
+	-- (2026-11-18, FinalV5: reference/gameplay_ui_build/lead/NOTES.md) FinalV5 hides the key row (D18): the Inspect pill
+	-- lives on the parked FinalV4 template (the rollback)
+	if live ~= nil and live:GetAttribute("Version") == "FinalV5" then
+		local parked = find(folder, "Drafts.GameplayHUDScreen_FinalV4")
+		if parked ~= nil then
+			live = parked
+		end
+	end
 	return if live ~= nil and live:IsA("ScreenGui") then live else nil
 end
 -- the live template while its key row has the Inspect pill

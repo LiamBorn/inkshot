@@ -37,6 +37,7 @@ export type RowView = {
 	Slot: number,
 	Id: string,
 	Title: string,
+	Text: string?, -- (2026-11-19, TASKS build) the task in its own case (TASKS draws it in Luckiest Guy; Title stays upper)
 	Progress: number,
 	Target: number,
 	Coins: number,
@@ -140,6 +141,7 @@ function MissionsView.view(stored: any, weeklyQuests: any, now: number?, config:
 			Slot = index,
 			Id = tostring(slot.Template),
 			Title = string.upper(tostring(slot.Text)),
+			Text = tostring(slot.Text), -- (2026-11-19, TASKS build) the plain text: TASKS keeps each task's own case (D22)
 			Progress = progress,
 			Target = target,
 			Coins = whole(slot.Coins),

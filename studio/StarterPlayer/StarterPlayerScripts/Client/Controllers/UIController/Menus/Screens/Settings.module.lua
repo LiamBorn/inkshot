@@ -17,6 +17,9 @@
 	(Figma FinalSettings, four pages) is bound by SettingsFinal. It is required only when such a template is bound, inside
 	the same pcall as the build, so a broken SettingsFinal leaves the classic screen standing instead of the facade.
 	Rollback: put the InkShot template back (build/coordinator/rollback.lua); no code change.
+	(2026-11-19, NewInkShot Settings build; reference/settings_newinkshot/build/lead/CHANGES.md) A template with Design = "Tabs"
+	(Figma NewInkShot, five top tabs) is bound by SettingsTabs, required lazily like SettingsFinal; Back goes to it first (an open
+	dropdown / palette closes before the screen). Rollback: the Final template back (build/lead/rollback.lua); no code change.
 ]]
 
 local Players = game:GetService("Players")
@@ -85,6 +88,10 @@ local function tryDesigner(app: App, parent: Frame): (Screen?, ScreenGui?, strin
 			local final: any = (require :: any)(script.Parent.SettingsFinal)
 			return final.new(app, parent, gui, screens)
 		end
+		if design == "Tabs" then -- (2026-11-19) the NewInkShot Settings (five top tabs)
+			local tabs: any = (require :: any)(script.Parent.SettingsTabs)
+			return tabs.new(app, parent, gui, screens)
+		end
 		local builder: any = if design == "InkShot"
 			then (require :: any)(script.Parent.SettingsInkShot).new
 			else (require :: any)(script.Parent.SettingsDesigner).new
@@ -111,7 +118,7 @@ function Settings.new(app: App, parent: Frame): Settings
 		Layout = Settings.Layout,
 		Step = Settings.Step,
 		DefaultFocus = Settings.DefaultFocus,
-		HandleBack = nil,
+		HandleBack = Settings.HandleBack, -- (2026-11-19) only the Tabs design takes it (the others close at once, as before)
 		HandleAdjust = Settings.HandleAdjust,
 		HandleTab = Settings.HandleTab,
 		Destroy = Settings.Destroy,
@@ -183,6 +190,16 @@ function Settings.HandleAdjust(self: Settings, object: GuiObject, direction: num
 	return handle ~= nil and handle(self._inner, object, direction)
 end
 
+-- (2026-11-19) Back reaches the Tabs screen first: an open dropdown / palette closes before the screen does. The other designs
+-- never had Back forwarded, so for them this stays false and the facade closes the screen as it always did.
+function Settings.HandleBack(self: Settings): boolean
+	if not self._designer or self.Gui == nil or self.Gui:GetAttribute("Design") ~= "Tabs" then
+		return false
+	end
+	local handle = (self._inner :: any).HandleBack
+	return handle ~= nil and handle(self._inner) == true
+end
+
 function Settings.HandleTab(self: Settings, direction: number): boolean
 	local handle = self._inner.HandleTab
 	return handle ~= nil and handle(self._inner, direction)
@@ -192,8 +209,11 @@ function Settings.Destroy(self: Settings)
 	self._inner:Destroy()
 end
 
--- Specs / tools: "Designer", "InkShot" (2026-10-15), "Final" (2026-11-02) or "Classic".
+-- Specs / tools: "Designer", "InkShot" (2026-10-15), "Final" (2026-11-02), "Tabs" (2026-11-19) or "Classic".
 function Settings.Kind(self: Settings): string
+	if self._designer and self.Gui ~= nil and self.Gui:GetAttribute("Design") == "Tabs" then
+		return "Tabs"
+	end
 	if self._designer and self.Gui ~= nil and self.Gui:GetAttribute("Design") == "InkShot" then
 		return "InkShot"
 	end

@@ -32,6 +32,14 @@
 	(GetValue + Changed); options.Settings gives it another source, or false for none (ApplySettings only: the Settings
 	panel's CrosshairPreview). The ink gauge keeps its own look.
 	Switch: attribute UseSettings = false on this module (or on the Crosshair box) = the fixed look.
+	(2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL; reference/settings_newinkshot/build/systems) SettingsConfig
+	OverrideSpecial on: every gun draws the default class (CrosshairConfig.Default) instead of its special one (the
+	sniper's brackets and charge ticks, the rocket's re-arming ring, the shotgun's ring); the Settings preview's forced
+	class still wins. Followed like the look (BindSettings), off with UseSettings; on the Sim as SimState.OverrideSpecial.
+	(2026-11-19, the user: "Fix the OVERRIDE SPECIAL default crosshair issue"; build/lead/CHANGES.md round 5) Only a gun
+	whose class draws something of its own takes the default (isSpecial: kind Brackets, the sniper's charge; kind Blast,
+	the rocket's re-arming ring). The pistol, SMG and shotgun keep their class: NewCrossHair at their own spread and bloom,
+	which shows how accurate they are (the override had drawn the shotgun's crosshair as small as a rifle's).
 
 	(2026-10-16, GameplayHUDNew: reference/gameplay_hud_new/build/crosshair/CHANGES.md) The reference video's look and
 	feedback:
@@ -86,6 +94,23 @@
 	swing-in, the root's pose / kick / ready-pop scale and the NewStyle kill switch are gone. Every box draws
 	NewCrossHair whatever its CrosshairStyle says ("New", "Rig" or none) and gets its parts at the bind;
 	GameplayScreen still builds no rig for "Classic".
+
+	(2026-11-18, FinalV5: reference/gameplay_ui_build/crosshair/CHANGES.md; reference/gameplay_ui_plan/PLAN.md round 3
+	point 2, D24 / D25, §5 M6-M9 / M14) The ammo bar: a box with ArcLook = "Ticks" (the FinalV5 template) draws, in place
+	of the ink arc and its bubbles, one white tick per round of the gun in hand on the board's quarter ring
+	(CrosshairConfig.AmmoBar: centre + (3, 1), r 56.4-64.8, from the bottom end round to the right), lit from the bottom.
+	  * A shot dims the top lit tick on its frame (Shot: predicted; the record's Ammo then takes it); a top-up relights
+	    them; low (AmmoModel.isLow, never a full magazine) pulses the lit ones toward red (the arc's I4); the shot that
+	    empties the magazine dims them all with one pink flash (M7).
+	  * A reload hides the ticks (0.08 s) and the solid ring (the AmmoRing picture, cut by a UIGradient through the ring's
+	    centre) rises from the bottom end over the reload (ReloadEndsAt + ServerNow in the Step input, else the gun's
+	    ReloadTime); it lands with every tick lit and a x1.06 pop (M9). A switch rebuilds the bar for the new magazine at
+	    once. A slot without a magazine (the grenade) shows the solid ring as the ink tank (the gauge's share, white); a
+	    one-round magazine (the rocket) is one tick: the whole ring.
+	  * It stays on while a gun is held (D24; ArcAlways = false on the box: the arc's fade), turns with the squid tilt at
+	    full strength, and shakes with its spent ticks flashing red on a refused trigger (the arc's I5).
+	  * AmmoBarLook = "Video" on the box: the user's video's dark spent ticks and dark track under the solid ring.
+	Every other box (FinalV4) draws the ink arc exactly as before.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -94,6 +119,8 @@ local RunService = game:GetService("RunService")
 local CrosshairConfig = require(ReplicatedStorage.Shared.Config.CrosshairConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.Config.SettingsConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.Config.WeaponConfig)
+-- (2026-11-18, FinalV5) the live low rule (AmmoModel.isLow) for the ammo bar's red pulse
+local AmmoModel = require(script.Parent.Parent.Models.AmmoModel)
 
 local STYLES: any = CrosshairConfig.Styles
 local MOTION: any = CrosshairConfig.Motion
@@ -102,6 +129,7 @@ local TINT: any = CrosshairConfig.HitTint -- (2026-10-16, GameplayHUDNew D22)
 local BUBBLES: any = CrosshairConfig.Bubbles -- (2026-10-16, D24)
 local ARC: any = CrosshairConfig.Arc -- (2026-10-19, Trythis HUD) the ink arc
 local NEW: any = CrosshairConfig.New -- (2026-10-27, polish) the Figma NewCrossHair
+local BAR: any = CrosshairConfig.AmmoBar -- (2026-11-18, FinalV5) the ammo bar (a box with ArcLook "Ticks")
 -- (2026-10-27, polish H11) the ink arc's drawn spot: Arc.Path moved by New.ArcOffset (2026-10-28: always)
 local ARC_SHIFT: Vector2 = NEW.ArcOffset
 local TINT_KEY: { [string]: string } = { hit = "Hit", head = "Head", kill = "Kill" }
@@ -121,6 +149,11 @@ export type StepInput = {
 	YawRate: number?, -- degrees/s of camera turn, right + (2026-10-12: no longer picks the squid tilt's side)
 	Reloading: boolean?,
 	Ammo: number?,
+	-- (2026-11-18, FinalV5) the ammo bar: the record's MagSize (0: the slot fires from the tank; nil: the gun's Magazine
+	-- block), its ReloadEndsAt (server time) and the server's clock this frame (nil: the gun's ReloadTime)
+	MagSize: number?,
+	ReloadEndsAt: number?,
+	ServerNow: number?,
 	Reduced: boolean?,
 }
 
@@ -268,6 +301,7 @@ export type SimState = {
 	Loaded: boolean,
 	ArmedAt: number,
 	Reduced: boolean,
+	OverrideSpecial: boolean, -- (2026-11-18, NewInkShot Settings) the default class for a special crosshair (ApplySettings)
 }
 
 function Sim.new(style: string?): SimState
@@ -300,6 +334,7 @@ function Sim.new(style: string?): SimState
 		Loaded = true,
 		ArmedAt = NEVER,
 		Reduced = false,
+		OverrideSpecial = false,
 	}
 end
 
@@ -331,13 +366,27 @@ local function minSpread(weaponId: string?): number
 	return spread.Ground * (if type(spread.FirstShotScale) == "number" then spread.FirstShotScale else 1)
 end
 
+-- (2026-11-19) OVERRIDE SPECIAL: the crosshair kinds that draw something of their own on NewCrossHair (Brackets: the
+-- sniper's lines close with the charge and ticks fill the ring; Blast: the rocket's ring at 45 % until loaded, then its
+-- re-arming ticks). Every other class draws the default crosshair at its own spread already.
+local SPECIAL_KINDS: { [string]: boolean } = { Brackets = true, Blast = true }
+local function isSpecial(style: string?): boolean
+	local st = if style ~= nil then STYLES[style] else nil
+	return type(st) == "table" and SPECIAL_KINDS[st.Kind] == true
+end
+
 -- Advances the state to `now` (dt seconds since the last step).
 function Sim.step(s: SimState, now: number, dt: number, input: StepInput)
 	s.Now = now
 	-- the weapon and its class (a gun switch: NewCrossHair shrinks its lines and grows them back at the new rest, H3)
 	local weaponId = input.WeaponId
 	local forced = input.Style -- (2026-10-15) the Settings panel's preview picks the class itself
-	local style = if forced ~= nil and STYLES[forced] ~= nil then forced else styleFor(weaponId)
+	-- (2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL) the default class (a forced class still wins); (2026-11-19) only
+	-- for a special crosshair (isSpecial): the other guns keep their own spread
+	local own = styleFor(weaponId)
+	local style = if forced ~= nil and STYLES[forced] ~= nil then forced
+		elseif s.OverrideSpecial == true and isSpecial(own) then CrosshairConfig.Default
+		else own
 	if weaponId ~= s.WeaponId then
 		if s.WeaponId ~= nil then
 			s.SwitchAt = now
@@ -488,6 +537,10 @@ local IS_SETTING: { [string]: boolean } = {}
 for _, key in SETTING_KEYS do
 	IS_SETTING[key] = true
 end
+-- (2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL) not one of the look's eight SettingKeys: readSettings adds it,
+-- BindSettings follows it, ApplySettings puts it on the Sim
+local OVERRIDE_KEY = "OverrideSpecial"
+IS_SETTING[OVERRIDE_KEY] = true
 
 -- Dot / Width / Length: x NewCrossHair's dot, its charge ticks' width and its lines (1 = the design); Color: replaces
 -- LOOK.White; Outline / OutlineT: the ticks' dark back layer shown and its transparency at full alpha; Custom: some value
@@ -614,6 +667,10 @@ local function readSettings(source: any): { [string]: any }
 		if ok then
 			values[key] = value
 		end
+	end
+	local ok, override = pcall(source.GetValue, source, OVERRIDE_KEY) -- (2026-11-18) OVERRIDE SPECIAL
+	if ok then
+		values[OVERRIDE_KEY] = override
 	end
 	return values
 end
@@ -794,6 +851,7 @@ local CrosshairRig = {}
 CrosshairRig.__index = CrosshairRig
 CrosshairRig.Sim = Sim
 CrosshairRig.styleFor = styleFor
+CrosshairRig.isSpecial = isSpecial -- (2026-11-19) OVERRIDE SPECIAL's classes (the sniper's, the rocket's)
 CrosshairRig.minSpread = minSpread
 CrosshairRig.lookFrom = lookFrom -- (2026-10-15, InkShot Settings)
 CrosshairRig.SettingKeys = SETTING_KEYS
@@ -908,6 +966,44 @@ type NewParts = {
 	LineAlpha: { number },
 }
 
+-- (2026-11-18, FinalV5) The ammo bar's parts (made at the bind on a "Ticks" box, else on its first frame): the track
+-- under the solid ring, the ticks (a pool of Frames), a one-round magazine's tick (the whole ring), the solid ring and
+-- its cut.
+type BarParts = {
+	Track: Part,
+	Ticks: { Part },
+	Round: Part,
+	Fill: Part,
+	Cut: UIGradient,
+	CutShare: number, -- the share the cut was last written for (-1: never)
+}
+
+-- (2026-11-18, FinalV5) The ammo bar's state: stepped from GameplayScreen's frame input (stepBar), drawn by drawBar.
+type BarState = {
+	On: boolean, -- the box draws the bar (ArcLook "Ticks") as of the last Step / Render
+	Weapon: string?, -- the gun in hand
+	Mag: number, -- rounds in its full magazine (0: the slot fires from the tank)
+	Record: number?, -- the record's Ammo, whole rounds
+	Pending: { number }, -- predicted shots (Shot's clock) the record hasn't taken yet
+	Lit: number, -- ticks lit
+	Reloading: boolean,
+	ReloadFrom: number, -- when the bar saw the reload start
+	ReloadTo: number, -- when it ends (ReloadEndsAt on the server's clock, else the gun's ReloadTime)
+	ReloadRecord: number?, -- the record's Ammo when it started (a landed reload shows full until that changes)
+	LandedUntil: number,
+	DoneAt: number, -- M9: the landed pop
+	EmptyAt: number, -- M7: the pink flash
+	-- the last frame (Inspect)
+	Alpha: number,
+	TickAlpha: number,
+	Fill: number, -- the solid ring's share
+	Pop: number,
+	Flash: number,
+	Low: boolean,
+	Drawn: string, -- "Ticks", "Reload", "Ink", "Round", "Share" or "None"
+	Ticks: number, -- tick parts drawn
+}
+
 type RigData = {
 	_crosshair: GuiObject,
 	_root: Frame,
@@ -955,6 +1051,9 @@ type RigData = {
 	_arcShining: boolean, -- this frame draws the full shine
 	-- (2026-10-27, polish) NewCrossHair
 	_new: NewParts?, -- made at the bind (2026-10-28: every box, NewCrossHair is the only crosshair)
+	-- (2026-11-18, FinalV5) the ammo bar (a box with ArcLook "Ticks")
+	_bar: BarState,
+	_barParts: BarParts?,
 }
 
 export type Rig = typeof(setmetatable({} :: RigData, CrosshairRig))
@@ -1248,6 +1347,167 @@ local function buildNew(self: RigData): NewParts
 	return parts
 end
 
+------------------------------------------------------------------------------------------------
+-- (2026-11-18, FinalV5: reference/gameplay_ui_plan/PLAN.md round 3 point 2) The ammo bar's state and parts
+------------------------------------------------------------------------------------------------
+
+local function newBar(): BarState
+	return {
+		On = false,
+		Weapon = nil,
+		Mag = 0,
+		Record = nil,
+		Pending = {},
+		Lit = 0,
+		Reloading = false,
+		ReloadFrom = NEVER,
+		ReloadTo = NEVER,
+		ReloadRecord = nil,
+		LandedUntil = NEVER,
+		DoneAt = NEVER,
+		EmptyAt = NEVER,
+		Alpha = 0,
+		TickAlpha = 0,
+		Fill = 0,
+		Pop = 1,
+		Flash = 0,
+		Low = false,
+		Drawn = "None",
+		Ticks = 0,
+	}
+end
+
+-- The switch: a Crosshair box with ArcLook = "Ticks" (the FinalV5 template) draws the ammo bar in place of the ink arc.
+local function barOn(crosshair: Instance?): boolean
+	return crosshair ~= nil and crosshair:GetAttribute("ArcLook") == "Ticks"
+end
+
+local function finiteNumber(value: any): number?
+	return if type(value) == "number" and value == value and value > -math.huge and value < math.huge then value else nil
+end
+
+-- A gun's Magazine block (WeaponConfig: Size, ReloadTime), nil without one: the fallback for an input without MagSize or
+-- ReloadEndsAt.
+local function magazineOf(weaponId: string?): any
+	local def = if weaponId ~= nil then (WeaponConfig.Weapons :: any)[weaponId] else nil
+	local magazine = if type(def) == "table" then def.Magazine else nil
+	return if type(magazine) == "table" then magazine else nil
+end
+
+-- The bar's parts, made once (hidden until drawn) in the ink arc's layers: the track, the ticks and the one-round tick,
+-- the solid ring with its cut. A "Ticks" box makes them at the bind (a screen fade records them), else the first frame.
+local function buildBar(self: RigData): BarParts
+	local existing = self._barParts
+	if existing ~= nil then
+		return existing
+	end
+	local z = self._zBase + 6
+	local white = LOOK.White
+	local lit = 1 - BAR.Lit.Opacity -- a full magazine: what a screen fade records before the first frame
+	local track = newImage(self, "AmmoTrack", z, white, BAR.RingImage)
+	local ticks: { Part } = {}
+	for index = 1, BAR.Pool do
+		local frame = newFrame(self._root, "AmmoTick" .. index, z + 1, white, false)
+		frame.BackgroundTransparency = lit
+		local part = newPart(frame)
+		table.insert(self._all, part)
+		ticks[index] = part
+	end
+	local round = newImage(self, "AmmoRound", z + 1, white, BAR.RingImage)
+	local fill = newImage(self, "AmmoFill", z + 2, white, BAR.RingImage)
+	for _, part in { round, fill } do
+		(part.Frame :: ImageLabel).ImageTransparency = lit
+	end
+	local cut = Instance.new("UIGradient")
+	cut.Name = "Cut"
+	cut.Parent = fill.Frame
+	local parts: BarParts = { Track = track, Ticks = ticks, Round = round, Fill = fill, Cut = cut, CutShare = -1 }
+	self._barParts = parts
+	-- a running client warms the picture (made at runtime, so a first reload never draws it blank)
+	if RunService:IsRunning() and RunService:IsClient() then
+		local holders = { fill.Frame }
+		task.spawn(function()
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync(holders)
+			end)
+		end)
+	end
+	return parts
+end
+
+-- The bar's state from GameplayScreen's frame input: the gun in hand; its magazine (MagSize, the record's, else the
+-- gun's Magazine block; 0 = the slot fires from the tank); the record's Ammo less the shots predicted since (Shot); the
+-- reload and its end (ReloadEndsAt on ServerNow's clock, else the gun's ReloadTime from when it was seen). Nothing on a
+-- box without the bar.
+local function stepBar(self: RigData, now: number, input: StepInput)
+	local bar = self._bar
+	bar.On = barOn(self._crosshair)
+	if not bar.On then
+		return
+	end
+	local weaponId = input.WeaponId
+	local magazine = magazineOf(weaponId)
+	local given = finiteNumber(input.MagSize)
+	local size = if given ~= nil then given elseif magazine ~= nil and type(magazine.Size) == "number" then magazine.Size else 0
+	local mag = math.max(0, math.floor(size + 0.5))
+	local ammo = finiteNumber(input.Ammo)
+	local record = if ammo ~= nil then math.max(0, math.floor(ammo + 1e-6)) else nil
+	local reloading = input.Reloading == true and mag > 0
+	if weaponId ~= bar.Weapon then
+		-- M10: another gun (or none): the bar is rebuilt for its magazine at once; predictions, a reload (the switch
+		-- cancels it: the live rule), the flash and the pop don't carry over
+		bar.Weapon = weaponId
+		table.clear(bar.Pending)
+		bar.Reloading = false
+		bar.LandedUntil = NEVER
+		bar.DoneAt = NEVER
+		bar.EmptyAt = NEVER
+		bar.Record = record
+		bar.Lit = math.clamp(if record ~= nil then record else mag, 0, mag)
+	end
+	-- each round the record dropped takes the oldest prediction; one it never took (a refused shot) lights again
+	local before = bar.Record
+	if record ~= nil and before ~= nil and record < before then
+		for _ = 1, math.min(before - record, #bar.Pending) do
+			table.remove(bar.Pending, 1)
+		end
+	end
+	while #bar.Pending > 0 and now - bar.Pending[1] > BAR.Predict do
+		table.remove(bar.Pending, 1)
+	end
+	bar.Record = record
+	bar.Mag = mag
+	-- M8 / M9: a reload starts (the ticks hide, the solid ring rises) and lands (every tick lit, the pop); one cut short
+	-- well before its end lands nothing
+	if reloading and not bar.Reloading then
+		bar.ReloadFrom = now
+		bar.ReloadTo = now + (if magazine ~= nil and type(magazine.ReloadTime) == "number" then magazine.ReloadTime else BAR.ReloadTime)
+		bar.ReloadRecord = record
+		table.clear(bar.Pending)
+	elseif not reloading and bar.Reloading and now >= bar.ReloadTo - BAR.EndSlack then
+		bar.DoneAt = now
+		bar.LandedUntil = now + BAR.Landed
+	end
+	bar.Reloading = reloading
+	if reloading then
+		local ends, server = finiteNumber(input.ReloadEndsAt), finiteNumber(input.ServerNow)
+		if ends ~= nil and server ~= nil then
+			bar.ReloadTo = now + (ends - server)
+		end
+	end
+	-- the lit ticks: the record less the predictions; a landed reload shows full until its rounds arrive
+	local lit = (if record ~= nil then record else mag) - #bar.Pending
+	if now < bar.LandedUntil and record == bar.ReloadRecord then
+		lit = mag
+	end
+	lit = math.clamp(lit, 0, mag)
+	-- M7: the shot that empties the magazine flashes the spent ticks pink once (a switch to an empty gun doesn't)
+	if lit == 0 and bar.Lit > 0 and mag > 0 and not reloading then
+		bar.EmptyAt = now
+	end
+	bar.Lit = lit
+end
+
 function CrosshairRig.new(crosshair: GuiObject, options: Options?): Rig
 	local root = Instance.new("Frame")
 	root.Name = "CrosshairRig"
@@ -1307,6 +1567,8 @@ function CrosshairRig.new(crosshair: GuiObject, options: Options?): Rig
 		_arcMeniscus = false,
 		_arcShining = false,
 		_new = nil,
+		_bar = newBar(), -- (2026-11-18, FinalV5) the ammo bar
+		_barParts = nil,
 	}
 	local z = crosshair.ZIndex + 1
 	-- (2026-10-16, D24) the recharge bubbles, above the ink arc (2026-10-28: made there; the pill's parts are gone)
@@ -1317,6 +1579,10 @@ function CrosshairRig.new(crosshair: GuiObject, options: Options?): Rig
 	buildArc(data)
 	-- (2026-10-27, polish) and NewCrossHair's; (2026-10-28, stage 3) every box: the only crosshair
 	buildNew(data)
+	-- (2026-11-18, FinalV5) a "Ticks" box makes the ammo bar's parts now too (a screen fade records them)
+	if barOn(crosshair) then
+		buildBar(data)
+	end
 	root.Parent = crosshair
 	local rig: Rig = setmetatable(data, CrosshairRig) :: any
 	-- (2026-10-15, InkShot Settings) the player's crosshair settings: options.Settings, else SettingsController in a
@@ -1333,6 +1599,7 @@ end
 
 function CrosshairRig.Step(self: Rig, now: number, dt: number, input: StepInput)
 	Sim.step(self._s, now, math.max(dt, 0), input)
+	stepBar(self, now, input) -- (2026-11-18, FinalV5) the ammo bar's rounds and reload (nothing without it)
 end
 
 function CrosshairRig.Shot(self: Rig, now: number)
@@ -1343,6 +1610,16 @@ function CrosshairRig.Shot(self: Rig, now: number)
 	end
 	self._refillAt = NEVER
 	self._arcGhostHold = now + ARC.Ghost.Hold -- (2026-10-19, Trythis HUD I1) the arc's ghost holds what was spent
+	-- (2026-11-18, FinalV5) the ammo bar dims its top lit tick on the shot's frame (the record's Ammo takes it a moment
+	-- later: stepBar); the one that empties the magazine flashes pink (M7)
+	local bar = self._bar
+	if bar.On and bar.Mag > 0 and not bar.Reloading and bar.Lit > 0 then
+		table.insert(bar.Pending, now)
+		bar.Lit -= 1
+		if bar.Lit == 0 then
+			bar.EmptyAt = now
+		end
+	end
 end
 
 function CrosshairRig.Hit(self: Rig, now: number, kind: string)
@@ -1392,6 +1669,8 @@ end
 -- the next Render. While the UseSettings switch is off it stays today's look.
 function CrosshairRig.ApplySettings(self: Rig, values: { [string]: any }?)
 	self._look = if settingsOn(self._crosshair) then lookFrom(values) else DEFAULT_LOOK
+	-- (2026-11-18, NewInkShot Settings: OVERRIDE SPECIAL) the default class for every gun (off with UseSettings, like the look)
+	self._s.OverrideSpecial = settingsOn(self._crosshair) and values ~= nil and values[OVERRIDE_KEY] == true
 end
 
 -- Follows a settings source (GetValue + Changed(key, value)): its Crosshair* values now and after every change of one.
@@ -2174,6 +2453,176 @@ local function drawNew(self: RigData, d: Draw, now: number)
 	N.TicksShown = shown
 end
 
+------------------------------------------------------------------------------------------------
+-- (2026-11-18, FinalV5: PLAN.md round 3 point 2, §5 M6-M9 / M14) The ammo bar
+------------------------------------------------------------------------------------------------
+
+-- The arc's low pulse (I4) on the bar's white: toward ARC.Low.Color, up to Mix of the way, at PulseRate.
+local function lowPulse(color: Color3, now: number): Color3
+	local low = ARC.Low
+	return color:Lerp(low.Color, low.Mix * (0.5 + 0.5 * math.sin(now * low.PulseRate)))
+end
+
+-- Cuts the solid ring (the AmmoRing picture: the ring's centre on its top-left corner) to `share` of its quarter from
+-- the bottom end: a hard UIGradient step along the radius at the fill's front. Measured in Studio (2026-11-18,
+-- reference/gameplay_ui_build/crosshair/captures): a gradient turned by r degrees runs edge to edge through the
+-- picture's centre, so a point p (0..1 of the picture from its top-left) sits at
+-- t = 0.5 + ((p.X - 0.5) cos r + (p.Y - 0.5) sin r) max(|cos r|, |sin r|).
+local function cutRing(parts: BarParts, share: number)
+	if math.abs(parts.CutShare - share) < 1e-4 then
+		return
+	end
+	parts.CutShare = share
+	if share >= BAR.FullShare then
+		parts.Cut.Rotation = 0
+		parts.Cut.Transparency = NumberSequence.new(0)
+		return
+	end
+	local turn = BAR.From - (BAR.From - BAR.To) * share + 90 -- the front's angle + 90: the step runs along the radius
+	local c, s = math.cos(math.rad(turn)), math.sin(math.rad(turn))
+	local m = math.max(math.abs(c), math.abs(s))
+	local at = 0.5 - 0.5 * (c + s) * m -- the ring's centre (the corner): hidden before it, shown after
+	parts.Cut.Rotation = turn
+	parts.Cut.Transparency = cropSequence({ { at - BAR.Edge * m / BAR.RingBox, 1 }, { at, 0 } })
+end
+
+-- The ammo bar for this frame, in place of the ink arc: the ticks (Frames) on the quarter ring and the solid ring (the
+-- AmmoRing picture, cut). Everything turns with the rig (d.Tilt), shakes on a refused trigger (the arc's I5) and pops
+-- about the ring's centre when a reload lands (M9); transparencies only while no fade owns the screen.
+local function drawBar(self: RigData, d: Draw, now: number)
+	local bar = self._bar
+	bar.On = true
+	local parts = buildBar(self)
+	local crosshair = self._crosshair
+	local reduced = self._s.Reduced
+	local still = d.Still
+	local frameId = d.Frame
+	local tilt = d.Tilt
+	bar.Drawn = "None"
+	bar.Ticks = 0
+	bar.Fill = 0
+	bar.Flash = 0
+	bar.Low = false
+	bar.TickAlpha = 0
+	-- D24: on while a gun is held (ArcAlways); ArcAlways = false: the arc's fade (GameplayScreen's SetGaugeAlpha)
+	local alpha = if bar.Weapon == nil then 0 elseif crosshair:GetAttribute("ArcAlways") == false then smooth(self._gaugeShow) else 1
+	alpha *= d.Alpha
+	bar.Alpha = alpha
+	-- M9: the landed pop (quad out); none with reduced motion
+	local P = BAR.Pop
+	local popAge = (now - bar.DoneAt) / P.Time
+	local pop = if not reduced and popAge >= 0 and popAge < 1 then 1 + (P.Scale - 1) * (1 - popAge) ^ 2 else 1
+	bar.Pop = pop
+	if alpha <= 0.002 then
+		return
+	end
+	-- I5: a refused trigger shakes the bar along x and flashes its spent ticks red
+	local R = ARC.Refused
+	local since = now - self._refusedAt
+	local shake = if not reduced and since >= 0 and since < R.Shake
+		then R.Amplitude * (1 - since / R.Shake) * math.sin(2 * math.pi * R.Rate * since)
+		else 0
+	local refused = not still and since >= 0 and since < R.Flash * 2 * R.Flashes and (since // R.Flash) % 2 == 0
+	local look = if crosshair:GetAttribute("AmmoBarLook") == "Video" then BAR.Looks.Video else BAR.Looks.Plan
+	local centre: Vector2 = BAR.Centre
+	local function place(x: number, y: number): (number, number)
+		return rotate(centre.X + (x - centre.X) * pop + shake, centre.Y + (y - centre.Y) * pop, tilt)
+	end
+	local half = BAR.RingBox / 2
+	local rx, ry = place(centre.X + half, centre.Y + half)
+	local box = BAR.RingBox * pop
+	local function ring(part: Part, color: Color3, opacity: number)
+		putScaled(part, frameId, rx, ry, box, box, tilt, 1 - clamp(opacity, 0, 1), color, still)
+	end
+	local lit = BAR.Lit
+	-- the solid ring from the bottom end to `share`, over the look's track (the video's dark one; none in the plan's)
+	local function solid(share: number, color: Color3)
+		local track = look.Track
+		if track.Opacity > 0 then
+			ring(parts.Track, track.Color, track.Opacity * alpha)
+		end
+		bar.Fill = share
+		if share > BAR.MinShare then
+			cutRing(parts, share)
+			ring(parts.Fill, color, lit.Opacity * alpha)
+		end
+	end
+	local mag = bar.Mag
+	if mag <= 0 then
+		-- the slot fires from the tank (the grenade): the solid ring is the ink tank (the live gauge: its eased share and
+		-- its low pulse), white
+		bar.Low = self._gaugeLow
+		solid(self._gaugeFraction, if self._gaugeLow then lowPulse(lit.Color, now) else lit.Color)
+		bar.Drawn = "Ink"
+		return
+	end
+	local tickAlpha = 1
+	if bar.Reloading then
+		-- M8: the ticks hide (quad out) and the solid ring rises from the bottom end over the reload (linear)
+		local u = clamp((now - bar.ReloadFrom) / BAR.Hide, 0, 1)
+		tickAlpha = (1 - u) ^ 2
+		local span = bar.ReloadTo - bar.ReloadFrom
+		solid(if span > 1e-3 then clamp((now - bar.ReloadFrom) / span, 0, 1) else 1, lit.Color)
+		bar.Drawn = "Reload"
+	else
+		bar.Drawn = "Ticks"
+	end
+	bar.TickAlpha = tickAlpha
+	if tickAlpha <= 0.002 then
+		return
+	end
+	-- the ticks, lit from the bottom end: the low pulse (the live rule; never a full magazine); the spent ones in the
+	-- look's dim, flashing pink once when the magazine empties (M7) and red on a refused trigger
+	local count = bar.Lit
+	local low = not bar.Reloading and count < mag and AmmoModel.isLow(count, mag)
+	bar.Low = low
+	local litColor = if low then lowPulse(lit.Color, now) else lit.Color
+	local E = BAR.Empty
+	local flashAge = (now - bar.EmptyAt) / E.Time
+	local flash = if flashAge >= 0 and flashAge < 1 then (1 - flashAge) ^ 2 else 0
+	bar.Flash = flash
+	local spent = look.Spent
+	local spentColor = spent.Color:Lerp(E.Color, flash)
+	local spentOpacity = lerp(spent.Opacity, E.Opacity, flash)
+	if refused then
+		spentColor = R.Color
+		spentOpacity = R.Opacity
+	end
+	local a = alpha * tickAlpha
+	if mag == 1 then
+		-- a one-round magazine (the rocket): its tick is the whole ring
+		local on = count >= 1
+		ring(parts.Round, if on then litColor else spentColor, (if on then lit.Opacity else spentOpacity) * a)
+		bar.Ticks = 1
+		if bar.Drawn == "Ticks" then
+			bar.Drawn = "Round"
+		end
+		return
+	end
+	if mag > #parts.Ticks then
+		-- more rounds than the pool: the solid ring as their share
+		if not bar.Reloading then
+			solid(count / mag, litColor)
+			bar.Drawn = "Share"
+		end
+		return
+	end
+	local step = (BAR.From - BAR.To) / mag
+	local width = math.rad(step * (if mag > BAR.Few then BAR.Share else BAR.ShareFew))
+	local mid = (BAR.Inner + BAR.Outer) / 2
+	local chord = 2 * mid * math.sin(width / 2) * pop
+	local depth = (BAR.Outer - BAR.Inner) * pop
+	for index = 1, mag do
+		local angle = BAR.From - (index - 0.5) * step
+		local rad = math.rad(angle)
+		local x, y = place(centre.X + mid * math.cos(rad), centre.Y + mid * math.sin(rad))
+		local on = index <= count
+		local opacity = if on then lit.Opacity else spentOpacity
+		putScaled(parts.Ticks[index], frameId, x, y, chord, depth, angle - 90 + tilt, 1 - opacity * a, if on then litColor else spentColor, still)
+	end
+	bar.Ticks = mag
+end
+
 -- Writes the instances for this frame. `still`: a UiScreens fade owns the transparencies (they aren't written).
 function CrosshairRig.Render(self: Rig, now: number, still: boolean)
 	if self._destroyed then
@@ -2234,8 +2683,13 @@ function CrosshairRig.Render(self: Rig, now: number, still: boolean)
 		OW = if soft then LOOK.OutlineWidth else LOOK.Navy.OutlineWidth,
 	}
 	drawNew(self, d, now) -- (2026-10-27, polish) every class draws NewCrossHair (D38; 2026-10-28: the only crosshair)
-	drawArc(self, d, now) -- (2026-10-19, Trythis HUD) the ink gauge; (2026-10-28) the only one, whatever the box's GaugeStyle
-	drawBubbles(self, d, now, switchOn(self._crosshair, "Bubbles")) -- (2026-10-16, D24)
+	if barOn(self._crosshair) then
+		drawBar(self, d, now) -- (2026-11-18, FinalV5) the ammo bar in place of the ink arc and its bubbles
+	else
+		self._bar.On = false
+		drawArc(self, d, now) -- (2026-10-19, Trythis HUD) the ink gauge; (2026-10-28) the only one, whatever the box's GaugeStyle
+		drawBubbles(self, d, now, switchOn(self._crosshair, "Bubbles")) -- (2026-10-16, D24)
+	end
 	-- hide what this frame didn't draw
 	for _, part in self._all do
 		if part.Used ~= frameId and part.Frame.Visible then
@@ -2251,7 +2705,9 @@ end
 -- A new round: the state starts over (the style follows the next Step).
 function CrosshairRig.Reset(self: Rig)
 	local style = self._s.Style
+	local override = self._s.OverrideSpecial -- (2026-11-18) OVERRIDE SPECIAL is the player's setting, not the round's
 	self._s = Sim.new(style)
+	self._s.OverrideSpecial = override
 	self._gaugeShow = 0
 	self._gaugeFraction = 1
 	self._gaugeLow = false
@@ -2274,6 +2730,8 @@ function CrosshairRig.Reset(self: Rig)
 	self._refusedAt = NEVER
 	self._arcPop = 1
 	self._arcShake = 0
+	-- (2026-11-18, FinalV5) the ammo bar starts over: the next Step builds it for the gun in hand
+	self._bar = newBar()
 	-- (2026-10-27, polish) NewCrossHair lands again (H1); no hit, burst or ease carries over
 	local new = self._new
 	if new ~= nil then
@@ -2346,6 +2804,26 @@ function CrosshairRig.Inspect(self: Rig): { [string]: any }
 			ArcOffset = NEW.ArcOffset,
 		}
 	end
+	-- (2026-11-18, FinalV5) the ammo bar at the last Step / Render (On false: the box draws the ink arc)
+	local bar = self._bar
+	local ammoBar = {
+		On = bar.On,
+		Look = if self._crosshair:GetAttribute("AmmoBarLook") == "Video" then "Video" else "Plan",
+		Weapon = bar.Weapon,
+		Mag = bar.Mag,
+		Lit = bar.Lit,
+		Record = bar.Record,
+		Pending = #bar.Pending,
+		Reloading = bar.Reloading,
+		Drawn = bar.Drawn,
+		Ticks = bar.Ticks,
+		Fill = bar.Fill,
+		TickAlpha = bar.TickAlpha,
+		Alpha = bar.Alpha,
+		Pop = bar.Pop,
+		Flash = bar.Flash,
+		Low = bar.Low,
+	}
 	return {
 		Style = s.Style,
 		WeaponId = s.WeaponId,
@@ -2380,6 +2858,7 @@ function CrosshairRig.Inspect(self: Rig): { [string]: any }
 			Offset = ARC_SHIFT, -- (2026-10-27, polish) New.ArcOffset (2026-10-28: always)
 		},
 		New = newView, -- (2026-10-27, polish)
+		AmmoBar = ammoBar, -- (2026-11-18, FinalV5)
 		Look = table.clone(self._look), -- (2026-10-15, InkShot Settings)
 		Root = self._root,
 		-- (2026-10-16, GameplayHUDNew) the colour drawn (hit tint included), the tint, the edge, the bubbles

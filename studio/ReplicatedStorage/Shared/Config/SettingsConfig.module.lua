@@ -31,6 +31,15 @@
 	(2026-11-12, Missions Panel build, additive; reference/lobby_hud_polished/build/missions, PLAN §14 D42) MissionsPanel
 	(Hidden): the lobby's Missions Panel is "Open" (the default) or "Tucked" away behind its arrow (LobbyScreen.HudMissions
 	saves it when the player presses the arrow; phones always start tucked away and never save).
+	(2026-11-18, NewInkShot Settings, systems helper, additive; reference/settings_newinkshot/build/systems/CHANGES.md) the
+	5-tab Settings screen's eight new rows (its PLAN §4a), every default = today's game: ControllerDeadzone (the look stick's
+	inner dead zone, InputProcessor; 0.11 = InputConfig's LookDeadZone; the rows step 0.01), ScrollWheelEquip (the mouse
+	wheel cycles the weapon slots), ToggleMatchInfo (a Match Info key press opens / closes the score-board instead of
+	holding it, MatchHud), ReducedVignettes (the screen-edge vignettes at SettingsController.Readers'
+	REDUCED_VIGNETTE_SCALE), ShowDeathEffects (the goo burst when someone is splatted, FXController), ShowNametags (names
+	and titles over other players' heads: EnemyBars, TitleController, LobbyWalk), DamageMarkerType (Stacked = today's
+	damage numbers / Static = one running total per enemy / Off; CombatTextScreen) and OverrideSpecial (every gun draws
+	the default crosshair class, CrosshairRig).
 ]]
 
 local Immutable = require(script.Parent.Parent.Core.Immutable)
@@ -102,5 +111,14 @@ return Immutable.deepFreeze({
 		-- (2026-11-12, Missions Panel D42) the lobby's Missions Panel: open, or tucked away behind its arrow (persisted
 		-- state, not a menu option)
 		MissionsPanel = { Kind = "enum", Default = "Open", Values = { "Open", "Tucked" }, Hidden = true },
+		-- (2026-11-18, NewInkShot Settings) the 5-tab screen's new rows; every default = today's game
+		ControllerDeadzone = { Kind = "number", Default = 0.11, Min = 0, Max = 0.5 }, -- the look stick's dead zone
+		ScrollWheelEquip = { Kind = "boolean", Default = true }, -- the mouse wheel cycles the weapon slots
+		ToggleMatchInfo = { Kind = "boolean", Default = false }, -- a Match Info key press toggles the score-board
+		ReducedVignettes = { Kind = "boolean", Default = false }, -- the screen-edge vignettes weaker
+		ShowDeathEffects = { Kind = "boolean", Default = true }, -- the goo burst when someone is splatted
+		ShowNametags = { Kind = "boolean", Default = true }, -- names and titles over other players' heads
+		DamageMarkerType = { Kind = "enum", Default = "Stacked", Values = { "Stacked", "Static", "Off" } },
+		OverrideSpecial = { Kind = "boolean", Default = false }, -- every gun draws the default crosshair class
 	} :: { [string]: FieldSpec },
 })

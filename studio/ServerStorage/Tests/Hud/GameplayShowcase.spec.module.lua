@@ -42,7 +42,13 @@ end
 local function template(): ScreenGui?
 	local ui = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
 	local live = if ui ~= nil then ui:FindFirstChild("GameplayHUDScreen") else nil
-	return if live ~= nil and live:IsA("ScreenGui") and live:GetAttribute("Version") == "FinalV4" then live else nil
+	if live ~= nil and live:IsA("ScreenGui") and live:GetAttribute("Version") == "FinalV4" then
+		return live
+	end
+	-- (2026-11-18) FinalV5 is live; FinalV4 is parked as its rollback (reference/gameplay_ui_build/CHANGES.md)
+	local drafts = if ui ~= nil then ui:FindFirstChild("Drafts") else nil
+	local parked = if drafts ~= nil then drafts:FindFirstChild("GameplayHUDScreen_FinalV4") else nil
+	return if parked ~= nil and parked:IsA("ScreenGui") and parked:GetAttribute("Version") == "FinalV4" then parked else nil
 end
 local function keyText(action: string, device: string): string
 	local ok, text = pcall(KeyHints.text, action, device)

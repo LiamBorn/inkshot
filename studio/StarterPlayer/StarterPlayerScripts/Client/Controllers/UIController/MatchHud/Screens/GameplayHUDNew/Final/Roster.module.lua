@@ -53,6 +53,11 @@
 	import's pictures (Roster.Art) or stand-ins until those exist. The module lays out each card's Rank and Kills itself
 	(they move between the 1st card's look and the others'); the rest of a template's card keeps its authored layout.
 	Pure (specs): Roster.slotX, toScreen, rankText, spring, filter
+	(2026-11-18, the FinalV5 build piece E: reference/gameplay_ui_build/round/CHANGES.md) On a template with Screen.RoundEnd
+	(FinalV5) this binder hosts GameplayHUDNew.RoundEnd (the Duel's ROUND WON / LOST / DRAW and MATCH POINT): it hands it
+	every event first, steps it before the row and fades the whole row by its TopFade (D17: out in 0.15 s while the words
+	show, back after). Runtime-built labels take the template's font (its CardTemplate's labels: FinalV5 Luckiest Guy, D29).
+	Inspect().RoundEnd / TopFade.
 ]]
 
 local Roster = {}
@@ -66,8 +71,25 @@ local GOLD = Color3.fromRGB(255, 222, 54) -- #FFDE36, yours (D7; Goo.Gold)
 local OUTLINE = Color3.fromRGB(10, 10, 18) -- #0A0A12, the labels' edge
 local SHADOW = Color3.fromRGB(10, 7, 18) -- #0A0712, their drop shadow and the ✕'s edge
 local AVATAR_DEAD = Color3.fromRGB(110, 110, 120) -- a splatted headshot (as the live cards)
-local FONT = Font.fromEnum(Enum.Font.FredokaOne)
+local FONT_DEFAULT = Font.fromEnum(Enum.Font.FredokaOne)
+-- the font of the labels built here: (2026-11-18, FinalV5 D29) the template's own (Roster.new: its CardTemplate's labels)
+local FONT = FONT_DEFAULT
 local EVENT_GRACE = 1.5 -- s an elimination event waits for the record's Alive / Kills to follow it
+
+-- (2026-11-18, FinalV5 piece E) the Duel round end (GameplayHUDNew.RoundEnd), when it is there
+local RoundEndModule: any = (function(): any
+	local final = script.Parent
+	local folder = if final ~= nil then final.Parent else nil
+	local module = if folder ~= nil then folder:FindFirstChild("RoundEnd") else nil
+	if module ~= nil and module:IsA("ModuleScript") then
+		local ok, result = pcall(require, module)
+		if ok and type(result) == "table" then
+			return result
+		end
+		warn("[GameplayHUDNew.Final.Roster] RoundEnd could not be loaded: " .. tostring(result))
+	end
+	return nil
+end)()
 
 -- the frame's Leaderboard (1189:353) as the preview draws it, in frame px before the §2b scale
 Roster.Slots = 10
@@ -811,6 +833,11 @@ type Fields = {
 	_glowAlpha: number,
 	_highlight: boolean, -- (2026-10-29) Top10.YouHighlight: your glow and yellow rank
 	_onLast: boolean, -- Top10.YouOnLast: below 10th, the 10th card is you
+	-- (2026-11-18, FinalV5 piece E) the Duel round end hosted here, and the row's share while its words show (D17)
+	_roundEnd: any?,
+	_roundEndErrors: number,
+	_topFade: number,
+	_trophyBase: number?, -- the trophy picture's transparency at rest (nil until a Step with no screen fade)
 }
 
 export type Roster = typeof(setmetatable({} :: Fields, Roster))
@@ -965,6 +992,17 @@ function Roster.new(ctx: any): Roster?
 	end
 	local cardTemplate = template :: GuiObject
 	cardTemplate.Visible = false
+	-- (2026-11-18, FinalV5 D29) the labels built here take the template card's own font (FredokaOne without one)
+	FONT = FONT_DEFAULT
+	for _, node in cardTemplate:GetDescendants() do
+		if node:IsA("TextLabel") then
+			local face = (node :: TextLabel).FontFace
+			if face.Family ~= FONT_DEFAULT.Family then
+				FONT = face
+			end
+			break
+		end
+	end
 	-- what the template's card lacks is built at the drawn proportions (all of it on a card built here)
 	local templateBuilt = completeCard(cardTemplate, false)
 	-- the screen's show / hide fades (UiScreens.Transitions), so the cards can leave a running one their transparencies
@@ -1075,13 +1113,52 @@ function Roster.new(ctx: any): Roster?
 		_glowAlpha = 0,
 		_highlight = false,
 		_onLast = false,
+		_roundEnd = nil,
+		_roundEndErrors = 0,
+		_topFade = 1,
+		_trophyBase = if not fadingNow and trophy:IsA("ImageLabel") then (trophy :: ImageLabel).ImageTransparency else nil,
 	} :: Fields, Roster)
 	;(trophy :: GuiObject).Visible = false
 	;(glow :: GuiObject).Visible = false
 	-- the trophy over every card (the cards take ZIndex 3-12 by place), your glow under them all
 	;(trophy :: GuiObject).ZIndex = 20
 	;(glow :: GuiObject).ZIndex = 1
+	-- (2026-11-18, FinalV5 piece E) the Duel round end, on a template with Screen.RoundEnd (nil on any other)
+	if RoundEndModule ~= nil then
+		local ok, built = pcall(RoundEndModule.new, { Root = root, Gui = gui, Store = store })
+		if ok then
+			self._roundEnd = built
+		else
+			warn("[GameplayHUDNew.Final.Roster] RoundEnd.new: " .. tostring(built))
+		end
+	end
 	return self
+end
+
+-- (2026-11-18, FinalV5 piece E) A call into the hosted RoundEnd (nil without one); one that keeps failing is dropped
+-- after 5 errors (the row goes on without it).
+local function roundEndCall(self: Roster, method: string, ...: any): any
+	local roundEnd = self._roundEnd
+	if roundEnd == nil then
+		return nil
+	end
+	local fn = (roundEnd :: any)[method]
+	if type(fn) ~= "function" then
+		return nil
+	end
+	local ok, result = pcall(fn, roundEnd, ...)
+	if ok then
+		return result
+	end
+	self._roundEndErrors += 1
+	warn(string.format("[GameplayHUDNew.Final.Roster] RoundEnd:%s failed (%d): %s", method, self._roundEndErrors, tostring(result)))
+	if self._roundEndErrors >= 5 then
+		self._roundEnd = nil
+		pcall(function()
+			(roundEnd :: any):Destroy()
+		end)
+	end
+	return nil
 end
 
 ------------------------------------------------------------------------------------------------
@@ -1326,6 +1403,7 @@ local function stepCard(self: Roster, card: Card, now: number, dt: number, it: n
 		s *= ds
 		alpha *= da
 	end
+	alpha *= self._topFade -- (2026-11-18, FinalV5 D17) out while the round-end words show
 	-- (R2) the killer's punch
 	s *= goo.bump(now - card.KillAt, 0.3, 1.12)
 	-- (D7) yours breathes (not with reduced motion)
@@ -1524,7 +1602,16 @@ local function stepTrophy(self: Roster, now: number, it: number)
 	setSize(trophy, Roster.TrophySize.X * Roster.Scale / r.W, Roster.TrophySize.Y * Roster.Scale / r.H)
 	setRot(trophy, rot)
 	setScale(self._trophyPose, s)
-	setVisible(trophy, it - 0.3 > 0 and s > 0.002 and not self._hidden)
+	-- (2026-11-18, FinalV5 D17) it fades with the row while the round-end words show (a screen fade owns it meanwhile)
+	local fade = self._topFade
+	local base = self._trophyBase
+	if self._roundEnd ~= nil and base ~= nil and not self._fading and trophy:IsA("ImageLabel") then
+		local value = 1 - (1 - base) * fade
+		if math.abs((trophy :: ImageLabel).ImageTransparency - value) > 1e-3 then
+			(trophy :: ImageLabel).ImageTransparency = value
+		end
+	end
+	setVisible(trophy, it - 0.3 > 0 and s > 0.002 and not self._hidden and fade > 0.001)
 end
 
 -- (D7, the user 10-23) your card's mark: the gold glow under it, pulsing alpha 0.25 <-> 0.6 in step with its breathe;
@@ -1599,6 +1686,19 @@ function Roster.Step(self: Roster, frame: any, info: any, _entry: any)
 		for _, card in self._cards do
 			card.Fade = fader(card.Frame, authored)
 		end
+	end
+	-- (2026-11-18, FinalV5 piece E) the round end first (its words fade the row: D17)
+	if self._roundEnd ~= nil then
+		local trophy = self._trophy
+		if self._trophyBase == nil and not fading and trophy:IsA("ImageLabel") then
+			self._trophyBase = (trophy :: ImageLabel).ImageTransparency -- bound mid-fade: its look at rest
+		end
+		roundEndCall(self, "Step", now, info)
+		local share = roundEndCall(self, "TopFade", now)
+		self._topFade = if type(share) == "number" and share == share then math.clamp(share, 0, 1) else 1
+		setVisible(self._fxLayer, self._topFade > 0.001)
+	else
+		self._topFade = 1
 	end
 	-- under the open big map the top bar steps aside (live rule)
 	local hidden = info ~= nil and info.MapOpen == true
@@ -1676,8 +1776,12 @@ function Roster.Step(self: Roster, frame: any, info: any, _entry: any)
 	self._fx:Step(now)
 end
 
--- CombatantEliminated: the killer's card punches and sprays at once; the victim's greys (the record follows)
+-- CombatantEliminated: the killer's card punches and sprays at once; the victim's greys (the record follows).
+-- (2026-11-18, FinalV5 piece E) every event goes to the hosted RoundEnd first (the Duel's RoundOver / RoundStart banners).
 function Roster.OnEvent(self: Roster, name: string, payload: any, now: number?)
+	if self._roundEnd ~= nil then
+		roundEndCall(self, "OnEvent", name, payload, now or self._now)
+	end
 	if name ~= "CombatantEliminated" or type(payload) ~= "table" then
 		return
 	end
@@ -1723,6 +1827,11 @@ function Roster.Reset(self: Roster)
 	self._n = 0
 	self._trophy.Visible = false
 	self._glow.Visible = false
+	-- (2026-11-18, FinalV5 piece E) no round-end words left over, the row back
+	if self._roundEnd ~= nil then
+		roundEndCall(self, "Reset")
+	end
+	self._topFade = 1
 end
 
 function Roster.Inspect(self: Roster): { [string]: any }
@@ -1792,10 +1901,18 @@ function Roster.Inspect(self: Roster): { [string]: any }
 		Built = table.clone(self._built),
 		Art = if Roster.Art.CardSplat ~= "" then "Import" else "StandIn",
 		Rect = { X = r.X, Y = r.Y, W = r.W, H = r.H },
+		-- (2026-11-18, FinalV5 piece E) the hosted round end (nil without Screen.RoundEnd) and the row's share (D17)
+		RoundEnd = if self._roundEnd ~= nil then roundEndCall(self, "Inspect") else nil,
+		TopFade = math.floor(self._topFade * 1000 + 0.5) / 1000,
 	}
 end
 
 function Roster.Destroy(self: Roster)
+	-- (2026-11-18, FinalV5 piece E) the round end's words and flash hidden, the band's attributes cleared
+	if self._roundEnd ~= nil then
+		roundEndCall(self, "Destroy")
+		self._roundEnd = nil
+	end
 	for _, card in self._cards do
 		card.Frame:Destroy()
 	end

@@ -171,6 +171,8 @@ end)()
 local ADVANCE_SOURCE = {
 	Montserrat = "48 50 76 120 107 148 124 40 61 61 75 100 47 64 47 68 113 67 99 99 115 100 107 104 110 107 47 47 100 100 100 98 171 130 127 122 136 111 106 127 133 56 92 124 101 157 133 140 120 140 122 107 105 130 124 193 118 114 112 64 68 64 101 87 99 104 115 99 115 106 67 116 115 52 53 113 52 172 115 110 115 115 73 90 74 114 102 158 102 102 92 68 52 68 100",
 	Fredoka = "42 44 71 124 79 139 124 35 64 64 84 88 40 72 39 87 101 68 101 101 98 88 93 93 97 93 40 39 104 79 104 85 151 127 107 113 117 106 106 119 116 43 91 106 98 145 120 129 105 138 105 97 121 121 130 166 123 114 107 58 88 58 87 137 80 99 98 86 99 95 75 97 101 42 42 89 54 141 101 100 97 97 76 81 75 101 106 132 94 100 97 63 36 63 108",
+	-- (2026-11-18, build/newlobby) Luckiest Guy, measured in Studio with TextService:GetTextSize (TextSize 100, x2)
+	Luckiest = "40 56 96 122 88 146 128 48 78 78 110 92 46 78 46 102 128 78 102 106 108 108 116 102 116 112 50 50 92 80 92 112 134 126 120 104 118 96 98 126 126 60 102 124 92 160 142 128 120 140 122 108 110 126 124 182 118 122 98 74 102 74 98 62 58 126 120 104 118 116 98 126 126 60 102 122 92 180 132 128 120 140 122 108 110 124 124 184 120 122 100 82 58 82 116",
 }
 local ADVANCE: { [string]: { [number]: number } } = {}
 for font, list in ADVANCE_SOURCE do
@@ -183,6 +185,14 @@ for font, list in ADVANCE_SOURCE do
 	ADVANCE[font] = widths
 end
 local AVERAGE_ADVANCE = 55
+-- (2026-11-18, build/newlobby) the width table for a label's own face: a Luckiest Guy label (the new lobby, gui TextFont
+-- "Luckiest") measures with the Luckiest table; any other keeps the table it was given
+local function fontKey(label: Instance?, fallback: string): string
+	if label ~= nil and (label:IsA("TextLabel") or label:IsA("TextButton")) and string.find((label :: any).FontFace.Family, "LuckiestGuy", 1, true) ~= nil then
+		return "Luckiest"
+	end
+	return fallback
+end
 
 type Rect = { X: number, Y: number, W: number, H: number } -- centre and size, design px
 type Val = { From: number, To: number, At: number, Dur: number, Ease: (number) -> number, Prev: Val? }
@@ -1772,7 +1782,7 @@ function HudCorner.new(screen: GuiObject, ctx: any?): any
 		local labelH: number = tipInfo.LabelH
 		local pop = if soonOn and not quick then Motion.pop(su, 0.3, 0.8, 1.12) else 1
 		local px = math.max(lay.Unit * lay.K.TopBar * s, 1e-6)
-		local textW = widthOf(tipInfo, tipInfo.Label, text, math.max(1, math.floor(labelH * px * pop)), px * pop, "Fredoka")
+		local textW = widthOf(tipInfo, tipInfo.Label, text, math.max(1, math.floor(labelH * px * pop)), px * pop, fontKey(tipInfo.Label, "Fredoka"))
 		local pillW = math.max(TIP_MIN_W, textW + 2 * TIP_PAD)
 		local x = valueOf(tip.X, t)
 		local topY = TIP_TOP - TIP_DROP * (1 - ta)
@@ -1854,7 +1864,7 @@ function HudCorner.new(screen: GuiObject, ctx: any?): any
 			setText(item.Inst, text)
 			setColor(item.Inst, tint[name])
 			show(item.Inst, true)
-			local w = widthOf(item, item.Inst, text, math.max(1, math.floor(item.H * px)), px)
+			local w = widthOf(item, item.Inst, text, math.max(1, math.floor(item.H * px)), px, fontKey(item.Inst, "Montserrat"))
 			local boxW = w * 1.2 + 4
 			local r: Rect = { X = x - boxW / 2, Y = cy + item.DY, W = boxW, H = item.H }
 			place(item.Inst, status.Rect, r)

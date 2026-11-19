@@ -39,6 +39,15 @@ local ATTR = Keys.CombatantAttributes
 local function template(name: string): ScreenGui?
 	local folder = ScreenCloner.FindTemplates(ReplicatedStorage, StarterGui)
 	local found = if folder ~= nil then folder:FindFirstChild(name) else nil
+	-- (2026-11-19, NewInkShot Settings build) the SettingsFinal case binds the FinalSettings template: parked as
+	-- Drafts.SettingsScreen_Final once the live SettingsScreen is another design (Tabs)
+	if name == "SettingsScreen" and found ~= nil and found:GetAttribute("Design") ~= "Final" and folder ~= nil then
+		local drafts = folder:FindFirstChild("Drafts")
+		local parked = if drafts ~= nil then drafts:FindFirstChild("SettingsScreen_Final") else nil
+		if parked ~= nil then
+			found = parked
+		end
+	end
 	return if found ~= nil and found:IsA("ScreenGui") then found else nil
 end
 

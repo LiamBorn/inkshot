@@ -22,6 +22,11 @@
 	(2026-11-10, user request; reference/camera_view_setting) the MatchView row "Camera view" (1ST PERSON / 3RD PERSON)
 	after Field of view: listed while CameraConfig.FirstPerson.ForceInMatch and MatchViewChoice (Unlisted otherwise); the
 	CameraView row stays unlisted while forced.
+	(2026-11-18, NewInkShot Settings, systems helper; reference/settings_newinkshot/build/systems) rows for the eight new
+	fields (Optional: listed once SettingsConfig has them): ACCESSIBILITY Toggle match info / Scroll wheel equip (mouse) /
+	Controller deadzone (pad; Format Decimal: 0.00-0.50 in 0.01 steps, "0.11") / Reduced vignettes, GRAPHICS Show death
+	effects / Show nametags / Damage marker type (STACKED / STATIC / OFF) / Override special crosshairs. The Controls and
+	Camera groups keep their lists (Tests/Menus/SettingsVisibility pins them).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,7 +37,7 @@ local CameraConfig = require(ReplicatedStorage.Shared.Config.CameraConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.Config.SettingsConfig)
 
 export type RowKind = "Slider" | "Toggle" | "Choice"
-export type Format = "Multiplier" | "Percent" | "Degrees" | "Number" -- (2026-10-15) Number: whole steps (crosshair)
+export type Format = "Multiplier" | "Percent" | "Degrees" | "Number" | "Decimal" -- (2026-10-15) Number: whole steps (crosshair); (2026-11-18) Decimal: 0.01 steps, two places
 
 export type Row = {
 	Key: string,
@@ -79,6 +84,7 @@ local STEP: { [Format]: number } = {
 	Percent = 0.05,
 	Degrees = 1,
 	Number = 1,
+	Decimal = 0.01, -- (2026-11-18, NewInkShot Settings) Controller deadzone: 0.00-0.50
 }
 
 local GROUP_SPECS: { GroupSpec } = {
@@ -194,6 +200,16 @@ local GROUP_SPECS: { GroupSpec } = {
 				ValueLabels = { Low = "LOW", Medium = "MEDIUM", High = "HIGH" },
 			},
 			{ Key = "UiScale", Label = "UI scale", Hint = "Make menus and the HUD bigger or smaller", Format = "Percent" },
+			-- (2026-11-18, NewInkShot Settings) the 5-tab screen's VISUALS rows
+			{ Key = "ShowDeathEffects", Label = "Show death effects", Hint = "The ink burst when a player is splatted", Optional = true },
+			{ Key = "ShowNametags", Label = "Show nametags", Hint = "Names and titles over other players' heads", Optional = true },
+			{
+				Key = "DamageMarkerType",
+				Label = "Damage marker type",
+				Hint = "Your damage numbers: as they are, one running total per enemy, or none",
+				ValueLabels = { Stacked = "STACKED", Static = "STATIC", Off = "OFF" },
+				Optional = true,
+			},
 			-- (2026-10-15, InkShot Settings) the crosshair (shown on the CROSSHAIR tab of the InkShot panel)
 			{ Key = "CrosshairDot", Label = "Crosshair dot", Hint = "Size of the centre dot", Format = "Number" },
 			{ Key = "CrosshairWidth", Label = "Crosshair thickness", Hint = "Thickness of the crosshair lines", Format = "Number" },
@@ -203,6 +219,8 @@ local GROUP_SPECS: { GroupSpec } = {
 			{ Key = "CrosshairB", Label = "Crosshair blue", Hint = "Blue in the crosshair colour", Format = "Number" },
 			{ Key = "CrosshairOutline", Label = "Crosshair outline", Hint = "Dark outline around the crosshair" },
 			{ Key = "CrosshairOutlineT", Label = "Outline transparency", Hint = "How see-through the outline is", Format = "Percent" },
+			-- (2026-11-18, NewInkShot Settings) CROSSHAIR > OVERRIDE SPECIAL
+			{ Key = "OverrideSpecial", Label = "Override special crosshairs", Hint = "Every gun uses the default crosshair", Optional = true },
 		},
 	},
 	{
@@ -211,7 +229,26 @@ local GROUP_SPECS: { GroupSpec } = {
 		Icon = "Eye",
 		Rows = {
 			{ Key = "ToggleSquid", Label = "Toggle squid form", Hint = "Tap to swap forms instead of holding" },
+			-- (2026-11-18, NewInkShot Settings) the 5-tab screen's GENERAL rows (Controls / Camera keep their pinned lists)
+			{
+				Key = "ToggleMatchInfo",
+				Label = "Toggle match info",
+				Hint = "Press the Match Info key to open or close the score-board",
+				Devices = { "KeyboardMouse" },
+				Optional = true,
+			},
+			{ Key = "ScrollWheelEquip", Label = "Scroll wheel equip", Hint = "The mouse wheel switches weapons", Devices = { "KeyboardMouse" }, Optional = true },
+			{
+				Key = "ControllerDeadzone",
+				Label = "Controller deadzone",
+				Hint = "How far the right stick moves before the camera turns",
+				Format = "Decimal",
+				Devices = { "Gamepad" },
+				Optional = true,
+			},
 			{ Key = "CameraShake", Label = "Camera shake", Hint = "Shake from blasts, landings and big hits", Format = "Percent" },
+			-- (2026-11-18, NewInkShot Settings) VISUALS > REDUCED VIGNETTES
+			{ Key = "ReducedVignettes", Label = "Reduced vignettes", Hint = "Softer darkening and colour at the screen's edges", Optional = true },
 			{
 				Key = "ColorblindInks",
 				Label = "Colour-blind inks",
@@ -385,6 +422,8 @@ function SettingsLayout.format(row: Row, value: any): string
 		return string.format("%d°", math.floor(number + 0.5))
 	elseif format == "Number" then
 		return string.format("%d", math.floor(number + 0.5))
+	elseif format == "Decimal" then
+		return string.format("%.2f", number) -- (2026-11-18) Controller deadzone: "0.11"
 	end
 	return string.format("%.2fx", number)
 end

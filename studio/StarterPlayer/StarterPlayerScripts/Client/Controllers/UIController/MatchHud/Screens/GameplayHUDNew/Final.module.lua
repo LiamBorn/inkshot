@@ -20,6 +20,8 @@
 	orange coin line on a Screen.CoinFeed with Style = "XP"; Coins' flying coins then leave its lines, wired in new()).
 	Each is optional: a missing or failing child leaves the others running.
 	Phones (D29): the children read frame.Device == "Touch".
+	(2026-11-18, FinalV5 D2; reference/gameplay_ui_build/hud/CHANGES.md) Timer attribute ClockRoll = false: on each tick the
+	clock's text changes at once (no C2 roll); the colours, the last-10-s kick and overtime stay.
 ]]
 
 local Goo = require(script.Goo)
@@ -335,6 +337,7 @@ function Final.new(ctx: Context): any
 	local s: any = self
 	-- clock homes
 	s._timerHome = home(s._timer)
+	s._clockRoll = s._timer == nil or (s._timer :: GuiObject):GetAttribute("ClockRoll") ~= false -- (2026-11-18, FinalV5 D2)
 	s._timeHome = home(s._time)
 	s._modeHome = home(s._mode)
 	s._modeIconHome = home(s._modeIcon)
@@ -609,7 +612,8 @@ local function stepClock(self: any, frame: any, now: number, it: number)
 	-- C4: the live x1.22 kick at 60 / 30 / 10…1 (the clock's text)
 	local kick = Goo.bump(now - self._secAt, 0.28, 1.22)
 	-- C2: only the digits that change roll (out up, in from below, 0.2 s); the whole text when more than the last changed
-	local roll = if self._clockAt == -math.huge then 1 else outCubic(u01(now - self._clockAt, 0.2))
+	-- (2026-11-18, FinalV5 D2) no roll with ClockRoll = false: the new text at once
+	local roll = if self._clockAt == -math.huge or self._clockRoll == false then 1 else outCubic(u01(now - self._clockAt, 0.2))
 	local textNow, prev = self._clockText, self._clockPrev
 	local th = self._timeHome :: Home?
 	if th ~= nil then
@@ -961,6 +965,7 @@ end
 function Final.Inspect(self: any): { [string]: any }
 	local out = table.clone(self._inspect)
 	out.Design = "Final"
+	out.ClockRoll = self._clockRoll ~= false -- (2026-11-18, FinalV5 D2)
 	out.Children = {}
 	for _, c in self._children do
 		local fn = c.Binder.Inspect
