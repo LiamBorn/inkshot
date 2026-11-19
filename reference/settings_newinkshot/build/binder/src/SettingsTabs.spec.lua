@@ -22,6 +22,8 @@ local SettingsBinding = require(Menus.Model.SettingsBinding)
 local SettingsSchema = require(Controllers.SettingsController.SettingsSchema)
 local TabsLayout = require(Menus.Model.TabsLayout)
 local SettingsTabs = require(Menus.Screens.SettingsTabs)
+local CrosshairConfig = require(ReplicatedStorage.Shared.Config.CrosshairConfig)
+local SettingsConfig = require(ReplicatedStorage.Shared.Config.SettingsConfig)
 
 local function template(): (ScreenGui, string)
 	local ui = StarterGui:FindFirstChild("UI")
@@ -93,7 +95,7 @@ end
 
 type World = { App: any, Gui: ScreenGui, Screen: any, Values: { [string]: any }, Canvas: Frame, Backs: { number }, Keys: any, Source: any, Kind: string }
 
-local function build(device: string?, canQuit: boolean?): World
+local function build(device: string?, canQuit: boolean?, crosshair: boolean?): World
 	local values: { [string]: any } = SettingsSchema.defaults() :: any
 	-- the 🆕 fields may not be in the schema yet: keep their defaults here so their rows work in the spec
 	for _, row in TabsLayout.bindingRows() do
@@ -146,6 +148,8 @@ local function build(device: string?, canQuit: boolean?): World
 		end,
 		KeyBindsController = keys,
 		Quits = quits,
+		-- (2026-11-19) the real crosshair preview module on request (in Edit the screen can't find it: no LocalPlayer)
+		CrosshairPreview = if crosshair == true then require(Controllers.UIController.MatchHud.Screens.CrosshairPreview) else nil,
 	}
 	local src, kind = template()
 	local gui = ScreenCloner.CloneScreen(src, nil, 57)
@@ -223,6 +227,34 @@ return function(t: TestKit.Context)
 			bridge(world, "At", 8)
 			t.expect(state(world).Preview).toBe(true)
 			t.expect(state(world).Info).toBe("COLOR")
+			destroy(world)
+		end)
+
+		-- (2026-11-19, the user: "Fix the crosshair preview corner marks") the preview draws the real match crosshair (a ring, a
+		-- dot and four spread lines at +-177, +-56 of the rig's 200-px box); at match size the lines stood past the box's sides
+		t.it("fits the crosshair preview inside its box at every LINE LENGTH, and clips it", function()
+			local world = build(nil, nil, true)
+			openAt(world, 3)
+			bridge(world, "Tab", "Crosshair")
+			bridge(world, "At", 8)
+			local screen: any = world.Screen
+			local box: any = screen._previewBox
+			t.expect(box).never.toBeNil()
+			local clip: any = box:FindFirstChild("CrosshairClip")
+			t.expect(clip).never.toBeNil()
+			t.expect(clip.ClipsDescendants).toBe(true)
+			t.expect(clip.Size).toEqual(UDim2.fromScale(1, 1))
+			t.expect(screen._crosshair).never.toBeNil()
+			t.expect(screen._crosshair._frame).toBe(clip)
+			t.expect(screen._crosshair._scale).toBe(SettingsTabs.PreviewScale)
+			-- the rig's 200 px = 200 of the box's design px (DesignHeight = the box's height) x PreviewScale; a line picture's
+			-- half box grows with LINE LENGTH (x Max / Default at the longest)
+			local cfg: any = CrosshairConfig.New
+			local length: any = SettingsConfig.Fields.CrosshairLength
+			local half = cfg.LineBox / 2 * length.Max / length.Default
+			local s = SettingsTabs.PreviewScale
+			t.expect((cfg.Spread.X + half) * s).toBeLessThanOrEqual(box.Size.X.Offset / 2)
+			t.expect((cfg.Spread.Y + half) * s).toBeLessThanOrEqual(box.Size.Y.Offset / 2)
 			destroy(world)
 		end)
 

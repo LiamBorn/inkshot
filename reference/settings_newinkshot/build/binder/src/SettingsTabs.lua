@@ -73,6 +73,10 @@ SettingsTabs.PhoneK = 1.3 -- the plan's phone canvas: 1.3 canvas px per pt (the 
 SettingsTabs.PhoneContentW = 1123.4 -- the window's content with the X beside the tabs
 SettingsTabs.PhoneEdge = 6 -- pt kept at the top and the bottom on a phone
 SettingsTabs.HeaderPreviewDy = 206.7 -- CROSSHAIR: the info header sits under the preview box (your board)
+-- (lead, 2026-11-19, the user: "Fix the crosshair preview corner marks") the preview draws the real match crosshair (a ring, a
+-- dot and four spread lines at +-177, +-56 of the rig's 200-px box): at match size the four lines stood past the preview box's
+-- sides. At 68 % every line fits inside the box even at the longest LINE LENGTH (30); it also draws in its own clipping frame.
+SettingsTabs.PreviewScale = 0.68
 
 local function cue(self: any, name: string)
 	local app = self._app
@@ -193,7 +197,9 @@ function SettingsTabs.new(app: any, parent: Frame, gui: ScreenGui, screens: any?
 	local ps = playerScripts()
 	-- KeyBindsController (specs hand the screen a fake as App.KeyBindsController)
 	self._keys = (app :: any).KeyBindsController or Util.tryRequire(Util.findModule(ps, "KeyBindsController"))
-	self._crosshairModule = Util.tryRequire(Util.findModule(ps, "CrosshairPreview"))
+	-- the live crosshair preview's module (2026-11-19: specs and Edit previews, which have no LocalPlayer, hand it over as
+	-- App.CrosshairPreview)
+	self._crosshairModule = (app :: any).CrosshairPreview or Util.tryRequire(Util.findModule(ps, "CrosshairPreview"))
 
 	self:_bindTemplate()
 	self:_wireInput()
@@ -397,7 +403,22 @@ function SettingsTabs._bindTemplate(self: any)
 			Changed = binding.RowChanged,
 		}
 		local pb = Util.boxOf(self._previewBox)
-		local ok, made = pcall(self._crosshairModule.new, self._previewBox, { Style = "Rifle", Settings = src, DesignHeight = pb.h })
+		-- (2026-11-19) its own clipping frame over the whole box: nothing stands outside the box, and the box's stroke and
+		-- corners stay as they are
+		local clip = Instance.new("Frame")
+		clip.Name = "CrosshairClip"
+		clip.Archivable = false
+		clip.BackgroundTransparency = 1
+		clip.BorderSizePixel = 0
+		clip.AnchorPoint = Vector2.new(0.5, 0.5)
+		clip.Position = UDim2.fromScale(0.5, 0.5)
+		clip.Size = UDim2.fromScale(1, 1)
+		clip.ClipsDescendants = true
+		clip.ZIndex = self._previewBox.ZIndex
+		clip:SetAttribute(RUNTIME, true)
+		clip.Parent = self._previewBox
+		self._previewClip = clip
+		local ok, made = pcall(self._crosshairModule.new, clip, { Style = "Rifle", Settings = src, DesignHeight = pb.h, Scale = SettingsTabs.PreviewScale })
 		if ok and made ~= nil then
 			self._crosshair = made
 			local still = self._preview and self._preview:FindFirstChild("Crosshair", true)

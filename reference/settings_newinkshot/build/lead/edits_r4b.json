@@ -1,0 +1,26 @@
+{
+ "SettingsTabs": [
+  {
+   "old_string": "\tself._crosshairModule = Util.tryRequire(Util.findModule(ps, \"CrosshairPreview\"))",
+   "new_string": "\t-- the live crosshair preview's module (2026-11-19: specs and Edit previews, which have no LocalPlayer, hand it over as\n\t-- App.CrosshairPreview)\n\tself._crosshairModule = (app :: any).CrosshairPreview or Util.tryRequire(Util.findModule(ps, \"CrosshairPreview\"))"
+  }
+ ],
+ "SettingsTabs.spec": [
+  {
+   "old_string": "local function build(device: string?, canQuit: boolean?): World",
+   "new_string": "local function build(device: string?, canQuit: boolean?, crosshair: boolean?): World"
+  },
+  {
+   "old_string": "\t\tKeyBindsController = keys,\n\t\tQuits = quits,\n\t}",
+   "new_string": "\t\tKeyBindsController = keys,\n\t\tQuits = quits,\n\t\t-- (2026-11-19) the real crosshair preview module on request (in Edit the screen can't find it: no LocalPlayer)\n\t\tCrosshairPreview = if crosshair == true then require(Controllers.UIController.MatchHud.Screens.CrosshairPreview) else nil,\n\t}"
+  },
+  {
+   "old_string": "\t\tt.it(\"fits the crosshair preview inside its box at every LINE LENGTH, and clips it\", function()\n\t\t\tlocal world = build()",
+   "new_string": "\t\tt.it(\"fits the crosshair preview inside its box at every LINE LENGTH, and clips it\", function()\n\t\t\tlocal world = build(nil, nil, true)"
+  },
+  {
+   "old_string": "\t\t\tif screen._crosshair ~= nil then\n\t\t\t\tt.expect(screen._crosshair._frame).toBe(clip)\n\t\t\t\tt.expect(screen._crosshair._scale).toBe(SettingsTabs.PreviewScale)\n\t\t\tend",
+   "new_string": "\t\t\tt.expect(screen._crosshair).never.toBeNil()\n\t\t\tt.expect(screen._crosshair._frame).toBe(clip)\n\t\t\tt.expect(screen._crosshair._scale).toBe(SettingsTabs.PreviewScale)"
+  }
+ ]
+}

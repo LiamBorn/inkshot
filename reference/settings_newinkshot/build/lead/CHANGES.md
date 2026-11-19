@@ -93,3 +93,44 @@ Bot duel (`MatchmakingController` Join "Duels1v1" + server Skip 12 s; Starter1v1
 GameplayHUDScreen.Screen / .Overlays + CombatTextScreen.Screen in a match) and always shows them again on close; ScreenGui.Enabled stays
 with its owners (UiScreens / the lobby flow / MatchHud). Switch `SettingsTabsMotion.HideMatchHud = false` leaves the match HUD.
 After: `Menus.Screens.SettingsTabs` 33793 / 2927394092 (read back equal, compiles). Specs: Menus/Settings 157 / 0.
+
+## Round 4 — the crosshair preview fits its box (2026-11-19 13:26–13:30 UTC, the user: "Fix the crosshair preview corner marks")
+
+**What the marks were:** the CROSSHAIR info box draws the real match crosshair (`MatchHud.Screens.CrosshairPreview` → CrosshairRig →
+NewCrossHair: a ring, a dot and four spread lines at (±177, ±56) of the rig's 200-px box, `CrosshairConfig.New.Spread`). SettingsTabs drew
+it at match size (`DesignHeight` = the box's height), so the four lines (the ones LINE LENGTH / the colour change) reached ~±189 design px
+around a 322 × 167 box (±161): they stood past its left and right sides (`captures/live_06`). They stay; the whole crosshair draws smaller.
+
+**Fix (SettingsTabs only; CrosshairPreview / CrosshairRig / CrosshairConfig, shared with the match HUD, untouched):**
+- `SettingsTabs.PreviewScale = 0.68` (CrosshairPreview's own `Scale` option): every line picture fits even at the longest LINE LENGTH
+  (30 = ×3.75): (177 + 15.5 × 3.75) × 0.68 = 159.9 ≤ 161; at the default (8) the lines end ~30 design px inside the box's sides.
+- The crosshair draws in its own clipping frame `CrosshairClip` (the box's full size, ClipsDescendants, runtime-marked), so nothing can
+  stand outside the box (e.g. the rig's land, lines ×1.6 for a moment) while the box's own stroke and corners stay as they are.
+- Round 4b: in Edit there is no LocalPlayer, so the screen never found the module (it looks in PlayerScripts) and Edit specs / previews drew
+  no crosshair. The screen now takes it from `App.CrosshairPreview` when given (specs, Edit previews); the game still finds it in
+  PlayerScripts.
+- Spec `SettingsTabs.spec` "fits the crosshair preview inside its box at every LINE LENGTH, and clips it" (`build(nil, nil, true)` hands
+  over the real module): the clip, the preview's frame and scale, and the fit at the longest LINE LENGTH from the live config numbers.
+
+Pushed with one checksum-guarded execute_luau per round (every before checked, both scripts compile, nothing changes unless all match;
+`lead/edits_r4.py` / `edits_r4.json`, `lead/edits_r4b.py` / `edits_r4b.json`):
+
+| Script | Before | After r4 | After r4b |
+|---|---|---|---|
+| `Menus.Screens.SettingsTabs` | 33793 / 2927394092 | 34824 / 3167046375 | **35004 / 3336825781** |
+| `Tests.Menus["SettingsTabs.spec"]` | 14138 / 1887831917 | 15796 / 2951121089 | **16072 / 1253206516** |
+
+Both befores matched after the user's Studio restart (the restart reloaded the round-3 code). Local copies: `lead/after/SettingsTabs_r4b.lua`,
+`lead/after/SettingsTabs.spec_r4b.lua` (= `binder/src/`).
+
+**Checked (Edit preview at 1249 × 640, the real module handed over):** the box is ±95.4 × ±49.5 px; the crosshair's parts span x ±77.6,
+y −40.3..28.9 at the default and x ±94.8, y ±46.0 at LINE LENGTH 30 — inside both times, holder in `CrosshairClip`. Captures
+`captures/edit_04` (default white: faint on the white box, as on your board), `edit_05` (green), `edit_06` (green, LINE LENGTH 30),
+`crosshair_fit_before_after.jpg` (before → after → longest).
+
+**Specs:** Menus/Settings **158 / 0** (157 + the new case), Menus/TabsLayout 9 / 0, Menus/SettingsTabs 13 / 0. A first Menus/Settings run had
+one failure in the parked FinalSettings design (`SettingsFinal: RESET asks SURE? first …`, a real-clock case that waits 0.6 s while Studio
+was short of memory); it passed on the rerun (Menus/SettingsFinal 31 / 0) and in the full run above. Not live-playtested (Edit only).
+
+Studio: its MCP transport hung at 13:09 UTC (found by the TASKS session); the user restarted Studio (new id 63973b75-…). `.playtest_lock`
+held 13:25:45–13:30:40 UTC; the Edit preview closed (no `SettingsTabsPreview`, no `SettingsTabsBlur`, `_G.TabsPreview` cleared).

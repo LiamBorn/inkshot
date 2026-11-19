@@ -45,6 +45,10 @@ were held by others, 2026-11-18 23:50 → 00:02 EST).
 Written into the place 2026-11-19 00:23 EST (12 new ModuleScripts, nothing existing touched; every Source read back with the
 same length + checksum as the table).
 
+Later lead rounds changed some of these (the table above is the binder's own push): `SettingsTabs` and `SettingsTabs.Bridge` in rounds
+2–3, and `SettingsTabs` + `SettingsTabs.spec` in round 4 (2026-11-19, the crosshair preview fits its box): now 35004 / 3336825781 and
+16072 / 1253206516. `src/` holds the current copies; the record is `../lead/CHANGES.md`.
+
 ## Spec results (Edit, filtered, 2026-11-19 00:23–00:26 EST)
 
 - `Filter = "Menus/TabsLayout"`: **9 passed, 0 failed** (3.9 s).

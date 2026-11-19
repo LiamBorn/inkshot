@@ -10,11 +10,13 @@ Blender models and design references.
 - `blender/`: gun models and the Tidewater map (`.blend`, FBX/GLB exports, textures, build scripts).
 - `reference/<feature>/`: one folder per feature: plans, build and rollback scripts,
   Lua snapshots pulled from Studio, CHANGES notes, preview pages and tools.
+- `studio/`: every script in the WIP Roblox place, one file per script (see `studio/README.md` for the date of the copy).
+- `tools/studio-export/`: refreshes `studio/` from live Studio.
 
 ## What is not here
 
-The live game code is in the Roblox place itself (WIP place), not in this repo.
-The Lua files here are local copies and patches.
+The game itself (UI, maps, models) lives in the Roblox place. `studio/` is a copy of its scripts,
+so editing these files does not change the game.
 
 Left out to keep the repo small (see `.gitignore`); these stay on the Mac only:
 
