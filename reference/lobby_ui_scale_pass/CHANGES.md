@@ -103,7 +103,10 @@ sideways phone row and scrolling tablet page, console 0.92 sizes, the 9-10 pt te
   DragTurn are theirs; this pass changed no Loadout script until round 4 (WeaponLoadoutLayout only, not on their list,
   pushed after they released the locks at 01:33Z). Their live sums at 01:18Z: DragTurn 18610 / 759829929 (new),
   ShopShowcase 34963 / 4225358389, WeaponPreview 18550 / 1198139345, LoadoutStage 35247 / 3489391954,
-  WeaponsScreenLoadout 88544 / 3618350827, Tests.Lobby.LoadoutCheckSpin.spec (new).
+  WeaponsScreenLoadout 88544 / 3618350827, Tests.Lobby.LoadoutCheckSpin.spec (new). Their final (01:41Z, the M17 step-aside):
+  WeaponsScreenLoadout 91477 / 1922956354, LoadoutCheckSpin.spec 22252 / 1657038993 (13 tests); the rest unchanged; their
+  specs LoadoutCheckSpin 13/0, WeaponsScreenLoadout 22/0, ShopNew 23/0. Records: reference/loadout_check_spin/. These go
+  into the studio/ export with this pass's scripts when the export can run (see "Not done / owed").
 
 ## Not done / owed
 - GitHub `studio/` export refresh: blocked — 127.0.0.1:8897 (the only port Studio may post to) is held by the Shop
