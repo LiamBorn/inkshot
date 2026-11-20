@@ -9,7 +9,7 @@
 	     keeps None.  T2: on a phone the TASKS list starts under Roblox's band.
 	  S1 / S2 / S4 Settings phone: the window starts under the band and clears the X; the drawn content is centred.
 	  H1 Shop phone: the title's words start under the band.
-	  I1 Inventory: no card name is cut or drawn under 11 px on an iPhone SE.
+	  I1 Inventory: no card name is cut or drawn under 11 px on an iPhone SE.  I2: CONTENTS 27 px words on a phone (22 on PC).
 	  L1 / L3 Lobby template: QuestsPhoneSize 1.75 (QuestsPhoneSizeBefore 1.45), bar + PLAY centred.
 	  W2 Loadout on a TV: the description's box grows 1.06 x 1.15 (16 px lines at 1080p); a device switch restores it.
 ]]
@@ -324,6 +324,13 @@ return function(t: TestKit.Context)
 				end
 			end
 			t.expect(names > 0).toBe(true)
+			-- I2: the CONTENTS pill's words 27 board px on a phone (22 on PC), still fitting the pill
+			local pill = sg:FindFirstChild("Tabs"):FindFirstChild("Board"):FindFirstChild("Info"):FindFirstChild("ContentsBtn") :: any
+			t.expect(pill.Label.TextSize).toBe(27)
+			t.expect(pill.LabelShadow.TextSize).toBe(27)
+			t.expect(pill.Label.TextFits).toBe(true)
+			b:SetDevice("Mouse")
+			t.expect(pill.Label.TextSize).toBe(22)
 			pcall(function()
 				b:Reset()
 				b:Destroy()

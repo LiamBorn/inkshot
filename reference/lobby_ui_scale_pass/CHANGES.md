@@ -20,6 +20,7 @@ findings with what was fixed, the relevant specs and a live playtest.
 | UIController.Menus.Screens.SettingsTabs | 35004 / 3336825781 | 35261 / 3705491780 | S4 PhoneContentW 1123.4 -> 993 (touch has no KEYBINDS tab) |
 | LobbyController.Screens.ShopNew | 103276 / 1352152199 | 104497 / 469040994 | H1 phone title starts under the band (kept above the first card) |
 | InventoryController.InventoryScreenTabs | 94119 / 3773680538 | 95242 / 3833200472 (r2) -> 95361 / 1363671930 (r3) | I1 card names: drop a trailing CRATE when the name can't fit its line or only fits under 11 px |
+| InventoryController.InventoryScreenTabs (round 5, the user: "Make the CONTENTS label bigger on phones too") | 95361 / 1363671930 | 96129 / 1317528923 | I2 on a phone the CONTENTS pill's Label + LabelShadow TextSize 22 -> 27 board px (10.2 pt SE, 11.2 iPhone 15, 12.9 Android); other devices 22; bases in a Lua table (UiScale reads Base* attributes) |
 | LobbyController.WeaponLoadoutLayout (round 4, the user: "Make the console description bigger too") | 14191 / 2945952672 | 14859 / 2079897856 | W2 Console: the description's box x1.06 wide / x1.15 tall from its top-left (Layout.ConsoleDescription) -> 16 px lines at 1080p (14), 11 at 720p (9), 33 at 4K (28); restore() undoes it on a device switch |
 
 Each fix reads Roblox's top-bar buttons from `GuiService.TopbarInset` (they own the band above `Max.Y`, left of
@@ -37,12 +38,13 @@ Spec updated: `ServerStorage.Tests.Lobby["LobbyHudQuests.spec"]` 26247 / 1549378
 QuestsPhoneSize 1.45; now 1.75 + QuestsPhoneSizeBefore 1.45). Local before / after: `before/LobbyHudQuests.spec.lua`,
 `specs/LobbyHudQuests.spec.after.lua`. Rollback: put the before text back (exact-string, same check).
 
-New spec `ServerStorage.Tests.Lobby["LobbyScalePass.spec"]` 16517 / 3802941141 after round 4 (15130 / 2313532140 before it; local
+New spec `ServerStorage.Tests.Lobby["LobbyScalePass.spec"]` 16986 / 1496424689 after round 5 (I2 checks in the Inventory case; 16517 /
+3802941141 after round 4, 15130 / 2313532140 before it; local
 `specs/LobbyScalePass.spec.lua`):
 T1, T2, S1/S2/S4, H1, I1, L1/L3 on real-size SurfaceGui stages, + W2 (round 4) — **10 passed, 0 failed** (installed 14573 / 3529961793,
 then its own measure fixed twice: clip by ClipsDescendants, count filled frames).
 
-Pushes: `push_r1.lua` (5 scripts), `push_r2.lua` + `push_r3.lua` (Inventory), `push_r4.lua` (Loadout console description, 01:3xZ, after the Loadout session finished and released the locks; it does not touch WeaponLoadoutLayout); each also as `_dry` and `_rollback`.
+Pushes: `push_r1.lua` (5 scripts), `push_r2.lua` + `push_r3.lua` (Inventory), `push_r5.lua` (Inventory CONTENTS on phones, 01:42Z), `push_r4.lua` (Loadout console description, 01:35Z, after the Loadout session finished and released the locks; it does not touch WeaponLoadoutLayout); each also as `_dry` and `_rollback`.
 Before / after copies: `before/*.lua`, `code/*.after.lua`.
 
 ## Specs (Edit, 2026-11-20 01:19-01:23Z, after the pushes and the playtest)
@@ -59,7 +61,8 @@ Before / after copies: `before/*.lua`, `code/*.after.lua`.
 | Menus/ (SettingsTabs, Settings, …) | 327 / 0 / 2 skipped |
 | UIKit/ | 145 / 0 / 1 skipped |
 Round 4 (01:3xZ): Weapons 546 / 0 / 17 skipped, Lobby/LoadoutCheckSpin 12 / 0, Lobby/LobbyScalePass 10 / 0 (W2 added),
-Lobby/LobbyLayout 5 / 0. Full suite not run (an 8 GB Mac; the filters cover every touched module).
+Lobby/LobbyLayout 5 / 0. Round 5 (01:42-01:45Z): Lobby/LobbyScalePass 10 / 0 (with I2), Inventory/ 407 / 0.
+Full suite not run (an 8 GB Mac; the filters cover every touched module).
 
 ## Live playtest (2026-11-20 01:18-01:21Z, Studio Play, PC window 1464 x 640 = 2.29:1; both locks held)
 - Roblox's real top bar: `GuiService.TopbarInset` = (208, 0)-(1464, 58), GetGuiInset (0, 58), the lobby gui at (0, -58):
@@ -80,7 +83,7 @@ Lobby/LobbyLayout 5 / 0. Full suite not run (an 8 GB Mac; the filters cover ever
   sizes are covered by the Edit stages and the spec.
 
 ## Rollback (all or none; Edit; DRY first where offered)
-1. `push_r4_rollback.lua` (Loadout console description), `push_r3_rollback.lua`, then `push_r2_rollback.lua`, then `push_r1_rollback.lua` (each refuses unless the live
+1. `push_r5_rollback.lua` (Inventory CONTENTS on phones), `push_r4_rollback.lua` (Loadout console description), `push_r3_rollback.lua`, then `push_r2_rollback.lua`, then `push_r1_rollback.lua` (each refuses unless the live
    source is exactly the "after" it expects).
 2. `rollback_templates.lua` (set DRY = false): SafeInsets off, QuestsPhoneSize back to 1.45, bar / PLAY X back to
    the Figma rounding.
@@ -92,7 +95,7 @@ Figma place (cards 67 px above centre at 1080p) and its board-spot party column 
 sideways phone row and scrolling tablet page, console 0.92 sizes, the 9-10 pt texts at the floor.
 
 ## Shared Studio log (locks: reference/audit_cleanup/.studio_lock, admin_dashboard/build/.playtest_lock)
-- Studio windows 00:28-00:29, 00:30-00:40, 00:40-00:49, 00:50-01:02, 01:05-01:08, 01:18-01:23, 01:33-01:4xZ (+ .playtest_lock
+- Studio windows 00:28-00:29, 00:30-00:40, 00:40-00:49, 00:50-01:02, 01:05-01:08, 01:18-01:23, 01:33-01:37, 01:41-01:46Z (+ .playtest_lock
   01:18-01:21Z). Twice I re-took the lock under the 2-minute gap (00:30, 00:40, 00:50) while nobody else was waiting;
   at 01:08 the gap let the Loadout session in, and I queued behind it.
 - The user's own playtests 00:19-00:26Z and 00:44-00:4xZ were left alone.

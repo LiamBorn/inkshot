@@ -42,7 +42,7 @@ Status: **F** = fixed (after-measure clean), **D** = by design / matches Figma (
 | # | Size | Before | Status |
 |---|---|---|---|
 | I1 | phones, iPads, console 720p | long card names lost their last word or squeezed to 7.3-9.6 pt ("NEON ARCADE CRATE" -> "NEON ARCADE" cut / 8 pt) | **F** a name that can't fit its one line, or only fits under 11 px, drops its trailing CRATE (the card shows the crate; the info panel keeps the full name); re-checked after every build and layout |
-| I2 | iPhone SE / iPhone 15 | the CONTENTS pill label 8.3 / 9.1 pt | **N** SE only under 9 pt; a 44-pt touch area already covers it; enlarging means a bigger pill (a look change) |
+| I2 | iPhone SE / iPhone 15 | the CONTENTS pill label 8.3 / 9.1 pt | **F** (the user: "Make the CONTENTS label bigger on phones too") on a phone its words grow 22 -> 27 board px: 10.2 pt SE, 11.2 iPhone 15, 12.9 Android; the pill keeps its size and the word still fits; tablets / PC / console unchanged |
 | I3 | console 1080p / 4K | card names 13.8 px (TV 0.92) | **N** just under the TV floor; same 0.92 rule as every console screen |
 | - | all 13 | board centred, nothing off-screen | OK |
 
