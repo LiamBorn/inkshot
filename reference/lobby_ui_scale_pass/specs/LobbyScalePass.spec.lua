@@ -11,6 +11,7 @@
 	  H1 Shop phone: the title's words start under the band.
 	  I1 Inventory: no card name is cut or drawn under 11 px on an iPhone SE.
 	  L1 / L3 Lobby template: QuestsPhoneSize 1.75 (QuestsPhoneSizeBefore 1.45), bar + PLAY centred.
+	  W2 Loadout on a TV: the description's box grows 1.06 x 1.15 (16 px lines at 1080p); a device switch restores it.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -327,6 +328,30 @@ return function(t: TestKit.Context)
 				b:Reset()
 				b:Destroy()
 			end)
+		end)
+	end)
+
+	t.describe("Loadout console description (W2)", function()
+		t.it("the TV layout grows the description's box 1.06 x 1.15 from its top-left; restore() puts it back", function()
+			local Layout = require(Controllers.LobbyController.WeaponLoadoutLayout) :: any
+			t.expect(Layout.ConsoleDescription).toBe(Vector2.new(1.06, 1.15))
+			local holder = Instance.new("Frame")
+			holder.Size = UDim2.fromOffset(1920, 1080)
+			local board = (ui:FindFirstChild("WeaponsScreen") :: any).Screen.Board:Clone()
+			board.Parent = holder
+			local desc = board.Info.TitleCard.Description
+			local w0, h0 = desc.Size.X.Scale, desc.Size.Y.Scale
+			local left0, top0 = desc.Position.X.Scale - w0 / 2, desc.Position.Y.Scale - h0 / 2
+			local L = Layout.new(board)
+			L:apply("Console", Vector2.new(1920, 1080))
+			t.expect(desc.Size.X.Scale).toBeCloseTo(w0 * 1.06, 4)
+			t.expect(desc.Size.Y.Scale).toBeCloseTo(h0 * 1.15, 4)
+			t.expect(desc.Position.X.Scale - desc.Size.X.Scale / 2).toBeCloseTo(left0, 4) -- grows from its top-left
+			t.expect(desc.Position.Y.Scale - desc.Size.Y.Scale / 2).toBeCloseTo(top0, 4)
+			L:apply("Desktop", Vector2.new(1920, 1080))
+			t.expect(desc.Size.X.Scale).toBeCloseTo(w0, 6)
+			t.expect(desc.Size.Y.Scale).toBeCloseTo(h0, 6)
+			holder:Destroy()
 		end)
 	end)
 

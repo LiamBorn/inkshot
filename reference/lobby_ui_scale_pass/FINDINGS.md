@@ -35,7 +35,7 @@ Status: **F** = fixed (after-measure clean), **D** = by design / matches Figma (
 | # | Size | Before | Status |
 |---|---|---|---|
 | W1 | every size | the selected slot's outline touches tab 1's number shadow | **D** the same at 1080p (Figma) |
-| W2 | console 720p / 1080p / 4K | weapon description 9 / 14 / 28 px (TV floor 15 px at 1080p) | **N** the plan's console "+2 px" was never built; a TV look change for the user to pick |
+| W2 | console 720p / 1080p / 4K | weapon description 9 / 14 / 28 px (TV floor 15 px at 1080p) | **F** (the user: "Make the console description bigger too") PLAN §6's console "+2 px": on a TV the description's box grows 1.06 x 1.15 from its top-left -> 11 / 16 / 33 px, still inside the title card; PC unchanged; a device switch restores it |
 | - | all 13 | board centred, nothing off-screen, phones clean | OK |
 
 ## 4. Inventory (InventoryScreen, Look Tabs)
