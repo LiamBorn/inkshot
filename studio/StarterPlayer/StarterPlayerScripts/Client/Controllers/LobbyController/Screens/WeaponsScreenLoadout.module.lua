@@ -94,6 +94,8 @@ local S = table.freeze({
 	Mastery = spec(0.15, "Quad", "Out"),
 })
 local SHORT_TOAST = 1.6
+-- (2026-11-22) PREVIEW is switched off for now: the button stays drawn but does nothing. Flip to true to bring it back.
+local PREVIEW_ENABLED = false
 
 ------------------------------------------------------------------------------------------------
 -- helpers
@@ -1889,6 +1891,9 @@ function Binder.new(gui: ScreenGui, ctx: any, actions: any): any
 	end
 
 	local function pressPreview()
+		if not PREVIEW_ENABLED then
+			return
+		end
 		if destroyed or openState == "Closing" or openState == "Closed" then
 			return
 		end
@@ -2032,7 +2037,13 @@ function Binder.new(gui: ScreenGui, ctx: any, actions: any): any
 	end
 
 	wire(P.Close, pressers.Close)
-	wire(P.Preview, pressers.Preview)
+	if PREVIEW_ENABLED then
+		wire(P.Preview, pressers.Preview)
+	else
+		P.Preview.Active = false
+		P.Preview.AutoButtonColor = false
+		P.Preview.Selectable = false
+	end
 	wire(P.Action, pressers.Action, { Sound = false }) -- its own sounds: UiConfirm / UiError
 	wire(P.Skins, pressers.Skins)
 	wire(P.Charms, pressers.Charms)
