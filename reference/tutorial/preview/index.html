@@ -1,0 +1,578 @@
+<title>Inkshot Tutorial Preview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;500;600&display=swap">
+<style>
+/* Layout: one game-screen stage (16:9, drawn at 1280x720 and scaled) over a short reference column. Single dark look on purpose: it is a game screen. */
+:root {
+  --ground: #0c0d1a;
+  --panel: #151729;
+  --line: #2a2d4a;
+  --text: #eef0ff;
+  --muted: #a3a7c8;
+  --cyan: #46f0ff;
+  --pink: #ff46aa;
+  --green: #46de6e;
+  --ink: #141420;
+  --navy: #00051a;
+  --sun: #ffd640;
+  --outline: 3px 0 var(--ink), -3px 0 var(--ink), 0 3px var(--ink), 0 -3px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink);
+  --display: "Luckiest Guy", "Arial Black", Impact, sans-serif;
+  --body: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--ground); color: var(--text); }
+body { font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; display: grid; gap: 22px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 4.4vw, 46px); line-height: 1; margin: 0; letter-spacing: .5px; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--cyan); }
+.lede { margin: 0; color: var(--muted); max-width: 68ch; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0 0 10px; letter-spacing: .5px; }
+
+/* stage */
+.stage-box { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; font-family: var(--display); user-select: none; }
+.scene { position: absolute; inset: 0; opacity: 0; transition: opacity .28s ease; pointer-events: none; }
+.scene.on { opacity: 1; pointer-events: auto; }
+.bg-lobby { position: absolute; inset: 0; background:
+  radial-gradient(60% 50% at 50% 38%, #f6c98a 0%, transparent 60%),
+  radial-gradient(40% 30% at 18% 70%, #4aa3a0 0%, transparent 70%),
+  radial-gradient(35% 30% at 82% 64%, #3f7f9a 0%, transparent 70%),
+  linear-gradient(#7fc6e8 0%, #c9e6ef 45%, #e8d2a4 46%, #c9a66b 100%); filter: saturate(1.1); }
+.plaza { position: absolute; left: 50%; top: 60%; width: 760px; height: 190px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, #e4cf9f, #c8a874 70%, transparent 72%); }
+.avatar { position: absolute; left: 50%; top: 300px; width: 90px; height: 210px; transform: translateX(-50%); }
+.avatar i { position: absolute; display: block; background: #f3f3f6; border-radius: 6px; }
+.bg-match { position: absolute; inset: 0; background: linear-gradient(#2d1f4f, #121028 60%, #0b0b1a); }
+.bg-match::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 2px, transparent 2px 64px); }
+
+/* lobby HUD stand-ins */
+.hotbar { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 14px; align-items: flex-end; }
+.tab { width: 104px; height: 104px; border-radius: 16px; background: linear-gradient(#2b2f5e, #161a3d); border: 4px solid #fff; color: #fff; display: grid; place-items: end center; padding-bottom: 10px; font-size: 17px; letter-spacing: .5px; text-shadow: 0 2px 0 var(--ink); cursor: pointer; position: relative; }
+.tab::before { content: ""; position: absolute; top: 16px; left: 50%; width: 44px; height: 38px; transform: translateX(-50%) rotate(-8deg); border-radius: 6px; background: #fff; box-shadow: 10px 4px 0 -2px #dfe3ff; }
+.play { position: absolute; right: 54px; bottom: 34px; width: 250px; height: 92px; border-radius: 20px; background: linear-gradient(#ffe36e, #f6b928); border: 5px solid #fff; color: var(--ink); font-size: 50px; display: grid; place-items: center; padding-top: 6px; cursor: pointer; box-shadow: 0 6px 0 #b47a12; }
+.hud-top { position: absolute; right: 30px; top: 22px; display: flex; gap: 10px; }
+.chip { padding: 8px 14px; border-radius: 12px; background: rgba(0,5,26,.8); color: #fff; font-size: 18px; }
+.quests { position: absolute; right: 30px; top: 88px; width: 250px; height: 190px; border-radius: 16px; background: rgba(0,5,26,.78); color: #fff; padding: 14px; font-size: 18px; }
+.iso-hidden { opacity: 0; transition: opacity .25s; pointer-events: none; }
+
+/* board screens */
+.board { position: absolute; left: 70px; top: 70px; right: 70px; bottom: 60px; border-radius: 22px; background: rgba(0,5,26,.92); border: 4px solid #fff; color: #fff; }
+.board h3 { position: absolute; left: 50%; top: 22px; margin: 0; font-weight: 400; font-size: 44px; letter-spacing: 1px; white-space: nowrap; transform: translateX(-50%) rotate(-2deg); text-shadow: 0 3px 0 #000; }
+.close { position: absolute; right: 22px; top: 20px; width: 58px; height: 58px; border-radius: 14px; background: #e63b5a; border: 4px solid #fff; display: grid; place-items: center; font-size: 30px; cursor: pointer; }
+.slots { position: absolute; left: 36px; top: 110px; display: grid; gap: 14px; }
+.slot { width: 220px; height: 92px; border-radius: 14px; background: #1c2150; border: 3px solid #3a4080; display: grid; align-content: center; padding-left: 18px; font-size: 24px; cursor: pointer; }
+.slot small { display: block; font-family: var(--body); font-size: 13px; color: #b9bfff; letter-spacing: 1px; }
+.slot.open { background: #2a3a9e; border-color: #fff; }
+.rows { position: absolute; left: 290px; top: 110px; width: 380px; display: grid; gap: 10px; }
+.row { height: 64px; border-radius: 12px; background: #1c2150; border: 3px solid #333a78; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 22px; cursor: pointer; }
+.row.sel { background: #fff; color: var(--navy); border-color: #fff; }
+.row .eq { font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: 1px; color: var(--green); }
+.row.lock { opacity: .55; }
+.info { position: absolute; left: 700px; top: 110px; right: 36px; bottom: 36px; border-radius: 16px; background: #10143a; padding: 20px; }
+.info .name { font-size: 40px; }
+.info .desc { font-family: var(--body); color: #b9bfff; font-size: 15px; max-width: 34ch; }
+.action { position: absolute; right: 24px; bottom: 24px; width: 230px; height: 70px; border-radius: 14px; background: #2fc56a; border: 4px solid #fff; display: grid; place-items: center; font-size: 28px; }
+.action.inert { background: #3b415f; }
+.cards { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); display: flex; gap: 26px; }
+.mcard { width: 300px; height: 400px; border-radius: 18px; border: 5px solid #fff; background: linear-gradient(160deg, #3047c7, #0c1350); display: grid; align-content: end; padding: 22px; font-size: 38px; line-height: 1; cursor: pointer; position: relative; overflow: hidden; }
+.mcard:nth-child(2) { background: linear-gradient(160deg, #c7306f, #3d0c2a); }
+.mcard:nth-child(3) { background: linear-gradient(160deg, #2fae8a, #0b3d33); }
+.mcard .chipline { position: absolute; left: 18px; top: 18px; font-family: var(--body); font-weight: 600; font-size: 14px; padding: 6px 10px; border-radius: 10px; background: #fff; color: var(--navy); }
+.eslots { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); display: flex; gap: 18px; }
+.eslot { width: 190px; height: 120px; border-radius: 14px; background: #1c2150; border: 3px solid #3a4080; display: grid; align-content: center; justify-items: center; font-size: 22px; cursor: pointer; }
+.eslot small { font-family: var(--body); font-size: 13px; color: #b9bfff; }
+.eslot.open { border-color: #fff; background: #2a3a9e; }
+.elist { position: absolute; left: 50%; top: 290px; transform: translateX(-50%); display: flex; gap: 20px; }
+.ecard { width: 220px; height: 270px; border-radius: 16px; background: #fff; color: var(--navy); border: 5px solid #fff; display: grid; align-content: end; justify-items: center; padding-bottom: 18px; font-size: 28px; cursor: pointer; position: relative; }
+.ecard::before { content: ""; position: absolute; top: 34px; width: 140px; height: 70px; border-radius: 10px; background: linear-gradient(#3b4a8a, #1d2550); transform: rotate(-12deg); }
+.ecard.lock { opacity: .5; }
+
+/* overlay: the tutorial (same numbers as TutorialView.lua) */
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+.dim { position: absolute; background: rgb(6, 6, 16); opacity: 0; pointer-events: auto; }
+.ring, .halo, .ping { position: absolute; pointer-events: none; border-radius: 14px; }
+.ring { border: 5px solid transparent; background: linear-gradient(180deg, var(--cyan), #c8faff 42%, #ffc8eb 60%, var(--pink)) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.halo { box-shadow: 0 0 22px 8px rgba(70, 240, 255, .55), inset 0 0 14px 2px rgba(70, 240, 255, .35); }
+.ping { border: 4px solid var(--cyan); }
+.tip { position: absolute; pointer-events: none; transform-origin: 50% 100%; }
+.bubble { position: relative; background: #fafaff; color: #1c1c2c; border: 3px solid var(--ink); border-radius: 12px; padding: 9px 16px 5px; font-size: 26px; white-space: nowrap; z-index: 2; }
+.pointer { position: absolute; left: 50%; width: 20px; height: 20px; background: #fafaff; border: 3px solid var(--ink); transform: translate(-50%, -50%) rotate(45deg); z-index: 1; }
+
+.tracker { position: absolute; left: 12px; top: 10px; width: 400px; height: 250px; transform-origin: 0 0; pointer-events: none; }
+.t-title { position: absolute; left: 4px; top: 6px; font-size: 42px; line-height: .86; color: #fff; transform: rotate(-3deg); transform-origin: 30% 50%; text-shadow: var(--outline), 0 5px 0 var(--ink); letter-spacing: .5px; }
+.t-steps { position: absolute; left: 4px; top: 150px; }
+.t-link { position: absolute; top: -8px; height: 16px; width: 106px; background: #fff; border-radius: 8px; box-shadow: 0 0 0 2px rgba(20, 20, 32, .6); }
+.t-node { position: absolute; top: -30px; width: 60px; height: 60px; }
+.t-glow { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(70, 240, 255, .75), rgba(70, 240, 255, .3) 55%, transparent 100%); }
+.t-glint { position: absolute; left: 50%; top: 50%; background: linear-gradient(90deg, transparent, #fff, transparent); border-radius: 50%; }
+.t-disc { position: absolute; inset: 0; border-radius: 50%; background: #1b1b26; border: 5px solid #fff; display: grid; place-items: center; font-size: 38px; color: #fff; text-shadow: var(--outline); padding-top: 6px; }
+.t-node.current .t-disc { background: linear-gradient(#5be9ff, #1cc4e2); border-color: var(--cyan); }
+.t-check { position: absolute; left: 8px; top: -12px; width: 56px; height: 56px; }
+.t-check i { position: absolute; height: 12px; border-radius: 6px; background: var(--green); border: 3px solid #10341c; box-sizing: content-box; }
+.t-caption { position: absolute; left: 6px; top: 192px; font-size: 24px; color: #bef9ff; text-shadow: var(--outline); white-space: nowrap; }
+.t-skip { position: absolute; left: 6px; top: 226px; font-family: var(--body); font-weight: 600; font-size: 15px; color: rgba(255, 255, 255, .65); text-shadow: 0 1px 2px var(--ink); }
+.confetti { position: absolute; width: 9px; height: 15px; pointer-events: none; }
+
+/* controls + reference */
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button.ctl { font-family: var(--body); font-weight: 600; font-size: 14px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+button.ctl:hover { border-color: var(--cyan); }
+button.ctl:focus-visible, .stepper button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+button.ctl[aria-pressed="true"] { background: #173a46; border-color: var(--cyan); }
+.status { color: var(--muted); font-size: 14px; min-width: 0; }
+.status b { color: var(--text); font-weight: 600; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.stepper { display: grid; gap: 14px; }
+.stepper h4 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: .5px; display: flex; gap: 10px; align-items: center; }
+.stepper h4 span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #1b1b26; border: 3px solid #fff; font-size: 15px; padding-top: 2px; }
+.stepper ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.stepper button { width: 100%; text-align: left; font-family: var(--body); font-size: 14px; color: var(--muted); background: none; border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.stepper button:hover { color: var(--text); background: #1d2040; }
+.stepper button.now { color: var(--ground); background: var(--cyan); font-weight: 600; }
+.stepper button code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; opacity: .8; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--cyan); }
+.note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+@media (prefers-reduced-motion: reduce) { .scene { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>INKSHOT <em>first-time tutorial</em></h1>
+    <p class="lede">A new player's first lobby, as the tutorial draws it: every other piece of UI hidden, the screen dimmed except one highlighted button, and TUTORIAL PROGRESS in the top left. Click the highlighted thing to move on, like in game, or press Autoplay. The screens behind the overlay are simplified stand-ins; in game the spotlight sits on the real buttons.</p>
+  </header>
+
+  <div class="stage-box" id="stageBox">
+    <div class="stage" id="stage">
+      <!-- lobby -->
+      <section class="scene" data-screen="lobby">
+        <div class="bg-lobby"></div><div class="plaza"></div>
+        <div class="avatar" aria-hidden="true"><i style="left:28px;top:0;width:34px;height:34px;border-radius:50%"></i><i style="left:18px;top:40px;width:54px;height:80px"></i><i style="left:20px;top:122px;width:22px;height:84px"></i><i style="left:48px;top:122px;width:22px;height:84px"></i></div>
+        <div class="hud-top iso"><div class="chip">LEVEL 1</div><div class="chip">0 COINS</div></div>
+        <div class="quests iso">QUESTS<br><span style="font-family:var(--body);font-size:14px;color:#b9bfff">Win 1 match · Splat 10 players</span></div>
+        <div class="hotbar">
+          <div class="tab" data-t="LoadoutBtn">LOADOUT</div>
+          <div class="tab iso">INVENTORY</div>
+          <div class="tab iso">SHOP</div>
+          <div class="tab iso">MODES</div>
+          <div class="tab iso">PASS</div>
+        </div>
+        <div class="play" data-t="SpawnBtn">PLAY</div>
+      </section>
+
+      <!-- loadout -->
+      <section class="scene" data-screen="loadout">
+        <div class="bg-lobby" style="filter:blur(6px) brightness(.6)"></div>
+        <div class="board">
+          <h3>LOADOUT</h3>
+          <div class="close" data-t="CloseBtn">✕</div>
+          <div class="slots">
+            <div class="slot" data-t="Slot1" data-slot="Primary"><small>PRIMARY</small>ASSAULT RIFLE</div>
+            <div class="slot" data-t="Slot2" data-slot="Secondary"><small>SECONDARY</small>PISTOL</div>
+            <div class="slot" data-t="Slot3" data-slot="Utility"><small>UTILITY</small>GRENADE</div>
+          </div>
+          <div class="rows" id="rows"></div>
+          <div class="info"><div class="name" id="infoName">ASSAULT RIFLE</div><div class="desc" id="infoDesc">Full-auto ink rifle. Your starter primary.</div><div class="action inert" data-t="ActionBtn" id="action">EQUIPPED</div></div>
+        </div>
+      </section>
+
+      <!-- select a mode -->
+      <section class="scene" data-screen="modes">
+        <div class="bg-lobby" style="filter:blur(8px) brightness(.45)"></div>
+        <div class="board" style="background:rgba(0,5,26,.75)">
+          <h3>SELECT A MODE</h3>
+          <div class="close">✕</div>
+        </div>
+        <div class="cards">
+          <div class="mcard" data-t="CaptureTheFlagCard"><span class="chipline" hidden>SEARCHING 0:04</span>CAPTURE<br>THE FLAG</div>
+          <div class="mcard" data-t="TeamDeathmatchCard"><span class="chipline" hidden>SEARCHING 0:04</span>TEAM<br>DEATHMATCH</div>
+          <div class="mcard" data-t="FreeForAllCard"><span class="chipline" hidden>SEARCHING 0:04</span>FREE<br>FOR ALL</div>
+        </div>
+      </section>
+
+      <!-- match: loadout select -->
+      <section class="scene" data-screen="equip">
+        <div class="bg-match"></div>
+        <div class="board" style="background:rgba(0,5,26,.82)">
+          <h3>LOADOUT SELECT</h3>
+          <div style="position:absolute;right:36px;top:30px;font-size:30px;color:var(--sun)">0:12</div>
+        </div>
+        <div class="eslots">
+          <div class="eslot" data-t="ESlot1"><small>1 · PRIMARY</small>AK</div>
+          <div class="eslot" data-t="ESlot2"><small>2 · SECONDARY</small>PISTOL</div>
+          <div class="eslot" data-t="ESlot3"><small>3 · UTILITY</small>GRENADE</div>
+          <div class="eslot"><small>4 · SPECIAL</small>TIDAL SLAM</div>
+        </div>
+        <div class="elist" id="elist"></div>
+      </section>
+
+      <div class="overlay" id="overlay">
+        <div class="dim"></div><div class="dim"></div><div class="dim"></div><div class="dim"></div>
+        <div id="rings"></div>
+        <div class="tip" id="tip"><div class="pointer" id="pointer"></div><div class="bubble" id="bubble"></div></div>
+        <div class="tracker" id="tracker">
+          <div class="t-title" id="tTitle">TUTORIAL<br>PROGRESS</div>
+          <div class="t-steps" id="tSteps"></div>
+          <div class="t-caption" id="tCaption"></div>
+          <div class="t-skip">SKIP TUTORIAL</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctl" id="prev" type="button">Back</button>
+    <button class="ctl" id="next" type="button">Next</button>
+    <button class="ctl" id="auto" type="button" aria-pressed="false">Autoplay</button>
+    <button class="ctl" id="restart" type="button">Restart</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>The steps</h2>
+      <div class="stepper" id="stepper"></div>
+      <p class="note">Each gun counts once its row is clicked and it sits in the loadout. The starters already read EQUIPPED, so there is no BUY or EQUIP press for them; a gun that ever needs one gets "BUY IT!" or "EQUIP IT!" on the action button. Step 2 finishes when a match is found; step 3 runs on the match server.</p>
+    </div>
+    <div class="card">
+      <h2>Motion</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Piece</th><th>Value</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Ring pop</td><td class="num">1.5× → 1, 0.42 s</td><td>Back-out ease: overshoots a little under 1, then settles.</td></tr>
+            <tr><td>Ring breathe</td><td class="num">8–13 px, 0.95 s</td><td>Padding and stroke swell around the target.</td></tr>
+            <tr><td>Gradient flow</td><td class="num">±0.12, 2.4 s</td><td>Cyan → white → pink border drifts and tilts ±14°.</td></tr>
+            <tr><td>Ping</td><td class="num">every 1.5 s, +26 px</td><td>A cyan ring ripples out and fades over 0.9 s.</td></tr>
+            <tr><td>Tooltip</td><td class="num">0.6× → 1, bob 7 px</td><td>Pops 0.12 s after the ring, bobs every 1.15 s; flips below when there is no room.</td></tr>
+            <tr><td>Spotlight</td><td class="num">58 % dim, glide 16/s</td><td>The hole glides from one target to the next.</td></tr>
+            <tr><td>Tracker</td><td class="num">0.5 s slide-in</td><td>Current node: glow pulse 1.6 s, glints, ring 5–6.2 px.</td></tr>
+            <tr><td>Step done</td><td class="num">check pop 0.42 s</td><td>Green check pops, title punches, next node pops in.</td></tr>
+            <tr><td>Complete</td><td class="num">26 confetti, 3.2 s</td><td>TUTORIAL COMPLETE!, then the tracker slides out.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Same numbers as <code>TutorialView.lua</code> (its <code>T</code> table), so this page and the game move alike.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STEPS = ["GEAR UP", "PICK A MODE", "YOUR LOADOUT"];
+  const GUNS = {
+    Primary: [["InkAK", "ASSAULT RIFLE", "Full-auto ink rifle. Your starter primary.", true], ["InkBurstRifle", "BURST RIFLE", "Three-round bursts.", false], ["InkShotgun", "SHOTGUN", "Close range spread.", false], ["InkSniper", "SNIPER", "Charge and splat from afar.", false]],
+    Secondary: [["InkPistol", "PISTOL", "Quick sidearm. Your starter secondary.", true]],
+    Utility: [["InkGrenade", "GRENADE", "Half your ink tank per throw. Your starter utility.", true], ["InkRPG", "ROCKET LAUNCHER", "Legendary. 3,500 coins.", false]],
+  };
+  // one scene per sub-step: the same keys and tooltips as TutorialModel.lua
+  const SCENES = [
+    { key: "Lobby.Loadout", screen: "lobby", done: 0, t: ["LoadoutBtn"], tip: "OPEN YOUR LOADOUT", iso: true },
+    { key: "Loadout.Row.InkAK", screen: "loadout", done: 0, slot: "Primary", sel: "InkAK", t: ["row:InkAK"], tip: "SELECT THE ASSAULT RIFLE" },
+    { key: "Loadout.Slot.Secondary", screen: "loadout", done: 0, slot: "Primary", sel: "InkAK", t: ["Slot2"], tip: "OPEN SECONDARY", picked: "AK" },
+    { key: "Loadout.Row.InkPistol", screen: "loadout", done: 0, slot: "Secondary", sel: "InkPistol", t: ["row:InkPistol"], tip: "SELECT THE PISTOL" },
+    { key: "Loadout.Slot.Utility", screen: "loadout", done: 0, slot: "Secondary", sel: "InkPistol", t: ["Slot3"], tip: "OPEN UTILITY", picked: "PISTOL" },
+    { key: "Loadout.Row.InkGrenade", screen: "loadout", done: 0, slot: "Utility", sel: "InkGrenade", t: ["row:InkGrenade"], tip: "SELECT THE GRENADE" },
+    { key: "Loadout.Close", screen: "loadout", done: 1, slot: "Utility", sel: "InkGrenade", t: ["CloseBtn"], tip: "BACK TO THE LOBBY", stepDone: 1 },
+    { key: "Lobby.Play", screen: "lobby", done: 1, t: ["SpawnBtn"], tip: "PRESS PLAY", iso: true },
+    { key: "Modes.Cards", screen: "modes", done: 1, t: ["CaptureTheFlagCard", "TeamDeathmatchCard", "FreeForAllCard"], tip: "PICK A MODE" },
+    { key: "Modes.Searching", screen: "modes", done: 1, t: ["TeamDeathmatchCard"], tip: "FINDING A MATCH...", passive: true, search: true },
+    { key: "Equip.Card.InkAK", screen: "equip", done: 2, list: 1, t: ["card:InkAK"], tip: "PICK THE ASSAULT RIFLE", stepDone: 2 },
+    { key: "Equip.Slot.Secondary", screen: "equip", done: 2, list: 1, t: ["ESlot2"], tip: "OPEN SECONDARY" },
+    { key: "Equip.Card.InkPistol", screen: "equip", done: 2, list: 2, t: ["card:InkPistol"], tip: "PICK THE PISTOL" },
+    { key: "Equip.Slot.Utility", screen: "equip", done: 2, list: 2, t: ["ESlot3"], tip: "OPEN UTILITY" },
+    { key: "Equip.Card.InkGrenade", screen: "equip", done: 2, list: 3, t: ["card:InkGrenade"], tip: "PICK THE GRENADE" },
+    { key: "Complete", screen: "equip", done: 3, list: 3, t: [], tip: "", complete: true },
+  ];
+  const GROUPS = [[0, 6], [7, 9], [10, 14]];
+  const T = { DimAlpha: .58, SpotRate: 10, HoleRate: 16, Pad: 8, Breathe: .95, PingEvery: 1.5, PingGrow: .9, PopTime: .42, TipDelay: .12, TipPop: .35, Bob: 1.15, Enter: .5, Exit: .45, NodePop: .42, Glow: 1.6, CelebrateHold: 3.2, Spacing: 106, Node: 60 };
+  const S = 720 / 1080; // the stage is 720 px tall: board px x 2/3
+  const TAU = Math.PI * 2;
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+  const outBack = (u) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+  const outCubic = (u) => 1 - Math.pow(1 - u, 3);
+  const inCubic = (u) => u * u * u;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const stage = $("#stage"), box = $("#stageBox");
+  const dims = [...document.querySelectorAll(".dim")];
+  const ringsEl = $("#rings"), tip = $("#tip"), bubble = $("#bubble"), pointer = $("#pointer");
+  const tracker = $("#tracker"), tSteps = $("#tSteps"), tTitle = $("#tTitle"), tCaption = $("#tCaption");
+
+  // tracker nodes
+  const nodes = [];
+  STEPS.forEach((_, i) => {
+    if (i < STEPS.length - 1) {
+      const link = document.createElement("div");
+      link.className = "t-link";
+      link.style.left = (T.Node / 2 + i * T.Spacing) + "px";
+      tSteps.appendChild(link);
+    }
+    const n = document.createElement("div");
+    n.className = "t-node";
+    n.style.left = (i * T.Spacing) + "px";
+    n.innerHTML = '<div class="t-glow"></div><div class="t-glow"></div><div class="t-glow"></div>' +
+      '<div class="t-glint" style="width:14px;height:120px;background:linear-gradient(180deg,transparent,#fff,transparent)"></div>' +
+      '<div class="t-glint" style="width:128px;height:10px"></div>' +
+      '<div class="t-disc">' + (i + 1) + '</div>' +
+      '<div class="t-check"><i style="left:4px;top:22px;width:22px;transform:rotate(45deg)"></i><i style="left:14px;top:12px;width:40px;transform:rotate(-52deg)"></i></div>';
+    tSteps.appendChild(n);
+    nodes.push({ el: n, state: "Locked", changed: -1e9, glows: [...n.querySelectorAll(".t-glow")], glints: [...n.querySelectorAll(".t-glint")], disc: $(".t-disc", n), check: $(".t-check", n) });
+  });
+  tracker.style.transform = "scale(" + S + ")";
+
+  // rings (up to 3 targets)
+  const rings = [0, 1, 2].map(() => {
+    const halo = document.createElement("div"); halo.className = "halo";
+    const ping = document.createElement("div"); ping.className = "ping";
+    const ring = document.createElement("div"); ring.className = "ring";
+    ringsEl.append(halo, ping, ring);
+    return { halo, ping, ring };
+  });
+
+  // runtime lists for the loadout rows and the match cards
+  function buildRows(slot, sel, pickedNow) {
+    const rows = $("#rows"); rows.innerHTML = "";
+    GUNS[slot].forEach(([id, name, desc, owned], i) => {
+      const r = document.createElement("div");
+      r.className = "row" + (id === sel ? " sel" : "") + (owned ? "" : " lock");
+      r.dataset.t = "row:" + id;
+      r.innerHTML = "<span>" + name + "</span>" + (owned ? '<span class="eq">EQUIPPED</span>' : '<span class="eq" style="color:#ffd640">LOCKED</span>');
+      rows.appendChild(r);
+      if (id === sel) { $("#infoName").textContent = name; $("#infoDesc").textContent = desc; }
+    });
+    document.querySelectorAll(".slot").forEach((s) => s.classList.toggle("open", s.dataset.slot === slot));
+  }
+  function buildCards(list) {
+    const ids = [["InkAK", "AK"], ["InkPistol", "PISTOL"], ["InkGrenade", "GRENADE"]];
+    const el = $("#elist"); el.innerHTML = "";
+    const [id, label] = ids[list - 1];
+    const c = document.createElement("div"); c.className = "ecard"; c.dataset.t = "card:" + id; c.textContent = label; el.appendChild(c);
+    if (list === 3) { const r = document.createElement("div"); r.className = "ecard lock"; r.textContent = "ROCKET"; el.appendChild(r); }
+    document.querySelectorAll(".eslot").forEach((s, i) => s.classList.toggle("open", i === list - 1));
+  }
+
+  // state
+  let clock = 0, idx = 0, focusAt = 0, spotA = 0, hole = null, enterAt = 0, exitAt = null, celebrateAt = null, titleAt = -1e9;
+  let auto = false, autoAt = 0, bits = [];
+  let done = -1;
+
+  function setProgress(d, animate) {
+    const changed = d !== done;
+    done = d;
+    nodes.forEach((n, i) => {
+      const st = i < d ? "Done" : i === d ? "Current" : "Locked";
+      if (n.state !== st) n.changed = animate ? clock : -1e9;
+      n.state = st;
+      n.el.classList.toggle("current", st === "Current");
+      n.check.style.display = st === "Done" ? "" : "none";
+      n.glows.forEach((g) => (g.style.display = st === "Current" ? "" : "none"));
+      n.glints.forEach((g) => (g.style.display = st === "Current" ? "" : "none"));
+      n.disc.textContent = st === "Current" ? String(i + 1) : "";
+    });
+    if (changed && animate) titleAt = clock;
+    tCaption.textContent = celebrateAt != null ? "YOU'RE READY!" : "STEP " + Math.min(STEPS.length, d + 1) + ": " + STEPS[Math.min(STEPS.length - 1, d)];
+  }
+
+  function targetsOf(scene) {
+    const scr = document.querySelector('.scene[data-screen="' + scene.screen + '"]');
+    return scene.t.map((t) => scr.querySelector('[data-t="' + t + '"]')).filter(Boolean);
+  }
+
+  function show(i, fromClick) {
+    idx = Math.max(0, Math.min(SCENES.length - 1, i));
+    const sc = SCENES[idx];
+    document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.dataset.screen === sc.screen));
+    document.querySelectorAll('.scene[data-screen="lobby"] .iso').forEach((e) => e.classList.toggle("iso-hidden", !!sc.iso));
+    document.querySelectorAll('.scene[data-screen="lobby"] [data-t]').forEach((e) => e.classList.toggle("iso-hidden", !!sc.iso && !sc.t.includes(e.dataset.t)));
+    if (sc.screen === "loadout") buildRows(sc.slot, sc.sel);
+    if (sc.screen === "equip") buildCards(sc.list);
+    document.querySelectorAll(".chipline").forEach((c) => (c.hidden = !(sc.search && c.parentElement.dataset.t === sc.t[0])));
+    if (sc.complete) {
+      if (celebrateAt == null) celebrate();
+    } else {
+      if (celebrateAt != null || exitAt != null) { celebrateAt = null; exitAt = null; enterAt = clock; tTitle.innerHTML = "TUTORIAL<br>PROGRESS"; }
+      setProgress(sc.done, fromClick && sc.done !== done);
+    }
+    focusAt = clock;
+    autoAt = clock;
+    renderStepper();
+    $("#status").innerHTML = sc.complete ? "<b>Tutorial complete.</b> Every piece of UI comes back." : "Now: <b>" + (sc.tip || "") + "</b> · click the highlighted " + (sc.t.length > 1 ? "cards" : "button") + " or press Next";
+  }
+
+  function celebrate() {
+    celebrateAt = clock;
+    setProgress(3, true);
+    nodes.forEach((n, i) => (n.changed = clock + i * 0.12));
+    tTitle.innerHTML = "TUTORIAL<br>COMPLETE!";
+    titleAt = clock;
+    tCaption.textContent = "YOU'RE READY!";
+    const colors = ["#46f0ff", "#ff46aa", "#ffdc46", "#46de6e", "#ffffff"];
+    const ox = 12 + (T.Node / 2 + T.Spacing + 4) * S, oy = 10 + 150 * S;
+    for (let i = 0; i < (reduced ? 0 : 26); i++) {
+      const a = (-160 + Math.random() * 140) * Math.PI / 180, sp = (380 + Math.random() * 380) * S;
+      const el = document.createElement("div"); el.className = "confetti"; el.style.background = colors[i % colors.length];
+      $("#overlay").appendChild(el);
+      bits.push({ el, x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: Math.random() * 360, vr: -540 + Math.random() * 1080, born: clock });
+    }
+  }
+
+  // clicks: only the hole lets a click through, like the game
+  stage.addEventListener("click", (e) => {
+    const sc = SCENES[idx];
+    if (sc.complete || sc.passive) return;
+    const hit = targetsOf(sc).some((t) => t.contains(e.target));
+    if (hit) show(idx + 1, true);
+  });
+  dims.forEach((d) => d.addEventListener("click", (e) => e.stopPropagation()));
+
+  function rectIn(el) {
+    const sr = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), k = sr.width / 1280;
+    return [(r.left - sr.left) / k, (r.top - sr.top) / k, r.width / k, r.height / k];
+  }
+
+  function fit() { const k = box.clientWidth / 1280; stage.style.transform = "scale(" + k + ")"; }
+  addEventListener("resize", fit); fit();
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+    const sc = SCENES[idx];
+    // autoplay: the passive search moves on by itself (a match is found)
+    if ((auto && clock - autoAt > 2.6 && !sc.complete) || (sc.passive && clock - autoAt > 2.2)) show(idx + 1, true);
+    if (auto && sc.complete && clock - autoAt > 5) show(0, false);
+
+    // spotlight
+    const rects = sc.complete ? [] : targetsOf(sc).map(rectIn).filter((r) => r[2] > 2);
+    const live = rects.length > 0;
+    spotA += ((live ? 1 : 0) - spotA) * (1 - Math.exp(-dt * T.SpotRate));
+    if (live) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      rects.forEach((r) => { x0 = Math.min(x0, r[0]); y0 = Math.min(y0, r[1]); x1 = Math.max(x1, r[0] + r[2]); y1 = Math.max(y1, r[1] + r[3]); });
+      const pad = (T.Pad + 6) * S, want = [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
+      if (!hole || spotA < 0.05) hole = want; else { const g = 1 - Math.exp(-dt * T.HoleRate); for (let k = 0; k < 4; k++) hole[k] += (want[k] - hole[k]) * g; }
+    }
+    const showDim = (live || spotA > 0.02) && hole;
+    dims.forEach((d) => { d.style.display = showDim ? "" : "none"; d.style.opacity = T.DimAlpha * spotA; });
+    if (showDim) {
+      const [hx, hy, hw, hh] = hole, W = 1280, H = 720;
+      const set = (d, x, y, w, h) => { d.style.left = x + "px"; d.style.top = y + "px"; d.style.width = Math.max(0, w) + "px"; d.style.height = Math.max(0, h) + "px"; };
+      set(dims[0], 0, 0, W, hy); set(dims[1], 0, hy + hh, W, H - hy - hh); set(dims[2], 0, hy, hx, hh); set(dims[3], hx + hw, hy, W - hx - hw, hh);
+    }
+    const t = clock - focusAt, passive = !!sc.passive;
+    const pop = reduced ? 1 : 1 + 0.5 * (1 - outBack(clamp01(t / T.PopTime)));
+    const fade = clamp01(t / 0.2) * spotA;
+    const breath = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(TAU * clock / T.Breathe);
+    const pingU = (t % T.PingEvery) / T.PingGrow;
+    rings.forEach((p, i) => {
+      const r = rects[i], on = !!r;
+      [p.ring, p.halo].forEach((e) => (e.style.display = on ? "" : "none"));
+      const pingOn = on && !passive && !reduced && pingU <= 1 && t > T.PopTime;
+      p.ping.style.display = pingOn ? "" : "none";
+      if (!on) return;
+      const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, rad = 14 * S;
+      const padR = (T.Pad + (passive ? 2 : 5) * breath) * S;
+      const place = (el, extra, scale) => { const w = (r[2] + 2 * (padR + extra)) * scale, h = (r[3] + 2 * (padR + extra)) * scale; el.style.left = (cx - w / 2) + "px"; el.style.top = (cy - h / 2) + "px"; el.style.width = w + "px"; el.style.height = h + "px"; el.style.borderRadius = (rad + padR + extra) * scale + "px"; };
+      place(p.ring, 0, pop);
+      p.ring.style.borderWidth = (4.5 + 1.5 * breath) * S + "px";
+      p.ring.style.opacity = fade;
+      p.ring.style.backgroundImage = "linear-gradient(" + (180 + 14 * Math.sin(TAU * clock / 3.1)) + "deg, #46f0ff " + (0 + 12 * Math.sin(TAU * clock / 2.4)) + "%, #c8faff 42%, #ffc8eb 60%, #ff46aa)";
+      place(p.halo, 4 * S, pop);
+      p.halo.style.opacity = (0.55 + 0.4 * breath) * fade;
+      if (pingOn) { const u = clamp01(pingU); place(p.ping, 26 * S * outCubic(u), 1); p.ping.style.borderWidth = 4 * S + "px"; p.ping.style.opacity = (1 - u) * 0.75 * spotA; }
+    });
+    // tooltip
+    const tipOn = live && hole && sc.tip;
+    tip.style.display = tipOn ? "" : "none";
+    if (tipOn) {
+      bubble.textContent = sc.tip;
+      const tu = clamp01((t - T.TipDelay) / T.TipPop), sc2 = S * (0.6 + 0.4 * outBack(tu));
+      const bob = passive || reduced ? 0 : 7 * S * Math.sin(TAU * clock / T.Bob);
+      const bh = bubble.offsetHeight * S, bw = bubble.offsetWidth * S;
+      const above = hole[1] - bh - 28 * S > 8;
+      const half = Math.max(bw / 2, 60 * S) + 10 * S;
+      const x = Math.min(Math.max(hole[0] + hole[2] / 2, half), 1280 - half);
+      const alpha = clamp01((t - T.TipDelay) / 0.15) * spotA;
+      tip.style.opacity = alpha;
+      tip.style.left = x + "px";
+      if (above) {
+        tip.style.top = (hole[1] - 6 * S + bob) + "px";
+        tip.style.transform = "translate(-50%, -100%) scale(" + sc2 + ") translateY(-12px)";
+        tip.style.transformOrigin = "50% 100%";
+        pointer.style.top = "100%";
+      } else {
+        tip.style.top = (hole[1] + hole[3] + 6 * S + bob) + "px";
+        tip.style.transform = "translate(-50%, 0) scale(" + sc2 + ") translateY(12px)";
+        tip.style.transformOrigin = "50% 0";
+        pointer.style.top = "0";
+      }
+    }
+    // tracker
+    let slide;
+    if (celebrateAt != null && exitAt == null && clock - celebrateAt >= T.CelebrateHold) exitAt = clock;
+    if (exitAt != null) slide = -440 * inCubic(clamp01((clock - exitAt) / T.Exit));
+    else slide = -440 * (1 - outBack(clamp01((clock - enterAt) / T.Enter)));
+    tracker.style.left = (12 + slide * S) + "px";
+    const tu2 = clamp01((clock - titleAt) / 0.32);
+    tTitle.style.transform = "rotate(" + (-3 + 3 * Math.sin(Math.PI * tu2) * (1 - tu2)) + "deg) scale(" + (1 + 0.12 * Math.sin(Math.PI * tu2)) + ")";
+    nodes.forEach((n) => {
+      const age = clock - n.changed, u = clamp01(age / T.NodePop);
+      if (n.state === "Done") { n.check.style.transform = "scale(" + (age < 0 ? 0 : outBack(u)) + ")"; n.disc.style.transform = ""; n.disc.style.borderWidth = "5px"; }
+      else if (n.state === "Current") {
+        n.disc.style.transform = "scale(" + (0.7 + 0.3 * outBack(u)) + ")";
+        const b = 0.5 + 0.5 * Math.sin(TAU * clock / T.Glow);
+        n.disc.style.borderWidth = (5 + 1.2 * b) + "px";
+        n.glows.forEach((g, k) => { const sz = [84, 108, 132][k] * (1 + 0.07 * Math.sin(TAU * clock / T.Glow + (k + 1) * 0.6)); g.style.width = g.style.height = sz + "px"; g.style.opacity = (0.42 - 0.14 * (k / 2)) * (0.75 + 0.25 * b) * 1.6; });
+        const tw = 0.5 + 0.5 * Math.sin(TAU * clock / 1.3);
+        n.glints[0].style.transform = "translate(-50%,-50%) rotate(" + 12 * Math.sin(TAU * clock / 3) + "deg)"; n.glints[0].style.opacity = 1 - (0.25 + 0.4 * tw);
+        n.glints[1].style.transform = "translate(-50%,-50%) rotate(" + (38 + 10 * Math.sin(TAU * clock / 2.3 + 1)) + "deg)"; n.glints[1].style.opacity = 1 - (0.45 + 0.4 * (1 - tw));
+      } else { n.disc.style.transform = ""; n.disc.style.borderWidth = "5px"; }
+    });
+    // confetti
+    bits = bits.filter((b) => {
+      const age = clock - b.born;
+      if (age > 1.7) { b.el.remove(); return false; }
+      b.vy += 1100 * S * dt; b.vx *= Math.exp(-dt * 1.2); b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
+      b.el.style.transform = "translate(" + (b.x - 4.5) + "px," + (b.y - 7.5) + "px) rotate(" + b.r + "deg)";
+      b.el.style.opacity = 1 - clamp01((age - 1) / 0.7);
+      return true;
+    });
+    requestAnimationFrame(frame);
+  }
+
+  // the step list beside the stage
+  function renderStepper() {
+    const el = $("#stepper"); el.innerHTML = "";
+    GROUPS.forEach(([a, b], g) => {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = "<h4><span>" + (g + 1) + "</span>" + STEPS[g] + "</h4>";
+      const ol = document.createElement("ol");
+      for (let i = a; i <= b; i++) {
+        const li = document.createElement("li"), btn = document.createElement("button");
+        btn.type = "button"; btn.className = i === idx ? "now" : "";
+        btn.innerHTML = (SCENES[i].tip || "") + " <code>" + SCENES[i].key + "</code>";
+        btn.addEventListener("click", () => show(i, false));
+        li.appendChild(btn); ol.appendChild(li);
+      }
+      wrap.appendChild(ol); el.appendChild(wrap);
+    });
+  }
+
+  $("#next").addEventListener("click", () => show(idx + 1, true));
+  $("#prev").addEventListener("click", () => show(idx - 1, false));
+  $("#restart").addEventListener("click", () => { celebrateAt = null; exitAt = null; enterAt = clock; tTitle.innerHTML = "TUTORIAL<br>PROGRESS"; show(0, false); });
+  $("#auto").addEventListener("click", (e) => { auto = !auto; e.currentTarget.setAttribute("aria-pressed", String(auto)); autoAt = clock; });
+
+  show(0, false);
+  requestAnimationFrame(frame);
+})();
+</script>
