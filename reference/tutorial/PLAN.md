@@ -1,7 +1,8 @@
 # First-time tutorial — PLAN (2026-11-23)
 
-**Status: BUILT in code, NOT yet in WIP.** This was a cloud session with no Studio connection; the push, the specs and
-the playtest are owed (see `build/CHANGES.md`, "To do in Studio").
+**Status: BUILT in code, NOT yet in WIP.** Built in cloud sessions with no Studio connection; the push, the specs and
+the playtest are owed (see `build/CHANGES.md`, "To do in Studio"). **2026-11-24: COACH, the narrator, added** (section
+"The narrator" below).
 
 ## The ask (user, 2026-11-23)
 
@@ -71,3 +72,28 @@ Ring pop 1.5× → 1 (back-out, 0.42 s) · breathe 8–13 px every 0.95 s · cya
 title punch 0.32 s · complete: TUTORIAL COMPLETE!, 26 confetti, slides out after 3.2 s.
 
 Preview of all of it (browser, same numbers): `preview/index.html`, published as a private artifact.
+
+## The narrator (added 2026-11-24)
+
+The user: "Add to this plan and then post it within the game when studio is open the Narrator prompt I just gave" (a
+screenshot of the session "Plan + videos for the narrator text prompt (NewInkShot)" and its plan page "InkShot
+Narrator Prompt", all 26 ★ picks applied, the user's two fixes in: the Figma picture for every portrait, the whole lobby
+HUD stepping aside while a prompt shows).
+
+What it adds here: the tutorial now **talks**. COACH (placeholder name, D2) speaks in the user's TextPrompt box before
+each spotlight, with that plan's motion (M1–M13) and pace (D1: 30 letters a second, every tween ≤ 0.3 s).
+
+| # | Decision | Why |
+|---|---|---|
+| N1 | The box is `NarratorView`, built in code from the TextPrompt frame's measurements (portrait 190 at 70 px in / 76 px up, card 594 × 177 tilted 1.5°, name 30, line 19 in a 410 px box, replies above the card's right end), on its own ScreenGui at DisplayOrder 60 (D21); the tutorial overlay moves to 59 so the box sits over the dim | no Studio from this session, so no Figma → template import; the house importer can replace it later behind the same calls |
+| N2 | One line per sub-step, said once, before its spotlight (`TutorialModel.Lines`); a welcome first; hand-over lines close themselves 0.8 s after they are typed (M11), waiting lines need a press (D10 / D11) | the narrator plan's tutorial: the box hands over, the spotlight lands |
+| N3 | While COACH talks: in the lobby every HUD screen steps aside (M18, the user's fix) and comes back before the spotlight lands; in a menu the menu stays and his line waits for its reveal (its target on screen 0.45 s, never under the SPAWN wipe); in the match the compact card (D9) over the Loadout Select | the plan's rules, kept |
+| N4 | SKIP TUTORIAL becomes COACH's grey reply on waiting lines after the welcome, SURE? on the first press (D18); the tracker's own link goes (it comes back only with `Narrator = false`) | the user picked D18; one way to skip, not two |
+| N5 | The tutorial's steps stay this plan's 3 (Loadout guns, mode, Loadout Select); the narrator plan's T1–T4 map onto them, T5 (first-match tips) and T6 (TASKS) wait | the user's own steps for this tutorial (2026-11-23) |
+| N6 | The spotlight stays this plan's (cyan → pink ring, ping, tooltip from the first video); the narrator plan's portrait-ring frame + black arrow (D16 / D17) are not added | two pointers at once would fight; the user asked for the first video's effect here. One switch to change if the user prefers D16 / D17 |
+| N7 | The portrait reads `TutorialController.PortraitImage` (an uploaded rbxassetid of the frame's picture); until then a dark disc with "C" | the picture can only be uploaded from Studio; it came from another game's copy and should be swapped before release |
+| N8 | `TutorialStep` is the same hidden setting as the narrator plan's D22 (here 0..3 = finished steps) | one progress value for both plans |
+| N9 | Not in this build: hints H1–H5, the story line (server work, schema v17), blips (D19), ink E1–E3 (D20), reply pad rings (M14), the speaker flip (M5b) | separate uses of the same box; they plug into `NarratorView:Say` later |
+
+COACH's lines: `build/code/TutorialModel.lua` (`Model.Lines`), all ≤ 140 letters (D7). The preview page plays them in
+order with the same timings.

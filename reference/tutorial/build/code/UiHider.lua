@@ -41,6 +41,7 @@ UiHider.AlwaysKeep = table.freeze({
 	Freecam = true,
 	EquipBackdropDim = true, -- EquipController's backdrop under the Loadout Select
 	TutorialScreen = true,
+	NarratorScreen = true, -- (2026-11-24) COACH's box
 })
 
 local function hasLayout(container: Instance): boolean

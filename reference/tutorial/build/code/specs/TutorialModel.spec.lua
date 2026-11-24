@@ -319,6 +319,69 @@ return function(t: TestKit.Context)
 		end)
 	end)
 
+	t.describe("TutorialModel: COACH's lines (the narrator)", function()
+		t.it("step 1 opens with the welcome, then LOADOUT's own line, each once", function()
+			local said: { [string]: boolean } = {}
+			local key, line = Model.lineFor("Lobby.Loadout", 0, said)
+			t.expect(key).toBe("Intro")
+			t.expect(line.Wait).toBe(true)
+			t.expect(line.Skip).toBeNil() -- no SKIP on the very first line (D18: from the next waiting line on)
+			said.Intro = true
+			key, line = Model.lineFor("Lobby.Loadout", 0, said)
+			t.expect(key).toBe("Lobby.Loadout")
+			t.expect(line.HandOver).toBe(true)
+			said[key :: string] = true
+			t.expect((Model.lineFor("Lobby.Loadout", 0, said))).toBeNil()
+		end)
+
+		t.it("the welcome is step 1's only: a later LOADOUT focus has no welcome", function()
+			local key = Model.lineFor("Lobby.Loadout", 1, {})
+			t.expect(key).toBe("Lobby.Loadout")
+		end)
+
+		t.it("every gun's BUY / EQUIP shares one line (Loadout.Action), said once", function()
+			local said: { [string]: boolean } = {}
+			local key = Model.lineFor("Loadout.Action.InkAK", 0, said)
+			t.expect(key).toBe("Loadout.Action")
+			said[key :: string] = true
+			t.expect((Model.lineFor("Loadout.Action.InkPistol", 0, said))).toBeNil()
+		end)
+
+		t.it("sub-steps without a line say nothing (the spotlight goes straight on)", function()
+			t.expect((Model.lineFor("Equip.Slot.Secondary", 2, {}))).toBeNil()
+			t.expect((Model.lineFor("Modes.Searching", 1, {}))).toBeNil()
+			t.expect((Model.lineFor(nil, 0, {}))).toBeNil()
+		end)
+
+		t.it("waiting lines after the welcome carry SKIP; the match's lines are compact; every line fits the box", function()
+			t.expect(Model.Lines["Loadout.Row.InkAK"].Skip).toBe(true)
+			t.expect(Model.Lines["Loadout.Close"].Skip).toBe(true)
+			t.expect(Model.Lines["Equip.Card.InkAK"].Compact).toBe(true)
+			t.expect(Model.Lines.Complete.Auto).toBe(true)
+			t.expect(Model.Speaker).toBe("COACH")
+			for name, line in Model.Lines do
+				-- D7: at most 140 letters; one way to go on (Wait, HandOver or Auto)
+				t.expect(#line.Text <= 140).toBe(true)
+				local ways = (if line.Wait then 1 else 0) + (if line.HandOver then 1 else 0) + (if line.Auto then 1 else 0)
+				if ways ~= 1 then
+					t.fail(name .. " needs exactly one of Wait / HandOver / Auto")
+				end
+			end
+		end)
+
+		t.it("every line belongs to a sub-step the model can point at (no orphan keys)", function()
+			local known = {
+				Intro = true, Complete = true, ["Lobby.Loadout"] = true, ["Loadout.Row.InkAK"] = true,
+				["Loadout.Slot.Secondary"] = true, ["Loadout.Row.InkPistol"] = true, ["Loadout.Slot.Utility"] = true,
+				["Loadout.Row.InkGrenade"] = true, ["Loadout.Action"] = true, ["Loadout.Close"] = true,
+				["Lobby.Play"] = true, ["Modes.Cards"] = true, ["Equip.Card.InkAK"] = true,
+			}
+			for name in Model.Lines do
+				t.expect(known[name]).toBe(true)
+			end
+		end)
+	end)
+
 	t.describe("TutorialModel: the contracts it leans on", function()
 		t.it("TutorialStep is a hidden number 0..3 that starts at 0", function()
 			local SettingsConfig = require(ReplicatedStorage.Shared.Config.SettingsConfig) :: any

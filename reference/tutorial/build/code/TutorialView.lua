@@ -78,7 +78,7 @@ local T = table.freeze({
 	Node = 60,
 	TrackerW = 400,
 	TrackerH = 250,
-	Display = 60, -- over the menus (40-57), under the transitions (70) and the loading screen (1000)
+	Display = 59, -- over the menus (40-57), under the narrator (60), the transitions (70) and the loading screen (1000)
 })
 TutorialView.Look = T
 

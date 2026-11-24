@@ -26,7 +26,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(BUILD)))
 EXPORT = os.path.join(REPO, "studio")
 PORT = 8897
 CONTROLLERS = "game.StarterPlayer.StarterPlayerScripts.Client.Controllers"
-DATE = "2026-11-23"
+DATE = "2026-11-24"
 
 
 def checksum(data: bytes) -> int:
@@ -132,12 +132,14 @@ EDITS = [
 
 NEW = [
     {"file": "code/TutorialController.lua", "parent": CONTROLLERS, "name": "TutorialController",
-     "attributes": {"Enabled": True, "AllowSkip": True}},
+     "attributes": {"Enabled": True, "AllowSkip": True, "Narrator": True, "PortraitImage": ""}},
     {"file": "code/TutorialModel.lua", "parent": CONTROLLERS + ".TutorialController", "name": "TutorialModel"},
     {"file": "code/TutorialView.lua", "parent": CONTROLLERS + ".TutorialController", "name": "TutorialView"},
     {"file": "code/UiHider.lua", "parent": CONTROLLERS + ".TutorialController", "name": "UiHider"},
+    {"file": "code/NarratorView.lua", "parent": CONTROLLERS + ".TutorialController", "name": "NarratorView"},
     {"file": "code/specs/TutorialModel.spec.lua", "parent": "game.ServerStorage.Tests.Lobby", "name": "TutorialModel.spec"},
     {"file": "code/specs/TutorialView.spec.lua", "parent": "game.ServerStorage.Tests.Lobby", "name": "TutorialView.spec"},
+    {"file": "code/specs/NarratorView.spec.lua", "parent": "game.ServerStorage.Tests.Lobby", "name": "NarratorView.spec"},
 ]
 
 

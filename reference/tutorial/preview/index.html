@@ -141,13 +141,31 @@ th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line
 th { color: var(--muted); font-weight: 500; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
 td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--cyan); }
 .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+/* COACH's box: the user's TextPrompt frame (board px, scaled into the stage) */
+.narr { position: absolute; left: 0; top: 0; width: 688px; height: 358px; transform-origin: 0 100%; pointer-events: none; display: none; }
+.narr .group { position: absolute; inset: 0; }
+.narr .card { position: absolute; left: 94px; top: 175px; width: 594px; height: 177px; background: #fff; transform: rotate(-1.5deg); }
+.narr .name { position: absolute; left: 219px; top: 199px; font-size: 30px; line-height: 1; color: #151515; }
+.narr .msg { position: absolute; left: 219px; top: 237px; width: 410px; font-size: 19px; line-height: 1.05; color: #151515; }
+.narr .msg .w { display: inline-block; white-space: nowrap; }
+.narr .msg .l { display: inline-block; transform-origin: 50% 85%; }
+.narr .portrait { position: absolute; left: 0; top: 168px; width: 190px; height: 190px; border-radius: 50%; background: #fff; transform-origin: 50% 100%; }
+.narr .portrait i { position: absolute; inset: 7.3px; border-radius: 50%; background: #e8248c; }
+.narr .portrait b { position: absolute; inset: 14.6px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2c5a46, #162e24 70%); color: #fff; font-weight: 400; font-size: 84px; display: grid; place-items: center; padding-top: 10px; }
+.narr .cue { position: absolute; left: 638px; top: 315px; width: 0; height: 0; border-left: 12px solid #151515; border-top: 9px solid transparent; border-bottom: 9px solid transparent; opacity: 0; }
+.narr .hit { position: absolute; left: 0; top: 168px; width: 688px; height: 190px; pointer-events: auto; cursor: pointer; }
+.narr .reply { position: absolute; right: 0; transform-origin: 100% 100%; pointer-events: auto; cursor: pointer; }
+.narr .reply span { display: block; position: relative; z-index: 1; font-size: 26px; color: #fff; border-radius: 999px; padding: 13px 28px 9px; white-space: nowrap; margin-right: 13px; }
+.narr .reply::after { content: ""; position: absolute; right: 4px; bottom: 2px; width: 22px; height: 22px; transform: rotate(40deg); background: var(--tail, #8e8e9a); }
+.narr .reply:hover span { filter: brightness(1.06); }
+.scene.talking .hotbar, .scene.talking .play, .scene.talking .hud-top, .scene.talking .quests { opacity: 0; transition: opacity .15s; }
 @media (prefers-reduced-motion: reduce) { .scene { transition: none; } }
 </style>
 
 <div class="wrap">
   <header>
     <h1>INKSHOT <em>first-time tutorial</em></h1>
-    <p class="lede">A new player's first lobby, as the tutorial draws it: every other piece of UI hidden, the screen dimmed except one highlighted button, and TUTORIAL PROGRESS in the top left. Click the highlighted thing to move on, like in game, or press Autoplay. The screens behind the overlay are simplified stand-ins; in game the spotlight sits on the real buttons.</p>
+    <p class="lede">A new player's first lobby, as the tutorial draws it: every other piece of UI hidden, the screen dimmed except one highlighted button, and TUTORIAL PROGRESS in the top left. COACH talks the player through it in your TextPrompt box first: a line before each spotlight (click the box to go on), the lobby HUD stepping aside while he talks. Click the highlighted thing to move on, like in game, or press Autoplay. The screens behind the overlay are simplified stand-ins, and the portrait shows a stand-in until your picture is uploaded; in game the spotlight sits on the real buttons.</p>
   </header>
 
   <div class="stage-box" id="stageBox">
@@ -218,11 +236,21 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c
         <div class="dim"></div><div class="dim"></div><div class="dim"></div><div class="dim"></div>
         <div id="rings"></div>
         <div class="tip" id="tip"><div class="pointer" id="pointer"></div><div class="bubble" id="bubble"></div></div>
+        <div class="narr" id="narr">
+          <div class="group" id="nGroup">
+            <div class="card" id="nCard"></div>
+            <div class="name" id="nName">COACH</div>
+            <div class="msg" id="nMsg"></div>
+            <div class="cue" id="nCue"></div>
+            <div class="portrait" id="nPortrait"><i></i><b>C</b></div>
+          </div>
+          <div class="hit" id="nHit" title="Click to go on"></div>
+          <div id="nReplies"></div>
+        </div>
         <div class="tracker" id="tracker">
           <div class="t-title" id="tTitle">TUTORIAL<br>PROGRESS</div>
           <div class="t-steps" id="tSteps"></div>
           <div class="t-caption" id="tCaption"></div>
-          <div class="t-skip">SKIP TUTORIAL</div>
         </div>
       </div>
     </div>
@@ -240,7 +268,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c
     <div class="card">
       <h2>The steps</h2>
       <div class="stepper" id="stepper"></div>
-      <p class="note">Each gun counts once its row is clicked and it sits in the loadout. The starters already read EQUIPPED, so there is no BUY or EQUIP press for them; a gun that ever needs one gets "BUY IT!" or "EQUIP IT!" on the action button. Step 2 finishes when a match is found; step 3 runs on the match server.</p>
+      <p class="note">Each gun counts once its row is clicked and it sits in the loadout. The starters already read EQUIPPED, so there is no BUY or EQUIP press for them; a gun that ever needs one gets "BUY IT!" or "EQUIP IT!" on the action button. Step 2 finishes when a match is found; step 3 runs on the match server. COACH's line for each step comes first; the spotlight lands when he hands over.</p>
     </div>
     <div class="card">
       <h2>Motion</h2>
@@ -257,6 +285,10 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c
             <tr><td>Tracker</td><td class="num">0.5 s slide-in</td><td>Current node: glow pulse 1.6 s, glints, ring 5–6.2 px.</td></tr>
             <tr><td>Step done</td><td class="num">check pop 0.42 s</td><td>Green check pops, title punches, next node pops in.</td></tr>
             <tr><td>Complete</td><td class="num">26 confetti, 3.2 s</td><td>TUTORIAL COMPLETE!, then the tracker slides out.</td></tr>
+            <tr><td>COACH opens</td><td class="num">0.22 s + 0.18 s</td><td>Card slides 48 px and fades in, the portrait pops from 0.5 (back-out), first letter at +0.2 s.</td></tr>
+            <tr><td>Typing</td><td class="num">30 letters/s</td><td>Each letter grows 35 % → 100 % from its baseline in 0.1 s; holds 0.12 s after a comma, 0.25 s after a full stop.</td></tr>
+            <tr><td>Line done</td><td class="num">▶ nudges 4 px</td><td>Waiting lines show the cue; hand-over lines close by themselves 0.8 s after they are typed.</td></tr>
+            <tr><td>Replies</td><td class="num">0.20 s, from the tail</td><td>SKIP TUTORIAL pops +0.25 s after the line; the first press turns it red, SURE?; the second skips.</td></tr>
           </tbody>
         </table>
       </div>
@@ -388,6 +420,118 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c
     return scene.t.map((t) => scr.querySelector('[data-t="' + t + '"]')).filter(Boolean);
   }
 
+  // ---- COACH (the narrator): the same lines and timings as TutorialModel.Lines / NarratorView ----
+  const LINES = {
+    Intro: { text: "Hey, welcome to InkShot! I'm Coach. Let's get you ready for your first match.", wait: true },
+    "Lobby.Loadout": { text: "First, your gear. Open your LOADOUT.", hand: true },
+    "Loadout.Row.InkAK": { text: "This is your loadout: one gun for each slot. Start with the ASSAULT RIFLE.", wait: true, skip: true },
+    "Loadout.Slot.Secondary": { text: "Nice pick! Now your SECONDARY.", hand: true },
+    "Loadout.Row.InkPistol": { text: "Grab the PISTOL. It's quick when you need it.", hand: true },
+    "Loadout.Slot.Utility": { text: "Last one: your UTILITY.", hand: true },
+    "Loadout.Row.InkGrenade": { text: "Take the GRENADE. Each throw costs half your ink.", hand: true },
+    "Loadout.Close": { text: "You're geared up! Head back to the lobby.", wait: true, skip: true },
+    "Lobby.Play": { text: "Time for your first match. Press PLAY!", hand: true },
+    "Modes.Cards": { text: "Pick any mode. You can try them all later.", hand: true },
+    "Equip.Card.InkAK": { text: "Here's the loadout you built. Pick your ASSAULT RIFLE.", hand: true, compact: true },
+    Complete: { text: "You're ready. Go splat 'em!", auto: true, compact: true },
+  };
+  const narrEl = $("#narr"), nMsg = $("#nMsg"), nCue = $("#nCue"), nGroup = $("#nGroup"), nPortrait = $("#nPortrait"), nReplies = $("#nReplies"), nName = $("#nName");
+  let said = {}, queue = [], skipped = false;
+  const N = { phase: "Hidden", line: null, openAt: 0, typeAt: 0, times: [], typedAt: null, closeAt: null, armedAt: -1e9, chosenAt: null };
+  function schedule(text) {
+    const t = []; let at = 0;
+    for (const ch of text) { t.push(at); at += 1 / 30; if (",;:".includes(ch)) at += 0.12; else if (".!?".includes(ch)) at += 0.25; }
+    return t;
+  }
+  function narrOpen() { return N.phase !== "Hidden" || queue.length > 0; }
+  function sayNext() {
+    const line = queue.shift(); if (!line) return;
+    N.line = line; N.times = schedule(line.text); N.typedAt = null; N.closeAt = null; N.chosenAt = null; N.armedAt = -1e9;
+    const wasOpen = N.phase !== "Hidden" && N.phase !== "Closing";
+    N.openAt = wasOpen ? N.openAt : clock; N.typeAt = clock + (wasOpen ? 0.1 : 0.2); N.phase = "Typing";
+    nMsg.innerHTML = ""; nReplies.innerHTML = ""; nCue.style.opacity = 0;
+    // words of letter spans, so no word breaks across lines while it types
+    let i = 0;
+    line.text.split(" ").forEach((word, wi) => {
+      if (wi > 0) { nMsg.appendChild(document.createTextNode(" ")); i++; }
+      const w = document.createElement("span"); w.className = "w";
+      for (const ch of word) { const l = document.createElement("span"); l.className = "l"; l.textContent = ch; l.dataset.i = i++; l.style.visibility = "hidden"; w.appendChild(l); }
+      nMsg.appendChild(w);
+    });
+    narrEl.style.display = "block";
+  }
+  function pressNarr() {
+    if (N.phase === "Typing") { N.typeAt = clock - 10; return; }
+    if (N.phase === "Done") { N.phase = "Closing"; N.closeAt = clock; }
+  }
+  $("#nHit").addEventListener("click", (e) => { e.stopPropagation(); pressNarr(); });
+  function showReplies() {
+    if (!N.line || !N.line.skip) return;
+    const r = document.createElement("div"); r.className = "reply"; r.style.bottom = (358 - 127) + "px";
+    r.innerHTML = '<span style="background:#8e8e9a">SKIP TUTORIAL</span>'; r.style.setProperty("--tail", "#8e8e9a");
+    r.dataset.show = clock + 0.25; r.style.transform = "scale(0)";
+    r.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (clock - N.armedAt > 3) { N.armedAt = clock; r.firstChild.textContent = "SURE?"; r.firstChild.style.background = "#ff3938"; r.style.setProperty("--tail", "#ff3938"); return; }
+      N.chosenAt = clock; N.phase = "Choosing";
+    });
+    nReplies.appendChild(r);
+  }
+  function stepNarr() {
+    if (N.phase === "Hidden") { if (queue.length) sayNext(); else { narrEl.style.display = "none"; } return; }
+    const line = N.line, compact = !!line.compact;
+    const k = compact ? 0.68 : 1;
+    narrEl.style.top = compact ? (720 - 720 * 0.30 - 358 * S * k) + "px" : (720 - 76 * S - 358 * S) + "px";
+    const left = 70 * S * k;
+    const ou = clamp01((clock - N.openAt) / 0.22), slide = -48 * (1 - outCubic(ou));
+    let cu = 0;
+    if (N.phase === "Closing") { cu = clamp01((clock - N.closeAt) / 0.16); if (cu >= 1) { N.phase = "Hidden"; narrEl.style.display = "none"; return; } }
+    narrEl.style.transform = "translate(" + (left + (slide - 36 * inCubic(cu)) * S * k) + "px, 0) scale(" + (S * k) + ")";
+    narrEl.style.transformOrigin = "0 0";
+    nGroup.style.opacity = clamp01((clock - N.openAt) / 0.12) * (1 - inCubic(cu));
+    const pu = clamp01((clock - N.openAt - 0.04) / 0.18);
+    const talking = N.phase === "Typing";
+    const bump = talking ? 0.04 * (0.5 + 0.5 * Math.sin(TAU * 4 * clock)) : 0;
+    nPortrait.style.transform = "translateY(" + (talking ? 0 : 3 * Math.sin(TAU * clock / 1.6)) + "px) scale(" + ((pu <= 0 ? 0.5 : 0.5 + 0.5 * outBack(pu)) * (1 + bump) * (1 - 0.4 * cu)) + ")";
+    if (N.phase === "Typing" && clock >= N.typeAt) {
+      const e = clock - N.typeAt; let all = true;
+      nMsg.querySelectorAll(".l").forEach((l) => {
+        const at = N.times[+l.dataset.i] || 0;
+        if (e < at) { l.style.visibility = "hidden"; all = false; return; }
+        l.style.visibility = "";
+        const u = clamp01((e - at) / 0.1);
+        if (u < 1) all = false;
+        l.style.transform = "scale(" + (0.35 + 0.65 * (1 - (1 - u) * (1 - u))) + ")";
+      });
+      if (all) { N.phase = "Done"; N.typedAt = clock; showReplies(); }
+    }
+    if (N.phase === "Done") {
+      const since = clock - N.typedAt;
+      nCue.style.opacity = line.wait ? clamp01((since - 0.15) / 0.12) : 0;
+      nCue.style.transform = "translateX(" + 4 * Math.sin(TAU * 1.6 * clock) + "px)";
+      if ((line.hand && since >= 0.8) || (line.auto && since >= Math.max(2, line.text.length * 0.05)) || (auto && line.wait && since >= 1.4)) { N.phase = "Closing"; N.closeAt = clock; }
+    } else nCue.style.opacity = 0;
+    if (N.phase === "Choosing" && clock - N.chosenAt >= 0.46) {
+      N.phase = "Closing"; N.closeAt = clock; skipped = true;
+      setTimeout(() => { exitAt = clock; dims.forEach((d) => (d.style.display = "none")); $("#status").innerHTML = "<b>Skipped.</b> TutorialStep = 3; every screen comes back."; }, 200);
+    }
+    nReplies.querySelectorAll(".reply").forEach((r) => {
+      const su = clamp01((clock - +r.dataset.show) / 0.2);
+      let target = clock < +r.dataset.show ? 0 : outBack(su);
+      if (N.phase === "Choosing") target *= 1 - clamp01((clock - N.chosenAt - 0.3) / 0.16);
+      if (N.phase === "Closing") target *= 1 - cu;
+      if (N.armedAt > -1e9 && clock - N.armedAt > 3) { N.armedAt = -1e9; r.firstChild.textContent = "SKIP TUTORIAL"; r.firstChild.style.background = "#8e8e9a"; r.style.setProperty("--tail", "#8e8e9a"); }
+      r.style.transform = "scale(" + Math.max(0, target) + ")";
+    });
+  }
+  function queueLines(sc) {
+    if (skipped) return;
+    const keys = [];
+    if (sc.key === "Lobby.Loadout" && sc.done === 0 && !said.Intro) keys.push("Intro");
+    if (LINES[sc.key] && !said[sc.key]) keys.push(sc.key);
+    keys.forEach((k) => { said[k] = true; queue.push(LINES[k]); });
+  }
+
   function show(i, fromClick) {
     idx = Math.max(0, Math.min(SCENES.length - 1, i));
     const sc = SCENES[idx];
@@ -405,12 +549,14 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c
     }
     focusAt = clock;
     autoAt = clock;
+    queueLines(sc);
     renderStepper();
     $("#status").innerHTML = sc.complete ? "<b>Tutorial complete.</b> Every piece of UI comes back." : "Now: <b>" + (sc.tip || "") + "</b> · click the highlighted " + (sc.t.length > 1 ? "cards" : "button") + " or press Next";
   }
 
   function celebrate() {
     celebrateAt = clock;
+    if (!skipped && !said.Complete) { said.Complete = true; queue.push(LINES.Complete); }
     setProgress(3, true);
     nodes.forEach((n, i) => (n.changed = clock + i * 0.12));
     tTitle.innerHTML = "TUTORIAL<br>COMPLETE!";
@@ -429,7 +575,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c
   // clicks: only the hole lets a click through, like the game
   stage.addEventListener("click", (e) => {
     const sc = SCENES[idx];
-    if (sc.complete || sc.passive) return;
+    if (sc.complete || sc.passive || narrOpen() || skipped) return;
     const hit = targetsOf(sc).some((t) => t.contains(e.target));
     if (hit) show(idx + 1, true);
   });
@@ -448,11 +594,15 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c
     const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
     const sc = SCENES[idx];
     // autoplay: the passive search moves on by itself (a match is found)
-    if ((auto && clock - autoAt > 2.6 && !sc.complete) || (sc.passive && clock - autoAt > 2.2)) show(idx + 1, true);
-    if (auto && sc.complete && clock - autoAt > 5) show(0, false);
+    stepNarr();
+    const talking = narrOpen();
+    if (talking) { focusAt = clock; autoAt = clock; }
+    document.querySelector('.scene[data-screen="lobby"]').classList.toggle("talking", talking);
+    if (!skipped && ((auto && clock - autoAt > 2.6 && !sc.complete) || (sc.passive && clock - autoAt > 2.2))) show(idx + 1, true);
+    if (auto && sc.complete && clock - autoAt > 5) restart();
 
-    // spotlight
-    const rects = sc.complete ? [] : targetsOf(sc).map(rectIn).filter((r) => r[2] > 2);
+    // spotlight (none while COACH talks: the spotlight lands when he hands over)
+    const rects = sc.complete || talking || skipped ? [] : targetsOf(sc).map(rectIn).filter((r) => r[2] > 2);
     const live = rects.length > 0;
     spotA += ((live ? 1 : 0) - spotA) * (1 - Math.exp(-dt * T.SpotRate));
     if (live) {
@@ -569,7 +719,12 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c
 
   $("#next").addEventListener("click", () => show(idx + 1, true));
   $("#prev").addEventListener("click", () => show(idx - 1, false));
-  $("#restart").addEventListener("click", () => { celebrateAt = null; exitAt = null; enterAt = clock; tTitle.innerHTML = "TUTORIAL<br>PROGRESS"; show(0, false); });
+  function restart() {
+    celebrateAt = null; exitAt = null; enterAt = clock; tTitle.innerHTML = "TUTORIAL<br>PROGRESS";
+    said = {}; queue = []; skipped = false; N.phase = "Hidden"; narrEl.style.display = "none";
+    show(0, false);
+  }
+  $("#restart").addEventListener("click", restart);
   $("#auto").addEventListener("click", (e) => { auto = !auto; e.currentTarget.setAttribute("aria-pressed", String(auto)); autoAt = clock; });
 
   show(0, false);

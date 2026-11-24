@@ -15,8 +15,14 @@
 	Saved: the Hidden setting TutorialStep = the number of finished steps (0..3), through SettingsController (the
 	same save path as LastSeenUpdate / OnboardingDone). 3 = done.
 
+	The narrator (2026-11-24, the user: "Add to this plan ... the Narrator prompt"): COACH (a placeholder name, the
+	Narrator Prompt plan's D2) says one line per sub-step before its spotlight lands (Model.Lines, Model.lineFor): Wait
+	lines wait for a press (the ▶ cue), HandOver lines close themselves 0.8 s after they are typed (M11), Compact lines
+	use the match card (D9). Waiting lines after the first carry the grey SKIP TUTORIAL reply (D18).
+
 	API
-	  Model.Steps, Model.Items, Model.Total, Model.SettingKey
+	  Model.Steps, Model.Items, Model.Total, Model.SettingKey, Model.Speaker, Model.Lines
+	  Model.lineFor(focusKey, done, said) -> (saidKey?, line?)  the line to say before this sub-step's spotlight
 	  Model.shouldRun(saved, matches, isMatch) -> boolean
 	  Model.effectiveStep(saved, isMatch) -> number          (a match server: picking a mode is behind the player)
 	  Model.decide(snapshot) -> Decision                      { Focus: Focus?, Complete: number?, Picked: string? }
@@ -98,6 +104,55 @@ Model.Screens = table.freeze({
 	Modes = "GamemodesScreen",
 	Equip = "EquipScreen",
 })
+
+-- COACH's lines, said once per session each (keys = the sub-step Keys; "Loadout.Action" covers every gun's BUY / EQUIP)
+Model.Speaker = "COACH"
+Model.Lines = table.freeze({
+	Intro = table.freeze({ Text = "Hey, welcome to InkShot! I'm Coach. Let's get you ready for your first match.", Wait = true }),
+	["Lobby.Loadout"] = table.freeze({ Text = "First, your gear. Open your LOADOUT.", HandOver = true }),
+	["Loadout.Row.InkAK"] = table.freeze({
+		Text = "This is your loadout: one gun for each slot. Start with the ASSAULT RIFLE.",
+		Wait = true,
+		Skip = true,
+	}),
+	["Loadout.Slot.Secondary"] = table.freeze({ Text = "Nice pick! Now your SECONDARY.", HandOver = true }),
+	["Loadout.Row.InkPistol"] = table.freeze({ Text = "Grab the PISTOL. It's quick when you need it.", HandOver = true }),
+	["Loadout.Slot.Utility"] = table.freeze({ Text = "Last one: your UTILITY.", HandOver = true }),
+	["Loadout.Row.InkGrenade"] = table.freeze({ Text = "Take the GRENADE. Each throw costs half your ink.", HandOver = true }),
+	["Loadout.Action"] = table.freeze({ Text = "Now press the button to put it in your loadout.", HandOver = true }),
+	["Loadout.Close"] = table.freeze({ Text = "You're geared up! Head back to the lobby.", Wait = true, Skip = true }),
+	["Lobby.Play"] = table.freeze({ Text = "Time for your first match. Press PLAY!", HandOver = true }),
+	["Modes.Cards"] = table.freeze({ Text = "Pick any mode. You can try them all later.", HandOver = true }),
+	["Equip.Card.InkAK"] = table.freeze({
+		Text = "Here's the loadout you built. Pick your ASSAULT RIFLE.",
+		HandOver = true,
+		Compact = true,
+	}),
+	Complete = table.freeze({ Text = "You're ready. Go splat 'em!", Auto = true, Compact = true }),
+})
+
+-- The line to say before this sub-step's spotlight, and the key to remember it by: the welcome first (step 1 only),
+-- then the sub-step's own line (or its family's: Loadout.Action.<id> -> Loadout.Action), each once.
+function Model.lineFor(key: string?, done: number, said: { [string]: boolean }): (string?, any)
+	if key == nil then
+		return nil, nil
+	end
+	if key == "Lobby.Loadout" and done == 0 and not said.Intro then
+		return "Intro", Model.Lines.Intro
+	end
+	local lineKey = key
+	local line = Model.Lines[key]
+	if line == nil then
+		local family = string.match(key, "^([^%.]+%.[^%.]+)%.")
+		if family ~= nil then
+			lineKey, line = family, Model.Lines[family]
+		end
+	end
+	if line == nil or said[lineKey] then
+		return nil, nil
+	end
+	return lineKey, line
+end
 
 local FOUND = table.freeze({ Found = true, Starting = true, Teleporting = true })
 local SEARCHING = table.freeze({ Requesting = true, Searching = true, AddingBots = true })

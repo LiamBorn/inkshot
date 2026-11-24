@@ -9,7 +9,13 @@
 	  2 PICK A MODE   PLAY -> one of SELECT A MODE's 3 cards (done when a match is found)
 	  3 YOUR LOADOUT  on the match server, the Loadout Select (EquipScreen) pops up: the same 3 guns, one card each
 	Then TUTORIAL COMPLETE, and every piece of UI comes back. The rules are TutorialModel's (pure); the look is
-	TutorialView's; the hiding is UiHider's. This controller reads the live screens each frame, feeds the model a
+	TutorialView's; the hiding is UiHider's.
+	(2026-11-24, the user: "Add to this plan ... the Narrator prompt") COACH talks through it in the user's TextPrompt box
+	(NarratorView, the Narrator Prompt plan's picks): a line before each sub-step's spotlight (TutorialModel.Lines), the
+	lobby HUD steps aside while it talks and comes back before the spotlight lands, a menu's line waits for its reveal,
+	the match's lines use the compact card, and SKIP TUTORIAL is the line's grey reply (D18). Module attributes Narrator
+	(false = no lines) and PortraitImage (rbxassetid of the speaker's picture).
+	This controller reads the live screens each frame, feeds the model a
 	snapshot, points the view at what the model says, and saves the progress.
 
 	Saved: the Hidden setting TutorialStep (finished steps, 0..3) through SettingsController (RequestSaveSettings, like
@@ -18,11 +24,13 @@
 	it; it only finishes step 3 there.
 	While it runs in the lobby, LobbyController's join pop-ups (Update List, bundle card) wait: LobbyController.TutorialHold.
 
-	Module attributes: Enabled (false = off for everyone), AllowSkip (false = no SKIP TUTORIAL under the tracker).
+	Module attributes: Enabled (false = off for everyone), AllowSkip (false = no SKIP TUTORIAL reply), Narrator,
+	PortraitImage.
 	Public API
 	  :IsRunning() -> boolean    :GetStep() -> number?    :Inspect() -> table
 	Studio only: TutorialController.DevBridge (BindableFunction): "State", "Start" (also for a veteran), "Reset"
-	(TutorialStep 0), "SetStep" n, "Skip", "Complete", "Click" (the current target, as the player would).
+	(TutorialStep 0), "SetStep" n, "Skip", "Complete", "Click" (the current target, as the player would), "Press" (the
+	narrator's card), "Reply" id (a narrator reply; "Skip" twice).
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -40,6 +48,7 @@ local UiScreens = require(script.Parent.UiScreens)
 local UiFx = require(script.Parent.Parent.UI.UiFx) :: any
 
 local TutorialModel = require(script.TutorialModel)
+local NarratorView = require(script.NarratorView)
 local TutorialView = require(script.TutorialView)
 local UiHider = require(script.UiHider)
 
@@ -80,6 +89,9 @@ type State = {
 	FinishedAt: number?,
 	TargetConns: { any },
 	Problems: { [string]: boolean },
+	Said: { [string]: boolean }, -- (2026-11-24) the narrator's lines said this session
+	LineWaitKey: string?, -- a menu line waits for its screen's reveal
+	LineWaitAt: number,
 }
 
 local state: State = {
@@ -104,9 +116,13 @@ local state: State = {
 	FinishedAt = nil,
 	TargetConns = {},
 	Problems = {},
+	Said = {},
+	LineWaitKey = nil,
+	LineWaitAt = 0,
 }
 
 local view: any = nil
+local narrator: any = nil -- (2026-11-24) NarratorView: COACH's talking box
 local hider: any = nil
 local nextDecideAt = 0
 local connections: { RBXScriptConnection } = {}
@@ -214,7 +230,44 @@ local function dropTargets()
 	table.clear(state.TargetConns)
 end
 
-local function finish(celebrate: boolean)
+-- (2026-11-24) module attribute Narrator = false: the tutorial runs without COACH's lines
+local function narratorOn(): boolean
+	return script:GetAttribute("Narrator") ~= false
+end
+
+local finish: (boolean) -> ()
+
+-- D18 (the Narrator Prompt plan): the grey SKIP TUTORIAL reply, SURE? on the first press
+local function skipTutorial()
+	save(TutorialModel.Total)
+	log:Info("tutorial skipped at step %d", state.Done + 1)
+	finish(false)
+end
+
+local function say(line: any)
+	if narrator == nil then
+		return
+	end
+	local replies = nil
+	if line.Skip and script:GetAttribute("AllowSkip") ~= false then
+		replies = { { Id = "Skip", Text = "SKIP TUTORIAL", Color = "Grey", Confirm = true } }
+	end
+	narrator:Say({
+		Speaker = TutorialModel.Speaker,
+		Text = line.Text,
+		Replies = replies,
+		Wait = line.Wait,
+		HandOver = line.HandOver,
+		Auto = line.Auto,
+		Compact = line.Compact or state.IsMatch,
+	}, function(reply: string?)
+		if reply == "Skip" and state.Running then
+			skipTutorial()
+		end
+	end)
+end
+
+function finish(celebrate: boolean)
 	if state.Finished then
 		return
 	end
@@ -230,6 +283,13 @@ local function finish(celebrate: boolean)
 			pcall(UiFx.PlaySound, UiFx.Sounds.Confirm)
 		else
 			view:Hide()
+		end
+	end
+	if narrator ~= nil then
+		if celebrate and narratorOn() then
+			say(TutorialModel.Lines.Complete)
+		elseif narrator:IsOpen() then
+			narrator:Close()
 		end
 	end
 end
@@ -248,13 +308,13 @@ local function ensureView(): any
 	end
 	view = TutorialView.new(pg, {
 		Steps = steps,
-		AllowSkip = script:GetAttribute("AllowSkip") ~= false,
-		OnSkip = function()
-			save(TutorialModel.Total)
-			log:Info("tutorial skipped at step %d", state.Done + 1)
-			finish(false)
-		end,
+		-- (2026-11-24) SKIP TUTORIAL moved to the narrator's grey reply (D18); the tracker's link stays off unless the
+		-- narrator is switched off
+		AllowSkip = script:GetAttribute("AllowSkip") ~= false and not narratorOn(),
+		OnSkip = skipTutorial,
 	})
+	local portrait = script:GetAttribute("PortraitImage")
+	narrator = NarratorView.new(pg, { PortraitImage = if type(portrait) == "string" then portrait else nil })
 	hider = UiHider.new(pg, {
 		-- UiScreens knows whether its own screens should be up (a screen it closed meanwhile stays closed)
 		Truth = function(inst: Instance, prop: string): boolean?
@@ -284,6 +344,20 @@ local function noteClick()
 end
 
 local function onInput(input: InputObject)
+	-- the narrator: Enter, or pad A unless a reply has the selection (its own Activated chooses it)
+	if narrator ~= nil and narrator:IsOpen() then
+		local key = input.KeyCode
+		if key == Enum.KeyCode.Return or key == Enum.KeyCode.KeypadEnter then
+			narrator:Press()
+			return
+		elseif key == Enum.KeyCode.ButtonA then
+			local selected = GuiService.SelectedObject
+			if selected == nil or not selected:IsDescendantOf(narrator.Gui) then
+				narrator:Press()
+			end
+			return
+		end
+	end
 	if not state.Running or view == nil then
 		return
 	end
@@ -413,6 +487,8 @@ local function startRun(forced: boolean)
 	table.clear(state.Picked)
 	table.clear(state.EquipPicked)
 	table.clear(state.Clicked)
+	table.clear(state.Said)
+	state.LineWaitKey = nil
 	state.EquipOpened = false
 	state.LastFocusAt = now()
 	if view ~= nil then
@@ -490,12 +566,18 @@ local function applyFocus(f: TutorialModel.Focus?, t: number)
 		end
 	end
 	view:SetFocus({ Key = f.Key, Targets = targets, Tooltip = f.Tooltip, Passive = f.Passive })
-	if view:IsLive() then
-		state.LastFocusAt = t
+	-- the game wants this screen up: hide the rest around it (this also brings back a screen the narrator's hold hid,
+	-- so the HUD is back before the spotlight lands)
+	local name = (gui :: Instance).Name
+	local gameShows = UiScreens:Get(name) ~= gui or UiScreens:IsShown(name)
+	if gameShows then
 		hider:Apply({
 			Focus = gui :: ScreenGui,
 			Isolate = if f.Isolate then targets[1] else nil,
 		})
+	end
+	if view:IsLive() then
+		state.LastFocusAt = t
 		if state.IsMatch and not state.HudHidden then
 			state.HudHidden = true
 			call(sibling("UIController"), "SetHudVisible", false)
@@ -503,6 +585,58 @@ local function applyFocus(f: TutorialModel.Focus?, t: number)
 	elseif t - state.LastFocusAt > RELEASE_GRACE then
 		releaseAll()
 	end
+end
+
+-- the narrator owns the screen: no spotlight; in the lobby the whole HUD steps aside (the plan's M18), in a menu or the
+-- match's Loadout Select that screen stays up under the line
+local function holdForNarrator(f: TutorialModel.Focus?, t: number)
+	view:SetFocus(nil)
+	state.LastFocusAt = t
+	local gui = if f ~= nil and f.Screen ~= TutorialModel.Screens.Lobby then screenGui(f.Screen) else nil
+	hider:Apply({ Focus = gui :: any })
+	if state.IsMatch and not state.HudHidden then
+		state.HudHidden = true
+		call(sibling("UIController"), "SetHudVisible", false)
+	end
+end
+
+-- true while COACH talks before this sub-step's spotlight (a line it hasn't said yet, or one still open)
+local function narrate(f: TutorialModel.Focus?, t: number): boolean
+	if narrator == nil or not narratorOn() then
+		return false
+	end
+	if narrator:IsOpen() then
+		holdForNarrator(f, t)
+		return true
+	end
+	if f == nil then
+		return false
+	end
+	local key, line = TutorialModel.lineFor(f.Key, state.Done, state.Said)
+	if key == nil or line == nil then
+		return false
+	end
+	if f.Screen ~= TutorialModel.Screens.Lobby then
+		-- a menu's line opens at its reveal, never under its open wipe: its target on screen for 0.45 s first
+		local gui = screenGui(f.Screen)
+		local target = if gui ~= nil then resolve(gui, f.Paths[1]) else nil
+		if target == nil or not TutorialView.liveTarget(target) then
+			state.LineWaitKey = nil
+			return false
+		end
+		if state.LineWaitKey ~= f.Key then
+			state.LineWaitKey = f.Key
+			state.LineWaitAt = t
+		end
+		if t - state.LineWaitAt < 0.45 then
+			holdForNarrator(f, t)
+			return true
+		end
+	end
+	state.Said[key] = true
+	say(line)
+	holdForNarrator(f, t)
+	return true
 end
 
 local function frame(dt: number)
@@ -543,18 +677,28 @@ local function frame(dt: number)
 					applyFocus(nil, t)
 				end
 			elseif decision.Picked == nil and decision.EquipPicked == nil then
-				applyFocus(decision.Focus, t)
+				if not narrate(decision.Focus, t) then
+					applyFocus(decision.Focus, t)
+				end
 			end
 		end
 	end
 	if hider ~= nil and hider:IsHiding() then
 		hider:Step()
 	end
+	if narrator ~= nil then
+		narrator:Step(dt)
+	end
 	if view ~= nil then
 		view:Step(dt)
-		if state.Finished and state.FinishedAt ~= nil and t - state.FinishedAt > EXIT_AFTER then
+		if state.Finished and state.FinishedAt ~= nil and t - state.FinishedAt > EXIT_AFTER
+			and (narrator == nil or not narrator:IsOpen())
+		then
 			view:Destroy()
-			view, hider = nil, nil
+			if narrator ~= nil then
+				narrator:Destroy()
+			end
+			view, hider, narrator = nil, nil, nil
 		end
 	end
 end
@@ -635,6 +779,10 @@ function TutorialController:Stop()
 		view:Destroy()
 		view, hider = nil, nil
 	end
+	if narrator ~= nil then
+		narrator:Destroy()
+		narrator = nil
+	end
 end
 
 function TutorialController:IsRunning(): boolean
@@ -665,6 +813,8 @@ function TutorialController:Inspect(): { [string]: any }
 		HudHidden = state.HudHidden,
 		Hider = if hider ~= nil then hider:Inspect() else nil,
 		View = if view ~= nil then view:Inspect() else nil,
+		Narrator = if narrator ~= nil then narrator:Inspect() else nil,
+		Said = table.clone(state.Said),
 		Problems = (function(): { string }
 			local out = {}
 			for key in state.Problems do
@@ -699,6 +849,16 @@ devCommand = function(command: string, arg: any): any
 		state.Done = n
 		if view ~= nil then
 			view:SetProgress(n, true)
+		end
+	elseif command == "Press" then
+		-- the narrator's card, as a click / Enter / pad A would
+		if narrator ~= nil then
+			narrator:Press()
+		end
+	elseif command == "Reply" then
+		-- a narrator reply by id ("Skip": twice, as SURE? asks)
+		if narrator ~= nil then
+			narrator:Choose(tostring(arg))
 		end
 	elseif command == "Skip" then
 		save(TutorialModel.Total)

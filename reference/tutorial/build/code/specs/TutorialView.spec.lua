@@ -65,7 +65,7 @@ return function(t: TestKit.Context)
 			local view = TutorialView.new(holder, { Steps = steps() })
 			local gui = holder:FindFirstChild("TutorialScreen") :: ScreenGui
 			t.expect(gui).never.toBeNil()
-			t.expect(gui.DisplayOrder).toBe(60)
+			t.expect(gui.DisplayOrder).toBe(59) -- under the narrator (60)
 			t.expect(gui.IgnoreGuiInset).toBe(true)
 			t.expect(gui.ResetOnSpawn).toBe(false)
 			t.expect(gui:GetAttribute("Tutorial")).toBe(true)
